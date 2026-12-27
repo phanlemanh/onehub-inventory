@@ -8,7 +8,6 @@
 // outcomes of the listing's status (callOptions) — an Active listing keeps H G B K and B's 1–3 and adds a second row on
 // keys 4…, any other status has one row on keys 1…n; a record-only outcome locks the details and the floor.
 import { PhoneIcon } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useContext, useEffect, useRef, useState, type KeyboardEvent } from "react";
 
 import { ChoiceButton } from "@/components/candidate/choice-button";
@@ -61,6 +60,7 @@ import {
 } from "./call-mode-rules";
 import { leaveCallMode } from "./call-mode-store";
 import { CallSavedContext } from "./call-saved";
+import { callInWords } from "./call-words";
 import { CompareCompact } from "./compare-compact";
 import { COMPARE_COPY } from "./compare-copy";
 import { useComparables, useFloorPrices, type CompareReads } from "./compare-load";
@@ -68,6 +68,7 @@ import { CompareTab } from "./compare-tab";
 import { ANSWERS_WRAP, OutcomeRow, SAVE_PLACE } from "./call-result";
 import { CALL_CHOICES, CALL_KEYS, DEAL_KEYS, DEAL_PATHS } from "./call-rules";
 import { HistoryContent, useHistory, type Load } from "./history";
+import { useReadAgain } from "./read-again";
 
 /** The tab's history where nothing is read: the same lines as Xem, none. */
 const NO_HISTORY: Load = {
@@ -165,7 +166,7 @@ export function CallMode({
   readsHistory = true,
   now = () => new Date(),
 }: CallModeProps) {
-  const router = useRouter();
+  const readAgain = useReadAgain();
   const api = useContext(DetailsEditContext);
   const onSaved = useContext(CallSavedContext);
   const { hold, release } = useRecordWidthHold();
@@ -257,6 +258,11 @@ export function CallMode({
     stay: FRAME_COPY.discard.stay,
     settle: true,
     onLeave: leaveCallMode,
+    typed: () => {
+      const result = pickedOutcome === null ? null : C.outcome(pickedOutcome, tx);
+      const closeDate = draft.closeDate === startDate ? null : draft.closeDate;
+      return callInWords({ ...draft, result, closeDate }, w);
+    },
   };
   useRecordLeave(leaveWords);
   const { ask, dialog } = useRecordAsk();
@@ -371,7 +377,7 @@ export function CallMode({
       }
       notifyResult({ message: M.saved(unitName) });
       if (here) back();
-      router.refresh();
+      readAgain();
     } finally {
       over();
     }
@@ -741,7 +747,7 @@ export function CallMode({
                   : callFailed(failed.why, w, failed.twice ?? false)}
               </p>
               {failed.why === "conflict" || failed.misfit ? (
-                <Button type="button" size="sm" variant="outline" onClick={() => router.refresh()}>
+                <Button type="button" size="sm" variant="outline" onClick={readAgain}>
                   {M.reload}
                 </Button>
               ) : null}

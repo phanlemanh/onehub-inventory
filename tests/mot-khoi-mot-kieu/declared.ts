@@ -252,6 +252,13 @@ export const REASONS: readonly {
   {
     check: "openers",
     file: LIST_ADDRESS,
+    what: 'window.history.replaceState(isOver.current ? { [OVER_LIST]: true } : null, "", hrefOf(id))',
+    why: "it writes the address that is there already, for the router to read the page again with the open record in it",
+    proof: [[LIST_TEST, "a new reading of the page is made %s"]],
+  },
+  {
+    check: "openers",
+    file: LIST_ADDRESS,
     what: "rest.delete(RECORD_PARAM)",
     why: "the record is closed already: a later reading of the page wrote its address back",
     proof: [[LIST_TEST, "keeps the open record in the page address when the page is read again"]],

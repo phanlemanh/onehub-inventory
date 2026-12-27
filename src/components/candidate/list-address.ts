@@ -47,6 +47,8 @@ export interface ListAddress {
   draftOpen: boolean;
   /** Opens a record, over the list or in place of the one that is open; null closes it. */
   show: (id: string | null) => void;
+  /** Runs `go`, a new reading of the page, once the router knows the address the person sees. */
+  reading: (go: () => void) => void;
 }
 
 export function useListAddress(): ListAddress {
@@ -56,6 +58,8 @@ export function useListAddress(): ListAddress {
   const isDrafting = useRef(false);
   /** The browser is on its way back to the list's own entry. */
   const isStepping = useRef(false);
+  /** The readings asked for meanwhile. */
+  const waiting = useRef<(() => void)[]>([]);
   const onMove = useCallback((id: string | null, draftOpen: boolean) => {
     wanted.current = id;
     isDrafting.current = draftOpen;
@@ -75,6 +79,21 @@ export function useListAddress(): ListAddress {
     },
     [navigate],
   );
+  /**
+   * The router reads the page at the address it knows, and takes no notice of a write that carries its own mark, as all of
+   * the frame's do: one that moved it would drop a reading on its way. Here a reading follows, so this one leaves the mark
+   * out, and the page is read with the open record in its address: it comes along though its row left the list.
+   */
+  const reading = useCallback((go: () => void) => {
+    const read = () => {
+      const id = wanted.current;
+      if (id !== undefined && !isDrafting.current)
+        window.history.replaceState(isOver.current ? { [OVER_LIST]: true } : null, "", hrefOf(id));
+      go();
+    };
+    if (isStepping.current) waiting.current.push(read);
+    else read();
+  }, []);
   // A layout effect: the frame reads where it stands, for its question before the page is left, in a plain one.
   useLayoutEffect(() => {
     const id = wanted.current;
@@ -86,9 +105,11 @@ export function useListAddress(): ListAddress {
         isStepping.current = false;
         scrollBack("auto");
         // The next record was opened before the browser was back on the list.
-        if (typeof wanted.current !== "string") return;
-        makeEntry(wanted.current);
-        isOver.current = true;
+        if (typeof wanted.current === "string") {
+          makeEntry(wanted.current);
+          isOver.current = true;
+        }
+        for (const read of waiting.current.splice(0)) read();
       });
       return;
     }
@@ -102,5 +123,5 @@ export function useListAddress(): ListAddress {
     },
     [],
   );
-  return { openId, draftOpen, show };
+  return { openId, draftOpen, show, reading };
 }

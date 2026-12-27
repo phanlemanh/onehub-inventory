@@ -10,6 +10,7 @@ import { allowedScope, type Scope } from "@/modules/identity";
 import { currentSession } from "@/modules/identity/server";
 import type { InventoryData, TodayQueue } from "@/modules/listings";
 import type { ListRecordUnits } from "@/modules/listings/ui";
+import { tabOwner } from "@/modules/messaging";
 import { sentListingIds } from "@/modules/sharing/server";
 
 import { withFees } from "../inventory-fees";
@@ -30,11 +31,19 @@ export function opensOn(queue: TodayQueue, named: string | undefined): ReadonlyS
   return new Set(named ? [...listed, named] : listed);
 }
 
+/** Whether the company still has this listing for this person: one per unit is on the inventory, the others in its record. */
+const isReadable = (data: InventoryData, id: string): boolean =>
+  [...data.current, ...data.earlier].some((l) => l.id === id);
+
 /** What the record frame needs of those listings, and nothing of the others. Pure: the page reads fees and sends. */
 export function unitsOf(
   data: InventoryData,
   only: ReadonlySet<string>,
   given: {
+    /** Who this is read for, and in which brokerage. */
+    owner: string;
+    /** The listing the page's address names. */
+    named?: string | undefined;
     overrides: Partial<Record<ConceptCode, string>>;
     fees: Awaited<ReturnType<typeof myFeeSchedule>>;
     sent: readonly string[];
@@ -43,12 +52,13 @@ export function unitsOf(
     now: Date;
   },
 ): ListRecordUnits {
-  const { overrides, fees, live } = given;
+  const { overrides, fees, live, named } = given;
   const listings = data.current.filter((l) => only.has(l.id));
   const records = recordsOf(data, given.now, only);
   const shown = listingIdsIn(records);
   return {
-    companyId: data.current[0]?.companyId ?? "",
+    owner: given.owner,
+    ...(named !== undefined && !isReadable(data, named) ? { gone: named } : {}),
     rows: withFees(
       rowsOf({ ...data, current: listings }),
       listings,
@@ -98,5 +108,6 @@ export async function todayUnits(
     live ? currentSession() : null,
   ]);
   const activate = standIn ? "company" : allowedScope(session?.roles ?? [], "activateListing");
-  return unitsOf(data, only, { overrides, fees, sent, activate, live, now });
+  const owner = session?.company ? tabOwner(session.userId, session.company.id) : "";
+  return unitsOf(data, only, { overrides, fees, sent, activate, live, now, owner, named });
 }

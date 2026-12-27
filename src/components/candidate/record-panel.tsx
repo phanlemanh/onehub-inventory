@@ -349,6 +349,8 @@ export interface RecordLeave {
    * chose to drop it. The body ends its state there (the edit state goes back to reading).
    */
   onLeave?: () => void;
+  /** What was typed, as words to copy: read while the part is still there, once the record itself can no longer be. */
+  typed?: () => string;
   /**
    * The press that asked never answers: the button that drops is held as the question comes up (own-press.ts). Each place
    * says it, so one that would drop typed words to a double click is not left out unseen (row NQ-B).
@@ -371,6 +373,8 @@ interface RecordFrame {
   setLeave: (part: string, leave: RecordLeave | null) => void;
   /** Runs `go` at once, or after the person chose to drop what `leave` would lose; without `leave`, every part. */
   ask: (go: () => void, leave?: RecordLeave | null) => void;
+  /** What is typed in every part and not saved, as words to copy. */
+  typed: () => string;
 }
 
 const RecordFrameContext = createContext<RecordFrame | null>(null);
@@ -386,6 +390,16 @@ export function useRecordLeave(leave: RecordLeave | null): void {
     setLeave?.(part, leave);
   });
   useEffect(() => () => setLeave?.(part, null), [setLeave, part]);
+}
+
+/**
+ * What was typed in the body this one takes the place of, for a record that can no longer be shown. Read as this body is first
+ * drawn: the parts before it are still there, and take their words along as they leave.
+ */
+export function useWordsLeft(): string {
+  const typed = useContext(RecordFrameContext)?.typed;
+  const [words] = useState(() => typed?.() ?? "");
+  return words;
 }
 
 /** The fields whose typing a leave keeps: text, and the trigger of a choice or a suggestion input. */
@@ -828,6 +842,13 @@ export function RecordPanel({
     if (leave) parts.current.set(part, leave);
     else parts.current.delete(part);
   }, []);
+  const typed = useCallback(
+    () =>
+      [...parts.current.values()]
+        .flatMap((part) => (part.dirty && part.typed ? [part.typed()] : []))
+        .join("\n"),
+    [],
+  );
   // A record that closed is still drawn while it fades: its words are gone already, so nothing is asked about them.
   const isOpen = shownKey !== null;
   const tryLeave = useCallback<RecordGuard>(
@@ -884,8 +905,9 @@ export function RecordPanel({
       takeFoot: setFootTaken,
       setLeave,
       ask: askFor,
+      typed,
     }),
-    [foot, setLeave, askFor],
+    [foot, setLeave, askFor, typed],
   );
   const focusRow = useCallback(() => {
     if (lastWasDraft.current) {

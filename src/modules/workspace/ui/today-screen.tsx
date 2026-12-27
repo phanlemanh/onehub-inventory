@@ -179,7 +179,9 @@ export function TodayScreen({
   /** No row says how the question about this unit ended. */
   const ended = (unitCode: string, end: AskEnd, tell = notifyResult) => {
     if (end !== "went") tell({ message: C[end](unitCode, w) });
-    router.refresh();
+    const refresh = () => router.refresh();
+    if (record.current) record.current.reading(refresh);
+    else refresh();
   };
   const asks = useAsks(first, ended);
   /** The drawer of another person, or of another brokerage, is nobody's here. */

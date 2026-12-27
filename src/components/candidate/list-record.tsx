@@ -18,6 +18,9 @@ import {
 import { useListAddress } from "./list-address";
 import { RecordPanel, type RecordGuard, type RecordView } from "./record-panel";
 
+// A record of a list that can no longer be shown says what was typed in it until then.
+export { useWordsLeft } from "./record-panel";
+
 /** What goes with a record that opens. */
 export interface ListRecordOpening {
   /** Runs just before the record opens, once the parts shown until then have put their words away. */
@@ -36,6 +39,8 @@ export interface ListRecordDoor {
   close: () => void;
   /** Takes the focus into the open frame: its first field, or its name while it has none. */
   focus: () => void;
+  /** Runs `go`, a new reading of the page, so that it brings the open record too, though its row left the list. */
+  reading: (go: () => void) => void;
 }
 
 /** Something else of a row, shown in the same frame in place of its record: the question to its owner on Today. */
@@ -90,6 +95,7 @@ export function ListRecord({
   returnFocus,
   instead,
   door,
+  onOpen,
   onDraft,
   children,
 }: {
@@ -101,12 +107,14 @@ export function ListRecord({
   returnFocus?: (id: string) => boolean;
   instead?: ListRecordInstead;
   door?: Ref<ListRecordDoor>;
+  /** Hears which record is open now, null for none. */
+  onOpen?: (id: string | null) => void;
   /** The record's own menu asked for a new record (`?them=1`), which a list does not draft: the screen says where to go. */
   onDraft?: () => void;
   /** The list, and whatever the page shows with it. */
   children: ReactNode;
 }) {
-  const { openId, draftOpen, show } = useListAddress();
+  const { openId, draftOpen, show, reading } = useListAddress();
   const view = openId === null ? null : render(openId);
   const guard = useRef<RecordGuard | null>(null);
   const insteadOpen = instead?.open === true;
@@ -129,9 +137,11 @@ export function ListRecord({
         }),
       close: () => show(null),
       focus: focusFrame,
+      reading,
     }),
-    [ask, show, openId, insteadOpen, closeInstead],
+    [ask, show, reading, openId, insteadOpen, closeInstead],
   );
+  useEffect(() => onOpen?.(openId), [openId, onOpen]);
   // After the frame's own effect, which gives the focus to the record's name.
   useEffect(() => {
     const take = focus.current;

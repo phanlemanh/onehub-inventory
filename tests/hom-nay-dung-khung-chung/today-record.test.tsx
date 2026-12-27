@@ -260,8 +260,28 @@ describe("the record of a unit on Today", () => {
     const again = await T.open();
     await T.pressOn(T.ONE, RECORD);
     const other = T.unitsFor(T.queueOf());
-    await again({ queue: T.queueOf(), units: { ...other, companyId: "co-khac" } });
+    await again({ queue: T.queueOf(), units: { ...other, owner: "u co-khac" } });
     expect(P.recordShown()).toBeNull();
+  });
+
+  it("keeps nothing typed for another person of the same brokerage, who may read the same unit", async () => {
+    const again = await T.open();
+    await T.pressOn(T.ONE, RECORD);
+    await P.typeIn(note(), TYPED);
+    const queue = T.queueOf(T.ONE);
+    const units = T.unitsFor(queue, T.ONE);
+    await again({ queue, units: { ...units, owner: "nguoi-khac co-a" } });
+    expect(note()?.value ?? "", "chữ của người trước còn trên màn").not.toBe(TYPED);
+  });
+
+  it("only the open unit stays as it was read before: closed, a unit that left the list opens no more", async () => {
+    const again = await T.open();
+    await T.pressOn(T.ONE, RECORD);
+    await again({ queue: T.queueOf(T.TWO), units: T.unitsFor(T.queueOf(T.TWO)) });
+    expect(P.recordShown()).toBe(T.ONE);
+    await P.press(P.slot("record-panel-close"), "«Đóng»");
+    await P.backTo(`/?record=${T.ONE}`);
+    expect(P.recordShown(), "bản cũ của căn đã đóng vẫn còn giữ").toBeNull();
   });
 
   it.each([

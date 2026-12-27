@@ -37,6 +37,7 @@ const GIVEN = {
   activate: "own" as const,
   live: true,
   now: NOW,
+  owner: "u co-a",
 };
 
 describe("the units Today can open", () => {
@@ -72,6 +73,18 @@ describe("the units Today can open", () => {
     expect([...opensOn(queue, "a")]).toEqual(["a", "b"]);
     // A name the company has no unit of opens nothing.
     expect(unitsOf(DATA, new Set(["khong-co"]), GIVEN)).toMatchObject({ rows: [], listings: [] });
+  });
+
+  it("say when the one the address names can no longer be read, and only then", () => {
+    const read = (named?: string) => unitsOf(DATA, new Set([ONCE.id]), { ...GIVEN, named });
+    expect(read("khong-co").gone).toBe("khong-co");
+    expect(read(ONCE.id)).not.toHaveProperty("gone");
+    expect(read()).not.toHaveProperty("gone");
+    // An earlier listing of a unit is no row of its own, and is still in that unit's record.
+    const earlier = DATA.earlier.find((l) =>
+      RECORDS[AGAIN.id]!.listings.some((x) => x.id === l.id),
+    )!;
+    expect(read(earlier.id)).not.toHaveProperty("gone");
   });
 
   it("are none where the inventory cannot be read, and the page still has its list", async () => {

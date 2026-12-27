@@ -173,6 +173,14 @@ const orderOf = (kind: UnitSubtype | null): readonly InputKey[] => [
 /** The id of an input, for its label and for the focus. */
 export const editInputId = (key: InputKey) => `record-edit-${key}`;
 
+/** An input as the screen names and shows it, to be copied: read while the edit still stands. */
+function inputInWords(key: InputKey): string {
+  const id = editInputId(key);
+  const input = document.getElementById(id);
+  const name = document.querySelector(`label[for="${id}"]`)?.textContent ?? "";
+  return `${name}: ${input instanceof HTMLInputElement ? input.value : (input?.textContent ?? "")}`;
+}
+
 /** What the record is when the edit button is pressed: the newest listing, its own attributes and its details as last saved. */
 export interface RecordEditTarget {
   id: string;
@@ -390,6 +398,10 @@ export function useRecordEdit({
     stay: FRAME_COPY.discard.stay,
     settle: true,
     onLeave: stop,
+    typed: () => {
+      const changed = ORDER.filter((k) => (k === "project" ? projectDirty : draft[k] !== start[k]));
+      return changed.map(inputInWords).join("\n");
+    },
   };
   useRecordLeave(editing ? leaveWords : null);
 

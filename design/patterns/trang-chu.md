@@ -58,6 +58,10 @@ Khung không che trang, nên thanh trái, thanh đầu trang và nút «Lùi» c
 Đóng khung thì lịch sử trình duyệt không còn bước nào của nó: khung đang mở thì «Lùi» đóng khung; khung đã đóng thì «Lùi» rời trang, dù vừa làm
 liền bao nhiêu dòng.
 
+Trang đọc lại trong lúc khung đang mở thì hồ sơ đang mở được đọc cùng, dù dòng của nó đã rời danh sách, và chữ đang gõ giữ
+nguyên. Căn không còn đọc được nữa (đã gỡ khỏi kho, hoặc người xem hết quyền) thì khung nói một câu, không vẽ số liệu nào của
+căn, và để chữ đã gõ nằm lại cho người ta chép.
+
 ## Danh sách việc ↔ chỉ số
 
 Danh sách việc kéo chỉ số nào lên:

@@ -4,9 +4,13 @@
 // (`__NA`), and Next leaves such a write alone (next/dist/client/components/app-router.js, pushState and replaceState), so
 // the page is read without `?record=`. The stand-in below keeps that one rule and nothing else of the router.
 import { cleanup } from "@testing-library/react";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { formatMoney } from "@/lib/format";
+import { CALL_COPY } from "@/modules/listings/ui/record-parts/call-copy";
+import { CALL_MODE_COPY } from "@/modules/listings/ui/record-parts/call-mode-copy";
 import { leaveCallMode } from "@/modules/listings/ui/record-parts/call-mode-store";
+import { RECORD_GONE_COPY } from "@/modules/listings/ui/record-parts/record-gone-copy";
 
 import * as P from "../support/inventory-page";
 import * as T from "./today-list";
@@ -46,6 +50,7 @@ beforeEach(() => T.browser());
 afterEach(() => {
   cleanup();
   leaveCallMode();
+  router.refresh.mockReset();
   Object.assign(window.history, original);
   vi.unstubAllGlobals();
   window.history.replaceState(null, "", "/");
@@ -104,4 +109,103 @@ it("a unit that comes onto the list with a later reading opens its record", asyn
   await T.pressOn(T.THREE, P.word("RecordOwnerCall"));
   expect(P.slot("sheet-content"), "a sheet beside the list").toBeNull();
   expect(P.recordShown(), "bấm mà không có hồ sơ nào mở").toBe(T.THREE);
+});
+
+describe("the open record, once a reading that asked for it can no longer read it", () => {
+  const TYPED = "[Tên] hẹn chiều";
+  const gone = () => P.slot("record-gone");
+  const words = () => gone()?.querySelector<HTMLTextAreaElement>("textarea") ?? null;
+  /** The page is read again with the open record in its address, and the unit was taken off the inventory meanwhile. */
+  const removed = (id: string) => {
+    const queue = T.queueOf(T.TWO, T.THREE);
+    return { queue, units: T.unitsFor(queue, id, true, T.without(id)) };
+  };
+  const inFrame = () => P.slot("record-panel")!.textContent ?? "";
+
+  it("says why, draws nothing of the unit, and leaves what was typed to be copied", async () => {
+    const again = await T.open();
+    await T.pressOn(T.ONE, P.word("RecordOwnerCall"));
+    await P.press(document.querySelector('[data-call-choice="lower"]'), "«Hạ giá»");
+    await P.typeIn(document.querySelector('[data-call-field="price"]'), "3,1 tỷ");
+    await P.typeIn(note()!, TYPED);
+    await again(removed(T.ONE));
+    expect(P.recordShown()).toBe(T.ONE);
+    expect(gone()?.textContent).toContain(RECORD_GONE_COPY.why);
+    expect(words()?.value, "chữ đang gõ mất").toBe(
+      [
+        `${CALL_MODE_COPY.results}: ${CALL_COPY.choice.lower}`,
+        `${CALL_COPY.newPrice}: 3,1 tỷ`,
+        TYPED,
+      ].join("\n"),
+    );
+    expect(words()?.readOnly).toBe(true);
+    expect(document.activeElement).toBe(words());
+    expect(P.slot("call-mode"), "còn ghi được vào căn không còn đọc được").toBeNull();
+    expect(P.slot("record-footer"), "nút của căn còn ở chân khung").toBeNull();
+    const { listPrice } = T.DATA.current.find((l) => l.id === T.ONE)!;
+    expect(inFrame(), "số liệu của căn còn trên màn").not.toContain(formatMoney(listPrice!));
+  });
+
+  it("asks before it closes on the words, and closes at once with none", async () => {
+    const again = await T.open();
+    await T.pressOn(T.ONE, P.word("RecordOwnerCall"));
+    await P.typeIn(note()!, TYPED);
+    await again(removed(T.ONE));
+    await P.closeRecord();
+    expect(P.questions(), "chữ đang gõ mất").toHaveLength(1);
+    await P.stay();
+    expect(words()?.value).toBe(TYPED);
+    await P.closeRecord();
+    await P.drop();
+    expect(P.recordShown()).toBeNull();
+
+    await T.pressOn(T.TWO, P.word("RecordOwnerCall"));
+    const queue = T.queueOf(T.THREE);
+    await again({ queue, units: T.unitsFor(queue, T.TWO, true, T.without(T.TWO)) });
+    expect(gone()?.textContent).toBe(RECORD_GONE_COPY.why);
+    await P.closeRecord();
+    expect(P.questions()).toHaveLength(0);
+    expect(P.recordShown()).toBeNull();
+  });
+
+  it("keeps the words of an edit too, under the names its fields had", async () => {
+    const again = await T.open({}, `?record=${T.ONE}`);
+    await P.press(P.slot("record-edit"), "«Sửa»");
+    await P.typeIn(document.querySelector('input[data-edit-field="floor"]'), "12");
+    await again(removed(T.ONE));
+    expect(words()?.value, "chữ đang gõ mất").toBe(`${P.word("UnitFloorLocation")}: 12`);
+  });
+
+  it("is drawn again, words and all, when a later reading fails; and as a record when the unit is back", async () => {
+    const again = await T.open();
+    await T.pressOn(T.ONE, P.word("RecordOwnerCall"));
+    await P.typeIn(note()!, TYPED);
+    await again(removed(T.ONE));
+    await again({ ...removed(T.ONE), units: null });
+    expect(words()?.value).toBe(TYPED);
+    const queue = T.queueOf(T.TWO);
+    await again({ queue, units: T.unitsFor(queue, T.ONE) });
+    expect(gone()).toBeNull();
+    expect(P.recordShown()).toBe(T.ONE);
+  });
+});
+
+describe("a reading of the page asked for from inside the open record", () => {
+  it("is made with the record in the address the router knows, so its unit comes along off the list", async () => {
+    const at: string[] = [];
+    router.refresh.mockImplementation(() => void at.push(known));
+    await T.open();
+    asNext();
+    await T.pressOn(T.ONE, P.word("RecordOwnerCall"));
+    // Somebody else changed the unit: the call is not saved, and «Tải lại» reads the page again.
+    T.serverKeeps(T.DATA.current.map((l) => ({ ...l, version: 7 })));
+    await P.press(document.querySelector('[data-call-choice="keep"]'), "«Giữ giá»");
+    await P.press(P.slot("call-save"), "«Lưu cuộc gọi»");
+    const reload = [...P.slot("call-failed")!.querySelectorAll("button")].find(
+      (button) => button.textContent === CALL_MODE_COPY.reload,
+    );
+    at.length = 0;
+    await P.press(reload, `«${CALL_MODE_COPY.reload}»`);
+    expect(at.map((href) => new URL(href).search)).toEqual([`?record=${T.ONE}`]);
+  });
 });

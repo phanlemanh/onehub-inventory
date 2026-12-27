@@ -12,6 +12,7 @@ import {
   useState,
   type ReactNode,
   type Ref,
+  type RefObject,
 } from "react";
 
 import { draftHref, type GridRow } from "@/components/candidate/data-region";
@@ -35,13 +36,20 @@ import { PhotoSourceProvider } from "./photos/source";
 import { callModeNow, enterCallMode } from "./record-parts/call-mode-store";
 import { CallSavedContext, type OnCallSaved } from "./record-parts/call-saved";
 import type { LastCalls } from "./record-parts/last-calls";
+import { ReadAgainContext } from "./record-parts/read-again";
+import { RecordGone } from "./record-parts/record-gone";
 import { recordInputFor } from "./sample-record";
 import { useRecordEdit } from "./use-record-edit";
 
 /** The units a list may open, read by the page as it reads them for the inventory. */
 export interface ListRecordUnits {
-  /** The brokerage they are of. */
-  companyId: string;
+  /** Who they were read for, and in which brokerage. */
+  owner: string;
+  /**
+   * The unit the page's address names, where this person can no longer read it: it was taken off the inventory, or they lost
+   * the right to see it. Absent where a reading did not ask, or could not tell.
+   */
+  gone?: string | undefined;
   rows: readonly GridRow[];
   listings: readonly Listing[];
   headers: InventoryHeaders;
@@ -70,6 +78,7 @@ export interface ListingRecordDoor {
   ask: ListRecordDoor["ask"];
   close: ListRecordDoor["close"];
   focus: ListRecordDoor["focus"];
+  reading: ListRecordDoor["reading"];
 }
 
 interface ListPart {
@@ -103,40 +112,85 @@ const holdsCallOf = (units: ListRecordUnits, id: string): boolean =>
     (listing) => listing.id === id && listing.version !== undefined,
   );
 
-/** The units of a new reading, and those of the readings before that it no longer lists. */
-function withEarlier(next: ListRecordUnits, before: ListRecordUnits): ListRecordUnits {
-  if (next.companyId !== before.companyId) return next;
-  const listed = new Set(next.rows.map((row) => row.id));
-  const rows = before.rows.filter((row) => !listed.has(row.id));
-  if (rows.length === 0) return next;
-  const left = new Set(rows.map((row) => row.id));
+/** The units of a new reading, and the open one as it was read before, which that reading says nothing of. */
+function withOpen(next: ListRecordUnits, before: ListRecordUnits, open: string): ListRecordUnits {
+  const its = before.fullRecord.records[open];
+  const isIts = (id: string) => id === open || its?.listings.some((l) => l.id === id) === true;
+  const kept = (ids: readonly string[] | undefined) => (ids ?? []).filter(isIts);
   return {
     ...next,
-    rows: [...next.rows, ...rows],
-    listings: [...next.listings, ...before.listings.filter((l) => left.has(l.id))],
+    rows: [...next.rows, ...before.rows.filter((row) => row.id === open)],
+    listings: [...next.listings, ...before.listings.filter((l) => l.id === open)],
     fullRecord: {
       ...next.fullRecord,
-      records: { ...before.fullRecord.records, ...next.fullRecord.records },
-      keepers: { ...before.fullRecord.keepers, ...next.fullRecord.keepers },
-      sent: [...new Set([...(next.fullRecord.sent ?? []), ...(before.fullRecord.sent ?? [])])],
+      records: { ...next.fullRecord.records, ...(its && { [open]: its }) },
+      keepers: {
+        ...Object.fromEntries(
+          Object.entries(before.fullRecord.keepers ?? {}).filter(([id]) => isIts(id)),
+        ),
+        ...next.fullRecord.keepers,
+      },
+      sent: [...new Set([...(next.fullRecord.sent ?? []), ...kept(before.fullRecord.sent)])],
     },
-    noActivate: [
-      ...(next.noActivate ?? []),
-      ...(before.noActivate ?? []).filter((id) => left.has(id)),
-    ],
+    noActivate: [...(next.noActivate ?? []), ...kept(before.noActivate)],
   };
 }
 
+interface UnitsRead {
+  /** What the page read last. */
+  given: ListRecordUnits | undefined;
+  /** The unit whose record is open. */
+  open: string | null;
+  /** The same, with the open unit where the reading says nothing of it. */
+  read: ListRecordUnits | undefined;
+  /** The open unit once it can no longer be read, by the code it had. */
+  gone: { id: string; code: string } | null;
+}
+
 /**
- * What the page has read of its units so far. A record in use never closes by a reading, and what is typed in it stays: a
- * unit may leave the list by what was just saved in its record, and a reading may fail and bring none. Only what is read
- * for another brokerage replaces everything.
+ * What the page has read of its units. A record in use never closes by a reading, and what is typed in it stays: the reading
+ * is made with the open unit in its address, so it comes along though its row left the list. One that did not ask, or
+ * failed, says nothing of it, and only that one unit then stays as it was read before; one that asked and can no longer
+ * read it leaves none of its data. What was read for another person or another brokerage is nobody's here.
  */
-function useUnitsRead(units: ListRecordUnits | undefined): ListRecordUnits | undefined {
-  const [held, setHeld] = useState({ given: units, read: units });
-  if (units !== undefined && units !== held.given)
-    setHeld({ given: units, read: held.read ? withEarlier(units, held.read) : units });
-  return held.read;
+function useUnitsRead(units: ListRecordUnits | undefined, open: string | null): UnitsRead {
+  const [held, setHeld] = useState<UnitsRead>({ given: units, open, read: units, gone: null });
+  // A reading that brought nothing leaves what was read before it.
+  const given = units ?? held.given;
+  if (given === held.given && open === held.open) return held;
+  const now = { given, open, read: given, gone: null };
+  const next = (): UnitsRead => {
+    if (!given || open === null || held.given?.owner !== given.owner) return now;
+    if (given.rows.some((row) => row.id === open)) return now;
+    const gone = held.gone?.id === open ? held.gone : null;
+    const row = held.read?.rows.find((r) => r.id === open);
+    if (gone || !row || !held.read) return { ...now, gone };
+    if (given.gone === open) {
+      const code = String(row["Listing.unitNumber"] ?? "");
+      return { ...now, gone: { id: open, code } };
+    }
+    return { ...now, read: withOpen(given, held.read, open) };
+  };
+  const read = next();
+  setHeld(read);
+  return read;
+}
+
+/**
+ * Reads the page again, the open record with it. The sample company, made anew at each read, would forget what was just saved:
+ * it is never read again.
+ */
+function usePageReading(
+  frame: RefObject<ListRecordDoor | null>,
+  live: boolean,
+): (() => void) | undefined {
+  const router = useRouter();
+  const read = useCallback(() => {
+    const go = () => router.refresh();
+    if (frame.current) frame.current.reading(go);
+    else go();
+  }, [frame, router]);
+  return live ? read : undefined;
 }
 
 /** What stands for the units until the page has read some: no row, so no word of it is ever drawn. */
@@ -158,7 +212,8 @@ export function ListingListRecord({
   }) {
   const router = useRouter();
   const frame = useRef<ListRecordDoor>(null);
-  const read = useUnitsRead(units);
+  const [open, setOpen] = useState<string | null>(null);
+  const { read, gone } = useUnitsRead(units, open);
   const live = read?.live === true;
   const sample = read?.live === false;
   useImperativeHandle(
@@ -178,14 +233,14 @@ export function ListingListRecord({
       ask: (go) => (frame.current ? frame.current.ask(go) : go()),
       close: () => frame.current?.close(),
       focus: () => frame.current?.focus(),
+      reading: (go) => (frame.current ? frame.current.reading(go) : go()),
     }),
     [read],
   );
   // Over HTTP on the sample company too, as Today has always saved its calls.
   const save = useMemo(() => saveDoor ?? httpSaveDoor(), [saveDoor]);
   const photos = useMemo(() => (sample ? samplePhotoSource() : null), [sample]);
-  // The sample company, made anew at each read, would forget what was just saved: it is never read again.
-  const readAgain = useMemo(() => (live ? () => router.refresh() : undefined), [live, router]);
+  const readAgain = usePageReading(frame, live);
   const { edit, api } = useRecordEdit({
     rows: read?.rows ?? NONE_READ.rows,
     listings: read?.listings,
@@ -223,16 +278,23 @@ export function ListingListRecord({
     <PhotoSourceProvider source={photos}>
       <DetailsEditProvider api={told}>
         <CallSavedContext.Provider value={onCallSaved}>
-          {edit.dialogs}
-          <ListRecord
-            {...list}
-            door={frame}
-            onDraft={add}
-            render={(id) => {
-              const row = rows.get(id);
-              return row === undefined || record === undefined ? null : record.render(row);
-            }}
-          />
+          <ReadAgainContext.Provider value={readAgain ?? null}>
+            {edit.dialogs}
+            <ListRecord
+              // Another person, or another brokerage, starts with a closed frame: nothing typed for the one before stays in it.
+              key={read?.owner}
+              {...list}
+              door={frame}
+              onOpen={setOpen}
+              onDraft={add}
+              render={(id) => {
+                // Before its row: the rows with their edits over them come one drawing after the reading.
+                if (gone?.id === id) return { title: gone.code, body: <RecordGone /> };
+                const row = rows.get(id);
+                return row === undefined || record === undefined ? null : record.render(row);
+              }}
+            />
+          </ReadAgainContext.Provider>
         </CallSavedContext.Provider>
       </DetailsEditProvider>
     </PhotoSourceProvider>

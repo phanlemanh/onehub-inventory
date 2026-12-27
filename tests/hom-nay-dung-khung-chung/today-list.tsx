@@ -60,6 +60,9 @@ export const queueOf = (...ids: string[]): TodayQueue =>
     vnDay(new Date()),
   );
 
+/** The person of the page, in their brokerage. */
+export const VIEWER = "u co-a";
+
 /** What the page reads of the units of `queue`, and of the one its address names; `data`: what the company has by then. */
 export const unitsFor = (
   queue: TodayQueue,
@@ -74,7 +77,16 @@ export const unitsFor = (
     activate: "own",
     live,
     now: new Date(),
+    owner: VIEWER,
+    named,
   });
+
+/** What the company has once one of its units was taken off the inventory. */
+export const without = (id: string): typeof DATA => ({
+  ...DATA,
+  current: DATA.current.filter((l) => l.id !== id),
+  listingUnits: DATA.listingUnits.filter((x) => x.listingId !== id),
+});
 
 /** The calls and edits that reached the door, and the listings as it keeps them. */
 export const sent: SaveRequest[] = [];
@@ -207,7 +219,7 @@ export interface Shown {
   asks?: AsksView;
 }
 const tree = ({ queue = queueOf(ONE, TWO, THREE), units, asks = ASKS }: Shown) => (
-  <InboxDrafts owner="u co-a">
+  <InboxDrafts owner={VIEWER}>
     <SessionRoles roles={["ListAgent"]}>
       <OwnerDoorProvider live words={OWNER_WORDS}>
         <main>

@@ -261,6 +261,45 @@ describe("the record of a row, beside the list", () => {
     expect(search(), "địa chỉ nói một căn đã đóng").toBe("");
   });
 
+  // The router takes no notice of a write that carries its mark, `__NA`, as every write of the frame does: it reads the page at the
+  // address it was told last.
+  it.each<[string, () => Promise<unknown>, string]>([
+    ["with the open record in its address", () => press("Mở b"), "/?record=b"],
+    [
+      "at the list alone, once the record is closed",
+      async () => {
+        await press("Mở b");
+        await act(async () => door.current!.close());
+        await rested();
+      },
+      "/",
+    ],
+    [
+      "at the list alone, while the browser is on its way back to it",
+      async () => {
+        await press("Mở b");
+        act(() => door.current!.close());
+      },
+      "/",
+    ],
+  ])("a new reading of the page is made %s", async (_, before, address) => {
+    show();
+    let known = at();
+    const write = window.history.replaceState.bind(window.history);
+    write({ __NA: true }, "", at());
+    window.history.replaceState = (state: { __NA?: true } | null, unused, url) => {
+      if (!state?.__NA) known = String(url);
+      write({ ...state, __NA: true }, unused, url);
+    };
+    const read = vi.fn(() => void expect(known, "đọc lại mà không hỏi căn đang mở").toBe(address));
+    await before();
+    act(() => door.current!.reading(read));
+    await rested();
+    Reflect.deleteProperty(window.history, "replaceState");
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(at()).toBe(address);
+  });
+
   it("tells the screen when the record's menu asks for a new record", async () => {
     const onDraft = vi.fn();
     show({ onDraft });
