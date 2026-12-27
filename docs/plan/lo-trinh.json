@@ -193,7 +193,8 @@
         "ZL-7",
         "ZL-8a",
         "ZL-8",
-        "ZL-8b"
+        "ZL-8b",
+        "14c"
       ]
     }
   ],
@@ -1987,6 +1988,34 @@
         "db/**",
         "tests/db/**"
       ]
+    },
+    {
+      "ma": "14c",
+      "cau_giao": "Đầu chủ mở «Ghi cuộc gọi» và «Nhắn» của một việc ở Hôm nay trong đúng khung hồ sơ căn dùng chung của cả ứng dụng",
+      "vai": "Đầu chủ",
+      "tieu_chi": 13,
+      "vi_sao": "Quyết định 0024 (chủ kho 2026-11-12, «Lấy B có ghim»): mọi màn mở chi tiết một dòng bằng cùng một ngăn, không màn nào dựng ngăn riêng, và Hôm nay có tên trong danh sách ấy. Chủ kho 2026-12-27, đáp câu hỏi về thêm hàng này vào lộ trình: «Đưa Hôm nay về khung chung»",
+      "hang": "T2",
+      "dung_tren": [
+        "14",
+        "14a",
+        "ZL-5"
+      ],
+      "slug": "hom-nay-dung-khung-chung",
+      "bat_khi": "Ở Hôm nay, «Ghi cuộc gọi» và «Nhắn» của một việc mở trong khung hồ sơ căn dùng chung như ở Bảng hàng, đúng quyết định 0024: khung đứng bên phải dưới thanh trên, danh sách việc bên trái vẫn dùng được, bên phải chỉ có một khung; trên điện thoại giữ dáng hiện nay; đúng ở bốn khổ màn, sáng và tối",
+      "nhom": "giu-tuoi",
+      "dot": "phat-sinh-1612",
+      "vung": [
+        "src/modules/workspace/ui/**",
+        "src/modules/listings/ui/**",
+        "src/modules/messaging/ui/ask/**",
+        "src/components/candidate/record-panel.tsx",
+        "src/app/(app)/page.tsx",
+        "src/app/(app)/today/**",
+        "design/patterns/trang-chu.md",
+        "design/screens/today.yaml"
+      ],
+      "ghi_chu": "Mốc 31/12. Số tiêu chí và hạng theo bản nháp hợp đồng của hàng, Cổng Phạm vi chốt lại. Dùng lại khung chung RecordPanel của hàng 3 và 3a, không vẽ khung mới"
     },
     {
       "ma": "15",
