@@ -2,8 +2,9 @@
 // The red side of the measures: `node pha.mjs <group>`. Each line of pha-bang.mjs changes the product in a copy of the tree and runs the
 // one test that guards against it, which must fail and say the words pinned there in its own message or in the difference under it, not in
 // its name or in the code around it. A break that only makes the product fall over proves nothing and is red here. `node pha.mjs vua` asks of every break
-// whether it still fits the code; `node pha.mjs <group> xem` prints what each red case says, to pin it. The copy is in the system's
-// temporary folder and goes at the end; the working tree is not touched.
+// whether it still fits the code; `node pha.mjs <group> xem` prints what each red case says, to pin it. A break that says `all: true`
+// asks it of every case that ran, not of one: all are red, and each says the words. The copy is in the system's temporary folder and
+// goes at the end; the working tree is not touched.
 import { spawnSync } from "node:child_process";
 import {
   cpSync,
@@ -119,9 +120,11 @@ function redMessages(dir, [file, only]) {
   };
 }
 
-function isRed({ name, want, check }, dir, isLooking) {
+function isRed({ name, want, check, all = false }, dir, isLooking) {
   const { ran, said, got } = redMessages(dir, check);
-  const pinned = said.filter((text) => text.includes(want) || got.includes(want));
+  // Asked of every case, the difference must say the words once for each.
+  const inGot = got.split(want).length - 1 >= (all ? said.length : 1);
+  const pinned = said.filter((text) => text.includes(want) || inGot);
   const fell = pinned.filter((text) => FELL.test(text));
   if (isLooking) {
     console.log(`\n## ${name} · ${said.length} of ${ran} red`);
@@ -129,7 +132,8 @@ function isRed({ name, want, check }, dir, isLooking) {
     console.log(got.split("\n").slice(0, 8).join("\n"));
     return true;
   }
-  if (pinned.length > 0 && fell.length === 0) {
+  const asked = all ? ran : 1;
+  if (pinned.length > 0 && pinned.length >= asked && fell.length === 0) {
     console.log(`red  ${name} · ${said.length} of ${ran} · «${want}»`);
     return true;
   }
@@ -140,7 +144,9 @@ function isRed({ name, want, check }, dir, isLooking) {
         ? "STAYED GREEN"
         : fell.length > 0
           ? "THE PRODUCT FELL OVER"
-          : `red without «${want}»`;
+          : pinned.length > 0
+            ? `ONLY ${pinned.length} OF ${ran} RED with «${want}»`
+            : `red without «${want}»`;
   console.error(`BAD  ${name}: ${why}\n${(fell[0] ?? said[0] ?? "").slice(0, 600)}`);
   return false;
 }

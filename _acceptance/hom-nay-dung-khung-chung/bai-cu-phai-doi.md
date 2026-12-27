@@ -8,7 +8,9 @@ Hàng này đưa Hôm nay về khung hồ sơ chung, nên các bài đã ký t�
   tính bằng chính hàm áp thay đổi của máy chủ (`tests/support/one-call.ts`), không chỉ so chữ;
 - hồ sơ đã ký không bị sửa một chữ nào.
 
-Giám sát đồng ý danh sách này ngày 28/12/2026, với các điều kiện ở trên.
+Giám sát đồng ý danh sách này ngày 28/12/2026, với các điều kiện ở trên. Đợt sau (sáu bài mở Hôm nay ở cửa sổ rộng, các bài trình duyệt, hai
+bảng viết sẵn) giám sát đồng ý cùng ngày, thêm ba điều: ca nào dời sang điện thoại phải có ca màn rộng tương đương ở khung chung; mỗi ca đã
+đổi phải bị phá một lần và đỏ đúng câu (`rang/chay.sh bai-cu`); nút lưu ở máy tính đo từ 28, bằng nút ấy ở Bảng hàng.
 
 ## `tests/hom-nay-ngan.test.tsx` (hàng 14)
 
@@ -48,8 +50,66 @@ Phần còn lại của bài này, 18 ô «rời đi có hỏi hay không», ph�
 
 ## Chỉ bỏ một thiết lập không còn
 
-`tests/don-mot-kieu/call.test.tsx` (2 chỗ), `choice.test.tsx`, `call-memory.test.tsx`, và hàm mở ngăn của `ghi-cuoc-goi-moi-trang-thai.test.tsx`: bỏ
-`writes="call"`. Ngăn nay chỉ có một cách ghi là cuộc gọi, nên không còn gì để chọn. Không ca nào đổi.
+`tests/don-mot-kieu/call.test.tsx` (2 chỗ), `choice.test.tsx`, và hàm mở ngăn của `ghi-cuoc-goi-moi-trang-thai.test.tsx`: bỏ `writes="call"`. Ngăn nay
+chỉ có một cách ghi là cuộc gọi, nên không còn gì để chọn. Không ca nào đổi. `call-memory.test.tsx` cũng bỏ thiết lập ấy; các ca của nó đổi
+thêm theo mục dưới.
+
+## Sáu bài mở Hôm nay ở cửa sổ rộng
+
+Sáu bài này dựng cả màn Hôm nay ở cửa sổ rộng rồi tìm ngăn cũ. Nay cửa sổ rộng mở khung hồ sơ, nên bài phải đưa cho màn thứ mà trang thật
+vẫn đưa: hồ sơ của các căn trong danh sách (`tests/support/today-units.ts`, tính bằng chính hàm của trang). 34 ca đổi, 25 ca thêm, không ca nào
+bỏ. Hai bài cuối chạy trọn ở **cả hai** nơi, nên ca màn rộng tương đương là chính ca ấy.
+
+| Bài và ca | Câu cũ | Câu mới | Ca màn rộng tương đương | Vì sao |
+| --- | --- | --- | --- | --- |
+| `tests/hom-nay-man.test.tsx`, `luu-giu-gia-roi-danh-sach` (hàng 14; 1 ca) | «Ghi cuộc gọi» mở ngăn; phím G, «Lưu» | Mở khung hồ sơ của **đúng căn** ở chế độ gọi, **tiêu điểm ở nhóm kết quả**; phím G, «Lưu cuộc gọi». Vế sau giữ nguyên: số đầu màn từ 3/5 lên 4/5, căn rời danh sách, câu báo | chính ca ấy | AC-1, AC-3 |
+| `tests/nhan-chu-nha-hom-nay.test.tsx`, «a call that was saved starts another round» (hàng ZL-5; 1 ca) | Như trên | Như trên. Vế sau giữ nguyên: hỏi lại dấu nhắn đúng một lần, dấu của căn kia hiện | chính ca ấy | AC-1, AC-3 |
+| `tests/don-mot-kieu/call-today.test.tsx`, hai ca ở cửa sổ rộng (2 ca; hai ca điện thoại không đổi) | Mở ngăn, một Esc là rời | Mở khung ở chế độ gọi, **đúng một chỗ ghi**; Esc thứ nhất về hồ sơ, Esc thứ hai đóng. Vế sau giữ nguyên: mất trả lời rồi bị từ chối thì bảo xem lịch sử trước; căn khác thì không | chính hai ca ấy | AC-1, AC-4 |
+| `tests/nhac-coc-tam-ngung-man.test.tsx`, `khong-nghe`, `co-nghe`, `bang-hold`, `bang-pending` (hàng DT-3; 4 ca) | Đọc kết quả ở ngăn | Đọc kết quả trong khung của đúng căn; mọi vế sau giữ nguyên | chính bốn ca ấy | AC-1, AC-2 |
+| Cùng bài, `phien-goi` (1 ca) | Cửa sổ rộng: kết quả đã chọn còn sau khi tải lại, trong ngăn | **Điện thoại**: cùng câu ấy, trong ngăn đáy. Chỉ «Gọi» ở điện thoại giữ cuộc gọi qua lần tải lại; «Ghi cuộc gọi» ở máy tính chưa bao giờ giữ | `today-768.test.tsx`, «a call begun on a phone»: tải lại ở 1024 thì mở trong hồ sơ, kết quả còn chọn | AC-5, AC-7 |
+| `tests/mot-khoi-mot-kieu/today.test.tsx` (hàng NQ-B; 11 ca thành 22) | 11 ca ở ngăn của cửa sổ rộng | 11 ca ở ngăn đáy của điện thoại **và** 11 ca ấy ở khung hồ sơ, cùng từng câu đòi, thêm: không bao giờ có hai chỗ ghi cùng lúc | nửa ở khung hồ sơ | AC-1, AC-3 |
+| `tests/don-mot-kieu/call-memory.test.tsx` (hàng NQ-C; 14 ca ở Hôm nay đổi, 14 ca thêm; 42 thành 56) | Hôm nay ghi ở ngăn của cửa sổ rộng | Hôm nay và «Hỏi lại hàng chờ» ghi ở khung hồ sơ **và** ở ngăn đáy của điện thoại; mọi câu đòi giữ nguyên | nửa ở khung hồ sơ | AC-1, AC-2 |
+
+Trang chưa đọc được hồ sơ của căn mà vẫn mở đúng khung ấy và ghi được cuộc gọi: `record-unread.test.tsx`, ở cửa sổ rộng.
+
+Sau mỗi ca, sáu bài trả địa chỉ trang về như cũ (`leaveRecord`). Thiếu bước ấy, trên máy chậm một ca điện thoại mở nhầm hồ sơ của ca trước; đã
+gặp hai lần ngày 28/12, đã tìm ra nguyên nhân, không phải lỗi của khung.
+
+## Hai bảng viết sẵn của kho
+
+| Bài và ca | Câu cũ | Câu mới | Vì sao |
+| --- | --- | --- | --- |
+| `tests/vong-doi-thao-tac.test.ts`, bảng «màn nào hiện thực thể nào» (12 ca đọc bảng) | Hôm nay hiện sáu thực thể | Thêm bốn: `Unit`, `PendingUnit`, `ListingPhoto`, `Contact`. Không bớt | Hồ sơ của căn mở ngay ở Hôm nay (AC-9). Đây là quyền xem: ai xem được gì vẫn theo Bảng hàng, đo ở `tests/e2e-db/hom-nay-quyen.spec.ts` |
+| `tests/vai-man-nut-sinh.test.ts`, «today names exactly its six actions…» | Đúng sáu nút | Sáu nút ấy **và** mười một nút của hồ sơ, viết tên từng nút; **thêm** vế: không nút nào trong mười một nút ấy vắng ở Bảng hàng | AC-9 |
+| Cùng bài, «pha: a declared button outside the permission table is red» | Chèn tên nút lạ vào danh sách viết trên một dòng | Chèn vào danh sách viết mỗi tên một dòng. Câu đòi giữ nguyên: `today: nut khongCo khong co trong bang quyen` | Danh sách nút của Hôm nay dài ra |
+
+## Bài trình duyệt, công ty mẫu (`tests/e2e/`)
+
+15 ca đổi ở năm tệp, không ca nào bỏ. Tên hai ca đổi; hồ sơ đã ký gọi bài theo tệp và theo khổ, không theo tên hai ca ấy.
+
+| Bài và ca | Câu cũ | Câu mới | Vì sao |
+| --- | --- | --- | --- |
+| `nut-luu-dung-cho`, «ngăn kết quả từ hồ sơ» ở 1024 → «chế độ gọi từ Hôm nay», 1024 và 1440 | «Thôi» không đứng lên chỗ vừa bấm «Lưu», qua hỏi giá, đang lưu, mất mạng, bị từ chối; nút cao từ 44 | Cùng các bước ấy, lần lưu thật qua mạng, thêm chỗ bấm của «Đúng, lưu giá này» và giá đã gõ còn nguyên. **Vế 44 thành: từ 28, và bằng đúng nút ấy trong chế độ gọi ở Bảng hàng**; điện thoại vẫn 44 | 1024 không còn ngăn (AC-8). Cỡ nút của máy tính là 28 theo quyết định 0051 (dòng 53) và `design/behaviors.md` (dòng 86); 44 chỉ dưới 768 |
+| `nut-luu-dung-cho`, bốn ca bấm hai lần, giữ phím, chạm hai lần ở 1024 | Đo ở ngăn; hai ca «lưu hỏng» bỏ qua 1440 | Đo ở chế độ gọi. Hai ca «lưu hỏng» mở từ Hôm nay, nơi lần lưu đi qua mạng, và nay chạy **cả 1440** | AC-2, AC-8 |
+| `nut-luu-dung-cho`, «ngăn kết quả, 1440» → «chế độ gọi từ Hôm nay, 1440» | Bấm hai lần lên hộp hỏi không trúng «Lưu» ở dưới | Vế giữ nguyên, nút «Lưu» là của chế độ gọi | AC-1 |
+| `ngan-goi-hoi-truoc-khi-bo`, «Hôm nay 1440 × Thôi» | «Thôi» đóng ngăn | «Thôi» về xem hồ sơ của **đúng căn ấy**; phần hỏi, giữ chữ, tiêu điểm, axe, không ghi gì giữ nguyên | Bảng chức năng, dòng 9 |
+| `ngan-goi-hoi-truoc-khi-bo`, «Hôm nay 1440 × bấm ra ngoài» | Bấm ra ngoài thì đóng, có chữ thì hỏi | «Ra ngoài» là nút của căn kế trong danh sách: chưa gõ thì sang ngay; đã gõ thì hỏi, «Ở lại» giữ chữ và đúng căn, «Bỏ thay đổi» mới sang, ô không mang chữ cũ. **Ca thêm**: bấm chỗ trống thì không hỏi, chữ còn | Bảng chức năng, dòng 10; 0024 |
+| `ngan-goi-hoi-truoc-khi-bo`, «Esc hai lần», «lưu Giữ giá đếm một lần ghi» | Tìm trong ngăn | Tìm trong khung; câu trả lời giả của máy chủ nay là một căn đủ trường | AC-1, AC-2 |
+| `nut-do-du-tuong-phan`, nút «Bỏ thay đổi», sáng và tối | Mở hộp hỏi từ ngăn | Mở hộp hỏi từ khung; mọi số đo tương phản giữ nguyên | AC-1 |
+| `ghi-cuoc-goi`, `vao-goi-theo-kho` | Vùng dưới 800 mở ngăn: 1024 có cột phụ mở (655), và 768 (431) | Hai cỡ ấy mở trong khung, không có ngăn thứ hai; **thêm** 767 mở ngăn đáy | AC-8 |
+| `nhan-chu-nha`, hai ca màn thấp (của ZL-5, ghép sau khi ZL-5 khoá mã) | Ngăn đổi từ đáy sang phải khi rộng từ 768 | Mở ở điện thoại thì giữ ngăn đáy tới khi đóng; phần «với tới được» giữ nguyên | AC-5 |
+
+## Bài trình duyệt, đăng nhập thật (`tests/e2e-db/`)
+
+| Bài và ca | Câu cũ | Câu mới | Vì sao |
+| --- | --- | --- | --- |
+| `hom-nay.spec.ts`, các ca ở 1440 (`ket-qua-25-o`, `ha-gia-hieu-la`, `giu-gia-tro-lai-sau-10-ngay`, `hang-tuoi-nam-loi-ghi`) | Chọn và lưu ở ngăn; lưu xong ngăn đóng; lưu hỏng ngăn còn mở, không việc nào ghi | Chọn và lưu trong khung hồ sơ, tiêu điểm ở nhóm kết quả; mọi vế giữ nguyên. **Thêm**: mỗi lần lưu đúng một dòng `owner_calls`, đúng kết quả, đúng người gọi; lưu hỏng hay chưa xác nhận giá thì không dòng nào | AC-1, AC-2 |
+| `hom-nay.spec.ts`, `ghi-cuoc-goi-1440-khong-dau` | Phím K đóng ngăn, không ghi gì; thứ tự và dấu không đổi | Phím K **chọn**, chưa ghi; lưu thì đúng một cuộc «Không nghe máy», căn không đổi cột nào; thứ tự, dấu và sổ mở số như cũ | AC-2, AC-3 |
+| `hom-nay.spec.ts`, các ca điện thoại gọi rồi «Không nghe máy» (`callThenNoAnswer`) | Phím K là đóng | Phím K rồi «Lưu» mới đóng; phần dấu và thứ tự giữ nguyên | AC-2, AC-7 |
+| `khung-luoi-3.spec.ts`, «kết quả cuộc gọi»: «Lưu» và «Đúng, lưu giá này» ở 1440 | Nút của ngăn giữ chữ và cỡ khi đang lưu | Nút «Lưu cuộc gọi» của khung. Ở câu hỏi giá, câu hỏi biến mất ngay khi trả lời, nên nút được đo lúc chờ là «Lưu cuộc gọi» đứng cạnh; ở 360 vẫn đo chính nút ấy | AC-1; khung thay ngăn |
+| `nhac-coc-tam-ngung.spec.ts`, hàm `callFromFrame` | Tìm nút tên đúng «Lưu» | Nút lưu của khung ở 1440, của ngăn đáy ở 360 | AC-1 |
+| `don-mot-kieu.spec.ts`, «the answers of a call stay where they are» | Ở Hôm nay bỏ qua «Không nghe máy», vì bấm là đóng | Bấm và nhìn **mọi** câu trả lời, kể cả «Không nghe máy» | Chọn không còn là lưu (AC-2); chặt hơn |
+| `nhan-chu-nha-san.ts`, hàm `call` (của ZL-5, ghép sau khi ZL-5 khoá mã) | «Không nghe máy» là một lần bấm, không «Lưu»; ngăn đóng | Chọn rồi lưu như mọi kết quả khác; khung đóng | AC-2, AC-3 |
 
 ## Rào `tests/behavior-guard.test.ts`
 
@@ -90,3 +150,10 @@ Giám sát cho đổi ngày 28/12/2026, kèm điều kiện: 22 câu đòi ấy 
 | Hàm | Câu cũ | Câu mới | Vì sao |
 | --- | --- | --- | --- |
 | `setWidth` | Chỉ dựng câu trả lời về bề rộng cửa sổ | Thêm vật thay `ResizeObserver` khi môi trường kiểm không có | Hôm nay ở cửa sổ rộng nay mở khung hồ sơ, khung theo dõi bề rộng danh sách. Vật thay báo kích thước như trình duyệt: khi bắt đầu theo dõi, khi cửa sổ đổi, khi trang đổi (`tests/support/size-observer.ts`, có bài riêng `size-observer.test.tsx`). Giám sát cho đổi ngày 28/12/2026 |
+
+## Phép đo của hồ sơ đã ký, không sửa
+
+Hồ sơ đã ký giữ nguyên từng chữ. Vài mẫu phá của chúng tìm một câu mã nay đã đổi, nên nếu có ai chấm lại các hồ sơ ấy thì phải viết lại mẫu
+phá: `canh-mot-khoi-mot-kieu/rang/faults.py` dòng 155 (câu trong `today-screen.tsx`). `the-loai-hinh-bang-hang/rang/cau-doi.json` ghi số dòng của
+`ghi-cuoc-goi.spec.ts`; phép so của hồ sơ ấy (`rang/ky-vong-cu.mjs`) chỉ đứng được trên nhánh của chính nó, ở nhánh này nó đã đỏ hơn bốn nghìn
+dòng về tệp của các hàng khác, nên bản sửa ở đây không làm gì thêm cho nó.

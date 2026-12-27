@@ -1,5 +1,6 @@
 // The breaks of pha.mjs, one line each: of (the group of chay.sh), name, edits ([file, was, now]; `was` stands there exactly once, and is
-// null for a new file), check ([test file, part of a case's name]) and want (words of the message that case must fail with).
+// null for a new file), check ([test file, part of a case's name]), want (words of the message that case must fail with) and all (true:
+// every case with that part in its name).
 const C = "src/components/candidate";
 const L = "src/modules/listings/ui";
 const P = `${L}/record-parts`;
@@ -8,6 +9,9 @@ const ASK_PANEL = "src/modules/messaging/ui/ask/ask-panel.tsx";
 const T = "tests/hom-nay-dung-khung-chung";
 const EDGE = "tests/support/right-edge.ts";
 const GUARD = "tests/behavior-guard.test.ts";
+const STATE = "src/modules/workspace/ui/today-state.ts";
+const LEFT = "tests/mot-khoi-mot-kieu/today.test.tsx";
+const LOST = "tests/don-mot-kieu/call-memory.test.tsx";
 /** The finder sees nothing in a sample that opens a panel on the right. */
 const MISSED = "expected [] to deeply equal [ Array(1) ]";
 
@@ -115,6 +119,32 @@ export const BREAKS = [
     check: ["tests/hom-nay-ngan.test.tsx", "khong-nghe-may"],
     want: "expected [] to deeply equal [ [ {",
   },
+  {
+    of: "goi",
+    name: "a phone offers the four answers it had, of a unit on offer",
+    edits: [
+      [
+        `${P}/call-result.tsx`,
+        "options={oneRow ? options : options.filter((o) => o.row === 2)}",
+        "options={oneRow ? options : []}",
+      ],
+    ],
+    check: [`${T}/today-record.test.tsx`, "offers beside the list: Active"],
+    want: "điện thoại thiếu kết quả của hồ sơ",
+  },
+  ...["Pending", "Hold"].map((status) => ({
+    of: "goi",
+    name: `a phone offers the answers of a unit on offer whatever the status: ${status}`,
+    edits: [
+      [
+        `${P}/call-result.tsx`,
+        "const options = callOptions(status, tx);",
+        'const options = callOptions("Active", tx);',
+      ],
+    ],
+    check: [`${T}/today-record.test.tsx`, `offers beside the list: ${status}`],
+    want: "điện thoại thiếu kết quả của hồ sơ",
+  })),
   // AC-3
   {
     of: "luu-xong",
@@ -732,5 +762,228 @@ export const BREAKS = [
       "is made with the record in the address the router knows",
     ],
     want: "đọc lại trang mà không hỏi căn đang mở",
+  },
+  // AC-1, AC-6: the place of the list as the frame closes
+  {
+    of: "khung",
+    name: "the row's button takes the focus as the browser would give it",
+    edits: [
+      [`${C}/focus-in-place.ts`, "target?.focus({ preventScroll: true });", "target?.focus();"],
+    ],
+    check: [`${T}/today-record.test.tsx`, "closing it leaves the list where it was scrolled"],
+    want: "danh sách nhảy khi khung đóng",
+  },
+  {
+    of: "nhan",
+    name: "the row's button takes the focus as the browser would give it",
+    edits: [
+      [`${C}/focus-in-place.ts`, "target?.focus({ preventScroll: true });", "target?.focus();"],
+    ],
+    check: [`${T}/today-message.test.tsx`, "closing it leaves the list where it was scrolled"],
+    want: "danh sách nhảy khi khung đóng",
+  },
+  // The cases of signed rows that were changed (bai-cu-phai-doi.md): each of them is broken once, in every place it runs in.
+  {
+    of: "bai-cu",
+    name: "hom-nay-man: a saved call leaves the list as it was",
+    edits: [[TODAY, "setQueue((q) => q && after(q));", "void after;"]],
+    check: ["tests/hom-nay-man.test.tsx", "luu-giu-gia-roi-danh-sach"],
+    want: "expected 'Hàng tươi 3/5 căn",
+    all: true,
+  },
+  {
+    of: "bai-cu",
+    name: "nhan-chu-nha-hom-nay: the questions are not asked for again",
+    edits: [[TODAY, "    void asks.again();\n", ""]],
+    check: ["tests/nhan-chu-nha-hom-nay.test.tsx", "a call that was saved starts another round"],
+    want: "expected +0 to be 1",
+    all: true,
+  },
+  {
+    of: "bai-cu",
+    name: "call-today: a refusal after a lost answer is told as any refusal",
+    edits: [
+      [
+        `${P}/call-lost.ts`,
+        'if (first === undefined || why !== "conflict") return { why, before: false };',
+        "if (first || !first) return { why, before: false };",
+      ],
+    ],
+    check: ["tests/don-mot-kieu/call-today.test.tsx", "the same unit opened again after a lost"],
+    want: "Today asked to save again a call that may be saved",
+    all: true,
+  },
+  {
+    of: "bai-cu",
+    name: "call-today: one mark of a lost answer for every unit",
+    edits: [
+      [
+        `${P}/call-lost.ts`,
+        "const first = lost.get(id);\n      if (mayBeSaved(why)) {",
+        "const first = [...lost.values()][0];\n      if (mayBeSaved(why)) {",
+      ],
+    ],
+    check: ["tests/don-mot-kieu/call-today.test.tsx", "control: another unit refused"],
+    want: "another unit told as a lost answer",
+    all: true,
+  },
+  {
+    of: "bai-cu",
+    name: "nhac-coc-tam-ngung-man: a call nobody answered takes the unit out",
+    edits: [[STATE, 'outcome !== "NoAnswer"', "outcome.length > 0"]],
+    check: ["tests/nhac-coc-tam-ngung-man.test.tsx", "khong-nghe"],
+    want: "Unable to find an element with the text: [Toà] · A-05",
+    all: true,
+  },
+  {
+    of: "bai-cu",
+    name: "nhac-coc-tam-ngung-man: a call someone answered leaves the measure as it was",
+    edits: [[TODAY, "setQueue((q) => q && after(q));", "void after;"]],
+    check: ["tests/nhac-coc-tam-ngung-man.test.tsx", "co-nghe"],
+    want: "expected 'Hàng chờ đã hỏi 1/3 căn'",
+    all: true,
+  },
+  {
+    of: "bai-cu",
+    name: "nhac-coc-tam-ngung-man: a paused unit is offered the answers of one on offer",
+    edits: [
+      [
+        `${P}/call-mode-rules.ts`,
+        "const outcomes = OUTCOMES_BY_STATUS[status];",
+        "const outcomes = OUTCOMES_BY_STATUS.Active;",
+      ],
+    ],
+    check: ["tests/nhac-coc-tam-ngung-man.test.tsx", "bang-hold"],
+    want: "Hold reminder offers PriceLowered",
+    all: true,
+  },
+  {
+    of: "bai-cu",
+    name: "nhac-coc-tam-ngung-man: a deposited unit is offered the answers of one on offer",
+    edits: [
+      [
+        `${P}/call-mode-rules.ts`,
+        "const outcomes = OUTCOMES_BY_STATUS[status];",
+        "const outcomes = OUTCOMES_BY_STATUS.Active;",
+      ],
+    ],
+    check: ["tests/nhac-coc-tam-ngung-man.test.tsx", "bang-pending"],
+    want: "expected [ 'PriceLowered'",
+    all: true,
+  },
+  {
+    of: "bai-cu",
+    name: "nhac-coc-tam-ngung-man: the answer picked before the reload is forgotten",
+    edits: [[TODAY, "setFirstChoice(kept?.choice ?? null);", "setFirstChoice(null);"]],
+    check: ["tests/nhac-coc-tam-ngung-man.test.tsx", "phien-goi"],
+    want: "expected 'false' to be 'true'",
+    all: true,
+  },
+  {
+    of: "bai-cu",
+    name: "today: a call does not wait for the one of its unit that is being saved",
+    edits: [
+      [
+        `${P}/call-result.tsx`,
+        "        if (ahead) await ahead.catch(() => null);\n        if (going.ahead) await going.ahead;\n",
+        "",
+      ],
+      [
+        `${L}/use-listing-cell-edit.tsx`,
+        '          if (ahead) await ahead.catch(() => "fault" as const);\n          if (also) await also;\n',
+        "",
+      ],
+    ],
+    check: [LEFT, "sent again while the first one saves"],
+    want: "two saves of one listing at once",
+    all: true,
+  },
+  {
+    of: "bai-cu",
+    name: "today: an answer puts back the list as it was when its call was sent",
+    edits: [[TODAY, "setQueue((q) => q && after(q));", "setQueue(queue && after(queue));"]],
+    check: [LEFT, "another one saved first"],
+    want: "the unit saved first is on the list again",
+    all: true,
+  },
+  {
+    of: "bai-cu",
+    name: "today: an answer drops what the page read since",
+    edits: [[TODAY, "setQueue((q) => q && after(q));", "setQueue(queue && after(queue));"]],
+    check: [LEFT, "the page read again since"],
+    want: "expected [ 1, 2 ] to deeply equal [ 1, 2, 3 ]",
+    all: true,
+  },
+  {
+    of: "bai-cu",
+    name: "today: a late answer names the row for the call open by then",
+    edits: [[TODAY, "if (still) to.current = next;", "to.current = next;"]],
+    check: [LEFT, "another call open since"],
+    want: "[Toà] · A-01",
+    all: true,
+  },
+  {
+    of: "bai-cu",
+    name: "today: a late answer moves the cursor of a person who went on",
+    edits: [
+      [
+        TODAY,
+        "if (still) to.current = next;",
+        "to.current = next;\n    if (next) focusRow(buttons.current, next);",
+      ],
+    ],
+    check: [LEFT, "nothing open since"],
+    want: "[Toà] · A-01",
+    all: true,
+  },
+  {
+    of: "bai-cu",
+    name: "today: a saved call names no row to go on with",
+    edits: [[TODAY, "if (still) to.current = next;", "void to;"]],
+    check: [LEFT, "still open: the cursor goes on"],
+    want: "expected <body",
+    all: true,
+  },
+  {
+    of: "bai-cu",
+    name: "call-memory: a lost answer is forgotten when the screen is drawn again",
+    edits: [
+      [
+        `${P}/call-lost.ts`,
+        "return useContext(LostCallContext) ?? own;",
+        "void useContext(LostCallContext);\n  return own;",
+      ],
+    ],
+    check: [LOST, "look first, nothing sent"],
+    want: "the call was kept twice and nothing said so",
+    all: true,
+  },
+  {
+    of: "bai-cu",
+    name: "call-memory: an answer lost on the way is not told to the next call",
+    edits: [
+      [
+        `${P}/call-lost.ts`,
+        "return useContext(LostCallContext) ?? own;",
+        "void useContext(LostCallContext);\n  return own;",
+      ],
+    ],
+    check: [LOST, "then its answer is lost: look first"],
+    want: "sent beside a call nobody knows of",
+    all: true,
+  },
+  {
+    of: "bai-cu",
+    name: "call-memory: a call does not wait for one sent from a page that is gone",
+    edits: [
+      [
+        `${P}/call-lost.ts`,
+        "return { ahead, over: () => done() };",
+        "return { ahead: undefined, over: () => done() };",
+      ],
+    ],
+    check: [LOST, "control: "],
+    want: "it did not wait for the one before",
+    all: true,
   },
 ];

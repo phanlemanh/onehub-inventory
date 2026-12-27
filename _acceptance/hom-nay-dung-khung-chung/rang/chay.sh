@@ -16,7 +16,7 @@ R=_acceptance/hom-nay-dung-khung-chung/rang
 vua() { node "$R/pha.mjs" vua && node "$R/chay.mjs" vua; }
 
 case "${1:-}" in
-  khung | goi | luu-xong | roi | qua-768 | nhan | vung-hep | rao) vua && node "$R/chay.mjs" "$1" && node "$R/pha.mjs" "$1" ;;
+  khung | goi | luu-xong | roi | qua-768 | nhan | vung-hep | rao | bai-cu) vua && node "$R/chay.mjs" "$1" && node "$R/pha.mjs" "$1" ;;
   # In a browser on the sample company: only the tests, whose red side is that of the unit groups above.
   roi-that | khung-that) vua && node "$R/chay.mjs" "$1" ;;
   # Signed in, on Postgres: the lane's own database, started before with `make db-up`.
@@ -26,5 +26,5 @@ case "${1:-}" in
     ;;
   tai-lieu) node "$R/tai-lieu.mjs" && python3 tools/wiki_lint.py ;;
   vua) vua ;;
-  *) echo "usage: chay.sh khung|goi|luu-xong|roi|qua-768|nhan|vung-hep|rao|roi-that|khung-that|goi-that|quyen-that|doc-lai-that|tai-lieu|vua" >&2; exit 2 ;;
+  *) echo "usage: chay.sh khung|goi|luu-xong|roi|qua-768|nhan|vung-hep|rao|bai-cu|roi-that|khung-that|goi-that|quyen-that|doc-lai-that|tai-lieu|vua" >&2; exit 2 ;;
 esac

@@ -1,21 +1,22 @@
 # The cases each group runs, file by file: group, kind, file, passed, skipped (for its width). Read by chay.mjs, which is red on one case
 # more or less. Kinds: unit (vitest), mau (browser, the sample company), that (browser signed in, on Postgres).
 khung	unit	tests/hom-nay-dung-khung-chung/list-record.test.tsx	46	0
-khung	unit	tests/hom-nay-dung-khung-chung/today-record.test.tsx	41	0
+khung	unit	tests/hom-nay-dung-khung-chung/today-record.test.tsx	47	0
 goi	unit	tests/hom-nay-ngan.test.tsx	7	0
 goi	unit	tests/hom-nay-goi.test.tsx	13	0
 goi	unit	tests/ghi-cuoc-goi-moi-trang-thai.test.tsx	5	0
-luu-xong	unit	tests/hom-nay-dung-khung-chung/today-record.test.tsx	41	0
+goi	unit	tests/hom-nay-dung-khung-chung/today-record.test.tsx	47	0
+luu-xong	unit	tests/hom-nay-dung-khung-chung/today-record.test.tsx	47	0
 luu-xong	unit	tests/hom-nay-dung-khung-chung/today-data.test.ts	17	0
 luu-xong	unit	tests/ghi-cuoc-goi-man.test.tsx	29	0
 roi	unit	tests/hom-nay-dung-khung-chung/leave-page.test.tsx	13	0
 roi	unit	tests/hom-nay-dung-khung-chung/list-record.test.tsx	46	0
-roi	unit	tests/hom-nay-dung-khung-chung/today-record.test.tsx	41	0
-roi	unit	tests/hom-nay-dung-khung-chung/today-message.test.tsx	11	0
+roi	unit	tests/hom-nay-dung-khung-chung/today-record.test.tsx	47	0
+roi	unit	tests/hom-nay-dung-khung-chung/today-message.test.tsx	12	0
 roi	unit	tests/ngan-goi-hoi-truoc-khi-bo.test.tsx	54	0
 qua-768	unit	tests/qua-moc-768.test.tsx	8	0
 qua-768	unit	tests/hom-nay-dung-khung-chung/today-768.test.tsx	8	0
-nhan	unit	tests/hom-nay-dung-khung-chung/today-message.test.tsx	11	0
+nhan	unit	tests/hom-nay-dung-khung-chung/today-message.test.tsx	12	0
 nhan	unit	tests/nhan-chu-nha-ngan.test.tsx	135	0
 nhan	unit	tests/nhan-chu-nha-chua-nhan.test.tsx	46	0
 nhan	unit	tests/nhan-chu-nha-hom-nay.test.tsx	30	0
@@ -25,7 +26,13 @@ vung-hep	unit	tests/ghi-cuoc-goi-man.test.tsx	29	0
 vung-hep	unit	tests/don-mot-kieu/call.test.tsx	128	0
 vung-hep	unit	tests/hom-nay-dung-khung-chung/size-observer.test.tsx	5	0
 rao	unit	tests/behavior-guard.test.ts	40	0
+bai-cu	unit	tests/hom-nay-man.test.tsx	11	0
+bai-cu	unit	tests/nhan-chu-nha-hom-nay.test.tsx	30	0
+bai-cu	unit	tests/don-mot-kieu/call-today.test.tsx	4	0
+bai-cu	unit	tests/don-mot-kieu/call-memory.test.tsx	56	0
+bai-cu	unit	tests/mot-khoi-mot-kieu/today.test.tsx	22	0
+bai-cu	unit	tests/nhac-coc-tam-ngung-man.test.tsx	7	0
 quyen-that	unit	tests/hom-nay-dung-khung-chung/today-data.test.ts	17	0
 quyen-that	unit	tests/hom-nay-dung-khung-chung/record-unread.test.tsx	6	0
 doc-lai-that	unit	tests/hom-nay-dung-khung-chung/record-stays.test.tsx	9	0
-doc-lai-that	unit	tests/hom-nay-dung-khung-chung/today-record.test.tsx	41	0
+doc-lai-that	unit	tests/hom-nay-dung-khung-chung/today-record.test.tsx	47	0

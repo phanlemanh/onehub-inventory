@@ -126,6 +126,7 @@ Các trạng thái có sẵn của ngăn cũ và của ô nhắn giữ câu ch�
 - Bấm lại đúng nút của căn đang ghi: không hỏi, chữ còn, tiêu điểm về khung.
 - Lưu một cuộc có người nghe: khung đóng, tiêu điểm ở nút của dòng thế chỗ. «Không nghe máy»: tiêu điểm về nút của chính căn ấy.
 - Câu trả lời của máy chủ về muộn, khi người dùng đã sang căn khác: chỉ có câu báo; khung, chữ và tiêu điểm đứng yên.
+- Đóng khung thì danh sách ở nguyên chỗ đang cuộn. Nút nhận tiêu điểm nằm khuất, hay bị thanh đầu trang che, thì trang cuộn vừa đủ để thấy nó.
 - Esc và «Thôi» đưa từ chế độ gọi về hồ sơ. «Đóng», nút Lùi của trình duyệt đóng khung. Nút Tới mở lại hồ sơ vừa đóng.
 - Dưới 800 không có nút ghim, vì không đủ chỗ cho cột ghim; khung nổi trên danh sách, danh sách co lại để không dòng nào khuất.
 

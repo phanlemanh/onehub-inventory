@@ -47,7 +47,9 @@ việc của Hôm nay. «Đang gõ dở» là có chữ đã gõ hay câu đã t
   - danh sách bên trái vẫn bấm và cuộn được, không dòng nào nằm khuất: mép phải của nút cuối mỗi dòng ở bên trái mép khung; «Trước»,
     «Sau» đi theo thứ tự danh sách đang hiện;
   - địa chỉ trang mang căn đang mở, cả sau khi trang tự đọc lại. Hồ sơ đang mở chiếm đúng một bước của trình duyệt: Lùi thì hồ sơ đóng và
-    vẫn ở Hôm nay; đóng rồi thì Tới mở lại hồ sơ ấy, và Lùi một lần là rời trang, dù đã ghi bao nhiêu cuộc.
+    vẫn ở Hôm nay; đóng rồi thì Tới mở lại hồ sơ ấy, và Lùi một lần là rời trang, dù đã ghi bao nhiêu cuộc;
+  - đóng khung bằng cách nào thì danh sách cũng ở nguyên chỗ đang cuộn khi nút nhận tiêu điểm còn thấy trọn; nút ấy khuất hay bị thanh đầu
+    trang che thì trang chỉ cuộn vừa đủ để thấy nó, không đưa nó ra giữa màn.
 - **AC-2 — Mọi cuộc gọi là cuộc gọi của căn.** (cross-layer) Given C «Đang bán», «Đang giao dịch» hay «Tạm ngừng», mở từ Hôm nay, trên máy
   tính và trên điện thoại · When chọn từng kết quả của trạng thái ấy, điền thứ kết quả ấy cần, rồi lưu · Then máy chủ nhận **đúng một** cuộc
   gọi, đúng kết quả, đúng giá đã gõ; C đổi đúng như khi ghi trong hồ sơ ở Bảng hàng (giá mới, ngày xác nhận, trạng thái); lịch sử của
@@ -56,16 +58,17 @@ việc của Hôm nay. «Đang gõ dở» là có chữ đã gõ hay câu đã t
 - **AC-3 — Lưu xong thì làm tiếp dòng kế.** Given D vừa lưu một cuộc gọi · When câu trả lời của máy chủ về · Then
   - C rời danh sách theo đúng luật danh sách đang có: khung đóng, hai số đầu màn và số đếm của khung đổi theo cùng luật ấy, tiêu điểm ở nút
     của dòng thế chỗ (C ở cuối thì dòng nay cuối; hết dòng thì phần đầu trang), và câu báo «Đã lưu cuộc gọi của <căn>.»;
-  - có người nghe mà C vẫn ở danh sách (thí dụ «Đã nói chuyện», kết quả không xác nhận giá): khung đóng, C ở nguyên chỗ, tiêu điểm về nút
-    của C, vẫn câu báo ấy, không câu nào nói là chưa ai nghe;
-  - «Không nghe máy»: C ở nguyên chỗ, hai số không đổi, tiêu điểm về nút của C, câu báo «Đã lưu cuộc gọi của <căn>. Căn vẫn ở danh sách
-    để gọi lại.»;
+  - có người nghe mà C vẫn ở danh sách (thí dụ «Đã nói chuyện», kết quả không xác nhận giá): khung đóng, tiêu điểm ở nút của C, vẫn câu báo
+    ấy, không câu nào nói là chưa ai nghe. Cuộc gọi có người nghe mở một lượt hỏi mới, nên dấu của lượt nhắn trước ở C (thí dụ «Chủ nhà đã
+    trả lời») hết, và C đứng ở chỗ luật xếp có sẵn cho một căn không mang dấu;
+  - «Không nghe máy»: C giữ nguyên chỗ và nguyên dấu nhắn, hai số không đổi, tiêu điểm về nút của C, câu báo «Đã lưu cuộc gọi của <căn>.
+    Căn vẫn ở danh sách để gọi lại.»;
   - lưu hỏng (mất mạng, người khác vừa sửa, hết phiên, không đủ quyền, căn chưa đủ thông tin, lỗi máy chủ): khung còn mở, lựa chọn và
     chữ còn nguyên, câu nói lý do là câu của hồ sơ căn;
   - câu trả lời về khi D đã sang căn khác: khung, chữ và tiêu điểm của D đứng yên, chỉ có câu báo nêu tên C.
 - **AC-4 — Không mất chữ đang gõ.** Given ở Hôm nay hay ở Bảng hàng, trong khung đang gõ dở (giá, ghi chú, câu trả lời, ô sửa của hồ sơ, chủ
-  nhà đang thêm, câu hỏi gửi chủ nhà) · When rời thứ đang gõ bằng một trong các lối: nút của dòng khác, «Đóng», Esc, và với hồ sơ thì
-  «Trước», «Sau»; mục khác ở thanh bên, ô tìm ở đầu trang (bấm, Ctrl hay ⌘ + K, phím /), menu tài khoản, nút Lùi của trình duyệt · Then hộp
+  nhà đang thêm, câu hỏi gửi chủ nhà) · When rời thứ đang gõ bằng một trong các lối: nút của dòng khác, «Thôi», «Đóng», Esc, và với hồ sơ
+  thì «Trước», «Sau»; mục khác ở thanh bên, ô tìm ở đầu trang (bấm, Ctrl hay ⌘ + K, phím /), menu tài khoản, nút Lùi của trình duyệt · Then hộp
   «Bỏ thay đổi?» hiện trước; «Ở lại» giữ nguyên từng chữ, đúng căn, đúng trang, và phím dùng tiếp được ngay: tiêu điểm về chỗ cũ, chỗ ấy
   không còn thì về khung hay ngăn đang mở, không rơi ra trang phía sau; «Bỏ thay đổi» thì mới đi. Đang hỏi mà bấm Lùi lần nữa thì đi. Không
   hỏi khi: chưa gõ gì hay mới chọn kết quả; bấm lại đúng nút của căn đang ghi (chữ còn, tiêu điểm về khung); mở liên kết ở thẻ khác (trang
@@ -82,11 +85,12 @@ việc của Hôm nay. «Đang gõ dở» là có chữ đã gõ hay câu đã t
   như ZL-5 đã duyệt: mở, đóng hay chuyển dòng không gửi gì; tin bị từ chối sau khi đã đóng thì vẫn được báo đúng một lần. Người dùng đã sang
   danh sách trong lúc ngăn còn đang tải thì ô viết không giành tiêu điểm. Trên điện thoại ô nhắn vẫn là ngăn đáy như ZL-5.
 - **AC-7 — Điện thoại giữ dáng, và ngăn đáy luôn vừa màn.** Given Hôm nay ở điện thoại · When bấm «Gọi» · Then như trước: mở số, quay số,
-  mở ngăn đáy của đúng C; số vừa mở thì thẻ mang dấu và dời xuống. Tải lại trang thì cuộc gọi đang dở mở lại với kết quả đã chọn: ở điện
-  thoại trong ngăn đáy, ở cửa sổ từ 768 trong hồ sơ của C, không có ngăn nào. Ở 360×640, 667×375, 844×390 và 360×800 với chữ 200 %, mỗi khổ
-  ở lúc chưa chọn, «Hạ giá» và «Đã cọc / bán»: ngăn không cao hơn màn, tên căn đọc được, phần giữa cuộn được tới hết, «Thôi» và «Lưu» nằm
-  trọn trong màn và bấm được, không chữ nào ra ngoài nút hay ngoài màn. Cùng luật cho mọi ngăn đáy khác của ứng dụng. Khổ 844×390 đo bằng
-  cách mở ngăn ở màn hẹp rồi xoay ngang; mở mới ở khổ ấy thì ra khung, theo AC-1.
+  mở ngăn đáy của đúng C; số vừa mở thì thẻ mang dấu và dời xuống. **Thêm so với trước**: ngăn đáy có đủ kết quả của trạng thái C như hồ sơ
+  căn, nên căn «Đang bán» có thêm Chủ tạm ngừng, Chủ đổi ý, Đã nói chuyện bên cạnh bốn lựa chọn cũ. Tải lại trang thì cuộc gọi đang dở mở
+  lại với kết quả đã chọn: ở điện thoại trong ngăn đáy, ở cửa sổ từ 768 trong hồ sơ của C, không có ngăn nào. Ở 360×640, 667×375, 844×390
+  và 360×800 với chữ 200 %, mỗi khổ ở lúc chưa chọn, «Hạ giá» và «Đã cọc / bán»: ngăn không cao hơn màn, tên căn đọc được, phần giữa cuộn
+  được tới hết, «Thôi» và «Lưu» nằm trọn trong màn và bấm được, không chữ nào ra ngoài nút hay ngoài màn. Cùng luật cho mọi ngăn đáy khác
+  của ứng dụng. Khổ 844×390 đo bằng cách mở ngăn ở màn hẹp rồi xoay ngang; mở mới ở khổ ấy thì ra khung, theo AC-1.
 - **AC-8 — Khung hẹp dưới 800 vẫn là một khung.** Given máy tính, vùng danh sách rộng 656, 688, 700, 799, ở Bảng hàng và ở Hôm nay · When bấm
   «Ghi cuộc gọi» · Then chế độ gọi mở ngay trong khung hồ sơ và ghi được trọn một cuộc: khung rộng 320, đúng bằng khung ở vùng 800, nổi
   trên danh sách; phần danh sách không bị che còn từ 336 (vùng 656) tới 479 (vùng 799) và vẫn bấm được; không có ngăn thứ hai. Đang lưu thì
@@ -95,8 +99,13 @@ việc của Hôm nay. «Đang gõ dở» là có chữ đã gõ hay câu đã t
   nguyên. Cửa sổ 768 mở trong khung; cửa sổ 767 mở ngăn đáy.
 - **AC-9 — Hồ sơ ở Hôm nay là hồ sơ của Bảng hàng, đúng quyền.** (cross-layer) Given D, một Đầu chủ khác, ba vai kia, và người của sàn khác ·
   When mở Hôm nay, kể cả với mã của một căn bất kỳ trên địa chỉ · Then
-  - hồ sơ của C ở Hôm nay có đúng các phần, các nút và quyền sửa như khi mở C ở Bảng hàng; trang chỉ mang hồ sơ của các căn trong hai khung
-    việc và của căn trên địa chỉ, và chỉ khi Bảng hàng cho người ấy xem; mã của căn sàn khác hay căn không có thì không mở gì;
+  - D và Đầu chủ khác của cùng sàn, cả khi kiêm thêm Đầu khách, Trưởng nhóm hay Quản trị sàn: hồ sơ của C ở Hôm nay có đúng các phần, các
+    nút, quyền sửa, chủ nhà (số bị che hay không) và ảnh như khi chính người ấy mở C ở Bảng hàng, so ở thứ máy chủ gửi về chứ không chỉ ở
+    màn; trang chỉ mang hồ sơ của các căn trong hai khung việc của người ấy và của căn trên địa chỉ, và chỉ khi Bảng hàng cho người ấy xem;
+  - Đầu khách, Trưởng nhóm, Quản trị sàn (không kiêm Đầu chủ): Hôm nay không gửi về hồ sơ nào và mã căn nào; cả trang không có giá, giấy
+    tờ, tên hay số chủ nhà của C, kể cả khi địa chỉ có mã của C; không khung nào mở. Ô tìm trên cùng của mọi trang vẫn biết mã và số căn
+    của sàn, có từ trước hàng này. Ở Hôm nay ba vai này xem được ít hơn ở Bảng hàng, như trước hàng này;
+  - mã của căn sàn khác hay căn không có: không mở gì, không hỏi máy chủ gì về mã ấy, với mọi vai;
   - số đầy đủ của chủ nhà không có trong thứ trang gửi về, chỉ ra sau khi bấm mở số, và lần mở được ghi như ở Bảng hàng;
   - không đọc được Bảng hàng, hay thiếu hồ sơ của riêng C, thì danh sách vẫn dùng được và «Ghi cuộc gọi» vẫn mở đúng khung ấy ở chế độ gọi,
     với giá, trạng thái và các kết quả; chỗ phần chi tiết là «Chưa đọc được hồ sơ của căn này. Bạn vẫn ghi và lưu cuộc gọi được.» và nút
@@ -110,7 +119,7 @@ việc của Hôm nay. «Đang gõ dở» là có chữ đã gõ hay câu đã t
   quyết định 0110 nói nó thi hành 0024, thay dòng G-0912-50, và một lần duyệt thay không mở được ngoại lệ cho một quyết định chủ kho đã
   chốt; không trang luật nào đang có hiệu lực còn dạy dựng ngăn phải; «Không nghe máy» nay ghi vào lịch sử, có trong ghi chú phát hành.
   Trang quyết định nào có câu bị hàng này thay thì ghi rõ câu ấy và số trang thay. Hồ sơ đã ký không bị sửa.
-- **AC-12 — Bốn khổ, sáng tối, bàn phím.** Given Hôm nay với khung mở ở chế độ gọi, ở lúc đọc hồ sơ và ở ô nhắn · When mở ở 360, 414, 768,
+- **AC-12 — Năm khổ, sáng tối, bàn phím.** Given Hôm nay với khung mở ở chế độ gọi, ở lúc đọc hồ sơ và ở ô nhắn · When mở ở 360, 414, 768,
   1024, 1440, sáng và tối · Then trang không cuộn ngang; không chữ nào bị cắt hay ra ngoài nút, kể cả ở khung rộng 320 (chữ 200 %: AC-7);
   vòng tiêu điểm của ô và nút trong khung thấy trọn bốn cạnh; không vi phạm axe (WCAG 2.2 AA); mở, chọn, gõ, lưu, sang dòng kế và đóng làm
   được trọn bằng bàn phím.
@@ -135,7 +144,7 @@ việc của Hôm nay. «Đang gõ dở» là có chữ đã gõ hay câu đã t
 | 3 | «Hạ giá»: gõ giá vào ô trống, đọc lại giá vừa hiểu, lệch hơn 20 % thì hỏi lại | có. **Đổi**: ô giá điền sẵn giá đang chào | AC-2 |
 | 4 | Enter trong ô giá là lưu | **đổi**: Ctrl hay ⌘ + Enter, như trong hồ sơ. Ngăn đáy của điện thoại giữ Enter | AC-12 |
 | 5 | «Đã cọc / bán»: ba lối 1–3, giá chốt, ngày chốt | có; phím 1–3 theo luật của dòng 2 | AC-2 |
-| 6 | Căn «Đang bán» chỉ có bốn kết quả | có, thêm các kết quả hồ sơ căn đã có (Chủ tạm ngừng, Chủ đổi ý, Đã nói chuyện) | AC-2 |
+| 6 | Căn «Đang bán» chỉ có bốn kết quả | có, thêm các kết quả hồ sơ căn đã có (Chủ tạm ngừng, Chủ đổi ý, Đã nói chuyện). Ngăn đáy của điện thoại cũng thêm đúng ba kết quả ấy | AC-2, AC-7 |
 | 7 | «Không nghe máy»: một bấm là đóng, không ghi gì, mất mạng cũng bấm được | **đổi**: chọn rồi lưu, ghi vào lịch sử, nên cần mạng. Phím K để chọn còn nguyên. Giá gõ trước đó không được ghi | AC-2, AC-3 |
 | 8 | Thiếu gì thì «Lưu» nói thiếu gì, con trỏ nhảy về ô thiếu | **đổi**: có câu báo và ô thiếu có viền đỏ, con trỏ không nhảy, như trong hồ sơ. Ngăn đáy của điện thoại vẫn nhảy | AC-2 |
 | 9 | «Thôi» và Esc đóng ngăn | **đổi**: hai lối ấy đưa về xem hồ sơ; «Đóng» của khung mới đóng hồ sơ | AC-4 |
@@ -144,7 +153,7 @@ việc của Hôm nay. «Đang gõ dở» là có chữ đã gõ hay câu đã t
 | 12 | Rời lúc đang lưu: lần lưu đi tiếp, kết quả báo sau, không kéo con trỏ | có | AC-3 |
 | 13 | Lưu hỏng: giữ chữ, nói lý do; cuộc trước chưa rõ kết cục thì bảo xem lịch sử trước | có | AC-3 |
 | 14 | Lưu xong: căn rời khung, hai số đổi, con trỏ ở dòng kế | có | AC-3 |
-| 15 | Điện thoại: mở số, quay số, thẻ dời xuống, giữ cuộc gọi qua lần tải lại | giữ nguyên; tải lại ở cửa sổ rộng thì mở trong khung | AC-7 |
+| 15 | Điện thoại: mở số, quay số, thẻ dời xuống, giữ cuộc gọi qua lần tải lại | giữ nguyên các bước ấy; ngăn đáy **thêm** ba kết quả của dòng 6; tải lại ở cửa sổ rộng thì mở trong khung | AC-7 |
 | 16 | «Nhắn»: chọn chủ nhà, câu điền sẵn, gửi, thử lại, tìm trên Zalo, kết bạn | giữ nguyên ruột, đổi khung ở máy tính | AC-6 |
 | 17 | «Nhắn»: căn rời danh sách lúc ngăn mở thì chữ còn; đóng thì con trỏ về đúng chỗ | có | AC-4, AC-6 |
 | 18 | Lưu xong báo riêng từng việc: «Đã ghi giá mới cho…», «Đã ghi: chủ nhà giữ giá…» | **đổi**: một câu «Đã lưu cuộc gọi của <căn>.», như trong hồ sơ | AC-3 |
@@ -157,7 +166,7 @@ Thêm so với khung cũ, vì là chính hồ sơ của căn: tính giá về ta
 | Nơi dùng cùng khối | Đổi theo? | Lý do |
 | --- | --- | --- |
 | Hôm nay, máy tính: ghi cuộc gọi, nhắn | đổi | mục đích của hàng |
-| Hôm nay, điện thoại: ngăn ghi cuộc gọi | giữ dáng, đổi chỗ lưu | AC-2, AC-7 |
+| Hôm nay, điện thoại: ngăn ghi cuộc gọi | giữ dáng; đổi chỗ lưu; căn «Đang bán» thêm ba kết quả | AC-2, AC-7 |
 | Bảng hàng, đáy hồ sơ, vùng dưới 800 | đổi: hết ngăn phải thứ hai | AC-8 |
 | Bảng hàng, rời trang khi đang gõ trong hồ sơ | đổi: nay hỏi trước. **Chữa kèm** một lỗi có sẵn: trước hàng này bấm thanh bên hay Lùi là mất chữ | AC-4; cùng một khung cho hai màn nên chữa một chỗ |
 | Bảng hàng, đáy hồ sơ, điện thoại | giữ ngăn đáy | ngăn vừa màn theo AC-7 |
@@ -170,6 +179,8 @@ Câu của hồ sơ đã ký mà hàng này thay. Hồ sơ ấy không sửa; t�
 
 | Hồ sơ, tiêu chí | Câu bị thay | Nay theo |
 | --- | --- | --- |
+| `hom-nay`, AC-3 | «Ghi cuộc gọi» mở **ngăn** «Kết quả cuộc gọi», cả trên máy tính | máy tính: khung hồ sơ ở chế độ gọi (AC-1); điện thoại giữ ngăn đáy (AC-7) |
+| `hom-nay`, AC-3 | «với bốn lựa chọn Hạ giá · Giữ giá · Đã cọc / bán · Không nghe máy» | đủ kết quả của trạng thái căn, ở cả hai khổ (AC-2, AC-7, dòng 6 của bảng trên) |
 | `hom-nay`, AC-3 | «Không nghe máy» không ghi gì vào căn; Esc đóng ngăn | AC-2, AC-3; Esc về hồ sơ (dòng 9 của bảng trên) |
 | `ghi-cuoc-goi`, AC-1 | «Vùng làm việc hẹp hơn 800 … thì nút mở ngăn kết quả của hàng 14 như cũ» | AC-8 |
 | `ghi-cuoc-goi-moi-trang-thai`, AC-1 | ở 360, 414 **và 1024** ghi trong bảng kết quả, chỉ 1440 ở chế độ gọi | từ 768 đều ở chế độ gọi (AC-1, AC-8); 360, 414 giữ ngăn đáy |
@@ -177,14 +188,17 @@ Câu của hồ sơ đã ký mà hàng này thay. Hồ sơ ấy không sửa; t�
 | `ngan-goi-hoi-truoc-khi-bo`, AC-4 | chọn «Không nghe máy» khi đã gõ giá thì hỏi ngay, vì nút ấy đóng ngăn | chọn không còn là rời đi nên không hỏi; giá đã gõ không được ghi (AC-2, dòng 7) |
 | `ngan-goi-hoi-truoc-khi-bo`, AC-6 | thiếu gì thì con trỏ về đúng ô thiếu | trong khung: câu báo và viền đỏ (dòng 8); ngăn đáy của điện thoại giữ |
 | `ngan-goi-hoi-truoc-khi-bo`, phần ngoài phạm vi | «Tải lại trang hay bấm Lùi … không hỏi» | trong khung chung thì Lùi có hỏi (AC-4); tải lại trang vẫn không hỏi |
+| `nhan-chu-nha-tu-hom-nay` (ZL-5), `design.md` mục Hành vi | «Ngăn mở bên phải từ 768 trở lên, từ đáy trên điện thoại, như ngăn kết quả cuộc gọi» | từ 768 ô nhắn đứng trong khung hồ sơ (AC-6); điện thoại giữ ngăn đáy |
 
 ## Coverage
 
 - Chỗ bấm: «Ghi cuộc gọi» | «Nhắn» | «Gọi» | đáy hồ sơ ở Bảng hàng → AC-1, AC-6, AC-7, AC-8. [CE: mọi nơi gọi khối ghi cuộc gọi và ô nhắn trong `src`]
 - Khung việc × trạng thái căn × kết quả: Đang bán (9), Đang giao dịch (6), Tạm ngừng (5) × máy tính, điện thoại → AC-2. [CE: `OUTCOMES_BY_STATUS`]
 - Kết cục lần lưu: đã lưu | mất mạng | xung đột | từ chối | hết phiên | chưa đủ | lỗi | về muộn → AC-3.
-- Vị trí dòng sau khi lưu: giữa | cuối | duy nhất | sang khung kia | ở lại vì không ai nghe | ở lại dù có người nghe → AC-3.
-- Lối rời × đã gõ gì: (nút dòng khác | «Đóng» | Esc | «Trước», «Sau» | thanh bên | ô tìm | Ctrl K | / | menu tài khoản | Lùi | Lùi lần hai | thẻ khác) ×
+- Vị trí dòng sau khi lưu: giữa | cuối | duy nhất | sang khung kia | ở lại vì không ai nghe | ở lại dù có người nghe; mỗi lần ở lại × (căn
+  không mang dấu | mang dấu «đã trả lời») → AC-3.
+- Chỗ cuộn lúc đóng khung: nút còn thấy trọn | bị thanh đầu trang che | khuất hẳn → AC-1.
+- Lối rời × đã gõ gì: (nút dòng khác | «Thôi» | «Đóng» | Esc | «Trước», «Sau» | thanh bên | ô tìm | Ctrl K | / | menu tài khoản | Lùi | Lùi lần hai | thẻ khác) ×
   (chưa gì | chỉ chọn | đã gõ) × (Hôm nay | Bảng hàng) → AC-4.
 - Bước của trình duyệt: Lùi khi đang mở | Lùi sau khi đóng | Tới sau khi đóng | vào Hôm nay từ màn khác rồi Lùi → AC-1.
 - Qua 768: (ô sửa, ghi cuộc gọi, bản nháp, ô nhắn, hai ngăn đáy) × hai chiều → AC-5. Tải lại trang giữa cuộc gọi: 390 | 1024 → AC-7.
@@ -226,6 +240,5 @@ Hàng này không đổi quyền của vai nào.
   - Trên điện thoại, nút Lùi khi ngăn đáy đang mở thì không hỏi, như trước.
   - Trang Hôm nay nặng thêm vì mang hồ sơ của các căn trong danh sách: 8 căn từ 181 790 lên 223 478 byte (nén: 26 268 lên 33 479); 28 căn từ
     252 766 lên 349 824 (nén: 29 328 lên 40 403). Giám sát nhận mức này ngày 28/12.
-  - Đóng hồ sơ thì danh sách rộng ra nên các dòng xê dịch vài chục điểm ảnh. Dòng đã mở nằm sát mép trên thì sau khi đóng nó về giữa màn, vì
-    con trỏ quay về nút của dòng ấy.
+  - Đóng hồ sơ thì danh sách rộng ra, có dòng bớt một hàng chữ, nên các dòng xê dịch vài chục điểm ảnh dù trang không cuộn.
   - Căn có một lần chào cũ còn mở và một lần chào nhập sau đã đóng: menu «…» ở đầu hồ sơ vẫn làm trên lần chào nhập sau, như ở Bảng hàng.
