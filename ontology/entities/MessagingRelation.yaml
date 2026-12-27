@@ -56,12 +56,15 @@ properties:
 rules:
   - id: a-person-presses
     description: >-
-      Each lookup and each invitation comes from one press of one list agent, for one person. Nothing looks up or invites
-      by itself, from a list or on a schedule (SP-3).
+      Each lookup and each invitation comes from one press of one list agent or team lead, for one person.
+      Nothing looks up or invites by itself, from a list or on a schedule (SP-3).
     implemented_in: db/migrations/073_quan_he_zalo.sql
   - id: who-keeps-a-unit
-    description: A list agent reads, looks up and invites only an owner of a unit they keep; nobody else does any of it.
-    implemented_in: db/migrations/073_quan_he_zalo.sql
+    description: >-
+      A list agent reads, looks up and invites only an owner of a unit they keep. A team lead does all of it for everybody
+      of the brokerage who does not only buy (row ZL-3). Nobody else does any of it: not whoever was given the conversation,
+      nor a company admin.
+    implemented_in: db/migrations/077_noi_hop_thu_voi_quan_he.sql
   - id: thirty-days
     description: >-
       After an invitation that went, the same owner is not invited again through day 30, whoever presses and whichever

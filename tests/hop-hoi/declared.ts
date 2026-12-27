@@ -47,4 +47,9 @@ export const WAITING: readonly { file: string; boxes: number; why: string }[] = 
     boxes: 1,
     why: "«Đã bán», «Đã cho thuê», «Rút»: another row is changing this file; the follow-up row does it once that one is in (split off by the owner, 27/12)",
   },
+  {
+    file: "src/modules/messaging/ui/inbox/save-sender.tsx",
+    boxes: 1,
+    why: "came with row ZL-3, after the scope of this row was signed: the follow-up row gives it the way back",
+  },
 ];

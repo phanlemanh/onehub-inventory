@@ -190,11 +190,11 @@ export const phones = (w: World, id: string, some: string[]) =>
   );
 
 /** The team lead merges one contact into another. */
-export const mergeContacts = (w: World, from: string, into: string) =>
-  as(w, "TL", (c) =>
+export const mergeContacts = (w: World, from: string, into: string, who: Person = "TL") =>
+  as(w, who, (c) =>
     c.query(
       "update contacts set merged_into = $2, removed_at = now(), removed_by = $3, updated_by = $3, version = version + 1 where id = $1",
-      [from, into, w.id.TL],
+      [from, into, w.id[who]],
     ),
   );
 
@@ -449,9 +449,11 @@ const versionOf = async (w: World, id: string) =>
 /** The team lead empties a contact. */
 export async function eraseContact(w: World, id: string): Promise<void> {
   const version = await versionOf(w, id);
-  const done = await as(w, "TL", (c) =>
-    c.query("select code from app.erase_contact($1, $2, current_date - 1)", [id, version]),
-  );
+  const done = await as(w, "TL", async (c) => {
+    // As the door does: whoever holds a conversation of this person is marked first, in the same transaction.
+    await c.query("select app.mark_same_number_for_erase($1, null, current_date - 1)", [id]);
+    return c.query("select code from app.erase_contact($1, $2, current_date - 1)", [id, version]);
+  });
   expect(done.rows).toEqual([{ code: "ok" }]);
 }
 /** The team lead removes a contact from the brokerage. That it owns no unit is a rule of the contacts door, not asked here. */

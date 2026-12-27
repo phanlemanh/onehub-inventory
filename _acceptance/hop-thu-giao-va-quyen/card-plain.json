@@ -1,0 +1,203 @@
+{
+ "feature_plain": "Trưởng nhóm mở Hộp thư là thấy ngay cuộc nào chưa có ai lo, giao cho một người, và người lạ nhắn tới không còn bị bỏ quên. Mỗi vai chỉ thấy đúng phần của mình.",
+ "will_do": [
+  {
+   "id": "AC-1",
+   "p": "Sẽ cho Trưởng nhóm và Quản trị sàn ba chỗ: «Của tôi», «Chưa giao», «Tất cả». Đầu chủ chỉ có danh sách của mình; Đầu khách không có Hộp thư."
+  },
+  {
+   "id": "AC-2",
+   "p": "Sẽ có một dòng quyền cho mỗi việc, máy chủ chặn đúng theo dòng ấy; việc không được làm thì không có nút. Trưởng nhóm được tìm và kết bạn trên Zalo, cả ở Bảng hàng và Liên hệ, kể cả với người chưa là chủ căn nào."
+  },
+  {
+   "id": "AC-4",
+   "p": "Sẽ để người giữ căn phụ trách khi chưa ai giao. Giao cho một người thì người ấy thấy cuộc trong 30 giây, đọc được cả tin cũ và ghi chú; người giữ căn vẫn thấy. Chỉ Trưởng nhóm hay Quản trị sàn bỏ được lần giao."
+  },
+  {
+   "id": "AC-5",
+   "p": "Sẽ cho cuộc đi theo căn khi căn đổi người giữ, bàn giao hay người bị khoá. Không còn ai đang làm việc thấy cuộc thì cuộc về «Chưa giao», không mất tin."
+  },
+  {
+   "id": "AC-6",
+   "p": "Sẽ hiện người lạ nhắn tới, kể cả khách mua, ở «Chưa giao» để trả lời và giao; lúc chưa gửi được thì nói rõ lý do; màn nói trước rằng tin bị xoá sau 30 ngày nếu chưa lưu, và máy xoá thật."
+  },
+  {
+   "id": "AC-7",
+   "p": "Sẽ lưu người lạ thành liên hệ mà giữ đủ tin. Số họ tự khai chưa phải bằng chứng: chưa «Tìm trên Zalo» ra đúng người, hay Trưởng nhóm chưa gọi xác nhận, thì họ không nhận được tin nào về căn, để không ai mạo danh chủ nhà lấy giá. Số ghi vào sổ sau khi họ nhắn mà tìm ra đúng họ, và chủ nhà chưa gắn người Zalo nào khác, thì vẫn mở, kèm câu nhắc gọi chủ nhà trước khi gửi."
+  },
+  {
+   "id": "AC-8",
+   "p": "Sẽ báo tên người cũng đang mở cùng cuộc, để hai người không trả lời trùng."
+  },
+  {
+   "id": "AC-10",
+   "p": "Sẽ giữ ghi chú, dòng giao và tên người phụ trách khỏi trang khách, Zalo và nhật ký; xoá dữ liệu cá nhân của chủ nhà thì mất theo."
+  },
+  {
+   "id": "AC-11",
+   "p": "Sẽ dùng được trên điện thoại và máy tính, nền sáng và tối, bằng cả bàn phím."
+  },
+  {
+   "id": "AC-12",
+   "p": "Sẽ cho Trưởng nhóm mở khoá sau khi gọi, khi tìm trên Zalo không gỡ được: hộp chỉ số sàn đã có từ trước và hai câu cần hỏi, rồi bấm «Đúng là họ nhắn». Máy ghi ai bấm, lúc nào. Không có số nào chắc là của chủ nhà thì không ai mở được, và hộp dặn gọi chủ nhà bằng số không lấy từ cuộc trò chuyện. (Hỏi-6)"
+  }
+ ],
+ "wont_do": [
+  {
+   "id": "AC-3",
+   "p": "Chặn sàn khác đọc hay đổi bất cứ cuộc nào của sàn này, và chặn giao cho người ngoài sàn."
+  },
+  {
+   "id": "AC-9",
+   "p": "Sẽ KHÔNG có tin nào tự đi: giao, bỏ giao, lưu, bàn giao, khoá người đều không gửi gì; không có nút gửi nhiều cuộc một lần."
+  },
+  {
+   "id": "OOS-1",
+   "p": "Không tự giao theo luật, không chia đều, không giao theo giờ trực."
+  },
+  {
+   "id": "OOS-2",
+   "p": "Chưa báo người được giao qua Zalo hay email; họ thấy trong Hộp thư."
+  },
+  {
+   "id": "OOS-3",
+   "p": "Chưa có Hộp thư cho Đầu khách và khách. Hàng ZL-8 làm."
+  },
+  {
+   "id": "OOS-4",
+   "p": "Không hiện tên hay ảnh Zalo của người lạ."
+  },
+  {
+   "id": "OOS-5",
+   "p": "Chưa giao nhiều cuộc một lần, chưa có báo cáo giờ trả lời, không giữ lịch sử ai đã xem."
+  },
+  {
+   "id": "OOS-6",
+   "p": "Không thử riêng trên Zalo thật. Trả lời một người giấu số chưa được thử thật; ZL-2 mới thử với người đã có trong sàn."
+  },
+  {
+   "id": "OOS-7",
+   "p": "Chưa ai được gửi tin đầu tiên cho người chưa nhắn bao giờ. ZL-5 mở việc này cho người giữ căn."
+  },
+  {
+   "id": "OOS-8",
+   "p": "Chưa có nút rút khi Trưởng nhóm bấm nhầm «Đúng là họ nhắn»; muốn khoá lại phải sửa số của chủ nhà."
+  },
+  {
+   "id": "OOS-9",
+   "p": "Chưa có nút xoá riêng cho người lạ: tin tự bị xoá sau 30 ngày."
+  }
+ ],
+ "coverage_plain": [
+  {
+   "i": 0,
+   "p": "Đủ bốn vai, người hai vai và người sàn khác."
+  },
+  {
+   "i": 1,
+   "p": "Đủ chín việc trong Hộp thư."
+  },
+  {
+   "i": 2,
+   "p": "Đủ sáu quan hệ giữa một người và một cuộc."
+  },
+  {
+   "i": 3,
+   "p": "Đủ bốn loại cuộc: còn căn, hết căn, căn chưa ai giữ, người lạ."
+  },
+  {
+   "i": 4,
+   "p": "Đủ mười hai chuyện làm đổi người phụ trách."
+  },
+  {
+   "i": 5,
+   "p": "Đủ bốn loại người mất quyền, mỗi loại ba thời điểm."
+  },
+  {
+   "i": 6,
+   "p": "Đủ bốn ca hai người làm cùng lúc."
+  },
+  {
+   "i": 7,
+   "p": "Đủ mười ca số của người lạ."
+  },
+  {
+   "i": 8,
+   "p": "Đủ năm ca gửi được hay không."
+  },
+  {
+   "i": 9,
+   "p": "Đủ bốn nơi Trưởng nhóm tìm và mời."
+  },
+  {
+   "i": 10,
+   "p": "Chặn ở cả màn, cửa và cơ sở dữ liệu."
+  },
+  {
+   "i": 11,
+   "p": "Đủ bốn chỗ dữ liệu có thể lộ."
+  },
+  {
+   "i": 12,
+   "p": "Bốn cỡ màn, sáng và tối, mọi trạng thái."
+  },
+  {
+   "i": 13,
+   "p": "Đủ tám ca của số để gọi."
+  },
+  {
+   "i": 14,
+   "p": "Đủ tám kết quả khi gỡ khoá vì nghi mạo danh."
+  }
+ ],
+ "gap_probe_plain": [
+  {
+   "i": 0,
+   "p": "Người lạ tự khai số của chủ nhà là được gắn vào chủ nhà ấy, nên kẻ mạo danh nhận được giá và tin. Nay phải tìm trên Zalo ra đúng người mới gắn."
+  },
+  {
+   "i": 1,
+   "p": "Một Đầu chủ nhận căn trống là vô tình huỷ lần giao của Trưởng nhóm. Nay chỉ Trưởng nhóm hay Quản trị sàn bỏ được."
+  },
+  {
+   "i": 2,
+   "p": "Người giữ căn bị khoá mà chưa bàn giao thì chủ nhà nhắn tới không ai thấy. Nay cuộc ấy vào «Chưa giao»."
+  },
+  {
+   "i": 3,
+   "p": "Người được giao có quyền kết bạn trái luật đã duyệt ở ZL-4, và không thấy căn nào cạnh cuộc. Đã tách rõ trong bảng quyền."
+  },
+  {
+   "i": 4,
+   "p": "Con số theo dõi sau khi dùng thật đếm sai chỗ. Đã đổi cách đếm; vẫn chưa có mức đạt."
+  },
+  {
+   "i": 5,
+   "p": "Người lạ khai số của chủ nhà trước khi số ấy vào sàn thì về sau thành chủ nhà trên máy và nhận được giá. Nay chưa kiểm thì không tin nào tới họ."
+  },
+  {
+   "i": 6,
+   "p": "«Mất sau 30 ngày» mới chỉ là không đọc được. Nay máy xoá thật và có phép đo."
+  },
+  {
+   "i": 7,
+   "p": "Trưởng nhóm, Quản trị sàn bị khoá hay mất vai chưa được nhắc tới. Nay bị chặn ngay ở lần gọi kế tiếp."
+  },
+  {
+   "i": 8,
+   "p": "Phép đo quyền có thể xanh khi máy vẫn chặn lúc gửi, hay mở quá rộng. Đã thêm hai chiều."
+  },
+  {
+   "i": 9,
+   "p": "Khai số của chủ nhà đã có người Zalo khác thì chưa bị khoá, và màn còn khuyên gộp. Nay khoá, và gộp không biến người lạ thành chủ nhà."
+  },
+  {
+   "i": 10,
+   "p": "Một lần tìm ra người khác có thể xoá mất tin cũ. Nay không tin nào mất vì bấm tìm."
+  },
+  {
+   "i": 11,
+   "p": "Gộp một người đã kiểm bằng số khác vào chủ nhà thì chưa nói rõ có nhắn được không. Nay phải tìm lại bằng số của chủ nhà rồi mới gửi được."
+  }
+ ]
+}

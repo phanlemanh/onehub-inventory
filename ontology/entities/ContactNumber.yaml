@@ -1,0 +1,47 @@
+name: ContactNumber
+description: >-
+  One phone number of a contact and what the product knows about its origin: the contact it was typed for, when, and when it
+  was taken off. The contact's own list says which numbers are in use; this says whether one of them proves who somebody is.
+  Never shown by itself. Our own (row ZL-3, decision 0103).
+reso: none (our own)
+
+properties:
+  id: { type: uuid, required: true, unique: true, display: none }
+  companyId: { type: ref, target: Company, required: true, display: none }
+  contactId:
+    type: ref
+    target: Contact
+    required: true
+    display: none
+    description: Whose list it stands in now; a merge moves it to the contact that is kept.
+  phone:
+    type: string
+    pii: true
+    display: none
+    description: Empty once the number is taken off; the row stays to say that one was.
+  side:
+    type: ref
+    target: Contact
+    display: none
+    description: The contact it was typed for, kept through every merge; empty when nobody can tell any more.
+  enteredAt: { type: datetime, required: true, display: none }
+  goneAt: { type: datetime, display: none }
+
+rules:
+  - id: a-number-taken-off-is-not-kept
+    description: Taking a number off a contact empties it here in the same statement and keeps only the hour.
+    implemented_in: db/migrations/074_giao_va_quyen_hop_thu.sql
+  - id: keeps-hour-and-side-through-a-merge
+    description: >-
+      A number that moves with a merge keeps the hour it was typed and the contact it was typed for. A number typed again is
+      a new one.
+    implemented_in: db/migrations/074_giao_va_quyen_hop_thu.sql
+
+not_set:
+  # A trigger on contacts writes them, whichever screen or import changed the contact.
+  system: [id, companyId, contactId, phone, side, enteredAt, goneAt]
+
+code:
+  model: db/migrations/074_giao_va_quyen_hop_thu.sql
+  tests: tests/db/giao-nguon-so.db.test.ts
+wiki: wiki/entities/contact-number.md

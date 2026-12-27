@@ -245,8 +245,9 @@ describe("may-thay-man-hien", () => {
       handover: ["MemberHandover"],
       // Row ZL-1: the brokerage's own channel, its connection and the scan of its code.
       "company-zalo": ["MessagingChannel"],
-      // Row ZL-2: read from its buttons while it is planned. Row ZL-4: the invitation of an owner nobody spoke with.
-      inbox: ["Conversation", "ConversationEntry", "MessagingRelation"],
+      // Row ZL-2. Row ZL-3: somebody unknown is saved as a contact from here, in the fields of one. Row ZL-4: the invitation of an
+      // owner nobody spoke with.
+      inbox: ["Contact", "Conversation", "ConversationEntry", "MessagingRelation"],
     };
     const screens = table(ROOT).screens;
     expect(Object.keys(screens).length).toBe(18);

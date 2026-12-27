@@ -9,11 +9,15 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { INBOX_COPY } from "../../src/modules/messaging/ui/inbox/copy";
 
+import { chosen, pick, tabTo, wheelTo } from "./ban-phim";
 import { dungYen } from "./dung-yen";
-import { doors, said } from "./hop-thu-du-lieu";
-import { STATES, type State } from "./hop-thu-trang-thai";
+import { came, doors, PERSON_E, pressed, said, went } from "./hop-thu-du-lieu";
+import { MORE_STATES } from "./hop-thu-nhieu-nguoi";
+import { NOT_SENT, STATES as ZL2_STATES, type State } from "./hop-thu-trang-thai";
 import { chupAnh, pageReady, suaTrang } from "./sua-trang";
 
+/** Rows ZL-2 and ZL-3. */
+const STATES: Record<string, State> = { ...ZL2_STATES, ...MORE_STATES };
 const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const width = (page: Page) => page.viewportSize()?.width ?? 0;
 const phone = (page: Page) => width(page) < 768;
@@ -24,9 +28,9 @@ const aside = (page: Page) => page.getByRole("complementary", { name: INBOX_COPY
 const strip = (page: Page) => page.getByRole("button", { name: /^SA5 12\.08/ });
 const bar = (page: Page) => page.locator('[data-slot="app-shell-bottom-bar"]');
 
-async function open(page: Page, path: string, all = said(), bare = false) {
+async function open(page: Page, path: string, all = said(), { bare, role }: Partial<State> = {}) {
   const got = await doors(page, all);
-  await page.goto(`${path}?role=ListAgent`);
+  await page.goto(`${path}${path.includes("?") ? "&" : "?"}role=${role ?? "ListAgent"}`);
   await pageReady(page);
   if (bare) return got;
   await expect(page.locator('[data-slot="fill-frame"]')).toBeVisible();
@@ -38,9 +42,20 @@ async function open(page: Page, path: string, all = said(), bare = false) {
 async function reach(page: Page, name: string, state: State) {
   await page.unrouteAll({ behavior: "ignoreErrors" });
   const all = said(state.change);
-  await open(page, state.path ?? "/inbox", all, state.bare);
+  await open(page, state.path ?? "/inbox", all, state);
   await state.then?.(page, all);
   const words = () => page.evaluate(() => document.body.innerText);
+  for (const [text, said] of Object.entries(state.under ?? {})) {
+    const words = page.getByText(text, { exact: true });
+    const message = page.getByRole("log").locator('[data-slot="message"]').filter({ has: words });
+    const under = message.getByText(said, { exact: true });
+    await expect(under, `${name}: «${said}» under «${text}»`).toHaveCount(1);
+    await wheelTo(page, page.locator('[data-slot="message-scroller-viewport"]'), under);
+    await expect(under, `${name}: «${said}» under «${text}»`).toBeInViewport({ ratio: 1 });
+    const above = await message.getByText(text, { exact: true }).boundingBox();
+    const below = await under.boundingBox();
+    expect(below!.y, `${name}: «${said}» under «${text}»`).toBeGreaterThan(above!.y);
+  }
   for (const said of state.says)
     await expect
       .poll(words, `${name}: ${String(said)}`)
@@ -52,7 +67,7 @@ async function reach(page: Page, name: string, state: State) {
   await expect(
     page.locator('[data-slot="fill-frame"]').locator("button:disabled, [aria-disabled=true]"),
     `${name}: a dimmed button`,
-  ).toHaveCount(0);
+  ).toHaveText(state.off ?? []);
 }
 
 /** The page as a frame: it scrolls neither way, and nothing on it reaches past the window. */
@@ -112,6 +127,22 @@ test("every state says its words, stands still and keeps the box whole", async (
     });
 });
 
+// Whoever opens a conversation reads at once what became of its last message, on a phone as well.
+test("why the newest message did not go is read without scrolling", async ({ page }) => {
+  for (const [why, says] of Object.entries(NOT_SENT)) {
+    await page.unrouteAll({ behavior: "ignoreErrors" });
+    const last = went(2, "Dạ còn ạ", 5, {
+      delivery: "not-sent",
+      why: why as keyof typeof NOT_SENT,
+    });
+    const all = said(
+      ({ talks }) => void (talks["c0"]!.entries = [came(1, "Còn không em?", 6), last]),
+    );
+    await open(page, "/inbox/c0", all);
+    await expect(page.getByText(says, { exact: true }), why).toBeInViewport({ ratio: 1 });
+  }
+});
+
 test("break: an element wider than the window is caught", async ({ page }) => {
   await open(page, "/inbox/c0");
   await suaTrang(page.getByRole("log"), (log) => {
@@ -163,7 +194,7 @@ test("the keyboard alone: find an owner, open, write, send, «Xong»", async ({ 
   await page.keyboard.press("Enter");
   await expect(page.getByRole("log").getByText(/^Dạ em\nchào chị$/)).toBeInViewport();
   await expect(box(page)).toHaveValue("");
-  expect(got).toEqual([
+  expect(pressed(got)).toEqual([
     {
       path: "/conversations/t0/messages",
       body: { requestId: expect.stringMatching(/^[0-9a-f-]{36}$/), text: "Dạ em\nchào chị" },
@@ -175,7 +206,45 @@ test("the keyboard alone: find an owner, open, write, send, «Xong»", async ({ 
   await expect(done).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("button", { name: "Mở lại" })).toBeVisible();
-  expect(got.at(-1)).toEqual({ path: "/conversations/t0", body: { status: "done", seenSeq: 11 } });
+  expect(pressed(got).at(-1)).toEqual({
+    path: "/conversations/t0",
+    body: { status: "done", seenSeq: 11 },
+  });
+});
+
+// Row ZL-3, E11. Going to another place is measured signed in (tests/e2e-db/giao-ban-phim.ts): the frame has no places without a session.
+test("the keyboard alone: give it to somebody, keep a stranger", async ({ page }) => {
+  const got = await open(page, "/inbox?place=all", said(MORE_STATES["sender-unknown"]!.change), {
+    role: "TeamLead",
+  });
+  await tabTo(page, row(page, "c0"), "a conversation");
+  await page.keyboard.press("Enter");
+  const charge = page.getByRole("combobox", { name: "Người phụ trách" });
+  await tabTo(page, charge, "who is in charge");
+  await pick(page, PERSON_E.name);
+  await expect(chosen(charge)).toHaveText(PERSON_E.name);
+  await expect(charge, "the keyboard lost its place").toBeFocused();
+
+  await page.goto("/inbox?conversation=tx&role=TeamLead");
+  await pageReady(page);
+  await tabTo(page, page.getByRole("button", { name: "Lưu thành liên hệ" }), "keeping them");
+  await page.keyboard.press("Enter");
+  const dialog = page.getByRole("dialog", { name: "Lưu thành liên hệ" });
+  await tabTo(page, dialog.getByRole("textbox", { name: "Tên liên hệ" }), "the name");
+  await page.keyboard.type("[Tên] X");
+  await tabTo(page, dialog.getByRole("textbox", { name: "Số liên hệ" }), "the number");
+  await page.keyboard.type("0900 000 009");
+  await tabTo(page, dialog.getByRole("combobox", { name: "Loại liên hệ" }), "the kind");
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await tabTo(page, dialog.getByRole("button", { name: "Lưu thành liên hệ" }), "the last button");
+  await page.keyboard.press("Enter");
+  await expect(dialog).toHaveCount(0);
+  expect(pressed(got).map(({ path }) => path)).toEqual([
+    "/conversations/t0/assignment",
+    "/conversations/tx/contact",
+  ]);
 });
 
 const axe = async (page: Page) => {
@@ -194,6 +263,7 @@ for (const colorScheme of ["light", "dark"] as const)
     for (const [name, state] of Object.entries(STATES)) {
       if (state.sameLook) continue;
       await reach(page, name, state);
+      expect(await frame(page), name).toEqual(STILL);
       expect(await axe(page), name).toEqual([]);
       const shots = process.env["SHOTS_DIR"];
       if (shots)
