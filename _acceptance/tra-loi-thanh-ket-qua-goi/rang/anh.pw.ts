@@ -74,7 +74,7 @@ async function beside(page: Page) {
     ["profile", () => page.goto("/settings/profile")],
   ] as const) {
     await open();
-    await expect(page.locator('[data-slot="item"]').first()).toBeVisible({ timeout: LOOKED_MS });
+    await expect(page.locator('[data-slot="settings-group"]').first()).toBeVisible({ timeout: LOOKED_MS });
     for (const [width, height] of [
       [360, 800],
       [414, 896],

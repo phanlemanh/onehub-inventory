@@ -222,8 +222,10 @@ scene(
     await expect(offer(page), "nothing was suggested").toBeVisible({ timeout: LOOKED_MS });
     await expect(page.locator("html[data-pressed]"), "nothing was pressed").toBeAttached();
     await w.asked(2);
-    expect(sent(), "sent again by a press on its way to what stood there").toBe(1);
-    await expect(entryOf(page, "Dạ em nghe")).toHaveCount(1);
+    // A press let through shows its message at once, long before it reaches Zalo: the list is asked first.
+    const again = "sent again by a press on its way to what stood there";
+    await expect(entryOf(page, "Dạ em nghe"), again).toHaveCount(1);
+    expect(sent(), again).toBe(1);
     expect(await top(), "the scene: the button stays where it was").toBeGreaterThan(before + 20);
 
     await pressOnceRead(resend);

@@ -374,13 +374,27 @@ export const BREAKS = [
     check: [unit("khoi.test.tsx"), "stands as it was opened: somebody else took the unit"],
     want: "the box went, or began anew",
   },
+  // The page drops the second press of a double click, and the block holds what has just come up in it.
+  ...layers({
+    of: "E4",
+    thing: "the second press of a double click sets the suggestion aside",
+    one: {
+      what: "the page",
+      edits: [
+        ["src/components/candidate/second-press.ts", "    if (was === \"stray\" || was === \"uncovered\") {", "    if (was === \"uncovered\") {"],
+      ],
+    },
+    two: { what: "the block", edits: [[`${UI}/reply-block.tsx`, " {...own.guard}", ""]] },
+    check: [unit("khoi.test.tsx"), "belongs to the one before it presses nothing, on what has just come up"],
+    want: "gone though nothing was pressed",
+  }),
   {
     of: "E4",
-    name: "the second press of a double click sets the suggestion aside",
+    name: "the second press of a double click lands on what stood there all along",
     edits: [
       ["src/components/candidate/second-press.ts", "    if (was === \"stray\" || was === \"uncovered\") {", "    if (was === \"uncovered\") {"],
     ],
-    check: [unit("khoi.test.tsx"), "a press that still belongs to the one before it"],
+    check: [unit("khoi.test.tsx"), "belongs to the one before it presses nothing, on what stood there all along"],
     want: "gone though nothing was pressed",
   },
   {

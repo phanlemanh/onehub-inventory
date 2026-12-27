@@ -572,8 +572,12 @@ describe("a press", () => {
     });
   });
 
-  it("a press that still belongs to the one before it presses nothing: what is suggested stands, and is pressed next", async () => {
+  it.each([
     // «Nhắn» of a row opens the drawer, and «Bỏ qua» comes up under the finger within the time of a double click.
+    ["what has just come up", 0],
+    // It stood there long before: what the first press put away uncovered it, and nothing of its own changed.
+    ["what stood there all along", OWN_PRESS_MS + FRAME_MS],
+  ])("a press that still belongs to the one before it presses nothing, on %s", async (_, stood) => {
     const at = (on: Element, x: number) => {
       fireEvent.pointerDown(on, { clientX: x, clientY: 100 });
       fireEvent.click(on, { detail: 1 });
@@ -586,6 +590,7 @@ describe("a press", () => {
     );
     await open();
     screen.getByRole("log").setAttribute("data-sends-out", "");
+    await pass(stood);
     at(button("Nhắn"), 100);
     await pass(230);
     at(button("Bỏ qua"), 120);
