@@ -6,7 +6,8 @@ export const asAtFirst = () => ({
   /** The person's saved views, and the one the address opens. */
   views: [] as SavedView[],
   open: null as SavedView | null,
-  keeper: { userId: "k0", name: "[Tên] Đang giữ" },
+  /** Null: nobody keeps the unit. */
+  keeper: { userId: "k0", name: "[Tên] Đang giữ" } as { userId: string; name: string } | null,
   /** The listing the boxes of the record are about is still the company's. */
   listing: true,
   /** `router.refresh()`: reads the page again. */

@@ -274,6 +274,19 @@ describe("who keeps a unit", () => {
       to: "b1",
     });
   });
+  it("the answer says nobody keeps it now: opened again, the change goes through", async () => {
+    await saving(named("Đổi người giữ căn"));
+    await leave();
+    inventory.keeper = null;
+    // As the server says it: a name that is empty, where reading it says no keeper.
+    await give({ status: 409, body: { error: "changed", keeper: { name: "" } } });
+    await reopen();
+    await submit();
+    expect(JSON.parse(server.sent[1]!.body), "a unit nobody keeps can never be given").toEqual({
+      from: null,
+      to: "b1",
+    });
+  });
   it("changed by someone else meanwhile: said, and nothing written over it", async () => {
     await leftOf(named("Đổi người giữ căn"));
     server.sent.length = 0;
