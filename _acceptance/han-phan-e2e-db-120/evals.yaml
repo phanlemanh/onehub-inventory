@@ -1,0 +1,26 @@
+schema_version: 1
+feature_slug: han-phan-e2e-db-120
+# Lệnh riêng của hồ sơ chạy từ rang/chay.sh (không thêm khoá vào _acceptance/config.yaml). Không cần Postgres hay trình duyệt.
+# Gốc so là `git merge-base HEAD origin/main`; không chỗ nào ghi cứng mã.
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: test
+    cmd: bash _acceptance/han-phan-e2e-db-120/rang/chay.sh E1
+    paths: [".github/workflows/ci.yml", "tests/ci-yml-patch.test.ts", "_acceptance/han-phan-e2e-db-120/rang/**"]
+    expected: "exit 0; cả tệp tests/ci-yml-patch.test.ts xanh, không ca nào đỏ hay bị bỏ qua, in 'đạt: cả tệp <n> ca'; khối «(AC-5)» đúng 4 ca xanh: ci.yml mang 120 ở e2e-db-phan, 90 ở e2e-db-khoa và e2e-db, và ba ca phá, mỗi việc một ca, đỏ đúng câu 'AC-5 HONG: <việc> ceiling <số>, want <số>'. Chủ kho chưa sửa ci.yml thì thoát 1 với 'AC-5 HONG: e2e-db-phan ceiling 90, want 120'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2
+    criterion: AC-2
+    executor: script
+    cmd: bash _acceptance/han-phan-e2e-db-120/rang/chay.sh E2
+    paths: [".github/workflows/ci.yml", "_acceptance/han-phan-e2e-db-120/rang/**"]
+    expected: "exit 0; in 'so-sanh: ci.yml chỉ đổi hạn của e2e-db-phan 90 → 120 so với <gốc>' kèm có hay không dòng chú thích. Tám chiều đỏ, mỗi chiều phá một chỗ trên chữ đọc vào, thoát 1 với câu ghim: hạn còn 90 và hạn 360 đều 'e2e-db-phan phải là 120'; nâng cả e2e-db-khoa, thêm continue-on-error, đổi fail-fast và bỏ một phần đều 'dòng ngoài phép'; chú thích mất số 90 'chú thích phải còn 90 và 120'; đổi tệp khác 'src/x.ts: tệp ngoài danh sách'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3
+    criterion: AC-3
+    executor: script
+    cmd: bash _acceptance/han-phan-e2e-db-120/rang/chay.sh E3
+    paths: ["tests/ci-yml-patch.test.ts", "_acceptance/han-phan-e2e-db-120/rang/**"]
+    expected: "exit 0; in 'so-sanh: tests/ci-yml-patch.test.ts bằng gốc <gốc> cộng rang/bai-kiem.patch, giống từng byte'. Bốn chiều đỏ, mỗi chiều phá một chỗ trên chữ đọc vào, thoát 1 với 'khác bản đã duyệt ở dòng': bỏ qua khối «(AC-5)»; nới phép so hạn của các phần; bớt một phép so ở khối khác; thêm một ca bỏ qua ở cuối tệp"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]

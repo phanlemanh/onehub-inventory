@@ -78,6 +78,9 @@ function inOrder(have: string[], want: string[]): boolean {
 /** The three jobs of e2e-db since row 1w, in the order they run. */
 const E2E_DB_JOBS = ["e2e-db-khoa", "e2e-db-phan", "e2e-db"];
 
+/** Minutes a part of e2e-db may run (owner, 2026-12-27); the key job and the total keep 90 (owner, 2026-12-02). */
+const PART_CEILING = "120";
+
 const AGREED_STEPS = [
   "- uses: actions/checkout@v7",
   "- uses: actions/setup-node@v7",
@@ -514,29 +517,34 @@ describe("main luon chay e2e-db, PR nhap van bo qua (AC-4)", () => {
   });
 });
 
-describe("tran cua e2e-db 90 phut (AC-5)", () => {
-  /** Why the ceiling of an e2e-db job is not 90 minutes, or "" (row 1w: every one of the three jobs). */
+describe("tran cua e2e-db: cac phan 120 phut, hai viec kia 90 (AC-5)", () => {
+  /** Why the ceiling of an e2e-db job is not the agreed one, or "" (row 1w: every one of the three jobs). */
   function ceilingProblem(text: string): string {
     for (const name of E2E_DB_JOBS) {
+      const want = name === "e2e-db-phan" ? PART_CEILING : "90";
       const m = /^ {4}timeout-minutes: (\d+)$/m.exec(job(text, name));
-      if (m?.[1] !== "90") return `AC-5 HONG: ${name} ceiling ${m?.[1] ?? "none"}, want 90`;
+      if (m?.[1] !== want) return `AC-5 HONG: ${name} ceiling ${m?.[1] ?? "none"}, want ${want}`;
     }
     return "";
   }
 
-  it("ci.yml mang tran 90; ban va da ky cua ci-co-postgres van 60", () => {
+  it("ci.yml mang tran da chot; ban va da ky cua ci-co-postgres van 60", () => {
     expect(ceilingProblem(workflow)).toBe("");
     expect(agreed(/^ +timeout-minutes: *(\d+) *$/)).toBe("60");
   });
 
-  it("pha: ban sao tran 60 thi bat duoc", () => {
-    const block = job(workflow, "e2e-db-phan");
+  it.each([
+    ["e2e-db-khoa", "90", "120"],
+    ["e2e-db-phan", PART_CEILING, "90"],
+    ["e2e-db", "90", "120"],
+  ])("pha: %s doi tran %s thanh %s thi bat duoc", (name, want, other) => {
+    const block = job(workflow, name);
     const copy = workflow.replace(
       block,
-      block.replace("    timeout-minutes: 90\n", "    timeout-minutes: 60\n"),
+      block.replace(`    timeout-minutes: ${want}\n`, `    timeout-minutes: ${other}\n`),
     );
     expect(copy).not.toBe(workflow);
-    expect(ceilingProblem(copy)).toBe("AC-5 HONG: e2e-db-phan ceiling 60, want 90");
+    expect(ceilingProblem(copy)).toBe(`AC-5 HONG: ${name} ceiling ${other}, want ${want}`);
   });
 });
 
@@ -932,7 +940,7 @@ function partsProblem(text: string): string {
   const want: [RegExp, string][] = [
     [/^ {4}needs: e2e-db-khoa$/m, "needs"],
     [/^ {4}if: needs\.e2e-db-khoa\.outputs\.chay == 'true'$/m, "condition"],
-    [/^ {4}timeout-minutes: 90$/m, "ceiling"],
+    [new RegExp(`^ {4}timeout-minutes: ${PART_CEILING}$`, "m"), "ceiling"],
     [/^ {6}fail-fast: false$/m, "fail-fast"],
     [/^ {8}image: postgres:16$/m, "postgres"],
     [
