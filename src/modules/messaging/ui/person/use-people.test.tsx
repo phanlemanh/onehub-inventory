@@ -1106,6 +1106,25 @@ describe("one press, one invitation", () => {
     expect(standing(known()!)).toMatchObject({ says: "unclear", offers: "look" });
   });
 
+  it.each([
+    ["still theirs", true],
+    ["another person's or another company's", false],
+  ])("sent, and the page is %s by then: the owner is named to nobody else", async (_, theirs) => {
+    const { notifyResult } = await import("@/components/templates/notify");
+    vi.mocked(notifyResult).mockClear();
+    const leave = drafts.hold();
+    answers["GET /tasks/t2"] = { state: "going" };
+    void send();
+    await pass(1_000);
+    if (!theirs) leave();
+    answers["GET /tasks/t2"] = { state: "done", now: "asked", at: NOW };
+    await pass(2_000);
+    expect(
+      notifyResult,
+      theirs ? "sent without a word" : "the owner is named to somebody else",
+    ).toHaveBeenCalledTimes(theirs ? 1 : 0);
+  });
+
   it("friends already: nothing says an invitation went", async () => {
     const { notifyResult } = await import("@/components/templates/notify");
     vi.mocked(notifyResult).mockClear();

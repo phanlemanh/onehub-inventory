@@ -9,7 +9,7 @@ import { LABELS } from "@/generated/labels";
 import type { Role } from "@/generated/ontology";
 import { SessionRoles } from "@/modules/identity/ui";
 
-import { Drafts } from "./drafts";
+import { Drafts, InboxDrafts } from "./drafts";
 import { askSentence, callSentence, UNLOCK_COPY } from "./lock-copy";
 import { askFor } from "./press";
 import { Unlock } from "./unlock";
@@ -67,17 +67,22 @@ afterEach(() => {
 });
 
 const onOpen = vi.fn();
-const drawn = (role: Role = "TeamLead", offered = true) => (
+/** `owner`: the person and the company the page is drawn for; without `dialog` they are on another screen of theirs. */
+const drawn = (role: Role = "TeamLead", offered = true, { owner = "g A", dialog = true } = {}) => (
   <SessionRoles roles={[role]}>
-    <Unlock
-      conversationId="t"
-      name="[Tên] A"
-      ask={ASK}
-      now={NOW}
-      offered={offered}
-      onOpen={onOpen}
-      onChanged={onChanged}
-    />
+    <InboxDrafts owner={owner}>
+      {dialog ? (
+        <Unlock
+          conversationId="t"
+          name="[Tên] A"
+          ask={ASK}
+          now={NOW}
+          offered={offered}
+          onOpen={onOpen}
+          onChanged={onChanged}
+        />
+      ) : null}
+    </InboxDrafts>
   </SessionRoles>
 );
 const show = (role?: Role) => render(drawn(role));
@@ -336,14 +341,14 @@ describe("closed while the press is on its way", () => {
   const UNSURE = "Chưa rõ đã mở khoá chưa. Mở lại để xem.";
   /** They may look at another conversation by now: it says which one it is about. */
   const about = (said: string) => `${LABELS.Conversation.pref} với [Tên] A: ${said}`;
-  /** Pressed, closed or the whole page left, and the answer still to come. */
-  const leave = async (page = false) => {
-    const { unmount } = await open();
+  /** Pressed, closed or left some other way, and the answer still to come. */
+  const leave = async (go?: (page: ReturnType<typeof show>) => void) => {
+    const page = await open();
     let come = () => {};
     let answer: Said = lost;
     confirm = () => new Promise((done, no) => (come = () => void answer().then(done, no)));
     await press();
-    if (page) unmount();
+    if (go) go(page);
     else await click(UNLOCK_COPY.unsure);
     expect(screen.queryByRole("dialog"), "it does not close").toBeNull();
     onChanged.mockReset();
@@ -373,9 +378,28 @@ describe("closed while the press is on its way", () => {
   });
 
   it("the page is left with the dialog open: told as well", async () => {
-    const come = await leave(true);
+    const come = await leave((page) => page.rerender(drawn("TeamLead", true, { dialog: false })));
     await come(refuses("changed"));
     expect(told(), "failed without a word").toEqual([about(LATER)]);
+  });
+
+  it.each<[string, (page: ReturnType<typeof show>) => void]>([
+    [
+      "another company's",
+      (page) => page.rerender(drawn("TeamLead", true, { owner: "g B", dialog: false })),
+    ],
+    [
+      "another person's",
+      (page) => page.rerender(drawn("TeamLead", true, { owner: "h A", dialog: false })),
+    ],
+    ["the sign-in page", (page) => page.unmount()],
+  ])("the page is %s by then: nothing is told, and nobody is named", async (_, go) => {
+    for (const said of [refuses("changed"), lost, says({ confirmed: true })]) {
+      const come = await leave(go);
+      await come(said);
+      expect(told(), "the owner of the company before is named").toEqual([]);
+      cleanup();
+    }
   });
 
   it("opened again before it is refused: the question there stays, and can be answered", async () => {

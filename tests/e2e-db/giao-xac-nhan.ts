@@ -181,7 +181,7 @@ scene(
       expect([403, 404, 409]).toContain(
         (await door(theirs, "POST", `${at}/messages`, body)).status,
       );
-    await w.asked(2);
+    await allOver(w);
     expect(w.calls("send-text")).toHaveLength(0);
   },
 );
@@ -286,7 +286,7 @@ for (const [name, build] of Object.entries({ ...LOCKS, ...LOCKS_OF_UNKNOWN }))
           (await door(theirs, "POST", `${at}/messages`, body)).status,
         );
       }
-      await w.asked(2);
+      await allOver(w);
       expect(w.calls("send-text"), "a message reached them before the call").toHaveLength(0);
 
       const calls = w.zalo.calls.length;

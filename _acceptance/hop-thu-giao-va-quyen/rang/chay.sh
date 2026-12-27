@@ -78,7 +78,7 @@ case "${1:-}" in anh | anh-mau) ;; *) pha vua ;; esac
 case "${1:-}" in
   E1) don_vi $M/places.test.ts $M/conversation.test.ts $I/places.test.ts $I/conversation-list.test.tsx \
       && db giao-man && man cho && pha E1 && pha trinh-duyet E1 ;;
-  E2) don_vi $M/people-http.test.ts $M/inbox-http.test.ts $M/assign-http.test.ts $M/relation-store.test.ts $M/ui/person/people.test.tsx \
+  E2) don_vi $M/people-http.test.ts $M/inbox-http.test.ts $M/assign-http.test.ts $M/relation-store.test.ts $M/ui/person/people.test.tsx $M/ui/person/use-people.test.tsx \
       src/modules/identity/permissions.test.ts src/modules/identity/permission-table.test.ts tests/giao-trang-quyen.test.tsx \
       && db giao-ma-tran giao-doc-mot-lan giao-ai-thay giao-khoa giao-quyen-tim-moi bang-quyen bang-quyen-api && man quyen && man bon-noi && pha E2 && pha trinh-duyet E2 ;;
   E3) db giao-san-khac giao-ai-thay giao-cho-ai giao-guong giao-bon-ham && bash db/scripts/cach-ly.sh && man san-khac && pha E3 && pha trinh-duyet E3 ;;

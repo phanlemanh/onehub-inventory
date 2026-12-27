@@ -34,6 +34,7 @@ const OLDLINE = db("giao-dong-da-don");
 const STATES = db("giao-su-kien");
 const ANSWERED = db("giao-cua-tra-loi");
 const SURE = db("giao-so-chac");
+const OTHERS = db("giao-san-khac");
 const RULE = "tests/giao-luat-khoa.test.ts";
 const KHOA = "_acceptance/hop-thu-giao-va-quyen/rang/khoa";
 const UNTOLD = "the owner holds their messages, and nobody is told";
@@ -429,6 +430,13 @@ export const BREAKS = [
     want: "one brokerage reads or changes something of the other",
     edits: [[fn("messaging_link_found"), "where t.id = p_task and t.company_id = v_company and t.requested_by", "where t.id = p_task and t.requested_by"]],
     check: [MIRROR, "nothing of it is told to A"],
+  },
+  {
+    of: "E3",
+    name: "whose the number of a stranger is, is told to another brokerage",
+    want: "messaging_claimed_is answered",
+    edits: [[fn("messaging_claimed_is"), "where v.id = p_conversation and v.company_id = app.current_company_id()", "where v.id = p_conversation"]],
+    check: [OTHERS, /messaging_claimed_is/],
   },
   {
     of: "E3",
@@ -1268,7 +1276,7 @@ export const BREAKS = [
     of: "E7",
     name: "the error of a closed dialog waits in the next one",
     want: "an old error over empty fields",
-    edits: [[SAVE, "      return later ? notifyResult({ message: later }) : setFailed(notSaved(answer));\n", "      if (later) notifyResult({ message: later });\n      return setFailed(notSaved(answer));\n"]],
+    edits: [[SAVE, "      return later ? tell({ message: later }) : setFailed(notSaved(answer));\n", "      if (later) notifyResult({ message: later });\n      return setFailed(notSaved(answer));\n"]],
     check: [SAVE_TEST, "refused by a rule: told once"],
   },
   {
@@ -1559,7 +1567,7 @@ export const BREAKS = [
     of: "E13",
     name: "a press whose dialog was closed fails without a word",
     want: "failed without a word",
-    edits: [[`${UI}/unlock.tsx`, "      if (!end.ok) notifyResult({ message: inTalkWith(name, stoppedLater(end.why)) });\n", ""]],
+    edits: [[`${UI}/unlock.tsx`, "      if (!end.ok) tell({ message: inTalkWith(name, stoppedLater(end.why)) });\n", ""]],
     check: [`${UI}/unlock.test.tsx`, "look-first: told once"],
   },
   {
@@ -1568,5 +1576,38 @@ export const BREAKS = [
     want: "failed without a word",
     edits: [["src/components/candidate/late-answer.ts", "  useEffect(() => turn, [turn]);\n", ""]],
     check: [`${UI}/unlock.test.tsx`, "the page is left with the dialog open"],
+  },
+  // An answer that comes late is told to whoever pressed, and to nobody who is in front of the page by then.
+  ...[
+    ["E13", `${UI}/unlock.test.tsx`, "the page is another person's by then", "the owner of the company before is named"],
+    ["E6", SAVE_TEST, "the number is an owner's: nothing is told", "somebody of the company before is named"],
+    ["E4", BOX_TEST, "given when the page is another company's by then", "a colleague of the company before is named"],
+  ].map(([of, file, test, want]) => ({
+    of,
+    name: `an answer that comes late is told whoever is in front of the page: ${want}`,
+    want,
+    edits: [[`${UI}/drafts.tsx`, "if (drafts.held) notifyResult(said);", "notifyResult(said);"]],
+    check: [file, test],
+  })),
+  {
+    of: "E13",
+    name: "an answer that comes late is told to nobody, whoever pressed either",
+    want: "failed without a word",
+    edits: [[`${UI}/drafts.tsx`, "if (drafts.held) notifyResult(said);", "if (!drafts.held) notifyResult(said);"]],
+    check: [`${UI}/unlock.test.tsx`, "the page is left with the dialog open"],
+  },
+  {
+    of: "E2",
+    name: "an invitation that went is told whoever is in front of the page",
+    want: "the owner is named to somebody else",
+    edits: [["src/modules/messaging/ui/person/use-people.ts", "if (this.drafts.held) notifyResult(", "notifyResult("]],
+    check: ["src/modules/messaging/ui/person/use-people.test.tsx", "sent, and the page is another person's or another company's by then"],
+  },
+  {
+    of: "E13",
+    name: "an hour that is gone with their messages is read as 1970",
+    want: "asks about an hour nobody wrote at",
+    edits: [["src/modules/messaging/unlock-store.ts", "card.wroteAt ?? (await firstWroteAt(client, conversationId))", "card.wroteAt ?? new Date(0)"]],
+    check: [CALL, "all they wrote is deleted after 30 days"],
   },
 ];

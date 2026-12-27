@@ -567,7 +567,7 @@ export class People {
       this.drafts.drop(conversationId, "greeting");
       if (end.now === "friend") return over({ ...box.view, relation: "friend" });
       await over(asked("asked"));
-      notifyResult({ message: PERSON_COPY.sent(name) });
+      if (this.drafts.held) notifyResult({ message: PERSON_COPY.sent(name) });
       return true;
     }
     // No reason given: what is known now says it, or the owner is no longer this person's and their block goes.

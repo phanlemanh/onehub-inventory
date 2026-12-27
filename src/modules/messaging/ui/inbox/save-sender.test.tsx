@@ -54,10 +54,10 @@ afterEach(() => {
 const drawn = (
   Dialog: typeof SaveSender,
   role: Role = "TeamLead",
-  { offered = true, mine = true } = {},
+  { offered = true, mine = true, owner = "g" } = {},
 ) => (
   <SessionRoles roles={[role]}>
-    <InboxDrafts owner="g">
+    <InboxDrafts owner={owner}>
       <Dialog
         conversationId="x"
         offered={offered}
@@ -227,6 +227,22 @@ describe("saving", () => {
     expect(told()).toEqual([sentence]);
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(onSaved).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("the page is another person's or another company's when the answer comes", () => {
+  it.each([
+    ["the number is an owner's", { known: "owner", name: "[Tên] A" }],
+    ["saved", { saved: true }],
+  ])("%s: nothing is told, and nobody is named", async (_, body) => {
+    let come = (_: Response) => {};
+    answer = () => new Promise((done) => (come = done));
+    const page = show(SaveSender);
+    await fill();
+    await submit();
+    page.rerender(drawn(SaveSender, "TeamLead", { owner: "g B" }));
+    await act(async () => come(Response.json(body)));
+    expect(told(), "somebody of the company before is named").toEqual([]);
   });
 });
 

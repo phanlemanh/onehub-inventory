@@ -9,11 +9,11 @@ import { useOpenings } from "@/components/candidate/late-answer";
 import { useOwnPress } from "@/components/candidate/own-press";
 import { Working } from "@/components/candidate/pane-state";
 import { TouchTarget } from "@/components/candidate/touch-target";
-import { notifyResult } from "@/components/templates/notify";
 import { Button } from "@/components/ui/button";
 import { PermittedAction } from "@/modules/identity/ui";
 
 import { inTalkWith } from "./copy";
+import { useTell } from "./drafts";
 import type { Answer } from "./inbox-api";
 import { askSentence, callSentence, UNLOCK_COPY } from "./lock-copy";
 import { settle, type Ask } from "./press";
@@ -102,6 +102,7 @@ function UnlockDialog({ conversationId, name, ask, now, offered, onOpen, onChang
   const [busy, setBusy] = useState(false);
   // An answer about an opening of the dialog that is over is of no use to the next one. It is over too when the page is left.
   const openings = useOpenings();
+  const tell = useTell();
   const pressed = useRef(false);
   const path = `/conversations/${conversationId}/unlock`;
 
@@ -127,9 +128,9 @@ function UnlockDialog({ conversationId, name, ask, now, offered, onOpen, onChang
     pressed.current = true;
     setBusy(true);
     const end = await settle({ again: false, over: () => {} }, () => ask(path, "POST", body));
-    if (end.ok) notifyResult({ message: UNLOCK_COPY.unlocked });
+    if (end.ok) tell({ message: UNLOCK_COPY.unlocked });
     if (!still()) {
-      if (!end.ok) notifyResult({ message: inTalkWith(name, stoppedLater(end.why)) });
+      if (!end.ok) tell({ message: inTalkWith(name, stoppedLater(end.why)) });
       return onChanged();
     }
     setBusy(false);

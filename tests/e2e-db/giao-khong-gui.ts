@@ -37,7 +37,7 @@ scene("E9 · chín việc không gửi gì, một lần bấm một lời gọi"
   const quiet = w.zalo.calls.length;
   const asked = async (what: string, act: () => Promise<unknown>) => {
     await act();
-    await w.asked(2);
+    await allOver(w);
     expect(w.zalo.calls.slice(quiet), `message sent by ${what}`).toEqual([]);
   };
   const ok = async (method: "POST" | "PATCH", path: string, body: object, as = pages.G) => {
@@ -78,7 +78,7 @@ scene("E9 · chín việc không gửi gì, một lần bấm một lời gọi"
   await openTalk(pages.G, stranger);
   await button(pages.G, "Tìm trên Zalo").click();
   await until(() => w.zalo.calls.length > quiet, "a press looked nobody up", SEEN_MS);
-  await w.asked(2);
+  await allOver(w);
   expect(
     w.zalo.calls.slice(quiet).map(({ kind }) => kind),
     "one press, one lookup",
@@ -89,7 +89,7 @@ scene("E9 · chín việc không gửi gì, một lần bấm một lời gọi"
   await box(pages.G).fill("tin-mot-lan");
   await button(pages.G, "Gửi").click();
   await expect(entryOf(pages.G, "tin-mot-lan")).toContainText("Đã chuyển", { timeout: SEEN_MS });
-  await w.asked(2);
+  await allOver(w);
   expect(
     w.zalo.calls.slice(quiet).map(({ kind }) => kind),
     "one press, one message",
@@ -128,6 +128,6 @@ scene("E9 · chín việc không gửi gì, một lần bấm một lời gọi"
   await expect(search(pages.G)).toBeVisible();
   expect((await listOf(pages.G)).length).toBeGreaterThan(1);
   await expect(pages.G.locator('[data-slot="fill-frame"]').getByRole("checkbox")).toHaveCount(0);
-  await w.asked(2);
+  await allOver(w);
   expect(w.zalo.calls, "a list went out").toHaveLength(calls);
 });
