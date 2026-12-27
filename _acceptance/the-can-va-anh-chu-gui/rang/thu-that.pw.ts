@@ -36,6 +36,7 @@ import {
   sendsPhoto,
 } from "../../../tests/e2e-db/the-can-anh-san";
 import { button, openPage, sleep, until } from "../../../tests/e2e-db/zalo-san";
+import { pressAnswer } from "../../../tests/e2e/dung-yen";
 import { changedSince, problems, STEPS } from "./doc-thu-that.mjs";
 
 const REHEARSAL = !!process.env["ZALO_DIEN_LAI"];
@@ -343,9 +344,10 @@ async function trial(
   await page.bringToFront();
   if (REHEARSAL && wrong !== "not added") {
     await placesOf(page).last().getByRole("button").click();
-    await largeOne(page)
-      .getByRole("button", { name: `Thêm ảnh này vào căn ${code}` })
-      .click();
+    // The button comes up with the photo: like a person, it is pressed once the photo was seen (own-press.ts).
+    await pressAnswer(
+      largeOne(page).getByRole("button", { name: `Thêm ảnh này vào căn ${code}` }),
+    );
   }
   await until(
     async () => (await inUse(w, listing)).length > 0,
