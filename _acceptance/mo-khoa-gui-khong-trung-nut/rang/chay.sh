@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Commands of the record mo-khoa-gui-khong-trung-nut, one per eval, run from the repository root.
-# Usage: bash _acceptance/mo-khoa-gui-khong-trung-nut/rang/chay.sh <E1|E2|E3|E4|E7|E8|anh>
+# Usage: bash _acceptance/mo-khoa-gui-khong-trung-nut/rang/chay.sh <E1|E2|E3|E4|E7|E8|E9|anh>
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
 export NO_COLOR=1
@@ -20,6 +20,16 @@ case "${1:-}" in
     npx vitest run src/modules/messaging/ui/inbox/unlock.test.tsx -t "locked once more meanwhile" \
       --coverage.enabled=false --reporter=verbose
     node "_acceptance/$slug/rang/pha.mjs" khoa-lai
+    ;;
+  # What the doors answer, and what the message frame holds, with real owners in a Postgres of its own.
+  E9)
+    export DB_LANE=zkhung DB_PORT=5729
+    trap 'make db-down DB_LANE=$DB_LANE' EXIT
+    make db-up DB_LANE=$DB_LANE DB_PORT=$DB_PORT
+    npx vitest run -c vitest.db.config.ts tests/db/giao-cua-tra-loi.db.test.ts -t "no door gives a whole number"
+    node "_acceptance/$slug/rang/pha.mjs" may-chu
+    npx playwright test -c playwright.db.config.ts --project=1440 --retries=0 --reporter=list \
+      tests/e2e-db/giao-quyen.spec.ts -g "người gửi thấy kết cục của tin mình"
     ;;
   # The pictures of the ui-check, taken at the graded commit.
   anh)

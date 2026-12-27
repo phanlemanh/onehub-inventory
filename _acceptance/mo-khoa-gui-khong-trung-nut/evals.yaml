@@ -1,8 +1,8 @@
 schema_version: 1
 feature_slug: mo-khoa-gui-khong-trung-nut
 
-# Lệnh riêng của hồ sơ: bash _acceptance/mo-khoa-gui-khong-trung-nut/rang/chay.sh <E1..E4|E7|E8|anh>.
-# Chiều đỏ: E3 cho E2, E4 cho E1, E8 tự mang, trong một bản sao tạm; cây đang chấm không đổi byte nào.
+# Lệnh riêng của hồ sơ: bash _acceptance/mo-khoa-gui-khong-trung-nut/rang/chay.sh <E1..E4|E7..E9|anh>.
+# Chiều đỏ: E3 cho E2, E4 cho E1, E8 và E9 tự mang, trong một bản sao tạm; cây đang chấm không đổi byte nào.
 evals:
   - id: E1
     criterion: AC-1
@@ -56,12 +56,13 @@ evals:
     evidence_required: [run_id, verifier, verified_at, screenshot, observed]
   - id: E7
     criterion: AC-4
+    covers: [AC-4, AC-6]
     executor: test
     cmd: bash _acceptance/mo-khoa-gui-khong-trung-nut/rang/chay.sh E7
     chay_rieng: true
     long_running: 45
-    paths: ["src/components/candidate/form-dialog.tsx", "src/modules/messaging/ui/inbox/**", "tests/e2e/hop-thu.spec.ts", "tests/e2e/hop-thu-du-lieu.ts", "tests/e2e/hop-thu-nhieu-nguoi.ts", "playwright.config.ts", "_acceptance/mo-khoa-gui-khong-trung-nut/rang/**"]
-    expected: "exit 0; bài trình duyệt sẵn có của Hộp thư xanh ở 360 và 414, không sửa dòng nào: mọi trạng thái đứng yên, đủ chữ, đủ nút, axe sạch ở nền sáng và tối; ca bỏ qua chỉ là ca tự khai chạy ở khổ khác"
+    paths: ["src/components/candidate/form-dialog.tsx", "src/modules/messaging/ui/inbox/**", "tests/e2e/hop-thu.spec.ts", "tests/e2e/khung-tin.ts", "tests/e2e/hop-thu-du-lieu.ts", "tests/e2e/hop-thu-nhieu-nguoi.ts", "playwright.config.ts", "_acceptance/mo-khoa-gui-khong-trung-nut/rang/**"]
+    expected: "exit 0; bài trình duyệt sẵn có của Hộp thư xanh ở 360 và 414, phép cũ giữ nguyên, thêm việc đọc trọn khung tin: mọi trạng thái đứng yên, đủ chữ, đủ nút, axe sạch ở nền sáng và tối, không số điện thoại nào; ca «break: a whole number in a message far above the window is caught» gieo số giả và đòi phép kiểm đỏ (AC-6); ca bỏ qua chỉ là ca tự khai chạy ở khổ khác"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E8
     criterion: AC-5
@@ -70,6 +71,16 @@ evals:
     long_running: 10
     paths: ["src/modules/messaging/ui/inbox/unlock.tsx", "src/modules/messaging/ui/inbox/unlock.test.tsx", "src/components/candidate/form-dialog.tsx", "_acceptance/mo-khoa-gui-khong-trung-nut/rang/**"]
     expected: "exit 0; hai ca «locked once more meanwhile» passed (số đã hiện, số còn đang đọc), rồi dòng cuối «khoa-lai: 1 breaks, each red with its own sentence»: trả về cách của ZL-3 thì cả hai ca đỏ, nói came up over «Đóng»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E9
+    criterion: AC-6
+    executor: test
+    layer: backend-effect
+    cmd: bash _acceptance/mo-khoa-gui-khong-trung-nut/rang/chay.sh E9
+    chay_rieng: true
+    long_running: 20
+    paths: ["src/modules/messaging/**", "tests/e2e/khung-tin.ts", "tests/e2e-db/giao-quyen.ts", "tests/e2e-db/giao-quyen.spec.ts", "tests/db/giao-cua-tra-loi.db.test.ts", "tests/db/giao-cua-world.ts", "db/migrations/**", "_acceptance/mo-khoa-gui-khong-trung-nut/rang/**"]
+    expected: "exit 0; 1 passed ở Postgres: gọi mọi cửa của Hộp thư bằng Trưởng nhóm và người được giao, không câu trả lời nào chứa một trong bốn số cài sẵn; dòng «may-chu: 1 breaks, each red with its own sentence»: cho cửa đọc cuộc trả kèm số của chủ nhà thì đỏ, nói inbox.open gave TL a whole number; rồi 1 passed ở trình duyệt: khung tin của ba người đọc trọn, có tin vừa gửi và không có số nào"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E6
     criterion: AC-4

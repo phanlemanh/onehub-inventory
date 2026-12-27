@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The red side of the measures: `node pha.mjs don-vi | khoa-lai | trinh-duyet | vua`. Each break changes the product in a copy of the tree, in the
+// The red side of the measures: `node pha.mjs don-vi | khoa-lai | may-chu | trinh-duyet | vua`. Each break changes the product in a copy of the tree, in the
 // system's temporary folder, and runs the cases that guard against it. Each of those must turn red with the sentence pinned here, read
 // from the error that was thrown and not from the code around it. The working tree is never touched; the copy goes at the end.
 import { spawnSync } from "node:child_process";
@@ -22,6 +22,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const DIALOG = "src/components/candidate/form-dialog.tsx";
 const UNLOCK = "src/modules/messaging/ui/inbox/unlock.tsx";
 const NOTICE = "src/modules/messaging/ui/inbox/notice.tsx";
+const STORE = "src/modules/messaging/conversation-store.ts";
 const OVER = "stands where «Mở khoá gửi» stood";
 const UNDER = "reaches under «Đóng»";
 const PLACE = "never stands where the one that opens stood";
@@ -63,6 +64,10 @@ const BREAKS = {
   ],
   "khoa-lai": [
     { name: "what a colleague did is said only as long as it is so", edits: [[UNLOCK, "  if (open && !offered && !busy && read.is !== \"over\") setStep(over(UNLOCK_COPY.changed));\n  const step = read;", "  const step = offered || busy || read.is === \"over\" ? read : over(UNLOCK_COPY.changed);"]], red: [["locked once more meanwhile", 2, "came up over «Đóng»"]] },
+  ],
+  // Asks for the Postgres of the lane, as E9 brings it up.
+  "may-chu": [
+    { name: "the door of a conversation gives the numbers of the owner as well", edits: [[STORE, "    id: talk.id,\n    contactId,\n    name: who.name,\n", "    id: talk.id,\n    contactId,\n    ...{ numbers: contactId ? await readContactPhones(client, contactId) : [] },\n    name: who.name,\n"]], red: [["no door gives a whole number", 1, "inbox.open gave TL a whole number"]] },
   ],
 };
 
@@ -110,7 +115,9 @@ function run(dir, group, only) {
   for (const name of ["E2E_RUN", "E2E_PORT", "MO_KHOA_ANH"]) delete env[name];
   const pattern = only.map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
   const args =
-    group !== "trinh-duyet"
+    group === "may-chu"
+      ? ["vitest", "run", "-c", "vitest.db.config.ts", "tests/db/giao-cua-tra-loi.db.test.ts", "-t", pattern, "--reporter=json", `--outputFile=${json}`]
+      : group !== "trinh-duyet"
       ? ["vitest", "run", "tests/form-dialog.test.tsx", "src/modules/messaging/ui/inbox/unlock.test.tsx", "--coverage.enabled=false", "--maxWorkers=1", "--reporter=json", `--outputFile=${json}`]
       : ["playwright", "test", "tests/e2e/mo-khoa-cho-bam.spec.ts", "--project=360", "--retries=0", "--reporter=json", "-g", pattern];
   const { out } = sh("npx", args, { cwd: dir, env });
@@ -118,7 +125,7 @@ function run(dir, group, only) {
   const got = JSON.parse(readFileSync(json, "utf8"));
   const cases = new Map();
   for (const file of got.testResults ?? [])
-    for (const t of file.assertionResults) cases.set(t.title, { red: t.status === "failed", says: (t.failureMessages ?? []).join("\n") });
+    for (const t of file.assertionResults) if (t.status !== "skipped") cases.set(t.title, { red: t.status === "failed", says: (t.failureMessages ?? []).join("\n") });
   const walk = (suite) => {
     for (const s of suite.specs ?? [])
       for (const t of s.tests) {
@@ -141,7 +148,7 @@ if (group === "vua") {
   process.exit(0);
 }
 if (!BREAKS[group]) {
-  console.error("usage: pha.mjs don-vi | khoa-lai | trinh-duyet | vua");
+  console.error("usage: pha.mjs don-vi | khoa-lai | may-chu | trinh-duyet | vua");
   process.exit(2);
 }
 let failed = 0;

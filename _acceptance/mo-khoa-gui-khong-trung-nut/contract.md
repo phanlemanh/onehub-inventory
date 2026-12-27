@@ -31,6 +31,7 @@ Hạn: xong trước khi bật `MESSAGING_SERVICE_KEY` ở môi trường có ng
 - AC-3: Given hộp đang đọc số cần gọi, When số chưa hiện, Then chưa bấm được «Đúng là họ nhắn», chỉ có chỗ trống giữ sẵn cho nó. Khi số hiện, nút ấy nằm hẳn bên phải chỗ «Đóng» vừa đứng, và nút đóng hộp giữ nguyên bên; ở cỡ chữ thường nó giữ cả bề rộng. Không đọc được số hay bị từ chối thì chỉ còn «Đóng», không giữ chỗ và không nút nào hiện thêm.
 - AC-4: Given hộp này ở màn từ 640 trở lên, When mở, Then nút chính vẫn ở cuối, bên phải, và «Mở khoá gửi» vẫn đứng cuối dòng, cạnh câu lý do. Given nút «Tìm trên Zalo» trong thanh báo của Hộp thư, When xem trên điện thoại, Then nó vẫn đứng cạnh câu. Given một hộp khác dùng chung khung ấy, When mở trên điện thoại, Then hai nút của nó như trước: xếp chồng, nút chính ở trên, rộng bằng nhau.
 - AC-5: Given hộp đang mở và đồng nghiệp vừa mở khoá cuộc ấy, When cuộc bị khoá lần nữa, dù số cần gọi đã hiện hay còn đang đọc, Then hộp giữ lời báo đã có thay đổi và chỉ còn «Đóng» tới khi đóng; «Đúng là họ nhắn» không hiện lại. Đóng rồi mở lại thì đọc số mới và xác nhận được.
+- AC-6: Given một cuộc dài hơn khung nhìn, When bài kiểm riêng tư của Hộp thư đọc trang, Then nó đọc trọn khung tin: một số giả đặt ở tin cũ nhất bị bắt ở cả hai khổ điện thoại. Given chủ nhà có số trong cơ sở dữ liệu thử, When Trưởng nhóm hoặc người được giao đọc cuộc và gọi mọi cửa của Hộp thư, Then không khung tin nào và không câu trả lời nào chứa số đầy đủ.
 
 ## Vai × Màn
 
@@ -47,6 +48,7 @@ Hàng này không đổi vai nào: chỉ Trưởng nhóm được mở khoá, nh
 - Trục câu lý do khoá: ngắn · vừa · dài nhất, vì câu dài đẩy nút mở lên cao hơn [thước CE: `lock-copy.ts`] → AC-1.
 - Trục lúc chạm lại: sau 0,6 giây · bấm lại sau khi đóng → AC-2; trước 0,6 giây là lời hứa của ZL-3, các ca cũ của nó chạy lại trong E2 [thước CE: `own-press.ts`, `second-press.ts`].
 - Trục trạng thái hộp: đang đọc số · đã có số · không đọc được hay bị từ chối · đồng nghiệp đã mở khoá, rồi cuộc lại khoá [thước CE: các bước của `unlock.tsx`] → AC-3, AC-5.
+- Trục chỗ đọc số điện thoại: chữ trên trang · trọn khung tin · câu trả lời của mọi cửa [thước CE: danh sách cửa do chính các bộ xử lý khai] → AC-6.
 - Trục hộp khác: có và không có nút ghi [thước CE: tham số của `FormDialog`] → AC-4.
 
 ## Out of scope
@@ -71,4 +73,5 @@ Hàng này không đổi vai nào: chỉ Trưởng nhóm được mở khoá, nh
 - **Sửa bài của ZL-3, câu hứa giữ nguyên:** ca «nothing can be confirmed while the card is on its way» trong `unlock.test.tsx` nay chỉ đếm nút bấm được, và đòi thêm chỗ trống ở AC-3.
 - Phần giữ chỗ trống lấy nguyên từ bản vá của hàng ZL-7. Hàng nào vào nhánh chính sau thì phần ấy đã có sẵn.
 - Lời gọi tới máy chủ được đếm ở trình duyệt. Hàng này không đổi máy chủ; một lời gọi ghi đúng một dòng là phép đo đã ký của ZL-3.
+- **Đi kèm, không đổi màn hay mã sản phẩm (AC-6):** hai bài kiểm riêng tư của ZL-2 và ZL-3 nay đọc trọn khung tin. Chạy trên nhánh chính `b2fa5ee9c` ngày 28/12: không có số nào lộ. Hồ sơ đã ký của hai hàng ấy giữ nguyên, ghim lại ở cuối đợt.
 - Hồ sơ và ảnh chỉ lên GitHub cùng lượt với bản chữa.
