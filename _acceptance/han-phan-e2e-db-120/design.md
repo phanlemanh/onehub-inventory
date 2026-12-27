@@ -2,7 +2,7 @@
 
 ## Số đo
 
-Thời gian cả việc, đọc từ GitHub ở năm lượt CI ngày 26 và 27/12.
+Thời gian cả việc, đọc từ GitHub ở sáu lượt CI ngày 26 và 27/12.
 
 | Lượt | `co-phien-1440-1` | `co-phien-1440-2` |
 |---|---|---|
@@ -11,6 +11,7 @@ Thời gian cả việc, đọc từ GitHub ở năm lượt CI ngày 26 và 27/
 | PR 455 của ZL-3, 26/12 (`05cc5ede9`) | bị dừng ở phút 90 | 82 phút, đỏ |
 | PR 455 của ZL-3, 27/12 (`eca1f2418`), bản đã vào `main` | 86 phút, xanh | 81 phút, xanh |
 | PR 460, 27/12 (`6165c1f2b`) | bị dừng ở phút 90 | 73 phút, xanh |
+| `main` 27/12 (`b2fa5ee9c`, lượt 52123072274) | bị dừng ở phút 90 | 79 phút, xanh |
 | Ước cho bản ấy trên máy chậm nhất đã gặp | khoảng 109 phút | khoảng 97 phút |
 
 Dòng cuối là ước tính làm trước lượt 27/12, ghép từ giờ thật của từng bài ở nhiều lượt, không phải một lượt trọn.
@@ -18,13 +19,25 @@ Dòng cuối là ước tính làm trước lượt 27/12, ghép từ giờ th�
 PR 460 bị dừng khi còn khoảng 300 ca, nhưng đó không phải nửa công việc: bài chậm đứng đầu danh sách. Ở PR 455, 350 ca đầu mất
 74 phút, hơn 300 ca sau chỉ mất 10 phút. PR 460 tới ca 350 ở phút 83, chậm hơn 12%, nên trọn phần ước khoảng 97 phút: 120 đủ, 90 thì không.
 
+Hai phần chạy bài cơ sở dữ liệu cũng chạm hạn:
+
+| Lượt | `cach-ly-bai-db` | `bai-db-1` |
+|---|---|---|
+| PR 455, 27/12 (`eca1f2418`, lượt 52107661268) | 70 phút, xanh | 65 phút, xanh |
+| `main` 27/12 (`b2fa5ee9c`, lượt 52123072274) | bị dừng ở phút 90 | 89 phút 29 giây, xanh |
+
+Trong hai phần bị dừng của lượt 52123072274 không có ca nào đỏ trước lúc dừng. `co-phien-1440-1` dừng ở ca 545 trên 675; 130 ca
+còn lại mất chưa tới 5 phút ở lượt xanh, nên trọn phần ước khoảng 95 phút. `cach-ly-bai-db` thì khác: 36 tệp đã xong chậm gấp 1,73
+lần lượt xanh, còn 33 tệp chưa xong. Phần còn lại chậm gấp 1,4 tới 1,9 lần thì trọn phần là 114 tới 124 phút. **Vậy gặp máy chậm như lượt này,
+hạn 120 có thể vẫn cắt `cach-ly-bai-db`.**
+
 ## Cách sửa
 
 1. **Chủ kho** sửa trên nhánh của PR, tệp `.github/workflows/ci.yml`: trong khối `e2e-db-phan`, `timeout-minutes` từ 90 thành
    120. Lời ghi: `ci: raise the ceiling of the e2e-db parts to 120 minutes`. Lời mặc định
    «Update ci.yml» của GitHub làm việc `conventional-commits` đỏ. Nếu muốn, sửa cùng lúc dòng chú thích 113 thành:
    `  # inputs. Ceiling 90 minutes for the key job and the total, 120 for each part (owner, 2026-12-27).`
-2. **Máy** áp `rang/bai-kiem.patch` lên `tests/ci-yml-patch.test.ts`:
+2. **Máy** áp `rang/bai-kiem.patch` lên `tests/ci-yml-patch.test.ts` (sau khi hồ sơ được duyệt; hiện nhánh chưa mang phần này):
    - một hằng `PART_CEILING` cho hạn của phần;
    - khối «(AC-5)» đòi đúng số của từng việc, và phá cả ba việc thay cho một;
    - phép đọc các phần (dùng ở «(1W-1)» và «(HP-3)») đòi hạn mới.

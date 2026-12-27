@@ -15,12 +15,18 @@ design_doc: _acceptance/han-phan-e2e-db-120/design.md
 
 Việc `e2e-db` của CI chạy mười một phần cùng lúc, mỗi phần có hạn 90 phút. Hàng ZL-3 thêm bài ở khổ 1440. Ngày 26/12 phần
 `co-phien-1440-1` của PR 455 bị dừng ở phút 90, khi mọi bài đã in kết quả. Lượt sau, ngày 27/12, xanh ở 86 phút: chỉ còn dư 4 phút, nên gặp máy
-GitHub chậm là lại chạm hạn. Cùng ngày, PR 460 bị dừng ở phút 90 như vậy. Chạm hạn không chặn gộp, nhưng làm `e2e-db` đỏ, và lời chủ kho là gộp khi CI xanh.
+GitHub chậm là lại chạm hạn. Cùng ngày, PR 460 bị dừng ở phút 90 như vậy, và lượt của `main` (`b2fa5ee9c`, lượt 52123072274) bị dừng ở hai phần: `co-phien-1440-1` và `cach-ly-bai-db`. Chạm hạn không chặn gộp, nhưng làm `e2e-db` đỏ, và lời chủ kho là gộp khi CI xanh.
 
 Chủ kho đồng ý nâng hạn ngày 27/12/2026, 21:51: «Hạn CI 120 phút: đồng ý». Lời ấy trả lời câu hỏi về con số; hợp đồng này vẫn chờ duyệt.
 
 Người dùng sản phẩm không thấy gì đổi. Hàng này chỉ đổi một hạn giờ của CI và bài kiểm canh hạn ấy. Luật sản phẩm: không
 chạm luật nào. Chủ kho tự sửa `.github/workflows/ci.yml`; máy không sửa tệp ấy.
+
+## Bài kiểm chưa nằm trong nhánh
+
+Lúc hồ sơ còn nháp, `tests/ci-yml-patch.test.ts` trên nhánh đúng bằng bản của `main`; phần đổi chỉ nằm ở `rang/bai-kiem.patch`. Cổng không
+nhận mã đi kèm hồ sơ nháp. Sau khi chủ kho duyệt phạm vi và sửa dòng 204, máy phải áp lại bản vá trong một lần ghi, rồi chạy đủ
+`make check` và ba phép đo **trước khi mở PR**. Trước lúc ấy E1, E2 và E3 đỏ là đúng.
 
 ## Lời đã ký mà hàng này thay
 
@@ -77,7 +83,8 @@ Bài toán một chiều: một con số, ba việc mang nó, một tệp bài c
   nó đòi hạn của mọi việc `e2e-db` là 90. Đó là hệ quả của việc thay lời hứa, không phải lỗi mới. Cổng không tự chạy lại nó.
 - Trên nhánh của hàng này, phép đo `bai-cu.py` của `e2e-db-release-pr` cũng đỏ, vì nó không cho tệp bài kiểm mất dòng nào.
   Vào `main` rồi thì nó so với `main` mới nên hết đỏ vì lý do này.
-- Dư địa ở ca chậm nhất chỉ khoảng 11 phút. Hàng sau thêm nhiều bài ở khổ 1440 thì lại sát hạn.
+- Dư địa ở ca chậm nhất: khoảng 11 phút với `co-phien-1440-1`, và gần như không còn với `cach-ly-bai-db` (ước 114 tới 124 phút trên máy chậm
+  như lượt 52123072274). Hàng này bớt phần lớn các lần bị cắt, không hứa hết. Muốn chắc thì chia lại hai nửa bài cơ sở dữ liệu ở một hàng sau.
 - Chủ kho chỉ sửa dòng 204 thì dòng chú thích 113 còn ghi «90 minutes for each of its jobs», sai với việc của các phần. Không
   ảnh hưởng tới máy; câu mẫu để sửa cùng lúc nằm ở `design.md`.
 - `bai-db-1` và `cach-ly-bai-db` cũng được chạy tới 120 phút, nhưng `tests/e2e-db/dem-giao-nhan.ts` vẫn cảnh báo «chia lại» từ phút 65.
