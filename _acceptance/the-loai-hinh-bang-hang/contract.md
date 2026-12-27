@@ -220,6 +220,8 @@ Hỏi-1 thì cộng cỡ 50 giờ nữa; giám sát tính là không kịp 31/12
   Đo lại 25/12 với hai nút lưu thật: dòng còn gãy làm hai, có hay không có phần loại hình cũng vậy. E2 và E3d chỉ miễn đúng chỗ đứng này;
   nơi khác gãy hay đè nhau là đỏ.
 - Trên máy tính, bấm đúp một thẻ loại hình có thể chọn nhầm loại bên cạnh; bấm lại là đúng. Chủ kho 27/12: sửa sau 31/12.
+  Đo 26/12 ở khổ 1440 trên `f0564d494`: 12 trên 12 lượt bấm giữa hoặc bên phải thẻ, 0 trên 6 lượt bấm bên trái. Chưa đo trên bản chấm: quy tắc cú
+  bấm thứ hai (`second-press.ts`) đã đổi từ sau bản đo ấy. Chưa lượt thử nào ghi đè góc nhìn đã lưu.
 - Bài `tests/e2e/ket-ban.spec.ts:1102` (hàng ZL-4) đỏ một lần, khổ 414, trong lượt `make e2e` thử ngày 27/12 ở M6-01 lúc tải máy 33; 2.973 ca khác
   đạt. Trong vòng chấm một, ca ấy và cả `make e2e` đều đạt. Lỗi của bài, không phải của sản phẩm: bước giữ đồng hồ đặt đồng hồ của trang về 5 giây dù
   trang đã sống lâu hơn (vết lần đỏ: khoảng 8,7 giây), nên cú bấm bị coi là quá sớm. Đo hai chiều trên đúng ca ấy: trang tải nhanh đạt 3 trên 3; trang

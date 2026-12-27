@@ -1,5 +1,5 @@
 {
-  "feature_plain": "Bảng hàng có thêm bốn thẻ Tất cả, Căn hộ, Nhà phố, Biệt thự. Bấm thẻ nào thì bảng chỉ còn căn loại ấy, và cột không hợp với loại ấy tự ẩn đi. Ở màn 1440, các cột ấy vốn nằm ngoài khung nhìn đầu, nên việc bớt cột chỉ thấy khi cuộn ngang. Trên điện thoại, bốn thẻ là một nút «Loại hình». Còn một lỗi biết trước: trên máy tính, bấm đúp một thẻ có thể chọn nhầm loại bên cạnh, bấm lại là đúng; bạn đã chọn sửa sau 31/12.",
+  "feature_plain": "Bảng hàng có thêm bốn thẻ Tất cả, Căn hộ, Nhà phố, Biệt thự. Bấm thẻ nào thì bảng chỉ còn căn loại ấy, và cột không hợp với loại ấy tự ẩn đi. Ở màn 1440, các cột ấy vốn nằm ngoài khung nhìn đầu, nên việc bớt cột chỉ thấy khi cuộn ngang. Trên điện thoại, bốn thẻ là một nút «Loại hình». Còn một lỗi biết trước: trên máy tính, bấm đúp một thẻ có thể chọn nhầm loại bên cạnh, bấm lại là đúng; bạn đã chọn sửa sau 31/12. Ký là nhận: lỗi bấm đúp này, tám giới hạn máy vừa ghi, 13 quyết định ghi sau Cổng Phạm vi, và lời «gộp: khi CI xanh». PR của hàng chưa mở, và PR 452 phải vào nhánh chính trước; muốn ký mà chưa cho gộp thì sửa thành «gộp: chưa».",
   "will_do": [
     {
       "id": "AC-1",
@@ -129,5 +129,5 @@
       "p": "Cách soát bài kiểm cũ chỉ đếm số lượng, nên nới lỏng một câu vẫn lọt. Đã sửa: dòng nào được đổi đều ghi sẵn nguyên văn, đổi khác là báo lỗi."
     }
   ],
-  "analyst_plain": "Hai phép kiểm chung của kho (màu viết đúng cách, màn theo khuôn) đạt cả trước và sau hàng này. Chúng chỉ canh không làm hỏng thứ cũ, không chứng minh việc mới. Việc mới do 16 phép kia chứng minh."
+  "analyst_plain": "Hai phép kiểm chung của kho (màu viết đúng cách, màn theo khuôn) đạt cả trước và sau hàng này. Chúng chỉ canh không làm hỏng thứ cũ, không chứng minh việc mới. Việc mới do 16 phép kia chứng minh. Số đo lỗi bấm đúp lấy trên bản cũ hơn, chưa đo lại trên bản chấm. Hai giới hạn Ngoài-4 (nút bỏ lọc) và Ngoài-5 (cột trái không có số) đã có bài cũ canh, và các bài ấy đạt trong vòng này."
 }
