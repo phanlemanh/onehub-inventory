@@ -1,9 +1,9 @@
 // decision:leave-unsaved-asks
 // Record ngan-goi-hoi-truoc-khi-bo (row NQ-A), E4, in a real browser on the sample company: the call being recorded asks
-// «Bỏ thay đổi?» above itself before typed input is dropped, at the three places it opens (Today at 1440, where it stands
-// in the record frame since row hom-nay-dung-khung-chung; Today at 360, the foot of the unit record at 360) × two ways out («Thôi», a press outside) = 6 cases; Esc twice on Today at 1440;
-// a press on an empty spot of the list beside the frame, which leaves nothing (decision 0024); and one saved call, the control
-// of the write counter. 9 cases in all.
+// «Bỏ thay đổi?» above itself before typed input is dropped, at the three places it opens (Today at 1440, where it stands in the
+// record frame since row hom-nay-dung-khung-chung; Today at 360; the foot of the unit record at 360) × two ways out («Thôi», a
+// press outside) = 6 cases; Esc twice on Today at 1440; a press on an empty spot of the list beside the frame, which leaves
+// nothing (decision 0024); and one saved call, the control of the write counter. 9 cases in all.
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
@@ -101,7 +101,7 @@ const PLACES = {
       await pageReady(page);
       await page.locator('[data-slot="record-call-open"]').click();
     },
-    // The sheet stands on the right and takes three quarters of the width: the rest is outside.
+    // The sheet comes up from the bottom: what is above it is outside.
     outside: [40, 300],
   },
 } as const;

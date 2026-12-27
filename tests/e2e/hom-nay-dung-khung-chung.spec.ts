@@ -533,10 +533,11 @@ test.describe("a narrow list still has one frame (AC-8)", () => {
         }
       });
 
-  // The App Shell's second column open: the narrowest a list gets, and what is left of it beside the frame.
+  // The App Shell's second column open: the narrowest a list gets, and what is left of it beside the frame. The frame stands at
+  // the edge of the window, over the margin of the page: more is left than the list is wide without the frame's 320.
   for (const [at, region, beside] of [
-    [768, 431, 128],
-    [1024, 655, 278],
+    [768, 431, 127],
+    [1024, 655, 367],
   ] as const)
     test(`the inventory with the second column open, a window of ${at}: one frame, and the list answers beside it`, async ({
       page,
