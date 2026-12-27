@@ -150,6 +150,9 @@ export function holdTalk(): () => Promise<void> {
   return () => act(async () => give());
 }
 
+/** What the server says of the questions once the page asks for them again; null for no word. */
+export const asksNow: { view: AsksView | null } = { view: null };
+
 /** The numbers a phone was asked to dial. */
 export const dialled: string[] = [];
 
@@ -203,18 +206,22 @@ export function browser() {
   serverKeeps(DATA.current);
   P.doors.change = overHttp;
   talks.answer = talk;
+  asksNow.view = null;
   const pageServer = globalThis.fetch;
   vi.stubGlobal(
     "fetch",
-    vi.fn((input: RequestInfo | URL, init?: RequestInit) =>
-      new URL(String(input), "http://x").pathname.startsWith("/api/v1/messaging/asks/")
-        ? talks.answer()
-        : pageServer(input, init),
-    ),
+    vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const { pathname } = new URL(String(input), "http://x");
+      if (pathname.startsWith(`${ASKS_DOOR}/`)) return talks.answer();
+      if (pathname === ASKS_DOOR && asksNow.view)
+        return Promise.resolve(Response.json(asksNow.view));
+      return pageServer(input, init);
+    }),
   );
 }
 
-const ASKS: AsksView = { zalo: "connected", reach: [ONE, TWO, THREE], marks: {} };
+const ASKS_DOOR = "/api/v1/messaging/asks";
+export const ASKS: AsksView = { zalo: "connected", reach: [ONE, TWO, THREE], marks: {} };
 
 export interface Shown {
   queue?: TodayQueue;
@@ -268,3 +275,14 @@ export const listed = () =>
   [...document.querySelectorAll<HTMLElement>("[data-listing]")].map(
     (row) => row.dataset["listing"],
   );
+
+/** How `target` is given the focus and scrolled to from now on: jsdom lays nothing out, so the asking itself is what shows. */
+export function watchFocusOf(target: HTMLElement) {
+  const focus = vi.spyOn(target, "focus");
+  const scroll = vi.fn<Element["scrollIntoView"]>();
+  target.scrollIntoView = scroll;
+  return {
+    focused: () => focus.mock.calls.map(([how]) => how),
+    scrolled: () => scroll.mock.calls.map(([how]) => how),
+  };
+}

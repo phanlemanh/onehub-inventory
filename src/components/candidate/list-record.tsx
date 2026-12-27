@@ -15,6 +15,7 @@ import {
   type Ref,
 } from "react";
 
+import { focusInPlace } from "./focus-in-place";
 import { useListAddress } from "./list-address";
 import { RecordPanel, type RecordGuard, type RecordView } from "./record-panel";
 
@@ -160,7 +161,7 @@ export function ListRecord({
     const before = wasAbout.current;
     wasAbout.current = about;
     if (before === null) return;
-    if (about === null && closed) focusAfter.current?.()?.focus();
+    if (about === null && closed) focusInPlace(focusAfter.current?.());
     if (about !== null && about !== before) focusFrame();
   }, [about, closed]);
   useEffect(() => {

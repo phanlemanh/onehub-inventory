@@ -13,6 +13,7 @@ import { CALL_COPY } from "@/modules/listings/ui/record-parts/call-copy";
 import { CALL_MODE_COPY } from "@/modules/listings/ui/record-parts/call-mode-copy";
 import { leaveCallMode } from "@/modules/listings/ui/record-parts/call-mode-store";
 import { DRAFT_COPY } from "@/modules/listings/ui/record-parts/draft-copy";
+import type { AskMark } from "@/modules/messaging";
 import { TODAY_COPY } from "@/modules/workspace/ui/today-copy";
 
 import * as P from "../support/inventory-page";
@@ -55,6 +56,22 @@ const NO_HISTORY = "cuộc gọi không vào lịch sử căn";
 const DEAD = "nút bấm không mở gì";
 const STALE = "hồ sơ còn số của lần đọc trước";
 const WAITS = "báo căn còn chờ gọi lại dù chủ nhà đã trả lời";
+const JUMPS = "danh sách nhảy khi khung đóng";
+
+/** The owner answered the last question about a unit: its row says so, and comes before the others. */
+const REPLIED: AskMark = {
+  kind: "replied",
+  at: "2026-12-27T02:00:00Z",
+  reply: {
+    contactId: "c-a",
+    seq: 1,
+    wroteAt: "2026-12-27T02:00:00Z",
+    body: "text",
+    text: "Còn em",
+  },
+  from: null,
+};
+const ANSWERED = "Còn em";
 
 const frames = () => document.querySelectorAll('[data-slot="record-panel"]').length;
 const sheet = () => P.slot("sheet-content");
@@ -226,6 +243,34 @@ describe("a call from Today, beside the list", () => {
     expect(said(), WAITS).toEqual([saved(T.TWO)]);
   });
 
+  it("the owner of a unit that had answered a question talked: that round is over, its mark goes and the row takes its own place", async () => {
+    const asks = { ...T.ASKS, marks: { [T.TWO]: REPLIED } };
+    await T.open({ asks });
+    expect(T.listed(), "an answer to read comes first").toEqual([T.TWO, T.ONE, T.THREE]);
+    await T.pressOn(T.TWO, RECORD);
+    await P.press(document.querySelector('[data-call-outcome="Talked"]'), "«Đã nói chuyện»");
+    // The server counts the questions of a round, and a call the owner answered begins the next one.
+    T.asksNow.view = T.ASKS;
+    await save();
+    expect(P.recordShown()).toBeNull();
+    expect(T.listed()).toEqual([T.ONE, T.TWO, T.THREE]);
+    expect(T.rowOf(T.TWO)!.textContent, "the mark of the round before").not.toContain(ANSWERED);
+    expect(document.activeElement).toBe(T.buttonOf(T.TWO, RECORD));
+    expect(said(), WAITS).toEqual([saved(T.TWO)]);
+  });
+
+  it("nobody answered at a unit whose owner had answered a question: its mark and its place stay", async () => {
+    const asks = { ...T.ASKS, marks: { [T.TWO]: REPLIED } };
+    await T.open({ asks });
+    await T.pressOn(T.TWO, RECORD);
+    await pick("no-answer");
+    T.asksNow.view = asks;
+    await save();
+    expect(T.listed()).toEqual([T.TWO, T.ONE, T.THREE]);
+    expect(T.rowOf(T.TWO)!.textContent).toContain(ANSWERED);
+    expect(document.activeElement).toBe(T.buttonOf(T.TWO, RECORD));
+  });
+
   it("the deposit of the only unit waiting fell through: that call confirmed it, so it waits in neither frame", async () => {
     const current = T.DATA.current.map((l) =>
       l.id === T.ONE ? { ...l, standardStatus: "Pending" as const } : l,
@@ -292,6 +337,15 @@ describe("a call from Today, beside the list", () => {
     await P.closeRecord();
     expect(P.recordShown()).toBeNull();
     expect(document.activeElement).toBe(T.buttonOf(T.TWO, RECORD));
+  });
+
+  it("closing it leaves the list where it was scrolled: its row is only brought in sight", async () => {
+    await T.open();
+    await T.pressOn(T.TWO, RECORD);
+    const row = T.watchFocusOf(T.buttonOf(T.TWO, RECORD)!);
+    await P.closeRecord();
+    expect(row.focused(), JUMPS).toEqual([{ preventScroll: true }]);
+    expect(row.scrolled(), JUMPS).toEqual([{ block: "nearest", inline: "nearest" }]);
   });
 
   it("the browser's back closes the record, and the button opens it again", async () => {

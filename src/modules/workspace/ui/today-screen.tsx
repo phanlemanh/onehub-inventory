@@ -9,6 +9,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { CLEAR_OF_BAR, focusInPlace } from "@/components/candidate/focus-in-place";
 import type { ListRecordInstead } from "@/components/candidate/list-record";
 import { TouchTarget } from "@/components/candidate/touch-target";
 import { usePhoneLayout } from "@/components/candidate/use-phone-layout";
@@ -83,7 +84,7 @@ const firstPress = () =>
 /** Gives the focus to a row's button, else to the first thing to press; false when the page has neither. */
 function focusRow(buttons: ReadonlyMap<string, HTMLElement>, id: string): boolean {
   const target = buttons.get(id) ?? firstPress();
-  target?.focus();
+  focusInPlace(target);
   return target !== null;
 }
 
@@ -365,6 +366,7 @@ export function TodayScreen({
         <Button
           variant="outline"
           size="sm"
+          className={CLEAR_OF_BAR}
           aria-label={`${text} · ${name}`}
           disabled={!online || calling !== null}
           aria-busy={calling === l.id || undefined}
@@ -385,6 +387,7 @@ export function TodayScreen({
     <Button
       variant="outline"
       size="sm"
+      className={CLEAR_OF_BAR}
       aria-label={`${C.record(w)} · ${name}`}
       ref={(el) => {
         if (el) buttons.current.set(l.id, el);
@@ -416,6 +419,7 @@ export function TodayScreen({
         <Button
           variant="outline"
           size="sm"
+          className={CLEAR_OF_BAR}
           aria-label={`${C.message} · ${name}`}
           ref={(el) => {
             if (el) messageButtons.current.set(l.id, el);

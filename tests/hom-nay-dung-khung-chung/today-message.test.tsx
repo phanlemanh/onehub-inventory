@@ -40,6 +40,7 @@ const TYPED = "[Tên] ơi, căn mình còn bán không ạ?";
 const OWN_PANEL = "Hôm nay tự dựng ngăn riêng";
 const TWO_FRAMES = "hai ngăn cùng mở";
 const LOST = "chữ đang gõ mất";
+const JUMPS = "danh sách nhảy khi khung đóng";
 
 const frames = () => document.querySelectorAll('[data-slot="record-panel"]').length;
 const sheet = () => P.slot("sheet-content");
@@ -135,6 +136,15 @@ describe("a question to an owner, beside the list", () => {
     await P.closeRecord();
     expect(frames()).toBe(0);
     expect(document.activeElement).toBe(T.buttonOf(T.TWO, MESSAGE));
+  });
+
+  it("closing it leaves the list where it was scrolled: its row is only brought in sight", async () => {
+    await T.open();
+    await asked(T.TWO);
+    const row = T.watchFocusOf(T.buttonOf(T.TWO, MESSAGE)!);
+    await P.closeRecord();
+    expect(row.focused(), JUMPS).toEqual([{ preventScroll: true }]);
+    expect(row.scrolled(), JUMPS).toEqual([{ block: "nearest", inline: "nearest" }]);
   });
 
   it("its box takes the focus as it comes, unless the person went on in the list meanwhile", async () => {
