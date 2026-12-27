@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
 screens: [inventory]
-status: verified
+status: signed-off
 approved_by: Phan Le Manh
 approved_at: 2026-12-25
 design_doc: _acceptance/the-loai-hinh-bang-hang/design.md
@@ -236,3 +236,12 @@ Hỏi-1 thì cộng cỡ 50 giờ nữa; giám sát tính là không kịp 31/12
 - Ngoài-6 (máy định tuyến 2026-12-27, đề xuất S4 known-limits): Nếu tên trên bốn thẻ loại hình bị cắt cụt ở một khổ màn nào đó, bài kiểm tự động không nhận ra. Người dùng có thể không đọc trọn được mình đang lọc loại nào. — `tests/e2e/the-loai-hinh-bang-hang-buoc.ts`
 - Ngoài-7 (máy định tuyến 2026-12-27, đề xuất S4 known-limits): Nếu lúc mở trang các cột chớp sai, hoặc khung sửa ô bị trôi, chưa chắc bài kiểm tự động bắt được. Người dùng có thể gặp mà không ai được báo trước. — `tests/e2e/the-loai-hinh-bang-hang.spec.ts`
 - Ngoài-8 (máy định tuyến 2026-12-27, đề xuất S4 known-limits): Nếu sau này bấm thẻ loại hình lại bật lên một câu hỏi làm ngắt việc đang gõ, bài kiểm tự động có thể không nhận ra. — `tests/e2e/the-loai-hinh-bang-hang.spec.ts`
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-27:
+  - Ngoài-1: quy tắc của nút loại hình và nút trạng thái viết ở hai nơi; sửa một bên mà quên bên kia thì hai nút có thể đếm hay ghi số khác nhau.
+  - Ngoài-2: chữ «Tất cả» nằm trong tệp quy tắc; đổi cách gọi phải sửa thêm một chỗ.
+  - Ngoài-3: tệp mã Bảng hàng dài quá mức quy ước, lần sửa sau khó soát hơn.
+  - Ngoài-4: nút bỏ lọc ở bảng không còn dòng khớp mà mất thì bài của hàng này không báo; hai bài cũ của Bảng hàng đang canh nút ấy.
+  - Ngoài-5: cột bên trái hiện thêm số thì phép của hàng này có thể không báo; hai bài cũ của cột trái đang canh việc ấy.
+  - Ngoài-6: tên trên bốn thẻ bị cắt ở một khổ màn nào đó thì bài kiểm không nhận ra.
+  - Ngoài-7: cột chớp sai lúc mở trang, hay khung sửa ô bị trôi, thì chưa chắc bài kiểm bắt được.
+  - Ngoài-8: sau này bấm thẻ lại bật lên câu hỏi làm ngắt việc đang gõ thì bài kiểm có thể không nhận ra.

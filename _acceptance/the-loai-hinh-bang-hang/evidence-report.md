@@ -8,7 +8,7 @@ verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: edd3ca193937986eaed9b2d308f16972f7dd2331
-human_signoff:
+human_signoff: Phan Le Manh 2026-12-27
 ---
 
 # Evidence Report: the-loai-hinh-bang-hang
