@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "slug": "the-loai-hinh-bang-hang",
+  "ghi_luc": "2026-12-27T02:27:04Z",
+  "vong_cham": 1,
+  "luot": [
+    {
+      "vong": 1,
+      "verdict": "PASS",
+      "tang": []
+    }
+  ],
+  "lam_lai": [],
+  "theo_tang": {
+    "bai-kiem-ha-tang": 0,
+    "trang-thai-hanh-vi": 0,
+    "du-lieu-api": 0,
+    "nghiep-vu": 0,
+    "thanh-phan": 0,
+    "bo-cuc": 0,
+    "hop-dong-yeu-cau": 0,
+    "link": 0,
+    "chu-dinh-dang": 0,
+    "mau-token": 0,
+    "truy-cap": 0
+  },
+  "chua_phan": [],
+  "thuoc_vat": null,
+  "gio_may": {
+    "gio_may": 29.46,
+    "gio_cho": 10.27,
+    "phan_tram_tuan": 38.7
+  }
+}

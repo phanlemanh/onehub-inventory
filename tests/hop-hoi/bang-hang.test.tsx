@@ -73,6 +73,20 @@ beforeEach(begin);
 afterEach(end);
 
 const HERE = P.codeOf(P.HERE);
+/** A type tab of the toolbar (row BHH2), one the unit is not of; it filters the table and leaves the record alone. */
+const OTHER_TYPE = "Single Family Residence";
+const pressTab = (type: string) =>
+  P.press(
+    document.querySelector<HTMLElement>(
+      `[data-slot="type-scope"] [role="tab"][data-type="${type}"]`,
+    )!,
+    "the type tab",
+  );
+/** The unit has a line of the table, or a card of the phone's list. */
+const onTable = () =>
+  [...P.slot("data-region")!.querySelectorAll("tbody tr")].some((tr) =>
+    tr.textContent!.includes(HERE),
+  );
 const named = (name: string) => BOXES.find((b) => b.name === name)!;
 const IN_RECORD = ["Đổi người giữ căn", "Gắn sang căn khác"].map(named);
 /** The box was left while it saved, and the save failed. */
@@ -140,6 +154,16 @@ describe.each(IN_RECORD)("in a record: $name", (at) => {
     } finally {
       P.DATA.current = all;
     }
+  });
+  it("a type tab took the unit off the table: its record still opens, and the box", async () => {
+    const typed = await leftOf(at);
+    await P.closeRecord();
+    await pressTab(OTHER_TYPE);
+    await waitFor(() => expect(onTable(), "the tab left the unit on the table").toBe(false));
+    await reopen();
+    expect(P.recordShown(), "the way back leads to another record").toBe(P.HERE);
+    expect(holds()).toEqual(typed);
+    expect(onTable(), "the way back dropped the filter").toBe(false);
   });
   it("the page was left with the box open: it does not come back by itself", async () => {
     await leftOf(at);
