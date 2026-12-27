@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import type { AskMark } from "../../ask";
-import { useDrafts } from "../inbox/drafts";
+import { useDrafts, useTell } from "../inbox/drafts";
 import { INBOX_COPY } from "../inbox/copy";
 import { LeftWords } from "../inbox/left-words";
 import { PERSON_COPY } from "../person/copy";
@@ -21,6 +21,9 @@ import { ASK_COPY } from "./copy";
 import { askBox, useAsk, type Placed } from "./use-ask";
 
 const MINUTE_MS = 60_000;
+
+/** Says how a press ended to whoever pressed, and to nobody once the session is another one: the answer may come after that. */
+type Tell = ReturnType<typeof useTell>;
 
 export interface AskPanelProps {
   /** `why`: what brought the unit to Today, as its row says it. */
@@ -33,9 +36,9 @@ export interface AskPanelProps {
   /** With its task the message is stored and the drawer closes; without one nobody knows, and it stays. */
   onSent: (mark: AskMark, press: Placed) => void;
   /** The unit is no longer this person's, and nothing was stored. */
-  onMoved: () => void;
+  onMoved: (tell: Tell) => void;
   /** Nothing was stored, and the drawer does not show it: it was closed, or is with another owner. */
-  onRefused: () => void;
+  onRefused: (tell: Tell) => void;
   /** Where the focus goes when the drawer closes. */
   returnFocus: () => HTMLElement | null;
 }
@@ -59,6 +62,7 @@ export function AskPanel({
   returnFocus,
 }: AskPanelProps) {
   const drafts = useDrafts();
+  const tell = useTell();
   const [owners, setOwners] = useState<string[]>([]);
   const [greetings, setGreetings] = useState(() => drafts.greetingsOf(listing.id));
   const onGreeting = useCallback(
@@ -108,10 +112,10 @@ export function AskPanel({
     // The drawer stays: nobody pressed anything, and the message stands in it.
     onHeard: onSent,
     onMoved: (to) => {
-      onMoved();
+      onMoved(tell);
       if (!typing(to)) leave();
     },
-    onRefused,
+    onRefused: () => onRefused(tell),
   });
 
   const { view, others } = asked;

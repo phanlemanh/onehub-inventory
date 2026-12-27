@@ -10,6 +10,7 @@ import {
   screen,
   within,
 } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { OWN_PRESS_MS } from "@/components/candidate/own-press";
@@ -1145,6 +1146,38 @@ describe("another session", () => {
       expect([markOn("l-001"), drawer()]).toEqual([null, null]);
     },
   );
+
+  it.each([
+    ["signed out: told to nobody", "told after they signed out", null, []],
+    [
+      "on another screen of theirs: told that it did not go",
+      "it did not go, and they are not told",
+      <InboxDrafts key="shell" owner="u co-a">
+        <p>Kho hàng</p>
+      </InboxDrafts>,
+      [[{ message: expect.stringContaining("S1.01-0901") }]],
+    ],
+  ])("a press is on its way and they are %s", async (_, wrong, next, said) => {
+    const shell = (inside: ReactNode) => <main>{inside}</main>;
+    setWidth(false);
+    const today = (
+      <InboxDrafts key="shell" owner="u co-a">
+        <SessionRoles roles={["ListAgent"]}>
+          <TodayScreen state={ready(queueAt())} asks={ASKS} company={COMPANY} />
+        </SessionRoles>
+      </InboxDrafts>
+    );
+    const screenOf = render(shell(today));
+    let answer: (response: Response) => void = () => {};
+    answers["POST /asks/l-001"] = () => new Promise<Response>((done) => (answer = done));
+    await open();
+    await press("Gửi");
+    screenOf.rerender(shell(next));
+    await pass(400);
+    answer(Response.json({ error: "conflict", why: "unit-moved" }, { status: 409 }));
+    await pass(400);
+    expect(notifyResult.mock.calls, wrong).toEqual(said);
+  });
 });
 
 describe("while it is open", () => {

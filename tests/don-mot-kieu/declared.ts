@@ -105,6 +105,11 @@ export const CHOICES: ChoiceNames = {
       what: "lit !== null",
       why: "opens the status filter and says one is on, one button",
     },
+    {
+      file: "src/modules/messaging/ui/inbox/task-filter.tsx",
+      what: "kind",
+      why: "opens the filter by next task and says one is on, one button",
+    },
     { file: "src/modules/listings/ui/views-button.tsx", what: "inToolbar", why: PLACE },
     {
       file: "src/modules/company-config/ui/layer-cell-edit.tsx",

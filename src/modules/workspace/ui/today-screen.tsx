@@ -146,15 +146,13 @@ export function TodayScreen({
   const messageButtons = useRef(new Map<string, HTMLButtonElement>());
   const [opened, setOpened] = useState<Messaged | null>(null);
   /** No row says how the question about this unit ended. */
-  const ended = (unitCode: string, end: AskEnd) => {
-    if (end !== "went") notifyResult({ message: C[end](unitCode, w) });
+  const ended = (unitCode: string, end: AskEnd, tell = notifyResult) => {
+    if (end !== "went") tell({ message: C[end](unitCode, w) });
     router.refresh();
   };
   const asks = useAsks(first, ended);
   /** The drawer of another person, or of another brokerage, is nobody's here. */
   const messaging = opened?.door === asks.door ? opened : null;
-  const session = useRef(asks.door);
-  useEffect(() => void (session.current = asks.door), [asks.door]);
   const asked = useRef(new Set<string>());
   const revealed = useRef<{ id: string; at: string } | null>(null);
 
@@ -435,9 +433,9 @@ export function TodayScreen({
     );
   };
   const codeOf = (l: Listing) => l.unitNumber ?? unitNameOf(l);
-  /** How a press ended whose answer comes to the drawer: also once it is closed, and never in another session. */
-  const told = (end: AskEnd) => {
-    if (messaged && session.current === asks.door) ended(codeOf(messaged.listing), end);
+  /** How a press ended whose answer comes to the drawer, also once it is closed or the screen is left. */
+  const told = (end: AskEnd, tell: typeof notifyResult) => {
+    if (messaged) ended(codeOf(messaged.listing), end, tell);
   };
 
   const waiting = queue.reminders
@@ -532,8 +530,8 @@ export function TodayScreen({
             const { listing: l } = messaged;
             asks.sent(l.id, mark, { listingId: l.id, unitCode: codeOf(l), ...press });
           }}
-          onMoved={() => told("moved")}
-          onRefused={() => told("notSent")}
+          onMoved={(tell) => told("moved", tell)}
+          onRefused={(tell) => told("notSent", tell)}
           returnFocus={() => afterMessage(messaged.listing.id)}
         />
       ) : null}
