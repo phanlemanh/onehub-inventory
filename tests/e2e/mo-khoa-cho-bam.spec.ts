@@ -8,7 +8,7 @@ import { holdClock, middleOf } from "./bam-dup";
 import { dungYen } from "./dung-yen";
 import { doors, said } from "./hop-thu-du-lieu";
 import { MORE_STATES } from "./hop-thu-nhieu-nguoi";
-import { pageReady } from "./sua-trang";
+import { chupAnh, pageReady, themKieu } from "./sua-trang";
 
 const YES = "Đúng là họ nhắn";
 const UNSURE = "Chưa chắc";
@@ -121,7 +121,7 @@ for (const percent of [125, 150])
   }) => {
     await page.setViewportSize({ width: 320, height: 616 });
     await come(page, "merged-late");
-    await page.addStyleTag({ content: `html { font-size: ${percent}% !important; }` });
+    await themKieu(page, { content: `html { font-size: ${percent}% !important; }` });
     for (const width of [320, 360]) {
       const size = { width, height: 616 };
       await page.setViewportSize(size);
@@ -341,9 +341,9 @@ for (const size of [
       await settled(page, size);
       const name = (step: string) =>
         `${PICTURES}/${size.width}x${size.height}-${colorScheme}-${step}.png`;
-      await page.screenshot({ path: name("1-khoa") });
+      await chupAnh(page, { path: name("1-khoa") });
       await opener(page).click();
       await expect(answer(page, YES)).toBeVisible();
       await dungYen(page);
-      await page.screenshot({ path: name("2-hop") });
+      await chupAnh(page, { path: name("2-hop") });
     });
