@@ -366,13 +366,17 @@ test.describe("who stays goes on where they were (AC-4)", () => {
   });
 });
 
+/** The height of the app's bar at the top of the window. */
+const BAR = 56;
+
 test.describe("beside a list, 1024 and 1440 (AC-4, AC-6)", () => {
   test.skip(({ viewport }) => (viewport?.width ?? 0) < 1024, "1024 and 1440");
 
-  // Brought in sight from under the app's bar, a row moves by its own height; left to the browser it goes to the middle.
-  for (const [where, top, most] of [
-    ["in sight", 140, 0],
-    ["half under the app's bar", 40, 56],
+  // The list widens when the record leaves, so its lines are laid out anew and a row may stand higher on the screen: a limit
+  // the contract names. What must not move is the scroll. A row half under the app's bar comes out from under it, no further.
+  for (const [where, top] of [
+    ["in sight", 140],
+    ["half under the app's bar", 40],
   ] as const)
     test(`the record closes and the list keeps its place, its row ${where}`, async ({ page }) => {
       await page.setViewportSize({ width: width(page), height: 500 });
@@ -380,6 +384,7 @@ test.describe("beside a list, 1024 and 1440 (AC-4, AC-6)", () => {
       await openCall(page);
       const row = callers(page).first();
       const y = () => row.evaluate((el) => Math.round(el.getBoundingClientRect().top));
+      const scrolled = () => page.evaluate(() => Math.round(window.scrollY));
       const box = (await row.boundingBox())!;
       await page.mouse.move(box.x + 2, box.y + 2);
       await page.mouse.wheel(0, box.y - top);
@@ -388,13 +393,13 @@ test.describe("beside a list, 1024 and 1440 (AC-4, AC-6)", () => {
           message: "the scene: the list did not scroll",
         })
         .toBeLessThanOrEqual(2);
-      const before = await y();
+      const before = await scrolled();
       await frame(page).getByRole("button", { name: "Đóng", exact: true }).click();
       await expect(frame(page)).toHaveCount(0);
       await expect(row).toBeFocused();
       await dungYen(page);
-      expect(Math.abs((await y()) - before), "the list jumped").toBeLessThanOrEqual(most);
-      expect(await y(), "the row in focus is out of sight").toBeGreaterThanOrEqual(0);
+      if (top > BAR) expect(await scrolled(), "the list scrolled").toBe(before);
+      else expect(await y(), "the row is not just clear of the bar").toBe(BAR);
     });
 
   test("the ring around the box one writes in is whole", async ({ page }) => {
@@ -404,10 +409,16 @@ test.describe("beside a list, 1024 and 1440 (AC-4, AC-6)", () => {
     await askBox(page).focus();
     await dungYen(page);
     const room = await askBox(page).evaluate((box) => {
-      box.scrollIntoView({ block: "end" });
-      const own = box.getBoundingClientRect();
+      // The ring is drawn by what holds the box and its buttons.
+      const RING = / 0px 0px 0px 3px/;
+      let ringed: HTMLElement | null = box as HTMLElement;
+      while (ringed && !RING.test(getComputedStyle(ringed).boxShadow))
+        ringed = ringed.parentElement;
+      if (!ringed) return null;
+      ringed.scrollIntoView({ block: "end" });
+      const own = ringed.getBoundingClientRect();
       const out: number[] = [];
-      for (let el = box.parentElement; el; el = el.parentElement) {
+      for (let el = ringed.parentElement; el; el = el.parentElement) {
         if (getComputedStyle(el).overflowY !== "visible") {
           const its = el.getBoundingClientRect();
           out.push(
@@ -421,8 +432,9 @@ test.describe("beside a list, 1024 and 1440 (AC-4, AC-6)", () => {
       }
       return out;
     });
-    expect(room.length, "the measure: nothing around the box scrolls").toBeGreaterThan(0);
-    expect(Math.min(...room), "px left for a ring of 3").toBeGreaterThanOrEqual(3);
+    expect(room, "the measure: no ring of 3 px around the box in focus").not.toBeNull();
+    expect(room!.length, "the measure: nothing around the ring cuts").toBeGreaterThan(0);
+    expect(Math.min(...room!), "px left for a ring of 3").toBeGreaterThanOrEqual(3);
   });
 });
 
@@ -520,6 +532,61 @@ test.describe("a narrow list still has one frame (AC-8)", () => {
           expect(sent.calls[0]).toContain(NOTE);
         }
       });
+
+  // The App Shell's second column open: the narrowest a list gets, and what is left of it beside the frame.
+  for (const [at, region, beside] of [
+    [768, 431, 128],
+    [1024, 655, 278],
+  ] as const)
+    test(`the inventory with the second column open, a window of ${at}: one frame, and the list answers beside it`, async ({
+      page,
+    }) => {
+      await resize(page, at);
+      await page
+        .context()
+        .addCookies([{ name: "app_shell_cot2", value: "1", url: "http://127.0.0.1" }]);
+      await page.goto(`/inventory?role=ListAgent&record=${KEPT}`);
+      await regionReady(page);
+      await pageReady(page);
+      expect(await regionWidth(page), "the list is not as wide as meant").toBe(region);
+      await page.locator('[data-slot="record-call-open"]').click();
+      await expect(calling(page)).toBeVisible();
+      await dungYen(page);
+      await expect(frame(page)).toHaveCount(1);
+      await expect(over(page), "một ngăn thứ hai cạnh danh sách").toHaveCount(0);
+      const box = (await page
+        .locator('[role="dialog"]')
+        .filter({ has: frame(page) })
+        .boundingBox())!;
+      expect(Math.round(box.width), "the frame's width").toBe(320);
+      const left = await page.evaluate(() => {
+        const shown = [
+          ...document.querySelectorAll('[data-slot="data-region"], [data-record-region]'),
+        ].find((el) => el.checkVisibility())!;
+        return shown.getBoundingClientRect().left;
+      });
+      expect(Math.round(box.x - left), "the list beside the frame").toBe(beside);
+
+      // A press where the list is not covered lands on a row, and the record turns to it.
+      const free = await page.evaluate(
+        ([from, to, open]) => {
+          for (let y = 0; y < innerHeight; y += 4)
+            for (let x = from!; x < to!; x += 8) {
+              const row = document
+                .elementFromPoint(x, y)
+                ?.closest<HTMLElement>("[data-record-open]");
+              const id = row?.dataset["recordOpen"];
+              if (id && id !== open) return { x, y, id };
+            }
+          return null;
+        },
+        [Math.ceil(left), Math.floor(box.x), KEPT] as [number, number, string],
+      );
+      expect(free, "no row of the list can be pressed beside the frame").not.toBeNull();
+      await page.mouse.click(free!.x, free!.y);
+      await expect(frame(page)).toHaveAttribute("data-record-id", free!.id);
+      await expect(frame(page)).toHaveCount(1);
+    });
 
   test("a window of 768 opens the frame, one of 767 the sheet", async ({ page }) => {
     await resize(page, 768);

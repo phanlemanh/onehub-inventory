@@ -66,7 +66,6 @@ interface Unit {
   phone: string;
   contact: string;
 }
-const marksOf = (unit: Unit) => [String(unit.price), unit.legalStatus, unit.owner, unit.phone];
 
 interface Scene {
   w: World;
@@ -304,14 +303,19 @@ async function idsIn(body: string, companyId: string): Promise<string[]> {
   ]);
   return all.map((l) => l.id).filter((id) => body.includes(id));
 }
-const found = (body: string, marks: readonly string[]) => marks.filter((m) => body.includes(m));
 const compact = (text: string) => text.replace(/[\s.\-\u00a0]/g, "").replace(/\+84/g, "0");
+/** How often a whole number is in `body`, however it is spaced and with or without the code of the country. */
 const times = (body: string, phone: string) => compact(body).split(phone).length - 1;
+/** Which of the unit's price, papers, owner and owner's number are in `body`. */
+const found = (body: string, unit: Unit) => [
+  ...[String(unit.price), unit.legalStatus, unit.owner].filter((mark) => body.includes(mark)),
+  ...(times(body, unit.phone) > 0 ? [unit.phone] : []),
+];
 
 interface Visit {
   page: Page;
   close: () => Promise<void>;
-  /** Every answer with words in it so far: the pages, their readings and the calls to /api/v1. */
+  /** Every answer with words in it: the pages, their readings and the calls to /api/v1, once each that was asked for has come. */
   heard: () => Promise<string>;
   /** The reads of /api/v1 so far, each address with its answer. */
   reads: () => Promise<Record<string, string>>;
@@ -339,12 +343,19 @@ async function visitor(browser: Browser, info: TestInfo, person: Person): Promis
     const { pathname, search } = new URL(r.url());
     return r.method() === "GET" && pathname.startsWith("/api/v1/") ? `${pathname}${search}` : null;
   };
+  // The last request to each address whose answer has words in it, and the requests that came or were given up.
+  const last = new Map<string, Request>();
+  const ended = new Set<Request>();
   page.on("request", (r) => {
     const address = readOf(r);
     if (address) asked.add(address);
+    if (["document", "fetch", "xhr"].includes(r.resourceType()))
+      last.set(`${r.method()} ${r.url()}`, r);
   });
+  page.on("requestfailed", (r) => ended.add(r));
   // Finished ones: the first of two mounts of a development build drops its answers unread, and asks the same again.
   page.on("requestfinished", (r) => {
+    ended.add(r);
     const body = r.response().then(async (answer) => {
       const isText = /html|json|x-component/.test(answer?.headers()["content-type"] ?? "");
       return {
@@ -361,7 +372,14 @@ async function visitor(browser: Browser, info: TestInfo, person: Person): Promis
   return {
     page,
     close: () => context.close(),
-    heard: async () => (await Promise.all(heard)).join("\n"),
+    heard: async () => {
+      await expect
+        .poll(() => [...last].filter(([, r]) => !ended.has(r)).map(([address]) => address), {
+          message: "asked for, and not come yet",
+        })
+        .toEqual([]);
+      return (await Promise.all(heard)).join("\n");
+    },
     reads: async () => {
       await expect
         .poll(() => [...asked].filter((address) => !answered.has(address)), "reads not answered")
@@ -456,7 +474,11 @@ for (const name of AGENTS)
       const asked = Object.keys(there.reads).join(" ");
       expect(asked).toContain(`/api/v1/listings/${unit.id}/photos`);
       if (isOwn) expect(asked).toContain(`/api/v1/listings/${unit.id}/owners`);
-      if (isOwn) expect(Object.values(there.reads).join(" ")).toContain(unit.owner);
+      if (isOwn)
+        expect(
+          found(Object.values(there.reads).join("\n"), unit),
+          "the measure: an owner who is sent is not seen",
+        ).toContain(unit.owner);
       expect(here.modes, "parts, buttons and fields").toEqual(there.modes);
       if (here.beside !== there.beside) {
         const [wide, narrow] = here.width > there.width ? [here, there] : [there, here];
@@ -476,10 +498,9 @@ for (const name of AGENTS)
       expect(sentThere.record, "the measure: no record in what the inventory sends").toHaveLength(
         1,
       );
-      expect(
-        found(pageThere, marksOf(unit)),
-        "the measure: words that are sent are not seen",
-      ).toEqual(expect.arrayContaining([String(unit.price), unit.legalStatus]));
+      expect(found(pageThere, unit), "the measure: words that are sent are not seen").toEqual(
+        expect.arrayContaining([String(unit.price), unit.legalStatus]),
+      );
       expect(sentOf(pageHere, unit.id), "the page's data of the unit").toEqual(sentThere);
       expect(
         (await idsIn(withoutAddress(pageHere, unit.id), s.w.companyId)).toSorted(),
@@ -506,6 +527,12 @@ for (const name of AGENTS)
       expect(twice.length - once.length, "asked for on Today").toBe(isShown ? 1 : 0);
       expect(twice.slice(before.length)).toEqual(isShown ? [mark, mark] : []);
       if (isOwn) expect(isShown, "the keeper sees no owner").toBe(true);
+      // The measure of «none before it is asked for»: the same count sees the number once it is.
+      if (isShown)
+        expect(
+          found(await visit.heard(), unit),
+          "the measure: a number that is sent is not seen",
+        ).toContain(unit.phone);
       await visit.close();
     });
 
@@ -522,13 +549,18 @@ for (const role of WITHOUT_TODAY)
     await quiet(page);
     await expect(frame(page)).toHaveCount(0);
     // The search of the frame around every page knows each unit by its code; nothing more of it is in any answer.
-    expect(found(await visit.heard(), marksOf(unit)), "sent with the page").toEqual([]);
+    expect(found(await visit.heard(), unit), "sent with the page").toEqual([]);
     expect(Object.keys(await visit.reads()).filter((a) => a.includes("/listings/"))).toEqual([]);
     const sent = await sentFor(page, "/", unit.id);
     expect(await idsIn(withoutAddress(sent, unit.id), s.w.companyId), "sent: a unit").toEqual([]);
     expect(sentOf(sent, unit.id)).toEqual({ record: [], row: [], keeper: [] });
-    expect(found(sent, marksOf(unit))).toEqual([]);
+    expect(found(sent, unit)).toEqual([]);
     await expect(frame(page)).toHaveCount(0);
+    // The measure: the same count finds the price where this same person does see it.
+    const there = await sentFor(page, "/inventory", unit.id);
+    expect(found(there, unit)).toEqual(
+      expect.arrayContaining([String(unit.price), unit.legalStatus]),
+    );
     await visit.close();
   });
 
@@ -539,7 +571,7 @@ async function opensNothing(browser: Browser, info: TestInfo, who: Person, id: s
   await expect(visit.page.locator('[data-slot="today-list"]')).toBeVisible();
   await quiet(visit.page);
   await expect(frame(visit.page), id).toHaveCount(0);
-  if (of) expect(found(await visit.heard(), marksOf(of)), id).toEqual([]);
+  if (of) expect(found(await visit.heard(), of), id).toEqual([]);
   const asked = Object.keys(await visit.reads());
   expect(asked.filter((address) => address.includes(id))).toEqual([]);
   await visit.close();
