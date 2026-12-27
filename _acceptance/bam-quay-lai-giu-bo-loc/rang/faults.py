@@ -25,6 +25,7 @@ TYPING = "tests/bam-quay-lai/typing.test.tsx"
 ADDRESS, MEMORY = "tests/don-mot-kieu/pending-address.test.ts", "tests/don-mot-kieu/call-memory.test.tsx"
 BACK, CALLS, SAVE = "tests/e2e-db/bam-quay-lai.spec.ts", "tests/e2e-db/don-mot-kieu.spec.ts", "tests/e2e/nut-luu-dung-cho.spec.ts"
 LOST = "Back: not what was left"
+TYPED_FAST = "words typed fast in the filter"
 
 # name, edits (file, old, new), test file, cases, a piece of the red sentence
 FAULTS = [
@@ -66,9 +67,10 @@ FAULTS = [
      BACK, "same-screen · 1440: the filter picked, a saved view", LOST),
     ("the next change is worked out from a drawing that was dropped", [(VISIT, "  useReducer,\n", "  useState,\n"), (VISIT, "useReducer(change, {", "useState<Visit>({")],
      TYPING, "a key pressed while", "the box typed in was drawn anew at zz"),
-    # Each of the four boxes catches it by the pace of the keys, so not every time: all four are asked, and one red is enough.
+    # Each of the four boxes catches it by the pace of the keys, 18 times in 36 on 27/12/2026, and at least one of the four in
+    # each of nine runs: all four are asked, twice each, a number set beforehand, and one red is enough.
     ("the same, in the browser", [(VISIT, "  useReducer,\n", "  useState,\n"), (VISIT, "useReducer(change, {", "useState<Visit>({")],
-     BACK, "words typed fast in the filter", "the box typed in was drawn anew"),
+     BACK, TYPED_FAST, "the box typed in was drawn anew"),
     ("the filters of a failed read are kept", [(VISIT, " && !(now.unread && !readFailed)", "")], PAGE, "the first that works", "place filter lost after the failed read"),
     ("Ngoài-4: the screen is not drawn anew", [(VISIT, "<Fragment key={visit}>", "<Fragment key={visit * 0}>")], MEMORY, "looks a unit up", "the screen was not drawn again"),
     ("Ngoài-4: one thing a person does is left out", [(MEMORY, '  "goes to Today": { places: GRID, steps: () => [{ place: "Today" }] },\n', "")], MEMORY,
@@ -108,6 +110,7 @@ def run(folder: str, test: str, cases: str) -> tuple[int, str]:
     if test in BROWSER:
         config = [] if test == SAVE else ["-c", "playwright.db.config.ts"]
         args = ["npx", "playwright", "test", *config, "--project=1440", "--reporter=list", test, "--grep", cases]
+        args += ["--repeat-each=2"] if cases == TYPED_FAST else []
     else:
         args = ["npx", "vitest", "run", "--maxWorkers=1", "--coverage.enabled=false", test] + (["-t", cases] if cases else [])
     if test not in (BACK, CALLS):
