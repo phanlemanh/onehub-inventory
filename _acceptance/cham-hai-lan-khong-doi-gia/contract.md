@@ -5,7 +5,7 @@ slug: cham-hai-lan-khong-doi-gia
 risk_tier: T2
 surfaces: [ui]
 screens: []
-status: verified
+status: signed-off
 approved_by: Phan Le Manh
 approved_at: 2026-12-26
 design_doc: _acceptance/cham-hai-lan-khong-doi-gia/design.md
@@ -118,3 +118,14 @@ Kê tay: chỗ hỏi lại giá × cách bấm × khổ.
 - Ngoài-6 (máy định tuyến 2026-12-27, đề xuất S4 known-limits): Người dùng hôm nay không gặp gì. Nếu sau này kết quả gọi «đã bán tại sàn» bỗng đòi bấm «Lưu» hai lần hay hỏi lại giá, bài kiểm tự động sẽ không báo. — `tests/cham-hai-lan-khong-doi-gia.test.tsx`
 - Ngoài-7 (máy định tuyến 2026-12-27, đề xuất S4 known-limits): Người dùng hôm nay không gặp gì được chỉ ra. Riêng tình huống bàn phím đóng lại giữa hai lần chạm ở bảng ghi cuộc gọi chưa được bài kiểm chứng minh chắc chắn. — `tests/e2e/cham-hai-lan-khong-doi-gia.spec.ts`
 - Ngoài-8 (máy định tuyến 2026-12-27, đề xuất S4 known-limits): Người dùng hôm nay không gặp gì được chỉ ra. Bài kiểm chạm hai lần vào «Đã bán» có thể vẫn báo đạt dù lần chạm không hề tới nút. — `tests/e2e/cham-hai-lan-khong-doi-gia.spec.ts`
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-27:
+  - Bấm lại cùng chỗ sau hơn 0,6 giây, khi nút «Đổi trạng thái» đang nằm dưới ngón tay hay con trỏ, thì căn vẫn chuyển sang «Đã bán» và không hoàn tác được. Bản trên main cũng vậy. Đề nghị dời nút ở một hàng riêng sau 31/12.
+  - Ngoài-1: hộp «Đã bán» không nhận lần bấm trong 0,6 giây đầu, nếu người dùng chưa sửa gì trong hộp. Với riêng hộp này, đây là chỗ khác OOS-5 mà chủ kho đã chấp nhận.
+  - Ngoài-2: nút xác nhận giá đứng ở mép trái; sổ luật thiết kế chưa ghi ngoại lệ này.
+  - Ngoài-3: các kết quả gọi ghi từ hồ sơ căn, trừ hạ giá, chưa có bài kiểm riêng.
+  - Ngoài-4: bài kiểm «không nghe máy» chưa chứng minh phím tắt K có tác dụng.
+  - Ngoài-5: cách đưa phím về đúng ô trên lưới được viết ở hai chỗ; sửa một chỗ thì phải nhớ chỗ kia.
+  - Ngoài-6 và Ngoài-7: bài kiểm đã được bù trước vòng chấm hai.
+  - Ngoài-8: bài kiểm đã đòi lần chạm đầu mở hộp; chưa có phép phá riêng cho ca này.
+- Bước `repin-lane` trước chữ ký ngày 2026-12-27 không chạy, vì khoá máy chấm thuộc dãy khác. Giám sát cho thay bằng phép chỉ đọc `pr-san-sang.mjs --chi-xet` (mã 0,
+  «0 tệp vật đổi so verified_commit b4e3046») cùng `git diff` với bản đã chấm: 0 tệp ngoài `_acceptance/`.
