@@ -66,6 +66,8 @@ Khi máy nhớ Triệu, Tỷ hay Triệu mỗi m² và tiêu đề của mọi c
 
 Ô giá chốt đứng cạnh giá chào có tiêu đề tự nói đơn vị, là giá thuê hoặc có chữ lạ thì không thuộc mục này. Ô ấy theo cuối AC-2 và AC-3, kể cả khi viết hai dấu: gần giá chào ở giữa, hoặc tệp có dưới 5 giá chào đọc được, thì có thể được ghi mà không hỏi.
 
+Ngoài phạm vi trên, ô viết hai dấu đọc như `main` hôm nay, trừ giá chốt ở cuối AC-2 và AC-3: ô ấy có thể bị hỏi thêm, không bao giờ được ghi khi `main` hỏi.
+
 ## Vai × Màn
 
 Hàng này không đổi vai nào vào màn nào.
@@ -164,7 +166,9 @@ Hàng này không đổi vai nào vào màn nào.
   lời đầy đủ ở «Ngoại lệ về ô viết hai dấu». Đo 18.000 tệp dựng, 260.969 ô: 3.733 ô khác, trong đó 3.628 ô giá chốt và 105 ô giá chào; 805 ô thì bản đang chạy cũng khác
   y như vậy. 0 ô ra hai giá khác nhau. Mọi ô đều ở tệp mà cột giá chào có ô trên 100 triệu nhưng số ô từ 1 đến 100 triệu nhiều hơn. Chính ô viết hai dấu thì luôn được hỏi: 136.311 ô, 0 ô được ghi.
   Các số này đo ở tệp mà mọi cột giá có tiêu đề trơn. Cạnh giá chào có tiêu đề tự nói đơn vị thì ô giá chốt viết hai dấu vẫn có thể được ghi khi gần giá chào, như `465.000,500` thành 465 triệu khi nhớ
-  Triệu mỗi m²; đó là cuối AC-2 và AC-3 chủ kho đã nhận 25/12.
+  Triệu mỗi m²; đó là cuối AC-2 và AC-3 chủ kho đã nhận 25/12. Phiên của hàng gia-chua-ro-don-vi so `f1546b5a6` với `main` `868eafaa6` trên 8.832 ô viết hai dấu, tệp một và hai cột giá:
+  0 ô `main` hỏi mà bản này ghi, 0 ô ra hai giá, 659 ô `main` ghi mà bản này hỏi. Ở tệp hai cột giá,
+  trong 720 ô viết hai dấu nằm ở cột tiêu đề trơn, 87 ô vẫn được ghi như `main`, tất cả thuộc loại giá chốt vừa nêu.
   - Trong 3.733 ô, 1.176 ô là giá chốt viết tắt như `4600`: viết chấm thì hỏi, viết hai dấu thì ghi; 2.557 ô thuộc các dạng khác.
   - 185 ô là câu hỏi thêm: viết chấm thì hôm nay ghi, nay hỏi, dù gần giá chào. Ví dụ nhớ Triệu, cột `450.000.000 ; 4.650.000 ; 5.200.000 ; 1.000.000 ; 4600` thì 450 triệu bị hỏi.
   - 169 ô xa giá chào quá 5 lần mà viết chấm thì vẫn ghi, như hôm nay; viết hai dấu thì hỏi.
