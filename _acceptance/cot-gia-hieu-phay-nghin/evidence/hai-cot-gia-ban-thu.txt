@@ -1,0 +1,152 @@
+chốt đủ đồng | chào chấm | {} | chốt hỏi 0/29 sai 0; chào hỏi 0
+chốt đủ đồng | chào chấm | {"past":"Dong"} | chốt hỏi 0/29 sai 0; chào hỏi 0
+chốt đủ đồng | chào chấm | {"past":"Billion"} | chốt hỏi 0/29 sai 0; chào hỏi 0
+chốt đủ đồng | chào chấm | {"past":"Million"} | chốt hỏi 0/29 sai 0; chào hỏi 0
+chốt đủ đồng | chào chấm | {"past":"MillionPerSqm"} | chốt hỏi 0/29 sai 0; chào hỏi 0
+chốt đủ đồng | chào chấm | {"person":"Dong"} | chốt hỏi 0/29 sai 0; chào hỏi 0
+chốt đủ đồng | chào chấm | {"person":"Billion"} | chốt hỏi 0/29 sai 0; chào hỏi 0
+chốt đủ đồng | chào chấm | {"person":"Million"} | chốt hỏi 0/29 sai 0; chào hỏi 0
+chốt đủ đồng | chào phẩy | {} | chốt hỏi 0/29 sai 0; chào hỏi 0
+chốt đủ đồng | chào phẩy | {"past":"Dong"} | chốt hỏi 0/29 sai 0; chào hỏi 0
+chốt đủ đồng | chào phẩy | {"past":"Billion"} | chốt hỏi 0/29 sai 0; chào hỏi 0
+chốt đủ đồng | chào phẩy | {"past":"Million"} | chốt hỏi 0/29 sai 0; chào hỏi 0
+chốt đủ đồng | chào phẩy | {"past":"MillionPerSqm"} | chốt hỏi 0/29 sai 0; chào hỏi 0
+chốt đủ đồng | chào phẩy | {"person":"Dong"} | chốt hỏi 0/29 sai 0; chào hỏi 0
+chốt đủ đồng | chào phẩy | {"person":"Billion"} | chốt hỏi 0/29 sai 0; chào hỏi 0
+chốt đủ đồng | chào phẩy | {"person":"Million"} | chốt hỏi 0/29 sai 0; chào hỏi 0
+chốt số tỷ 4,65 | chào chấm | {} | chốt hỏi 0/29 sai 0; chào hỏi 0
+chốt số tỷ 4,65 | chào chấm | {"past":"Dong"} | chốt hỏi 0/29 sai 0; chào hỏi 0
+chốt số tỷ 4,65 | chào chấm | {"past":"Billion"} | chốt hỏi 0/29 sai 0; chào hỏi 0
+chốt số tỷ 4,65 | chào chấm | {"past":"Million"} | chốt hỏi 0/29 sai 0; chào hỏi 0
+chốt số tỷ 4,65 | chào chấm | {"past":"MillionPerSqm"} | chốt hỏi 0/29 sai 0; chào hỏi 0
+chốt số tỷ 4,65 | chào chấm | {"person":"Dong"} | chốt hỏi 29/29 sai 0; chào hỏi 0
+chốt số tỷ 4,65 | chào chấm | {"person":"Billion"} | chốt hỏi 0/29 sai 0; chào hỏi 0
+chốt số tỷ 4,65 | chào chấm | {"person":"Million"} | chốt hỏi 0/29 sai 29; chào hỏi 0
+chốt số tỷ 4,65 | chào phẩy | {} | chốt hỏi 0/29 sai 0; chào hỏi 0
+chốt số tỷ 4,65 | chào phẩy | {"past":"Dong"} | chốt hỏi 29/29 sai 0; chào hỏi 0
+chốt số tỷ 4,65 | chào phẩy | {"past":"Billion"} | chốt hỏi 0/29 sai 0; chào hỏi 0
+chốt số tỷ 4,65 | chào phẩy | {"past":"Million"} | chốt hỏi 0/29 sai 0; chào hỏi 0
+chốt số tỷ 4,65 | chào phẩy | {"past":"MillionPerSqm"} | chốt hỏi 0/29 sai 0; chào hỏi 0
+chốt số tỷ 4,65 | chào phẩy | {"person":"Dong"} | chốt hỏi 29/29 sai 0; chào hỏi 0
+chốt số tỷ 4,65 | chào phẩy | {"person":"Billion"} | chốt hỏi 0/29 sai 0; chào hỏi 0
+chốt số tỷ 4,65 | chào phẩy | {"person":"Million"} | chốt hỏi 0/29 sai 29; chào hỏi 0
+chốt số triệu 4650 | chào chấm | {} | chốt hỏi 29/29 sai 0; chào hỏi 0
+chốt số triệu 4650 | chào chấm | {"past":"Dong"} | chốt hỏi 29/29 sai 0; chào hỏi 0
+chốt số triệu 4650 | chào chấm | {"past":"Billion"} | chốt hỏi 29/29 sai 0; chào hỏi 0
+chốt số triệu 4650 | chào chấm | {"past":"Million"} | chốt hỏi 0/29 sai 0; chào hỏi 0
+chốt số triệu 4650 | chào chấm | {"past":"MillionPerSqm"} | chốt hỏi 29/29 sai 0; chào hỏi 0
+chốt số triệu 4650 | chào chấm | {"person":"Dong"} | chốt hỏi 29/29 sai 0; chào hỏi 0
+chốt số triệu 4650 | chào chấm | {"person":"Billion"} | chốt hỏi 29/29 sai 0; chào hỏi 0
+chốt số triệu 4650 | chào chấm | {"person":"Million"} | chốt hỏi 0/29 sai 0; chào hỏi 0
+chốt số triệu 4650 | chào phẩy | {} | chốt hỏi 29/29 sai 0; chào hỏi 0
+chốt số triệu 4650 | chào phẩy | {"past":"Dong"} | chốt hỏi 29/29 sai 0; chào hỏi 0
+chốt số triệu 4650 | chào phẩy | {"past":"Billion"} | chốt hỏi 29/29 sai 0; chào hỏi 0
+chốt số triệu 4650 | chào phẩy | {"past":"Million"} | chốt hỏi 0/29 sai 0; chào hỏi 0
+chốt số triệu 4650 | chào phẩy | {"past":"MillionPerSqm"} | chốt hỏi 29/29 sai 0; chào hỏi 0
+chốt số triệu 4650 | chào phẩy | {"person":"Dong"} | chốt hỏi 29/29 sai 0; chào hỏi 0
+chốt số triệu 4650 | chào phẩy | {"person":"Billion"} | chốt hỏi 29/29 sai 0; chào hỏi 0
+chốt số triệu 4650 | chào phẩy | {"person":"Million"} | chốt hỏi 0/29 sai 0; chào hỏi 0
+chốt tự ghi tỷ | chào chấm | {} | chốt hỏi 0/29 sai 0; chào hỏi 0
+chốt tự ghi tỷ | chào chấm | {"past":"Dong"} | chốt hỏi 0/29 sai 0; chào hỏi 0
+chốt tự ghi tỷ | chào chấm | {"past":"Billion"} | chốt hỏi 0/29 sai 0; chào hỏi 0
+chốt tự ghi tỷ | chào chấm | {"past":"Million"} | chốt hỏi 0/29 sai 0; chào hỏi 0
+chốt tự ghi tỷ | chào chấm | {"past":"MillionPerSqm"} | chốt hỏi 0/29 sai 0; chào hỏi 0
+chốt tự ghi tỷ | chào chấm | {"person":"Dong"} | chốt hỏi 0/29 sai 0; chào hỏi 0
+chốt tự ghi tỷ | chào chấm | {"person":"Billion"} | chốt hỏi 0/29 sai 0; chào hỏi 0
+chốt tự ghi tỷ | chào chấm | {"person":"Million"} | chốt hỏi 0/29 sai 0; chào hỏi 0
+chốt tự ghi tỷ | chào phẩy | {} | chốt hỏi 0/29 sai 0; chào hỏi 0
+chốt tự ghi tỷ | chào phẩy | {"past":"Dong"} | chốt hỏi 0/29 sai 0; chào hỏi 0
+chốt tự ghi tỷ | chào phẩy | {"past":"Billion"} | chốt hỏi 0/29 sai 0; chào hỏi 0
+chốt tự ghi tỷ | chào phẩy | {"past":"Million"} | chốt hỏi 0/29 sai 0; chào hỏi 0
+chốt tự ghi tỷ | chào phẩy | {"past":"MillionPerSqm"} | chốt hỏi 0/29 sai 0; chào hỏi 0
+chốt tự ghi tỷ | chào phẩy | {"person":"Dong"} | chốt hỏi 0/29 sai 0; chào hỏi 0
+chốt tự ghi tỷ | chào phẩy | {"person":"Billion"} | chốt hỏi 0/29 sai 0; chào hỏi 0
+chốt tự ghi tỷ | chào phẩy | {"person":"Million"} | chốt hỏi 0/29 sai 0; chào hỏi 0
+chốt triệu/m² 75 | chào chấm | {} | chốt hỏi 9/29 sai 20; chào hỏi 0
+chốt triệu/m² 75 | chào chấm | {"past":"Dong"} | chốt hỏi 9/29 sai 20; chào hỏi 0
+chốt triệu/m² 75 | chào chấm | {"past":"Billion"} | chốt hỏi 9/29 sai 20; chào hỏi 0
+chốt triệu/m² 75 | chào chấm | {"past":"Million"} | chốt hỏi 29/29 sai 0; chào hỏi 0
+chốt triệu/m² 75 | chào chấm | {"past":"MillionPerSqm"} | chốt hỏi 29/29 sai 0; chào hỏi 0
+chốt triệu/m² 75 | chào chấm | {"person":"Dong"} | chốt hỏi 29/29 sai 0; chào hỏi 0
+chốt triệu/m² 75 | chào chấm | {"person":"Billion"} | chốt hỏi 0/29 sai 29; chào hỏi 0
+chốt triệu/m² 75 | chào chấm | {"person":"Million"} | chốt hỏi 0/29 sai 29; chào hỏi 0
+chốt triệu/m² 75 | chào phẩy | {} | chốt hỏi 9/29 sai 20; chào hỏi 0
+chốt triệu/m² 75 | chào phẩy | {"past":"Dong"} | chốt hỏi 29/29 sai 0; chào hỏi 0
+chốt triệu/m² 75 | chào phẩy | {"past":"Billion"} | chốt hỏi 9/29 sai 20; chào hỏi 0
+chốt triệu/m² 75 | chào phẩy | {"past":"Million"} | chốt hỏi 29/29 sai 0; chào hỏi 0
+chốt triệu/m² 75 | chào phẩy | {"past":"MillionPerSqm"} | chốt hỏi 29/29 sai 0; chào hỏi 0
+chốt triệu/m² 75 | chào phẩy | {"person":"Dong"} | chốt hỏi 29/29 sai 0; chào hỏi 0
+chốt triệu/m² 75 | chào phẩy | {"person":"Billion"} | chốt hỏi 0/29 sai 29; chào hỏi 0
+chốt triệu/m² 75 | chào phẩy | {"person":"Million"} | chốt hỏi 0/29 sai 29; chào hỏi 0
+lẫn thuê 20% + bán đủ đồng | chấm | {} | thuê hỏi 20/20; bán hỏi 0/80
+lẫn thuê 20% + bán đủ đồng | chấm | {"past":"Billion"} | thuê hỏi 20/20; bán hỏi 0/80
+lẫn thuê 20% + bán đủ đồng | chấm | {"past":"MillionPerSqm"} | thuê hỏi 20/20; bán hỏi 0/80
+lẫn thuê 20% + bán đủ đồng | chấm | {"person":"Dong"} | thuê hỏi 20/20; bán hỏi 0/80
+lẫn thuê 20% + bán số tỷ | chấm | {} | thuê hỏi 20/20; bán hỏi 0/80
+lẫn thuê 20% + bán số tỷ | chấm | {"past":"Billion"} | thuê hỏi 20/20; bán hỏi 0/80
+lẫn thuê 20% + bán số tỷ | chấm | {"past":"MillionPerSqm"} | thuê hỏi 20/20; bán hỏi 0/80
+lẫn thuê 20% + bán số tỷ | chấm | {"person":"Dong"} | thuê hỏi 0/20; bán hỏi 80/80
+lẫn thuê 50% + bán đủ đồng | chấm | {} | thuê hỏi 50/50; bán hỏi 0/50
+lẫn thuê 50% + bán đủ đồng | chấm | {"past":"Billion"} | thuê hỏi 50/50; bán hỏi 0/50
+lẫn thuê 50% + bán đủ đồng | chấm | {"past":"MillionPerSqm"} | thuê hỏi 50/50; bán hỏi 0/50
+lẫn thuê 50% + bán đủ đồng | chấm | {"person":"Dong"} | thuê hỏi 50/50; bán hỏi 0/50
+lẫn thuê 50% + bán số tỷ | chấm | {} | thuê hỏi 0/50; bán hỏi 50/50
+lẫn thuê 50% + bán số tỷ | chấm | {"past":"Billion"} | thuê hỏi 50/50; bán hỏi 0/50
+lẫn thuê 50% + bán số tỷ | chấm | {"past":"MillionPerSqm"} | thuê hỏi 50/50; bán hỏi 50/50
+lẫn thuê 50% + bán số tỷ | chấm | {"person":"Dong"} | thuê hỏi 0/50; bán hỏi 50/50
+lẫn thuê 80% + bán đủ đồng | chấm | {} | thuê hỏi 0/80; bán hỏi 20/20
+lẫn thuê 80% + bán đủ đồng | chấm | {"past":"Billion"} | thuê hỏi 80/80; bán hỏi 20/20
+lẫn thuê 80% + bán đủ đồng | chấm | {"past":"MillionPerSqm"} | thuê hỏi 80/80; bán hỏi 20/20
+lẫn thuê 80% + bán đủ đồng | chấm | {"person":"Dong"} | thuê hỏi 0/80; bán hỏi 20/20
+lẫn thuê 80% + bán số tỷ | chấm | {} | thuê hỏi 0/80; bán hỏi 20/20
+lẫn thuê 80% + bán số tỷ | chấm | {"past":"Billion"} | thuê hỏi 80/80; bán hỏi 20/20
+lẫn thuê 80% + bán số tỷ | chấm | {"past":"MillionPerSqm"} | thuê hỏi 80/80; bán hỏi 20/20
+lẫn thuê 80% + bán số tỷ | chấm | {"person":"Dong"} | thuê hỏi 0/80; bán hỏi 20/20
+lẫn thuê 20% + bán đủ đồng | phẩy | {} | thuê hỏi 20/20; bán hỏi 0/80
+lẫn thuê 20% + bán đủ đồng | phẩy | {"past":"Billion"} | thuê hỏi 20/20; bán hỏi 0/80
+lẫn thuê 20% + bán đủ đồng | phẩy | {"past":"MillionPerSqm"} | thuê hỏi 20/20; bán hỏi 0/80
+lẫn thuê 20% + bán đủ đồng | phẩy | {"person":"Dong"} | thuê hỏi 20/20; bán hỏi 0/80
+lẫn thuê 20% + bán số tỷ | phẩy | {} | thuê hỏi 20/20; bán hỏi 0/80
+lẫn thuê 20% + bán số tỷ | phẩy | {"past":"Billion"} | thuê hỏi 20/20; bán hỏi 0/80
+lẫn thuê 20% + bán số tỷ | phẩy | {"past":"MillionPerSqm"} | thuê hỏi 20/20; bán hỏi 0/80
+lẫn thuê 20% + bán số tỷ | phẩy | {"person":"Dong"} | thuê hỏi 0/20; bán hỏi 80/80
+lẫn thuê 50% + bán đủ đồng | phẩy | {} | thuê hỏi 50/50; bán hỏi 0/50
+lẫn thuê 50% + bán đủ đồng | phẩy | {"past":"Billion"} | thuê hỏi 50/50; bán hỏi 0/50
+lẫn thuê 50% + bán đủ đồng | phẩy | {"past":"MillionPerSqm"} | thuê hỏi 50/50; bán hỏi 0/50
+lẫn thuê 50% + bán đủ đồng | phẩy | {"person":"Dong"} | thuê hỏi 50/50; bán hỏi 0/50
+lẫn thuê 50% + bán số tỷ | phẩy | {} | thuê hỏi 0/50; bán hỏi 50/50
+lẫn thuê 50% + bán số tỷ | phẩy | {"past":"Billion"} | thuê hỏi 50/50; bán hỏi 0/50
+lẫn thuê 50% + bán số tỷ | phẩy | {"past":"MillionPerSqm"} | thuê hỏi 50/50; bán hỏi 50/50
+lẫn thuê 50% + bán số tỷ | phẩy | {"person":"Dong"} | thuê hỏi 0/50; bán hỏi 50/50
+lẫn thuê 80% + bán đủ đồng | phẩy | {} | thuê hỏi 0/80; bán hỏi 20/20
+lẫn thuê 80% + bán đủ đồng | phẩy | {"past":"Billion"} | thuê hỏi 80/80; bán hỏi 20/20
+lẫn thuê 80% + bán đủ đồng | phẩy | {"past":"MillionPerSqm"} | thuê hỏi 80/80; bán hỏi 20/20
+lẫn thuê 80% + bán đủ đồng | phẩy | {"person":"Dong"} | thuê hỏi 0/80; bán hỏi 20/20
+lẫn thuê 80% + bán số tỷ | phẩy | {} | thuê hỏi 0/80; bán hỏi 20/20
+lẫn thuê 80% + bán số tỷ | phẩy | {"past":"Billion"} | thuê hỏi 80/80; bán hỏi 20/20
+lẫn thuê 80% + bán số tỷ | phẩy | {"past":"MillionPerSqm"} | thuê hỏi 80/80; bán hỏi 20/20
+lẫn thuê 80% + bán số tỷ | phẩy | {"person":"Dong"} | thuê hỏi 0/80; bán hỏi 20/20
+75 {"past":"Million"} => 4.65ty/hỏi 4.7ty/hỏi 4.8ty/hỏi 5ty/hỏi 5.2ty/hỏi
+75 {"past":"MillionPerSqm"} => 4.65ty/m² 4.7ty/m² 4.8ty/m² 5ty/m² 5.2ty/m²
+75 {"person":"Dong"} => 4.65ty/hỏi 4.7ty/hỏi 4.8ty/hỏi 5ty/hỏi 5.2ty/hỏi
+75 {"person":"Billion"} => 4.65ty/75ty 4.7ty/75ty 4.8ty/75ty 5ty/75ty 5.2ty/75ty
+4,65 {"past":"Million"} => 4.65ty/4.65ty 4.7ty/4.65ty 4.8ty/4.65ty 5ty/4.65ty 5.2ty/4.65ty
+4,65 {"past":"MillionPerSqm"} => 4.65ty/4.65ty 4.7ty/4.65ty 4.8ty/4.65ty 5ty/4.65ty 5.2ty/4.65ty
+4,65 {"person":"Dong"} => 4.65ty/hỏi 4.7ty/hỏi 4.8ty/hỏi 5ty/hỏi 5.2ty/hỏi
+4,65 {"person":"Billion"} => 4.65ty/4.65ty 4.7ty/4.65ty 4.8ty/4.65ty 5ty/4.65ty 5.2ty/4.65ty
+4650 {"past":"Million"} => 4.65ty/4.65ty 4.7ty/4.65ty 4.8ty/4.65ty 5ty/4.65ty 5.2ty/4.65ty
+4650 {"past":"MillionPerSqm"} => 4.65ty/m² 4.7ty/m² 4.8ty/m² 5ty/m² 5.2ty/m²
+4650 {"person":"Dong"} => 4.65ty/hỏi 4.7ty/hỏi 4.8ty/hỏi 5ty/hỏi 5.2ty/hỏi
+4650 {"person":"Billion"} => 4.65ty/hỏi 4.7ty/hỏi 4.8ty/hỏi 5ty/hỏi 5.2ty/hỏi
+46500 {"past":"Million"} => 4.65ty/hỏi 4.7ty/hỏi 4.8ty/hỏi 5ty/hỏi 5.2ty/hỏi
+46500 {"past":"MillionPerSqm"} => 4.65ty/m² 4.7ty/m² 4.8ty/m² 5ty/m² 5.2ty/m²
+46500 {"person":"Dong"} => 4.65ty/hỏi 4.7ty/hỏi 4.8ty/hỏi 5ty/hỏi 5.2ty/hỏi
+46500 {"person":"Billion"} => 4.65ty/hỏi 4.7ty/hỏi 4.8ty/hỏi 5ty/hỏi 5.2ty/hỏi
+650.000 {"past":"Million"} => 4.65ty/hỏi 4.7ty/hỏi 4.8ty/hỏi 5ty/hỏi 5.2ty/hỏi
+650.000 {"past":"MillionPerSqm"} => 4.65ty/m² 4.7ty/m² 4.8ty/m² 5ty/m² 5.2ty/m²
+650.000 {"person":"Dong"} => 4.65ty/hỏi 4.7ty/hỏi 4.8ty/hỏi 5ty/hỏi 5.2ty/hỏi
+650.000 {"person":"Billion"} => 4.65ty/650ty 4.7ty/650ty 4.8ty/650ty 5ty/650ty 5.2ty/650ty
+4,65 tỷ {"past":"Million"} => 4.65ty/4.65ty 4.7ty/4.65ty 4.8ty/4.65ty 5ty/4.65ty 5.2ty/4.65ty
+4,65 tỷ {"past":"MillionPerSqm"} => 4.65ty/4.65ty 4.7ty/4.65ty 4.8ty/4.65ty 5ty/4.65ty 5.2ty/4.65ty
+4,65 tỷ {"person":"Dong"} => 4.65ty/4.65ty 4.7ty/4.65ty 4.8ty/4.65ty 5ty/4.65ty 5.2ty/4.65ty
+4,65 tỷ {"person":"Billion"} => 4.65ty/4.65ty 4.7ty/4.65ty 4.8ty/4.65ty 5ty/4.65ty 5.2ty/4.65ty

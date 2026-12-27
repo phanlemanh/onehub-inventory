@@ -1,0 +1,72 @@
+Bán, «Giá bán», đủ đồng, chấm | listPrice | không nhớ | 0 ô | 0 giá khác nhau | chọn Đồng còn 0
+Bán, «Giá bán», đủ đồng, chấm | listPrice | Billion | 0 ô | 0 giá khác nhau | chọn Đồng còn 0
+Bán, «Giá bán», đủ đồng, chấm | listPrice | Million | 0 ô | 0 giá khác nhau | chọn Đồng còn 0
+Bán, «Giá bán», đủ đồng, chấm | listPrice | MillionPerSqm | 0 ô | 0 giá khác nhau | chọn Đồng còn 0
+Bán, «Giá bán», đủ đồng, chấm | closePrice | không nhớ | 0 ô | 0 giá khác nhau | chọn Đồng còn 0
+Bán, «Giá bán», đủ đồng, chấm | closePrice | Billion | 0 ô | 0 giá khác nhau | chọn Đồng còn 0
+Bán, «Giá bán», đủ đồng, chấm | closePrice | Million | 0 ô | 0 giá khác nhau | chọn Đồng còn 0
+Bán, «Giá bán», đủ đồng, chấm | closePrice | MillionPerSqm | 0 ô | 0 giá khác nhau | chọn Đồng còn 0
+Bán, «Giá bán», đủ đồng, phẩy | listPrice | không nhớ | 0 ô | 0 giá khác nhau | chọn Đồng còn 0
+Bán, «Giá bán», đủ đồng, phẩy | listPrice | Billion | 0 ô | 0 giá khác nhau | chọn Đồng còn 0
+Bán, «Giá bán», đủ đồng, phẩy | listPrice | Million | 0 ô | 0 giá khác nhau | chọn Đồng còn 0
+Bán, «Giá bán», đủ đồng, phẩy | listPrice | MillionPerSqm | 0 ô | 0 giá khác nhau | chọn Đồng còn 0
+Bán, «Giá bán», đủ đồng, phẩy | closePrice | không nhớ | 0 ô | 0 giá khác nhau | chọn Đồng còn 0
+Bán, «Giá bán», đủ đồng, phẩy | closePrice | Billion | 0 ô | 0 giá khác nhau | chọn Đồng còn 0
+Bán, «Giá bán», đủ đồng, phẩy | closePrice | Million | 0 ô | 0 giá khác nhau | chọn Đồng còn 0
+Bán, «Giá bán», đủ đồng, phẩy | closePrice | MillionPerSqm | 0 ô | 0 giá khác nhau | chọn Đồng còn 0
+Bán, «Giá bán», số tỷ 4,65 | listPrice | không nhớ | 0 ô | 0 giá khác nhau | chọn Đồng còn 100
+Bán, «Giá bán», số tỷ 4,65 | listPrice | Billion | 0 ô | 0 giá khác nhau | chọn Đồng còn 100
+Bán, «Giá bán», số tỷ 4,65 | listPrice | Million | 0 ô | 0 giá khác nhau | chọn Đồng còn 100
+Bán, «Giá bán», số tỷ 4,65 | listPrice | MillionPerSqm | 0 ô | 0 giá khác nhau | chọn Đồng còn 100
+Bán, «Giá bán», số tỷ 4,65 | closePrice | không nhớ | 0 ô | 0 giá khác nhau | chọn Đồng còn 100
+Bán, «Giá bán», số tỷ 4,65 | closePrice | Billion | 0 ô | 0 giá khác nhau | chọn Đồng còn 100
+Bán, «Giá bán», số tỷ 4,65 | closePrice | Million | 100 ô | 58 giá khác nhau | chọn Đồng còn 100
+Bán, «Giá bán», số tỷ 4,65 | closePrice | MillionPerSqm | 100 ô | 58 giá khác nhau | chọn Đồng còn 100
+Bán, «Giá bán», số tự ghi tỷ | listPrice | không nhớ | 0 ô | 0 giá khác nhau | chọn Đồng còn 0
+Bán, «Giá bán», số tự ghi tỷ | listPrice | Billion | 0 ô | 0 giá khác nhau | chọn Đồng còn 0
+Bán, «Giá bán», số tự ghi tỷ | listPrice | Million | 0 ô | 0 giá khác nhau | chọn Đồng còn 0
+Bán, «Giá bán», số tự ghi tỷ | listPrice | MillionPerSqm | 0 ô | 0 giá khác nhau | chọn Đồng còn 0
+Bán, «Giá bán», số tự ghi tỷ | closePrice | không nhớ | 0 ô | 0 giá khác nhau | chọn Đồng còn 0
+Bán, «Giá bán», số tự ghi tỷ | closePrice | Billion | 0 ô | 0 giá khác nhau | chọn Đồng còn 0
+Bán, «Giá bán», số tự ghi tỷ | closePrice | Million | 0 ô | 0 giá khác nhau | chọn Đồng còn 0
+Bán, «Giá bán», số tự ghi tỷ | closePrice | MillionPerSqm | 0 ô | 0 giá khác nhau | chọn Đồng còn 0
+Bán, «Giá bán», nghìn đồng không ghi, chấm | listPrice | không nhớ | 0 ô | 0 giá khác nhau | chọn Đồng còn 0
+Bán, «Giá bán», nghìn đồng không ghi, chấm | listPrice | Billion | 100 ô | 58 giá khác nhau | chọn Đồng còn 0
+Bán, «Giá bán», nghìn đồng không ghi, chấm | listPrice | Million | 100 ô | 58 giá khác nhau | chọn Đồng còn 0
+Bán, «Giá bán», nghìn đồng không ghi, chấm | listPrice | MillionPerSqm | 100 ô | 58 giá khác nhau | chọn Đồng còn 0
+Bán, «Giá bán», nghìn đồng không ghi, chấm | closePrice | không nhớ | 0 ô | 0 giá khác nhau | chọn Đồng còn 0
+Bán, «Giá bán», nghìn đồng không ghi, chấm | closePrice | Billion | 100 ô | 58 giá khác nhau | chọn Đồng còn 0
+Bán, «Giá bán», nghìn đồng không ghi, chấm | closePrice | Million | 100 ô | 58 giá khác nhau | chọn Đồng còn 0
+Bán, «Giá bán», nghìn đồng không ghi, chấm | closePrice | MillionPerSqm | 100 ô | 58 giá khác nhau | chọn Đồng còn 0
+Bán, «Giá bán», nghìn đồng không ghi, phẩy | listPrice | không nhớ | 0 ô | 0 giá khác nhau | chọn Đồng còn 0
+Bán, «Giá bán», nghìn đồng không ghi, phẩy | listPrice | Billion | 100 ô | 58 giá khác nhau | chọn Đồng còn 0
+Bán, «Giá bán», nghìn đồng không ghi, phẩy | listPrice | Million | 100 ô | 58 giá khác nhau | chọn Đồng còn 0
+Bán, «Giá bán», nghìn đồng không ghi, phẩy | listPrice | MillionPerSqm | 100 ô | 58 giá khác nhau | chọn Đồng còn 0
+Bán, «Giá bán», nghìn đồng không ghi, phẩy | closePrice | không nhớ | 0 ô | 0 giá khác nhau | chọn Đồng còn 0
+Bán, «Giá bán», nghìn đồng không ghi, phẩy | closePrice | Billion | 100 ô | 58 giá khác nhau | chọn Đồng còn 0
+Bán, «Giá bán», nghìn đồng không ghi, phẩy | closePrice | Million | 100 ô | 58 giá khác nhau | chọn Đồng còn 0
+Bán, «Giá bán», nghìn đồng không ghi, phẩy | closePrice | MillionPerSqm | 100 ô | 58 giá khác nhau | chọn Đồng còn 0
+Thuê, «Giá thuê», đủ đồng, chấm | listPrice | không nhớ | 0 ô | 0 giá khác nhau | chọn Đồng còn 0
+Thuê, «Giá thuê», đủ đồng, chấm | listPrice | Billion | 0 ô | 0 giá khác nhau | chọn Đồng còn 0
+Thuê, «Giá thuê», đủ đồng, chấm | listPrice | Million | 0 ô | 0 giá khác nhau | chọn Đồng còn 0
+Thuê, «Giá thuê», đủ đồng, chấm | listPrice | MillionPerSqm | 0 ô | 0 giá khác nhau | chọn Đồng còn 0
+Thuê, «Giá thuê», đủ đồng, chấm | closePrice | không nhớ | 0 ô | 0 giá khác nhau | chọn Đồng còn 0
+Thuê, «Giá thuê», đủ đồng, chấm | closePrice | Billion | 0 ô | 0 giá khác nhau | chọn Đồng còn 0
+Thuê, «Giá thuê», đủ đồng, chấm | closePrice | Million | 0 ô | 0 giá khác nhau | chọn Đồng còn 0
+Thuê, «Giá thuê», đủ đồng, chấm | closePrice | MillionPerSqm | 0 ô | 0 giá khác nhau | chọn Đồng còn 0
+Thuê, «Giá», đủ đồng, chấm | listPrice | không nhớ | 0 ô | 0 giá khác nhau | chọn Đồng còn 0
+Thuê, «Giá», đủ đồng, chấm | listPrice | Billion | 100 ô | 25 giá khác nhau | chọn Đồng còn 0
+Thuê, «Giá», đủ đồng, chấm | listPrice | Million | 100 ô | 25 giá khác nhau | chọn Đồng còn 0
+Thuê, «Giá», đủ đồng, chấm | listPrice | MillionPerSqm | 100 ô | 25 giá khác nhau | chọn Đồng còn 0
+Thuê, «Giá», đủ đồng, chấm | closePrice | không nhớ | 0 ô | 0 giá khác nhau | chọn Đồng còn 0
+Thuê, «Giá», đủ đồng, chấm | closePrice | Billion | 100 ô | 25 giá khác nhau | chọn Đồng còn 0
+Thuê, «Giá», đủ đồng, chấm | closePrice | Million | 100 ô | 25 giá khác nhau | chọn Đồng còn 0
+Thuê, «Giá», đủ đồng, chấm | closePrice | MillionPerSqm | 100 ô | 25 giá khác nhau | chọn Đồng còn 0
+Thuê, «Giá», đủ đồng, phẩy | listPrice | không nhớ | 0 ô | 0 giá khác nhau | chọn Đồng còn 0
+Thuê, «Giá», đủ đồng, phẩy | listPrice | Billion | 100 ô | 25 giá khác nhau | chọn Đồng còn 0
+Thuê, «Giá», đủ đồng, phẩy | listPrice | Million | 100 ô | 25 giá khác nhau | chọn Đồng còn 0
+Thuê, «Giá», đủ đồng, phẩy | listPrice | MillionPerSqm | 100 ô | 25 giá khác nhau | chọn Đồng còn 0
+Thuê, «Giá», đủ đồng, phẩy | closePrice | không nhớ | 0 ô | 0 giá khác nhau | chọn Đồng còn 0
+Thuê, «Giá», đủ đồng, phẩy | closePrice | Billion | 100 ô | 25 giá khác nhau | chọn Đồng còn 0
+Thuê, «Giá», đủ đồng, phẩy | closePrice | Million | 100 ô | 25 giá khác nhau | chọn Đồng còn 0
+Thuê, «Giá», đủ đồng, phẩy | closePrice | MillionPerSqm | 100 ô | 25 giá khác nhau | chọn Đồng còn 0

@@ -1,0 +1,90 @@
+Giá bán | listPrice | khong nho | 4,65tr | cham:4650000~ | phay:4650000~ | lien:4650000~ | cach:hoi
+Giá bán | listPrice | khong nho | 4,65ty | cham:4650000000~ | phay:4650000000~ | lien:4650000000~ | cach:hoi
+Giá bán | listPrice | khong nho | 15tr | cham:12000000~ | phay:12000000~ | lien:12000000~ | cach:hoi
+Giá bán | listPrice | Million | 4,65tr | cham:4650000~ | phay:hoi | lien:4650000~ | cach:hoi
+Giá bán | listPrice | Million | 4,65ty | cham:4650000000~ | phay:4650000000~ | lien:4650000000~ | cach:hoi
+Giá bán | listPrice | Million | 15tr | cham:12000000~ | phay:hoi | lien:12000000~ | cach:hoi
+Giá bán | listPrice | Billion | 4,65tr | cham:4650000~ | phay:hoi | lien:4650000~ | cach:hoi
+Giá bán | listPrice | Billion | 4,65ty | cham:4650000000~ | phay:4650000000~ | lien:4650000000~ | cach:hoi
+Giá bán | listPrice | Billion | 15tr | cham:12000000~ | phay:hoi | lien:12000000~ | cach:hoi
+Giá bán | listPrice | MillionPerSqm | 4,65tr | cham:4650000~ | phay:4650000~ | lien:4650000~ | cach:hoi
+Giá bán | listPrice | MillionPerSqm | 4,65ty | cham:4650000000~ | phay:4650000000~ | lien:4650000000~ | cach:hoi
+Giá bán | listPrice | MillionPerSqm | 15tr | cham:12000000~ | phay:12000000~ | lien:12000000~ | cach:hoi
+Giá bán | listPrice | Dong | 4,65tr | cham:4650000~ | phay:4650000~ | lien:4650000~ | cach:hoi
+Giá bán | listPrice | Dong | 4,65ty | cham:4650000000~ | phay:4650000000~ | lien:4650000000~ | cach:hoi
+Giá bán | listPrice | Dong | 15tr | cham:12000000~ | phay:12000000~ | lien:12000000~ | cach:hoi
+Giá bán | closePrice | khong nho | 4,65tr | cham:4650000~ | phay:4650000~ | lien:4650000~ | cach:hoi
+Giá bán | closePrice | khong nho | 4,65ty | cham:4650000000~ | phay:4650000000~ | lien:4650000000~ | cach:hoi
+Giá bán | closePrice | khong nho | 15tr | cham:12000000~ | phay:12000000~ | lien:12000000~ | cach:hoi
+Giá bán | closePrice | Million | 4,65tr | cham:hoi | phay:hoi | lien:hoi | cach:hoi
+Giá bán | closePrice | Million | 4,65ty | cham:4650000000~ | phay:4650000000~ | lien:4650000000~ | cach:hoi
+Giá bán | closePrice | Million | 15tr | cham:hoi | phay:hoi | lien:hoi | cach:hoi
+Giá bán | closePrice | Billion | 4,65tr | cham:hoi | phay:hoi | lien:hoi | cach:hoi
+Giá bán | closePrice | Billion | 4,65ty | cham:4650000000~ | phay:4650000000~ | lien:4650000000~ | cach:hoi
+Giá bán | closePrice | Billion | 15tr | cham:hoi | phay:hoi | lien:hoi | cach:hoi
+Giá bán | closePrice | MillionPerSqm | 4,65tr | cham:hoi | phay:4650000~ | lien:hoi | cach:hoi
+Giá bán | closePrice | MillionPerSqm | 4,65ty | cham:hoi | phay:4650000000~ | lien:hoi | cach:hoi
+Giá bán | closePrice | MillionPerSqm | 15tr | cham:hoi | phay:12000000~ | lien:hoi | cach:hoi
+Giá bán | closePrice | Dong | 4,65tr | cham:4650000~ | phay:4650000~ | lien:4650000~ | cach:hoi
+Giá bán | closePrice | Dong | 4,65ty | cham:4650000000~ | phay:4650000000~ | lien:4650000000~ | cach:hoi
+Giá bán | closePrice | Dong | 15tr | cham:12000000~ | phay:12000000~ | lien:12000000~ | cach:hoi
+Giá | listPrice | khong nho | 4,65tr | cham:4650000~ | phay:4650000~ | lien:4650000~ | cach:hoi
+Giá | listPrice | khong nho | 4,65ty | cham:4650000000~ | phay:4650000000~ | lien:4650000000~ | cach:hoi
+Giá | listPrice | khong nho | 15tr | cham:12000000~ | phay:12000000~ | lien:12000000~ | cach:hoi
+Giá | listPrice | Million | 4,65tr | cham:4650000~ | phay:hoi | lien:4650000~ | cach:hoi
+Giá | listPrice | Million | 4,65ty | cham:4650000000~ | phay:4650000000~ | lien:4650000000~ | cach:hoi
+Giá | listPrice | Million | 15tr | cham:12000000~ | phay:hoi | lien:12000000~ | cach:hoi
+Giá | listPrice | Billion | 4,65tr | cham:4650000~ | phay:hoi | lien:4650000~ | cach:hoi
+Giá | listPrice | Billion | 4,65ty | cham:4650000000~ | phay:4650000000~ | lien:4650000000~ | cach:hoi
+Giá | listPrice | Billion | 15tr | cham:12000000~ | phay:hoi | lien:12000000~ | cach:hoi
+Giá | listPrice | MillionPerSqm | 4,65tr | cham:4650000~ | phay:4650000~ | lien:4650000~ | cach:hoi
+Giá | listPrice | MillionPerSqm | 4,65ty | cham:4650000000~ | phay:4650000000~ | lien:4650000000~ | cach:hoi
+Giá | listPrice | MillionPerSqm | 15tr | cham:12000000~ | phay:12000000~ | lien:12000000~ | cach:hoi
+Giá | listPrice | Dong | 4,65tr | cham:4650000~ | phay:4650000~ | lien:4650000~ | cach:hoi
+Giá | listPrice | Dong | 4,65ty | cham:4650000000~ | phay:4650000000~ | lien:4650000000~ | cach:hoi
+Giá | listPrice | Dong | 15tr | cham:12000000~ | phay:12000000~ | lien:12000000~ | cach:hoi
+Giá | closePrice | khong nho | 4,65tr | cham:4650000~ | phay:4650000~ | lien:4650000~ | cach:hoi
+Giá | closePrice | khong nho | 4,65ty | cham:4650000000~ | phay:4650000000~ | lien:4650000000~ | cach:hoi
+Giá | closePrice | khong nho | 15tr | cham:12000000~ | phay:12000000~ | lien:12000000~ | cach:hoi
+Giá | closePrice | Million | 4,65tr | cham:hoi | phay:hoi | lien:hoi | cach:hoi
+Giá | closePrice | Million | 4,65ty | cham:4650000000~ | phay:4650000000~ | lien:4650000000~ | cach:hoi
+Giá | closePrice | Million | 15tr | cham:hoi | phay:hoi | lien:hoi | cach:hoi
+Giá | closePrice | Billion | 4,65tr | cham:hoi | phay:hoi | lien:hoi | cach:hoi
+Giá | closePrice | Billion | 4,65ty | cham:4650000000~ | phay:4650000000~ | lien:4650000000~ | cach:hoi
+Giá | closePrice | Billion | 15tr | cham:hoi | phay:hoi | lien:hoi | cach:hoi
+Giá | closePrice | MillionPerSqm | 4,65tr | cham:hoi | phay:4650000~ | lien:hoi | cach:hoi
+Giá | closePrice | MillionPerSqm | 4,65ty | cham:hoi | phay:4650000000~ | lien:hoi | cach:hoi
+Giá | closePrice | MillionPerSqm | 15tr | cham:hoi | phay:12000000~ | lien:hoi | cach:hoi
+Giá | closePrice | Dong | 4,65tr | cham:4650000~ | phay:4650000~ | lien:4650000~ | cach:hoi
+Giá | closePrice | Dong | 4,65ty | cham:4650000000~ | phay:4650000000~ | lien:4650000000~ | cach:hoi
+Giá | closePrice | Dong | 15tr | cham:12000000~ | phay:12000000~ | lien:12000000~ | cach:hoi
+Giá thuê | listPrice | khong nho | 4,65tr | cham:4650000~ | phay:4650000~ | lien:4650000~ | cach:hoi
+Giá thuê | listPrice | khong nho | 4,65ty | cham:4650000000~ | phay:4650000000~ | lien:4650000000~ | cach:hoi
+Giá thuê | listPrice | khong nho | 15tr | cham:12000000~ | phay:12000000~ | lien:12000000~ | cach:hoi
+Giá thuê | listPrice | Million | 4,65tr | cham:4650000~ | phay:4650000~ | lien:4650000~ | cach:hoi
+Giá thuê | listPrice | Million | 4,65ty | cham:4650000000~ | phay:4650000000~ | lien:4650000000~ | cach:hoi
+Giá thuê | listPrice | Million | 15tr | cham:12000000~ | phay:12000000~ | lien:12000000~ | cach:hoi
+Giá thuê | listPrice | Billion | 4,65tr | cham:4650000~ | phay:4650000~ | lien:4650000~ | cach:hoi
+Giá thuê | listPrice | Billion | 4,65ty | cham:4650000000~ | phay:4650000000~ | lien:4650000000~ | cach:hoi
+Giá thuê | listPrice | Billion | 15tr | cham:12000000~ | phay:12000000~ | lien:12000000~ | cach:hoi
+Giá thuê | listPrice | MillionPerSqm | 4,65tr | cham:4650000~ | phay:4650000~ | lien:4650000~ | cach:hoi
+Giá thuê | listPrice | MillionPerSqm | 4,65ty | cham:4650000000~ | phay:4650000000~ | lien:4650000000~ | cach:hoi
+Giá thuê | listPrice | MillionPerSqm | 15tr | cham:12000000~ | phay:12000000~ | lien:12000000~ | cach:hoi
+Giá thuê | listPrice | Dong | 4,65tr | cham:4650000~ | phay:4650000~ | lien:4650000~ | cach:hoi
+Giá thuê | listPrice | Dong | 4,65ty | cham:4650000000~ | phay:4650000000~ | lien:4650000000~ | cach:hoi
+Giá thuê | listPrice | Dong | 15tr | cham:12000000~ | phay:12000000~ | lien:12000000~ | cach:hoi
+Giá thuê | closePrice | khong nho | 4,65tr | cham:4650000~ | phay:4650000~ | lien:4650000~ | cach:hoi
+Giá thuê | closePrice | khong nho | 4,65ty | cham:4650000000~ | phay:4650000000~ | lien:4650000000~ | cach:hoi
+Giá thuê | closePrice | khong nho | 15tr | cham:12000000~ | phay:12000000~ | lien:12000000~ | cach:hoi
+Giá thuê | closePrice | Million | 4,65tr | cham:4650000~ | phay:4650000~ | lien:4650000~ | cach:hoi
+Giá thuê | closePrice | Million | 4,65ty | cham:4650000000~ | phay:4650000000~ | lien:4650000000~ | cach:hoi
+Giá thuê | closePrice | Million | 15tr | cham:12000000~ | phay:12000000~ | lien:12000000~ | cach:hoi
+Giá thuê | closePrice | Billion | 4,65tr | cham:4650000~ | phay:4650000~ | lien:4650000~ | cach:hoi
+Giá thuê | closePrice | Billion | 4,65ty | cham:4650000000~ | phay:4650000000~ | lien:4650000000~ | cach:hoi
+Giá thuê | closePrice | Billion | 15tr | cham:12000000~ | phay:12000000~ | lien:12000000~ | cach:hoi
+Giá thuê | closePrice | MillionPerSqm | 4,65tr | cham:4650000~ | phay:4650000~ | lien:4650000~ | cach:hoi
+Giá thuê | closePrice | MillionPerSqm | 4,65ty | cham:4650000000~ | phay:4650000000~ | lien:4650000000~ | cach:hoi
+Giá thuê | closePrice | MillionPerSqm | 15tr | cham:12000000~ | phay:12000000~ | lien:12000000~ | cach:hoi
+Giá thuê | closePrice | Dong | 4,65tr | cham:4650000~ | phay:4650000~ | lien:4650000~ | cach:hoi
+Giá thuê | closePrice | Dong | 4,65ty | cham:4650000000~ | phay:4650000000~ | lien:4650000000~ | cach:hoi
+Giá thuê | closePrice | Dong | 15tr | cham:12000000~ | phay:12000000~ | lien:12000000~ | cach:hoi

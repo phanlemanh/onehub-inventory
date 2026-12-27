@@ -212,7 +212,7 @@ export function aboutOf(
         names,
         ...(about.project === undefined ? {} : { project: about.project }),
       });
-  const wide = about.contexts ? pricedByColumn(about.contexts, columns, rows) : settledOf(lines);
+  const wide = pricedByColumn(about.contexts ?? settledOf(lines), columns, rows);
   const read = readTextRows(rows, unitAt, names, { wide, sheets: origin.sheets });
   const shown = (at: readonly number[]): TextRowsRead => ({
     count: at.length,

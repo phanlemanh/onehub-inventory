@@ -1,0 +1,24 @@
+Ty, chao phay, chot du dong lan 5,35 | {"past":"Billion"} | chao 4.65ty 4.7ty 4.8ty 5ty 5.4ty 5.2ty | chot 4.6ty 4.65ty 4.75ty 4.95ty hỏi 5.15ty
+Ty, chao cham, nhu tren | {"past":"Billion"} | chao 4.65ty 4.7ty 4.8ty 5ty 5.4ty 5.2ty | chot 4.6ty 4.65ty 4.75ty 4.95ty hỏi 5.15ty
+Ty, chao cham, nhu tren | {"past":"Million"} | chao 4.65ty 4.7ty 4.8ty 5ty 5.4ty 5.2ty | chot 4.6ty 4.65ty 4.75ty 4.95ty hỏi 5.15ty
+Ty, chao cham, nhu tren | {"past":"MillionPerSqm"} | chao 4.65ty 4.7ty 4.8ty 5ty 5.4ty 5.2ty | chot 4.6ty 4.65ty 4.75ty 4.95ty m² 5.15ty
+nam 75 va 465.000.000 | {"past":"Million"} | chao 4.65ty 4.7ty 4.8ty 5ty 5.4ty 5.2ty | chot hỏi hỏi hỏi hỏi hỏi xa
+nam 75 va 465.000.000 | {"past":"MillionPerSqm"} | chao 4.65ty 4.7ty 4.8ty 5ty 5.4ty 5.2ty | chot m² m² m² m² m² m²
+toan 4650, cham | {"past":"Million"} | chao 4.65ty 4.7ty 4.8ty 5ty 5.4ty 5.2ty | chot 4.6ty 4.65ty 4.75ty 4.95ty 5.35ty 5.15ty
+toan 4650, cham | {"past":"MillionPerSqm"} | chao 4.65ty 4.7ty 4.8ty 5ty 5.4ty 5.2ty | chot m² m² m² m² m² m²
+toan 4650, phay | {"past":"Million"} | chao 4.65ty 4.7ty 4.8ty 5ty 5.4ty 5.2ty | chot 4.6ty 4.65ty 4.75ty 4.95ty 5.35ty 5.15ty
+toan 4650, phay | {"past":"MillionPerSqm"} | chao 4.65ty 4.7ty 4.8ty 5ty 5.4ty 5.2ty | chot m² m² m² m² m² m²
+toan 4,65 | {"past":"Billion"} | chao 4.65ty 4.7ty 4.8ty 5ty 5.4ty 5.2ty | chot 4.6ty 4.65ty 4.75ty 4.95ty 5.35ty 5.15ty
+toan 4,65 | {"past":"Million"} | chao 4.65ty 4.7ty 4.8ty 5ty 5.4ty 5.2ty | chot 4.6ty 4.65ty 4.75ty 4.95ty 5.35ty 5.15ty
+toan 4,65 | {"past":"MillionPerSqm"} | chao 4.65ty 4.7ty 4.8ty 5ty 5.4ty 5.2ty | chot 4.6ty 4.65ty 4.75ty 4.95ty 5.35ty 5.15ty
+chao theo ty, chot 4.600.000 | {} | chao 4.65ty 4.7ty 4.8ty 5ty 5.4ty 5.2ty | chot 4.6tr 4.65tr 4.75tr 4.95tr 5.35tr 5.15tr
+chao theo ty, chot 4.600.000 | {"past":"Billion"} | chao 4.65ty 4.7ty 4.8ty 5ty 5.4ty 5.2ty | chot hỏi hỏi hỏi hỏi hỏi hỏi
+chao theo ty, chot 4.600.000 | {"past":"Million"} | chao 4.65ty 4.7ty 4.8ty 5ty 5.4ty 5.2ty | chot hỏi hỏi hỏi hỏi hỏi hỏi
+chao theo ty, chot 4.600.000 | {"past":"MillionPerSqm"} | chao 4.65ty 4.7ty 4.8ty 5ty 5.4ty 5.2ty | chot hỏi hỏi hỏi hỏi hỏi hỏi
+chao theo ty, chot 4.600.000 | {"person":"Dong"} | chao hỏi hỏi hỏi hỏi hỏi hỏi | chot 4.6tr 4.65tr 4.75tr 4.95tr 5.35tr 5.15tr
+chao theo ty, chot 4.600.000 | {"person":"Billion"} | chao 4.65ty 4.7ty 4.8ty 5ty 5.4ty 5.2ty | chot hỏi hỏi hỏi hỏi hỏi hỏi
+chao theo ty, chot du dong lan mot 4.600.000 | {} | chao 4.65ty 4.7ty 4.8ty 5ty 5.4ty 5.2ty | chot 4.6ty 4.65ty 4.75ty 4.95ty 5.35ty xa
+chao theo ty, chot du dong lan mot 4.600.000 | {"past":"Billion"} | chao 4.65ty 4.7ty 4.8ty 5ty 5.4ty 5.2ty | chot 4.6ty 4.65ty 4.75ty 4.95ty 5.35ty hỏi
+chao theo ty, chot du dong lan mot 4.600.000 | {"past":"Million"} | chao 4.65ty 4.7ty 4.8ty 5ty 5.4ty 5.2ty | chot 4.6ty 4.65ty 4.75ty 4.95ty 5.35ty hỏi
+chao theo ty, chot du dong lan mot 4.600.000 | {"person":"Dong"} | chao hỏi hỏi hỏi hỏi hỏi hỏi | chot 4.6ty 4.65ty 4.75ty 4.95ty 5.35ty xa
+chao theo ty, chot du dong lan mot 4.600.000 | {"person":"Billion"} | chao 4.65ty 4.7ty 4.8ty 5ty 5.4ty 5.2ty | chot 4.6ty 4.65ty 4.75ty 4.95ty 5.35ty hỏi

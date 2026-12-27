@@ -189,11 +189,20 @@ export function readPriceIn(
 /** What the bare numbers of a price column may not be, by its header or by who said the unit (row gia-so-tran-dung-don-vi). */
 export interface PriceDoubt {
   /** Which bare numbers are asked: 1 to 100 million đồng, any under a billion, any written in full, or any at all. */
-  bare?: "to-100m" | "under-1b" | "in-full" | "all";
+  bare?: "to-100m" | "to-500m" | "under-1b" | "in-full" | "all";
+  /** With to-500m: the asking prices count in billions, so a cell is asked without the word «per square metre». */
+  inBillions?: true;
+  /**
+   * Beside asking prices in full: a number too small to be in full counts in one of these units when that lands near the
+   * middle asking price, and is asked otherwise.
+   */
+  beside?: { middle: number | null; units: readonly ("Billion" | "Million")[] };
   /** The column holds prices per square metre: a cell with its own unit is asked too, up to 500 million đồng. */
   perSqm?: true;
   /** The column counts in thousands of đồng: a bare number of 1 to 100 million is that many thousands. */
   thousand?: true;
+  /** The unit of an earlier import asks here, so every spelling of a number is asked alike (wholeInFull, hasTwoReadings). */
+  past?: true;
 }
 
 /** How a price column reads its cells: every fact of the whole file one reading needs. */
@@ -227,8 +236,88 @@ export function bareInFull(raw: string): number | null {
   return /^\d{7,}[.,]\d+$/.test(text) ? Number(text.replace(",", ".")) : full.value;
 }
 
+/** «4.650.000,500» is 4650000 and a part of a đồng to one person and 4650000500 to another; «4650000.5» is one number. */
+export const isTwoWay = (raw: string): boolean => raw.includes(".") && raw.includes(",");
+
+/**
+ * Whether a number may be a thousandth of the price it stands for: one of 1 to 100 million, «4.650.000», in any spelling,
+ * or one typed with both marks, «4.650,000». The two read alike, so a rule for one is a rule for the other.
+ */
+export function isMaybeThousandth(raw: string): boolean {
+  if (isBareNumber(raw) && isTwoWay(raw)) return true;
+  const full = wholeInFull(raw);
+  return full !== null && full >= MILLION && full <= DOUBTED_TO;
+}
+
+/** Millions with thousands marks and a part after the other mark: «4.650.000,5», «4,650,000.500». */
+const MARKED_WITH_PART = /^\d{1,3}(?:([.,])\d{3})(?:\1\d{3})+(?!\1)[.,]\d+$/;
+
+/** The number in full a remembered unit asks about, in whole đồng as a price is kept: past a limit only when that is. */
+export function wholeInFull(raw: string): number | null {
+  const full = bareInFull(raw);
+  return full === null ? null : Math.round(full);
+}
+
+/**
+ * Whether a person has to read this number whatever the unit: it writes millions with a part of a đồng, or it is past
+ * what the remembered unit asks about (`upTo`) in one of its two readings alone. Up to there the unit asks by itself, but
+ * for a closing price near asking prices that say their unit (isFarBeside): that one is written, as before this rule.
+ */
+export const hasTwoReadings = (raw: string, upTo: number): boolean =>
+  MARKED_WITH_PART.test(raw.trim()) || (isTwoWay(raw) && (wholeInFull(raw) ?? 0) > upTo);
+
 /** Whether a bare price is past what a column in thousands holds: it is then written in full. */
 export const isPastThousands = (value: number): boolean => value > DOUBTED_TO;
+
+/** How many times the middle price a price may be, or how small a part of it, before a person is asked. */
+const FAR = 5;
+export const isFarPrice = (value: number, middle: number): boolean =>
+  value > FAR * middle || value * FAR < middle;
+
+/** The middle value; between the two middle ones when there is an even number of them. */
+export function medianOf(values: readonly number[]): number {
+  const sorted = values.toSorted((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 1 ? sorted[mid]! : (sorted[mid - 1]! + sorted[mid]!) / 2;
+}
+
+/** The asking prices a closing price is held against: their middle, and the largest number in doubt. */
+export interface PriceBeside {
+  middle: number;
+  upTo: number;
+}
+/** How far the numbers in doubt go while a unit is remembered: past it a number is the price of a home. */
+export const doubtedTo = (isPerSqm: boolean): number => (isPerSqm ? PER_SQM_TO : DOUBTED_TO);
+/** A bare number in doubt that is no price near the asking ones, or that has two readings. */
+export function isFarBeside(raw: string, { middle, upTo }: PriceBeside): boolean {
+  if (hasTwoReadings(raw, upTo)) return true;
+  const price = wholeInFull(raw);
+  return price !== null && price <= upTo && isFarPrice(price, middle);
+}
+
+/** A bare number of seven digits or more: in full whatever its size, though past the ceiling it is no price. */
+const isLongNumber = (raw: string): boolean =>
+  /^(?:\d{7,}|\d{1,3}(?:([.,])\d{3})(?:\1\d{3})+)$/.test(raw.trim());
+/** That number, the same in every spelling and past the ceiling too; null for any other cell. */
+export const longNumber = (raw: string): number | null =>
+  isLongNumber(raw) ? Number(raw.trim().replace(/[.,]/g, "")) : null;
+
+/** A small number beside asking prices in full: the price it is near them, or the question. */
+function readBeside(
+  raw: string,
+  { middle, units }: NonNullable<PriceDoubt["beside"]>,
+  asked: PriceCell,
+): PriceCell {
+  if (middle === null) return asked;
+  const prices = units.flatMap((unit) => readPriceIn(raw, unit, true) ?? []);
+  return prices.find((price) => !isFarPrice(price.value, middle)) ?? asked;
+}
+
+/** A bare number of a plain column remembered per square metre: under 500 million it is one, past it the whole price. */
+function readPerSqmBefore(raw: string, full: number | null, asked: PriceCell): PriceCell | null {
+  if (full === null) return isLongNumber(raw) ? { value: null, why: "price-unread" } : null;
+  return full <= PER_SQM_TO ? asked : { value: full, why: "price-read" };
+}
 
 /** What a doubt says of a cell before its unit is asked for; null leaves the cell to the unit of the column. */
 function readDoubted(raw: string, doubt: PriceDoubt): PriceCell | null {
@@ -236,11 +325,23 @@ function readDoubted(raw: string, doubt: PriceDoubt): PriceCell | null {
     const own = doubt.perSqm ? readPrice(raw) : null;
     return own?.ok && own.value <= PER_SQM_TO ? { value: null, why: "price-per-sqm" } : null;
   }
-  const full = bareInFull(raw);
+  const isPerSqm = doubt.bare === "to-500m";
+  if (doubt.past && hasTwoReadings(raw, doubtedTo(isPerSqm)))
+    return { value: null, why: "price-unread" };
+  const full = doubt.past ? wholeInFull(raw) : bareInFull(raw);
+  if (doubt.beside && full === null && !isLongNumber(raw))
+    return readBeside(raw, doubt.beside, {
+      value: null,
+      why: isPerSqm ? "price-per-sqm" : "price-unread",
+    });
+  if (isPerSqm)
+    return readPerSqmBefore(raw, full, {
+      value: null,
+      why: doubt.inBillions ? "price-unread" : "price-per-sqm",
+    });
   const isDoubted = full !== null && full <= DOUBTED_TO;
   // «4.650,000» is 4650 to one person and 4650000 to another: nothing is multiplied by a guess.
-  const isOneWay = !(raw.includes(".") && raw.includes(","));
-  if (doubt.thousand && isDoubted && isOneWay)
+  if (doubt.thousand && isDoubted && !isTwoWay(raw))
     return { value: Math.round(full * 1000), why: "price-thousand" };
   if (doubt.bare === "all" || (doubt.bare === "in-full" && full !== null))
     return { value: null, why: doubt.perSqm ? "price-per-sqm" : "price-unread" };

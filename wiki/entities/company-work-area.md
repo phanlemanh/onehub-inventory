@@ -38,6 +38,9 @@ hướng.
   lui về lần nhập còn đứng gần nhất đã dùng nó, và gỡ khi không còn lần nào (`work-area-follows-finished-imports`).
 - Lần nạp sau đoán theo từng điều: các vùng cùng một dự án thì điền dự án ấy; nhiều dự án thì điền dự án dùng gần nhất.
   Cả hai đều hỏi: chưa ai trả lời thì căn chưa mang dự án nào. Điều chính tệp nói luôn thắng vùng làm việc.
+- Đơn vị giá máy đoán từ các số trong tệp không thay đơn vị đang nhớ khác Đồng; chỉ người chọn, hoặc tiêu đề cột giá
+  chào nói đơn vị, mới thay. Đơn vị đang nhớ chỉ làm ô giá bị hỏi khi dự án của tệp đã rõ: dự án chưa ai xác nhận, hay
+  dự án người vừa đổi đi, thì không hỏi gì.
 - Không quyền mới: ai được nạp tệp thì đọc và ghi được vùng qua chính lần nạp ấy; không màn nào liệt kê vùng.
 
 ## Where in the code

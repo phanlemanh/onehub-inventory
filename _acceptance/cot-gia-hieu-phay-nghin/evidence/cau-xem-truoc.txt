@@ -1,0 +1,27 @@
+Câu ở Xem trước, thử trên bản thử (evidence/ban-thu.patch trên 48282b763), tệp dựng, 25/12.
+
+«Nếu cột này là giá cả căn, ghi đủ số đồng, quay lại «Chọn tệp», mở Đơn vị giá và chọn lại «Đồng, viết đủ số».»
+
+- Cột giá cả căn, bán hay thuê: làm theo câu thì cả sáu ô ra đúng.
+- Cột giá mỗi m²: câu không dành cho cột này. Người vẫn làm theo thì sáu ô thành giá cả căn, sai cả sáu; máy không tự kiểm được.
+- Cột giá mỗi m², máy nhớ Triệu hay Tỷ: năm ô hỏi, ô 120.000.000 vẫn ghi 120 triệu vì vượt mốc 100 triệu của AC-2.
+
+Đọc bảng: «m²» là hỏi với lý do «Giá mỗi m²», «hỏi» là hỏi với lý do chung, còn lại là giá được ghi.
+
+Cột «Giá bán», giá mỗi m², đủ đồng: 45.000.000 ; 47.500.000 ; 52.000.000 ; 120.000.000 ; 61.000.000 ; 58.000.000
+  nhớ Triệu mỗi m²: m² m² m² m² m² m²
+  nhớ Triệu: hỏi hỏi hỏi 120tr hỏi hỏi
+  nhớ Tỷ: hỏi hỏi hỏi 120tr hỏi hỏi
+  nhớ (người chọn «Đồng, viết đủ số»): 45tr 47.5tr 52tr 120tr 61tr 58tr
+
+Cột «Giá bán», giá cả căn bán, đủ đồng: 4.650.000.000 ; 4.700.000.000 ; 5.200.000.000 ; 4.900.000.000 ; 6.100.000.000 ; 5.800.000.000
+  nhớ Triệu mỗi m²: 4.65ty 4.7ty 5.2ty 4.9ty 6.1ty 5.8ty
+  nhớ Triệu: 4.65ty 4.7ty 5.2ty 4.9ty 6.1ty 5.8ty
+  nhớ Tỷ: 4.65ty 4.7ty 5.2ty 4.9ty 6.1ty 5.8ty
+  nhớ (người chọn «Đồng, viết đủ số»): 4.65ty 4.7ty 5.2ty 4.9ty 6.1ty 5.8ty
+
+Cột «Giá bán», giá thuê cả căn, đủ đồng: 8.000.000 ; 12.500.000 ; 15.000.000 ; 9.500.000 ; 25.000.000 ; 11.000.000
+  nhớ Triệu mỗi m²: m² m² m² m² m² m²
+  nhớ Triệu: hỏi hỏi hỏi hỏi hỏi hỏi
+  nhớ Tỷ: hỏi hỏi hỏi hỏi hỏi hỏi
+  nhớ (người chọn «Đồng, viết đủ số»): 8tr 12.5tr 15tr 9.5tr 25tr 11tr
