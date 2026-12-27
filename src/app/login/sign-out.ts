@@ -1,5 +1,5 @@
 import { notify } from "@/components/templates/notify";
-import { AUTH_BASE_PATH } from "@/modules/identity";
+import { AUTH_BASE_PATH, tellSessionChanged } from "@/modules/identity";
 
 import { LOGIN_COPY as COPY } from "./copy";
 
@@ -10,7 +10,10 @@ import { LOGIN_COPY as COPY } from "./copy";
 export async function signOut(signOutLabel: string): Promise<boolean> {
   try {
     const res = await fetch(`${AUTH_BASE_PATH}/session`, { method: "DELETE" });
-    if (res.ok) return true;
+    if (res.ok) {
+      tellSessionChanged();
+      return true;
+    }
   } catch {
     // Network down: the request never reached the server, the session is still live.
   }

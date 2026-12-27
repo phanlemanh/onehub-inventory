@@ -6,12 +6,12 @@ import { checkCustomValue, fold, groupKey, label, valueSetOf } from "@/modules/c
 import type { ListingStandardStatus } from "@/generated/ontology";
 
 import {
+  isBareNumber,
   isExcelDate,
   readDate,
   readFloor,
   readNumberText,
-  readPriceCell,
-  readPriceIn,
+  readPriceUnder,
 } from "./cell-readers";
 import {
   holds,
@@ -346,7 +346,7 @@ export function markWhole(target: Target, raw: string, ctx: ValueContext): CellM
   // An answer typed for the column's own question says what the cell should have held.
   const answer = read.choice?.value;
   if (written.mark !== "ask" || !answer) return written;
-  const answered = readFitting(target, answer, read);
+  const answered = readFitting(target, answer, { ...read, facts: factsForAnswer(read, answer) });
   return answered.mark === "ask" || answered.value === null
     ? written
     : {
@@ -355,6 +355,18 @@ export function markWhole(target: Target, raw: string, ctx: ValueContext): CellM
         why: "chosen",
         ...(written.names ? { names: written.names } : {}),
       };
+}
+
+/**
+ * The facts a person's answer is read by. One with its own unit is the price they mean, whatever the column doubts. A
+ * bare one is asked again where the column doubts it, and never counted in thousands: they may mean either.
+ */
+function factsForAnswer({ facts }: ValueContext, answer: string): ColumnFacts | undefined {
+  if (!facts?.priceDoubt) return facts;
+  const { priceDoubt, ...others } = facts;
+  if (!isBareNumber(answer)) return others;
+  const { thousand: _never, ...doubt } = priceDoubt;
+  return { ...others, priceDoubt: doubt };
 }
 
 /** What the file wrote in a cell: a day among numbers and a price far from the rest of its column are asked. */
@@ -416,14 +428,13 @@ function readValue(target: Target, raw: string, ctx: ValueContext): CellMark {
       return { mark: f === raw.trim() ? "keep" : "fixed", value: f, why: "floor-read" };
     }
     if (s === "Listing.listPrice" || s === "Listing.closePrice") {
-      const said = ctx.facts?.priceAs;
-      const p = said
-        ? readPriceIn(raw, said, ctx.facts?.priceGuessed)
-        : readPriceCell(raw, ctx.facts?.priceUnit === "billion");
-      if (!p)
-        return ask(
-          said === "MillionPerSqm" && readNumberText(raw) ? "price-per-sqm" : "price-unread",
-        );
+      const p = readPriceUnder(raw, {
+        inBillions: ctx.facts?.priceUnit === "billion",
+        said: ctx.facts?.priceAs,
+        guessed: ctx.facts?.priceGuessed,
+        doubt: ctx.facts?.priceDoubt,
+      });
+      if (p.value === null) return ask(p.why);
       return {
         mark: String(p.value) === raw.trim() ? "keep" : "fixed",
         value: p.value,

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
 import { customColumn, typedColumn, type TypedColumn } from "@/components/candidate/column-kind";
 import { DataRegion, type GridRow, type RegionStatus } from "@/components/candidate/data-region";
@@ -25,6 +25,8 @@ import {
   LabelDialog,
   LAYER_API,
   RenameDialog,
+  useLayerSends,
+  type LayerSends,
   send,
   type SpellingField,
 } from "./layer-dialogs";
@@ -197,6 +199,8 @@ export function CompanyLayerScreen({
   // «Thử lại» and «Tải lại» drop a forced state, as the inventory does: the next read is a real one.
   const [forced, setForced] = useState<ForcedState | undefined>(forcedAtOpen);
   const [tick, setTick] = useState(0);
+  // A read after a cut line keeps what is on screen when it fails too (row NQ-B).
+  const quiet = useRef(false);
   const [editing, setEditing] = useState<Editing>(null);
   const reload = useCallback(() => setTick((t) => t + 1), []);
 
@@ -204,6 +208,8 @@ export function CompanyLayerScreen({
     // A forced loading state stays loading: nothing is read.
     if (forced === "loading") return;
     let alive = true;
+    const keep = quiet.current;
+    quiet.current = false;
     fetch(LAYER_API, { cache: "no-store" })
       .then(async (res) => {
         if (!res.ok) throw new Error(String(res.status));
@@ -211,7 +217,7 @@ export function CompanyLayerScreen({
       })
       .then(
         (layer) => alive && setLoad({ kind: "ready", layer }),
-        () => alive && setLoad({ kind: "error" }),
+        () => alive && !keep && setLoad({ kind: "error" }),
       );
     return () => {
       alive = false;
@@ -222,10 +228,17 @@ export function CompanyLayerScreen({
     notifyResult({ message });
     reload();
   };
+  const reread = () => {
+    quiet.current = true;
+    reload();
+  };
   const title = label(PART_TITLE[part]);
   // Every place of the settings entry heads Settings › <place> (row IA-1, design/ia.md rule T-3).
   const screenTitle = label("Settings");
   const layer = load.kind === "ready" ? load.layer : null;
+
+  // The dialogs and the cells write the same rows: one record of what is on its way.
+  const sends = useLayerSends(layer, reread);
 
   const head = headButton(part, layer, concepts, done);
   const permitted = usePermitted();
@@ -301,10 +314,12 @@ export function CompanyLayerScreen({
         emptyWhy={C.empty[part](permitted("addCompanyLayer") ? addName(part) : null, title)}
         headAction={head}
         rowActions={(row) => ({ actions: rowActions(row), mine: true })}
-        cellEdit={useLayerCellEdit(part, layer, done)}
+        cellEdit={useLayerCellEdit(part, layer, done, sends)}
         {...(assignPick ? { rowSelection: assignPick } : {})}
       />
-      {layer && editing ? editDialog(editing, layer, concepts, setEditing, done) : null}
+      {layer && editing
+        ? editDialog(editing, layer, concepts, sends, setEditing, done, reload)
+        : null}
     </div>
   );
 }
@@ -416,8 +431,10 @@ function editDialog(
   editing: NonNullable<Editing>,
   layer: CompanyLayer,
   concepts: readonly string[],
+  sends: LayerSends,
   set: (e: Editing) => void,
   done: (message: string) => void,
+  reload: () => void,
 ): ReactNode {
   const close = (open: boolean) => {
     if (!open) set(null);
@@ -427,7 +444,15 @@ function editDialog(
     case "labels": {
       const l = layer.labels.find((x) => x.id === editing.id);
       return l ? (
-        <LabelDialog key={key} concepts={concepts} editing={l} open setOpen={close} onDone={done} />
+        <LabelDialog
+          key={key}
+          concepts={concepts}
+          editing={l}
+          sends={sends}
+          open
+          setOpen={close}
+          onDone={done}
+        />
       ) : null;
     }
     case "fields": {
@@ -436,9 +461,11 @@ function editDialog(
         <FieldDialog
           key={key}
           editing={{ code: f.code, name: f.name, kind: f.kind as FieldKind, options: f.options }}
+          sends={sends}
           open
           setOpen={close}
           onDone={done}
+          onStale={reload}
         />
       ) : null;
     }
@@ -449,6 +476,7 @@ function editDialog(
           key={key}
           fields={spellingFields(layer)}
           editing={a}
+          sends={sends}
           open
           setOpen={close}
           onDone={done}
@@ -457,7 +485,9 @@ function editDialog(
     }
     case "templates": {
       const t = layer.templates.find((x) => x.id === editing.id);
-      return t ? <RenameDialog key={key} editing={t} open setOpen={close} onDone={done} /> : null;
+      return t ? (
+        <RenameDialog key={key} editing={t} sends={sends} open setOpen={close} onDone={done} />
+      ) : null;
     }
     case "pending-units":
       return null;

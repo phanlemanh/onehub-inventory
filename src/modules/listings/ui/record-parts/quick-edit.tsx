@@ -10,13 +10,16 @@
 // tests/sua-nhanh-tren-dien-thoai.test.tsx reads this file and turns red on a threshold, a step table or a sentence of
 // its own.
 import { PencilIcon } from "lucide-react";
-import { useContext, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useContext, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
 import { BottomSheet, BottomSheetFoot } from "@/components/candidate/bottom-sheet";
-import type { GridRow } from "@/components/candidate/data-region";
+import { useChoiceKeys } from "@/components/candidate/cell-editor";
+import { useLeaveAsk, type GridRow, type RecordLeave } from "@/components/candidate/data-region";
+import { useOpenings } from "@/components/candidate/late-answer";
 import { usePhoneLayout } from "@/components/candidate/use-phone-layout";
 import { runDoorChange, type WriteOutcome } from "@/components/candidate/use-change";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
+import { notifyResult } from "@/components/templates/notify";
 import { Badge } from "@/components/reui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -61,6 +64,11 @@ export interface QuickEdit {
 }
 
 type Failure = Exclude<WriteOutcome, "saved">;
+/** Why a price was not saved, in words; `refused`: by rights, so nothing typed here can be kept. */
+interface PriceFailure {
+  text: string;
+  refused: boolean;
+}
 type Open = "price" | "status" | null;
 
 const AS_IS = (shown: ReactNode): ReactNode => shown;
@@ -86,6 +94,14 @@ export function useQuickEdit({ data, listing, isNewest, keeper }: RecordPartProp
   const [ask, setAsk] = useState<StatusAsk | null>(null);
   const priceTap = useRef<HTMLButtonElement>(null);
   const statusTap = useRef<HTMLButtonElement>(null);
+  // A typed price is asked about before it is dropped (row NQ-B); `nested`: the question stands above this sheet.
+  const {
+    ask: askLeave,
+    noteField,
+    dialog: leaveDialog,
+  } = useLeaveAsk(open === null ? null : listing.id, true);
+  const priceLeave = useRef<RecordLeave | null>(null);
+  const openings = useOpenings();
   const labels = api?.editLabels;
   if (!api || !labels || !isNewest || !permitted("updateListing"))
     return { price: AS_IS, status: AS_IS, layer: null };
@@ -93,10 +109,19 @@ export function useQuickEdit({ data, listing, isNewest, keeper }: RecordPartProp
   const tx = listing.transaction;
   const status = listing.standardStatus;
   const price = listing.listPrice ?? null;
+  // The sheet opened again while a price is on its way starts from that one, and compares with it (row NQ-B).
+  const onWay = api.onWay?.(listing.id);
+  const priceNow = onWay?.listPrice ?? price;
+  const statusNow = onWay?.standardStatus ?? status;
   const unit = data.unit.unitNumber;
   const what = (concept: "ListPrice" | "StandardStatus", shown: string) =>
     `${word(labels, concept, tx)} ${word(labels, "Unit", tx).toLocaleLowerCase("vi")} ${unit}: ${shown}`;
-  const close = () => setOpen(null);
+  const close = () => {
+    openings.turn();
+    setOpen(null);
+  };
+  /** «Thôi», Esc and a tap on the backdrop: the open sheet says what leaving would drop. */
+  const leave = () => askLeave(close, priceLeave.current);
 
   /**
    * Writes one change; «saved» says so with «Hoàn tác». A failure goes back to the open sheet, which says it in place;
@@ -104,15 +129,20 @@ export function useQuickEdit({ data, listing, isNewest, keeper }: RecordPartProp
    */
   const save = async (
     change: PriceOrStatusChange,
-    undo: PriceOrStatusChange | null,
     now: string,
-    was: string,
+    /** «Hoàn tác» to what the listing held when the change went through: an earlier one may have been ahead of it. */
+    backTo: (held: Pick<RecordPartProps["listing"], "listPrice" | "standardStatus">) => {
+      undo: PriceOrStatusChange | null;
+      was: string;
+    },
     concept: "ListPrice" | "StandardStatus",
     sheetClosed = false,
   ): Promise<Failure | null> => {
+    let back = backTo(listing);
     const write = async (): Promise<WriteOutcome> => {
       const outcome = await writeSafely(api, listing.id, change);
       api.changed();
+      if (outcome === "saved") back = backTo(api.before?.(listing.id) ?? listing);
       return outcome;
     };
     if (!sheetClosed) {
@@ -120,16 +150,24 @@ export function useQuickEdit({ data, listing, isNewest, keeper }: RecordPartProp
       if (outcome !== "saved") return outcome;
     }
     const outcome = await runDoorChange({
-      done: COPY.done(what(concept, now), undo !== null),
-      undone: COPY.undone(what(concept, was)),
+      // Read once the write is answered: what the listing held then is what «Hoàn tác» goes back to.
+      get done() {
+        return COPY.done(what(concept, now), back.undo !== null);
+      },
+      get undone() {
+        return COPY.undone(what(concept, back.was));
+      },
       write: sheetClosed ? write : () => Promise.resolve("saved"),
-      undo: undo
-        ? async () => {
-            const result = await writeSafely(api, listing.id, undo);
-            if (result === "saved") api.changed();
-            return result;
-          }
-        : undefined,
+      get undo() {
+        const to = back.undo;
+        return to
+          ? async () => {
+              const result = await writeSafely(api, listing.id, to);
+              if (result === "saved") api.changed();
+              return result;
+            }
+          : undefined;
+      },
       failed: (why) => COPY.saveFailed(what(concept, now).toLocaleLowerCase("vi"), why),
       undoFailed: (why) => COPY.undoFailed(labels, unit, now, why),
     });
@@ -141,20 +179,30 @@ export function useQuickEdit({ data, listing, isNewest, keeper }: RecordPartProp
       ? FRAME_COPY.refusedAction
       : COPY.saveFailed(what(concept, now).toLocaleLowerCase("vi"), why);
 
-  const savePrice = async (value: number): Promise<string | null> => {
+  const savePrice = async (value: number): Promise<PriceFailure | null> => {
+    const still = openings.sent();
     const why = await save(
       { field: "listPrice", listPrice: value },
-      priceUndoable(price) ? { field: "listPrice", listPrice: price } : null,
       formatMoney(value),
-      price === null ? "" : formatMoney(price),
+      ({ listPrice: kept }) => ({
+        undo: priceUndoable(kept) ? { field: "listPrice", listPrice: kept } : null,
+        was: kept ? formatMoney(kept) : "",
+      }),
       "ListPrice",
     );
-    if (why) return failedSentence(why, formatMoney(value), "ListPrice");
-    close();
+    if (why) {
+      const text = failedSentence(why, formatMoney(value), "ListPrice");
+      if (still()) return { text, refused: why === "refused" };
+      // The sheet that would say it was left: the person must not take the price for saved.
+      notifyResult({ message: text });
+      return null;
+    }
+    if (still()) close();
     return null;
   };
 
   const moveTo = async (to: ListingStandardStatus, edit?: ListingEdit): Promise<string | null> => {
+    const still = openings.sent();
     const change: PriceOrStatusChange = {
       field: "standardStatus",
       standardStatus: to,
@@ -170,14 +218,21 @@ export function useQuickEdit({ data, listing, isNewest, keeper }: RecordPartProp
     };
     const why = await save(
       change,
-      statusUndoable(status, to) ? { field: "standardStatus", standardStatus: status } : null,
       statusLabel(to, tx),
-      statusLabel(status, tx),
+      ({ standardStatus: kept }) => ({
+        undo: statusUndoable(kept, to) ? { field: "standardStatus", standardStatus: kept } : null,
+        was: statusLabel(kept, tx),
+      }),
       "StandardStatus",
       edit !== undefined,
     );
-    if (why) return failedSentence(why, statusLabel(to, tx), "StandardStatus");
-    close();
+    if (why) {
+      const text = failedSentence(why, statusLabel(to, tx), "StandardStatus");
+      // Row 4's dialog had the door say it already; a sheet left meanwhile has nobody to say it.
+      if (edit === undefined && !still()) notifyResult({ message: text });
+      return text;
+    }
+    if (still()) close();
     return null;
   };
 
@@ -186,7 +241,7 @@ export function useQuickEdit({ data, listing, isNewest, keeper }: RecordPartProp
     // A move that needs more: row 4's dialog in the middle of the screen, as on the grid (Hỏi-2).
     toDialog.current = true;
     setOpen(null);
-    setAsk({ row: rowOf(listing.id, status, price, tx), to });
+    setAsk({ row: rowOf(listing.id, statusNow, priceNow, tx), to });
     return null;
   };
 
@@ -215,6 +270,7 @@ export function useQuickEdit({ data, listing, isNewest, keeper }: RecordPartProp
         aria-expanded={open === kind}
         onClick={() => {
           toDialog.current = false;
+          openings.turn();
           setSheetKind(kind);
           setOpen(kind);
         }}
@@ -252,7 +308,7 @@ export function useQuickEdit({ data, listing, isNewest, keeper }: RecordPartProp
       <>
         <BottomSheet
           open={open !== null}
-          onClose={close}
+          onClose={leave}
           title={sheetKind === "price" ? COPY.changePrice : COPY.changeStatus}
           returnFocus={() =>
             toDialog.current ? false : (sheetKind === "price" ? priceTap : statusTap).current
@@ -267,25 +323,32 @@ export function useQuickEdit({ data, listing, isNewest, keeper }: RecordPartProp
               unit={unit}
               tx={tx}
               status={status}
-              price={price}
+              price={priceNow}
               onSave={savePrice}
-              onCancel={() => close()}
+              onLeave={leave}
+              onDone={close}
+              onField={noteField}
+              report={(now) => {
+                priceLeave.current = now;
+              }}
             />
           ) : open === "status" ? (
             <StatusSheet
               key={listing.id}
-              status={status}
+              status={statusNow}
               tx={tx}
               canActivate={canActivate}
               onPick={pick}
               onCancel={() => close()}
             />
           ) : null}
+          {leaveDialog}
         </BottomSheet>
         <StatusNeedsDialog
           ask={ask}
           labels={labels}
-          onClose={() => setAsk(null)}
+          // A move answered late closes the dialog it was sent from, not one opened since.
+          onClose={() => setAsk((now) => (now === ask ? null : now))}
           onSave={async (_row, edit) => {
             if (edit.field !== "Listing.standardStatus") return "refused";
             // The sheet already said why a move did not go through; the dialog only needs to know it stays open.
@@ -338,21 +401,36 @@ function PriceSheet({
   status,
   price,
   onSave,
-  onCancel,
+  onLeave,
+  onDone,
+  onField,
+  report,
 }: {
   labels: CellEditLabels;
   unit: string;
   tx: GridRow["transaction"];
   status: ListingStandardStatus;
   price: number | null;
-  onSave: (value: number) => Promise<string | null>;
-  onCancel: () => void;
+  onSave: (value: number) => Promise<PriceFailure | null>;
+  /** The way out that asks when a price is typed. */
+  onLeave: () => void;
+  /** Closes at once: nothing is left to save. */
+  onDone: () => void;
+  onField: (target: EventTarget | null) => void;
+  /** Tells the sheet's owner what leaving now would drop; null once the sheet is gone. */
+  report: (leave: RecordLeave | null) => void;
 }) {
-  const [text, setText] = useState(price === null ? "" : exactNumber(price));
+  // Null while nothing is typed: the sheet then shows the price the listing has now, or the one on its way to it, and
+  // leaving it writes nothing. Should that one not be saved, the sheet shows the price that is kept again (row NQ-B).
+  const [typed, setTyped] = useState<string | null>(null);
+  const stored = price === null ? "" : exactNumber(price);
+  const text = typed ?? stored;
   const [asking, setAsking] = useState<number | null>(null);
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** The server said this role may not save: nothing typed here can be kept. */
+  const [refused, setRefused] = useState(false);
   // One save at a time: a second Enter or tap lands before `busy` re-renders, so the ref holds it (AC-6).
   const inFlight = useRef(false);
   const read = readPrice(text);
@@ -361,18 +439,35 @@ function PriceSheet({
     inFlight.current = true;
     setAsking(null);
     setBusy(true);
+    // A refusal is about the save it answered: the next one is judged afresh.
+    setRefused(false);
     try {
-      setError(await onSave(value));
+      const failure = await onSave(value);
+      setError(failure?.text ?? null);
+      if (failure?.refused) setRefused(true);
     } finally {
       inFlight.current = false;
       setBusy(false);
     }
   };
+  const locked = priceLocked(status);
+  useEffect(() => {
+    report({
+      dirty: text.trim() !== stored && !busy && !refused && !locked,
+      question: FRAME_COPY.discard.title,
+      why: FRAME_COPY.discard.why,
+      confirm: FRAME_COPY.discard.discard,
+      stay: FRAME_COPY.discard.stay,
+      settle: true,
+    });
+    return () => report(null);
+  });
   const submit = () => {
     if (inFlight.current) return;
+    if (typed === null && price !== null) return onDone();
     setTried(true);
     if (!read.ok) return;
-    if (priceUnchanged(price, read.value)) return onCancel();
+    if (priceUnchanged(price, read.value)) return onDone();
     if (priceAsksAgain(price, read.value)) return setAsking(read.value);
     void send(read.value);
   };
@@ -381,13 +476,17 @@ function PriceSheet({
     event.preventDefault();
     submit();
   };
-  if (priceLocked(status))
+  if (locked)
     return (
-      <Locked text={COPY.lockedClosed(statusLabel(status, tx))} error={error} onCancel={onCancel} />
+      <Locked text={COPY.lockedClosed(statusLabel(status, tx))} error={error} onCancel={onLeave} />
     );
   const wrong = text.trim() !== "" && !read.ok;
   return (
-    <div data-slot="quick-edit-price" className="flex flex-col gap-4">
+    <div
+      data-slot="quick-edit-price"
+      className="flex flex-col gap-4"
+      onFocusCapture={(event) => onField(event.target)}
+    >
       <div className="flex flex-col gap-1.5 px-4">
         <Input
           autoFocus
@@ -399,7 +498,7 @@ function PriceSheet({
           aria-invalid={wrong || (tried && text.trim() === "") || undefined}
           aria-describedby="quick-edit-price-read"
           onChange={(event) => {
-            setText(event.target.value);
+            setTyped(event.target.value);
             setTried(false);
             setError(null);
           }}
@@ -449,7 +548,7 @@ function PriceSheet({
         </div>
       ) : (
         <BottomSheetFoot>
-          <Button variant="outline" data-slot="quick-edit-cancel" onClick={onCancel}>
+          <Button variant="outline" data-slot="quick-edit-cancel" onClick={onLeave}>
             {COPY.cancel}
           </Button>
           <Button
@@ -467,7 +566,7 @@ function PriceSheet({
 }
 
 function StatusSheet({
-  status,
+  status: now,
   tx,
   canActivate,
   onPick,
@@ -480,6 +579,10 @@ function StatusSheet({
   onCancel: () => void;
 }) {
   const [picked, setPicked] = useState<ListingStandardStatus | null>(null);
+  // While a move is on its way the sheet offers what it offered at the press: the list never changes under the finger.
+  const [pressedAt, setPressedAt] = useState<ListingStandardStatus | null>(null);
+  const status = pressedAt ?? now;
+  const keys = useChoiceKeys();
   const [error, setError] = useState<string | null>(null);
   const inFlight = useRef(false);
   if (statusLocked(status))
@@ -491,16 +594,21 @@ function StatusSheet({
     if (inFlight.current) return;
     inFlight.current = true;
     setPicked(to);
+    setPressedAt(status);
     setError(null);
     try {
       setError(await onPick(to));
     } finally {
       inFlight.current = false;
+      setPressedAt(null);
     }
   };
   return (
     <div data-slot="quick-edit-status" className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1 px-4 [&>button]:min-h-11 [&>button]:justify-start">
+      <div
+        className="flex flex-col gap-1 px-4 [&>button]:min-h-11 [&>button]:justify-start"
+        {...keys}
+      >
         {nextStatuses(status)
           // Active needs activateListing (row 10, AC-5), as on the grid's status cell.
           .filter((to) => canActivate || to !== "Active")

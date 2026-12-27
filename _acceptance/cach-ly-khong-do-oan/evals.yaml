@@ -1,0 +1,84 @@
+schema_version: 1
+feature_slug: cach-ly-khong-do-oan
+# Lệnh riêng của hồ sơ chạy từ rang/chay.sh, viết ở bước làm (không thêm khoá vào _acceptance/config.yaml). E3, E8 và E10 dựng
+# Postgres dùng-rồi-bỏ của riêng mình, gỡ khi thoát; E4 tới E7 dùng chung Postgres của dãy, phải đang chạy (make db-up). «Bộ chạy gốc» lấy bằng git show ở điểm rẽ khỏi main, sha ghi trong rang/goc.txt.
+# Mỗi bản phá là một bản chép tạm của db/, thay đúng một chỗ và kiểm lần thay thật sự đổi tệp. Chờ theo sự kiện, không ngủ cố định.
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: test
+    cmd: bash _acceptance/cach-ly-khong-do-oan/bai.sh E1
+    paths: ["_acceptance/cach-ly-khong-do-oan/bai.sh", "db/scripts/cach-ly.sh", "tests/cach-ly-so-ca.test.ts", "tests/fixtures/cach-ly-d85d815.sh"]
+    expected: "exit 0, ba ca. Bài rút đúng hàm chay_bo_kiem của bộ chạy rồi chạy nó với danh sách 61 tên dài hơn ba bộ đệm ống (192 KiB; ca đầu của bài khẳng định cỡ ấy, để trên Linux ống cũng vỡ mọi lần): không dòng HỎNG, mã 0. Chiều đỏ trong cùng tệp: bộ chạy còn ống (tests/fixtures/cach-ly-d85d815.sh) trên cùng đầu vào thoát 1 và có đúng câu 'HỎNG ca-dau: ca không có trong danh sách'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2
+    criterion: AC-2
+    executor: test
+    cmd: bash _acceptance/cach-ly-khong-do-oan/bai.sh E2
+    paths: ["_acceptance/cach-ly-khong-do-oan/bai.sh", "db/scripts/cach-ly.sh", "tests/cach-ly-so-ca.test.ts", "tests/fixtures/cach-ly-d85d815.sh"]
+    expected: "exit 0, một ca. In thêm 'ca-la' và 'ca' (chỉ là một phần của 'ca-dau'): đúng hai dòng HỎNG, theo thứ tự ấy, mã 1. Chiều đỏ: bản chép của bộ chạy có phép khớp bỏ dấu xuống dòng hai đầu thì 'ca' được nhận, và bài đỏ vì thiếu 'HỎNG ca: ca không có trong danh sách'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3
+    criterion: AC-3
+    executor: script
+    cmd: bash _acceptance/cach-ly-khong-do-oan/rang/chay.sh E3
+    long_running: 25
+    paths: ["db/**", "_acceptance/cach-ly-khong-do-oan/rang/**"]
+    expected: "exit 0. Trên một Postgres riêng: bộ chạy gốc là bản ở điểm rẽ, chỉ thay đúng khối tra tên ca, và chay.sh in ra phần thay ấy (thay nhiều hơn khối ấy thì đỏ). Chạy trọn nó rồi bộ chạy mới, cùng nhãn, cùng db/tests và db/migrations của cây đang chấm. Cả hai thoát 0; diff hai đầu ra (stdout và stderr, không lọc dòng nào) rỗng; số ca, số tệp phá, số dòng ghim đọc bằng cách chạy các hàm của hai bộ chạy, bên mới không ít hơn bên gốc; in số dòng, ba số đếm và giờ của hai lượt. Đầu ra ít hơn 1000 dòng thì đỏ (phép so rỗng không được tính là trùng). Chiều đỏ: bản chép của bộ chạy mới bớt một tệp phá 'dang-xem-vat-chat' thì phép so đỏ với 'chay.sh E3: mất dòng: ' và tên tệp ấy, và phép đếm đỏ với 'chay.sh E3: mất tệp phá: dang-xem-vat-chat'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E4
+    criterion: AC-4
+    executor: test
+    cmd: bash _acceptance/cach-ly-khong-do-oan/bai.sh E4
+    long_running: 10
+    paths: ["_acceptance/cach-ly-khong-do-oan/bai.sh", "db/scripts/cach-ly.sh", "db/scripts/migrate.sh", "db/scripts/psql.sh", "db/migrations/**", "db/tests/**", "tests/db/cach-ly-ban-mau.db.test.ts", "tests/db/rieng-cum.ts", "tests/support/**", "vitest.db.config.ts", "tests/fixtures/cach-ly-83d1764.sh"]
+    expected: "exit 0. PSQL là một lệnh bọc ghi lại từng lần gọi rồi gọi tiếp lệnh thật; bài đếm các lần áp một tệp migration (lời gọi mang -1 -f -), đúng 2 × N với N là số tệp trong thư mục migration. Bộ chạy thêm một tệp phá cho cùng con số. Đếm số lần, không đo giờ. Chiều đỏ: cùng bài với bộ chạy gốc thì đỏ với 'áp migration <số> lần, cần <2 × N>'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E5
+    criterion: AC-5
+    executor: test
+    cmd: bash _acceptance/cach-ly-khong-do-oan/bai.sh E5
+    long_running: 10
+    paths: ["_acceptance/cach-ly-khong-do-oan/bai.sh", "db/scripts/cach-ly.sh", "db/scripts/migrate.sh", "db/scripts/psql.sh", "db/migrations/**", "db/tests/**", "tests/db/cach-ly-ban-mau.db.test.ts", "tests/db/rieng-cum.ts", "tests/support/**", "vitest.db.config.ts", "tests/fixtures/cach-ly-83d1764.sh"]
+    expected: "exit 0. Phần một: bài rút đúng hàm so của bộ chạy và chạy nó trên hai cơ sở, một cái áp migration bằng migrate.sh, một cái là bản sao. Giống nhau: không dòng nào. Rồi 24 kiểu lệch viết trước trong bài, mỗi kiểu trên một bản sao mới, hàm nêu đúng danh sách tên viết trước: thôi ép luật theo dòng, tắt luật theo dòng, đổi chủ bảng, bớt quyền bảng, thêm quyền bảng, thêm quyền cột, thêm quyền lược đồ, đổi quyền mặc định, bớt chính sách, đổi điều kiện chính sách, chính sách từ chặn thành mở, đổi vai của chính sách, hàm thành đặc quyền, đổi search_path của hàm, đổi thân hàm, thêm quyền chạy hàm, bỏ ràng buộc khoá ngoại, tắt trigger, bỏ chỉ mục, thêm cột, đổi mặc định của cột, thêm dạng xem chạy bằng quyền chủ, bỏ một dòng sổ migration, đổi một ô của app.permissions mà giữ nguyên số dòng. Bảng khẳng định đủ 24 dòng, và mỗi loại vật trong danh sách loại của chính hàm so (đọc từ bộ chạy) có ít nhất một dòng; loại kho không có vật nào thì ghi rõ kèm phép đếm bằng 0. Phần hai: hai bản chép của bộ chạy, một phá mẫu ngay sau khi sao (thôi ép luật theo dòng của agreements), một phá cơ sở áp thật; mỗi lượt thoát khác 0, có dòng HỎNG nêu 'agreements', không có dòng '[pha-thu' nào, không có 'ca đạt, vai'. Chiều đỏ: bản chép bỏ lời gọi hàm so, cùng chỗ phá thôi-ép, chạy qua được tới các bản phá (đầu ra có '[pha-thu'), nên bài phân biệt được có canh với không canh."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E6
+    criterion: AC-6
+    executor: test
+    cmd: bash _acceptance/cach-ly-khong-do-oan/bai.sh E6
+    long_running: 10
+    paths: ["_acceptance/cach-ly-khong-do-oan/bai.sh", "db/scripts/cach-ly.sh", "db/scripts/migrate.sh", "db/scripts/psql.sh", "db/migrations/**", "db/tests/**", "tests/db/cach-ly-ban-mau.db.test.ts", "tests/db/rieng-cum.ts", "tests/support/**", "vitest.db.config.ts", "tests/fixtures/cach-ly-83d1764.sh"]
+    expected: "exit 0. Ba bản chép thư mục migration (MIGRATIONS_DIR), mỗi bản thêm một tệp cuối: đặt cấu hình cho cơ sở, đặt cấu hình cho một vai trong cơ sở, cấp quyền trên cơ sở (tên cơ sở lấy bằng current_database() trong khối do). Mỗi lượt thoát khác 0, có dòng HỎNG nêu tên cấu hình hay quyền, không có dòng '[pha-thu'. Đối chứng dương: cùng thư mục không thêm tệp thì lượt tới được các bản phá. Vai của cụm: trên một Postgres riêng của bài, bản chép db/tests có một tệp phá của bước sao cho quy_hang_app quyền bypassrls và để lại; lượt thoát khác 0 với dòng HỎNG nêu 'quy_hang_app'; bản chép không sửa thì không có dòng ấy; bài trả vai về như cũ. Chiều đỏ, mỗi chốt một bản chép của bộ chạy bỏ chính chốt ấy: cùng tệp đặt cấu hình thì chạy tới các bản phá, cùng tệp phá đổi vai thì không có dòng nào nêu vai."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E7
+    criterion: AC-7
+    executor: test
+    cmd: bash _acceptance/cach-ly-khong-do-oan/bai.sh E7
+    long_running: 10
+    paths: ["_acceptance/cach-ly-khong-do-oan/bai.sh", "db/scripts/cach-ly.sh", "db/scripts/migrate.sh", "db/scripts/psql.sh", "db/migrations/**", "db/tests/**", "tests/db/cach-ly-ban-mau.db.test.ts", "tests/db/rieng-cum.ts", "tests/support/**", "vitest.db.config.ts", "tests/fixtures/cach-ly-83d1764.sh"]
+    expected: "exit 0. Bản chép thư mục migration có tệp cuối sai cú pháp: lượt thoát khác 0; có 'HỎNG ap-hai-lan'; mọi ca pha-thu trong CA_LENH đều có dòng HỎNG chứa 'không dựng được bản phá' (danh sách ca đọc từ bộ chạy); không cơ sở nào tên kết thúc bằng _mau từng xuất hiện trong các câu create database mà lệnh bọc PSQL ghi lại; số lần áp migration không quá 3 × N. Chiều đỏ: bản chép của bộ chạy tạo mẫu bất kể migration lỗi thì bài đỏ vì thấy tên _mau trong nhật ký."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E8
+    criterion: AC-8
+    executor: script
+    cmd: bash _acceptance/cach-ly-khong-do-oan/rang/chay.sh E8
+    long_running: 10
+    paths: ["db/**", "tests/db/cach-ly.db.test.ts", "tests/db/cach-ly-hai-luot.db.test.ts", "tests/db/helpers.ts", "tests/db/rieng-cum.ts", "tests/support/**", "tests/fixtures/**", "tests/e2e-db/don-dung-tam.ts", "vitest.db.config.ts", "_acceptance/cach-ly-khong-do-oan/rang/**"]
+    expected: "exit 0. Bộ chạy bị thay bằng một bản giả in hai dòng HỎNG biết trước rồi thoát 1, đặt vào chỗ mỗi tệp bài gọi. Chạy ca hai lượt cùng lúc, ca đối chứng và ca năm tệp phá hỏng của hai tệp bài: vitest đỏ ở cả ba ca và lời báo của mỗi ca có nguyên cả hai dòng HỎNG. Chiều đỏ: ba ca ấy của tệp bài ở bản gốc, cùng bộ chạy giả; ca hai lượt cùng lúc và ca năm tệp phá hỏng thiếu ít nhất một trong hai dòng, và chay.sh nêu 'chay.sh E8: lời báo thiếu dòng HỎNG'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E9
+    criterion: AC-9
+    executor: script
+    cmd: bash _acceptance/cach-ly-khong-do-oan/rang/chay.sh E9
+    paths: ["tests/db/cach-ly.db.test.ts", "tests/db/cach-ly-hai-luot.db.test.ts", "_acceptance/cach-ly-khong-do-oan/rang/**"]
+    expected: "exit 0. Đọc cây cú pháp TypeScript của hai tệp bài ở bản gốc và bản mới. Mỗi hằng hạn giờ, mỗi hạn đặt ở một ca và mỗi hạn chờ trong lời gọi: bản mới không lớn hơn. Mọi tên ca của bản gốc còn đó, không ca nào thành skip, only hay todo. Trong từng ca, mọi khẳng định của bản gốc (vật được kiểm, phép so, giá trị đòi) còn nguyên; chỉ tham số lời báo được khác. In ba số đếm, số nào bằng 0 thì đỏ. Chiều đỏ, mỗi bản chép sửa một chỗ: tăng RUNNER_TIMEOUT → 'hạn tăng: RUNNER_TIMEOUT'; bỏ ca năm tệp phá hỏng → 'mất ca:'; đổi toBe(0) của ca đối chứng → 'đổi khẳng định:'; thêm skip → 'ca bị tắt:'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E10
+    criterion: AC-10
+    executor: script
+    cmd: bash _acceptance/cach-ly-khong-do-oan/rang/chay.sh E10
+    long_running: 25
+    chay_rieng: true
+    paths: ["db/**", "tests/db/**", "tests/support/**", "vitest.db.config.ts", "_acceptance/cach-ly-khong-do-oan/rang/**"]
+    expected: "exit 0, trên Studio, khi không lệnh nặng nào khác chạy. Bốn luồng, mỗi luồng ghi giờ bắt đầu và kết thúc từng tệp. Luồng một chạy cach-ly.db.test.ts rồi cach-ly-hai-luot.db.test.ts với báo cáo JSON; luồng hai tới bốn chia các tệp *.db.test.ts còn lại, hết danh sách thì chạy lại từ đầu, tới khi luồng một xong. Mọi ca của luồng một xanh; ca dài nhất của cach-ly.db.test.ts không quá 150 giây, ca 'two untagged runs on one lane at the same time both pass' không quá 240 giây; không tìm thấy ca nào trong hai ca thì đỏ. Cùng khoảng ấy, 200 vòng trên Postgres của luồng một: mở rồi đóng một phiên trên mẫu, sao mẫu ngay, xoá bản sao; đòi 0 lần bị từ chối. Tải phải có thật: mỗi luồng tải có tệp đang chạy suốt từ lúc luồng một bắt đầu tới lúc nó xong, khoảng trống dài nhất giữa hai tệp không quá 5 giây, và 200 vòng sao nằm trọn trong khoảng ấy, không thì đỏ với 'chay.sh E10: tải dừng sớm'. In giờ hai ca, số lần bị từ chối, giờ sao lâu nhất, tên máy, số tệp mỗi luồng tải đã chạy, tải trung bình một phút lấy mỗi 10 giây. Tệp ở luồng tải đỏ thì in tên, không tính vào phép này: trọn tests/db do lượt thử trước vòng chấm giữ. Chiều đỏ: trên nhật ký giờ rút từ chính lượt ấy, cắt luồng ba ở giữa thì 'tải dừng sớm'; nâng ca đối chứng lên 151 giây thì 'chay.sh E10: ca dài 151 giây, trần 150'; và giữ một phiên mở trên mẫu thì lần sao bị từ chối với 'is being accessed by other users'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]

@@ -211,3 +211,13 @@ export async function photoMenu(page: Page, i: number, item: string): Promise<vo
 
 export const toast = (page: Page, text: string) =>
   page.locator("[data-sonner-toast]").filter({ hasText: text }).first();
+
+/**
+ * Moves the pointer to the top-left corner and waits until no notice is left on screen, as a person does when a notice
+ * covers the menu item they want. At 1440 a notice sits over the lower right of the record, and sonner holds a notice
+ * while the pointer rests on it, so a click that lands on it would wait for it forever (thong-bao-khong-che-menu).
+ */
+export async function thongBaoTat(page: Page): Promise<void> {
+  await page.mouse.move(0, 0);
+  await expect(page.locator("[data-sonner-toast]")).toHaveCount(0);
+}

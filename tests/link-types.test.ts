@@ -337,6 +337,10 @@ const APPROVED_DEPENDENCIES = new Set([
   // Row ZL-1 (noi-zalo-cua-san, owner's plan approval 2026-12-22): the doors of the messaging channel open the identity
   // door (wiki/decisions/0093-zalo-cua-san.md).
   "messaging → identity",
+  // Row ZL-2 (hop-thu-doc-va-tra-loi, owner's plan approval 2026-12-24): the inbox shows the owner's name from contacts and the
+  // units the person keeps from listings; neither knows messaging (wiki/decisions/0101-hop-thu-zalo.md).
+  "messaging → contacts",
+  "messaging → listings",
   "listings → contacts",
   "contacts → identity",
   "imports → identity",

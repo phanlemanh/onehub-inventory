@@ -24,7 +24,7 @@ import type { ContextProject } from "./file-context";
 
 import {
   HEADER_DICTIONARY,
-  isOwnerFolded,
+  isOwnerHeader,
   STANDARD_HEADER_CONCEPTS,
   STANDARD_TARGETS,
   TARGET_CONCEPT,
@@ -32,6 +32,8 @@ import {
   type StandardTarget,
   type Target,
 } from "./targets";
+
+export { isOwnerHeader } from "./targets";
 
 export { FORMULA_ERRORS, isFormulaError, readDate, readFloor, readNumber } from "./cell-readers";
 export {
@@ -469,7 +471,7 @@ export function matchColumns(
         : null;
     // An owner's name or phone never goes in (Hỏi-12): the column stays blocked until the person drops it, whatever
     // else the request or a template says; this check is the server's, the screen only offers the same choice.
-    if (isOwnerFolded(f)) {
+    if (isOwnerHeader(header)) {
       if (chosen && "skip" in chosen.target)
         return {
           index,
@@ -675,9 +677,4 @@ export function markUnit(
     value: found.unitKeys[0]!,
     why: found.via,
   };
-}
-
-/** Whether a header names the owner's name or phone (Hỏi-12): such a column can only be dropped. */
-export function isOwnerHeader(header: string): boolean {
-  return isOwnerFolded(fold(header));
 }

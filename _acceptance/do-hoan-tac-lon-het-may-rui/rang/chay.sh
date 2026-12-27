@@ -18,6 +18,8 @@ UNDO=tests/db/hoan-tac-lan-nhap-lon.db.test.ts
 STORE=src/modules/imports/store.ts
 MOI=071_chi_muc_can_cho_cua_tin.sql
 CHI_MUC='chi muc|public.listing_pending_units|CREATE INDEX listing_pending_units_unit_idx ON public.listing_pending_units USING btree (pending_unit_id)'
+# The signed record's bench as main has it since pull request 399, by git hash (decisions.jsonl has the one before).
+BAN_KY=67a454dad1e19334132c80f48bdfbb1a82a612d3
 SUA=(node "$ROOT/$KY/sua.mjs")
 VTDB=(npx vitest run -c vitest.db.config.ts --silent=false "$UNDO" -t)
 GIO="undoes 400, 800 and 1,600"
@@ -25,7 +27,8 @@ fail=0 OUT=""
 hong() { echo "KHÔNG đạt: $*"; fail=1; }
 
 # What the row is compared with: the branch point, or once the row is on main, the main it was merged into.
-GOP=$(git log --first-parent --diff-merges=first-parent --diff-filter=A --format=%H -1 refs/remotes/origin/main -- "db/migrations/$MOI")
+# -s: without it git prints the merge's patch after its name once the row is on main.
+GOP=$(git log -s --first-parent --diff-merges=first-parent --diff-filter=A --format=%H -1 refs/remotes/origin/main -- "db/migrations/$MOI")
 if [ -n "$GOP" ]; then AT=$GOP BASE=$(git rev-parse "$GOP^1"); else AT=HEAD BASE=$(git merge-base HEAD refs/remotes/origin/main); fi
 [ -n "$BASE" ] || { echo "KHÔNG đạt: không đọc được gốc so sánh từ origin/main"; exit 1; }
 
@@ -99,25 +102,28 @@ e1() {
 }
 
 e2() {
-  local C NOT_EXISTS=$'\n          and not exists (select from listing_pending_units x where x.pending_unit_id = p.id)'
+  local C NOT_EXISTS=$'\n        and not exists (select from listing_pending_units x where x.pending_unit_id = p.id)'
   [ "$(git hash-object "$KY/hoan-tac-goc.json")" = "$(git rev-parse "$BASE:$KY/hoan-tac-goc.json")" ] || hong "E2: bản chụp hoan-tac-goc.json khác bản trên main"
   db_lock
   that "E2 hai bản chụp, hai công ty, thế giới nới luật hàng" 4 "snapshot:|leaves every row|break world"
   new_copy C HEAD
   pha "bỏ điều kiện «còn tin khác»" "$C" "snapshot: undoes a small" "undo differs: .* retired here, live in the snapshot" "${SUA[@]}" "$STORE" "$NOT_EXISTS" ""
   pha "bỏ điều kiện «đã khớp danh mục»" "$C" "snapshot: undoes a small" "undo differs: .* retired here, live in the snapshot" \
-    "${SUA[@]}" "$STORE" "p.retired_at is null and p.unit_key is null" "p.retired_at is null"
+    "${SUA[@]}" "$STORE" $'\n        and (p.unit_key is null or p.project_source in (\'File\', \'Supplemented\'))' ""
 }
 
 # The undo as it was before 32ec8d0e7, one statement per unit. The second limit is lifted in this copy only: a slow machine
 # would otherwise stop the case at the clock, before it counts the statements.
 ma_cu() {
+  local one=$'  const r = await c.query(\n    `update company_pending_units p set retired_at = now()\n      where (p.id = any($1::uuid[])\n'
+  one+=$'             or p.id::text in (select u ->> \'id\' from import_runs r\n'
+  one+=$'                                cross join lateral jsonb_array_elements(r.learned -> \'pendingUnits\') u\n'
+  one+=$'                                where r.status = \'undone\'))\n        and p.retired_at is null\n'
+  one+=$'        and (p.unit_key is null or p.project_source in (\'File\', \'Supplemented\'))\n'
   "${SUA[@]}" "$UNDO" "const LIMIT_S = 15;" "const LIMIT_S = 3600;" && "${SUA[@]}" "$STORE" \
-    $'  if (pendingIds.length > 0) {\n' $'  for (const p of l.pendingUnits) {\n' \
-    'update company_pending_units p set retired_at' 'update company_pending_units set retired_at' \
-    'where p.id = any($1::uuid[]) and p.retired_at is null and p.unit_key is null' 'where id::text = $1 and retired_at is null and unit_key is null' \
+    "$one" $'  for (const p of l.pendingUnits) {\n    const r = await c.query(\n    `update company_pending_units set retired_at = now()\n      where id::text = $1 and retired_at is null and unit_key is null\n' \
     'x where x.pending_unit_id = p.id)`' 'x where x.pending_unit_id::text = $1)`' \
-    $'      [pendingIds],\n' $'      [p.id],\n'
+    $'    [pendingIds],\n  );\n  retired += r.rowCount ?? 0;\n' $'    [p.id],\n  );\n  retired += r.rowCount ?? 0;\n  }\n'
 }
 
 e3() {
@@ -198,7 +204,7 @@ e6() {
 }
 
 e7() {
-  [ "$(git hash-object "$KY/chay.sh")" = "$(git rev-parse "$BASE:$KY/chay.sh")" ] || hong "E7: bàn chấm của hồ sơ đã ký khác bản trên main"
+  [ "$(git hash-object "$KY/chay.sh")" = "$BAN_KY" ] || hong "E7: bàn chấm của hồ sơ đã ký khác bản trên main"
   db_lock
   bash "$KY/chay.sh" E7 || hong "E7: phép đo của hồ sơ đã ký đỏ"
 }

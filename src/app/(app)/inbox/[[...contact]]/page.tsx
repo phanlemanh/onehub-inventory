@@ -1,0 +1,43 @@
+import type { Metadata } from "next";
+import { notFound, redirect } from "next/navigation";
+
+import { loginHref, PageState } from "@/components/templates/page-state";
+import { label } from "@/modules/company-config";
+import { allowedScope } from "@/modules/identity";
+import { currentSession } from "@/modules/identity/server";
+import { InboxScreen } from "@/modules/messaging/ui";
+
+import { inventorySource, standInRole } from "../../inventory-source";
+
+export const metadata: Metadata = { title: label("Inbox") };
+
+type Props = {
+  params: Promise<{ contact?: string[] }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
+
+/**
+ * /inbox and /inbox/<contact> (row ZL-2): the conversations of the brokerage's own chat account that this person may read.
+ * The screen asks /api/v1/messaging for everything, so the page itself holds no message. On the sample company of a
+ * development machine ?role= stands in for a role, as on the inventory; the doors still ask for a real session.
+ */
+export default async function InboxPage({ params, searchParams }: Props) {
+  const { contact = [] } = await params;
+  if (contact.length > 1) notFound();
+  const { conversation, role } = await searchParams;
+  const standIn = standInRole(
+    await inventorySource(),
+    typeof role === "string" ? role : undefined,
+    process.env.NODE_ENV,
+  );
+  const session = await currentSession();
+  if (!standIn && !session?.company) {
+    const query =
+      typeof conversation === "string" ? `?${new URLSearchParams({ conversation })}` : "";
+    redirect(loginHref(`/inbox${contact[0] ? `/${contact[0]}` : ""}${query}`));
+  }
+  const roles = standIn ? [standIn] : (session?.roles ?? []);
+  if (allowedScope(roles, "viewConversations") === null)
+    return <PageState kind="forbidden" homeHref="/" />;
+  return <InboxScreen />;
+}

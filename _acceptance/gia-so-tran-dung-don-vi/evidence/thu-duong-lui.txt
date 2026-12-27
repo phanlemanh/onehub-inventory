@@ -1,0 +1,51 @@
+# Chạy thử đường lùi trên ImportWizard thật (jsdom, máy chủ giả trả lời bằng matchColumns + aboutOf + markTable thật)
+# Mã gốc 0b702d7e9, 24/12/2026 06:17. Tệp 60 dòng: 57 ô nghìn đồng, một ô 650.000, một ô «liên hệ» trả lời «4,7 tỷ», một ô «4,9 tỷ»; cột diện tích ghép tay.
+# nhan = ô ra 4,1–4,2 tỷ; dong = ô ra 4,1–4,2 triệu; hoi = ô giá chào bị hỏi; o3 = ô đã trả lời; chotHoi = ô giá chốt bị hỏi.
+
+## Đối chứng: mã hôm nay, chưa có phần tự nhân
+GHÉP Giá (nghìn đồng) → null ask header-hint
+GHÉP Giá bán (nghìn đồng) → null ask header-hint
+GHÉP Giá chào (nghìn đồng) → null ask header-hint
+GHÉP Giá bán (triệu) → null ask header-hint
+GHÉP Giá (triệu) → null ask header-hint
+GHÉP Giá/m2 → {"newField":{"name":"Giá/m2","kind":"text","options":[]}} fixed new-field
+GHÉP Giá bán/m2 → {"newField":{"name":"Giá bán/m2","kind":"text","options":[]}} fixed new-field
+GHÉP Số tiền thuế đã gồm phí → null ask header-hint
+GHÉP Giá → {"standard":"Listing.listPrice"} fixed header-dictionary
+GHÉP Giá bán → {"standard":"Listing.listPrice"} fixed header-dictionary
+GHÉP Giá thuê (nghìn đồng) → null ask header-hint
+GHÉP Giá USD → null ask header-hint
+GHÉP Giá (ĐVT: tỷ) → null ask header-hint
+bước 1, dòng đơn vị: Đơn vị giáBỏ trống▼—Giữ nguyênTệp không có
+ô ghép tay: Lấy từ cột: Diện tích Diện tích▼
+ô giá ở bước 2: Giá (nghìn đồng)▼ | Giá chàoGiá (nghìn đồng)▼4.100.000 · 4.101.000 · 650.000Cần ngườinguồn: từ điểnTên cột gần với Giá chào — cột này là Giá chào?ĐúngKhông phải
+TRƯỚC {"nhan":0,"dong":57,"hoi":2,"o3":["fixed",4700000000],"dienTich":["Căn=unitCode","Giá (nghìn đồng)=Listing.listPrice","Giá chốt=Listing.closePrice","Số đo khác=Unit.livingArea"],"chotHoi":0}
+số lần bấm Quay lại: 3
+SAU Đồng {"nhan":0,"dong":57,"hoi":2,"o3":["fixed",4700000000],"dienTich":["Căn=unitCode","Giá (nghìn đồng)=Listing.listPrice","Giá chốt=Listing.closePrice","Số đo khác=Unit.livingArea"],"chotHoi":60} lựa chọn giữ nguyên: true
+dòng đơn vị sau khi chọn: Đơn vị giáĐồng, viết đủ số▼—Máy sửanguồn: người chốtBạn đã chọn
+SAU Bỏ trống {"nhan":0,"dong":57,"hoi":2,"o3":["fixed",4700000000],"dienTich":["Căn=unitCode","Giá (nghìn đồng)=Listing.listPrice","Giá chốt=Listing.closePrice","Số đo khác=Unit.livingArea"],"chotHoi":0}
+      Tests  2 passed (2)
+
+## Có bản thử vứt đi: máy tự nhân 1.000
+GHÉP Giá (nghìn đồng) → null ask header-hint
+GHÉP Giá bán (nghìn đồng) → null ask header-hint
+GHÉP Giá chào (nghìn đồng) → null ask header-hint
+GHÉP Giá bán (triệu) → null ask header-hint
+GHÉP Giá (triệu) → null ask header-hint
+GHÉP Giá/m2 → {"newField":{"name":"Giá/m2","kind":"text","options":[]}} fixed new-field
+GHÉP Giá bán/m2 → {"newField":{"name":"Giá bán/m2","kind":"text","options":[]}} fixed new-field
+GHÉP Số tiền thuế đã gồm phí → null ask header-hint
+GHÉP Giá → {"standard":"Listing.listPrice"} fixed header-dictionary
+GHÉP Giá bán → {"standard":"Listing.listPrice"} fixed header-dictionary
+GHÉP Giá thuê (nghìn đồng) → null ask header-hint
+GHÉP Giá USD → null ask header-hint
+GHÉP Giá (ĐVT: tỷ) → null ask header-hint
+bước 1, dòng đơn vị: Đơn vị giáBỏ trống▼—Giữ nguyênTệp không có
+ô ghép tay: Lấy từ cột: Diện tích Diện tích▼
+ô giá ở bước 2: Giá (nghìn đồng)▼ | Giá chàoGiá (nghìn đồng)▼4.100.000 · 4.101.000 · 650.000Cần ngườinguồn: từ điểnTên cột gần với Giá chào — cột này là Giá chào?ĐúngKhông phải
+TRƯỚC {"nhan":57,"dong":0,"hoi":1,"o3":["fixed",4700000000],"dienTich":["Căn=unitCode","Giá (nghìn đồng)=Listing.listPrice","Giá chốt=Listing.closePrice","Số đo khác=Unit.livingArea"],"chotHoi":0}
+số lần bấm Quay lại: 3
+SAU Đồng {"nhan":0,"dong":57,"hoi":2,"o3":["fixed",4700000000],"dienTich":["Căn=unitCode","Giá (nghìn đồng)=Listing.listPrice","Giá chốt=Listing.closePrice","Số đo khác=Unit.livingArea"],"chotHoi":60} lựa chọn giữ nguyên: true
+dòng đơn vị sau khi chọn: Đơn vị giáĐồng, viết đủ số▼—Máy sửanguồn: người chốtBạn đã chọn
+SAU Bỏ trống {"nhan":57,"dong":0,"hoi":1,"o3":["fixed",4700000000],"dienTich":["Căn=unitCode","Giá (nghìn đồng)=Listing.listPrice","Giá chốt=Listing.closePrice","Số đo khác=Unit.livingArea"],"chotHoi":0}
+      Tests  2 passed (2)

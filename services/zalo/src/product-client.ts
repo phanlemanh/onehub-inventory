@@ -3,6 +3,7 @@ import {
   TIMES,
   type ServiceAnswer,
   type ServiceRequest,
+  type TaskKind,
 } from "../../../src/modules/messaging/service-protocol.ts";
 
 /** The product did not accept the service's key. */
@@ -23,10 +24,30 @@ type Fields = Record<string, unknown>;
 const isText = (value: unknown) => typeof value === "string" && value !== "";
 const isCount = (value: unknown) => Number.isSafeInteger(value);
 
+const everyItem = (list: unknown, right: (item: unknown) => boolean) =>
+  Array.isArray(list) && list.every(right);
+const every = (list: unknown, right: (item: Fields) => boolean) =>
+  everyItem(list, (item) => right((item ?? {}) as Fields));
+const orAbsent = (value: unknown, right: (value: unknown) => boolean) =>
+  value === undefined || right(value);
+
+/** What each kind of task needs before it may be begun. */
+const NEEDS: Record<TaskKind, (task: Fields) => boolean> = {
+  "send-text": (t) => isText(t.to) && isText(t.text),
+  "find-user": (t) => isText(t.phone) && typeof t.card === "boolean",
+  "read-profile": (t) => isText(t.user),
+  "ask-friend": (t) => isText(t.to) && typeof t.greeting === "string",
+};
+const isTask = (t: Fields) =>
+  isText(t.taskId) &&
+  isText(t.channelId) &&
+  isCount(t.generation) &&
+  isText(t.account) &&
+  Object.hasOwn(NEEDS, String(t.kind)) &&
+  NEEDS[t.kind as TaskKind](t);
+
 function isAnswer(value: unknown): value is ServiceAnswer {
   const answer = (value ?? {}) as { [K in keyof ServiceAnswer]?: unknown };
-  const every = (list: unknown, right: (item: Fields) => boolean) =>
-    Array.isArray(list) && list.every((item) => right((item ?? {}) as Fields));
   return (
     every(
       answer.channels,
@@ -40,7 +61,13 @@ function isAnswer(value: unknown): value is ServiceAnswer {
       answer.attempts,
       (a) => isText(a.attemptId) && isText(a.channelId) && isText(a.companyId),
     ) &&
-    every(answer.accepted, (a) => isText(a.attemptId) && isCount(a.generation))
+    every(answer.accepted, (a) => isText(a.attemptId) && isCount(a.generation)) &&
+    orAbsent(answer.accepts, (version) => version === "tasks-1") &&
+    orAbsent(answer.offers, (list) => every(list, isTask)) &&
+    orAbsent(answer.granted, (list) => every(list, (g) => isText(g.taskId) && isCount(g.forMs))) &&
+    orAbsent(answer.settled, (list) => everyItem(list, isText)) &&
+    orAbsent(answer.received, (list) => everyItem(list, isText)) &&
+    orAbsent(answer.busy, (busy) => busy === true)
   );
 }
 

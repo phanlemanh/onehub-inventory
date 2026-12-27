@@ -4,6 +4,8 @@ import type { ReactNode } from "react";
 
 import { SidebarProvider } from "@/components/ui/sidebar";
 
+import { FILLED } from "../filled";
+
 /** The desktop rail's open state is fixed; a toggle request (the ⌘B shortcut) changes nothing. */
 function keepRail() {}
 
@@ -13,7 +15,7 @@ function keepRail() {}
  */
 export function RailProvider({ children }: { children: ReactNode }) {
   return (
-    <SidebarProvider open={false} onOpenChange={keepRail}>
+    <SidebarProvider open={false} onOpenChange={keepRail} className={FILLED.shell}>
       {children}
     </SidebarProvider>
   );

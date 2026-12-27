@@ -167,6 +167,13 @@ function expectFaults(faults: string[], pinned: string): void {
   else expect(faults).toEqual([]);
 }
 
+/** The failing lines of a run, for the message of an assertion on it: a red run then says why. */
+const hongLines = (out: string): string =>
+  out
+    .split("\n")
+    .filter((l) => l.startsWith("HỎNG "))
+    .join("\n");
+
 afterAll(async () => {
   await dropOwn();
 });
@@ -206,7 +213,10 @@ describe("hai-luot-khong-nhan (E1)", () => {
           );
         return;
       }
-      expect([...runFaults("A", codeA, a.out()), ...runFaults("B", codeB, b.out())]).toEqual([]);
+      expect(
+        [...runFaults("A", codeA, a.out()), ...runFaults("B", codeB, b.out())],
+        hongLines(`${a.out()}\n${b.out()}`),
+      ).toEqual([]);
     },
     CASE_TIMEOUT,
   );

@@ -2,7 +2,7 @@
 // computed from the App Shell's real entry list and the permission table's real rule. The wanted names are written by
 // hand from Gate 1 Hỏi-1 (Hôm nay, Bảng hàng, Đã gửi when the role opens them; the company's admin screens and the
 // import screen stay in the sheet), never derived from the same function they check. Row 16a (chep-cho-khach Hỏi-3) took
-// «Đã gửi» out of the menu until row ZL-8, so no role has it in the bar any more.
+// «Đã gửi» out of the menu until row ZL-8, so no role has it in the bar any more. Row ZL-2 adds «Hộp thư» for the list agent.
 import { describe, expect, it } from "vitest";
 
 import { NAV } from "../../src/app/(app)/nav";
@@ -24,7 +24,8 @@ const ONLY_INVENTORY: NavItem[] = NAV.map((i) =>
 );
 
 const MATRIX: { roles: Role[]; wanted: string[]; items?: NavItem[]; name?: string }[] = [
-  { roles: ["ListAgent"], wanted: ["Hôm nay", "Bảng hàng"] },
+  // Row ZL-2 (AC-10): the inbox is the list agent's alone, third in the bar.
+  { roles: ["ListAgent"], wanted: ["Hôm nay", "Bảng hàng", "Hộp thư"] },
   { roles: ["BuyerAgent"], wanted: ["Hôm nay", "Bảng hàng"] },
   { roles: ["TeamLead"], wanted: ["Hôm nay", "Bảng hàng"] },
   // Row 16 d-74: Đã gửi needs listShareLinks; the company admin, and a person with no role, hold none.
@@ -44,7 +45,7 @@ describe("the bottom bar of each role (AC-7)", () => {
   it("never lists the import screen or a company admin screen, whatever the roles", () => {
     const all: Role[] = ["ListAgent", "BuyerAgent", "TeamLead", "CompanyAdmin"];
     const hrefs = bottomBarItems(NAV, all, permittedFor(all)).map((i) => i.href);
-    expect(hrefs).toEqual(["/", "/inventory"]);
+    expect(hrefs).toEqual(["/", "/inventory", "/inbox"]);
   });
 
   describe("red direction, same rule", () => {

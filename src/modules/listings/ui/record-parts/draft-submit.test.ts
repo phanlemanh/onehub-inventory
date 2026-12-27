@@ -32,7 +32,10 @@ import { readDraft, resetDraft, updateDraft } from "./draft-state";
 import { outcomeOf, requestOf, submitDraft, type SubmitDeps } from "./draft-submit";
 
 vi.mock("server-only", () => ({}));
-vi.mock("@/components/candidate/data-region", () => ({ openRecordAddress: vi.fn() }));
+vi.mock("@/components/candidate/data-region", () => ({
+  openRecordAddress: vi.fn(),
+  openSavedRecordAddress: vi.fn(),
+}));
 
 const unit: FoundUnit = {
   kind: "unit",

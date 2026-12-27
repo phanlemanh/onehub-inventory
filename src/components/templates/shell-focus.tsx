@@ -1,7 +1,10 @@
 "use client";
 
+import { cn } from "cn";
 import { usePathname } from "next/navigation";
 import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
+
+import { FILLED } from "./filled";
 
 /**
  * Focus mode of the App Shell (row 2a, «Toàn màn hình»): while one region holds the whole screen, the shell's rails,
@@ -47,7 +50,10 @@ export function ShellContent({ children }: { children: ReactNode }) {
     <div
       data-slot="app-shell-content"
       data-focus={focused || undefined}
-      className={focused ? "flex flex-col gap-2 p-2" : "flex flex-col gap-4 p-4 lg:px-8"}
+      className={cn(
+        focused ? "flex flex-col gap-2 p-2" : "flex flex-col gap-4 p-4 lg:px-8",
+        FILLED.content,
+      )}
     >
       {children}
     </div>

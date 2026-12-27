@@ -5,6 +5,10 @@
       "groups": []
     },
     {
+      "rail": "/inbox",
+      "groups": []
+    },
+    {
       "rail": "/inventory",
       "groups": [["/inventory"]]
     },

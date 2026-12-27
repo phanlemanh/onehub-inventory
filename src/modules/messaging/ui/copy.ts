@@ -61,7 +61,7 @@ export const CHANNEL_COPY = {
 const withDay = (at: string | undefined) => `${formatTime(at)} ngày ${formatDate(at)}`;
 
 /** The hour alone for today, with the day for any other: «từ 09:12» three days later would mislead. */
-function moment(at: string | undefined, now: Date): string {
+export function moment(at: string | undefined, now: Date): string {
   return formatDate(at) === formatDate(now) ? formatTime(at) : withDay(at);
 }
 

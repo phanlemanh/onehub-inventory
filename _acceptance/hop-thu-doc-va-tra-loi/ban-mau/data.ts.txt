@@ -1,0 +1,151 @@
+// Made-up data of row ZL-2's clickable prototype. No real name, number or message.
+export type Entry = {
+  id: string;
+  kind: "in" | "out" | "note";
+  by?: string;
+  at: string;
+  text: string;
+  state?: "sending" | "delivered" | "not-sent" | "unclear";
+};
+export type Unit = { code: string; status: string; price: string };
+export type Thread = {
+  id: string;
+  name: string;
+  tail: string;
+  units: Unit[];
+  at: string;
+  waiting: boolean;
+  done?: boolean;
+  entries: Entry[];
+};
+
+const A: Entry[] = [
+  {
+    id: "a0",
+    kind: "out",
+    by: "[Tên] D",
+    at: "Hôm qua 16:40",
+    state: "delivered",
+    text: "Chào anh, căn 0905 tuần này còn giữ giá chào cũ không ạ?",
+  },
+  {
+    id: "a1",
+    kind: "in",
+    at: "Hôm qua 17:05",
+    text: "Vẫn giữ em nhé. Nếu khách chốt trong tháng thì anh bớt thêm chút.",
+  },
+  {
+    id: "a2",
+    kind: "note",
+    by: "[Tên] D",
+    at: "Hôm qua 17:20",
+    text: "Chủ này hay đổi giá cuối tháng, lúc chốt nhớ xin xác nhận bằng tin nhắn.",
+  },
+  {
+    id: "a3",
+    kind: "out",
+    by: "[Tên] D",
+    at: "Hôm qua 17:26",
+    state: "delivered",
+    text: "Dạ em ghi nhận. Anh gửi giúp em giờ xem nhà được trong tuần này với ạ.",
+  },
+  { id: "a4", kind: "in", at: "08:10", text: "Chiều thứ Sáu sau 15 giờ em nhé." },
+  { id: "a5", kind: "in", at: "08:12", text: "Còn căn 1101 thì anh tạm chưa bán, em giữ giúp." },
+];
+
+export const THREADS: Thread[] = [
+  {
+    id: "a",
+    name: "[Tên] A",
+    tail: "001",
+    at: "08:12",
+    waiting: true,
+    units: [
+      { code: "S1.01-0905", status: "Đang chào", price: "4,2 tỷ" },
+      { code: "S1.01-1101", status: "Tạm giữ", price: "5,1 tỷ" },
+    ],
+    entries: A,
+  },
+  {
+    id: "b",
+    name: "[Tên] B",
+    tail: "014",
+    at: "07:55",
+    waiting: true,
+    units: [{ code: "S1.02-0601", status: "Đang chào", price: "3,8 tỷ" }],
+    entries: [
+      { id: "b1", kind: "in", at: "07:55", text: "Em ơi, có khách nào hỏi căn nhà chị chưa?" },
+    ],
+  },
+  {
+    id: "c",
+    name: "[Tên] C",
+    tail: "027",
+    at: "Hôm qua",
+    waiting: false,
+    units: [{ code: "S2.05-1208", status: "Đang chào", price: "2,9 tỷ" }],
+    entries: [
+      {
+        id: "c1",
+        kind: "in",
+        at: "Hôm qua 09:02",
+        text: "Đã gửi một ảnh. Mở Zalo của sàn trên điện thoại để xem.",
+      },
+      {
+        id: "c2",
+        kind: "out",
+        by: "[Tên] D",
+        at: "Hôm qua 09:10",
+        state: "delivered",
+        text: "Dạ em nhận được rồi ạ, em cảm ơn chị.",
+      },
+    ],
+  },
+  {
+    id: "d",
+    name: "[Tên] G",
+    tail: "033",
+    at: "Thứ Hai",
+    waiting: false,
+    units: [{ code: "S1.03-0601", status: "Đang chào", price: "3,3 tỷ" }],
+    entries: [
+      {
+        id: "d1",
+        kind: "out",
+        by: "[Tên] D",
+        at: "Thứ Hai 14:20",
+        state: "delivered",
+        text: "Em gửi anh lịch xem nhà ngày mai: 10 giờ và 16 giờ ạ.",
+      },
+    ],
+  },
+];
+export const DONE: Thread[] = [
+  {
+    id: "x",
+    name: "[Tên] H",
+    tail: "048",
+    at: "19/12",
+    waiting: false,
+    done: true,
+    units: [{ code: "S1.07-0302", status: "Đang chào", price: "3,6 tỷ" }],
+    entries: [
+      { id: "x1", kind: "in", at: "19/12 10:02", text: "Ok em, vậy cuối tuần gặp." },
+      {
+        id: "x2",
+        kind: "out",
+        by: "[Tên] D",
+        at: "19/12 10:05",
+        state: "delivered",
+        text: "Dạ em cảm ơn anh ạ.",
+      },
+    ],
+  },
+];
+export const OWNERS = [
+  { name: "[Tên] A", tail: "001", units: "S1.01-0905 · S1.01-1101" },
+  { name: "[Tên] K", tail: "052", units: "S2.01-1502" },
+  { name: "[Tên] L", tail: "066", units: "S2.02-0710" },
+];
+export const DRAFT =
+  "Dạ vâng, em xếp khách xem 15:30 chiều thứ Sáu. Căn 1101 em giữ lại, chưa giới thiệu ạ.";

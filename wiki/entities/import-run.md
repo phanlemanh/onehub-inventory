@@ -85,6 +85,10 @@ nhiêu căn, sàn học được gì từ lựa chọn của người, ô nào g
 - Giá viết số trần (hàng NT-C): trên nửa số ô của cột giá là số từ 1 tới 100 thì các số ấy đọc là tỷ; số trần khác dưới
   một triệu thì hỏi người. Máy xét trên cả tệp và ghim vào cột lúc mở, nên lô sau đọc giống lô đầu
   (`src/modules/imports/column-facts.ts`).
+- Đơn vị ghi ở tiêu đề cột giá (`src/modules/imports/price-header.ts`): dưới «nghìn đồng», số trần nhân 1.000 ra từ 1 tới
+  100 tỷ được ghi luôn và Xem trước nói rõ; cột gõ đủ đồng dưới tiêu đề ấy vì thế bị đọc cao gấp 1.000 lần. Số trần từ 1 tới
+  100 triệu dưới tiêu đề triệu, tỷ, ngoại tệ hay có chữ lạ thì hỏi; dưới tiêu đề mỗi m², số trần và ô
+  tự ghi đơn vị tới 500 triệu cũng hỏi, trừ số trần khi người đã chọn đơn vị giá cả căn cho tệp.
 - Máy hỏi thay vì đoán khi giá lệch quá năm lần giá ở giữa cột (cột có từ năm giá), khi Excel đã đổi chữ thành ngày, và khi
   số có đúng một nhóm chấm ba chữ số («1.250»). Mỗi ô hỏi kèm lý do; câu trả lời chỉ sửa tệp này, sàn không học.
 - Ngày thiếu năm lấy năm nay; ngày xác nhận và ngày chốt lùi một năm nếu rơi vào tương lai. Năm tính theo lúc mở lần nhập.
@@ -120,6 +124,14 @@ nhiêu căn, sàn học được gì từ lựa chọn của người, ô nào g
   chưa chắc (`src/modules/imports/send-rule.ts`, `src/modules/imports/redact.ts`); `named-number-column-measure` —
   cột số là giá hay diện tích chỉ khi tên cột có từ của phép đo ấy và mọi từ khác giữ nghĩa ấy, độ lớn của số không
   quyết (`src/modules/imports/guess.ts`).
+- `owner-column-never-imported` (hàng nap-tep-giu-kin-chu-nha): cột mà tên nói về chủ nhà hay cách liên hệ chủ nhà thì
+  không ô nào của nó vào sàn, kể cả ở dòng bị bỏ, và không thành trường nào; lời gửi ép nó vào một trường thì bị từ chối.
+  Riêng tên cột vẫn nằm ở bản ghi lần nạp và mẫu nhập, để lần sau nhận ra cùng dạng tệp. Tên đọc được cả hai nghĩa thì coi
+  là của chủ nhà: cột bị bỏ có tên trên màn, còn ô đã lưu thì khó gỡ. Ngoại lệ là ba danh sách đóng, vẫn vào sàn:
+  cụm quen viết không dấu, đủ khoảng trắng («Ten chuong trinh», «So chua ban», «Ghi chu nhap lieu»), và từ thường tình cờ
+  chứa chữ của số máy («Officetel», «Stella», «USDT», «HSĐT»), trừ khi tên cột có chữ chỉ chủ ở bất cứ đâu hoặc có chữ chỉ
+  người khác đứng sát từ ấy (`src/modules/imports/targets.ts`); và 52 tên cột thường viết đúng dấu dưới một ô gộp, có
+  hay không kèm đơn vị đo («Montela · Giá bán (tỷ)», `src/modules/imports/standard-columns.ts`).
 - Tên cột gửi đi qua luật che tên; riêng một từ thường của tiêu đề đứng sau kính ngữ thì giữ nguyên chữ, như «Ghi chú /
   Note» (`HEADER_PLAIN_WORDS` trong `src/modules/imports/known-words.ts`). Ngoại lệ chỉ ở tên cột, không bao giờ ở ô:
   `redactCell` che như trước (Hỏi-3 của hàng NT-K2).
@@ -143,6 +155,10 @@ nhiêu căn, sàn học được gì từ lựa chọn của người, ô nào g
   (`src/modules/imports/cell-value.ts`). Thêm một từ vào bảng thì xem trước nó có nằm trong danh sách để ngoài không.
 - Máy bổ sung (hàng NT-D): chỉ điền ô trống từ bối cảnh đã chốt; ô sàn đã ghi khác thì đề xuất, chưa trả lời thì giữ chữ của
   sàn; số tầng đọc trong cột hoàn thiện chỉ ghi khi người bấm «Lấy» (`src/modules/imports/supplement.ts`).
+- Dòng Xem trước đã hứa mà lúc ghi không thành tin thì được nêu tên ở màn kết và ở hộp dán: số dòng, mã, lý do (hàng
+  `man-ket-neu-dong-bi-bo`, `src/modules/imports/left-out.ts`). Máy lấy các dòng đã hứa trừ đi các dòng đã có tin, nên
+  không dòng nào vắng; không đọc ra lý do thì nói thế. Lý do không kể tin đang giữ căn là của ai. Đọc danh sách hỏng thì
+  lô vẫn đứng, và màn nói chưa đọc được đủ.
 
 ## Where in the code
 
@@ -183,5 +199,9 @@ qua cửa server của `src/modules/listings/`; phần học qua `src/modules/co
   trang trước khi mở (`src/modules/imports/sheet-rows.ts`), trang quá dài không chặn trang khác, câu từ chối nêu tên trang.
 - 2026-12-23 — Hàng NT-S (`_acceptance/nap-tep-trang-thai-da-giao-dich/`): câu hỏi lý do ngừng một lần cho mỗi cách viết,
   chữ đã giao dịch không lên Đang bán nhờ từ điển, chữ trạng thái gốc vào lịch sử của căn.
+- 2026-12-24 — Hàng `gia-so-tran-dung-don-vi` (`_acceptance/gia-so-tran-dung-don-vi/`): số trần ở cột giá đọc theo đơn vị ghi ở tiêu
+  đề, nhân 1.000 dưới «nghìn đồng», hoặc hỏi; Xem trước hiện giá đã đọc và dòng tổng của ô đã nhân.
 - 2026-12-24 — Hàng NT-J (`_acceptance/nap-tep-ai-gia-tri/`): bảng từ chung cho nội thất, loại hình và hướng, cùng danh sách
   từ để ngoài bảng.
+- 2026-12-25 — Hàng `man-ket-neu-dong-bi-bo` (`_acceptance/man-ket-neu-dong-bi-bo/`): màn kết và hộp dán nêu từng dòng đã
+  hứa mà chưa thêm được; trước đó người nạp chỉ thấy con số «Đã thêm» nhỏ hơn số đã hứa.

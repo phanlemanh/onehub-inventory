@@ -11,6 +11,7 @@ import {
   type CloseCause,
   type CodeEvents,
   type Connection,
+  type Incoming,
   type Login,
   type ZaloAdapter,
 } from "../src/adapter.ts";
@@ -18,6 +19,8 @@ import { ChannelRunner } from "../src/channel-runner.ts";
 import { ZaloFault, type Why } from "../src/fault.ts";
 import { readKey, writeKey, type SessionKey } from "../src/key-file.ts";
 import { log } from "../src/log.ts";
+import { accountOf } from "../src/task-table.ts";
+import type { InboundMessage } from "../../../src/modules/messaging/service-protocol.ts";
 import { tempDir } from "../../../tests/support/temp-dir.ts";
 
 vi.mock("../src/log.ts", () => ({ log: vi.fn() }));
@@ -29,15 +32,21 @@ const KEY: SessionKey = { cookie: [{ value: "old" }], imei: "device-1", userAgen
 const NEW_KEY: SessionKey = { cookie: [{ value: "new" }], imei: "device-2", userAgent: "agent" };
 
 class FakeConnection implements Connection {
+  readonly ownId: string = "own-1";
   closedByUs = 0;
+  catchUp = vi.fn();
+  sendText = vi.fn(async () => ({ ref: "sent-1" }));
+  findUser = vi.fn(async () => ({ found: false }) as const);
+  readProfile = vi.fn(async () => ({}));
+  askFriend = vi.fn(async () => ({ now: "asked" }) as const);
   #gone: [CloseCause, number] | null = null;
   #tellClose: (cause: CloseCause, code: number) => void = () => undefined;
-  #tellMessage: (at: Date) => void = () => undefined;
+  #tellMessage: (message: Incoming) => void = () => undefined;
   unreadable: (why: Why) => void = () => undefined;
   onUnreadable(callback: (why: Why) => void) {
     this.unreadable = callback;
   }
-  onMessage(callback: (at: Date) => void) {
+  onMessage(callback: (message: Incoming) => void) {
     this.#tellMessage = callback;
   }
   onClose(callback: (cause: CloseCause, code: number) => void) {
@@ -52,8 +61,14 @@ class FakeConnection implements Connection {
     this.#tellClose(cause, 1006);
   }
   /** A message Zalo stamped at `at` of the runner's clock, which is not the clock on the wall. */
-  message(at: number) {
-    this.#tellMessage(new Date(Date.now() - (clock - at)));
+  message(at: number, more: Partial<Incoming> = {}) {
+    this.#tellMessage({
+      ref: "m1",
+      from: "u1",
+      at: new Date(Date.now() - (clock - at)),
+      body: { kind: "text", text: "marker" },
+      ...more,
+    });
   }
 }
 
@@ -76,6 +91,7 @@ let scans: Scan[];
 let answer: (signal: AbortSignal) => Promise<Connection>;
 let runner: ChannelRunner;
 let changes: number;
+let received: InboundMessage[];
 
 const connect = async () => {
   const connection = new FakeConnection();
@@ -104,7 +120,11 @@ const adapter: ZaloAdapter = {
 };
 
 function fresh() {
-  runner = new ChannelRunner({ adapter, dir, secret, now: () => clock }, COMPANY, CHANNEL);
+  runner = new ChannelRunner(
+    { adapter, dir, secret, now: () => clock, receive: (message) => void received.push(message) },
+    COMPANY,
+    CHANNEL,
+  );
   runner.onChange(() => void changes++);
 }
 
@@ -118,6 +138,7 @@ beforeEach(async () => {
   connections = [];
   scans = [];
   changes = 0;
+  received = [];
   answer = connect;
   fresh();
 });
@@ -693,5 +714,63 @@ describe("the last message", () => {
     connections[0]!.message(clock);
     expect(runner.report().channel).toMatchObject({ state: "open", generation: 2 });
     expect(runner.report().channel).not.toHaveProperty("lastMessageAgoMs");
+  });
+});
+
+describe("messages and the account", () => {
+  const FROM_U1 = {
+    channelId: CHANNEL,
+    generation: 1,
+    account: accountOf(COMPANY, "own-1"),
+    messageRef: "m1",
+    from: "u1",
+    agoMs: 3_000,
+    body: { kind: "text", text: "marker" },
+  };
+
+  it("hands over each message with its channel, its account and its age", async () => {
+    await connected();
+    connections[0]!.message(clock - 3_000);
+    expect(received).toEqual([FROM_U1]);
+  });
+
+  it("hands over nothing of a connection it has let go", async () => {
+    await connected();
+    runner.closeNow();
+    connections[0]!.message(clock);
+    expect(received).toEqual([]);
+  });
+
+  it("asks for the recent messages once at each connection, and once more when told to", async () => {
+    await connected();
+    expect(connections[0]!.catchUp).toHaveBeenCalledTimes(1);
+    connections[0]!.end("dropped");
+    await after(2_000);
+    expect(connections[1]!.catchUp).toHaveBeenCalledTimes(1);
+    expect(connections[0]!.catchUp).toHaveBeenCalledTimes(1);
+    runner.catchUp();
+    expect(connections[1]!.catchUp).toHaveBeenCalledTimes(2);
+    expect(log).toHaveBeenCalledWith("caught-up", { channelId: CHANNEL });
+  });
+
+  it("says which account is connected only while it is", async () => {
+    expect(runner.connected).toBeNull();
+    await connected();
+    expect(runner.connected).toEqual({
+      channelId: CHANNEL,
+      generation: 1,
+      account: accountOf(COMPANY, "own-1"),
+      at: connections[0],
+    });
+    connections[0]!.end("dropped");
+    expect(runner.connected).toBeNull();
+  });
+
+  it("does not take a call without its report for one that brought it", async () => {
+    await connected();
+    connections[0]!.message(clock - 3_000);
+    runner.report();
+    runner.apply({ channel: open(), unreported: true });
+    expect(runner.report().channel).toMatchObject({ lastMessageAgoMs: 3_000 });
   });
 });

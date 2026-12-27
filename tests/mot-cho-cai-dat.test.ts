@@ -41,11 +41,12 @@ const permittedFor = (roles: readonly Role[]) => (action: string, mine: boolean)
 
 /** The working screens keep their order on the rail; another row may add its own screen (row 13a adds «Liên hệ»,
  * G-0712-15), so the rail is held by what it must and must not hold, not by its length. */
-const WORKING = ["Hôm nay", "Bảng hàng", "Đã gửi"];
+const WORKING = ["Hôm nay", "Hộp thư", "Bảng hàng", "Đã gửi"];
 // Row 16 d-74 showed Đã gửi only to a role holding listShareLinks; row 16a (chep-cho-khach Hỏi-3) took it out of the
 // menu for every role until row ZL-8. It stays in WORKING, so its coming back is caught.
 const WORKING_OF: Record<Role, string[]> = {
-  ListAgent: ["Hôm nay", "Bảng hàng"],
+  // Row ZL-2 (AC-10): the inbox right under today's screen, for the list agent alone.
+  ListAgent: ["Hôm nay", "Hộp thư", "Bảng hàng"],
   BuyerAgent: ["Hôm nay", "Bảng hàng"],
   TeamLead: ["Hôm nay", "Bảng hàng"],
   CompanyAdmin: ["Hôm nay", "Bảng hàng"],

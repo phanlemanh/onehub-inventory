@@ -1,0 +1,1 @@
+the isolation runner clones one migrated template and compares it with a real build in every run: a full run goes from 198 s to 39 s, and a listed case is never called unlisted (row cach-ly-khong-do-oan)

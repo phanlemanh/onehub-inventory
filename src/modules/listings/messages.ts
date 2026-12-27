@@ -3,9 +3,14 @@
 // the owner, no network. The person sends them through the device's share sheet (SP-3).
 import { QUERY_WORD } from "./ui/query-words";
 
-/** The link of one listing: the inventory address that opens its record (row 3), absolute so it can be pasted. */
+/** Where one listing's record opens (row 3), for a link inside the product. */
+export function recordPath(id: string): string {
+  return `/inventory?${QUERY_WORD.record}=${encodeURIComponent(id)}`;
+}
+
+/** The same address, absolute so it can be pasted. */
 export function recordLink(id: string, origin: string): string {
-  return new URL(`/inventory?${QUERY_WORD.record}=${encodeURIComponent(id)}`, origin).toString();
+  return new URL(recordPath(id), origin).toString();
 }
 
 const lower = (noun: string) => noun.toLocaleLowerCase("vi");

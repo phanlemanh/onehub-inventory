@@ -1,0 +1,1 @@
+NQ-B: the owner chose to repair here the faults the row found on main: one ledger of what was sent, words kept when a right is lost, a colleague's project not written over, a box shown at the press is saved — PR 438

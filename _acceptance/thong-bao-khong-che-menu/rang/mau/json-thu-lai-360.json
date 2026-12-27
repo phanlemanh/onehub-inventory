@@ -1,0 +1,59 @@
+{
+ "nguon": "Dựng từ json-xanh-360.json: lượt đầu đỏ rồi thử lại mới xanh",
+ "suites": [
+  {
+   "title": "san-sang-ban.spec.ts",
+   "specs": [
+    {
+     "title": "Review Focus 5: the keeper changed while the record is open; the next write is refused with the frame's sentence",
+     "tests": [
+      {
+       "projectName": "360",
+       "results": [
+        {
+         "status": "failed"
+        },
+        {
+         "status": "passed"
+        }
+       ]
+      },
+      {
+       "projectName": "360",
+       "results": [
+        {
+         "status": "passed"
+        }
+       ]
+      },
+      {
+       "projectName": "360",
+       "results": [
+        {
+         "status": "passed"
+        }
+       ]
+      },
+      {
+       "projectName": "360",
+       "results": [
+        {
+         "status": "passed"
+        }
+       ]
+      },
+      {
+       "projectName": "360",
+       "results": [
+        {
+         "status": "passed"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "suites": []
+  }
+ ]
+}

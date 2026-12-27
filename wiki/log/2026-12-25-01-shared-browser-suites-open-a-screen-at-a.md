@@ -1,0 +1,1 @@
+Shared browser suites open a screen at a real address: a route with an optional last part (/inbox) was typed as its pattern, so the inbox was measured on a broken link — https://github.com/phanlemanh/onehub-inventory/pull/430

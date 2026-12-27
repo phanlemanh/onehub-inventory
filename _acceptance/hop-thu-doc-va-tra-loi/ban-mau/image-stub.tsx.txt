@@ -1,0 +1,4 @@
+import mark from "<repo>/public/brand/logo-mark.svg";
+export default function Image({ alt, width, height }: { alt: string; width: number; height: number }) {
+  return <img src={mark} alt={alt} width={width} height={height} />;
+}

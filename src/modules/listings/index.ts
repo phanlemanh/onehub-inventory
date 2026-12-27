@@ -36,6 +36,7 @@ export {
 export {
   askListAgentMessage,
   recordLink,
+  recordPath,
   REPORT_BASIS_MAX,
   REPORT_RIGHT_MAX,
   reportReady,
@@ -99,3 +100,5 @@ export {
 } from "./comparables";
 // Field sets by property subtype (row DT-7): which kind a unit is, which fields it shows and counts, the guessed subtype.
 export * from "./field-set";
+// Row ZL-2: a unit beside the conversation with its owner.
+export type { KeptUnit } from "./kept-units";

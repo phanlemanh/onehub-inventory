@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 8af8453982272198dfff07c29ae93de8616abdd6
+verified_commit: d972921faa5c07067a3ad847c92b057fbf647597
 human_signoff: Phan Le Manh 2026-12-23
 ---
 
@@ -166,3 +166,7 @@ Phần output ở trên chỉ giữ đoạn đuôi. Các số dưới đây ché
 
 `verified_at` là dấu giờ mở vòng chấm, không phải giờ xong từng lệnh. Hai việc bỏ trước vòng chấm (đường nền hạ tầng và
 lượt thử `make e2e`) có dòng sổ riêng kèm lý do.
+
+### Re-pin lần 1 — 2026-12-25, do main 910d3a40c có 3i, cùng hàng tự khớp, thông báo, cách ly, giá và PR 436
+run_id: repin-20261224T231604Z-10059
+sha: d972921faa5c07067a3ad847c92b057fbf647597 · suites: 3 lệnh exit 0 · evals: 7/7 eval máy đạt kỳ vọng · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)

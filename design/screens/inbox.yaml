@@ -1,0 +1,70 @@
+# Row ZL-2 (hop-thu-doc-va-tra-loi): the inbox of the brokerage's Zalo. The address holds the id of the contact whose
+# conversation is open, or nothing.
+id: inbox
+route: /inbox/[[...contact]]
+title: Inbox
+family: inbox
+audience: staff
+status: built
+vao: viewConversations
+nut: [sendMessage, addInternalNote, changeConversationStatus, findOwnerOnZalo, sendFriendInvitation]
+nut_chung: []
+# The state of the brokerage's Zalo comes through a narrow door of this row (AC-8), not as a MessagingChannel.
+# MessagingRelation: how the Zalo of the brokerage stands with an owner nobody spoke with yet (row ZL-4).
+hien: [Conversation, ConversationEntry, Listing, Contact, MessagingRelation]
+# The state table of _acceptance/hop-thu-doc-va-tra-loi/design.md.
+states:
+  - loading
+  - not-connected
+  - empty
+  - ready
+  - waiting
+  - no-results
+  - done
+  - sending
+  - delivered
+  - not-sent
+  - unclear
+  - lost
+  - expired
+  - gap
+  - held
+  - old-account
+  - old-account-found
+  - finding
+  - found-silent
+  - find-failed
+  - not-found
+  - attached
+  - day-full
+  - number-changed
+  - number-changed-found
+  - no-longer-mine
+  - not-connected-history
+  - offline
+  - error
+  - no-find
+  - no-resend
+  - too-long
+  - blank-draft
+  - unit-blank
+  - long-text
+  - forbidden
+  # An owner without a message and the invitation to be friends (row ZL-4, the state table of
+  # _acceptance/so-co-zalo-va-ket-ban/design.md).
+  - zalo-found-before
+  - zalo-friend
+  - zalo-asked-us
+  - zalo-other-contact
+  - zalo-not-found
+  - zalo-greeting
+  - zalo-greeting-wrong
+  - zalo-inviting
+  - zalo-invited
+  - zalo-invited-long-ago
+  - zalo-not-gone
+  - zalo-invite-full
+  - zalo-unclear
+  - zalo-still-unclear
+  - zalo-lost
+  - zalo-expired

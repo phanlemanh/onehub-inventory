@@ -1,0 +1,53 @@
+Đầu ra cuối của sáu lệnh máy ở vòng 1, chép từ kết quả các tác tử chạy lệnh (wf_f4a8c25c-2eb), commit f1271c185, Mini M6.
+
+== make check · mã 0
+make check passed: upgrade lint typecheck test ontology boundaries coverage-matrix derived-untracked ledgers-check design-assembly design governance
+may-phu-xuat-xu: Mini M6 phu
+__EXIT=0
+
+== npm run build · mã 0
+├ ƒ /settings/zalo
+ƒ Proxy (Middleware)
+may-phu-xuat-xu: Mini M6 phu
+__EXIT=0
+
+== DATABASE_URL= make e2e · mã 0
+  ✓  5542 [1440] › tests/e2e/sua-tren-o.spec.ts:288:3 › sua-tren-o › phim-giu-nguyen (2.0s)
+  ✓  5543 [1440] › tests/e2e/sua-tren-o.spec.ts:329:5 › sua-tren-o › axe-sang-toi: light @cho (2.7s)
+  ✓  5544 [1440] › tests/e2e/sua-tren-o.spec.ts:329:5 › sua-tren-o › axe-sang-toi: dark @cho (2.6s)
+  2929 skipped
+  2615 passed (24.3m)
+gac-hydration: 0 canh bao
+gac-bien-dich: 0 dong bien dich, 0 dong tai lai trong pha bai
+may-phu-xuat-xu: Mini M6 phu
+__EXIT=0
+
+== E1 · mã 0
+may-phu: chạy ở mini-m6-02:~/dev/worktrees.noindex/may-phu-onehub-inventory
+  14 passed (11.1s)
+  80 skipped
+  160 passed (2.8m)
+may-phu-xuat-xu: Mini M6 phu
+__EXIT=0
+
+== E2 · mã 0
+added 686 packages, and audited 693 packages in 5s
+235 packages are looking for funding
+  run `npm fund` for details
+14 vulnerabilities (12 moderate, 2 critical)
+may-phu: chạy ở mini-m6-02:~/dev/worktrees.noindex/may-phu-onehub-inventory
+đạt: khung giữ mở ở 1440 đỏ với «left after Đóng» «Timeout 5000ms exceeded while waiting on the predicate» «Received: false»
+đạt: khung giữ mở ở 360 đỏ với «left after Đóng» «Timeout 5000ms exceeded while waiting on the predicate» «Received: false»
+may-phu-xuat-xu: Mini M6 phu
+__EXIT=0
+
+== E3 · mã 0
+may-phu: chạy ở mini-m6-02:~/dev/worktrees.noindex/may-phu-onehub-inventory
+kiem-ham: chỉ thân leftEdit đổi so với 910d3a40c; phần còn lại của tests/e2e/sua-ca-ho-so.spec.ts giống từng byte
+đạt: nới giờ chờ đỏ với «ngoài thân leftEdit đổi»
+đạt: đổi câu khẳng định đỏ với «ngoài thân leftEdit đổi»
+đạt: bỏ một lối rời đỏ với «ngoài thân leftEdit đổi»
+đạt: nuốt lỗi trong hàm đỏ với «thân leftEdit có «catch»»
+đạt: sửa tệp khác đỏ với «src/x.ts: tệp ngoài danh sách»
+may-phu-xuat-xu: Mini M6 phu
+__EXIT=0

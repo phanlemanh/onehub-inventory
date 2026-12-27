@@ -201,6 +201,8 @@ describe("screens", () => {
         "/settings/roles",
         "/settings/admin-log",
         "/settings/zalo",
+        // Row ZL-2: the inbox; the address may hold the contact whose conversation is open.
+        "/inbox/[[...contact]]",
         "/settings/appearance",
         // Row IA-2: the person's profile and companies, in the person's group of the settings entry.
         "/settings/profile",

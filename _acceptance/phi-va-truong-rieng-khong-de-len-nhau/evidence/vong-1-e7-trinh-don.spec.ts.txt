@@ -1,0 +1,61 @@
+import { expect, test, type Page } from "@playwright/test";
+import pg from "pg";
+import { DB_URL } from "../../playwright.db.config";
+import { pageReady } from "../e2e/sua-trang";
+import { signInWithCode } from "./dang-nhap-vai";
+const LAYER = "/api/v1/company-layer";
+async function owner(text: string, values: unknown[]): Promise<{ id: string }[]> {
+  const db = new pg.Client({ connectionString: DB_URL }); await db.connect();
+  try { return (await db.query(text, values)).rows; } finally { await db.end(); }
+}
+async function start(page: Page, tag: string) {
+  const key = `${tag}-${process.pid}`; const email = `tam-${key}@example.test`;
+  const company = (await owner("insert into companies (name) values ($1) returning id", [`[San thu ${key}]`]))[0]!.id;
+  const user = (await owner("insert into identity.users (email, name) values ($1, '[Ten] Q') returning id", [email]))[0]!.id;
+  await owner("insert into company_members (company_id, user_id, name, roles) values ($1, $2, '[Ten] Q', '{CompanyAdmin}')", [company, user]);
+  await signInWithCode(page, email);
+  const res = await page.request.post(`${LAYER}/fields`, { data: { name: "Huong view", kind: "single_select", options: ["Ho", "Pho"] } });
+  const id = ((await res.json()) as { id: string }).id;
+  await page.goto("/settings/fields");
+  await expect(page.locator('[data-part="fields"][data-state="ready"]')).toBeVisible();
+  await pageReady(page);
+  return id;
+}
+const items = (page: Page) => page.getByRole("menuitem");
+const more = (page: Page, id: string) => page.locator(`[data-row-actions-for="${id}"] [data-slot="row-actions"]`);
+const box = (page: Page) => page.locator('[data-slot="field-dialog"]');
+/** Holds the next read of the list back, opens the menu meanwhile, and says what is left of it. */
+async function watch(page: Page, id: string, leave: () => Promise<void>, how: string) {
+  let answered = 0;
+  await page.route(`**${LAYER}`, async (route) => {
+    if (route.request().method() !== "GET") return route.continue();
+    await new Promise((r) => setTimeout(r, 1500)); await route.continue(); answered += 1;
+  });
+  await leave();
+  await expect(box(page)).toHaveCount(0);
+  await more(page, id).click();
+  await expect(items(page).first()).toBeVisible();
+  const before = await items(page).count();
+  await expect.poll(() => answered).toBe(1);
+  await page.waitForTimeout(1200);
+  process.stderr.write(`TAM ${how}: menu items ${before} before the list came, ${await items(page).count()} after\n`);
+}
+test("saved", async ({ page }) => {
+  const id = await start(page, "luu");
+  await more(page, id).click(); await items(page).first().click();
+  await box(page).locator("input").first().fill("Huong view 2");
+  await watch(page, id, () => box(page).locator('button[type="submit"]').click(), "a plain save");
+});
+test("refused", async ({ page }) => {
+  const id = await start(page, "bo");
+  await more(page, id).click(); await items(page).first().click();
+  await box(page).locator("textarea").fill("Ho");
+  await page.request.patch(`${LAYER}/fields/${id}`, { data: { options: ["Ho", "Pho", "Doi"], seenOptions: ["Ho", "Pho"] } });
+  await box(page).locator('button[type="submit"]').click();
+  await expect(page.locator('[data-slot="conflict-note"]')).toBeVisible();
+  await watch(page, id, async () => {
+    await page.keyboard.press("Escape");
+    await page.locator('[data-slot="discard-changes"]').getByRole("button").last().click();
+    if (await box(page).count()) await page.locator('[data-slot="discard-changes"]').getByRole("button").first().click({ timeout: 1500 }).catch(() => {});
+  }, "refused, then left");
+});

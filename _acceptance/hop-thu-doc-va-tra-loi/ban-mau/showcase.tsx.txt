@@ -1,0 +1,575 @@
+"use client";
+import {
+  ArrowLeftIcon,
+  CheckIcon,
+  CircleAlertIcon,
+  MessageCircleOffIcon,
+  MessageCirclePlusIcon,
+  RotateCcwIcon,
+  SearchIcon,
+  SendHorizontalIcon,
+  StickyNoteIcon,
+  UnplugIcon,
+  XIcon,
+} from "lucide-react";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+
+import { Badge } from "@/components/reui/badge";
+import { Frame, FramePanel } from "@/components/reui/frame";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+  InputGroupTextarea,
+} from "@/components/ui/input-group";
+import { Spinner } from "@/components/ui/spinner";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { cn } from "cn";
+
+import { DONE, DRAFT, OWNERS, THREADS, type Entry, type Thread } from "./data";
+
+type Loi = "A" | "B" | "C";
+const letter = (n: string) => n.replace(/[[\]]/g, "").trim().slice(-1);
+
+function Face({ name }: { name: string }) {
+  return (
+    <Avatar>
+      <AvatarFallback>{letter(name)}</AvatarFallback>
+    </Avatar>
+  );
+}
+
+const lastLine = (t: Thread) => {
+  const e = t.entries.filter((x) => x.kind === "in" || x.kind === "out").at(-1);
+  return e ? `${e.kind === "out" ? "Sàn: " : ""}${e.text}` : "Chưa có tin nào";
+};
+
+function List({
+  threads,
+  active,
+  onOpen,
+  wide,
+}: {
+  threads: Thread[];
+  active?: string;
+  onOpen: (id: string) => void;
+  wide?: boolean;
+}) {
+  return (
+    <ul className="flex flex-col gap-0.5">
+      {threads.map((t) => (
+        <li key={t.id}>
+          <Link
+            href="#"
+            onClick={(e) => {
+              e.preventDefault();
+              onOpen(t.id);
+            }}
+            aria-current={t.id === active || undefined}
+            className="flex items-start gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none aria-[current=true]:bg-muted"
+          >
+            <Face name={t.name} />
+            <span
+              className={cn(
+                "flex min-w-0 flex-1 flex-col gap-0.5",
+                wide && "md:flex-row md:items-center md:gap-4",
+              )}
+            >
+              <span className={cn("flex min-w-0 flex-col", wide && "md:w-48 md:shrink-0")}>
+                <span className={cn("truncate", t.waiting ? "font-semibold" : "font-medium")}>
+                  {t.name}
+                </span>
+                <span className="truncate text-xs text-muted-foreground tabular-nums">
+                  {t.units.map((u) => u.code).join(" · ")}
+                </span>
+              </span>
+              <span className="min-w-0 flex-1 truncate text-muted-foreground">{lastLine(t)}</span>
+            </span>
+            <span className="flex shrink-0 flex-col items-end gap-1">
+              <span className="text-xs text-muted-foreground tabular-nums">{t.at}</span>
+              {t.waiting ? (
+                <Badge variant="info-light" size="sm">
+                  Chờ trả lời
+                </Badge>
+              ) : null}
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const SENT_WORDS = { sending: "Đang gửi…", delivered: "Đã chuyển" } as const;
+
+function Turn({ e }: { e: Entry }) {
+  const ours = e.kind !== "in";
+  const bad = e.state === "not-sent" || e.state === "unclear";
+  return (
+    <div className={cn("flex flex-col gap-1", ours ? "items-end" : "items-start")}>
+      {e.kind === "note" ? (
+        <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          <StickyNoteIcon className="size-3.5" aria-hidden />
+          Ghi chú nội bộ · {e.by}
+        </span>
+      ) : null}
+      <p
+        className={cn(
+          "max-w-5/6 rounded-xl px-3 py-2 text-sm md:max-w-2/3",
+          e.kind === "in" && "bg-muted",
+          e.kind === "out" && !bad && "bg-primary text-primary-foreground",
+          e.kind === "out" && bad && "border border-destructive/50 bg-background",
+          e.kind === "note" && "border border-dashed bg-background",
+        )}
+      >
+        {e.text}
+      </p>
+      {bad ? (
+        <span className="flex max-w-5/6 flex-wrap items-center justify-end gap-2 text-xs md:max-w-2/3">
+          <span className="flex items-center gap-1 text-destructive">
+            <CircleAlertIcon className="size-3.5" aria-hidden />
+            {e.state === "not-sent"
+              ? "Chưa đi: Zalo từ chối tin này."
+              : "Chưa rõ tin đã đi chưa. Xem Zalo của sàn trên điện thoại trước khi gửi lại."}
+          </span>
+          <Button size="xs" variant="outline">
+            <RotateCcwIcon aria-hidden />
+            Gửi lại
+          </Button>
+        </span>
+      ) : (
+        <span className="flex items-center gap-1 text-xs text-muted-foreground tabular-nums">
+          {e.state === "sending" ? <Spinner /> : null}
+          {e.kind === "out" ? `${e.by} · ` : null}
+          {e.at}
+          {e.state ? ` · ${SENT_WORDS[e.state as "sending" | "delivered"]}` : null}
+        </span>
+      )}
+    </div>
+  );
+}
+
+function UnitStrip({ t }: { t: Thread }) {
+  return (
+    <div className="flex gap-2 overflow-x-auto border-b px-3 py-2">
+      {t.units.map((u) => (
+        <span key={u.code} className="shrink-0 tabular-nums">
+          <Button variant="outline" size="xs">
+            {u.code}
+            <span className="font-normal text-muted-foreground">
+              {u.status} · {u.price}
+            </span>
+          </Button>
+        </span>
+      ))}
+    </div>
+  );
+}
+
+const NOTICE: Record<string, string> = {
+  "doi-so": "Số của chủ nhà đã đổi. Tìm lại trên Zalo trước khi nhắn.",
+  "het-giu":
+    "Bạn không còn giữ căn của chủ nhà này nên không gửi được. Phần đang viết vẫn còn để bạn chép.",
+  "mat-ket-noi":
+    "Zalo của sàn mất kết nối từ 09:12, đang tự nối lại. Chưa gửi được; phần bạn đang viết vẫn còn.",
+  "het-phien":
+    "Zalo của sàn đã hết phiên nên chưa gửi được. Nhờ Quản trị sàn [Tên] Q quét lại mã ở Cài đặt.",
+};
+
+function Conversation({
+  t,
+  state,
+  loi,
+  onBack,
+  onClose,
+}: {
+  t: Thread;
+  state: string;
+  loi: Loi;
+  onBack?: () => void;
+  onClose?: () => void;
+}) {
+  const [mode, setMode] = useState(state === "ghi-chu" ? "note" : "reply");
+  const [draft, setDraft] = useState(
+    state === "soan" || NOTICE[state]
+      ? DRAFT
+      : state === "ghi-chu"
+        ? "Hẹn xem 15:30 thứ Sáu, nhớ mượn chìa ở lễ tân."
+        : "",
+  );
+  const [done, setDone] = useState(state === "xong" || t.done === true);
+  const extra: Entry[] =
+    state === "dang-gui" || state === "da-chuyen" || state === "chua-di" || state === "chua-ro"
+      ? [
+          {
+            id: "z",
+            kind: "out",
+            by: "[Tên] D",
+            at: "08:20",
+            text: DRAFT,
+            state: (
+              {
+                "dang-gui": "sending",
+                "da-chuyen": "delivered",
+                "chua-di": "not-sent",
+                "chua-ro": "unclear",
+              } as const
+            )[state],
+          },
+        ]
+      : state === "tu-mo-lai"
+        ? [
+            { id: "z1", kind: "out", by: "[Tên] D", at: "08:20", state: "delivered", text: DRAFT },
+            {
+              id: "z2",
+              kind: "in",
+              at: "11:45",
+              text: "Em ơi, thứ Sáu anh bận, đổi sang sáng thứ Bảy được không?",
+            },
+          ]
+        : state === "xong"
+          ? [
+              {
+                id: "z1",
+                kind: "out",
+                by: "[Tên] D",
+                at: "08:20",
+                state: "delivered",
+                text: DRAFT,
+              },
+            ]
+          : [];
+  const end = useRef<HTMLDivElement>(null);
+  useEffect(() => end.current?.scrollTo(0, end.current.scrollHeight), []);
+  const blocked = Boolean(NOTICE[state]);
+  const last = [...t.entries, ...extra].filter((e) => e.kind !== "note").at(-1);
+  const waiting = !done && last?.kind === "in";
+  return (
+    <div className="flex h-full min-h-0 flex-col bg-background">
+      <div className="flex items-center gap-2 border-b px-3 py-2">
+        {onBack ? (
+          <span className="md:hidden">
+            <Button variant="ghost" size="icon-sm" onClick={onBack} aria-label="Quay lại">
+              <ArrowLeftIcon />
+            </Button>
+          </span>
+        ) : null}
+        <Face name={t.name} />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <span className="truncate text-sm font-medium">{t.name}</span>
+          <span className="truncate text-xs text-muted-foreground tabular-nums">
+            Chủ nhà · số đuôi {t.tail}
+          </span>
+        </div>
+        {done ? (
+          <Badge variant="success-light" size="sm">
+            Đã xong
+          </Badge>
+        ) : null}
+        <Button variant="outline" size="sm" onClick={() => setDone(!done)}>
+          {done ? <RotateCcwIcon aria-hidden /> : <CheckIcon aria-hidden />}
+          {done ? "Mở lại" : "Xong"}
+        </Button>
+        {onClose ? (
+          <Button variant="ghost" size="icon-sm" aria-label="Đóng" onClick={onClose}>
+            <XIcon />
+          </Button>
+        ) : null}
+      </div>
+      <div className={loi === "B" ? "xl:hidden" : undefined}>
+        <UnitStrip t={t} />
+      </div>
+      <div
+        ref={end}
+        className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-3 py-4 [&>:first-child]:mt-auto"
+      >
+        {[...t.entries, ...extra].map((e) => (
+          <Turn key={e.id} e={e} />
+        ))}
+      </div>
+      <div className="flex flex-col gap-2 border-t p-3">
+        {blocked ? (
+          <p
+            role="status"
+            className="flex items-start gap-2 rounded-lg bg-warning/10 px-3 py-2 text-sm"
+          >
+            <UnplugIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
+            {NOTICE[state]}
+          </p>
+        ) : null}
+        {waiting && !blocked ? (
+          <p className="text-xs text-muted-foreground">
+            Tin trả lời từ điện thoại của sàn không hiện ở đây. Đã trả lời rồi thì bấm «Xong».
+          </p>
+        ) : null}
+        <Tabs value={mode} onValueChange={(v) => setMode(String(v))}>
+          <TabsList variant="line">
+            <TabsTrigger value="reply">Trả lời</TabsTrigger>
+            <TabsTrigger value="note">
+              <StickyNoteIcon aria-hidden />
+              Ghi chú nội bộ
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
+        <InputGroup>
+          <InputGroupTextarea
+            rows={2}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            aria-label={mode === "note" ? "Ghi chú nội bộ" : "Tin nhắn"}
+            placeholder={mode === "note" ? "Ghi cho người trong sàn…" : "Nhắn cho chủ nhà…"}
+          />
+          <InputGroupAddon align="block-end">
+            <span className="flex-1 text-xs font-normal text-muted-foreground">
+              {mode === "note"
+                ? "Chỉ người trong sàn đọc được."
+                : "Gửi từ Zalo của sàn, chủ nhà không thấy tên bạn."}
+            </span>
+            <InputGroupButton
+              size="sm"
+              variant={mode === "note" ? "secondary" : "default"}
+              disabled={!draft.trim() || (blocked && mode === "reply")}
+            >
+              {mode === "note" ? (
+                <StickyNoteIcon aria-hidden />
+              ) : (
+                <SendHorizontalIcon aria-hidden />
+              )}
+              {mode === "note" ? "Lưu ghi chú" : "Gửi"}
+            </InputGroupButton>
+          </InputGroupAddon>
+        </InputGroup>
+      </div>
+    </div>
+  );
+}
+
+function FindOwner({ state }: { state: string }) {
+  const found = state === "tim-thay";
+  return (
+    <div className="flex flex-col gap-3 p-3">
+      <div className="flex flex-col gap-0.5">
+        <h2 className="text-sm font-medium">Tìm chủ nhà trên Zalo</h2>
+        <p className="text-sm text-muted-foreground">
+          Chủ nhà đã nhắn mà bạn chưa thấy? Chọn người ấy, tin đã nhắn sẽ hiện ra.
+        </p>
+      </div>
+      <InputGroup>
+        <InputGroupAddon>
+          <SearchIcon aria-hidden />
+        </InputGroupAddon>
+        <InputGroupInput aria-label="Tên chủ nhà hay mã căn" placeholder="Tên chủ nhà hay mã căn" />
+      </InputGroup>
+      <ul className="flex flex-col gap-0.5">
+        {OWNERS.slice(1).map((o, i) => (
+          <li
+            key={o.tail}
+            className={cn(
+              "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm",
+              i === 0 && "bg-muted",
+            )}
+          >
+            <Face name={o.name} />
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="truncate font-medium">{o.name}</span>
+              <span className="truncate text-xs text-muted-foreground tabular-nums">
+                {o.units} · số đuôi {o.tail}
+              </span>
+            </span>
+            <Button size="sm" variant="outline" disabled={found && i === 0}>
+              {found && i === 0 ? <Spinner /> : null}
+              {found && i === 0 ? "Đang tìm" : "Tìm trên Zalo"}
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function Screen({ loi, state, opened }: { loi: Loi; state: string; opened: boolean }) {
+  const [tab, setTab] = useState(state === "xong-danh-sach" ? "done" : "open");
+  const found: Thread = {
+    id: "k",
+    name: "[Tên] K",
+    tail: "052",
+    at: "08:31",
+    waiting: true,
+    units: [{ code: "S2.01-1502", status: "Đang chào", price: "3,1 tỷ" }],
+    entries: [
+      {
+        id: "k1",
+        kind: "in",
+        at: "Hôm qua 20:14",
+        text: "Chào sàn, tôi là chủ căn 1502 toà S2.01.",
+      },
+      { id: "k2", kind: "in", at: "08:31", text: "Tôi muốn hạ giá một chút, gọi lại cho tôi nhé." },
+    ],
+  };
+  const open = state === "da-tim" ? [found, ...THREADS] : THREADS;
+  const threads = tab === "done" ? DONE : open;
+  const [active, setActive] = useState<string | undefined>(
+    loi === "C" && !opened ? undefined : threads[0]?.id,
+  );
+  const [phone, setPhone] = useState(opened);
+  const [finding, setFinding] = useState(state === "tim" || state === "tim-thay");
+  const t = threads.find((x) => x.id === active) ?? (loi === "C" ? undefined : threads[0]);
+
+  if (state === "chua-noi" || state === "trong") {
+    const off = state === "chua-noi";
+    return (
+      <Frame dense className="h-full">
+        <FramePanel className="flex h-full items-center justify-center">
+          <Empty>
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                {off ? <MessageCircleOffIcon /> : <MessageCirclePlusIcon />}
+              </EmptyMedia>
+              <EmptyTitle>{off ? "Sàn chưa nối Zalo" : "Chưa có cuộc trò chuyện nào"}</EmptyTitle>
+              <EmptyDescription>
+                {off
+                  ? "Nhờ Quản trị sàn [Tên] Q nối ở Cài đặt › Zalo của sàn. Nối xong, tin chủ nhà của căn bạn giữ sẽ vào đây."
+                  : "Tin chủ nhà của căn bạn giữ nhắn tới Zalo của sàn sẽ vào đây."}
+              </EmptyDescription>
+            </EmptyHeader>
+            {off ? null : <Button variant="outline">Tìm chủ nhà</Button>}
+          </Empty>
+        </FramePanel>
+      </Frame>
+    );
+  }
+
+  const head = (
+    <div className="flex items-center justify-between gap-2">
+      <Tabs value={tab} onValueChange={(v) => setTab(String(v))}>
+        <TabsList>
+          <TabsTrigger value="open">Đang mở</TabsTrigger>
+          <TabsTrigger value="done">Đã xong</TabsTrigger>
+        </TabsList>
+      </Tabs>
+      <Button variant="ghost" size="sm" onClick={() => setFinding(!finding)}>
+        <SearchIcon aria-hidden />
+        Tìm chủ nhà
+      </Button>
+    </div>
+  );
+  const gap =
+    state === "thieu-tin" ? (
+      <p
+        role="status"
+        className="flex items-start gap-2 rounded-lg bg-warning/10 px-3 py-2 text-sm"
+      >
+        <UnplugIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
+        Zalo của sàn mất kết nối từ 08:12 tới 08:40, có thể thiếu tin. Xem thêm trên điện thoại giữ
+        số của sàn.
+      </p>
+    ) : null;
+  const body = finding ? (
+    <FindOwner state={state} />
+  ) : (
+    <List
+      threads={threads}
+      active={t?.id}
+      wide={loi === "C"}
+      onOpen={(id) => {
+        setActive(id);
+        setPhone(true);
+      }}
+    />
+  );
+  const phoneCover = "max-md:fixed max-md:inset-x-0 max-md:top-12 max-md:bottom-14 max-md:z-30";
+
+  if (loi === "C")
+    return (
+      <div className="flex h-full gap-3">
+        <Frame dense className="min-w-0 flex-1">
+          <FramePanel className="flex h-full min-h-0 flex-col gap-2 overflow-y-auto p-2">
+            {head}
+            {gap}
+            {body}
+          </FramePanel>
+        </Frame>
+        {t && (phone || opened) ? (
+          <div
+            className={cn(
+              "w-full overflow-hidden rounded-xl border md:w-1/2 xl:w-2/5 md:shrink-0",
+              phoneCover,
+              "max-md:rounded-none max-md:border-0",
+            )}
+          >
+            <Conversation
+              t={t}
+              state={state}
+              loi={loi}
+              onClose={() => {
+                setActive(undefined);
+                setPhone(false);
+              }}
+            />
+          </div>
+        ) : null}
+      </div>
+    );
+
+  return (
+    <Frame dense className="h-full">
+      <FramePanel className="flex h-full min-h-0 overflow-hidden p-0">
+        <aside
+          className={cn(
+            "flex w-full min-w-0 flex-col gap-2 overflow-y-auto p-2 md:w-80 md:shrink-0 md:border-e",
+            phone && "max-md:hidden",
+          )}
+        >
+          {head}
+          {gap}
+          {body}
+        </aside>
+        {t ? (
+          <section className={cn("min-w-0 flex-1", !phone && "max-md:hidden", phoneCover)}>
+            <Conversation t={t} state={state} loi={loi} onBack={() => setPhone(false)} />
+          </section>
+        ) : null}
+        {t && loi === "B" ? (
+          <aside className="hidden w-64 shrink-0 flex-col gap-3 border-s p-3 xl:flex">
+            <h3 className="text-xs font-medium text-muted-foreground">Căn của chủ nhà này</h3>
+            {t.units.map((u) => (
+              <div key={u.code} className="flex flex-col gap-0.5 text-sm">
+                <span className="flex items-center justify-between gap-2">
+                  <span className="font-medium tabular-nums">{u.code}</span>
+                  <Badge variant="outline" size="sm">
+                    {u.status}
+                  </Badge>
+                </span>
+                <span className="text-xs text-muted-foreground tabular-nums">
+                  Giá chào {u.price}
+                </span>
+              </div>
+            ))}
+          </aside>
+        ) : null}
+      </FramePanel>
+    </Frame>
+  );
+}
+
+/** Fills what the App Shell leaves under the page header. */
+export function InboxProto(props: { loi: Loi; state: string; opened: boolean }) {
+  return (
+    <div className="relative min-h-96 flex-1">
+      <div className="absolute inset-0">
+        <Screen {...props} />
+      </div>
+    </div>
+  );
+}

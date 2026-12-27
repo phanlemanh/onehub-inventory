@@ -28,3 +28,11 @@ The repository's own frame, already running in src/components/templates/app-shel
 The frame draws those entries: the icon rail and the second column, and on a phone the sheet and the bottom bar.
 A screen stands inside the frame and draws none of these. Its own content may link to another screen, as
 `src/app/(app)/sent/page.tsx` and `src/modules/workspace/ui/today-screen.tsx` do today.
+
+## A screen that fills the frame
+
+A screen is as tall as what it holds, and the page scrolls. A screen whose own regions scroll (the inbox, row ZL-2) stands in
+`FillFrame` (`src/components/templates/fill-frame.tsx`): it gets the height left under the top bar and any banner, without the
+frame's padding, and the page does not scroll. With `covers` it also takes the place of the bottom bar on a phone. While a phone's
+keyboard is open the frame is as tall as the part still visible. The frame's side of it is in `src/components/templates/filled.ts`;
+it applies only while such a screen is open.

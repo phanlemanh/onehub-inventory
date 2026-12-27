@@ -1,0 +1,1 @@
+ZL-2: a person who lost the role keeps nothing that was read; a tab drawn for the person before does nothing for the next one and loads itself anew; signing out or changing the company in one tab drops what was being written in the others — PR #430

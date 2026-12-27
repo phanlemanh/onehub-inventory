@@ -1,12 +1,17 @@
 // The adapter of the tests: same interface as src/zalo-adapter.ts, but it talks to tests/support/fake-zalo-server.ts.
 import {
+  endOfInvitation,
   SessionEnded,
   SessionRefused,
+  ZaloRefused,
   type CloseCause,
   type Connection,
+  type Found,
+  type Incoming,
   type ZaloAdapter,
 } from "../src/adapter.ts";
 import type { SessionKey } from "../src/key-file.ts";
+import type { FakeCall, FakePerson } from "../../../tests/support/fake-zalo-server.ts";
 
 type Event = {
   type: string;
@@ -14,9 +19,21 @@ type Event = {
   name?: string;
   session?: string;
   cause?: "kicked" | "opened-elsewhere";
+  own?: string;
   group?: boolean;
   at?: number;
+  ref?: string;
+  from?: string;
+  text?: string;
+  kind?: "photo" | "file" | "voice" | "sticker" | "other";
 };
+
+const incoming = (event: Event): Incoming => ({
+  ref: event.ref!,
+  from: event.from!,
+  at: new Date(event.at!),
+  body: event.kind ? { kind: event.kind } : { kind: "text", text: event.text! },
+});
 
 async function* lines(response: Response): AsyncGenerator<Event> {
   let rest = "";
@@ -28,12 +45,27 @@ async function* lines(response: Response): AsyncGenerator<Event> {
 }
 
 export function createFakeAdapter(url: string): ZaloAdapter {
+  async function call<T>(authorization: string, what: FakeCall): Promise<T> {
+    const body = JSON.stringify(what);
+    const response = await fetch(`${url}/call`, {
+      method: "POST",
+      body,
+      headers: { authorization },
+    });
+    if (response.status === 409)
+      throw new ZaloRefused(((await response.json()) as { refuse: number }).refuse);
+    // As a library may: the error repeats what was asked.
+    if (!response.ok) throw new Error(`no answer to ${body}`);
+    return (await response.json()) as T;
+  }
+
   async function open(key: SessionKey, signal: AbortSignal): Promise<Connection> {
     const stop = new AbortController();
     const giveUp = () => stop.abort();
     signal.addEventListener("abort", giveUp);
+    const session = String(key.cookie);
     const response = await fetch(`${url}/listen`, {
-      headers: { authorization: String(key.cookie) },
+      headers: { authorization: session },
       signal: stop.signal,
     });
     if (response.status === 401) throw new SessionRefused();
@@ -47,13 +79,13 @@ export function createFakeAdapter(url: string): ZaloAdapter {
     let asked = false;
     const tell: {
       close?: (cause: CloseCause, code: number) => void;
-      message?: (at: Date) => void;
+      message?: (message: Incoming) => void;
     } = {};
     void (async () => {
       let cause: CloseCause = "dropped";
       try {
         for await (const event of events) {
-          if (event.type === "message" && !event.group) tell.message?.(new Date(event.at!));
+          if (event.type === "message" && !event.group) tell.message?.(incoming(event));
           if (event.type === "closed") cause = event.cause!;
         }
       } catch {
@@ -64,7 +96,35 @@ export function createFakeAdapter(url: string): ZaloAdapter {
       tell.close?.(cause, 1006);
     })();
     return {
+      ownId: first.value.own!,
       onMessage: (callback) => void (tell.message = callback),
+      catchUp: () =>
+        void (async () => {
+          const headers = { authorization: session };
+          const recent = (await (await fetch(`${url}/recent`, { headers })).json()) as Event[];
+          for (const event of recent) if (!event.group) tell.message?.(incoming(event));
+        })().catch(() => undefined), // the line fell: the next connection asks again
+      sendText: (to, text) => call(session, { kind: "send-text", to, text }),
+      async askFriend(to, greeting) {
+        try {
+          return await call(session, { kind: "ask-friend", to, greeting });
+        } catch (error) {
+          if (error instanceof ZaloRefused) return endOfInvitation(error.code);
+          throw error;
+        }
+      },
+      async findUser(phone, card): Promise<Found> {
+        const person = await call<Partial<FakePerson>>(session, {
+          kind: "find-user",
+          phone,
+          card,
+        });
+        if (!person.user) return { found: false };
+        const { user, name, avatarUrl, relation = "none" } = person;
+        if (!card) return { found: true, user, relation };
+        return { found: true, user, relation, name, avatarUrl };
+      },
+      readProfile: (user) => call(session, { kind: "read-profile", user }),
       onUnreadable: () => undefined, // the stand-in says nothing that cannot be read
       onClose: (callback) => {
         tell.close = callback;

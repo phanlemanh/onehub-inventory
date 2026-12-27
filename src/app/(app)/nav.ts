@@ -224,6 +224,13 @@ export function settingsSections(): NavSection[] {
  */
 export const NAV: NavItem[] = [
   { href: "/", title: label("Today"), icon: icon(CalendarCheckIcon) },
+  // Row ZL-2 (AC-10): the brokerage's inbox, right under today's screen. Only the list agent holds the action.
+  {
+    href: "/inbox",
+    title: label("Inbox"),
+    icon: icon(MessageCircleIcon),
+    action: "viewConversations",
+  },
   {
     href: "/inventory",
     title: label("Inventory"),

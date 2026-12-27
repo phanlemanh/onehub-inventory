@@ -20,6 +20,7 @@ import {
   photoMenu,
   photoWorld,
   signIn,
+  thongBaoTat,
   toast,
   UNIT_1101,
   UNIT_1202,
@@ -182,7 +183,12 @@ test("Review Focus 5: the keeper changed while the record is open; the next writ
   const refused = "Không đủ quyền làm việc này. Tải lại trang để thấy đúng các nút.";
   await expect(toast(page, refused)).toBeVisible();
   expect(await status(listing)).toBe("Incomplete");
-  // A photo write as well: the photo stays.
+  // A photo write as well: the photo stays. The first refusal's notice may cover «Xoá ảnh» at 1440: wait until it is
+  // gone, so the refusal read below is the second one.
+  await thongBaoTat(page);
+  const notices = await page.locator("[data-sonner-toast]").count();
+  expect(notices).toBe(0);
+  console.log(`K-RF5 truoc-menu: thông báo ${notices}`);
   await photoMenu(page, 1, "Xoá ảnh");
   await expect(page.locator("[data-sonner-toast]").filter({ hasText: refused })).not.toHaveCount(0);
   await expect

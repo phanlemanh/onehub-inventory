@@ -36,6 +36,8 @@ export interface ProjectFieldProps {
   onChange: (draft: ProjectDraft) => void;
   invalid?: boolean;
   disabled?: boolean;
+  /** What is chosen is being saved: nothing can be typed or chosen, and the cursor stays in the box. */
+  readOnly?: boolean;
   /** `catalog`: only projects of the shared catalog, and no way to make one (row DT-11). */
   scope?: ProjectScope;
   /** While nothing is typed, the list opens on what this name finds; it fills nothing in and chooses nothing. */
@@ -48,6 +50,7 @@ export function ProjectField({
   onChange,
   invalid = false,
   disabled = false,
+  readOnly = false,
   scope = "all",
   suggestFor = "",
 }: ProjectFieldProps) {
@@ -55,7 +58,7 @@ export function ProjectField({
   const [open, setOpen] = useState(false);
   // Text that is not a choice yet is asked about even once the list is closed: the save needs to know whether it is the
   // name of a project that is there.
-  const asked = !disabled && (open || (typed.trim() !== "" && pick === null));
+  const asked = !disabled && !readOnly && (open || (typed.trim() !== "" && pick === null));
   const { view, retry } = useProjectSearch(typed.trim() || suggestFor, asked, (result) => {
     if (pick === null) onChange({ ...draft, exact: typed.trim() ? exactIn(result, scope) : [] });
   });
@@ -70,8 +73,9 @@ export function ProjectField({
       items={groups}
       mode="none"
       openOnInputClick
+      readOnly={readOnly}
       value={typed}
-      open={open && (groups.length > 0 || status !== null)}
+      open={open && !readOnly && (groups.length > 0 || status !== null)}
       onOpenChange={setOpen}
       onValueChange={(value, details) => {
         // As the unit-code field: Esc keeps the text and goes on to the panel or the dialog; a row pressed speaks

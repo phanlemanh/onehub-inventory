@@ -1,0 +1,24 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cổng Kế hoạch: bài kiểm cách ly không đỏ oan</title>
+<body style="margin:0;padding:24px;overflow-wrap:anywhere;background:#fff">
+<main style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:720px;margin:0 auto;color:#1f1f1d;line-height:1.55">
+<p style="font-size:14px;color:#5c5b55;margin:0">Cổng Kế hoạch · duyệt trước khi viết mã · cach-ly-khong-do-oan</p>
+<h1 style="font-size:22px;margin:6px 0 12px;text-wrap:balance">Kế hoạch: bài kiểm cách ly giữa các sàn không đỏ oan nữa</h1>
+<p>Phạm vi anh duyệt sáng nay: cho dùng bản sao, và lượt nào cũng so bản mẫu với bản dựng từ đầu. Kế hoạch có bảy việc. Sản phẩm và cơ sở dữ liệu thật không đổi.</p>
+<h2 style="font-size:17px;margin:20px 0 0">Bảy việc</h2>
+<ul style="margin:0;padding:0"><li style="border-bottom:1px solid #e4e2da;padding:10px 0;list-style:none"><p style="margin:0;font-weight:600">1. Phép kiểm có thật không còn bị báo là lạ</p><p style="margin:4px 0 0">Bỏ cái ống khi tra tên.</p><p style="margin:4px 0 0;color:#5c5b55;font-size:14px">Cách kiểm: Danh sách dài hơn 64 KiB: bản cũ đỏ mọi lần, bản mới xanh.</p></li><li style="border-bottom:1px solid #e4e2da;padding:10px 0;list-style:none"><p style="margin:0;font-weight:600">2. Mỗi lượt áp bộ migration 2 lần thay vì 53</p><p style="margin:4px 0 0">Áp một lần vào bản mẫu, 51 bản phá là bản sao của mẫu.</p><p style="margin:4px 0 0;color:#5c5b55;font-size:14px">Cách kiểm: Đếm số lần áp, không đo giờ. Migration lỗi thì đỏ, không lùi về cách cũ.</p></li><li style="border-bottom:1px solid #e4e2da;padding:10px 0;list-style:none"><p style="margin:0;font-weight:600">3. Lượt nào cũng so bản mẫu với bản dựng từ đầu</p><p style="margin:4px 0 0">So 13 loại vật; lệch thì dừng và nêu tên, trước bản phá đầu tiên.</p><p style="margin:4px 0 0;color:#5c5b55;font-size:14px">Cách kiểm: 24 kiểu lệch viết trước đều phải bị nêu tên.</p></li><li style="border-bottom:1px solid #e4e2da;padding:10px 0;list-style:none"><p style="margin:0;font-weight:600">4. Quyền hay cấu hình đặt ở cấp cơ sở dữ liệu thì đỏ</p><p style="margin:4px 0 0">Bản sao không mang theo hai thứ này, nên gặp là dừng.</p><p style="margin:4px 0 0;color:#5c5b55;font-size:14px">Cách kiểm: Ba migration thử, mỗi cái đặt một thứ.</p></li><li style="border-bottom:1px solid #e4e2da;padding:10px 0;list-style:none"><p style="margin:0;font-weight:600">5. Tệp phá để lại vết trên vai dùng chung thì đỏ</p><p style="margin:4px 0 0">Chụp vai trước bản phá đầu và sau bản phá cuối.</p><p style="margin:4px 0 0;color:#5c5b55;font-size:14px">Cách kiểm: Một tệp phá cố ý để lại vết phải bị nêu tên.</p></li><li style="border-bottom:1px solid #e4e2da;padding:10px 0;list-style:none"><p style="margin:0;font-weight:600">6. Lượt đỏ in luôn các dòng hỏng</p><p style="margin:4px 0 0">Chỉ sửa lời báo trong hai tệp bài.</p><p style="margin:4px 0 0;color:#5c5b55;font-size:14px">Cách kiểm: Đọc mã hai bản: hạn không tăng, không mất ca, không đổi khẳng định.</p></li><li style="border-bottom:1px solid #e4e2da;padding:10px 0;list-style:none"><p style="margin:0;font-weight:600">7. Bản cũ và bản mới cho cùng kết quả, kể cả lúc máy tải</p><p style="margin:4px 0 0">Chạy hai bản cạnh nhau, rồi chạy dưới bốn luồng tải.</p><p style="margin:4px 0 0;color:#5c5b55;font-size:14px">Cách kiểm: Đầu ra trùng từng dòng; ca dài nhất không quá 150 và 240 giây.</p></li></ul>
+<h2 style="font-size:17px;margin:22px 0 6px">Hai chỗ thiết kế chưa nói, kế hoạch đã xử</h2>
+<ul style="padding-left:20px;margin:0">
+<li>Bài khác có thể tạo vai mới đúng lúc lượt này đang chạy. Lúc ấy quyền chỉ khác cách ghi, không khác tác dụng. Phép so vì thế xét tác dụng của quyền, để không sinh thêm một kiểu đỏ oan.</li>
+<li>Bài khác có thể thêm thành viên tạm vào vai ứng dụng. Ảnh chụp vai bỏ qua chiều ấy, chỉ xem vai ứng dụng tự có thêm quyền gì.</li>
+</ul>
+<h2 style="font-size:17px;margin:22px 0 6px">Điều cần biết trước khi duyệt</h2>
+<ul style="padding-left:20px;margin:0">
+<li><strong>Mã chưa viết ngay.</strong> Chờ DT-11 vào nhánh chính, vì hai hàng cùng sửa một tệp. Duyệt bây giờ thì lúc ấy tôi viết luôn, không hỏi lại.</li>
+<li><strong>Số 43 giây là của bản thử,</strong> chưa có các bước so ở việc 3 tới 5. Số của bản thật đo ở việc 7.</li>
+<li><strong>Vượt 150 hoặc 240 giây thì tôi báo số và hỏi anh.</strong> Tôi không tự nới hạn.</li>
+</ul>
+<h2 style="font-size:17px;margin:22px 0 6px">Câu trả lời</h2>
+<p style="margin:0 0 6px">Đã điền sẵn khuyến nghị. Chưa có gì được quyết cho tới khi anh gửi.</p>
+<pre style="background:#f3f2ee;padding:12px;border-radius:6px;white-space:pre-wrap;margin:0">Cổng Kế hoạch cach-ly-khong-do-oan: duyệt hay sửa: duyệt</pre>
+</main></body></html>

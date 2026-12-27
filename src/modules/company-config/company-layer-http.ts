@@ -31,6 +31,7 @@ import {
   type LayerPart,
   type LayerProblem,
   type RunAs,
+  type StillToCome,
   type Write,
 } from "./store";
 import { MatchesBusyError } from "./match-hold";
@@ -62,7 +63,7 @@ const status = (code: CompanyLayerErrorCode): number =>
           ? 500
           : code === "matches-busy"
             ? 503
-            : code === "linked" || code === "not-linked"
+            : code === "linked" || code === "not-linked" || code === "options-changed"
               ? 409
               : PROJECT_PROBLEMS.has(code)
                 ? 422
@@ -112,9 +113,12 @@ const EDIT = {
     .object({
       name: z.string().optional(),
       options: z.array(z.string()).max(100).optional(),
+      /** The list the new options were made from; new options without it are refused. */
+      seenOptions: z.array(z.string()).max(100).optional(),
       kind: Kind.optional(),
     })
-    .strict(),
+    .strict()
+    .refine((b) => b.options === undefined || b.seenOptions !== undefined),
   aliases: z.object({ value: z.string() }).strict(),
   templates: z.object({ name: z.string() }).strict(),
 } as const;
@@ -164,7 +168,8 @@ export interface CompanyLayerHandlers {
   edit(req: Request, part: string, id: string): Promise<Response>;
   retire(req: Request, part: string, id: string): Promise<Response>;
   match(req: Request): Promise<Response>;
-  assign(req: Request): Promise<Response>;
+  /** `awaited` reads what the open imports still have rows for: the route gives it, as this module knows no import. */
+  assign(req: Request, awaited?: (c: DbClient) => Promise<StillToCome>): Promise<Response>;
   link(req: Request, id: string): Promise<Response>;
   unlink(req: Request, id: string): Promise<Response>;
 }
@@ -244,18 +249,18 @@ export function createCompanyLayerHandlers(deps: CompanyLayerDeps): CompanyLayer
           case "fields": {
             const b = await body(req, EDIT.fields);
             if (!b) return error("bad-request");
-            return written(
-              await editField(
-                run,
-                id,
-                {
-                  ...(b.name !== undefined ? { name: b.name } : {}),
-                  ...(b.options !== undefined ? { options: b.options } : {}),
-                  ...(b.kind !== undefined ? { kind: b.kind } : {}),
-                },
-                STANDARD_HEADERS(),
-              ),
+            const r = await editField(
+              run,
+              id,
+              {
+                ...(b.name !== undefined ? { name: b.name } : {}),
+                ...(b.options !== undefined ? { options: b.options } : {}),
+                ...(b.seenOptions !== undefined ? { seenOptions: b.seenOptions } : {}),
+                ...(b.kind !== undefined ? { kind: b.kind } : {}),
+              },
+              STANDARD_HEADERS(),
             );
+            return "field" in r ? error(r.problem, { field: r.field }) : written(r);
           }
           case "aliases": {
             const b = await body(req, EDIT.aliases);
@@ -280,11 +285,11 @@ export function createCompanyLayerHandlers(deps: CompanyLayerDeps): CompanyLayer
         Response.json(await matchPendingUnits(run, undefined, "press")),
       ),
 
-    assign: (req) =>
+    assign: (req, awaited) =>
       guarded(req, "assignPendingUnitProject", async (run) => {
         const b = await body(req, ASSIGN);
         if (!b) return error("bad-request");
-        const r = await assignPendingUnitProject(run, { ids: b.ids, ...b.project });
+        const r = await assignPendingUnitProject(run, { ids: b.ids, ...b.project }, awaited);
         if (!("problem" in r)) return Response.json(r);
         return error(r.problem, r.options ? { options: r.options } : {});
       }),

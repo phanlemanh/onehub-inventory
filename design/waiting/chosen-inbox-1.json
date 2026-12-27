@@ -1,0 +1,39 @@
+{
+  "id": "chosen-inbox-1",
+  "kind": "chosen",
+  "item": "chosen:inbox",
+  "choices": [
+    {
+      "kind": "kind",
+      "what": "A family of its own, hop-thu, with the inbox as its reference screen: the list of conversations, one conversation, and the units beside it",
+      "where": "src/modules/messaging/ui/inbox/inbox-screen.tsx:41",
+      "basis": "The owner took the page of 24/12 (Hỏi-5 of the scope gate): no family of the store has three regions"
+    },
+    {
+      "kind": "principles",
+      "what": "No principle beside the rules of the repository; the picture the owner took on 24/12 leads",
+      "where": "src/modules/messaging/ui/inbox/inbox-screen.tsx:41",
+      "basis": "_acceptance/hop-thu-doc-va-tra-loi/evidence/loi-chon.png"
+    },
+    {
+      "kind": "model-changes",
+      "what": "Three entities of our own (Conversation, ConversationEntry, MessagingTask) and five actions of the list agent; a note and a message are one entity with a kind, so that a conversation reads in one order",
+      "where": "ontology/actions.yaml:902",
+      "basis": "wiki/decisions/0101-hop-thu-zalo.md"
+    },
+    {
+      "kind": "navigation",
+      "what": "Right under Hôm nay on the rail, third on the bottom bar of a phone; the rail itself changes after DT-11 enters main",
+      "where": "design/screens/inbox.yaml:3",
+      "basis": "The page of the scope gate of 24/12 and the order the coordinator gave the two rows"
+    },
+    {
+      "kind": "touched-screens",
+      "what": "No other screen changes: contacts keeps its own buttons, the unit opens in the inventory, the connection stays on its settings page",
+      "where": "src/modules/messaging/ui/inbox/units.tsx:1",
+      "basis": "_acceptance/hop-thu-doc-va-tra-loi/contract.md, Out of scope"
+    }
+  ],
+  "chosen_on": "2026-12-24",
+  "filed": "6f52eb9d5648ef62"
+}

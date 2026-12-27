@@ -108,6 +108,7 @@ export function CallCalc({
   items,
   lease,
   wide,
+  saving = false,
   w,
 }: {
   /** «Giá chủ báo» as typed: the draft's one price. */
@@ -119,6 +120,8 @@ export function CallCalc({
   lease: boolean;
   /** From 672: the two prices side by side (design-pass Nhóm 2); narrower, one above the other. */
   wide: boolean;
+  /** The call is on its way: a word typed now would go with its answer. */
+  saving?: boolean;
   w: Word;
 }): ReactNode {
   if (lease)
@@ -195,6 +198,7 @@ export function CallCalc({
             inputMode="decimal"
             autoComplete="off"
             value={price}
+            readOnly={saving}
             onChange={(e) => {
               onCalc({ ...calc, from: "gross" });
               onPrice(e.target.value);
@@ -208,6 +212,7 @@ export function CallCalc({
             inputMode="decimal"
             autoComplete="off"
             value={calc.from === "net" ? calc.net : net === null ? "" : formatMoneyPrecise(net)}
+            readOnly={saving}
             onChange={(e) => onNet(e.target.value)}
           />
           {calc.from === "net" && typedNet.ok && grossValue !== null ? (
@@ -225,6 +230,7 @@ export function CallCalc({
             inputMode="decimal"
             aria-invalid={rated === null}
             value={calc.broker}
+            readOnly={saving}
             onChange={(e) => recalc({ ...calc, broker: e.target.value })}
           />
         </span>
