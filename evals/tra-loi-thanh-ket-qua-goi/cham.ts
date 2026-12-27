@@ -43,6 +43,8 @@ export interface Version {
 }
 
 export interface Report extends Version {
+  /** SHA-256 of edit-rules.ts, to be read beside the result; `code` is what is judged, and holds that file too. */
+  priceRules?: string;
   at: string;
   /** Answers of the stand-in server measure nothing. */
   fake: boolean;

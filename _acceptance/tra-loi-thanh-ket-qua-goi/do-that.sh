@@ -8,6 +8,13 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 evidence=_acceptance/tra-loi-thanh-ket-qua-goi/evidence
 locked='{"words":"bb5d0437b0732fde7c9df58e47d05f7bc1e705d07957e5143e54b5f1ef2a59c2","code":"abc435834a215c8e3f4f1992bc1b3aa69eb92f9c722ba3b4c2c3ec4c6199a2c7"}'
+# The price rule is another row's too, so it is held by itself, by the file that row settled on.
+rules=459928edd577d7603c4311803df24f36140435e4da884a9b97c021bcd4e8a540
+found=$(shasum -a 256 src/modules/listings/edit-rules.ts | cut -d' ' -f1)
+if [ "$found" != "$rules" ]; then
+  echo "Luật đọc giá đã khác bản đã khoá (đang là $found), nên chưa hỏi khoá và chưa gọi lần nào. Nhắn lại vào phiên ZL-6." >&2
+  exit 3
+fi
 now=$(node --conditions=react-server --import tsx evals/tra-loi-thanh-ket-qua-goi/bam.ts)
 if [ "$now" != "$locked" ]; then
   echo "Phần máy đọc tin đã khác bản đã khoá, nên chưa hỏi khoá và chưa gọi lần nào. Nhắn lại vào phiên ZL-6." >&2

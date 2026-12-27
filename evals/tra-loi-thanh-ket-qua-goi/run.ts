@@ -71,6 +71,12 @@ const TRIES = 2;
 /** So many messages in a row without an answer: the service is away, and each would cost the most a call can. */
 const AWAY = 8;
 
+/** SHA-256 of the price rule, which another row changes too: told beside every result. It is a part of `code` as well. */
+const priceRules = (): string =>
+  createHash("sha256")
+    .update(readFileSync(join(ROOT, "src/modules/listings/edit-rules.ts")))
+    .digest("hex");
+
 const readJson = <T>(path: string): T => JSON.parse(readFileSync(path, "utf8")) as T;
 
 export function samplesOf(path = join(EVIDENCE, "mau-tin.json")): {
@@ -349,6 +355,7 @@ async function main(args: string[]): Promise<number> {
   const more = samplesOf(join(EVIDENCE, "mau-tin-them.json"));
   const model = modelName();
   const version: Version = { model, messages: hash, ...readingHash() };
+  const rules = priceRules();
 
   const owner = ownerOf();
   const id = valueOf(args, "--loi-chu-kho");
@@ -390,6 +397,20 @@ async function main(args: string[]): Promise<number> {
   }
 
   const purse = new Purse(fake ? join(out, "so-lan-do.jsonl") : CALLS, ceiling);
+  const told = () => {
+    const { usd, calls } = purse.spent();
+    console.log(
+      `\nĐã tiêu tới nay: ${usd.toFixed(2)} trên ${ceiling.usd} USD, ${calls} trên ${ceiling.calls} lần gọi. ` +
+        `Đứt giữa chừng thì chạy lại đúng lệnh này, máy đo tiếp từ chỗ dừng.\n` +
+        `Luật đọc giá edit-rules.ts: ${rules}`,
+    );
+  };
+  // A handler runs between two steps, never inside one: the ledger is whole and its lock is gone when this process ends.
+  for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"] as const)
+    process.once(signal, () => {
+      told();
+      process.exit(130);
+    });
   const setting: Setting = { out, model, client, purse, ceiling, fake };
   const runAdded = () => added(setting, more.samples, { ...version, messages: more.hash });
   const mine = half ? samples.filter(isOdd) : samples;
@@ -411,6 +432,7 @@ async function main(args: string[]): Promise<number> {
     if (half) return 0;
     const report: Report = {
       ...version,
+      priceRules: rules,
       at: new Date().toISOString(),
       fake,
       calls: got.calls,
@@ -424,11 +446,7 @@ async function main(args: string[]): Promise<number> {
     await runAdded();
     return passed ? 0 : 1;
   } finally {
-    const { usd, calls } = purse.spent();
-    console.log(
-      `\nĐã tiêu tới nay: ${usd.toFixed(2)} trên ${ceiling.usd} USD, ${calls} trên ${ceiling.calls} lần gọi. ` +
-        `Đứt giữa chừng thì chạy lại đúng lệnh này, máy đo tiếp từ chỗ dừng.`,
-    );
+    told();
     await stop();
   }
 }
