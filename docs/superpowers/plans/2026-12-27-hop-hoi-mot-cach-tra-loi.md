@@ -50,6 +50,7 @@ khi người dùng bấm. Lời báo đứng lâu ở một vùng riêng trên t
 **Files:** `tests/e2e/mot-khoi-mot-kieu.spec.ts`, `tests/don-mot-kieu/call-press.test.tsx`, `tests/support/second-press.ts`, `_acceptance/…/rang/chay.sh`. **Phục vụ:** E12, E18. **independent:** true
 
 - [ ] Ghép `nqc-sua-hai-lan-bam.patch` và hai commit của `nqc-dong-ho-bai-bam.patch` từ thư mục ghi chú của đợt, giữ thông điệp gốc.
+- [ ] Dựng `rang/pha.py`: sửa một bản chép, chạy một ca, đòi đúng câu đỏ; bản phá không khớp mã thì dừng, mã thoát 2.
 - [ ] Viết `rang/chay.sh cho-qua-sat`: năm tệp bài ở bốn mức khựng bằng dụng cụ `rhl-dung-cu-call-press`; số ca 72, 17, 65, 111, 52. Chạy; Expected: exit 0, và bản cũ đỏ
       ở `call-press` (80 ms trước), `press` và `layer-press` (350 ms sau).
 - [ ] **[lượt máy]** `chay.sh hai-lan-bam`: ba ca xanh, năm bản phá mỗi bản đỏ đúng ca.
@@ -180,7 +181,7 @@ reopen: "Mở lại"; closeNotice: "Đóng"; reopenGone: (name) => `${name}: kh�
 
 **Files:** `tests/e2e-db/hop-hoi.spec.ts`, `rang/{chay.sh,pha.py}`, `_acceptance/…/chung-minh-man.md`. **Phục vụ:** E2, E5, E6, E7, E8, E9, E13, E14, E15, E16, E17. **independent:** false
 
-- [ ] Viết các nhóm `that`, `dang-go`, `ban-ghi-doi`, `bo-nho`, `cu-hai`, `cu-that`, `anh`, `bai-cu`. Mỗi eval chạy cả chiều đỏ bằng `pha.py` trên bản chép: bản phá không khớp mã thì dừng, mã thoát 2.
+- [ ] Viết các nhóm `that`, `dang-go`, `ban-ghi-doi`, `bo-nho`, `cu-hai`, `cu-that`, `anh`, `bai-cu`. Chạy lại trọn `pha.py`: mọi bản phá đỏ đúng câu, ở cả hai mức máy.
 - [ ] **[lượt máy]** Trọn `make test` trước mỗi commit chạm `src` hay `tests`.
 - [ ] **[lượt máy]** Chạy từng nhóm; mở từng ảnh mà xem. Bốn đại diện bấm thật gồm Bỏ nối dự án, tới nay chưa bấm.
 - [ ] Chấm khuôn và màu (E14, E15, E16) bằng lệnh ở `evals.yaml`; Expected: không dòng «lệch:», không mã màu thô.
@@ -193,6 +194,36 @@ reopen: "Mở lại"; closeNotice: "Đóng"; reopenGone: (name) => `${name}: kh�
 
 - [ ] Hàng ấy vào rồi: lấy `main` về, thêm ba lối vào bảng của Task 4, làm như Task 5. Chưa vào mà các task khác đã xong: hỏi chủ kho chờ hay chuyển AC-10 sang hàng sau.
 
-## Thứ tự
+## Thứ tự và giờ máy
 
-Đo đường nền **[lượt máy]** → 1 → 2 → 3 → 4 → 5 → 7 → 6 → 8 → 9; Task 6 xen được vào lúc chờ lượt máy. Task 10 khi hàng kia vào. Đường nền của hàng chưa đo; E13 cần số ca ở đó.
+| Đoạn                        | Task, theo thứ tự         | Đứng một mình được                                                      | Lượt máy, ước                                                                       |
+| --------------------------- | ------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Nền                         | đo đường nền              | —                                                                       | 1 giờ                                                                               |
+| A. Cú bấm nhầm              | 1 → 6                     | có: hai bản vá bài đo và 0,6 giây ở hộp xác nhận không cần phần nào sau | tới 1 giờ 30: E8, E9, E12, mỗi nhóm tới 30 phút                                     |
+| B. «Mở lại»                 | 2 → 3 → 4 → 5 → 7 → 8 → 9 | có, sau A                                                               | tới 2 giờ 15: E2, E5, E6, E7 tới 30 phút, E19 tới 15; thêm 1 giờ cho bộ kiểm cả kho |
+| C. Đã bán, Đã cho thuê, Rút | 10                        | không                                                                   | nằm trong lượt cuối của B nếu kịp                                                   |
+| Chấm                        | —                         | —                                                                       | 4 đến 6 giờ một vòng                                                                |
+
+- Số của nhóm là trần khai ở `evals.yaml`, chưa đo. 1 giờ lấy từ lượt 54–55 phút của hàng `canh-mot-khoi-mot-kieu`; giờ chấm lấy từ hai hàng nêu ở `design.md` (3 giờ 40 và 5 giờ 50).
+- Bộ bài đơn vị trước mỗi commit mã cũng cần lượt, chưa tính ở trên. Không lượt nào đè lên 06:30–07:15 ngày 28/12.
+- AC-10: ghép `main` khi hàng «chạm hai lần không đổi giá» đã vào. Sáng 28/12 chưa vào thì hỏi chủ kho cho tách: AC-10 và E11 sang một hàng riêng, phần còn lại đi trước, ba hộp ấy chạy như hôm nay.
+
+## Phép phá, viết cùng lúc với mã
+
+`rang/pha.py` có từ Task 1. Mỗi task thêm bản phá của mình trong cùng commit với mã, và commit chỉ xong khi bản phá đã đỏ đúng câu. Mọi nhóm trình duyệt chạy ngay từ bản đầu ở hai mức: thường và
+CPU chậm 6 lần (`Emulation.setCPUThrottlingRate`, Chromium). Ca nào chỉ xanh ở mức thường là bài chưa xong.
+
+| Tiêu chí | Bản phá                                                                                                 | Phải đỏ với                                                                                                         |
+| -------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| AC-1     | bỏ phần giữ chữ ở từng lối; coi chữ trả lại là chưa gõ; giữ ở hồ sơ thay vì ở màn; bỏ nút ở dải Đổi vai | `words lost after a refused save`, `left without asking`, `the way back leads nowhere`, `no way back in the banner` |
+| AC-2     | cho mọi lần hỏng một nút                                                                                | `a way back that cannot work`                                                                                       |
+| AC-3     | cắt theo danh sách tích mới; quên dọn phần giữ                                                          | `a unit was never sent`, `old words in a new box`                                                                   |
+| AC-4     | mở thẳng, không hỏi                                                                                     | `typed words dropped by the way back`                                                                               |
+| AC-5     | gửi mốc cũ thành mốc mới; mở hộp khi bản ghi đã mất                                                     | `overwrote another person`, `an empty box for a record that is gone`                                                |
+| AC-6     | ghi vào `sessionStorage`                                                                                | `unsaved words kept on the device`                                                                                  |
+| AC-7     | bỏ luật ở hộp chung; bỏ riêng khoá phím; 600 thành 500                                                  | `answered by the press that opened it`, ca phím, mức 590                                                            |
+| AC-8     | khoá cả «Thôi»; 600 thành 700                                                                           | `the way out was held`, mức 610                                                                                     |
+| AC-9     | bốn hộp khai sai                                                                                        | tên tệp                                                                                                             |
+| AC-10    | bỏ phần giữ                                                                                             | `words lost after a refused save`                                                                                   |
+| AC-11    | năm bản phá ở E12, ba ở E18                                                                             | ca đã nêu ở hai eval ấy                                                                                             |
+| AC-12    | đặt ở chỗ lời báo thường; không ẩn khi hộp mở; bỏ dấu ×                                                 | `covers the bottom bar`, `covers a button of the open box`, `no way to dismiss`                                     |
