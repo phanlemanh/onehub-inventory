@@ -126,7 +126,8 @@ Quét ngày 27/12/2026. Trong `src/`, chỉ `GridVisits` dựng lại một ph�
 | Danh bạ, Hộp thư | không dựng lại theo địa chỉ | đọc mã |
 
 Ca trình duyệt phụ thuộc nhịp gõ: chữ không khớp căn nào, mỗi phím 15 tới 40 ms, máy không bị làm chậm. Làm chậm máy bốn lần thì bản trước khi
-sửa cũng xanh, nên đừng thêm việc làm chậm vào ca này. Bằng chứng không phụ thuộc nhịp là `tests/bam-quay-lai/typing.test.tsx`. Trên bản sửa,
+sửa cũng xanh, nên đừng thêm việc làm chậm vào ca này. Bằng chứng không phụ thuộc nhịp là `tests/bam-quay-lai/typing.test.tsx`. Với
+một vòng gõ, mỗi ca chỉ bắt được lỗi khoảng một nửa số lượt, nên mỗi ca gõ hai vòng và phép phá chạy cả bốn ca. Trên bản sửa,
 ca `tests/e2e/sheet.spec.ts` từng đỏ chạy lặp 40/40 xanh (bốn khổ, mỗi khổ mười lượt) cùng lúc với bộ trình duyệt của hàng, 11:12 ngày 27/12/2026.
 
 ## Tệp chạm

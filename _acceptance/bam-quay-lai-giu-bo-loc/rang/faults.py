@@ -19,6 +19,7 @@ L = "src/modules/listings/ui/"
 VISIT, GRID, WORDS, PLACE = L + "grid-visit.tsx", L + "addressed-grid.tsx", L + "opening-filters.ts", L + "use-geo-place.ts"
 PENDING = "src/modules/company-config/ui/addressed-layer-screen.tsx"
 SECOND = "src/components/candidate/second-press.ts"
+CALL = L + "record-parts/call-mode.tsx"
 PAGE, UNIT = "tests/bam-quay-lai/page.test.tsx", "tests/bam-quay-lai/visit.test.tsx"
 TYPING = "tests/bam-quay-lai/typing.test.tsx"
 ADDRESS, MEMORY = "tests/don-mot-kieu/pending-address.test.ts", "tests/don-mot-kieu/call-memory.test.tsx"
@@ -65,15 +66,17 @@ FAULTS = [
      BACK, "same-screen · 1440: the filter picked, a saved view", LOST),
     ("the next change is worked out from a drawing that was dropped", [(VISIT, "  useReducer,\n", "  useState,\n"), (VISIT, "useReducer(change, {", "useState<Visit>({")],
      TYPING, "a key pressed while", "the box typed in was drawn anew at zz"),
+    # Each of the four boxes catches it by the pace of the keys, so not every time: all four are asked, and one red is enough.
     ("the same, in the browser", [(VISIT, "  useReducer,\n", "  useState,\n"), (VISIT, "useReducer(change, {", "useState<Visit>({")],
-     BACK, "typed fast in the filter, unit in the sheet", "the box typed in was drawn anew"),
+     BACK, "words typed fast in the filter", "the box typed in was drawn anew"),
     ("the filters of a failed read are kept", [(VISIT, " && !(now.unread && !readFailed)", "")], PAGE, "the first that works", "place filter lost after the failed read"),
     ("Ngoài-4: the screen is not drawn anew", [(VISIT, "<Fragment key={visit}>", "<Fragment key={visit * 0}>")], MEMORY, "looks a unit up", "the screen was not drawn again"),
     ("Ngoài-4: one thing a person does is left out", [(MEMORY, '  "goes to Today": { places: GRID, steps: () => [{ place: "Today" }] },\n', "")], MEMORY,
      "every place and everything", "to have a length of 16"),
     # The far-off price is asked about and its press is counted: with both out of the way the second press saves for good.
     ("Ngoài-3: a double press saves the call", [(SECOND, "    const uncovered = isSecond && last!.layer !== null && isGone(last!.layer);", "    const uncovered = (false as boolean) && isSecond;"),
-     (SAVE, "          expect(await pressed(), `«Lưu» pressed: on ${on}, ${gap} ms apart`).toBe(0);\n", ""), (SAVE, 'const FAR_OFF = "', 'const FAR_OFF = "0')],
+     (SAVE, "          expect(await pressed(), `«Lưu» pressed: on ${on}, ${gap} ms apart`).toBe(0);\n", ""),
+     (CALL, "      priceAsksAgain(listPrice, built.price)\n", "      ((false as boolean) && priceAsksAgain(listPrice, built.price))\n")],
      SAVE, "chế độ gọi, 1440.*không bấm «Lưu»", "saved: on"),
     ("Ngoài-5: the watch looks at another door", [(CALLS, 'path.startsWith("/api/v1/")', 'path.startsWith("/api/v2/")')], CALLS, "call · control: ", "toEqual"),
 ]

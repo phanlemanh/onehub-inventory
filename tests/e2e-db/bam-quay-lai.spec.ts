@@ -570,7 +570,8 @@ for (const [name, { width, box, words }] of Object.entries(BOXES))
     const typed = await box(page);
     await suaTrang(typed, (el: Element) => el.setAttribute("data-mine", ""));
     const mine = page.locator("[data-mine]");
-    for (const delay of [15, 30, 40]) {
+    // Twice over: the fault shows by the pace of the keys, one round in two.
+    for (const delay of [15, 30, 40, 15, 30, 40]) {
       await typed.focus();
       await page.keyboard.press("ControlOrMeta+a");
       await page.keyboard.press("Backspace");
