@@ -7,16 +7,26 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Listing } from "@/generated/ontology";
 import type { ListingSaveDoor, SaveOutcome, TodayQueue } from "@/modules/listings";
-import { CALL_COPY } from "@/modules/listings/ui/record-parts/call-copy";
+import { CALL_MODE_COPY } from "@/modules/listings/ui/record-parts/call-mode-copy";
+import { leaveCallMode } from "@/modules/listings/ui/record-parts/call-mode-store";
 import { SessionRoles } from "@/modules/identity/ui";
 import { TodayScreen, type TodayScreenProps } from "@/modules/workspace/ui/today-screen";
 import { afterSave } from "@/modules/workspace/ui/today-state";
 
 import { setWidth } from "./hom-nay-kho";
+import { callIn, quietServer, unitsFor } from "./support/today-units";
 
 const refresh = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 vi.mock("@/components/templates/notify", () => ({ notify: vi.fn(), notifyResult: vi.fn() }));
+vi.mock("server-only", () => ({}));
+// What the page's reading of its units brings in beside the pure rules used here.
+vi.mock("../src/modules/company-config/server", () => ({ myFeeSchedule: async () => null }));
+vi.mock("../src/modules/identity/server", () => ({ currentSession: async () => null }));
+vi.mock("../src/modules/sharing/server", () => ({ sentListingIds: async () => [] }));
+vi.mock("../src/app/(app)/inventory-source", () => ({
+  inventorySource: async () => ({ kind: "unreadable" }),
+}));
 
 function listing(n: number, extra: Partial<Listing> = {}): Listing {
   return {
@@ -71,7 +81,11 @@ beforeEach(() => {
   refresh.mockReset();
   setWidth(false);
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  leaveCallMode();
+  vi.unstubAllGlobals();
+});
 
 describe("Today screen (row 14)", () => {
   it("dong-ket-qua-tren-man", () => {
@@ -139,10 +153,17 @@ describe("Today screen (row 14)", () => {
 
   it("luu-giu-gia-roi-danh-sach", async () => {
     const door = doorReturning((l) => ({ ...l, lastConfirmedAt: new Date().toISOString() }));
-    show({ state: ready(HELD), door });
+    quietServer();
+    show({ state: ready(HELD), door, units: unitsFor(HELD) });
     fireEvent.click(screen.getAllByRole("button", { name: /Ghi cuộc gọi/ })[0]!);
-    fireEvent.keyDown(screen.getByRole("dialog"), { key: "g" });
-    fireEvent.click(screen.getByRole("button", { name: CALL_COPY.save }));
+    // The one frame of the app beside the list, in its call mode, where the keys work at once.
+    const frame = await screen.findByRole("dialog");
+    expect(frame.querySelector(callIn("l-001"))).not.toBeNull();
+    await waitFor(() =>
+      expect(document.activeElement).toBe(frame.querySelector("[data-slot=call-result]")),
+    );
+    fireEvent.keyDown(document.activeElement!, { key: "g" });
+    fireEvent.click(within(frame).getByRole("button", { name: CALL_MODE_COPY.save }));
     await waitFor(() =>
       expect(result()?.textContent).toBe("Hàng tươi 4/5 căn · còn 1 căn nên gọi"),
     );

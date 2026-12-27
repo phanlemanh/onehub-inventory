@@ -8,15 +8,26 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Listing } from "@/generated/ontology";
 import { SessionRoles } from "@/modules/identity/ui";
 import type { TodayQueue } from "@/modules/listings";
+import { CALL_MODE_COPY } from "@/modules/listings/ui/record-parts/call-mode-copy";
+import { leaveCallMode } from "@/modules/listings/ui/record-parts/call-mode-store";
 import type { AskMark, AsksView } from "@/modules/messaging";
 import { InboxDrafts } from "@/modules/messaging/ui";
 import { TodayScreen } from "@/modules/workspace/ui/today-screen";
 
 import { setWidth } from "./hom-nay-kho";
+import { callIn, unitsFor } from "./support/today-units";
 
 const { refresh, notifyResult } = vi.hoisted(() => ({ refresh: vi.fn(), notifyResult: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 vi.mock("@/components/templates/notify", () => ({ notify: vi.fn(), notifyResult }));
+vi.mock("server-only", () => ({}));
+// What the page's reading of its units brings in beside the pure rules used here.
+vi.mock("../src/modules/company-config/server", () => ({ myFeeSchedule: async () => null }));
+vi.mock("../src/modules/identity/server", () => ({ currentSession: async () => null }));
+vi.mock("../src/modules/sharing/server", () => ({ sentListingIds: async () => [] }));
+vi.mock("../src/app/(app)/inventory-source", () => ({
+  inventorySource: async () => ({ kind: "unreadable" }),
+}));
 
 const NOW = new Date("2026-12-25T10:00:00+07:00");
 const AT = "2026-12-25T09:30:00+07:00";
@@ -127,6 +138,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  leaveCallMode();
   vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
@@ -325,6 +337,7 @@ describe("asking again", () => {
         <SessionRoles roles={["ListAgent"]}>
           <TodayScreen
             state={{ kind: "ready", data: { queue: QUEUE } }}
+            units={unitsFor(QUEUE)}
             asks={asks({ marks: { "l-001": { kind: "not-sent", at: AT } } })}
             door={{
               save: async () => ({
@@ -336,9 +349,14 @@ describe("asking again", () => {
         </SessionRoles>
       </InboxDrafts>,
     );
+    // Beside the list the call is recorded in the unit's own record, whose keys work as it opens.
     fireEvent.click(within(rowOf("l-001")).getByRole("button", { name: /^Ghi cuộc gọi/ }));
-    fireEvent.keyDown(screen.getByRole("dialog"), { key: "g" });
-    fireEvent.click(screen.getByRole("button", { name: "Lưu" }));
+    await pass(50);
+    const record = screen.getByRole("dialog");
+    expect(record.querySelector(callIn("l-001"))).not.toBeNull();
+    expect(document.activeElement).toBe(record.querySelector("[data-slot=call-result]"));
+    fireEvent.keyDown(document.activeElement!, { key: "g" });
+    fireEvent.click(within(record).getByRole("button", { name: CALL_MODE_COPY.save }));
     await pass(0);
     expect(asked()).toBe(1);
     expect(markOn("l-002")).toBe("Chưa đi");
