@@ -39,6 +39,12 @@ const FORGOTTEN_WHEN_DRAWN = existsSync(new URL(`../../../${DRAWN}`, import.meta
   ? [[DRAWN, "if (ids) forgetPresses(", "if (!ids) forgetPresses("]]
   : [];
 
+// Row ZL-8a moves who is in charge of a conversation into a function of its own, sentence and all.
+const STANDS = "db/migrations/083_dau_khach_trong_hop_thu.sql";
+const IN_CHARGE = existsSync(new URL(`../../../${STANDS}`, import.meta.url))
+  ? "messaging_stands"
+  : "messaging_in_charge";
+
 // Every rule of the rows asks this one function whose a unit is.
 const KEPT_BY_ALL = [
   fn("listing_kept_by_me"),
@@ -2001,4 +2007,38 @@ export const BREAKS = [
     edits: [[`${UI}/drafts.tsx`, "if (drafts.held) notifyResult(said);", "notifyResult(said);"]],
     check: [file, test],
   })),
+  // Three rules of row ZL-3 that the photos and the card stand on.
+  {
+    of: "E4",
+    name: "a conversation that was taken back is still in the hands of whoever had it",
+    want: "still read after it was taken back",
+    edits: [
+      [
+        fn(IN_CHARGE),
+        "on v.assigned_to = w.user_id and",
+        "on (v.assigned_to = w.user_id or (v.assigned_to is null and v.assigned_at is not null)) and",
+      ],
+    ],
+    check: [DOORS, "given, then taken back or given to somebody else"],
+  },
+  {
+    of: "E3",
+    name: "a locked conversation takes a message with a card",
+    want: "a card went to a person nobody is sure of",
+    edits: [[fn("messaging_refusal"), "return 'locked';", "null;"]],
+    check: [DOORS, "no card goes to who may be somebody else"],
+  },
+  {
+    of: "E5",
+    name: "a photo nobody is known to have sent goes into any unit the person keeps",
+    want: "a photo of a stranger went into the unit of an owner",
+    edits: [
+      [
+        `${M}/photo-store.ts`,
+        "if (!line.contact || !(await holdMyUnitOf(client, listing, line.contact)))",
+        "if (line.contact && !(await holdMyUnitOf(client, listing, line.contact)))",
+      ],
+    ],
+    check: [DOORS, "a stranger who says a number of an owner"],
+  },
 ];

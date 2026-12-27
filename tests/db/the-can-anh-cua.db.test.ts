@@ -15,7 +15,7 @@ import { createPhotoHandlers } from "@/modules/listings/photos-http";
 import { createInboxHandlers } from "@/modules/messaging/inbox-http";
 
 import { dropWorld, joinB, type Person, type World } from "./bang-quyen-world";
-import { assign, invite, setRoles } from "./giao-world";
+import { assign, invite, setRoles, stranger } from "./giao-world";
 import {
   as,
   bring,
@@ -28,6 +28,7 @@ import {
   message,
   one,
   own,
+  phones,
   poll,
   removeContact,
   rewrite,
@@ -169,6 +170,84 @@ describe("who may", () => {
     ).toEqual({ [listing]: "may go", [held]: "not-active" });
     expect(JSON.stringify(body.myUnits)).not.toContain(elsewhere.listing);
     expect((await doors(w, "TL").open(owner)).body.myUnits).toEqual([]);
+  });
+
+  it("given, then taken back or given to somebody else: the photo goes with the conversation (ZL-3)", async () => {
+    const { w, conversation, listing } = await start("lay_lai");
+    const line = await photo(w);
+    const card = await looked(doors(w, "LA"), conversation, listing);
+    const F = await invite(w, "F", "ListAgent");
+    const G = await invite(w, "G", "ListAgent");
+    const d = doors(w, F);
+    const all = async () => [
+      (await d.picture(line, "small")).status,
+      (await d.picture(line, "large")).status,
+      (await d.card(conversation, listing)).status,
+      (await d.send(conversation, { card })).status,
+      (await d.add(line, listing)).status,
+    ];
+    const closed = [404, 404, 404, 403, 404];
+    expect(await all(), "read before it was given").toEqual(closed);
+    await assign(w, conversation, F);
+    expect(await all()).toEqual([200, 200, 409, 409, 409]);
+    await assign(w, conversation, null);
+    expect(await all(), "still read after it was taken back").toEqual(closed);
+    await assign(w, conversation, F);
+    await assign(w, conversation, G);
+    expect(await all(), "still read after somebody else was given it").toEqual(closed);
+    expect((await doors(w, G).picture(line)).status).toBe(200);
+    expect(await stored(w)).toEqual(NOTHING);
+  });
+
+  it("a locked conversation: no card goes to who may be somebody else, whoever presses; it is read as before (ZL-3)", async () => {
+    const { w, owner, listing } = await start("khoa");
+    const other = await talk(w, "u2", "0900000002");
+    const line = await photo(w, "u2");
+    await mergeContacts(w, other.owner, owner);
+    await phones(w, owner, ["0900000002", "0900000001"]);
+    const { why } = await one<{ why: string | null }>(
+      w,
+      "select app.messaging_lock($1) ->> 'why' as why",
+      [other.conversation],
+    );
+    expect(why, "the conversation of this case is not locked").not.toBeNull();
+    const d = doors(w, "LA");
+    const card = await looked(d, other.conversation, listing);
+    expect(
+      await d.send(other.conversation, { card }),
+      "a card went to a person nobody is sure of",
+    ).toMatchObject({ status: 409, body: { why: "locked" } });
+    expect(await stored(w)).toEqual(NOTHING);
+    for (const who of ["LA", "TL", "CA"] as const)
+      expect((await doors(w, who).picture(line)).status, who).toBe(200);
+    // As it is today: whether the keeper may still take the photo is an open question to the owner (contract.md).
+    expect((await d.add(line, listing)).status).toBe(200);
+  });
+
+  it("a stranger who says a number of an owner: their photo is no photo of that owner (ZL-3)", async () => {
+    const { w, listing } = await start("nguoi_la");
+    const conversation = await stranger(w);
+    const line = await photo(w, "u-la");
+    await w.db.owner.query("update conversations set claimed_phone = $2 where id = $1", [
+      conversation,
+      "0900000001",
+    ]);
+    const keeper = doors(w, "LA");
+    expect([
+      (await keeper.picture(line)).status,
+      (await keeper.card(conversation, listing)).status,
+      (await keeper.add(line, listing)).status,
+    ]).toEqual([404, 404, 404]);
+    expect((await doors(w, "TL").picture(line)).status).toBe(200);
+    // Given to the one who keeps the unit of that owner, it is read, and is still nobody's.
+    await assign(w, conversation, "LA");
+    expect((await keeper.picture(line)).status).toBe(200);
+    expect(
+      (await keeper.add(line, listing)).status,
+      "a photo of a stranger went into the unit of an owner",
+    ).toBe(409);
+    expect((await keeper.card(conversation, listing)).status).toBe(409);
+    expect(await stored(w)).toEqual(NOTHING);
   });
 });
 

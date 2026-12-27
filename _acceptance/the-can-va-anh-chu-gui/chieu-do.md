@@ -202,6 +202,9 @@
 | E8 | thêm | after a lost erase the end of the session says that nothing was erased | «says that nothing was erased, and nobody knows» | `src/modules/contacts/ui/erase-photos.test.tsx` |
 | E5 | thêm | an answer that comes late is told whoever is in front of the page: the unit is named to somebody else | «the unit is named to somebody else» | `src/modules/messaging/ui/inbox/photo-group.test.tsx` |
 | E2 | thêm | an answer that comes late is told whoever is in front of the page: the owner is named to somebody else | «the owner is named to somebody else» | `src/modules/messaging/ui/inbox/write-box.test.tsx` |
+| E4 | thêm | a conversation that was taken back is still in the hands of whoever had it | «still read after it was taken back» | `tests/db/the-can-anh-cua.db.test.ts` |
+| E3 | thêm | a locked conversation takes a message with a card | «a card went to a person nobody is sure of» | `tests/db/the-can-anh-cua.db.test.ts` |
+| E5 | thêm | a photo nobody is known to have sent goes into any unit the person keeps | «a photo of a stranger went into the unit of an owner» | `tests/db/the-can-anh-cua.db.test.ts` |
 | E2 | thêm | trang mới không nhớ lần bấm của trang cũ | «one press made two messages» | `tests/e2e-db/the-can-anh-the.ts` |
 | E6 | thêm | hồ sơ không nói sẵn sàng bán hay chưa | «the record says nothing of readiness» | `tests/e2e-db/the-can-anh-khach.ts` |
 | E8 | thêm | xoá mà không hỏi lại danh sách ảnh | «erased on a list nobody saw» | `tests/e2e-db/the-can-anh-hop-xoa.ts` |
