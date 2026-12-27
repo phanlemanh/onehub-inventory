@@ -56,6 +56,12 @@ Phần còn lại của bài này, 18 ô «rời đi có hỏi hay không», ph�
 Thêm luật, không bớt: danh sách nguồn bị cấm từ 13 lên 14, thêm nhóm ca đọc mọi tệp của ứng dụng để tìm ngăn mở từ mép phải ngoài khung hồ
 sơ. Trước hàng này nhóm ca ấy đỏ ở 6 chỗ; nay 0 chỗ, không thêm ngoại lệ nào.
 
+## Bài của chính hàng này
+
+| Bài và ca | Câu cũ | Câu mới | Vì sao |
+| --- | --- | --- | --- |
+| `today-record.test.tsx`, «where the page read %s, its call is recorded in the sheet» → `record-unread.test.tsx`, «where it did not read %s, a call is recorded in the same frame» | Máy tính, trang chưa đọc được hồ sơ: mở ngăn đáy; cuộc gọi vào lịch sử; tiêu điểm về nút của dòng | Máy tính, trang chưa đọc được hồ sơ: **không có ngăn nào**, khung hồ sơ mở ở chế độ gọi với giá và mã căn, một câu và nút «Thử lại»; cuộc gọi vào lịch sử đúng phiên bản; tiêu điểm về nút của dòng | Giám sát chốt ngày 28/12/2026: máy tính không mở ngăn đáy, kể cả làm đường dự phòng (0024, điều 1) |
+
 ## Còn chờ giám sát trả lời
 
 | Bài | Muốn đổi | Vì sao |

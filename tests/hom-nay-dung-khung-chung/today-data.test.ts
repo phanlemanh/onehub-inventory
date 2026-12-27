@@ -1,6 +1,6 @@
 // Row hom-nay-dung-khung-chung, the rules behind the screen: a unit reads the same on Today as on the inventory, the page of Today
 // carries only the units it can open, and a saved call says which row the person goes on with.
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Listing } from "@/generated/ontology";
 import type { TodayItem, TodayQueue, TodayReminder } from "@/modules/listings";
@@ -10,17 +10,16 @@ import { withFees } from "../../src/app/(app)/inventory-fees";
 import { sampleInventoryData } from "../../src/app/(app)/inventory-sample-data";
 import { recordsOf, rowsOf } from "../../src/app/(app)/inventory-view";
 import { noActivateOf } from "../../src/app/(app)/record-words";
-import { opensOn, todayUnits, unitsOf } from "../../src/app/(app)/today/records";
+import { listedOn, listUnits, unitsOf } from "../../src/app/(app)/list-units";
 
-const source = vi.hoisted(() => ({ read: async (): Promise<unknown> => ({ kind: "unreadable" }) }));
+const UNREAD = { kind: "unreadable" };
+const PERSON = { roles: ["ListAgent"], userId: "agent-a", company: { id: "co-a" } };
+const source = vi.hoisted(() => ({ read: async (): Promise<unknown> => null }));
+const server = vi.hoisted(() => ({ fees: vi.fn(), sent: vi.fn(), session: vi.fn() }));
 vi.mock("server-only", () => ({}));
-vi.mock("../../src/modules/company-config/server", () => ({ myFeeSchedule: async () => null }));
-vi.mock("../../src/modules/identity/server", () => ({
-  currentSession: async () => ({ roles: ["ListAgent"] }),
-}));
-vi.mock("../../src/modules/sharing/server", () => ({
-  sentListingIds: async (ids: readonly string[]) => ids.slice(0, 1),
-}));
+vi.mock("../../src/modules/company-config/server", () => ({ myFeeSchedule: server.fees }));
+vi.mock("../../src/modules/identity/server", () => ({ currentSession: server.session }));
+vi.mock("../../src/modules/sharing/server", () => ({ sentListingIds: server.sent }));
 vi.mock("../../src/app/(app)/inventory-source", () => ({ inventorySource: () => source.read() }));
 
 const NOW = new Date("2026-12-28T03:00:00Z");
@@ -37,12 +36,21 @@ const GIVEN = {
   activate: "own" as const,
   live: true,
   now: NOW,
-  owner: "u co-a",
+  owner: "agent-a co-a",
+  viewer: "agent-a",
 };
+const its = (...ids: string[]) => DATA.current.filter((l) => ids.includes(l.id));
+
+beforeEach(() => {
+  source.read = async () => ({ kind: "ready", data: DATA, live: true });
+  server.fees.mockReset().mockResolvedValue(null);
+  server.sent.mockReset().mockImplementation(async (ids: readonly string[]) => ids.slice(0, 1));
+  server.session.mockReset().mockResolvedValue(PERSON);
+});
 
 describe("the units Today can open", () => {
   it("read as the inventory reads them: the same row, the same record with every listing of the unit", () => {
-    const units = unitsOf(DATA, new Set([AGAIN.id, ONCE.id]), GIVEN);
+    const units = unitsOf(DATA, its(AGAIN.id, ONCE.id), GIVEN);
     const rows = withFees(rowsOf(DATA), DATA.current, null, undefined);
     expect(units.rows).toEqual(rows.filter((row) => row.id === AGAIN.id || row.id === ONCE.id));
     expect(units.fullRecord.records).toEqual({
@@ -53,10 +61,10 @@ describe("the units Today can open", () => {
   });
 
   it("carry nothing of another unit of the company to the page", () => {
-    const units = unitsOf(DATA, new Set([AGAIN.id]), GIVEN);
+    const units = unitsOf(DATA, its(AGAIN.id), GIVEN);
     const sent = JSON.stringify(units);
-    const its = new Set(RECORDS[AGAIN.id]!.listings.map((l) => l.id));
-    const others = [...DATA.current, ...DATA.earlier].filter((l) => !its.has(l.id));
+    const own = new Set(RECORDS[AGAIN.id]!.listings.map((l) => l.id));
+    const others = [...DATA.current, ...DATA.earlier].filter((l) => !own.has(l.id));
     expect(others.length).toBeGreaterThan(5);
     expect(others.filter((l) => sent.includes(`"${l.id}"`)).map((l) => l.id)).toEqual([]);
   });
@@ -68,15 +76,23 @@ describe("the units Today can open", () => {
       items: [item("a")],
       reminders: { kept: 1, asked: 0, items: [reminder("b")] },
     };
-    expect([...opensOn(queue, undefined)]).toEqual(["a", "b"]);
-    expect([...opensOn(queue, "c")]).toEqual(["a", "b", "c"]);
-    expect([...opensOn(queue, "a")]).toEqual(["a", "b"]);
+    expect(ids(listedOn(queue).map((l) => ({ listing: l })))).toEqual(["a", "b"]);
+    const opened = (named?: string) =>
+      unitsOf(DATA, its(ONCE.id), { ...GIVEN, named })
+        .rows.map((row) => row.id)
+        .toSorted();
+    expect(opened()).toEqual([ONCE.id]);
+    expect(opened(ONCE.id)).toEqual([ONCE.id]);
+    expect(opened(AGAIN.id)).toEqual([AGAIN.id, ONCE.id].toSorted());
     // A name the company has no unit of opens nothing.
-    expect(unitsOf(DATA, new Set(["khong-co"]), GIVEN)).toMatchObject({ rows: [], listings: [] });
+    expect(unitsOf(DATA, [], { ...GIVEN, named: "khong-co" })).toMatchObject({
+      rows: [],
+      listings: [],
+    });
   });
 
   it("say when the one the address names can no longer be read, and only then", () => {
-    const read = (named?: string) => unitsOf(DATA, new Set([ONCE.id]), { ...GIVEN, named });
+    const read = (named?: string) => unitsOf(DATA, its(ONCE.id), { ...GIVEN, named });
     expect(read("khong-co").gone).toBe("khong-co");
     expect(read(ONCE.id)).not.toHaveProperty("gone");
     expect(read()).not.toHaveProperty("gone");
@@ -87,16 +103,50 @@ describe("the units Today can open", () => {
     expect(read(earlier.id)).not.toHaveProperty("gone");
   });
 
-  it("are none where the inventory cannot be read, and the page still has its list", async () => {
-    const queue: TodayQueue = { held: 1, due: 1, items: [item(ONCE.id)] };
-    expect(await todayUnits(queue, undefined, {}, null)).toBeUndefined();
-    source.read = async () => ({ kind: "ready", data: DATA, live: true });
-    const units = await todayUnits(queue, AGAIN.id, {}, null);
-    expect(Object.keys(units!.fullRecord.records).toSorted()).toEqual(
+  it("are read with who reads them, their fees and what was sent of them", async () => {
+    const units = await listUnits(its(ONCE.id), AGAIN.id, {}, null);
+    expect(Object.keys(units.fullRecord.records).toSorted()).toEqual(
       [AGAIN.id, ONCE.id].toSorted(),
     );
-    expect(units!.fullRecord.sent).toHaveLength(1);
-    expect(units!.live).toBe(true);
+    expect(units.fullRecord.sent).toHaveLength(1);
+    expect(units).toMatchObject({ live: true, owner: "agent-a co-a" });
+  });
+
+  it("the one the reading lacks opens on what the list holds of it, and says that its record was not read", () => {
+    const { buildingName, listPrice } = ONCE;
+    const joined = {
+      ...listing("moi", { buildingName, listPrice, unitNumber: "M-01" }),
+      version: 6,
+    };
+    const units = unitsOf(DATA, [...its(ONCE.id), joined], GIVEN);
+    expect(units.rows.find((row) => row.id === "moi")).toMatchObject({
+      "Listing.unitNumber": "M-01",
+      "Listing.buildingName": buildingName,
+      "Listing.standardStatus": "Active",
+      "Listing.listPrice": listPrice,
+    });
+    const record = units.fullRecord.records["moi"]!;
+    expect(record.unread).toBe(true);
+    expect(record.listings).toMatchObject([{ id: "moi", version: 6, listPrice }]);
+    expect(units.fullRecord.keepers).toMatchObject({ moi: { kind: "viewer" } });
+    expect(units.fullRecord.records[ONCE.id]).toEqual(RECORDS[ONCE.id]);
+    expect(unitsOf(DATA, [joined], { ...GIVEN, named: "moi" })).not.toHaveProperty("gone");
+  });
+
+  it("where the inventory cannot be read, each of the list says so, and nothing more is asked of the server", async () => {
+    source.read = async () => UNREAD;
+    const units = await listUnits(its(ONCE.id, AGAIN.id), "khong-co", {}, null);
+    expect(units.rows).toHaveLength(2);
+    expect(Object.values(units.fullRecord.records).map((record) => record.unread)).toEqual([
+      true,
+      true,
+    ]);
+    // It did not tell whether the one in the address is still there.
+    expect(units).not.toHaveProperty("gone");
+    expect(units.live).toBe(true);
+    expect([server.fees.mock.calls, server.sent.mock.calls]).toEqual([[], []]);
+    server.session.mockResolvedValue(null);
+    expect((await listUnits(its(ONCE.id), undefined, {}, null)).owner).toBe("");
   });
 
   it.each([

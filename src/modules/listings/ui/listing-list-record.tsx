@@ -43,7 +43,7 @@ import { useRecordEdit } from "./use-record-edit";
 
 /** The units a list may open, read by the page as it reads them for the inventory. */
 export interface ListRecordUnits {
-  /** Who they were read for, and in which brokerage. */
+  /** Who they were read for, and in which brokerage; empty where that could not be read. */
   owner: string;
   /**
    * The unit the page's address names, where this person can no longer read it: it was taken off the inventory, or they lost
@@ -66,8 +66,6 @@ export interface ListRecordUnits {
 
 /** How the screen moves the record beside its list. */
 export interface ListingRecordDoor {
-  /** Whether a call of this unit can be recorded in its record; false where the page read no record of it. */
-  records: (id: string) => boolean;
   /** Opens the unit's record in its call mode. A call already being recorded there keeps its words and takes the focus. */
   call: (id: string) => void;
   /**
@@ -105,22 +103,21 @@ const ADD_AT = draftHref("/inventory", "");
 const CALL_RESULTS = '[data-slot="record-panel"] [data-slot="call-result"]';
 const callResults = () => document.querySelector<HTMLElement>(CALL_RESULTS);
 
-/** A call is saved over the version the page read, so a record without one takes none. */
-const holdsCallOf = (units: ListRecordUnits, id: string): boolean =>
-  units.rows.some((row) => row.id === id) &&
-  (units.fullRecord.records[id]?.listings ?? []).some(
-    (listing) => listing.id === id && listing.version !== undefined,
-  );
+/** Whether these say everything of a unit: its row, and the record that goes with it. */
+const readsWhole = (units: ListRecordUnits, id: string): boolean =>
+  units.rows.some((row) => row.id === id) && !units.fullRecord.records[id]?.unread;
 
-/** The units of a new reading, and the open one as it was read before, which that reading says nothing of. */
+/** The units of a new reading, and the open one as it was read before, which that reading does not say everything of. */
 function withOpen(next: ListRecordUnits, before: ListRecordUnits, open: string): ListRecordUnits {
   const its = before.fullRecord.records[open];
   const isIts = (id: string) => id === open || its?.listings.some((l) => l.id === id) === true;
   const kept = (ids: readonly string[] | undefined) => (ids ?? []).filter(isIts);
+  const others = <T extends { id: string }>(units: readonly T[]) =>
+    units.filter((unit) => unit.id !== open);
   return {
     ...next,
-    rows: [...next.rows, ...before.rows.filter((row) => row.id === open)],
-    listings: [...next.listings, ...before.listings.filter((l) => l.id === open)],
+    rows: [...others(next.rows), ...before.rows.filter((row) => row.id === open)],
+    listings: [...others(next.listings), ...before.listings.filter((l) => l.id === open)],
     fullRecord: {
       ...next.fullRecord,
       records: { ...next.fullRecord.records, ...(its && { [open]: its }) },
@@ -145,23 +142,39 @@ interface UnitsRead {
   read: ListRecordUnits | undefined;
   /** The open unit once it can no longer be read, by the code it had. */
   gone: { id: string; code: string } | null;
+  /** The person last known to have read them, and how many times the page went from one to another. */
+  owner: string;
+  hands: number;
 }
 
 /**
  * What the page has read of its units. A record in use never closes by a reading, and what is typed in it stays: the reading
  * is made with the open unit in its address, so it comes along though its row left the list. One that did not ask, or
  * failed, says nothing of it, and only that one unit then stays as it was read before; one that asked and can no longer
- * read it leaves none of its data. What was read for another person or another brokerage is nobody's here.
+ * read it leaves none of its data. What was read for another person or another brokerage is nobody's here; a reading that
+ * could not tell for whom it was says nothing of that either.
  */
 function useUnitsRead(units: ListRecordUnits | undefined, open: string | null): UnitsRead {
-  const [held, setHeld] = useState<UnitsRead>({ given: units, open, read: units, gone: null });
+  const [held, setHeld] = useState<UnitsRead>({
+    given: units,
+    open,
+    read: units,
+    gone: null,
+    owner: units?.owner ?? "",
+    hands: 0,
+  });
   // A reading that brought nothing leaves what was read before it.
   const given = units ?? held.given;
   if (given === held.given && open === held.open) return held;
-  const now = { given, open, read: given, gone: null };
+  const owner = given?.owner || held.owner;
+  const isAnother = held.owner !== "" && owner !== held.owner;
+  const hands = held.hands + Number(isAnother);
+  const now = { given, open, read: given, gone: null, owner, hands };
   const next = (): UnitsRead => {
-    if (!given || open === null || held.given?.owner !== given.owner) return now;
-    if (given.rows.some((row) => row.id === open)) return now;
+    if (!given || open === null || isAnother || readsWhole(given, open)) return now;
+    // What the list alone says of it is less than its whole record, read before; and more than nothing.
+    const isListed = given.rows.some((r) => r.id === open);
+    if (isListed && !(held.read && readsWhole(held.read, open))) return now;
     const gone = held.gone?.id === open ? held.gone : null;
     const row = held.read?.rows.find((r) => r.id === open);
     if (gone || !row || !held.read) return { ...now, gone };
@@ -206,20 +219,19 @@ export function ListingListRecord({
   ...list
 }: ListPart &
   RecordPart & {
-    /** Absent where the page read none: no record opens, and the frame still takes what stands in its place. */
+    /** Every unit of the list; absent only on a page without a list, where the frame still takes what stands in its place. */
     units?: ListRecordUnits;
     door?: Ref<ListingRecordDoor>;
   }) {
   const router = useRouter();
   const frame = useRef<ListRecordDoor>(null);
   const [open, setOpen] = useState<string | null>(null);
-  const { read, gone } = useUnitsRead(units, open);
+  const { read, gone, hands } = useUnitsRead(units, open);
   const live = read?.live === true;
   const sample = read?.live === false;
   useImperativeHandle(
     door,
     () => ({
-      records: (id) => read !== undefined && holdsCallOf(read, id),
       call: (id) => {
         const recording = callModeNow() === id ? callResults() : null;
         if (recording) return recording.focus();
@@ -235,7 +247,7 @@ export function ListingListRecord({
       focus: () => frame.current?.focus(),
       reading: (go) => (frame.current ? frame.current.reading(go) : go()),
     }),
-    [read],
+    [],
   );
   // Over HTTP on the sample company too, as Today has always saved its calls.
   const save = useMemo(() => saveDoor ?? httpSaveDoor(), [saveDoor]);
@@ -282,7 +294,7 @@ export function ListingListRecord({
             {edit.dialogs}
             <ListRecord
               // Another person, or another brokerage, starts with a closed frame: nothing typed for the one before stays in it.
-              key={read?.owner}
+              key={hands}
               {...list}
               door={frame}
               onOpen={setOpen}

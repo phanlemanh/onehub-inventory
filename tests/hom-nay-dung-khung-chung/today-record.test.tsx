@@ -322,31 +322,6 @@ describe("the record of a unit on Today", () => {
     expect(router.replace.mock.calls).toEqual([["/inventory?them=1"]]);
     expect(frames(), "Hôm nay tự mở bản nháp").toBe(0);
   });
-
-  it.each(["none of them", "that one"])(
-    "where the page read %s, its call is recorded in the sheet, and kept the same way",
-    async (missing) => {
-      const queue = T.queueOf(T.ONE, T.TWO, T.THREE);
-      const units = T.unitsFor(queue);
-      const { [T.ONE]: _gone, ...records } = units.fullRecord.records;
-      await T.open({
-        queue,
-        units:
-          missing === "that one"
-            ? { ...units, fullRecord: { ...units.fullRecord, records } }
-            : null,
-      });
-      await T.pressOn(T.ONE, RECORD);
-      expect(P.recordShown()).toBeNull();
-      expect(sheet()?.dataset["side"]).toBe("bottom");
-      await pick("no-answer");
-      await P.press(screen.getByRole("button", { name: /^Lưu/ }));
-      expect(T.sent[0]!.change, NO_HISTORY).toMatchObject({ field: "call", outcome: "NoAnswer" });
-      expect(sheet()).toBeNull();
-      expect(document.activeElement).toBe(T.buttonOf(T.ONE, RECORD));
-      expect(said()).toEqual([TODAY_COPY.stays(T.nameOf(T.ONE), P.word)]);
-    },
-  );
 });
 
 // Row 14a offered the call in the record from a list 800 px wide, and below it a second drawer over the record (its AC-1). One

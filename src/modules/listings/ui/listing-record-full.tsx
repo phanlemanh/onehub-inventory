@@ -75,6 +75,7 @@ import {
   RECORD_PARTS,
   RECORD_QUICK_EDIT,
   RECORD_READY_LABEL,
+  RECORD_UNREAD,
   useCallModeOf,
 } from "./record-parts/order";
 import { useRecordStandIns } from "./record-parts/stand-ins";
@@ -133,6 +134,8 @@ export interface ListingRecordData {
     rowRoad?: RowRoad;
   } & KindFieldsRead;
   listings: readonly RecordListing[];
+  /** The page could not read this unit's record: above is what its list holds of it, enough to record a call on. */
+  unread?: true;
 }
 
 /** Every label the record shows, from the label table (the page passes them; this module never hard-codes one). */
@@ -385,9 +388,9 @@ export function ListingRecordFull({
   const isNewest = (read?.id ?? newestId) === newestId;
   const status = savedStatus;
   // Only the open, newest listing is edited (row 3g's lock); a sold or withdrawn one says why in the button's place.
-  const editable = isNewest && !detailsLocked(status);
+  const editable = isNewest && !data.unread && !detailsLocked(status);
   const lockedWhy =
-    isNewest && detailsLocked(status)
+    isNewest && !data.unread && detailsLocked(status)
       ? RECORD_COPY.blocked(
           labels.unit,
           statusLabel(status, read?.transaction),
@@ -949,8 +952,14 @@ export function ListingRecordFull({
           w={(code) => slotWords?.[code] || label(code)}
           many={data.listings.length > 1}
           unit={unit}
-          readsHistory={keeper !== undefined && slotWords !== undefined}
+          readsHistory={keeper !== undefined && slotWords !== undefined && !data.unread}
+          unread={data.unread === true}
         />
+      ) : data.unread ? (
+        <>
+          {frame["record-summary"]}
+          <RECORD_UNREAD.Component />
+        </>
       ) : (
         <>
           {/* The record's one edit button (VP10-4), or the reason it is not there: at the head of the body. */}

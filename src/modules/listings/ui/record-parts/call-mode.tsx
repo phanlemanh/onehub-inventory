@@ -69,6 +69,7 @@ import { ANSWERS_WRAP, OutcomeRow, SAVE_PLACE } from "./call-result";
 import { CALL_CHOICES, CALL_KEYS, DEAL_KEYS, DEAL_PATHS } from "./call-rules";
 import { HistoryContent, useHistory, type Load } from "./history";
 import { useReadAgain } from "./read-again";
+import { RecordUnread } from "./record-unread";
 
 /** The tab's history where nothing is read: the same lines as Xem, none. */
 const NO_HISTORY: Load = {
@@ -129,6 +130,8 @@ export interface CallModeProps {
    * sample screen reads no server, so its tab shows the empty history instead of a failed read (S4 round 1, AC-3).
    */
   readsHistory?: boolean;
+  /** The page could not read the unit's record: a sentence stands in place of its details. */
+  unread?: boolean;
   /** Today, for the sold-here date and the day counts; a test fixes it. */
   now?: () => Date;
 }
@@ -164,6 +167,7 @@ export function CallMode({
   unit,
   door,
   readsHistory = true,
+  unread = false,
   now = () => new Date(),
 }: CallModeProps) {
   const readAgain = useReadAgain();
@@ -174,7 +178,7 @@ export function CallMode({
   const results = useRef<HTMLDivElement>(null);
   const width = useWidth(root);
   const lease = listing.transaction === "lease";
-  const fees = useFeeItems(!lease);
+  const fees = useFeeItems(!lease && !unread);
   // Row 14b: «So giá» on a sale only; its two reads made once here, shared by the tab and the compact view.
   const tabs = callTabs(lease ? "lease" : "sale");
   const comparing = tabs.includes("compare");
@@ -462,14 +466,19 @@ export function CallMode({
       name: M.head.confirmed,
       value: head.confirmedDays === null ? M.head.never : M.head.daysAgo(head.confirmedDays),
     },
-    {
-      name: w("Completeness"),
-      value: M.head.parts(
-        head.completeness.done,
-        head.completeness.need,
-        head.completeness.missing.map((p) => w(MISSING_PART_CONCEPT[p])),
-      ),
-    },
+    // Counted by the unit's kind, which only its record says.
+    ...(unread
+      ? []
+      : [
+          {
+            name: w("Completeness"),
+            value: M.head.parts(
+              head.completeness.done,
+              head.completeness.need,
+              head.completeness.missing.map((p) => w(MISSING_PART_CONCEPT[p])),
+            ),
+          },
+        ]),
   ];
 
   return (
@@ -484,12 +493,14 @@ export function CallMode({
             </div>
           ))}
         </dl>
-        <p data-slot="call-last" className="text-sm text-muted-foreground">
-          {last.kind === "none"
-            ? M.noCall
-            : M.lastCall(last.days, w(outcomeLabelCode(last.outcome)))}
-          {last.kind === "call" && last.note ? ` · «${last.note}»` : null}
-        </p>
+        {unread ? null : (
+          <p data-slot="call-last" className="text-sm text-muted-foreground">
+            {last.kind === "none"
+              ? M.noCall
+              : M.lastCall(last.days, w(outcomeLabelCode(last.outcome)))}
+            {last.kind === "call" && last.note ? ` · «${last.note}»` : null}
+          </p>
+        )}
       </header>
 
       <div
@@ -614,95 +625,99 @@ export function CallMode({
         ) : null}
       </div>
 
-      <Tabs value={tab} onValueChange={(v) => setTab(String(v))} data-slot="call-tabs">
-        {/* A record 320 px wide has no room between the four names; their own edges keep them apart. */}
-        <div className="@container">
-          <div className="flex @max-xs:[&_[data-slot=tabs-list]]:gap-0">
-            <TabsList variant="line">
-              <TabsTrigger value="price">{M.tabs.price}</TabsTrigger>
-              <TabsTrigger value="missing" data-call-tab="missing">
-                {M.tabs.missing}
-                {missing.length > 0 ? (
-                  <Badge variant="warning-light" size="sm" data-slot="call-missing-count">
-                    {missing.length}
-                  </Badge>
-                ) : null}
-              </TabsTrigger>
-              <TabsTrigger value="history">{w("ListingHistory")}</TabsTrigger>
-              {comparing ? (
-                <TabsTrigger value="compare" data-call-tab="compare">
-                  {COMPARE_COPY.tab}
+      {unread ? (
+        <RecordUnread calling />
+      ) : (
+        <Tabs value={tab} onValueChange={(v) => setTab(String(v))} data-slot="call-tabs">
+          {/* A record 320 px wide has no room between the four names; their own edges keep them apart. */}
+          <div className="@container">
+            <div className="flex @max-xs:[&_[data-slot=tabs-list]]:gap-0">
+              <TabsList variant="line">
+                <TabsTrigger value="price">{M.tabs.price}</TabsTrigger>
+                <TabsTrigger value="missing" data-call-tab="missing">
+                  {M.tabs.missing}
+                  {missing.length > 0 ? (
+                    <Badge variant="warning-light" size="sm" data-slot="call-missing-count">
+                      {missing.length}
+                    </Badge>
+                  ) : null}
                 </TabsTrigger>
-              ) : null}
-            </TabsList>
+                <TabsTrigger value="history">{w("ListingHistory")}</TabsTrigger>
+                {comparing ? (
+                  <TabsTrigger value="compare" data-call-tab="compare">
+                    {COMPARE_COPY.tab}
+                  </TabsTrigger>
+                ) : null}
+              </TabsList>
+            </div>
           </div>
-        </div>
-        <TabsContent value="price" keepMounted>
-          <div
-            data-slot="call-price-panel"
-            className={beside ? "grid grid-cols-2 items-start gap-6" : "flex flex-col gap-4"}
-          >
-            {calcNow ? (
-              <CallCalc
-                price={price}
-                onPrice={(text) => change({ price: text })}
-                calc={calcNow}
-                onCalc={(next) => (sending.current ? undefined : setCalc(next))}
-                saving={busy}
-                items={fees}
-                lease={lease}
-                wide={!beside && width >= RESULT_ROW_MIN}
-                w={w}
-              />
-            ) : (
-              <CallCalc
-                price={price}
-                onPrice={() => undefined}
-                calc={{ inclusion: "Included", broker: "", from: "gross", net: "" }}
-                onCalc={() => undefined}
-                items={fees}
-                lease={lease}
-                wide={false}
-                w={w}
-              />
-            )}
-            {beside ? <CompareCompact reads={reads} w={w} /> : null}
-          </div>
-        </TabsContent>
-        <TabsContent value="missing" keepMounted>
-          <CallMissing
-            missing={missing}
-            answers={draft.answers}
-            locked={locked}
-            saving={busy}
-            onAnswer={(detail, value) =>
-              change({
-                answers: Object.fromEntries(
-                  Object.entries({ ...draft.answers, [detail]: value }).filter(
-                    ([, v]) => v !== undefined,
-                  ),
-                ),
-              })
-            }
-            w={lockW}
-          />
-        </TabsContent>
-        <TabsContent value="history" keepMounted>
-          <HistoryContent load={load} retry={retry} w={w} many={many} />
-        </TabsContent>
-        {comparing ? (
-          <TabsContent value="compare" keepMounted>
-            <CompareTab
-              reads={reads}
-              floorDraft={draft.floor}
-              onFloorDraft={(text) => change({ floor: text })}
+          <TabsContent value="price" keepMounted>
+            <div
+              data-slot="call-price-panel"
+              className={beside ? "grid grid-cols-2 items-start gap-6" : "flex flex-col gap-4"}
+            >
+              {calcNow ? (
+                <CallCalc
+                  price={price}
+                  onPrice={(text) => change({ price: text })}
+                  calc={calcNow}
+                  onCalc={(next) => (sending.current ? undefined : setCalc(next))}
+                  saving={busy}
+                  items={fees}
+                  lease={lease}
+                  wide={!beside && width >= RESULT_ROW_MIN}
+                  w={w}
+                />
+              ) : (
+                <CallCalc
+                  price={price}
+                  onPrice={() => undefined}
+                  calc={{ inclusion: "Included", broker: "", from: "gross", net: "" }}
+                  onCalc={() => undefined}
+                  items={fees}
+                  lease={lease}
+                  wide={false}
+                  w={w}
+                />
+              )}
+              {beside ? <CompareCompact reads={reads} w={w} /> : null}
+            </div>
+          </TabsContent>
+          <TabsContent value="missing" keepMounted>
+            <CallMissing
+              missing={missing}
+              answers={draft.answers}
               locked={locked}
               saving={busy}
+              onAnswer={(detail, value) =>
+                change({
+                  answers: Object.fromEntries(
+                    Object.entries({ ...draft.answers, [detail]: value }).filter(
+                      ([, v]) => v !== undefined,
+                    ),
+                  ),
+                })
+              }
               w={lockW}
             />
           </TabsContent>
-        ) : null}
-      </Tabs>
+          <TabsContent value="history" keepMounted>
+            <HistoryContent load={load} retry={retry} w={w} many={many} />
+          </TabsContent>
+          {comparing ? (
+            <TabsContent value="compare" keepMounted>
+              <CompareTab
+                reads={reads}
+                floorDraft={draft.floor}
+                onFloorDraft={(text) => change({ floor: text })}
+                locked={locked}
+                saving={busy}
+                w={lockW}
+              />
+            </TabsContent>
+          ) : null}
+        </Tabs>
+      )}
 
       <RecordFoot>
         <div data-slot="call-foot" className="flex flex-col gap-2 border-t bg-background p-4">

@@ -11,7 +11,7 @@ import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { Textarea } from "@/components/ui/textarea";
 
 import { leaveCallMode } from "./call-mode-store";
-import { RECORD_GONE_COPY as C } from "./record-gone-copy";
+import { RECORD_READING_COPY as C } from "./record-reading-copy";
 
 const LINES = 8;
 
@@ -41,7 +41,7 @@ export function RecordGone() {
       className="flex flex-col gap-4 outline-none"
     >
       <p role="alert" className="text-sm">
-        {C.why}
+        {C.gone}
       </p>
       {words === "" ? null : (
         <label className="flex flex-col gap-1 text-sm">

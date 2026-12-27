@@ -10,7 +10,7 @@ import { formatMoney } from "@/lib/format";
 import { CALL_COPY } from "@/modules/listings/ui/record-parts/call-copy";
 import { CALL_MODE_COPY } from "@/modules/listings/ui/record-parts/call-mode-copy";
 import { leaveCallMode } from "@/modules/listings/ui/record-parts/call-mode-store";
-import { RECORD_GONE_COPY } from "@/modules/listings/ui/record-parts/record-gone-copy";
+import { RECORD_READING_COPY } from "@/modules/listings/ui/record-parts/record-reading-copy";
 
 import * as P from "../support/inventory-page";
 import * as T from "./today-list";
@@ -130,7 +130,7 @@ describe("the open record, once a reading that asked for it can no longer read i
     await P.typeIn(note()!, TYPED);
     await again(removed(T.ONE));
     expect(P.recordShown()).toBe(T.ONE);
-    expect(gone()?.textContent).toContain(RECORD_GONE_COPY.why);
+    expect(gone()?.textContent).toContain(RECORD_READING_COPY.gone);
     expect(words()?.value, "chữ đang gõ mất").toBe(
       [
         `${CALL_MODE_COPY.results}: ${CALL_COPY.choice.lower}`,
@@ -162,7 +162,7 @@ describe("the open record, once a reading that asked for it can no longer read i
     await T.pressOn(T.TWO, P.word("RecordOwnerCall"));
     const queue = T.queueOf(T.THREE);
     await again({ queue, units: T.unitsFor(queue, T.TWO, true, T.without(T.TWO)) });
-    expect(gone()?.textContent).toBe(RECORD_GONE_COPY.why);
+    expect(gone()?.textContent).toBe(RECORD_READING_COPY.gone);
     await P.closeRecord();
     expect(P.questions()).toHaveLength(0);
     expect(P.recordShown()).toBeNull();

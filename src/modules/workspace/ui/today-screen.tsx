@@ -95,7 +95,7 @@ function Waiting({ title }: { title: string }) {
 
 export interface TodayScreenProps {
   state: TodayState;
-  /** What the page read of the units above, for their records beside the list; without it a call is recorded in the sheet. */
+  /** The units above as the page read them, for their records beside the list; the page gives them with every list. */
   units?: ListRecordUnits;
   /** The company's own words for concepts (row 7e). */
   overrides?: Partial<Record<ConceptCode, string>>;
@@ -156,7 +156,7 @@ export function TodayScreen({
   const [queue, setQueue] = useState(state.kind === "ready" ? state.data.queue : null);
   const [from, setFrom] = useState(state);
   const calls = useLastCalls();
-  /** The unit whose call the sheet records: on a phone, and where the page read no record. */
+  /** The unit whose call the sheet records: on a phone. */
   const [active, setActive] = useState<Listing | null>(null);
   const record = useRef<ListingRecordDoor>(null);
   const buttons = useRef(new Map<string, HTMLButtonElement>());
@@ -373,11 +373,7 @@ export function TodayScreen({
         if (el) buttons.current.set(l.id, el);
         else buttons.current.delete(l.id);
       }}
-      onClick={() => {
-        if (record.current?.records(l.id)) return record.current.call(l.id);
-        setFirstChoice(null);
-        setActive(l);
-      }}
+      onClick={() => record.current?.call(l.id)}
     >
       {C.record(w)}
     </Button>

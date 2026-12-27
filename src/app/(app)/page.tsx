@@ -9,7 +9,7 @@ import { QUERY_WORD } from "@/modules/listings/ui";
 import { ZaloPeople } from "@/modules/messaging/ui";
 import { TodayScreen, type TodayState } from "@/modules/workspace/ui";
 
-import { todayUnits } from "./today/records";
+import { listedOn, listUnits } from "./list-units";
 import { todaySource } from "./today/source";
 
 export const metadata: Metadata = { title: label("Today") };
@@ -55,7 +55,12 @@ export default async function Page({ searchParams }: Props) {
   const state: TodayState = source;
   const units =
     source.kind === "ready"
-      ? await todayUnits(source.data.queue, first(query[QUERY_WORD.record]), overrides, standIn)
+      ? await listUnits(
+          listedOn(source.data.queue),
+          first(query[QUERY_WORD.record]),
+          overrides,
+          standIn,
+        )
       : undefined;
   const today = (
     <ZaloPeople people={people ?? null}>

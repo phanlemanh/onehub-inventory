@@ -15,7 +15,7 @@ import { InboxDrafts } from "@/modules/messaging/ui";
 import type { ListRecordUnits } from "@/modules/listings/ui";
 import { TodayScreen } from "@/modules/workspace/ui/today-screen";
 
-import { opensOn, unitsOf } from "../../src/app/(app)/today/records";
+import { listedOn, unitsOf } from "../../src/app/(app)/list-units";
 import * as P from "../support/inventory-page";
 
 const KEEPER = "agent-a";
@@ -63,14 +63,17 @@ export const queueOf = (...ids: string[]): TodayQueue =>
 /** The person of the page, in their brokerage. */
 export const VIEWER = "u co-a";
 
-/** What the page reads of the units of `queue`, and of the one its address names; `data`: what the company has by then. */
+/**
+ * What the page reads of the units of `queue`, and of the one its address names. `data`: what the company has by then, null
+ * where the page could not read it.
+ */
 export const unitsFor = (
   queue: TodayQueue,
   named?: string,
   live = true,
-  data: typeof DATA = DATA,
+  data: typeof DATA | null = DATA,
 ): ListRecordUnits =>
-  unitsOf(data, opensOn(queue, named), {
+  unitsOf(data, listedOn(queue), {
     overrides: {},
     fees: null,
     sent: [],
@@ -78,6 +81,7 @@ export const unitsFor = (
     live,
     now: new Date(),
     owner: VIEWER,
+    viewer: KEEPER,
     named,
   });
 
@@ -214,7 +218,7 @@ const ASKS: AsksView = { zalo: "connected", reach: [ONE, TWO, THREE], marks: {} 
 
 export interface Shown {
   queue?: TodayQueue;
-  /** Null: the page read no record. */
+  /** Null: this reading of the page brought no units. */
   units?: ListRecordUnits | null;
   asks?: AsksView;
 }

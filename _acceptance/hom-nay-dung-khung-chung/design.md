@@ -29,15 +29,20 @@ Vì vậy chữa ở gốc là **làm mối nối còn thiếu**, rồi cho rào
 7. **Ngăn đáy.** Còn một cạnh. Không cao hơn màn: phần giữa cuộn, tên và nút luôn thấy.
 8. **Rào.** `tests/behavior-guard.test.ts` đọc mọi tệp của ứng dụng và đỏ ở bất kỳ ngăn nào mở từ mép phải ngoài khung hồ sơ: đặt cạnh phải, đi vòng
    qua một thành phần bọc, đổi tên khi nhập, ghim bằng class hoặc style, nằm trong một lớp phủ của cùng tệp, hay viết trong tệp kiểu.
-9. **Đọc lại trang.** Hồ sơ trên Hôm nay nhận mọi lần đọc sau của trang, như ở Bảng hàng. Căn không còn trong danh sách thì phần đã đọc của nó
-   ở lại, để hồ sơ đang mở không tự đóng; chuyển sang sàn khác thì bỏ hết phần đã đọc.
+9. **Đọc lại trang.** Hồ sơ trên Hôm nay nhận mọi lần đọc sau của trang, như ở Bảng hàng. Lần đọc nào cũng hỏi cả căn đang mở, nên căn vừa rời
+   danh sách vẫn được đọc mới và hồ sơ không tự đóng. Lần đọc hỏng thì giữ đúng một căn đang mở như đã đọc trước đó. Căn không còn đọc
+   được nữa (đã gỡ, hoặc mất quyền) thì khung nói lý do, không vẽ số liệu nào của căn, và để lại chữ đang gõ cho người dùng chép. Đổi
+   người hay đổi sàn thì khung đóng, bỏ hết phần đã đọc.
+10. **Chưa đọc được hồ sơ.** Danh sách biết mã căn, giá, trạng thái và phiên bản, đủ để ghi một cuộc gọi. Khung vẫn mở ở chế độ gọi với từng ấy
+   thứ; chỗ của phần chi tiết là một câu và nút «Thử lại». Đọc lại được thì chi tiết hiện ra, chữ đang gõ còn nguyên. Máy tính không bao giờ
+   mở ngăn đáy, kể cả lúc này.
 
 | Bấm gì | Cửa sổ từ 768 | Điện thoại |
 | --- | --- | --- |
 | «Ghi cuộc gọi» / «Gọi» ở dòng | hồ sơ căn, chế độ gọi | mở số, quay số, ngăn đáy (như cũ) |
 | «Nhắn» ở dòng | ô nhắn trong khung | ngăn đáy (như ZL-5) |
 | «Ghi cuộc gọi» ở đáy hồ sơ | chế độ gọi trong khung, mọi bề rộng | ngăn đáy |
-| Trang không đọc được Bảng hàng | ngăn đáy, vẫn lưu vào lịch sử | ngăn đáy |
+| Chưa đọc được hồ sơ của căn | cũng khung ấy, chế độ gọi, một câu và «Thử lại» ở chỗ phần chi tiết; vẫn lưu vào lịch sử | ngăn đáy |
 
 ## Chỗ 0024 chưa trả lời, và hàng này giữ gì
 
@@ -46,13 +51,13 @@ Vì vậy chữa ở gốc là **làm mối nối còn thiếu**, rồi cho rào
 | Điện thoại ghi cuộc gọi, nhắn | ngăn đáy đang chạy | điều 5 của 0024 nói về xem chi tiết; ngăn đáy để ghi đã duyệt ở hàng 14, 14a, ZL-5 |
 | Hồ sơ và ô nhắn cùng một căn | một chỗ, mở cái này thì cái kia nhường, có hỏi nếu đang gõ | điều 3: bên phải chỉ có một chỗ |
 | Căn vừa rời danh sách lúc hồ sơ đang mở | hồ sơ ở lại tới khi người dùng đóng, cả sau khi trang được đọc lại | không đóng thứ người ta đang làm dở |
-| Không đọc được Bảng hàng | danh sách và ngăn đáy vẫn dùng được | danh sách việc quan trọng hơn hồ sơ đi kèm |
+| Chưa đọc được hồ sơ của căn | khung vẫn mở, vẫn ghi và lưu được cuộc gọi | điều 1: một khung cho cả ứng dụng, nên không có ngăn dự phòng |
 
 ## Dữ liệu và quyền
 
 - Không bảng mới, không cửa máy chủ mới, không migration, không đổi mô hình nghiệp vụ.
 - Trang Hôm nay đọc hồ sơ bằng đúng cửa của Bảng hàng (`inventorySource`), rồi chỉ giữ hồ sơ của các căn trong hai khung việc và của căn trên địa
-  chỉ (`src/app/(app)/today/records.ts`). Người không được xem Bảng hàng thì không có hồ sơ nào.
+  chỉ (`src/app/(app)/list-units.ts`). Người không được xem Bảng hàng thì khung chỉ có thứ danh sách của họ đã có.
 - Số đầy đủ của chủ nhà không có trong thứ trang gửi về. Nó chỉ ra sau khi bấm mở số, và lần mở ấy được ghi như ở Bảng hàng.
 - Chữ của hồ sơ lấy từ một chỗ cho cả hai trang (`src/app/(app)/record-words.ts`).
 - Lịch sử của căn dày hơn trước, vì cuộc «Không nghe máy» nay cũng vào. Gỡ một lần nhập tệp giữ lại căn đã có cuộc gọi, nên căn từng được gọi từ
@@ -83,14 +88,15 @@ Vì vậy chữa ở gốc là **làm mối nối còn thiếu**, rồi cho rào
 
 ### 3. Bảng trạng thái
 
-Các trạng thái có sẵn của ngăn cũ và của ô nhắn giữ câu chữ, chỉ đổi khung chứa. Hàng này thêm ba trạng thái có khung hồ sơ trên Hôm nay.
+Các trạng thái có sẵn của ngăn cũ và của ô nhắn giữ câu chữ, chỉ đổi khung chứa. Hàng này thêm bốn trạng thái có khung hồ sơ trên Hôm nay.
 
 <!-- <<<UX-STATE-TABLE -->
 | Trạng thái | Màn | Hiển thị gì | Người làm gì tiếp |
 |---|---|---|---|
 | ST-today-ho-so-goi | today | Khung bên phải: tên căn, năm dữ kiện, các kết quả của trạng thái ấy, ghi chú, «Thôi», «Lưu cuộc gọi». Danh sách bên trái vẫn bấm được | Chọn, điền, lưu |
 | ST-today-ho-so-doc | today | Khung bên phải: hồ sơ căn như ở Bảng hàng, đáy có «Ghi cuộc gọi» | Đọc, sửa, ghi cuộc gọi, đóng |
-| ST-today-ho-so-khong-doc-duoc | today | Danh sách như thường; nút của dòng mở ngăn đáy | Ghi cuộc gọi như trên điện thoại |
+| ST-today-ho-so-khong-doc-duoc | today | Khung bên phải ở chế độ gọi với giá, trạng thái, các kết quả và ghi chú; dưới đó là câu «Chưa đọc được hồ sơ của căn này. Bạn vẫn ghi và lưu cuộc gọi được.» và nút «Thử lại» | Ghi cuộc gọi và lưu, hoặc «Thử lại» |
+| ST-today-ho-so-khong-con | today | Khung nói «Căn này đã được gỡ khỏi kho, hoặc bạn không còn quyền xem.»; đang gõ dở thì có thêm ô chỉ đọc giữ chữ ấy | Chép lại chữ nếu cần, rồi đóng |
 | ST-today-goi-bo-thay-doi | today | «Bỏ thay đổi?» với «Bỏ thay đổi» và «Ở lại», trên khung hay trên ngăn đáy | Ở lại, hay bỏ |
 | ST-today-goi-con-thieu | today | Câu nói còn thiếu gì; ô thiếu có viền đỏ | Chọn hay điền rồi lưu |
 | ST-today-nhan-soan | today | Ô nhắn đứng trong khung bên phải (điện thoại: ngăn đáy), ruột như ZL-5 | Sửa, «Gửi» |
