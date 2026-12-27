@@ -5,7 +5,7 @@ slug: cham-hai-lan-khong-doi-gia
 risk_tier: T2
 surfaces: [ui]
 screens: []
-status: implemented
+status: verified
 approved_by: Phan Le Manh
 approved_at: 2026-12-26
 design_doc: _acceptance/cham-hai-lan-khong-doi-gia/design.md
@@ -110,3 +110,11 @@ Kê tay: chỗ hỏi lại giá × cách bấm × khổ.
 - `make check` ngày 27/12, trước vòng chấm: lượt đầu đỏ một ca, `tests/sua-trang.test.ts`, vì bài chụp ảnh của hàng này không đi qua hàm chung `chupAnh`;
   sửa bài đo hai dòng, lượt trọn sau đó thoát 0, 18.794 ca. Sản phẩm không đổi.
 - Không khai màn ở `screens` theo lệ của `ngan-goi-hoi-truoc-khi-bo`: không đổi ai vào màn nào, không màn mới.
+- Ngoài-1 (máy định tuyến 2026-12-27, đề xuất S4 known-limits): Ở hộp «Đã bán», nút «Đổi trạng thái» không nhận lần bấm trong khoảnh khắc đầu (0,6 giây) khi chưa sửa gì. Bản hợp đồng đã duyệt lại ghi là không dùng hẹn giờ, nên người ký cần biết điều này đã đổi. — `src/modules/listings/ui/listing-cell-edit.tsx`
+- Ngoài-2 (máy định tuyến 2026-12-27, đề xuất S4 known-limits): Người dùng không gặp gì khác: nút xác nhận giá ở bên trái là đúng ý đã duyệt. Rủi ro là sau này ai đó theo luật thiết kế chung đưa nút về bên phải và lỗi bấm hai lần quay lại. — `src/modules/listings/ui/record-parts/call-result.tsx`
+- Ngoài-3 (máy định tuyến 2026-12-27, đề xuất S4 known-limits): Chưa có bài kiểm cho các kết quả cuộc gọi ghi từ hồ sơ căn (trừ hạ giá). Nếu một kết quả trong đó bị đòi bấm «Lưu» hai lần hay bị hỏi lại thì sẽ không ai được báo trước. — `tests/cham-hai-lan-khong-doi-gia.test.tsx`
+- Ngoài-4 (máy định tuyến 2026-12-27, đề xuất S4 known-limits): Bài kiểm cho kết quả «không nghe máy» vẫn báo đạt kể cả khi phím tắt ấy không còn tác dụng, nên một hỏng hóc như vậy có thể lọt tới người dùng. — `tests/cham-hai-lan-khong-doi-gia.test.tsx`
+- Ngoài-5 (máy định tuyến 2026-12-27, đề xuất S4 known-limits): Hôm nay người dùng không thấy gì khác. Nếu sau này khung lưới được sửa, bàn phím có thể không còn quay về đúng ô sau khi đóng hộp «Đã bán» hay «Ngừng hẳn». — `src/modules/listings/ui/listing-cell-edit.tsx`
+- Ngoài-6 (máy định tuyến 2026-12-27, đề xuất S4 known-limits): Người dùng hôm nay không gặp gì. Nếu sau này kết quả gọi «đã bán tại sàn» bỗng đòi bấm «Lưu» hai lần hay hỏi lại giá, bài kiểm tự động sẽ không báo. — `tests/cham-hai-lan-khong-doi-gia.test.tsx`
+- Ngoài-7 (máy định tuyến 2026-12-27, đề xuất S4 known-limits): Người dùng hôm nay không gặp gì được chỉ ra. Riêng tình huống bàn phím đóng lại giữa hai lần chạm ở bảng ghi cuộc gọi chưa được bài kiểm chứng minh chắc chắn. — `tests/e2e/cham-hai-lan-khong-doi-gia.spec.ts`
+- Ngoài-8 (máy định tuyến 2026-12-27, đề xuất S4 known-limits): Người dùng hôm nay không gặp gì được chỉ ra. Bài kiểm chạm hai lần vào «Đã bán» có thể vẫn báo đạt dù lần chạm không hề tới nút. — `tests/e2e/cham-hai-lan-khong-doi-gia.spec.ts`
