@@ -119,7 +119,8 @@ describe("luu-xong: two people's rows handed over", () => {
   });
 });
 
-describe("luu-xong: 450 units", () => {
+/** Drawing 450 rows takes 16 s on GitHub's usual machine and 24 s on a slow one: the limit is on the work, not a rule. */
+describe("luu-xong: 450 units", { timeout: 90_000 }, () => {
   const at = BOXES.find((b) => b.name === "Gán dự án cho nhiều căn")!;
   const UNITS = Array.from({ length: 450 }, (_, i) => `u${i}`);
   const ids = (i: number) => (JSON.parse(server.sent[i]!.body) as { ids: string[] }).ids;
