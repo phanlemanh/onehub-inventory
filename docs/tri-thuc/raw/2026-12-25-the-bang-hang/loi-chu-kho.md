@@ -75,3 +75,57 @@ Câu hỏi, nguyên văn:
 Lời chủ kho, nguyên văn:
 
 > /acceptance-gate:approve the-loai-hinh-bang-hang duyệt; Cổng Đáng: làm
+
+## 25/12 lúc 17:39, ở phiên thảo luận: giao soạn hàng kế
+
+Bối cảnh: phiên vừa báo hàng bốn thẻ loại nhà đã duyệt và dãy U bắt đầu làm. Không có câu hỏi nào đang chờ trả lời.
+
+Lời chủ kho, nguyên văn:
+
+> Soạn tiếp phạm vi cho Liên hệ và Đã gửi
+
+Phiên hiểu lời này là giao soạn hồ sơ phạm vi của hàng BH-10 tới Cổng Phạm vi. Lời này không phải lời duyệt phạm vi, không phải lời quyết có
+làm, và không chọn mốc.
+
+## 25/12 lúc 20:48, ở phiên thảo luận: xin điền sẵn câu trả lời cho Liên hệ
+
+Bối cảnh: thẻ phạm vi của hàng BH-10 (ô tìm và thẻ điện thoại ở Liên hệ) đang chờ trả lời, câu mẫu để hai chỗ trống: duyệt phạm vi, và có
+làm hàng này không, vào mốc nào.
+
+Câu hỏi, nguyên văn:
+
+> Bạn có duyệt phạm vi này cho màn Liên hệ, với phần Đã gửi tách thành hàng riêng, và có quyết làm hàng này sau 31/12 không?
+
+Lời chủ kho, nguyên văn:
+
+> Điền sẵn khuyến nghị
+
+Phiên hiểu lời này là xin điền sẵn hai chỗ trống của đúng thẻ ấy theo khuyến nghị của máy. Lời này không phải lời duyệt phạm vi, cũng không
+phải lời quyết có làm: chưa có gì được quyết cho tới khi chủ kho gửi câu đã điền.
+
+## 25/12 lúc 20:49, ở phiên thảo luận: hỏi về ảnh màn Liên hệ
+
+Bối cảnh: câu trả lời đã điền sẵn đang chờ chủ kho gửi; tin trước có hai ảnh so màn Liên hệ hôm nay và đề xuất.
+
+Lời chủ kho, nguyên văn:
+
+> Tôi thấy mất cột thứ 2 trong hình?
+
+Phiên hiểu lời này là hỏi vì sao ảnh thiếu cột loại liên hệ ở bên trái. Ảnh chụp sai: bản thử không có vai nên khung ẩn cột ấy; phạm vi không bỏ cột nào. Lời
+này không phải lời duyệt phạm vi, không phải lời quyết có làm.
+
+## 25/12 lúc 21:31, ở phiên thảo luận: duyệt phạm vi Liên hệ và quyết làm sau 31/12
+
+Bối cảnh: tin ngay trước gửi ảnh đã chụp lại, nói phạm vi thêm một điều (chỗ quá hẹp thì ô tìm thu thành nút kính lúp), và nhắc lại câu đã điền sẵn.
+
+Câu hỏi, nguyên văn:
+
+> Bạn có duyệt phạm vi màn Liên hệ đã thêm nút kính lúp, tách ba thẻ lọc của Đã gửi thành hàng riêng, và quyết làm hàng Liên hệ sau 31/12
+> không?
+
+Lời chủ kho, nguyên văn:
+
+> /acceptance-gate:approve lien-he-da-gui-tim-va-the duyệt; Cổng Đáng: làm, sau 31/12
+
+Phiên hiểu lời này là duyệt phạm vi của hàng BH-10, nhận việc tách ba thẻ lọc của Đã gửi thành hàng riêng, và quyết làm hàng BH-10 sau mốc 31/12. Lời này chưa
+duyệt phạm vi của hàng riêng ấy.
