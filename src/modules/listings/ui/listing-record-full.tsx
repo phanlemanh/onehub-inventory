@@ -362,7 +362,9 @@ export function ListingRecordFull({
   useLayoutEffect(() => () => RECORD_MORE_IN_VIEW.forget(view.id), [view.id]);
   const top = useRef<HTMLDivElement>(null);
   const price = useRef<HTMLSpanElement>(null);
-  const read = data.listings.find((l) => l.id === pickedId) ?? data.listings[0];
+  // A call is about the row's own listing, the unit's open one, which need not be the one entered last.
+  const inView = useCallModeOf(view.id) ? view.id : pickedId;
+  const read = data.listings.find((l) => l.id === inView) ?? data.listings[0];
   // The details as the grid last saved them (row 3g), else as the page read them.
   const details = useListingDetails(read?.id ?? "", {
     legalStatus: read?.legalStatus,

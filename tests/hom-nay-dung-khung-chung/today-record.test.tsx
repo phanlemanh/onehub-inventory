@@ -53,10 +53,16 @@ const LOST = "chữ đang gõ mất";
 const NO_HISTORY = "cuộc gọi không vào lịch sử căn";
 const DEAD = "nút bấm không mở gì";
 const STALE = "hồ sơ còn số của lần đọc trước";
+const WAITS = "báo căn còn chờ gọi lại dù chủ nhà đã trả lời";
 
 const frames = () => document.querySelectorAll('[data-slot="record-panel"]').length;
 const sheet = () => P.slot("sheet-content");
 const inMode = () => P.slot("call-mode") !== null;
+/** The units one of the two frames of the page shows. */
+const rowsIn = (slot: string) =>
+  [...document.querySelectorAll<HTMLElement>(`[data-slot="${slot}"] [data-listing]`)].map(
+    (row) => row.dataset["listing"],
+  );
 const note = () => document.querySelector<HTMLTextAreaElement>('[data-call-field="note"]')!;
 const ownerName = () =>
   P.slot("owner-form")?.querySelector<HTMLInputElement>("input:not([type=tel])") ?? null;
@@ -177,6 +183,58 @@ describe("a call from Today, beside the list", () => {
     expect(T.sent).toHaveLength(2);
     expect(T.listed()).toEqual([T.ONE, T.THREE]);
     expect(said().at(-1)).toBe(saved(T.TWO));
+  });
+
+  it("the owner talked and the unit stays: its row keeps the focus, and nothing says that nobody answered", async () => {
+    await T.open();
+    await T.pressOn(T.TWO, RECORD);
+    await P.press(document.querySelector('[data-call-outcome="Talked"]'), "«Đã nói chuyện»");
+    await save();
+    expect(T.sent[0]!.change, NO_HISTORY).toMatchObject({ field: "call", outcome: "Talked" });
+    expect(T.listed()).toEqual([T.ONE, T.TWO, T.THREE]);
+    expect(document.activeElement).toBe(T.buttonOf(T.TWO, RECORD));
+    expect(said(), WAITS).toEqual([saved(T.TWO)]);
+  });
+
+  it("the deposit of the only unit waiting fell through: that call confirmed it, so it waits in neither frame", async () => {
+    const current = T.DATA.current.map((l) =>
+      l.id === T.ONE ? { ...l, standardStatus: "Pending" as const } : l,
+    );
+    T.serverKeeps(current);
+    const listing = current.find((l) => l.id === T.ONE)!;
+    const waiting = { listing, status: "Pending" as const, days: 9, revealedAt: null };
+    const queue = { ...T.queueOf(), reminders: { items: [waiting], kept: 1, asked: 0 } };
+    await T.open({ queue, units: T.unitsFor(queue, undefined, true, { ...T.DATA, current }) });
+    expect(rowsIn("today-reminders")).toEqual([T.ONE]);
+    await T.pressOn(T.ONE, RECORD);
+    expect(inMode(), DEAD).toBe(true);
+    await P.press(document.querySelector('[data-call-outcome="DepositFell"]'), "«Cọc bể»");
+    await save();
+    expect(T.sent, NO_HISTORY).toMatchObject([{ id: T.ONE, change: { outcome: "DepositFell" } }]);
+    expect(P.recordShown()).toBeNull();
+    expect(T.listed()).toEqual([]);
+    expect(document.activeElement?.closest("main")).not.toBeNull();
+    expect(said(), WAITS).toEqual([saved(T.ONE)]);
+  });
+
+  it("is about the row's own listing, though another of its unit was entered later", async () => {
+    const upiOf = (id: string) => T.DATA.listingUnits.find((x) => x.listingId === id)?.upi;
+    const originalEntryTimestamp = new Date().toISOString();
+    const data = {
+      ...T.DATA,
+      earlier: T.DATA.earlier.map((l) => ({ ...l, originalEntryTimestamp })),
+    };
+    const { id } = data.current.find(
+      (l) => l.standardStatus === "Active" && data.earlier.some((x) => upiOf(x.id) === upiOf(l.id)),
+    )!;
+    const queue = T.queueOf(id);
+    await T.open({ queue, units: T.unitsFor(queue, undefined, true, data) });
+    await T.pressOn(id, RECORD);
+    expect(P.recordShown()).toBe(id);
+    expect(inMode(), DEAD).toBe(true);
+    await pick("keep");
+    await save();
+    expect(T.sent).toMatchObject([{ id, version: 1, change: { outcome: "PriceKept" } }]);
   });
 
   it("an answer that comes once the person is with another unit moves neither them nor the frame", async () => {

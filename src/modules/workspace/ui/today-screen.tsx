@@ -276,7 +276,8 @@ export function TodayScreen({
    * The list once a call is saved, worked out from the one on the screen when the answer comes: another call may have been
    * saved since, or the page read again (row NQ-B). The unit is the one the call was sent for, not the one open by now, and
    * the focus moves only while the place it was sent from is open: `to` keeps the row the person goes on with. What it
-   * returns is said in place of the usual sentence: nobody answered, and the unit waits for another call.
+   * returns is said in place of the usual sentence: nobody answered, and the unit waits for another call. A unit may stay
+   * after an answer too, or come back in the other frame: it is the answer that says which sentence is true.
    */
   function saved(call: CallOutcome, still: boolean, to: { current: string | null }) {
     void asks.again();
@@ -288,7 +289,8 @@ export function TodayScreen({
     const { id } = call.listing;
     const next = rowAfter(now, after(now), id, (items) => byAsk(items, marks));
     if (still) to.current = next;
-    return next === id ? C.stays(unitNameOf(call.listing), w) : undefined;
+    const waits = call.outcome === "NoAnswer" && next === id;
+    return waits ? C.stays(unitNameOf(call.listing), w) : undefined;
   }
 
   /** In its record: the frame closes and the person goes on with the next row. */
