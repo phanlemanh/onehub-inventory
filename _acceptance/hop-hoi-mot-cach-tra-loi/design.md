@@ -42,9 +42,12 @@ Bốn ô trống chờ lượt máy; câu trình cổng về hộp xác nhận t
    `saveWithBanner` hôm nay gỡ dải của bất kỳ ai khi một lần lưu xong; sửa để chỉ gỡ dải của chính nó.
 7. **Bài bấm hai lần** của NQ-C: ghép `nqc-sua-hai-lan-bam.patch` ở thư mục ghi chú của đợt (đã thử: ghép sạch trên `7d4b0776e`), rồi chạy năm bản phá.
 
-8. **Hai bài đơn vị chờ quá sát.** `call-press.test.tsx` có sáu chỗ (dòng 111, 244, 331, 387, 397, 406) và `renumbered.test.tsx` có hai (86, 370) chờ đúng
-   `OWN_PRESS_MS + 50`. Khoá đếm từ lúc hộp vẽ ra, bài đếm từ lúc của nó, nên khung vẽ trễ quá khoảng 50 ms là đỏ sai. Số đo của phiên giám sát, ở đây chưa đo lại.
-   Bản vá do NQ-C soạn, đặt cạnh bản vá ở mục 7. Hai bài nằm trong `make check` của mọi PR, nên phần này có thể tách ra một PR chỉ sửa bài và gộp trước.
+8. **Bài đơn vị chờ quá sát.** Ghép `nqc-dong-ho-bai-bam.patch` (đã thử: ghép sạch trên `7d4b0776e`, cả khi đi cùng bản vá ở mục 7). `call-press.test.tsx` đếm 650 ms từ
+   lúc lưu hỏng, khoá đếm 600 ms từ khung vẽ câu báo, nên khung trễ quá khoảng 50 ms là đỏ sai. Bản vá cho bài một đồng hồ giả và cho `clockAhead` ở
+   `tests/support/second-press.ts` đứng yên giữa hai lần chỉnh; tệp ấy dùng chung nên phải chạy lại mọi bài gọi nó. `renumbered.test.tsx` không cần vá.
+   Số đo của NQ-C, ở đây chưa đo lại: ép khựng 60 ms trước mỗi khung vẽ thì bản cũ đỏ 20 trong 72 ca, bản vá đạt cả 72; bỏ khoá thì bản vá đỏ 34 ca, như bản cũ.
+   Còn phải đo sau khi ghép: ép khựng 350 ms sau khung vẽ, `press.test.tsx` từng đỏ 5 ca và `layer-press.test.tsx` 19 ca. Sổ đo không ghi lượt ấy chạy trước hay sau
+   khi `clockAhead` được sửa. Dụng cụ ép khựng và tám cách phá: thư mục `rhl-dung-cu-call-press` ở ghi chú của đợt.
 
 ## Giờ ước
 

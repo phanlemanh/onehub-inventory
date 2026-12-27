@@ -109,8 +109,8 @@ evals:
     criterion: AC-11
     executor: test
     cmd: bash _acceptance/hop-hoi-mot-cach-tra-loi/rang/chay.sh cho-qua-sat
-    paths: ["tests/don-mot-kieu/call-press.test.tsx", "tests/mot-khoi-mot-kieu/renumbered.test.tsx", "src/components/candidate/own-press.ts"]
-    expected: "exit 0; hai tệp xanh ở ba mức khung vẽ trễ 0, 100 và 300 ms, in số ca từng mức và số ca bằng bản trước khi sửa. Không còn chỗ nào trong hai tệp chờ OWN_PRESS_MS + 50 tính từ lúc bài tự đếm: phép quét in 0. Chiều đỏ trên bản chép: bỏ khoá → ca bấm sớm đỏ; khoá không bao giờ mở → ca bấm sau 0,6 giây đỏ; bản bài cũ ở mức trễ 100 → đỏ, để biết mức trễ có tác dụng"
+    paths: ["tests/don-mot-kieu/call-press.test.tsx", "tests/support/second-press.ts", "src/components/candidate/own-press.ts", "src/components/candidate/second-press.ts"]
+    expected: "exit 0; năm tệp (`call-press.test.tsx` và bốn tệp gọi `clockAhead`: press, owner, contacts, layer-press) xanh ở ba mức khựng: 0, 60 ms trước khung vẽ, 350 ms sau khung vẽ; số ca bằng bản trước khi vá: 72, 17, 65, 111, 52. Chiều đỏ trên bản chép: bỏ khoá → call-press có ca đỏ; chặn mọi lần bấm → call-press đỏ; bản bài cũ khựng 60 ms → đỏ, để biết phép ép khựng có tác dụng. Con số 600 không đo ở đây, vì bài lấy số ấy từ chính sản phẩm: E12 giữ nó bằng mức 590 và 610"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E13
