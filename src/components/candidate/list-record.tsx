@@ -15,7 +15,15 @@ import {
   type Ref,
 } from "react";
 
-import { RecordPanel, useRecordAddress, type RecordGuard, type RecordView } from "./record-panel";
+import { useAskBeforeLinks } from "./leave-by-link";
+import {
+  RecordPanel,
+  recordHref,
+  recordIdIn,
+  useRecordAddress,
+  type RecordGuard,
+  type RecordView,
+} from "./record-panel";
 
 /** What goes with a record that opens. */
 export interface ListRecordOpening {
@@ -74,6 +82,42 @@ function WhileOpen({ children }: { children: ReactNode }) {
   return useContext(InsteadOpen) ? children : null;
 }
 
+/**
+ * The open record in the page address. A list is worked through: record after record opens and is closed by the screen once
+ * what was typed in it is saved. Each opening makes an entry of the browser's history, and a closed one is taken over by the
+ * next record, so back leaves the list in one step however many were worked through. An entry no record made is never
+ * written over: back would leave the page in place of closing the record.
+ */
+function useListAddress() {
+  const entry = useRef<"page" | "record" | "closed">("page");
+  const onMove = useCallback(() => {
+    entry.current = "page";
+  }, []);
+  const { openId, navigate, draftOpen } = useRecordAddress(undefined, onMove);
+  const go = useCallback(
+    (id: string | null, replace = false) => {
+      const was = entry.current;
+      const at = window.location.search;
+      navigate(id, { replace });
+      entry.current = !replace && window.location.search !== at ? "record" : was;
+    },
+    [navigate],
+  );
+  const open = useCallback(
+    (id: string) => {
+      const over = entry.current === "closed";
+      go(id, over);
+      if (over) entry.current = "record";
+    },
+    [go],
+  );
+  const close = useCallback(() => {
+    go(null, true);
+    if (entry.current === "record") entry.current = "closed";
+  }, [go]);
+  return { openId, draftOpen, go, open, close };
+}
+
 /** Where the frame's own opening puts the focus: the first field of its body, else its name. */
 function focusFrame(): void {
   const frame = document.querySelector<HTMLElement>('[data-slot="record-panel"]');
@@ -105,7 +149,7 @@ export function ListRecord({
   /** The list, and whatever the page shows with it. */
   children: ReactNode;
 }) {
-  const { openId, navigate, draftOpen } = useRecordAddress();
+  const { openId, draftOpen, go: navigate, open, close } = useListAddress();
   const view = openId === null ? null : render(openId);
   const guard = useRef<RecordGuard | null>(null);
   const insteadOpen = instead?.open === true;
@@ -114,6 +158,7 @@ export function ListRecord({
     if (guard.current) guard.current(go);
     else go();
   }, []);
+  useAskBeforeLinks(ask);
   const focus = useRef<ListRecordOpening["focus"]>(undefined);
   useImperativeHandle(
     door,
@@ -124,12 +169,12 @@ export function ListRecord({
           if (insteadOpen) closeInstead?.();
           how?.before?.();
           focus.current = id === openId ? undefined : how?.focus;
-          navigate(id);
+          open(id);
         }),
-      close: () => navigate(null, { replace: true }),
+      close,
       focus: focusFrame,
     }),
-    [ask, navigate, openId, insteadOpen, closeInstead],
+    [ask, open, close, openId, insteadOpen, closeInstead],
   );
   // After the frame's own effect, which gives the focus to the record's name.
   useEffect(() => {
@@ -143,6 +188,16 @@ export function ListRecord({
     if (insteadOpen) focusAfter.current = instead?.returnFocus;
   });
   const closed = openId === null || view === null;
+  // Once a new reading of the page is on the screen the router writes the address it knows, which names no record.
+  useEffect(() => {
+    const { pathname, search, hash } = window.location;
+    if (closed || recordIdIn(search) !== null) return;
+    window.history.replaceState(
+      window.history.state,
+      "",
+      `${recordHref(pathname, search, openId)}${hash}`,
+    );
+  });
   const about = insteadOpen ? instead.about : null;
   const wasAbout = useRef<string | null>(null);
   useEffect(() => {

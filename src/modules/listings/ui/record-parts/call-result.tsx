@@ -109,6 +109,13 @@ export const SAVE_PLACE = "min-w-36";
 /** Two in a row, and one where large text leaves no room for a word beside another. */
 const PAIRS = "grid gap-2 @3xs:grid-cols-2";
 
+/**
+ * On the box around a group of answers: one whose words do not fit beside its key takes a second line in place of running
+ * out of the button (a record 320 px wide, or large text). Where they fit, a button is as high as any other of its size.
+ */
+export const ANSWERS_WRAP =
+  "[&>button]:h-auto [&>button]:min-h-8 [&>button]:py-1 [&>button]:whitespace-normal";
+
 /** The outcome a row-14 choice stands for on its own; the deal choice stands for its three paths. */
 const choiceOutcome = (c: CallChoice): OwnerCallOutcome | null =>
   c === "deal" ? null : outcomeOf(c, null);
@@ -364,7 +371,7 @@ export function CallResultPanel(props: CallResultPanelProps) {
       onFocusCapture={(e) => noteField(e.target)}
     >
       {oneRow ? null : (
-        <div className={PAIRS}>
+        <div className={`${PAIRS} ${ANSWERS_WRAP}`}>
           {CALL_CHOICES.map((c) => (
             <ChoiceButton
               key={c}
@@ -376,7 +383,7 @@ export function CallResultPanel(props: CallResultPanelProps) {
               onClick={() => pick(c)}
               className="w-full"
             >
-              <span className="flex w-full items-center justify-between gap-2">
+              <span className="flex w-full items-center justify-between gap-2 text-left">
                 <span data-call-name>{C.choice[c]}</span>
                 <kbd className="text-xs opacity-70">{C.key[c]}</kbd>
               </span>
@@ -418,7 +425,7 @@ export function CallResultPanel(props: CallResultPanelProps) {
       ) : null}
 
       {choice === "deal" ? (
-        <fieldset className="flex flex-col gap-2">
+        <fieldset className={`flex min-w-0 flex-col gap-2 ${ANSWERS_WRAP}`}>
           <legend className="text-sm text-muted-foreground">{C.dealAsk}</legend>
           {DEAL_PATHS.map((p, i) => (
             <ChoiceButton
@@ -430,7 +437,7 @@ export function CallResultPanel(props: CallResultPanelProps) {
               onClick={() => pickDeal(p)}
               className="w-full"
             >
-              <span className="flex w-full items-center justify-between gap-2">
+              <span className="flex w-full flex-wrap items-center justify-between gap-x-2 text-left">
                 <span>
                   {i + 1}. <span data-call-name>{C.deal(p, words)}</span>
                 </span>
@@ -530,7 +537,7 @@ export function OutcomeRow({
   if (options.length === 0) return null;
   return (
     <div className="@container">
-      <div data-slot="call-outcomes" className={PAIRS}>
+      <div data-slot="call-outcomes" className={`${PAIRS} ${ANSWERS_WRAP}`}>
         {options.map((o) => (
           <ChoiceButton
             key={o.outcome}

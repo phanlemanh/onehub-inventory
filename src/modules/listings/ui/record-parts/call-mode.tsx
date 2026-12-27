@@ -65,7 +65,7 @@ import { CompareCompact } from "./compare-compact";
 import { COMPARE_COPY } from "./compare-copy";
 import { useComparables, useFloorPrices, type CompareReads } from "./compare-load";
 import { CompareTab } from "./compare-tab";
-import { OutcomeRow, SAVE_PLACE } from "./call-result";
+import { ANSWERS_WRAP, OutcomeRow, SAVE_PLACE } from "./call-result";
 import { CALL_CHOICES, CALL_KEYS, DEAL_KEYS, DEAL_PATHS } from "./call-rules";
 import { HistoryContent, useHistory, type Load } from "./history";
 
@@ -498,7 +498,7 @@ export function CallMode({
         {oneRow ? null : (
           <div
             data-call-columns={columns}
-            className={columns === 4 ? "grid grid-cols-4 gap-2" : "grid grid-cols-2 gap-2"}
+            className={`grid gap-2 ${columns === 4 ? "grid-cols-4" : "grid-cols-2"} ${ANSWERS_WRAP}`}
           >
             {CALL_CHOICES.map((c) => (
               <ChoiceButton
@@ -510,7 +510,7 @@ export function CallMode({
                 aria-keyshortcuts={C.key[c]}
                 onClick={() => pick(c)}
               >
-                <span className="flex w-full items-center justify-between gap-2">
+                <span className="flex w-full items-center justify-between gap-2 text-left">
                   <span data-call-name>{C.choice[c]}</span>
                   <span className="text-xs opacity-70">{C.key[c]}</span>
                 </span>
@@ -609,23 +609,28 @@ export function CallMode({
       </div>
 
       <Tabs value={tab} onValueChange={(v) => setTab(String(v))} data-slot="call-tabs">
-        <TabsList variant="line">
-          <TabsTrigger value="price">{M.tabs.price}</TabsTrigger>
-          <TabsTrigger value="missing" data-call-tab="missing">
-            {M.tabs.missing}
-            {missing.length > 0 ? (
-              <Badge variant="warning-light" size="sm" data-slot="call-missing-count">
-                {missing.length}
-              </Badge>
-            ) : null}
-          </TabsTrigger>
-          <TabsTrigger value="history">{w("ListingHistory")}</TabsTrigger>
-          {comparing ? (
-            <TabsTrigger value="compare" data-call-tab="compare">
-              {COMPARE_COPY.tab}
-            </TabsTrigger>
-          ) : null}
-        </TabsList>
+        {/* A record 320 px wide has no room between the four names; their own edges keep them apart. */}
+        <div className="@container">
+          <div className="flex @max-xs:[&_[data-slot=tabs-list]]:gap-0">
+            <TabsList variant="line">
+              <TabsTrigger value="price">{M.tabs.price}</TabsTrigger>
+              <TabsTrigger value="missing" data-call-tab="missing">
+                {M.tabs.missing}
+                {missing.length > 0 ? (
+                  <Badge variant="warning-light" size="sm" data-slot="call-missing-count">
+                    {missing.length}
+                  </Badge>
+                ) : null}
+              </TabsTrigger>
+              <TabsTrigger value="history">{w("ListingHistory")}</TabsTrigger>
+              {comparing ? (
+                <TabsTrigger value="compare" data-call-tab="compare">
+                  {COMPARE_COPY.tab}
+                </TabsTrigger>
+              ) : null}
+            </TabsList>
+          </div>
+        </div>
         <TabsContent value="price" keepMounted>
           <div
             data-slot="call-price-panel"

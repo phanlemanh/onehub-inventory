@@ -52,6 +52,8 @@ import {
   useRecordWidthHold,
   regionRoom,
   type PinState,
+  RECORD_CLEARS,
+  RECORD_REGION,
 } from "./record-pin";
 
 /** The record's footer, measured into RECORD_FOOTER_VAR (./record-footer.ts) while it is shown (row 3g). */
@@ -1078,7 +1080,7 @@ const RECORD_COLUMN_BOX: CSSProperties = { overflow: "visible" };
 const TOP_BAR = '[data-slot="app-shell-top-bar"]';
 const WORK_AREA = '[data-slot="sidebar-inset"]';
 /** The data region's toolbar: it ends 16 px short of the floating record (owner, BH session 2026-11-27). */
-const REGION_TOOLS = '[data-slot="region-toolbar"]';
+const REGION_TOOLS = RECORD_CLEARS;
 
 /**
  * Where the floating panel stands: from just under the App Shell's top bar to the bottom of the work area, flush with
@@ -1086,7 +1088,7 @@ const REGION_TOOLS = '[data-slot="region-toolbar"]';
  * top bar hides in full screen (row 2a) and the panel then runs the whole height.
  */
 /** The data region whose width the pinned column takes: the grid must keep 480 px of it (row 3a, D-1411-5). */
-const DATA_REGION = '[data-slot="data-region"]';
+const DATA_REGION = RECORD_REGION;
 
 function useWorkAreaBounds(open: boolean) {
   const [bounds, setBounds] = useState({

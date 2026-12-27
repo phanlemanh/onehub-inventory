@@ -39,8 +39,9 @@ export function BottomSheet({ open, onClose, title, children, returnFocus }: Bot
         </DialogPortal>
       ) : null}
       <SheetContent side="bottom" showCloseButton={false} finalFocus={returnFocus ?? true}>
-        {/* Never taller than the screen; where even the shortest body has no room, the name goes and the foot stays. */}
-        <div className="flex max-h-dvh flex-col justify-end gap-4">
+        {/* Never taller than the screen, the kit's line along the top (-mt-px) included; where even the shortest body has
+            no room, the name goes and the foot stays. */}
+        <div className="-mt-px flex max-h-dvh flex-col justify-end gap-4">
           <SheetHeader>
             <SheetTitle>{title}</SheetTitle>
           </SheetHeader>

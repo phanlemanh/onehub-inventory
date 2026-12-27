@@ -52,6 +52,23 @@ function Notes({ id }: { id: string }) {
 /** How the screen moves the frame: one list is drawn at a time. */
 const door = createRef<ListRecordDoor>();
 
+/** Where the links beside the list went, in order. The app's own links move the page from their click, as these do. */
+let went: string[] = [];
+
+function To({ href, children }: { href: string; children: string }) {
+  return (
+    <a
+      href={href}
+      onClick={(event) => {
+        event.preventDefault();
+        went.push(href);
+      }}
+    >
+      {children}
+    </a>
+  );
+}
+
 function Rows({ onDraft, onOpen }: { onDraft?: () => void; onOpen?: (id: string) => void }) {
   const [writing, setWriting] = useState<string | null>(null);
   return (
@@ -108,6 +125,9 @@ function Rows({ onDraft, onOpen }: { onDraft?: () => void; onOpen?: (id: string)
           Hỏi về {id}
         </button>
       ))}
+      <To href="/inventory">Trang khác</To>
+      <To href="/?xem=1">Ngay trang này</To>
+      <To href="tel:0900000001">Số máy</To>
     </ListRecord>
   );
 }
@@ -121,9 +141,18 @@ const type = (id: string, text: string) =>
   act(async () => void fireEvent.change(note(id), { target: { value: text } }));
 const search = () => window.location.search;
 
+const back = () =>
+  act(async () => {
+    const moved = new Promise((done) => window.addEventListener("popstate", done, { once: true }));
+    window.history.back();
+    await moved;
+  });
+
 function show(more: { onDraft?: () => void; onOpen?: (id: string) => void } = {}) {
   left = [];
-  render(<Rows {...more} />);
+  went = [];
+  const screen = render(<Rows {...more} />);
+  return { again: () => act(async () => screen.rerender(<Rows {...more} />)) };
 }
 
 describe("the record of a row, beside the list", () => {
@@ -205,6 +234,88 @@ describe("the record of a row, beside the list", () => {
     expect(search()).toBe("");
     expect(window.history.length).toBe(entries);
     expect((document.activeElement as HTMLElement).dataset["row"]).toBe("b");
+  });
+
+  it("leaves one step for the browser's back after a list is worked through, not one for every row", async () => {
+    show();
+    const entries = window.history.length;
+    for (const id of ["a", "b", "c"]) {
+      await press(`Mở ${id}`);
+      expect(search()).toBe(`?record=${id}`);
+      await act(async () => door.current!.close());
+      expect(search()).toBe("");
+    }
+    expect(window.history.length, "mỗi lần lưu để lại một bước Lùi").toBe(entries + 1);
+    // What is open again is closed by one step back, and the page is still this one.
+    await press("Mở a");
+    await back();
+    expect(frame()).toBeNull();
+    expect(window.location.pathname + search()).toBe("/");
+  });
+
+  it("never writes over an entry a record did not make", async () => {
+    show();
+    await press("Mở a");
+    await act(async () => door.current!.close());
+    await back();
+    // On the page's own entry again: the next record takes a new one, so back closes it and stays here.
+    await press("Mở b");
+    await back();
+    expect(frame()).toBeNull();
+    expect(window.location.pathname + search(), "Lùi ra khỏi trang").toBe("/");
+  });
+
+  it("nor the entry of a page that came with its record open", async () => {
+    window.history.pushState(null, "", "/?record=a");
+    show();
+    await waitFor(() => expect(title()).toBe("Căn a"));
+    const entries = window.history.length;
+    await act(async () => door.current!.close());
+    await press("Mở b");
+    expect(window.history.length, "Lùi ra khỏi trang").toBe(entries + 1);
+  });
+
+  it("asks before a link takes the page away with typed words, and goes there once the person agreed", async () => {
+    show();
+    await press("Mở a");
+    await act(async () => void fireEvent.click(screen.getByText("Trang khác")));
+    expect(went, "chưa gõ gì mà bị chặn").toEqual(["/inventory"]);
+    await press("Mở b");
+    await type("b", "[Tên] hẹn chiều");
+    await act(async () => void fireEvent.click(screen.getByText("Trang khác")));
+    expect(screen.getByRole("alertdialog", { name: "Bỏ chữ đang gõ?" })).toBeTruthy();
+    expect(went, "chữ đang gõ mất").toEqual(["/inventory"]);
+    await press("Ở lại");
+    expect(note("b").value, "chữ đang gõ mất").toBe("[Tên] hẹn chiều");
+    await act(async () => void fireEvent.click(screen.getByText("Trang khác")));
+    await press("Bỏ");
+    expect(went).toEqual(["/inventory", "/inventory"]);
+    expect(left).toContain("b");
+  });
+
+  it("lets a link go that keeps the page: a new tab, this very page, a phone number", async () => {
+    show();
+    await press("Mở a");
+    await type("a", "[Tên] hẹn chiều");
+    await act(async () => void fireEvent.click(screen.getByText("Trang khác"), { metaKey: true }));
+    await act(async () => void fireEvent.click(screen.getByText("Ngay trang này")));
+    await act(async () => void fireEvent.click(screen.getByText("Số máy")));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(went).toEqual(["/inventory", "/?xem=1", "tel:0900000001"]);
+    expect(note("a").value).toBe("[Tên] hẹn chiều");
+  });
+
+  it("keeps the open record in the page address when the page is read again", async () => {
+    const list = show();
+    await press("Mở b");
+    // What the router does once a new reading of the page is on the screen: it writes the address it knows.
+    window.history.replaceState(window.history.state, "", "/");
+    await list.again();
+    expect(title()).toBe("Căn b");
+    expect(search(), "địa chỉ mất căn đang mở").toBe("?record=b");
+    await press("Đóng");
+    await list.again();
+    expect(search()).toBe("");
   });
 
   it("tells the screen when the record's menu asks for a new record", async () => {
