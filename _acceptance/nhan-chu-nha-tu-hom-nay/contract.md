@@ -114,7 +114,9 @@ luật. Mọi trường hợp khác vẫn bị cơ sở dữ liệu từ chối.
   chữ, bấm «Gửi»; số kia trả lời · Then người cầm máy xác nhận trước đó chưa có tin nào, rồi nhận đúng một tin đúng chữ; dấu và câu trả lời hiện ở chính việc ấy trong 60 giây và trong Hộp thư. Nhật ký thử chỉ có tên bước, giờ,
   nguồn, commit. **Sửa ngày 27/12:** người dùng chấm lần thử 22:07 là đạt, dù lúc kết bạn hai số đã có lời chào hay nhãn dán. Chủ kho:
   «Tôi chấp nhận kết quả không test lại nữa», rồi «Nên ghi vào là người dùng chấm đạt». Vì vậy, cho riêng lần ấy, bỏ điều kiện «chưa từng nhắn
-  nhau» và lời xác nhận «trước đó chưa có tin nào». Các vế khác giữ nguyên.
+  nhau» và lời xác nhận «trước đó chưa có tin nào». Các vế khác giữ nguyên. **Sửa ngày 28/12:** sau lần thử, mã Hộp thư đổi ở ca căn đã xoá
+  khỏi kho. Chủ kho: «Giữ kết quả thử Zalo thật tối 27/12 cho bản đã sửa, đồng ý sửa phép E12 để nhận lời này». Lời ấy chỉ nhận sáu tệp, đúng
+  từng byte, ghi ở `evidence/thu-that-chap-nhan.jsonl`; tệp nào đổi thêm thì E12 đỏ lại. Chưa ai thử bản đã sửa với Zalo thật.
 
 ## Coverage
 
