@@ -16,12 +16,17 @@ Chỉ ở máy tới khi có bản sửa. Mã đọc ở `7d4b0776e`, 27/12/2026
 |---|---|---|
 | Rời lúc đang lưu, máy chủ hỏng | trình duyệt giả, 24 ca, chạy lại 27/12 trên main mới | 24/24: không hỏi, có lời báo, mở lại mất chữ |
 | Cú bấm lần hai vào hộp xác nhận | trình duyệt giả, 5 cách mở × 7 nhịp và khoảng lệch | mở từ menu: chỉ lọt khi lệch quá 24 px; mở từ nút: lọt mọi ca dưới 0,6 giây |
-| Rời lúc đang lưu, mở lại | bấm thật, 360 và 1440 | ___ |
-| Hai cú ở hộp mở từ menu «…» | bấm thật, tại chỗ và lệch 40 px | ___ |
-| Hai cú ở ngắt Zalo | bấm thật | ___ |
-| Hai cú ở hoàn tác bàn giao | bấm thật | ___ |
+| Rời lúc đang lưu, mở lại | bấm thật, hộp Nhãn riêng, 4 cách rời × 360 và 1440 | 8/8: không hỏi, có lời báo, mở lại ô trống |
+| Hai cú ở hộp mở từ menu «…» | bấm thật, tại chỗ và lệch 40 px, nhịp 90, 250, 400 ms | 360: tại chỗ 0/6 lọt, lệch 40 px 6/6 lọt, chuột và ngón tay như nhau. 1440: nút trả lời không trùng chỗ bấm |
+| Hai cú ở ngắt Zalo | bấm thật | nút trả lời không trùng chỗ bấm ở cả 360 và 1440, nên không có cú thứ hai nào để thử |
+| Hai cú ở hoàn tác bàn giao | bấm thật, tại chỗ và lệch 30 px, cùng ba nhịp | 360: 10/10 ca tính được đều lọt; 2 ca không tính. 1440: không trùng chỗ |
 
-Bốn ô trống chờ lượt máy; câu trình cổng về hộp xác nhận theo kết quả của chúng.
+Lượt bấm thật: 27/12 14:01, trên `7d4b0776e`, 10 ca đạt, mã thoát 0, `gac-hydration: 0 canh bao`. Mọi yêu cầu ghi bị chặn và đếm. Đọc số ấy với ba điều:
+
+- Cửa sổ được chỉnh cao thấp để nút mở và nút trả lời trùng chỗ: 1257 cho xoá liên hệ ở dòng 10, 375 cho hoàn tác bàn giao. Ở 360×800, tính theo toạ độ đã
+  đo thì dòng 3 trùng chỗ; dòng ấy chưa bấm.
+- Hai ca không tính: hộp không hiện sau cú một. Bài đóng dấu giờ cho cú trước muộn hơn đồng hồ thật tới 750 ms, nên cú kế tại cùng chỗ có thể bị coi là cú hai. Chưa kiểm.
+- Hộp Bỏ nối dự án, khổ 768 và 1024, và hai cú sau khi cuộn trang: chưa bấm thật.
 
 ## Cách làm
 

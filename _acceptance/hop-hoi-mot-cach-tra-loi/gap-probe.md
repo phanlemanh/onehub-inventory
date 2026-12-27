@@ -27,5 +27,5 @@ Một tác tử tươi đọc hồ sơ và mã, không thấy hội thoại. Má
 | P1 | evals | Ca phím bấm vào «Thôi» nên luôn xanh | Khoá phím thiếu mà không biết | con trỏ ở nút làm | fixed: AC-7, E8 |
 | P1 | contract | Trích sổ dòng 109, đúng là 105 | Đối chiếu ra quyết định khác | — | fixed |
 | P1 | contract | Thiếu câu của `ngan-goi-hoi-truoc-khi-bo` | Hai khối khác nhau | bảng đã ký | fixed: thêm dòng |
-| P1 | contract, design | Ba câu hỏi không nằm trong hồ sơ; bốn ô bấm thật còn trống | Ký khi thiếu số | — | fixed một phần: mục «Câu chờ chủ kho»; bốn ô chờ lượt máy |
+| P1 | contract, design | Ba câu hỏi không nằm trong hồ sơ; bốn ô bấm thật còn trống | Ký khi thiếu số | — | fixed: mục «Câu chờ chủ kho»; bốn ô nay đã có số, bấm thật 27/12 |
 | P2 | contract, evals | Số nơi dùng và đường tệp lệch | Bằng chứng cũ còn giá trị nhầm | — | fixed |
