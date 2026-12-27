@@ -386,12 +386,24 @@ describe("what changed between seeing and pressing", () => {
     locked: (w, { a }) =>
       w.db.owner.query("update conversations set phone_changed_at = now() where id = $1", [a.talk]),
   };
-  it.each(Object.keys(change))("%s: said so, and nothing is written", async (why) => {
-    const w = await make(`giua_${why.replace("-", "_")}`);
+  it.each(
+    Object.keys(change).flatMap((why) => [
+      [why, "as offered"],
+      [why, "after «Sửa»"],
+    ]),
+  )("%s, pressed %s: said so, and nothing is written", async (why, how) => {
+    const w = await make(
+      `giua_${why.replace("-", "_")}_${how === "as offered" ? "nguyen" : "sua"}`,
+    );
     const s = await scene(w);
+    // The panel, or the record, was opened before the change: it sends the version it was opened with.
+    const press =
+      how === "as offered"
+        ? pressOf(s.shown)
+        : edited(pressOf(s.shown), { outcome: "PriceLowered", listPrice: 4_050_000_000 });
     await change[why]!(w, s);
     const before = await book(w, s.a.unit.id);
-    const got = await s.la.record(s.a.talk, pressOf(s.shown));
+    const got = await s.la.record(s.a.talk, press);
     expect(got, "recorded on a changed listing").toEqual(
       why === "not-keeper"
         ? { status: 403, body: { error: "forbidden" } }
@@ -399,6 +411,77 @@ describe("what changed between seeing and pressing", () => {
     );
     expect(await book(w, s.a.unit.id)).toEqual(before);
     expect(await recordsOf(w, s.a.talk)).toEqual([]);
+  });
+
+  // Nothing the offer hangs on moved, so it is offered still, under the unit's new version: only the version tells the press is
+  // of a unit the person has not seen.
+  it.each(["as offered", "after «Sửa»"])(
+    "the unit was edited in something else, pressed %s: an old version writes nothing over it",
+    async (how) => {
+      const w = await make(`giua_phien_ban_${how === "as offered" ? "nguyen" : "sua"}`);
+      const { a, la, shown } = await scene(w);
+      const pressed = (view: typeof shown) =>
+        how === "as offered"
+          ? pressOf(view)
+          : edited(pressOf(view), { outcome: "PriceLowered", listPrice: 4_050_000_000 });
+      const old = pressed(shown);
+      const saved = await as(w, "LA", (c) =>
+        saveChange(
+          c,
+          { ctx: { userId: w.id.LA }, scope: "own" },
+          { id: a.unit.id, version: 1, change: { field: "details", furnished: "Unfurnished" } },
+        ),
+      );
+      expect(saved.kind).toBe("saved");
+      const before = await book(w, a.unit.id);
+      const again = (await la.open(a.talk)).body.suggestion;
+      expect(offersIn(again), "the scene: the offer stands").toMatchObject([
+        { outcome: "PriceLowered", version: 2 },
+      ]);
+      expect((await la.record(a.talk, old)).body, "an old version was taken").toEqual({
+        notRecorded: "changed",
+      });
+      expect(await book(w, a.unit.id)).toEqual(before);
+      expect(await recordsOf(w, a.talk)).toEqual([]);
+      expect((await la.record(a.talk, pressed(again))).body).toHaveProperty("recorded");
+    },
+  );
+
+  // The innermost of the guards, asked by itself: were the two before it ever gone, the write still finds no row to change.
+  it("a save that believes an old version changes no row", async () => {
+    const w = await make("phien_ban_cau_ghi");
+    const unit = await coded(w, "LA", (await owner(w)).id);
+    const save = (c: DbClient) =>
+      saveChange(
+        c,
+        { ctx: { userId: w.id.LA }, scope: "own" },
+        {
+          ...{ id: unit.id, version: 1 },
+          change: { field: "call", outcome: "PriceLowered", listPrice: 4_050_000_000 },
+        },
+      );
+    await as(w, "LA", (c) =>
+      saveChange(
+        c,
+        { ctx: { userId: w.id.LA }, scope: "own" },
+        { id: unit.id, version: 1, change: { field: "details", furnished: "Unfurnished" } },
+      ),
+    );
+    const before = await book(w, unit.id);
+    let told = 0;
+    const got = await as(w, "LA", (c) =>
+      save({
+        query: async (sql: string, values?: unknown[]) => {
+          const out = await c.query(sql, values);
+          if (!/for update of l$/.test(sql.trim())) return out;
+          told += 1;
+          return { ...out, rows: out.rows.map((row) => ({ ...(row as object), version: 1 })) };
+        },
+      } as DbClient),
+    );
+    expect(told, "the scene: the read was told the old version").toBe(1);
+    expect(got.kind, "an old version was written over").toBe("forbidden");
+    expect(await book(w, unit.id)).toEqual(before);
   });
 
   it("the owner taken off the unit: nothing is written", async () => {
