@@ -156,8 +156,29 @@ rules:
     description: >-
       A bare number from 1 to 100 in a price column is read as billions of đồng only when more than half of the column's
       filled cells are written that way, counted on the whole file and kept with its columns. Any other bare number
-      under a million asks a person; the machine never divides a price to make it fit.
+      under a million asks a person; the machine never divides a price to make it fit. Under a header that names a price
+      and no unit, while no person said the unit and no earlier import left one but đồng, a column whose small numbers
+      are all one group of three digits after a comma says nothing of its unit by those numbers: they are read, or
+      asked, as the same numbers after a dot are. A number with both marks between groups of three digits says nothing
+      there of what the comma is.
     implemented_in: src/modules/imports/column-facts.ts
+  - id: price-with-two-readings-asks
+    description: >-
+      A number with both marks between groups of three digits is read as one price by one person and as another by the
+      next, so it is never written from an import, whatever the header or the unit; it still counts when the other cells
+      of its column are compared. Two more prices ask, both under a header that names a price and no unit: on a first
+      import, a bare number of 1 to 100 million in a column where more than half of the filled cells ask for their unit;
+      and one group of three digits after a comma where the person said millions for the file. With đồng remembered, an
+      asking column whose commas alone say billions still asks about its bare numbers of 1 to 100 million. An answer with
+      both marks is no answer.
+    implemented_in: src/modules/imports/cell-value.ts
+  - id: one-answer-for-a-price-column
+    description: >-
+      Where two or more different texts of four to six digits in a price column ask for their unit, they are asked once,
+      by the first of them, and one answer settles them all for this file alone. A price answered by itself keeps its
+      own answer. A cell with both marks, one in full, one of fewer digits and one more than five times from the middle
+      of the group are asked apart, and so is every price per square metre or in another currency.
+    implemented_in: src/modules/imports/price-question.ts
   - id: price-unit-doubted-asks
     description: >-
       A bare number of 1 to 100 million asks a person where its column is read in millions, billions or another currency,

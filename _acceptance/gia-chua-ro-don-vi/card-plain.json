@@ -1,0 +1,156 @@
+{
+ "feature_plain": "Bản 09:29 ngày 26/12, thay bản 09:01. Giá máy không đọc chắc được thì hỏi người, không tự ghi. Ví dụ 4.650.000,500 có thể là 4,65 triệu, cũng có thể là 4,65 tỷ; hôm nay máy luôn lấy 4,65 tỷ. Nặng nhất là hồ sơ căn: lưu luôn, không hỏi. Khi nạp tệp, thử 864 trường hợp viết lẫn dấu, số lần máy tự ghi giá là 382 hôm nay, 64 nếu chỉ chữa bộ đọc giá chung, và 0 với cách khuyên ở thẻ này.",
+ "will_do": [
+  {
+   "id": "AC-2",
+   "p": "Sẽ đọc y như cũ mọi cách viết rõ ràng: «4,65 tỷ», «950 triệu», 4.650.000.000, 4,650,000,000."
+  },
+  {
+   "id": "AC-3",
+   "p": "Sẽ cho hồ sơ căn hiện dòng «Hiểu là: …» khi đang gõ giá, và hỏi lại kèm giá cũ, giá mới khi lệch quá 20%. Bấm «Thôi» thì mọi chữ đã gõ còn nguyên."
+  },
+  {
+   "id": "AC-4",
+   "p": "Sẽ hỏi mọi ô giá viết lẫn chấm với phẩy khi nạp tệp, dù máy đang nhớ hay người nạp chọn đơn vị nào. Chưa trả lời thì căn không có giá ấy."
+  },
+  {
+   "id": "AC-5",
+   "p": "Sẽ hỏi khi cả cột viết 8,000 hay 4,650 mà không ai nói đơn vị, như đang hỏi khi viết 8.000. Hôm nay tệp thuê có tiêu đề «Giá» bị ghi 8 tỷ."
+  },
+  {
+   "id": "AC-6",
+   "p": "Sẽ hỏi cả ô 4.650.000 đứng lẻ ở lần nạp đầu, khi quá nửa số ô của cột đang được hỏi vì chưa rõ đơn vị. Máy đang nhớ Đồng hay người nạp chọn «Đồng» thì không đổi."
+  },
+  {
+   "id": "AC-7",
+   "p": "Sẽ hỏi cột viết 4,650 khi người nạp chọn «Triệu đồng», thay vì ghi 4,65 triệu. Tiêu đề nói là giá thuê thì không đổi."
+  },
+  {
+   "id": "AC-8",
+   "p": "Sẽ đọc cả tệp bán viết 4,650 hay 4.650 thành 4,65 tỷ sau đúng một lần chọn «Tỷ đồng»."
+  },
+  {
+   "id": "AC-9",
+   "p": "Sẽ giữ nguyên các cột đang đọc đúng: 4,65; giá ghi đủ đồng; tiêu đề nói đơn vị; giá thuê; diện tích và số phòng."
+  },
+  {
+   "id": "AC-10",
+   "p": "Sẽ hỏi một câu cho cả cột, nêu chính ô của tệp và cho biết áp cho những giá nào: ««8,000» là 8 triệu hay 8 tỷ? Áp cho 40 giá, từ 4,650 tới 12,000». Bấm một nút là xong cả cột, đổi lại được. Cột lẫn căn bán và căn thuê thì trả lời riêng được từng giá; giá xa hẳn các giá khác (quá 5 lần) luôn được hỏi riêng."
+  }
+ ],
+ "wont_do": [
+  {
+   "id": "AC-1",
+   "p": "Sẽ KHÔNG lưu hay gửi giá viết lẫn dấu ở bất kỳ ô nhập tiền nào: Bảng hàng, dán Excel, hồ sơ căn, đổi giá trên điện thoại, phiếu gọi, chế độ gọi, thêm căn, giá chốt, giá sàn, thực nhận. Chữ đã gõ còn nguyên, kèm câu «Chưa hiểu…». Cuộc gọi cũng không được gửi khi ô «thực nhận» chưa đọc được."
+  },
+  {
+   "id": "OOS-1",
+   "p": "Chưa có lựa chọn «Nghìn đồng» ở Đơn vị giá: phải đổi cơ sở dữ liệu."
+  },
+  {
+   "id": "OOS-2",
+   "p": "Tệp thuê vẫn bị ghi 8 tỷ, như hôm nay, khi: người nạp chọn «Triệu đồng» mà tệp viết 8.000 hay 8000, kể cả dưới tiêu đề «Giá thuê»; người nạp chọn «Tỷ đồng»; hoặc tiêu đề «Giá», tệp viết 8,000 mà máy đang nhớ Triệu, Tỷ hay Triệu mỗi m²."
+  },
+  {
+   "id": "OOS-3",
+   "p": "Cả cột là 4.650.000 mà máy chưa nhớ gì: vẫn ghi 4,65 triệu, như đã ký."
+  },
+  {
+   "id": "OOS-4",
+   "p": "Giá đã ghi sai từ trước: máy không tự sửa."
+  },
+  {
+   "id": "OOS-5",
+   "p": "Hồ sơ căn đè thay đổi người khác vừa lưu: đã là một hàng riêng."
+  },
+  {
+   "id": "OOS-6",
+   "p": "Giá chốt ở phiếu gọi và chế độ gọi chưa có dòng đọc lại hay câu hỏi lệch 20%; viết lẫn dấu thì vẫn bị chặn."
+  }
+ ],
+ "scope_plain": "Chỉ bắt đầu viết mã khi hàng cột giá phẩy nghìn đã vào bản chính, vì cùng sửa bốn tệp.",
+ "coverage_plain": [
+  {
+   "i": 0,
+   "p": "Kê mọi ô nhập tiền, không kê theo tệp; một bài quét báo đỏ khi có ô mới chưa được kê (AC-1, AC-3, AC-4)."
+  },
+  {
+   "i": 1,
+   "p": "Mọi cách viết giá: có đơn vị, viết liền, một loại dấu, lẫn dấu, một nhóm ba số sau phẩy, số lẻ (AC-1, AC-2, AC-5, AC-7, AC-9)."
+  },
+  {
+   "i": 2,
+   "p": "Ai nói đơn vị: không ai, máy nhớ, tiêu đề, người chọn, người để trống (AC-4 tới AC-10)."
+  },
+  {
+   "i": 3,
+   "p": "Loại cột: giá chào, giá chốt, toàn số nhỏ, lẫn số nhỏ với số đủ đồng, cột khác (AC-4, AC-6, AC-9, AC-10)."
+  },
+  {
+   "i": 4,
+   "p": "Độ lệch giá ở hồ sơ căn: trong 20%, đúng 20%, quá 20%, chưa có giá (AC-3)."
+  }
+ ],
+ "gap_probe_plain": [
+  {
+   "i": 0,
+   "p": "Ô «thực nhận» ở chế độ gọi tính lại giá theo từng phím. Chỉ chữa bộ đọc thì giá của mấy phím trước, thấp hơn 1.000 lần, có thể bị gửi. Đã thêm vào tiêu chí và phép đo gõ từng phím."
+  },
+  {
+   "i": 1,
+   "p": "Luật hỏi ô đứng lẻ chạm cả cột giá thuê, trái câu đã ký. Đã trừ giá thuê ra."
+  },
+  {
+   "i": 2,
+   "p": "Luật cho người chọn «Triệu» chạm cả cột tự nói là giá thuê, và mở một câu đã ký mà bản nháp chưa nêu. Đã thu hẹp và nêu ở Hỏi-4."
+  },
+  {
+   "i": 3,
+   "p": "Cột 4,650 ; 4,700 ; 5,2 sẽ bị hỏi oan ô 5,2. Đã giữ cột ấy như cũ."
+  },
+  {
+   "i": 4,
+   "p": "Giá chốt không đọc được chỉ báo «Cần giá chốt», và hộp đổi trạng thái bị sót. Đã kê đủ ba ô giá chốt."
+  },
+  {
+   "i": 5,
+   "p": "Câu «hồ sơ căn là nơi duy nhất lưu luôn» chỉ đúng với giá chào. Đã nói lại cho đúng."
+  },
+  {
+   "i": 6,
+   "p": "Số có «đ» hay «VND» theo sau chưa có tiêu chí nào giữ. Đã thêm."
+  },
+  {
+   "i": 7,
+   "p": "Phép đo có thể báo đạt dù bỏ sót một ô nhập. Đã đổi sang kê theo ô."
+  },
+  {
+   "i": 8,
+   "p": "Giá sàn cũng đổi theo mà bản nháp chưa nói. Đã nêu."
+  },
+  {
+   "i": 9,
+   "p": "Tệp thuê viết 8,000 dưới «Giá» mất lối duy nhất đọc đúng cả cột. Đã thêm một câu hỏi cho cả cột."
+  },
+  {
+   "i": 10,
+   "p": "Tệp thuê viết 8.000 rồi chọn «Triệu đồng» vẫn ghi 8 tỷ. Để ngoài phạm vi và đã nói rõ trên thẻ."
+  },
+  {
+   "i": 11,
+   "p": "Luật hỏi ô đứng lẻ trái một câu đã ký khi người nạp chọn «Đồng». Đã thu về đúng lần nạp đầu."
+  },
+  {
+   "i": 12,
+   "p": "Ô «thực nhận» chưa đọc được mà cuộc gọi vẫn được gửi thiếu giá, không báo. Đã cấm gửi."
+  },
+  {
+   "i": 13,
+   "p": "Ô lẫn dấu có «đ» chưa được đo khi nạp tệp. Đã thêm vào phép đo."
+  },
+  {
+   "i": 14,
+   "p": "Cột lẫn căn bán và căn thuê: bấm một nút thì căn thuê thành 8 tỷ. Câu hỏi nay nêu số giá và khoảng giá, và trả lời riêng từng giá được."
+  }
+ ]
+}

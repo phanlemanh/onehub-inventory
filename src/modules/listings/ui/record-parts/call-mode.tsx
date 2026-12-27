@@ -151,6 +151,22 @@ function useWidth(ref: React.RefObject<HTMLElement | null>): number {
   return width;
 }
 
+/** The words of the field a problem is about: its sentence names them. */
+function typedFor(problem: CallProblem, draft: CallDraft, net: string | undefined): string {
+  switch (problem) {
+    case "price":
+      return draft.price;
+    case "close-price":
+      return draft.closePrice;
+    case "net":
+      return net ?? "";
+    case "floor-unreadable":
+      return draft.floor;
+    default:
+      return "";
+  }
+}
+
 export function CallMode({
   listing,
   unitName,
@@ -216,6 +232,8 @@ export function CallMode({
   }, [hold, release]);
   const ready = fees.state === "ready" ? fees.items : null;
   const calcNow = calc ?? (ready ? calcStart(listing.feeInclusion, ready) : null);
+  /** The net to seller while it is the price field typed last. */
+  const typedNet = calcNow?.from === "net" ? calcNow.net : undefined;
 
   const status = listing.standardStatus ?? "Active";
   const tx = listing.transaction;
@@ -236,6 +254,7 @@ export function CallMode({
     draft.note.trim() !== "" ||
     Object.keys(draft.answers).length > 0 ||
     draft.floor.trim() !== "" ||
+    typedNet !== undefined ||
     (draft.price !== null && draft.price !== startPrice) ||
     draft.closePrice.trim() !== "" ||
     draft.closeDate !== startDate;
@@ -293,9 +312,10 @@ export function CallMode({
 
   const save = async (confirmed = false) => {
     if (sending.current) return;
-    const built = buildCall({ ...draft, price, outcome: picked }, listPrice);
+    const built = buildCall({ ...draft, price, outcome: picked }, listPrice, typedNet);
     if (!built.ok) {
       setProblem(built.problem);
+      if (built.problem === "net") setTab("price");
       return;
     }
     const lookFirst = (why: CallFailure) => {
@@ -424,7 +444,12 @@ export function CallMode({
   const last = lastCallLine(lastCall, now());
   const noteLength = [...draft.note.normalize("NFC").trim()].length;
   const problemText = problem
-    ? M.problem(problem, w, problem === "price" ? price : "", oneRow ? options.length : undefined)
+    ? M.problem(
+        problem,
+        w,
+        typedFor(problem, { ...draft, price }, typedNet),
+        oneRow ? options.length : undefined,
+      )
     : null;
   const facts: readonly { name: string; value: string }[] = [
     {

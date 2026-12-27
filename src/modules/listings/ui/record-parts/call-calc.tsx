@@ -23,6 +23,7 @@ import {
 
 import { readPrice } from "../../edit-rules";
 
+import { CALL_COPY as C } from "./call-copy";
 import { CALL_MODE_COPY as M } from "./call-mode-copy";
 
 type Word = (code: ConceptCode) => string;
@@ -150,13 +151,19 @@ export function CallCalc({
     const again = grossAfter(next, items.items);
     if (again !== null) onPrice(again);
   };
+  // The asking price follows the net at every key. Where the net gives none — not understood, emptied, or no rate to
+  // reckon with — the one its earlier keys gave goes too: it is no price anybody said (row gia-chua-ro-don-vi, AC-1).
   const onNet = (text: string) => {
-    onCalc({ ...calc, from: "net", net: text });
+    onCalc(
+      text.trim() === ""
+        ? { ...calc, from: "gross", net: "" }
+        : { ...calc, from: "net", net: text },
+    );
     const read = readPrice(text);
-    if (!rated || !read.ok) return;
-    const back = grossForNet(read.value, calc.inclusion, rated);
-    if (back !== null) onPrice(formatMoneyPrecise(back));
+    const back = rated && read.ok ? grossForNet(read.value, calc.inclusion, rated) : null;
+    onPrice(back === null ? "" : formatMoneyPrecise(back));
   };
+  const isNetUnread = calc.from === "net" && !typedNet.ok;
   const lines =
     rated && grossValue !== null && calc.inclusion === "Included"
       ? rated
@@ -210,10 +217,16 @@ export function CallCalc({
             data-call-field="net"
             inputMode="decimal"
             autoComplete="off"
+            aria-invalid={isNetUnread || undefined}
             value={calc.from === "net" ? calc.net : net === null ? "" : formatMoneyPrecise(net)}
             readOnly={saving}
             onChange={(e) => onNet(e.target.value)}
           />
+          {isNetUnread ? (
+            <span data-slot="call-net-read" className="text-xs text-destructive">
+              {C.notUnderstood(calc.net)}
+            </span>
+          ) : null}
           {calc.from === "net" && typedNet.ok && grossValue !== null ? (
             <span className="text-xs text-muted-foreground">
               {M.calc.roundedUp(formatMoneyPrecise(grossValue))}

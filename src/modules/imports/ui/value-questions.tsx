@@ -19,6 +19,13 @@ import {
   type Choices,
   type ColumnMatch,
 } from "../mark";
+import {
+  answerAll,
+  countedAs,
+  COUNTED_UNITS,
+  priceQuestionsOf,
+  type PriceQuestion,
+} from "../price-question";
 import { saleTextsOf } from "../split-cell";
 import {
   REASON_OPTIONS,
@@ -72,7 +79,9 @@ interface ValueQuestionsProps {
 export function ValueQuestions({ marked, rows, choices, choose }: ValueQuestionsProps) {
   // Row NT-S: the status column's questions a person answers once for a group of rows; what they cover is not asked again.
   const groups = statusGroupsOf(marked, rows, choices);
-  const covered = new Set(groups.flatMap((g) => g.keys));
+  // Row gia-chua-ro-don-vi: the small numbers of a price column, asked their unit once for all of them.
+  const prices = priceQuestionsOf(marked, rows, choices);
+  const covered = new Set([...groups, ...prices].flatMap((g) => g.keys));
   const questions = marked.questions.filter(
     (q) =>
       q.kind !== "column" &&
@@ -80,7 +89,7 @@ export function ValueQuestions({ marked, rows, choices, choose }: ValueQuestions
   );
   return (
     <div className="flex flex-col gap-3">
-      {questions.length + groups.length === 0 ? <p>{C.noQuestion}</p> : null}
+      {questions.length + groups.length + prices.length === 0 ? <p>{C.noQuestion}</p> : null}
       {groups.map((g) => {
         const Box = g.kind === "reason" ? ReasonBox : UnreachableBox;
         return (
@@ -94,6 +103,16 @@ export function ValueQuestions({ marked, rows, choices, choose }: ValueQuestions
           />
         );
       })}
+      {prices.map((q) => (
+        <PriceColumnBox
+          key={`prices|${q.column}`}
+          question={q}
+          marked={marked}
+          rows={rows}
+          choices={choices}
+          choose={choose}
+        />
+      ))}
       {questions.some((q) => q.kind === "unit-repeated") ? (
         <p className="text-muted-foreground text-sm">{C.rowsCounted}</p>
       ) : null}
@@ -467,6 +486,81 @@ function ReasonBox({
     </fieldset>
   );
 }
+
+/**
+ * Row gia-chua-ro-don-vi (AC-10): what the small numbers of a price column count, asked once with the column's own first
+ * cell and answered with one of two buttons; the box stays to change it. A price of its own is answered under it, and
+ * keeps that answer whichever button is pressed later.
+ */
+function PriceColumnBox({
+  question: q,
+  marked,
+  rows,
+  choices,
+  choose,
+}: ValueQuestionsProps & { question: PriceQuestion }) {
+  const id = useId();
+  // Passing through a box says nothing: written down, it would take the price out of the column's answer.
+  const chooseOne = (key: string) => (next: Choices) => {
+    if ((next.values[key]?.value ?? null) !== (choices.values[key]?.value ?? null)) choose(next);
+  };
+  const readAs = (key: string): string | undefined => {
+    const [column, text] = [q.column, q.texts.find((t) => t.key === key)?.raw];
+    const row = rows.findIndex((r) => (r[column] ?? "").trim() === text);
+    const cell = marked.cells[row]?.[column];
+    return cell?.why === "chosen" ? C.priceRead(Number(cell.value)) : undefined;
+  };
+  return (
+    // A group and no fieldset: each price under it is a question of its own, in a fieldset of its own.
+    <div role="group" aria-labelledby={id} className={BOX} data-slot="gia-ca-cot">
+      <p id={id} className={LEGEND}>
+        {C.priceColumnAsk(
+          q.first,
+          COUNTED_UNITS.map((unit) => countedAs(q.first, unit)),
+        )}
+      </p>
+      <p className="text-muted-foreground text-sm wrap-break-word">
+        {C.priceColumnFor(q.header, q.cells, q.low, q.high)}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {COUNTED_UNITS.map((unit) => (
+          <AnswerButton
+            key={unit}
+            pressed={q.chosen === unit}
+            onClick={() =>
+              choose({
+                ...choices,
+                values: { ...choices.values, ...answerAll(q, unit) },
+              })
+            }
+          >
+            {countedAs(q.first, unit)}
+          </AnswerButton>
+        ))}
+      </div>
+      <details className="text-sm" open={q.texts.length <= PRICES_OPEN}>
+        <summary className="cursor-pointer">{C.priceByPrice}</summary>
+        <div className="flex flex-col gap-3 pt-2">
+          {q.texts.map(({ raw, key, cells }) => (
+            <ValueBox
+              // The box to type is filled once; a new answer for the column draws it again.
+              key={`${key}|${choices.values[key]?.value ?? ""}`}
+              question={{ kind: "value", key, column: q.column, raw, cells, why: "price-unread" }}
+              says={readAs(key)}
+              marked={marked}
+              rows={rows}
+              choices={choices}
+              choose={chooseOne(key)}
+            />
+          ))}
+        </div>
+      </details>
+    </div>
+  );
+}
+
+/** So few prices stand open under the column's question; more of them wait behind one line, or they would bury it. */
+const PRICES_OPEN = 3;
 
 /** How many other spellings of a group the question names; the rest are answered with it all the same. */
 const SPELLINGS_SHOWN = 3;

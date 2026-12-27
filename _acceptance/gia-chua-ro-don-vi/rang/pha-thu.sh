@@ -1,0 +1,263 @@
+#!/usr/bin/env bash
+# The red directions of gia-chua-ro-don-vi: each one breaks ONE thing in a copy of the code and must turn its measure red
+# with the message evals.yaml pins, said by the failed assertion itself (do-dung.mjs). The repository is never changed.
+# Usage: bash _acceptance/gia-chua-ro-don-vi/rang/pha-thu.sh [nhanh|E1|E2|E3|E4|E5]
+#   nhanh (default): E1 to E4, no database · E5: after make db-up DB_LANE=chuaro DB_PORT=5588
+# chay.sh runs each group after the green side of its eval. E1 takes E1b along, E3 takes E3b to E3f.
+set -uo pipefail
+cd "$(dirname "$0")/../../.."
+RECORD=_acceptance/gia-chua-ro-don-vi
+export NO_COLOR=1 DATABASE_URL= ANTHROPIC_API_KEY= DB_LANE="${DB_LANE:-chuaro}" DB_PORT="${DB_PORT:-5588}"
+# Every copy stands inside one folder, so that a run cut short leaves none behind.
+TOP=$(mktemp -d)
+trap 'rm -r "$TOP"' EXIT
+trap 'exit 130' INT TERM HUP
+COPY=$TOP/whole
+mkdir "$COPY"
+git ls-files -z --cached --others --exclude-standard -- src tests ontology design tools db "$RECORD" \
+  package.json tsconfig.json 'vitest*' 'next*' |
+  while IFS= read -r -d '' f; do [ -f "$f" ] && printf '%s\0' "$f"; done |
+  rsync -a -0 --files-from=- ./ "$COPY/"
+ln -s "$(cd node_modules && pwd -P)" "$COPY/node_modules"
+
+RULES=src/modules/listings/edit-rules.ts
+RECORD_EDIT=src/modules/listings/ui/listing-record-edit.tsx
+PRICE_ASK=src/modules/listings/ui/record-price-ask.tsx
+CALC=src/modules/listings/ui/record-parts/call-calc.tsx
+CALL=src/modules/listings/ui/record-parts/call-mode-rules.ts
+READ=src/modules/imports/cell-readers.ts
+VALUE=src/modules/imports/cell-value.ts
+FACT=src/modules/imports/column-facts.ts
+ASK=src/modules/imports/price-question.ts
+GROUP=${1:-nhanh}
+case "$GROUP" in
+  nhanh) ONLY='^E[1234]' ;;
+  E1 | E2 | E3 | E4 | E5) ONLY="^$GROUP" ;;
+  *) echo "unknown group: $GROUP" >&2; exit 2 ;;
+esac
+bad=0
+n=0
+
+BREAK='
+import sys
+path, old, new = sys.argv[1:]
+text = open(path, encoding="utf-8").read()
+if text.count(old) != 1:
+    sys.exit(1)
+open(path, "w", encoding="utf-8").write(text.replace(old, new))
+'
+
+# One break in a copy of its own; prints one line for each message asked for, one a line, and exits 1 when the measure did
+# not say one of them for the reason the break was made.
+one() {
+  local name=$1 file=$2 mine="$TOP/$n" out rc why want wrong=0
+  cp -R "$COPY" "$mine"
+  if ! python3 -c "$BREAK" "$mine/$file" "$3" "$4"; then
+    echo "HONG · $name: the text to break is not there exactly once"
+    rm -r "$mine"
+    return 1
+  fi
+  out=$(cd "$mine" && bash -c "$6" 2>&1)
+  rc=$?
+  rm -r "$mine"
+  while IFS= read -r want; do
+    if why=$(printf '%s\n' "$out" | node "$RECORD/rang/do-dung.mjs" "$want") && [ "$rc" -ne 0 ]; then
+      echo "DO DUNG · $name · «$want»"
+    else
+      echo "HONG · $name: exit $rc, $why"
+      wrong=1
+    fi
+  done <<<"$5"
+  [ "$wrong" -eq 0 ] || printf '%s\n' "$out" | tail -5
+  return "$wrong"
+}
+
+# The breaks do not touch each other, so a few run at once; the database takes one at a time.
+AT_ONCE=${PHA_ONCE:-4}
+[ "$GROUP" = E5 ] && AT_ONCE=1
+started=""
+collect() {
+  local job
+  for job in $started; do wait "$job" || bad=$((bad + 1)); done
+  started=""
+}
+
+# red <name> <file> <text to find, exactly once> <text to put there> <pinned messages, one a line> <command run in the copy>
+red() {
+  [[ "$1" =~ $ONLY ]] || return 0
+  n=$((n + 1))
+  one "$@" &
+  started="$started $!"
+  [ $((n % AT_ONCE)) -ne 0 ] || collect
+}
+
+vt() { echo "npx vitest run $1 --coverage.enabled=false --maxWorkers=1${2:+ -t '$2'}"; }
+UNIT=tests/gia-chua-ro-don-vi.test.ts
+SCREEN=tests/gia-chua-ro-don-vi-man.test.tsx
+TYPED=$(vt "$UNIT" '\(AC-1, AC-2\)')
+PLACES=$(vt "$SCREEN" 'a price with two readings')
+NET=$(vt "$SCREEN" 'the net to seller')
+SCAN=$(vt "$SCREEN" 'every caller')
+ASKS=$(vt "$SCREEN" '\(AC-3\)')
+COLUMNS_=$(vt "$UNIT" '\(AC-[4-8]')
+SHARED=$(vt "$UNIT" '\(AC-10\)')
+WIZARD=$(vt "$SCREEN" '\(AC-10\)')
+SWEEP=$(vt tests/gia-chua-ro-don-vi-quet.test.ts)
+D="npx vitest run -c vitest.db.config.ts tests/db/gia-chua-ro-don-vi.db.test.ts"
+
+green() {
+  if ! (cd "$COPY" && bash -c "$1") >"$COPY/.xanh" 2>&1; then
+    echo "HONG · the copy is not green before any break: $1"
+    tail -5 "$COPY/.xanh"
+    exit 1
+  fi
+}
+case "$GROUP" in
+  E1) of=("$TYPED" "$PLACES" "$NET" "$SCAN") ;;
+  E2) of=("$ASKS") ;;
+  E3) of=("$COLUMNS_" "$SHARED" "$WIZARD") ;;
+  E4) of=("$SWEEP") ;;
+  E5) of=("$D") ;;
+  *) of=("$TYPED" "$PLACES" "$NET" "$SCAN" "$ASKS" "$COLUMNS_" "$SHARED" "$WIZARD" "$SWEEP") ;;
+esac
+for t in "${of[@]}"; do green "$t"; done
+echo "ban sao xanh truoc khi pha"
+
+MIXED_ASKS='return hasMixedMarks(raw) ? ask("price-unread") : out;'
+SAVED='a price with two readings was saved from: '
+
+red "E1 · both marks read as one again" "$RULES" 'else if (!hasMixedMarks(text)) {' 'else {' \
+  "${SAVED}grid cell
+${SAVED}paste from Excel
+${SAVED}unit record
+${SAVED}phone sheet
+${SAVED}call sheet, new price
+${SAVED}call sheet, close price
+${SAVED}call mode, new price
+${SAVED}call mode, price in the calculator
+${SAVED}call mode, close price
+${SAVED}call mode, floor price
+${SAVED}call mode, net to seller
+${SAVED}draft of a unit
+${SAVED}status dialog, close price" "$PLACES"
+red "E1 · the price of the earlier keys stays" "$CALC" 'onPrice(back === null ? "" : formatMoneyPrecise(back));' \
+  'if (back !== null) onPrice(formatMoneyPrecise(back));' 'a price of earlier keys was sent' "$NET"
+red "E1 · a call goes out while the net is not read" "$CALL" \
+  'if (net !== undefined && !readPrice(net).ok) return { ok: false, problem: "net" };' '' \
+  'a call was sent without the price typed' "$NET"
+red "E1 · one more caller in a file already listed" "$RECORD_EDIT" 'const read = readPrice(draft.listPrice);' \
+  'const read = readPrice(draft.listPrice); void readPrice(draft.livingArea);' \
+  'a caller of the price reader is not listed' "$SCAN"
+red "E1b · dots alone mark thousands" "$RULES" \
+  'if (thousands && /^\d{1,3}([.,]\d{3})+$/.test(text)) return Number(text.replace(/[.,]/g, ""));' \
+  'if (thousands && /^\d{1,3}([.]\d{3})+$/.test(text)) return Number(text.replace(/[.,]/g, ""));' \
+  'a price with one reading changed: 4,650,000,000' "$TYPED"
+
+red "E2 · no question before a big change" "$RECORD_EDIT" 'if (!confirmed && from !== undefined' \
+  'if (confirmed && from !== undefined' 'the record saved a big change without asking' "$ASKS"
+red "E2 · «Thôi» of the question empties the draft" "$RECORD_EDIT" 'focusNext.current = "listPrice";
+                }}' 'focusNext.current = "listPrice"; setDraft(start);
+                }}' 'a typed field was lost' "$ASKS"
+red "E2 · a double press on «Lưu» answers the question" "$PRICE_ASK" '{...own.guard}' '' \
+  'the second press of «Lưu» changed the price' "$ASKS"
+red "E2 · asked at the threshold itself" "$RULES" '/ previous > PRICE_SWING_ASK;' '/ previous >= PRICE_SWING_ASK;' \
+  'asked at exactly 20 percent' "$ASKS"
+red "E2 · the question outlives the price it was asked from" "$RECORD_EDIT" '    setUnder(null);
+    // Asked about a move from a price that was only on its way: what is kept may be another one.
+    setAsking(null);' '    setUnder(null);' 'the question kept a price that was not saved' "$ASKS"
+
+red "E3 · the shared reader alone is mended" "$VALUE" "$MIXED_ASKS" 'return out;' 'a mixed cell was written' "$COLUMNS_"
+red "E3 · such a cell leaves the comparison" "$READ" \
+  'readTypedPrice(hasMixedMarks(raw) ? raw.replace(/[.,]/g, "") : raw);' 'readTypedPrice(raw);' \
+  'another cell changed' "$COLUMNS_"
+red "E3b · one comma group says billions" "$READ" 'const isOpen = isUnitOpen && countsInCommaGroups(cells);' \
+  'const isOpen = false && isUnitOpen;' 'a comma price was written by a guess' "$COLUMNS_"
+red "E3b · a cell with both marks says the comma is a decimal mark" "$READ" 'if (hasMixedMarks(raw)) return false;' '' \
+  'a cell with both marks let the commas say billions' "$COLUMNS_"
+red "E3b · asking about the comma lets the others go" "$FACT" \
+  '!inBillions && isUnitOpen && isByOwnNumbers && countsInBillions(cells, false);' 'false as boolean;' \
+  'an asked cell is now written' "$COLUMNS_"
+red "E3b · a remembered đồng reads the prices beside a column of commas" "$FACT" \
+  'return countsByCommasAlone(cells)' 'return (false as boolean)' \
+  'the đồng of an earlier file read the closing prices' "$COLUMNS_"
+red "E3c · the commas of closing prices stand over a remembered đồng" "$FACT" \
+  'const isByOwnNumbers = said === undefined || isAskingPrice(column);' 'const isByOwnNumbers = true;' \
+  'a price in full was asked though đồng is remembered' "$COLUMNS_"
+red "E3b · the earlier unit seen only where a header lets it speak" "$FACT" \
+  '(remembered === undefined || remembered === "Dong");' '(said === undefined || said.unit === "Dong");' \
+  'the earlier unit was forgotten' "$COLUMNS_"
+red "E3c · a lone price in full written" "$FACT" \
+  'const isFirst = isPlain && !isSaid && remembered === undefined;' 'const isFirst = false;' \
+  '4650000 was written by a guess' "$COLUMNS_"
+red "E3c · half of the cells is enough" "$FACT" '    2 >
+  cells.length;' '    2 >=
+  cells.length;' 'asked at exactly half' "$COLUMNS_"
+red "E3b · the door drops the earlier unit" src/modules/imports/imports-http.ts \
+  'priceBefore: z.enum(["Billion", "Million", "Dong", "MillionPerSqm"]).optional(),' '' \
+  'the import refused its own context' "$COLUMNS_"
+red "E3c · the earlier unit lost when the column is read again" src/modules/imports/file-context.ts \
+  'return past ? [onlyBefore(past)] : [];' 'return [];' 'the earlier unit was lost on the road' "$COLUMNS_"
+red "E3c · the earlier unit lost when the unit of the file is taken back" src/modules/imports/file-context.ts \
+  'if (kept && kept !== "Dong")' 'if (kept && kept === "Dong")' 'the earlier unit was lost on the road' "$COLUMNS_"
+red "E3c · the earlier unit follows the file to another project" src/modules/imports/file-context.ts \
+  'return { ...l, contexts: withoutBefore(l.contexts) };' 'return l;' \
+  'the unit of one project spoke for the file of another' "$COLUMNS_"
+red "E3d · the comma read as a decimal mark" "$READ" \
+  'if (doubt.commaGroup && isCommaGroup(raw)) return { value: null, why: "price-unread" };' '' \
+  'a price a thousand times too low was written' "$COLUMNS_"
+red "E3e · asked under billions too" "$FACT" 'isPlain && isSaid && said.unit === "Million" && [' 'isPlain && isSaid && [' \
+  'asked after the person said billions' "$COLUMNS_"
+red "E3f · the answer reaches the first price alone" "$ASK" '    q.texts
+      .filter((t) => !t.isOwn)' '    q.texts
+      .slice(0, 1)
+      .filter((t) => !t.isOwn)' 'a cell of the column still asks' "$WIZARD"
+red "E3f · a cell with both marks joins the group" "$ASK" 'const SMALL = /^[1-9]\d{0,2}[.,]?\d{3}$/;' \
+  'const SMALL = /^[1-9]\d{0,2}(?:[.,]?\d{3})+$/;' 'an answer reached a cell outside the group' "$SHARED"
+red "E3f · a far price joins the group" "$ASK" 'all.filter((p) => !isFarPrice(p.value, middle));' 'all.filter(() => middle > 0);' \
+  'an answer reached a cell outside the group' "$SHARED"
+red "E3f · the shared button covers an answer of its own" "$ASK" \
+  '.filter((t) => !t.isOwn)
+      .map' '.map' 'an answer for one price was lost' "$WIZARD"
+red "E3f · the words of an answer alone tell whether it was taken" "$ASK" 'answer?.raw !== undefined && isTaken;' \
+  'answer?.raw !== undefined && isTaken && readPrice(answer.value ?? "").ok;' 'an answer for one price was lost' "$WIZARD"
+red "E3f · an answer in full doubted like a cell" "$VALUE" 'if (!doubt.byCells) return' 'if (doubt) return' \
+  'an own answer was asked again' "$SHARED"
+red "E3f · an answer in full doubted for the commas of the others" "$FACT" \
+  'doubted?.bare === "to-100m" && isByCommas && !isCounted' 'doubted === undefined' \
+  'an own answer was asked again' "$SHARED"
+red "E3f · prices per square metre join the question" "$ASK" \
+  'facts?.priceAs !== "MillionPerSqm" && !facts?.priceDoubt?.perSqm && !namesOtherMoney(header);' \
+  '!namesOtherMoney(header) || facts === null;' 'a price per square metre was offered as the price of a home' "$SHARED"
+red "E3f · dollars join the question" "$ASK" ' && !namesOtherMoney(header);' ' && namesOtherMoney("") === false;' \
+  'dollars were counted in đồng' "$SHARED"
+red "E3f · an answer nobody can read keeps its price asked" "$ASK" 'answer?.raw !== undefined && isTaken;' \
+  'answer?.raw !== undefined && (isTaken || answer.value !== null);' \
+  'a cell of the column still asks' "$SHARED"
+red "E3f · the answer kept for the next file" "$ASK" 'answerFor(t.raw, unit), remember: false }' \
+  'answerFor(t.raw, unit), remember: true }' 'the next file was not asked' "$WIZARD"
+
+red "E4 · a cell with both marks written" "$VALUE" "$MIXED_ASKS" 'return out;' 'AC-4 owes a question: ' "$SWEEP"
+red "E4 · a column of commas written" "$READ" 'const isOpen = isUnitOpen && countsInCommaGroups(cells);' \
+  'const isOpen = false && isUnitOpen;' 'AC-5 owes a question: ' "$SWEEP"
+red "E4 · a comma group written under millions" "$READ" \
+  'if (doubt.commaGroup && isCommaGroup(raw)) return { value: null, why: "price-unread" };' '' \
+  'AC-7 owes a question: ' "$SWEEP"
+red "E4 · a lone price in full written" "$FACT" \
+  'const isFirst = isPlain && !isSaid && remembered === undefined;' 'const isFirst = false;' \
+  'AC-6 owes a question: ' "$SWEEP"
+red "E4 · any header takes the rule of a plain one" "$FACT" \
+  'const isPlain = leavesUnitOpen(column.header);' 'const isPlain = true;' \
+  'a cell outside the four groups changed: ' "$SWEEP"
+red "E4 · asking about the comma lets the others go" "$FACT" \
+  '!inBillions && isUnitOpen && isByOwnNumbers && countsInBillions(cells, false);' 'false as boolean;' \
+  'a cell outside the four groups changed: ' "$SWEEP"
+
+red "E5 · the import writes by the old reading" "$VALUE" "$MIXED_ASKS" 'return out;' \
+  'a price nobody answered reached the inventory' "$D"
+
+collect
+if [ "$n" -eq 0 ] || [ "$bad" -gt 0 ]; then
+  echo "HONG · $bad of $n red directions"
+  exit 1
+fi
+echo "PASS · $n red directions"

@@ -7,19 +7,21 @@ import { groupKey } from "@/modules/company-config";
 
 import {
   bareInFull,
+  countsByCommasAlone,
+  countsInBillions,
   isBareNumber,
+  isCommaGroup,
   isPastThousands,
   isShortDate,
   readDate,
   readPriceUnder,
-  saysBillions,
   type PriceDoubt,
   type PriceReading,
 } from "./cell-readers";
 import type { PriceUnit } from "./file-context";
 import { deniesNext, readYesNoPart } from "./guess";
 import type { Choices, ColumnMatch, LayerView } from "./mark";
-import { priceDoubtOf, readPriceHeader } from "./price-header";
+import { leavesUnitOpen, priceDoubtOf, readPriceHeader } from "./price-header";
 import {
   hasDeposit,
   oncePerText,
@@ -219,7 +221,7 @@ export const isFarPrice = (value: number, median: number): boolean =>
   value > FAR * median || value * FAR < median;
 
 /** The middle value; between the two middle ones when there is an even number of them. */
-function medianOf(values: readonly number[]): number {
+export function medianOf(values: readonly number[]): number {
   const sorted = values.toSorted((a, b) => a - b);
   const mid = Math.floor(sorted.length / 2);
   return sorted.length % 2 === 1 ? sorted[mid]! : (sorted[mid - 1]! + sorted[mid]!) / 2;
@@ -235,16 +237,48 @@ export interface FilePriceUnit {
   guessed: false | "from-column" | "from-past";
 }
 
+const isAskingPrice = ({ target }: ColumnMatch): boolean =>
+  target !== null && "standard" in target && target.standard === "Listing.listPrice";
+
 function unitFor(column: ColumnMatch, file: FilePriceUnit | undefined): FilePriceUnit | undefined {
   if (!file?.guessed) return file;
-  const asking =
-    column.target !== null &&
-    "standard" in column.target &&
-    column.target.standard === "Listing.listPrice";
-  if (file.guessed === "from-column") return asking ? file : undefined;
+  if (file.guessed === "from-column") return isAskingPrice(column) ? file : undefined;
   const { sure, unit } = readPriceHeader(column.header);
   return sure && (unit === null || unit === file.unit) ? file : undefined;
 }
+
+/**
+ * The price unit of the file as each of its columns takes it. Asking prices whose commas alone say billions ask for their
+ * unit now, which leaves a remembered «đồng» standing for the file. It still reads no other column, as while those prices
+ * said «tỷ» (row gia-chua-ro-don-vi).
+ */
+function fileUnitFor(
+  columns: readonly ColumnMatch[],
+  rows: readonly (readonly string[])[],
+  file: FilePriceUnit | undefined,
+  isError: (raw: string) => boolean,
+): (column: ColumnMatch) => FilePriceUnit | undefined {
+  const asking = columns.find((c) => c.mark !== "block" && isAskingPrice(c));
+  const isDong = file?.guessed === "from-past" && file.unit === "Dong";
+  if (!asking || !isDong || !leavesUnitOpen(asking.header)) return () => file;
+  const cells = rows
+    .map((r) => r[asking.index] ?? "")
+    .filter((raw) => raw.trim() !== "" && !isError(raw));
+  return countsByCommasAlone(cells)
+    ? ({ index }) => (index === asking.index ? file : undefined)
+    : () => file;
+}
+
+const isCountedUnit = (unit: PriceUnit): boolean => unit === "Billion" || unit === "Million";
+
+const withDoubt = (doubt: PriceDoubt | null) => (doubt ? { doubt } : {});
+
+/** Whether more than half of the cells are bare numbers that ask what their unit is. */
+const mostAskForUnit = (cells: readonly string[], reading: PriceReading): boolean =>
+  cells.filter((raw) => isBareNumber(raw) && readPriceUnder(raw, reading).why === "price-unread")
+    .length *
+    2 >
+  cells.length;
 
 function priceFacts(
   column: ColumnMatch,
@@ -252,39 +286,68 @@ function priceFacts(
   answers: readonly string[],
   file: FilePriceUnit | undefined,
   isOnlyPrice: boolean,
+  /** The unit an earlier import left, whatever this file says; none on a first import. */
+  remembered: PriceUnit | undefined,
 ): ColumnFacts {
   const said = unitFor(column, file);
   const { sure, unit } = readPriceHeader(column.header);
+  const isSaid = said?.guessed === false;
+  const isPlain = leavesUnitOpen(column.header);
+  // A remembered «đồng» says nothing of a number too small to be in full.
+  const isUnitOpen = isPlain && !isSaid && (remembered === undefined || remembered === "Dong");
   // «đồng» in the header stands above prices in billions in many files, and no home costs 1 to 100 đồng.
   const inBillions =
     sure &&
     (unit === null || unit === "Billion" || unit === "Dong") &&
-    cells.filter(saysBillions).length * 2 > cells.length;
-  const doubt = priceDoubtOf(column.header, {
+    countsInBillions(cells, isUnitOpen);
+  // Read as billions by its commas alone, as it was before anybody asked: what it held to be far, or no price of a home,
+  // it still does. Asking about the comma never writes another cell. A remembered «đồng» that reads a column other than
+  // the asking one stood over its commas, and still does.
+  const isByOwnNumbers = said === undefined || isAskingPrice(column);
+  const isByCommas = !inBillions && isUnitOpen && isByOwnNumbers && countsInBillions(cells, false);
+  // The unit said for the file, a remembered one too, stands over the column's own numbers (readPriceUnder).
+  const isCounted = said ? isCountedUnit(said.unit) : inBillions;
+  const doubted = priceDoubtOf(column.header, {
     hasFullPrice: cells.some((c) => isPastThousands(bareInFull(c) ?? 0)),
-    // The unit said for the file, a remembered one too, stands over the column's own numbers (readPriceUnder).
-    readsOtherUnit: said ? said.unit === "Billion" || said.unit === "Million" : inBillions,
+    readsOtherUnit: isByCommas || isCounted,
     isUnsettled: file === undefined && isOnlyPrice,
     person: said?.guessed === false ? said.unit : undefined,
   });
+  // Under a plain header the commas of the other cells are then all that doubts a number in full.
+  const byHeader: PriceDoubt | null =
+    doubted?.bare === "to-100m" && isByCommas && !isCounted
+      ? { ...doubted, byCells: true }
+      : doubted;
+  const isMillionByComma =
+    isPlain && isSaid && said.unit === "Million" && [...cells, ...answers].some(isCommaGroup);
+  const known: PriceDoubt | null = isMillionByComma ? { ...byHeader, commaGroup: true } : byHeader;
   const undoubted: PriceReading = {
     inBillions,
     said: said?.unit,
     guessed: said?.guessed !== false,
   };
-  const reading: PriceReading = { ...undoubted, ...(doubt ? { doubt } : {}) };
+  const compared: PriceReading = isByCommas ? { inBillions: true } : undoubted;
+  // On a first import, a lone number in full among cells that ask for their unit asks with them: nobody said đồng either.
+  const isFirst = isPlain && !isSaid && remembered === undefined;
+  const doubt: PriceDoubt | null =
+    isFirst &&
+    known?.bare === undefined &&
+    mostAskForUnit(cells, { ...undoubted, ...withDoubt(known) })
+      ? { ...known, bare: "to-100m", byCells: true }
+      : known;
+  const reading: PriceReading = { ...undoubted, ...withDoubt(doubt) };
   const readsOtherwise = (raw: string) => {
     const [now, before] = [readPriceUnder(raw, reading), readPriceUnder(raw, undoubted)];
     return now.value !== before.value || now.why !== before.why;
   };
   // An answer with its own unit is read with no doubt (cell-value.ts), so only a bare one needs the fact.
-  const isNeeded =
-    doubt !== null && [...cells, ...answers.filter(isBareNumber)].some(readsOtherwise);
+  const bareAnswers = doubt?.byCells ? [] : answers.filter(isBareNumber);
+  const isNeeded = doubt !== null && [...cells, ...bareAnswers].some(readsOtherwise);
   const isInBillions = cells.some((c) => readPriceUnder(c, reading).why === "price-billion");
   // A doubt that only asks leaves every other cell compared as before it, or asking about one cell would let a far one
   // pass. In a column that counts in thousands a bare number stands among the others as its thousandfold, asked or not.
   const around = cells.flatMap((c) => {
-    const { value } = readPriceUnder(c, undoubted);
+    const { value } = readPriceUnder(c, compared);
     if (value === null) return [];
     if (!doubt?.thousand || !isBareNumber(c)) return value;
     const typed = bareInFull(c) ?? value;
@@ -366,12 +429,15 @@ export function withFacts(
     readsPart: ReadsPart;
     /** Row NT-D: the price unit said for the file. */
     priceAs?: FilePriceUnit | undefined;
+    /** The unit of the last import, also where this file says another or none: without it this is a first import. */
+    priceRemembered?: PriceUnit | undefined;
   },
   isError: (raw: string) => boolean,
 ): ColumnMatch[] {
   const isPrice = (c: ColumnMatch) =>
     c.target && c.mark !== "block" && holds(c.target, ctx.layer) === "price";
   const isOnlyPrice = columns.filter(isPrice).length < 2;
+  const unitOf = fileUnitFor(columns, rows, ctx.priceAs, isError);
   return columns.map((c) => {
     if (!c.target || c.mark === "block") return c;
     const all = rows.map((r) => {
@@ -385,7 +451,8 @@ export function withFacts(
     const answers = Object.entries(ctx.values)
       .filter(([key]) => key.startsWith(`${c.index}|`))
       .map(([, v]) => v.value ?? "");
-    if (kind === "price") facts = priceFacts(c, cells, answers, ctx.priceAs, isOnlyPrice);
+    if (kind === "price")
+      facts = priceFacts(c, cells, answers, unitOf(c), isOnlyPrice, ctx.priceRemembered);
     else if ("standard" in c.target && ONE_SPELLING_FIELDS.has(c.target.standard)) {
       const spellingOf = spellingsOf(split.reads.filter((raw) => raw.trim() !== ""));
       if (Object.keys(spellingOf).length > 0) facts = { spellingOf };

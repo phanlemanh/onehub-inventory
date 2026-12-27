@@ -1,7 +1,7 @@
 // The value of one cell (row 11; rows NT-C, NT-C2, NT-C3): how a column with a target reads a cell, split or whole, the one
 // door the preview, every batch and the cells of the new custom fields read a cell through. Moved out of mark.ts as it
 // was, so mark.ts stays one file a reader can hold; mark.ts re-exports it. Pure and safe in the browser.
-import { attributeFits, canMove } from "@/modules/listings";
+import { attributeFits, canMove, hasMixedMarks } from "@/modules/listings";
 import { checkCustomValue, fold, groupKey, label, valueSetOf } from "@/modules/company-config";
 import type { ListingStandardStatus } from "@/generated/ontology";
 
@@ -346,6 +346,7 @@ export function markWhole(target: Target, raw: string, ctx: ValueContext): CellM
   // An answer typed for the column's own question says what the cell should have held.
   const answer = read.choice?.value;
   if (written.mark !== "ask" || !answer) return written;
+  if (holds(target, ctx.layer) === "price" && hasMixedMarks(answer)) return written;
   const answered = readFitting(target, answer, { ...read, facts: factsForAnswer(read, answer) });
   return answered.mark === "ask" || answered.value === null
     ? written
@@ -359,14 +360,17 @@ export function markWhole(target: Target, raw: string, ctx: ValueContext): CellM
 
 /**
  * The facts a person's answer is read by. One with its own unit is the price they mean, whatever the column doubts. A
- * bare one is asked again where the column doubts it, and never counted in thousands: they may mean either.
+ * bare one is asked again where the column doubts it, and never counted in thousands: they may mean either. A doubt the
+ * other cells alone raise is not about it.
  */
 function factsForAnswer({ facts }: ValueContext, answer: string): ColumnFacts | undefined {
   if (!facts?.priceDoubt) return facts;
   const { priceDoubt, ...others } = facts;
   if (!isBareNumber(answer)) return others;
   const { thousand: _never, ...doubt } = priceDoubt;
-  return { ...others, priceDoubt: doubt };
+  if (!doubt.byCells) return { ...others, priceDoubt: doubt };
+  const { bare: _ofCells, byCells: _said, ...own } = doubt;
+  return { ...others, priceDoubt: own };
 }
 
 /** What the file wrote in a cell: a day among numbers and a price far from the rest of its column are asked. */
@@ -375,9 +379,10 @@ function readWritten(target: Target, raw: string, ctx: ValueContext): CellMark {
   if ((kind === "price" || kind === "number") && isExcelDate(raw)) return ask("excel-date");
   const out = readFitting(target, raw, ctx);
   const median = ctx.facts?.priceMedian;
-  return kind === "price" && median !== undefined && isFarPrice(Number(out.value ?? median), median)
-    ? ask("price-far")
-    : out;
+  if (kind !== "price" || out.mark === "ask" || out.value === null) return out;
+  if (median !== undefined && isFarPrice(Number(out.value), median)) return ask("price-far");
+  // Read only to be compared: two people read two prices in it, whatever the unit (row gia-chua-ro-don-vi).
+  return hasMixedMarks(raw) ? ask("price-unread") : out;
 }
 
 /**

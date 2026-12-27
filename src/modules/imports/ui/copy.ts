@@ -172,6 +172,13 @@ export const IMPORT_COPY = {
   rowNeedsWhy: `${UNREAD_WHY["status-needs"]} Dòng này khác cả nhóm thì gõ trạng thái đúng.`,
   /** Row NT-S: the answers row by row, closed under the one answer for the whole group. */
   rowByRow: "Trả lời từng dòng",
+  /** Row gia-chua-ro-don-vi: the one question of a price column whose small numbers ask for their unit. */
+  priceColumnAsk: (raw: string, readings: readonly string[]) =>
+    `«${raw}» là ${readings.join(" hay ")}?`,
+  priceColumnFor: (header: string, n: number, low: string, high: string) =>
+    `Cột ${header}: áp cho ${n} giá, từ ${low} tới ${high}`,
+  /** The answers price by price, closed under the one for the whole column. */
+  priceByPrice: "Trả lời từng giá",
   /** One line of the preview's sum: how many cells ask for a reason, and the first rows that hold one. */
   askedCells: (why: AskedReason, n: number, rows: readonly number[], isMore: boolean) =>
     `${n} ${ASKED_CELLS[why]} (dòng ${rowList(rows).join(", ")}${isMore ? "…" : ""})`,

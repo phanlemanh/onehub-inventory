@@ -2,7 +2,7 @@
 // the preview and the write read a cell the same way. What has two readings, or none, is never guessed.
 import { isFloor } from "@/modules/catalog";
 import { fold } from "@/modules/company-config";
-import { readPrice } from "@/modules/listings";
+import { hasMixedMarks, readPrice as readTypedPrice, type PriceRead } from "@/modules/listings";
 
 import type { PriceUnit } from "./file-context";
 
@@ -104,6 +104,14 @@ export function isExcelDate(raw: string): boolean {
   return D_MONTH.test(t) || MONTH_Y.test(t);
 }
 
+/**
+ * A price as the cells of a column are compared by. A number with both marks reads here as if the marks were one, so the
+ * other cells of its column stand where they stood; it is never written by this reading, and asks instead
+ * (`readWritten`, row gia-chua-ro-don-vi).
+ */
+export const readPrice = (raw: string): PriceRead =>
+  readTypedPrice(hasMixedMarks(raw) ? raw.replace(/[.,]/g, "") : raw);
+
 type NumberText = { kind: "value"; value: number } | { kind: "two-ways"; decimal: number } | null;
 
 const DECIMAL = /^-?\d+([.,]\d+)?$/;
@@ -143,6 +151,34 @@ export function saysBillions(raw: string): boolean {
   const price = WITH_BILLION.test(t) ? readPrice(raw) : null;
   return price !== null && price.ok && inRange(price.value / BILLION);
 }
+
+/** One group of three behind a comma: «4,650» is 4650 to one person and 4.65 to another, as «4.650» is. */
+export const isCommaGroup = (raw: string): boolean => /^[1-9]\d{0,2},\d{3}$/.test(fold(raw));
+
+/** Whether every small number of a column is one comma group: none of them shows that the comma is a decimal mark. */
+function countsInCommaGroups(cells: readonly string[]): boolean {
+  const small = cells.filter((raw) => {
+    // One with both marks may be a price in full: it shows nothing of what the comma is.
+    if (hasMixedMarks(raw)) return false;
+    const read = readNumberText(raw);
+    return read !== null && (read.kind === "two-ways" || read.value < MILLION);
+  });
+  return small.length > 0 && small.every(isCommaGroup);
+}
+
+/**
+ * Whether most cells of a price column are numbers of billions. Where nobody said the unit (`isUnitOpen`), a column of
+ * comma groups alone says no more than the same column with dots.
+ */
+export function countsInBillions(cells: readonly string[], isUnitOpen: boolean): boolean {
+  const isOpen = isUnitOpen && countsInCommaGroups(cells);
+  const count = cells.filter((raw) => saysBillions(raw) && !(isOpen && isCommaGroup(raw))).length;
+  return count * 2 > cells.length;
+}
+
+/** Whether only the commas of a column say billions: it read as billions until a comma group alone said no unit. */
+export const countsByCommasAlone = (cells: readonly string[]): boolean =>
+  countsInBillions(cells, false) && !countsInBillions(cells, true);
 
 /**
  * A price as written, or a bare number of a column counted in billions. «4.650» in such a column is one price however it
@@ -190,10 +226,17 @@ export function readPriceIn(
 export interface PriceDoubt {
   /** Which bare numbers are asked: 1 to 100 million đồng, any under a billion, any written in full, or any at all. */
   bare?: "to-100m" | "under-1b" | "in-full" | "all";
+  /**
+   * With to-100m: only the other cells of the column put a number in full in doubt. It says nothing of what a
+   * person types for a cell.
+   */
+  byCells?: true;
   /** The column holds prices per square metre: a cell with its own unit is asked too, up to 500 million đồng. */
   perSqm?: true;
   /** The column counts in thousands of đồng: a bare number of 1 to 100 million is that many thousands. */
   thousand?: true;
+  /** The person said millions: «4,650» is asked, for it is 4.65 million by the comma and 4,650 million as prices go. */
+  commaGroup?: true;
 }
 
 /** How a price column reads its cells: every fact of the whole file one reading needs. */
@@ -236,6 +279,7 @@ function readDoubted(raw: string, doubt: PriceDoubt): PriceCell | null {
     const own = doubt.perSqm ? readPrice(raw) : null;
     return own?.ok && own.value <= PER_SQM_TO ? { value: null, why: "price-per-sqm" } : null;
   }
+  if (doubt.commaGroup && isCommaGroup(raw)) return { value: null, why: "price-unread" };
   const full = bareInFull(raw);
   const isDoubted = full !== null && full <= DOUBTED_TO;
   // «4.650,000» is 4650 to one person and 4650000 to another: nothing is multiplied by a guess.
