@@ -2,6 +2,15 @@
 
 What changed in this repository's design system, newest first.
 
+## 2026-12-24: rule written: `structure:ConversationCard/create`, `structure:ConversationPhoto/create`
+
+<!-- design-assembly: rule -->
+
+- changed: `structure:ConversationCard/create` written: surface page, mode draft
+- changed: `structure:ConversationPhoto/create` written: surface page, mode draft
+- why: «/acceptance-gate:approve the-can-va-anh-chu-gui duyệt» — Cổng Phạm vi hàng ZL-7, trang có bản bấm được của thẻ căn và ảnh chủ nhà gửi trong Hộp thư
+- screens to bring over: inbox
+
 ## 2026-12-24: rule written: `structure:Conversation/unlockConversation`
 
 <!-- design-assembly: rule -->
