@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
 screens: [inventory]
-status: approved
+status: implemented
 approved_by: Phan Le Manh
 approved_at: 2026-12-25
 design_doc: _acceptance/the-loai-hinh-bang-hang/design.md
@@ -220,4 +220,8 @@ Hỏi-1 thì cộng cỡ 50 giờ nữa; giám sát tính là không kịp 31/12
   Đo lại 25/12 với hai nút lưu thật: dòng còn gãy làm hai, có hay không có phần loại hình cũng vậy. E2 và E3d chỉ miễn đúng chỗ đứng này;
   nơi khác gãy hay đè nhau là đỏ.
 - Trên máy tính, bấm đúp một thẻ loại hình có thể chọn nhầm loại bên cạnh; bấm lại là đúng. Chủ kho 27/12: sửa sau 31/12.
+- Bài `tests/e2e/ket-ban.spec.ts:1102` (hàng ZL-4) đỏ một lần, khổ 414, trong `make e2e` ngày 27/12 ở M6-01 lúc tải máy 33; 2.973 ca khác đạt. Lỗi của
+  bài, không phải của sản phẩm: khoá 600 ms đếm từ khung hình đầu, bài giữ đồng hồ của trang trước khi máy bận vẽ xong khung ấy, nên cú bấm thứ nhất
+  bị coi là quá sớm. Chạy riêng đạt 10 trên 10. Làm khung muộn 300 ms thì đỏ đúng câu ấy 3 trên 3; cùng độ muộn mà đợi khung đầu thì đạt 3 trên 3.
+  Hàng này không chạm tệp ấy; giám sát xếp việc sửa bài vào sau 31/12.
 - Bài E3b ẩn nút «N» của Next trước khi bấm «Lưu» ở hồ sơ căn. Nút ấy chỉ có ở bản phát triển, đứng góc phải dưới và đè lên «Lưu» khi hồ sơ mở nổi ở 1440; người dùng không bao giờ gặp. Các bài `thue-phi`, `dong-hop-xoa` và `lich-su-muc-thue-phi` cũng làm vậy.
