@@ -31,6 +31,10 @@ VALUE=src/modules/imports/cell-value.ts
 FACT=src/modules/imports/column-facts.ts
 ASK=src/modules/imports/price-question.ts
 CONTEXT=src/modules/imports/file-context.ts
+RESULT=src/modules/listings/ui/record-parts/call-result.tsx
+OFFER=src/modules/listings/ui/record-parts/draft-offer.tsx
+SUBMIT=src/modules/listings/ui/record-parts/draft-submit.ts
+STORE=src/modules/imports/store.ts
 PASTE=src/modules/listings/ui/listing-paste.ts
 GROUP=${1:-nhanh}
 case "$GROUP" in
@@ -100,6 +104,8 @@ SCREEN=tests/gia-chua-ro-don-vi-man.test.tsx
 TYPED=$(vt "$UNIT" '\(AC-1, AC-2\)')
 PLACES=$(vt "$SCREEN" 'a price with two readings')
 NET=$(vt "$SCREEN" 'the net to seller|the other price boxes')
+LOWERED=$(vt "$SCREEN" 'a call that says PriceLowered')
+DRAFTED=$(vt "$SCREEN" 'draft of a unit')
 SCAN=$(vt "$SCREEN" 'every caller')
 ASKS=$(vt "$SCREEN" '\(AC-3\)')
 COLUMNS_=$(vt "$UNIT" '\(AC-[4-8]')
@@ -170,6 +176,34 @@ red "E1 · a call goes out while the rate gives no price" "$CALL" \
 red "E1 · one more caller in a file already listed" "$RECORD_EDIT" 'const read = readPrice(draft.listPrice);' \
   'const read = readPrice(draft.listPrice); void readPrice(draft.livingArea);' \
   'a caller of the price reader is not listed' "$SCAN"
+red "E1 · one more box in a file already listed, under a name already listed" "$RESULT" \
+  'function PriceRead({' 'export function AnotherBox({ text }: { text: string }) {
+  return <p>{String(readPrice(text).ok)}</p>;
+}
+function PriceRead({' 'a listed caller reads the words another time' "$SCAN"
+red "E1 · one more floor read through its own reader" "$CALL" \
+  'const floor = readFloor(draft.floor);' 'const floor = readFloor(draft.floor); void readFloor(draft.note);' \
+  'a caller of the price reader is not listed' "$SCAN"
+red "E1 · a lowered price waits for another reason than the net" "$CALL" \
+  'if (net !== undefined && !readPrice(net.text).ok) return { ok: false, problem: "net" };' '' \
+  'the call waited for another reason: PriceLowered' "$LOWERED"
+red "E1 · the draft hides why its price is refused" "$OFFER" '        error={error}
+      >
+        <Input
+          id={DRAFT_PRICE_ID}' '      >
+        <Input
+          id={DRAFT_PRICE_ID}' 'nothing says the price is not understood: draft of a unit' "$DRAFTED"
+red "E1 · the draft drops the words of a price it cannot read" "$SUBMIT" \
+  '      submitError: null,
+    }));
+    return;
+  }
+  if (keeper.keeper)' '      submitError: null,
+      price: "",
+    }));
+    return;
+  }
+  if (keeper.keeper)' 'the words typed were lost: draft of a unit' "$DRAFTED"
 red "E1b · dots alone mark thousands" "$RULES" \
   'if (thousands && /^\d{1,3}([.,]\d{3})+$/.test(text)) return Number(text.replace(/[.,]/g, ""));' \
   'if (thousands && /^\d{1,3}([.]\d{3})+$/.test(text)) return Number(text.replace(/[.,]/g, ""));' \
@@ -196,8 +230,9 @@ red "E3 · such a cell is written once a person picked a unit over another" "$VA
   'return hasMixedMarks(raw) && (!ctx.facts?.priceAs || ctx.facts.priceGuessed) ? ask("price-unread") : out;' \
   'a mixed cell was written under a unit picked over another' "$COLUMNS_"
 red "E3 · the earlier unit stands over the one picked" "$CONTEXT" \
-  'const kept = field === "priceUnit" && value === null ? l.contexts[0]?.priceBefore : undefined;' \
-  'const kept = field === "priceUnit" ? l.contexts[0]?.priceBefore : undefined;' \
+  'const reach: ImportContext[] =' 'const past = value === null ? undefined : l.contexts[0]?.priceBefore;
+  if (field === "priceUnit" && past) return { ...l, ...said, contexts: [onlyBefore(past)], mark: "keep" };
+  const reach: ImportContext[] =' \
   'the unit picked never reached the file' "$COLUMNS_"
 red "E3 · such a cell leaves the comparison" "$READ" \
   'readTypedPrice(hasMixedMarks(raw) ? raw.replace(/[.,]/g, "") : raw);' 'readTypedPrice(raw);' \
@@ -229,8 +264,11 @@ red "E3b · the door drops the earlier unit" src/modules/imports/imports-http.ts
   'the import refused its own context' "$COLUMNS_"
 red "E3c · the earlier unit lost when the column is read again" src/modules/imports/file-context.ts \
   'return past ? [onlyBefore(past)] : [];' 'return [];' 'the earlier unit was lost on the road' "$COLUMNS_"
-red "E3c · the earlier unit lost when the unit of the file is taken back" src/modules/imports/file-context.ts \
-  'if (kept && kept !== "Dong")' 'if (kept && kept === "Dong")' 'the earlier unit was lost on the road' "$COLUMNS_"
+red "E3c · the earlier unit speaks for a unit left empty" "$CONTEXT" \
+  'const reach: ImportContext[] =' 'const past = value === null ? l.contexts[0]?.priceBefore : undefined;
+  if (field === "priceUnit" && past) return { ...l, ...said, contexts: [onlyBefore(past)], mark: "keep" };
+  const reach: ImportContext[] =' 'a unit left empty still spoke
+a price was read against the contract' "$COLUMNS_"
 red "E3c · the earlier unit follows the file to another project" src/modules/imports/file-context.ts \
   'return { ...l, contexts: withoutBefore(l.contexts) };' 'return l;' \
   'the unit of one project spoke for the file of another' "$COLUMNS_"
@@ -268,7 +306,7 @@ red "E3f · an answer nobody can read keeps its price asked" "$ASK" 'answer?.raw
   'answer?.raw !== undefined && (isTaken || answer.value !== null);' \
   'a cell of the column still asks' "$SHARED"
 red "E3f · the answer kept for the next file" "$ASK" 'answerFor(t.raw, unit), remember: false }' \
-  'answerFor(t.raw, unit), remember: true }' 'the next file was not asked' "$WIZARD"
+  'answerFor(t.raw, unit), remember: true }' 'an answer was kept for the next file' "$WIZARD"
 
 red "E4 · a cell with both marks written" "$VALUE" "$MIXED_ASKS" 'return out;' 'AC-4 owes a question: ' "$SWEEP"
 red "E4 · a column of commas written" "$READ" 'const isOpen = isUnitOpen && countsInCommaGroups(cells);' \
@@ -288,6 +326,14 @@ red "E4 · asking about the comma lets the others go" "$FACT" \
 
 red "E5 · the import writes by the old reading" "$VALUE" "$MIXED_ASKS" 'return out;' \
   'a price nobody answered reached the inventory' "$D"
+red "E5 · an answered column teaches its unit to the next file" "$STORE" \
+  'const { priceUnit, propertySubType } = row.context!;' \
+  'const { propertySubType } = row.context!; const priceUnit = "Million" as const;' \
+  'the next file was not asked' "$D"
+red "E5 · a unit left empty still writes the prices" "$CONTEXT" \
+  'const reach: ImportContext[] =' 'const past = value === null ? l.contexts[0]?.priceBefore : undefined;
+  if (field === "priceUnit" && past) return { ...l, ...said, contexts: [onlyBefore(past)], mark: "keep" };
+  const reach: ImportContext[] =' 'a price was written under a unit left empty' "$D"
 
 collect
 if [ "$n" -eq 0 ] || [ "$bad" -gt 0 ]; then

@@ -515,7 +515,7 @@ describe("a file that follows another is no first import, all along the road (AC
     }
   });
 
-  it("the unit of the file taken back leaves the earlier one known, until the project changes", () => {
+  it("the unit of the file left empty is forgotten with the earlier one, and another project forgets the earlier one", () => {
     const at = (key: string, name: string) => ({ choice: { subdivisionKey: key }, name });
     const line = { mark: "fixed", why: "sure", example: "" } as const;
     const lines: AboutLine[] = [
@@ -538,9 +538,7 @@ describe("a file that follows another is no first import, all along the road (AC
       settledOf(answered(lines, answers)).filter((c) => !c.project);
     const back = { priceUnit: { priceUnit: null } };
     const other = { project: { project: at("mau-doi", "Khu đô thị Đồi Mẫu") } };
-    expect(unitOf(back), FORGOTTEN).toEqual([
-      { scope: "file", priceBefore: "Billion", source: "person" },
-    ]);
+    expect(unitOf(back), "a unit left empty still spoke").toEqual([]);
     const ELSEWHERE = "the unit of one project spoke for the file of another";
     expect(unitOf({ ...back, ...other }), ELSEWHERE).toEqual([]);
     expect(unitOf(other), ELSEWHERE).toEqual([
@@ -553,7 +551,7 @@ describe("a file that follows another is no first import, all along the road (AC
   const SONG = { choice: { subdivisionKey: "mau-song" }, name: SONG_NAME };
   const road = (
     file: { name: string; headers: string[]; cells: string[][]; left?: PriceUnit },
-    say: { project?: typeof HILL; asking?: number },
+    say: { project?: typeof HILL; asking?: number; unit?: PriceUnit | null },
   ) => {
     const sheet = file.cells.map((c, i) => [`A1-0${i}`, ...c]);
     const heads = [HEADER_UNIT, ...file.headers];
@@ -594,7 +592,11 @@ describe("a file that follows another is no first import, all along the road (AC
       { origin: from, ...(say.project ? { project: say.project } : {}) },
       as(under(1)),
     );
-    const contexts = settledOf(guess.lines);
+    const contexts = settledOf(
+      say.unit === undefined
+        ? guess.lines
+        : answered(guess.lines, { priceUnit: { priceUnit: say.unit } }),
+    );
     const last = under(say.asking ?? 1);
     const t = markTable(
       { headers: heads, rows: sheet },
@@ -607,6 +609,137 @@ describe("a file that follows another is no first import, all along the road (AC
     };
   };
   const COMMAS = ["4,650", "4,700", "8,000"].map((c) => [c]);
+
+  it("a unit left empty for this file is forgotten for it, however its prices are spelled", () => {
+    const COLUMNS = {
+      "all commas": ["8,000", "9,000", "12,000"],
+      "bare numbers and one in full": ["4650", "4700", "4800", "4.650.000"],
+      "commas and one in full": ["4,650", "4,700", "4,800", "4,650,000"],
+      "a part of a billion": ["4,65", "4,7", "4,8", "4.650.000"],
+      "mostly in full": ["4.650.000.000", "4.700.000.000", "4650"],
+      "both marks": ["4,650", "4,700", "4.650.000,500"],
+    };
+    for (const header of ["Giá", "Giá (triệu)", "Giá (tỷ)"])
+      for (const [name, column] of Object.entries(COLUMNS))
+        for (const left of UNITS) {
+          const cells = column.map((c) => [c]);
+          const file = { name: `${SONG_NAME}.xlsx`, headers: [header], cells };
+          expect(
+            road({ ...file, left }, { unit: null }).cells,
+            `a unit left empty still spoke: ${header}, ${name}, after ${left}`,
+          ).toBe(road(file, { unit: null }).cells);
+        }
+    for (const left of UNITS)
+      expect(
+        road(
+          {
+            name: `${SONG_NAME}.xlsx`,
+            headers: ["Giá"],
+            cells: COLUMNS["all commas"].map((c) => [c]),
+            left,
+          },
+          { unit: null },
+        ).cells,
+        "a price was written under a unit left empty",
+      ).toBe("hỏi hỏi hỏi");
+  });
+
+  /**
+   * Every unit remembered × every word of the person × every shape of column × a price to sell and a rent. What each
+   * must read as is written from the contracts alone (AC-4 to AC-8 and OOS-2 here, AC-1, AC-3, AC-4 and AC-6 of row
+   * gia-so-tran-dung-don-vi), never from the code; where they are silent, the cell asks. A unit left empty is «nobody»,
+   * and a unit picked stands whatever was remembered.
+   */
+  const SHAPES = {
+    "in full": ["4.650.000.000", "4.700.000.000", "5.200.000.000"],
+    "after a comma": ["8,000", "9,000", "12,000"],
+    "after a dot": ["8.000", "9.000", "12.000"],
+    "bare and small": ["4650", "4700", "5200"],
+    "both marks": ["4.650.000,500", "4.700.000,500", "5.200.000,500"],
+    "one stray in full": ["4650", "4700", "4800", "4.650.000"],
+  };
+  type Shape = keyof typeof SHAPES;
+  type Speaker = "nobody" | `past ${PriceUnit}` | `said ${PriceUnit}`;
+  const ASK = "hỏi hỏi hỏi";
+  const FULL = "4.65ty 4.7ty 5.2ty";
+  const BILLIONS = "8ty 9ty 12ty";
+  const STRAY = "4.65ty 4.7ty 4.8ty hỏi";
+  const LAST_IN_DONG = `${ASK} 4.65tr`;
+  const SALE: Record<Speaker, Record<Exclude<Shape, "both marks">, string>> = {
+    // prettier-ignore
+    "nobody": { "in full": FULL, "after a comma": ASK, "after a dot": ASK, "bare and small": ASK, "one stray in full": `${ASK} hỏi` },
+    // prettier-ignore
+    "past Dong": { "in full": FULL, "after a comma": ASK, "after a dot": ASK, "bare and small": ASK, "one stray in full": LAST_IN_DONG },
+    // prettier-ignore
+    "past Million": { "in full": FULL, "after a comma": BILLIONS, "after a dot": BILLIONS, "bare and small": FULL, "one stray in full": STRAY },
+    // prettier-ignore
+    "past Billion": { "in full": FULL, "after a comma": BILLIONS, "after a dot": BILLIONS, "bare and small": ASK, "one stray in full": `${ASK} hỏi` },
+    // prettier-ignore
+    "past MillionPerSqm": { "in full": FULL, "after a comma": BILLIONS, "after a dot": ASK, "bare and small": ASK, "one stray in full": `${ASK} hỏi` },
+    // prettier-ignore
+    "said Dong": { "in full": FULL, "after a comma": ASK, "after a dot": ASK, "bare and small": ASK, "one stray in full": LAST_IN_DONG },
+    // prettier-ignore
+    "said Million": { "in full": FULL, "after a comma": ASK, "after a dot": BILLIONS, "bare and small": FULL, "one stray in full": STRAY },
+    // prettier-ignore
+    "said Billion": { "in full": FULL, "after a comma": BILLIONS, "after a dot": BILLIONS, "bare and small": ASK, "one stray in full": `${ASK} hỏi` },
+    // prettier-ignore
+    "said MillionPerSqm": { "in full": ASK, "after a comma": ASK, "after a dot": ASK, "bare and small": ASK, "one stray in full": `${ASK} hỏi` },
+  };
+  // A rent is never read by a unit remembered: its header leaves the unit to the person, and until one is said its small
+  // numbers ask as they did before this row (AC-9). Its commas are millions once a person says millions (AC-7).
+  const RENT_LEFT_ALONE: (typeof SALE)["nobody"] = {
+    "in full": FULL,
+    "after a comma": ASK,
+    "after a dot": ASK,
+    "bare and small": ASK,
+    "one stray in full": LAST_IN_DONG,
+  };
+  const RENT_SAID: Record<PriceUnit, (typeof SALE)["nobody"]> = {
+    Dong: RENT_LEFT_ALONE,
+    Million: {
+      ...RENT_LEFT_ALONE,
+      "after a comma": "8tr 9tr 12tr",
+      "after a dot": BILLIONS,
+      "bare and small": FULL,
+      "one stray in full": "4.65ty 4.7ty 4.8ty 4.65tr",
+    },
+    Billion: { ...RENT_LEFT_ALONE, "after a comma": BILLIONS, "after a dot": BILLIONS },
+    MillionPerSqm: SALE["said MillionPerSqm"],
+  };
+
+  it("a unit remembered, left, dropped or replaced reads every shape of column as the contracts say", () => {
+    const wrong: string[] = [];
+    let seen = 0;
+    for (const header of ["Giá", "Giá thuê"])
+      for (const shape of Object.keys(SHAPES) as Shape[])
+        for (const left of [undefined, ...UNITS])
+          for (const unit of [undefined, null, ...UNITS]) {
+            const speaker: Speaker = unit
+              ? `said ${unit}`
+              : unit === null || !left
+                ? "nobody"
+                : `past ${left}`;
+            const rent = unit ? RENT_SAID[unit] : RENT_LEFT_ALONE;
+            const due =
+              shape === "both marks" ? ASK : (header === "Giá" ? SALE[speaker] : rent)[shape];
+            const got = road(
+              {
+                name: `${SONG_NAME}.xlsx`,
+                headers: [header],
+                cells: SHAPES[shape].map((c) => [c]),
+                ...(left ? { left } : {}),
+              },
+              unit === undefined ? {} : { unit },
+            ).cells.replace(/m²|xa/g, "hỏi");
+            seen += 1;
+            if (got !== due)
+              wrong.push(
+                `${header} · ${shape} · after ${left} · person ${unit}: ${got}, not ${due}`,
+              );
+          }
+    expect(wrong, "a price was read against the contract").toEqual([]);
+    expect(seen).toBe(360);
+  });
 
   it("the unit of one project says nothing in the file of another", () => {
     const file = {
@@ -661,7 +794,7 @@ describe("a file that follows another is no first import, all along the road (AC
     for (const priceBefore of PAST)
       for (const context of [
         { scope: "file", priceUnit: "Dong", priceBefore, source: "values" },
-        { scope: "file", priceBefore, source: "person" },
+        { scope: "file", priceBefore, source: "work-area" },
       ] satisfies ImportContext[])
         expect(await preview([context]), `${FORGOTTEN}: ${priceBefore}`).toBe("hỏi hỏi 4.65tr");
     // Nothing remembered, or an import opened before this row.

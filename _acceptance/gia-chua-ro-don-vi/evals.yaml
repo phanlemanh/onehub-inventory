@@ -7,15 +7,15 @@ evals:
     executor: test
     cmd: bash _acceptance/gia-chua-ro-don-vi/rang/chay.sh E1
     chay_rieng: true
-    paths: ["src/modules/listings/**", "_acceptance/gia-chua-ro-don-vi/rang/**", "tests/gia-chua-ro-don-vi-man.test.tsx"]
-    expected: "exit 0; bốn cách viết lẫn dấu, có và không có «đ», ở từng ô của AC-1 (bảy ô giá chào, ba ô giá chốt, giá sàn, thực nhận): 0 lần gọi lưu hay gửi, chữ đã gõ còn nguyên, câu «Chưa hiểu» hiện. Ô «thực nhận» gõ từng phím, căn chưa có giá: giá chào trống sau phím cuối, và bấm gửi ở kết quả DetailsCompleted, «chủ hạ giá» và bán tại đây thì 0 lần gửi, câu «Chưa hiểu» hiện ở ô ấy; gõ lại giá chào sau đó thì gửi được. Bảng mười tám thứ tự gõ đè của ô giá chào, «thực nhận» và phí môi giới: giá người gõ tay hoặc được gửi, hoặc còn trên màn kèm câu nói vì sao cuộc gọi chờ. Một bài quét kê từng ô nhập có chữ đi vào readPrice trong src, trừ src/app/(app)/proto, theo ô chứ không theo tệp, và đỏ khi có ô không nằm trong bảng của bài. Đối chứng: cùng giá viết một cách đọc thì mỗi nơi lưu đúng một lần. Chiều đỏ: trả lại biểu thức cũ ở readNumber → 'a price with two readings was saved from: <ô>' cho từng ô; giữ giá cũ khi thực nhận thôi đọc được → 'a price of earlier keys was sent'; bỏ cả giá chào người gõ tay → 'a price typed by hand was lost', năm lối phá; gửi khi phí môi giới ngoài khoảng → 'a call was sent without the price typed'; bước dán nói câu của lý do khác → 'nothing says the price is not understood: paste from Excel'; gửi cuộc gọi khi ô ấy chưa đọc được → 'a call was sent without the price typed'; thêm một chỗ gọi mới → 'a caller of the price reader is not listed'"
+    paths: ["src/modules/listings/**", "src/modules/imports/**", "src/components/candidate/own-press.ts", "src/components/candidate/paste-preview.tsx", "tests/gia-chua-ro-don-vi.test.ts", "tests/gia-chua-ro-don-vi-man.test.tsx", "tests/support/doc-gia.ts", "tests/event-clock.ts", "tests/fixtures/nhap-excel/gia-chua-ro-don-vi/**", "_acceptance/gia-chua-ro-don-vi/rang/**"]
+    expected: "exit 0; bốn cách viết lẫn dấu, có và không có «đ», ở từng ô của AC-1 (bảy ô giá chào, ba ô giá chốt, giá sàn, thực nhận): 0 lần gọi lưu hay gửi, chữ đã gõ còn nguyên, câu «Chưa hiểu» hiện. Ô «thực nhận» gõ từng phím, căn chưa có giá: giá chào trống sau phím cuối, và bấm gửi ở kết quả DetailsCompleted, «chủ hạ giá» và bán tại đây thì 0 lần gửi, câu «Chưa hiểu» hiện ở ô ấy; gõ lại giá chào sau đó thì gửi được. Bảng mười tám thứ tự gõ đè của ô giá chào, «thực nhận» và phí môi giới: giá người gõ tay hoặc được gửi, hoặc còn trên màn kèm câu nói vì sao cuộc gọi chờ. Một bài quét kê từng ô nhập có chữ đi vào readPrice trong src, trừ src/app/(app)/proto, theo ô chứ không theo tệp, và đỏ khi có ô không nằm trong bảng của bài. Đối chứng: cùng giá viết một cách đọc thì mỗi nơi lưu đúng một lần. Chiều đỏ: trả lại biểu thức cũ ở readNumber → 'a price with two readings was saved from: <ô>' cho từng ô; giữ giá cũ khi thực nhận thôi đọc được → 'a price of earlier keys was sent'; bỏ cả giá chào người gõ tay → 'a price typed by hand was lost', năm lối phá; gửi khi phí môi giới ngoài khoảng → 'a call was sent without the price typed'; bước dán nói câu của lý do khác → 'nothing says the price is not understood: paste from Excel'; gửi cuộc gọi khi ô ấy chưa đọc được → 'a call was sent without the price typed'; thêm một chỗ gọi mới, kể cả qua hàm đọc giá sàn → 'a caller of the price reader is not listed'; thêm một ô dùng lại tên đã kê → 'a listed caller reads the words another time'; «chủ hạ giá» chờ vì lý do khác ô «thực nhận» → 'the call waited for another reason: PriceLowered'; màn bản nháp thêm căn giấu câu lỗi hay mất chữ → 'nothing says the price is not understood: draft of a unit', 'the words typed were lost: draft of a unit'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E1b
     criterion: AC-2
     executor: test
     cmd: bash _acceptance/gia-chua-ro-don-vi/rang/chay.sh E1
     chay_rieng: true
-    paths: ["src/modules/listings/**", "_acceptance/gia-chua-ro-don-vi/rang/**", "tests/gia-chua-ro-don-vi-man.test.tsx"]
+    paths: ["src/modules/listings/**", "src/modules/imports/**", "src/components/candidate/own-press.ts", "src/components/candidate/paste-preview.tsx", "tests/gia-chua-ro-don-vi.test.ts", "tests/gia-chua-ro-don-vi-man.test.tsx", "tests/support/doc-gia.ts", "tests/event-clock.ts", "tests/fixtures/nhap-excel/gia-chua-ro-don-vi/**", "_acceptance/gia-chua-ro-don-vi/rang/**"]
     expected: "exit 0; bảng viết tay gồm mọi cách viết của edit-rules.test.ts cộng một loại dấu nghìn ở cả hai dấu, và 3.000 chuỗi rút ngẫu nhiên có hạt giống cố định so với bộ đọc trước hàng này: chỉ ô lẫn dấu đổi. Tám chuỗi không đọc được của bài ấy vẫn không đọc được. Chiều đỏ: chỉ nhận dấu chấm làm dấu nghìn → 'a price with one reading changed: 4,650,000,000'; nhận số nhỏ trơn làm giá → 'words that were no price became one: 12'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E2
@@ -23,7 +23,7 @@ evals:
     executor: test
     cmd: bash _acceptance/gia-chua-ro-don-vi/rang/chay.sh E2
     chay_rieng: true
-    paths: ["src/modules/listings/**", "src/components/candidate/own-press.ts", "_acceptance/gia-chua-ro-don-vi/rang/**", "tests/gia-chua-ro-don-vi-man.test.tsx"]
+    paths: ["src/modules/listings/**", "src/components/candidate/own-press.ts", "tests/gia-chua-ro-don-vi-man.test.tsx", "tests/event-clock.ts", "tests/support/doc-gia.ts", "_acceptance/gia-chua-ro-don-vi/rang/**"]
     expected: "exit 0; trên hồ sơ căn thật: dòng «Hiểu là: …» đổi theo chữ gõ; giá lệch trong 20% và đúng 20% lưu một lần không hỏi; 20,01% cả hai phía thì hỏi với cũ → mới và 0 lần lưu; «Đổi giá» một lần lưu đủ mọi phần đã sửa; «Thôi» giữ mọi chữ ở mọi ô; căn chưa có giá không hỏi; bấm đúp «Lưu» bằng chuột, ngón tay, Enter hay phím cách thì cú thứ hai không trả lời câu hỏi, và sau 0,6 giây một cú bấm «Đổi giá» lưu đúng một lần. Chiều đỏ: bỏ câu hỏi → 'the record saved a big change without asking'; «Thôi» xoá bản nháp → 'a typed field was lost'; hỏi ở đúng 20% → 'asked at exactly 20 percent'; bỏ khoá cú bấm thứ hai → 'the second press of «Lưu» changed the price'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E3
@@ -31,7 +31,7 @@ evals:
     executor: test
     cmd: bash _acceptance/gia-chua-ro-don-vi/rang/chay.sh E3
     chay_rieng: true
-    paths: ["src/modules/listings/edit-rules.ts", "src/modules/imports/**", "tests/support/doc-gia.ts", "tests/gia-chua-ro-don-vi.test.ts", "_acceptance/gia-chua-ro-don-vi/rang/**"]
+    paths: ["src/modules/listings/edit-rules.ts", "src/modules/imports/**", "tests/support/doc-gia.ts", "tests/gia-chua-ro-don-vi.test.ts", "tests/gia-chua-ro-don-vi-man.test.tsx", "tests/event-clock.ts", "_acceptance/gia-chua-ro-don-vi/rang/**"]
     expected: "exit 0; sáu cách viết lẫn dấu, mỗi cách có và không có «đ», × hai cột giá × ba kiểu cột × năm tiêu đề × mọi đơn vị nhớ × mọi đơn vị người nạp chọn, kể cả để trống, và mọi cặp đơn vị nhớ với đơn vị chọn qua khối trả lời thật (13.500 cột, số cột được ghim): 0 ô được ghi; mọi ô khác của cột y như trước. Câu trả lời lẫn dấu không được nhận. Chiều đỏ: chỉ chữa readNumber, bỏ luật riêng của nạp tệp → 'a mixed cell was written: 465.000,500 under Million'; ghi khi người nạp chọn một đơn vị khác đơn vị nhớ → 'a mixed cell was written under a unit picked over another'; để đơn vị nhớ đè đơn vị chọn → 'the unit picked never reached the file'; bỏ ô ấy khỏi phép so → 'another cell changed: <ô>'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E3b
@@ -39,7 +39,7 @@ evals:
     executor: test
     cmd: bash _acceptance/gia-chua-ro-don-vi/rang/chay.sh E3
     chay_rieng: true
-    paths: ["src/modules/listings/edit-rules.ts", "src/modules/imports/**", "tests/support/doc-gia.ts", "tests/gia-chua-ro-don-vi.test.ts", "_acceptance/gia-chua-ro-don-vi/rang/**"]
+    paths: ["src/modules/listings/edit-rules.ts", "src/modules/imports/**", "tests/support/doc-gia.ts", "tests/gia-chua-ro-don-vi.test.ts", "tests/gia-chua-ro-don-vi-man.test.tsx", "tests/event-clock.ts", "_acceptance/gia-chua-ro-don-vi/rang/**"]
     expected: "exit 0; `8,000`, `4,650` và cột sáu số cùng kiểu, không nhớ gì và nhớ Đồng, giá chào và giá chốt: mỗi ô hỏi, cùng lý do như viết chấm; cột `4,8 tỷ ; 4,9 tỷ ; 5 tỷ ; 4,650 ; 4,700` ra như cùng cột viết chấm; cột có thêm ô hai dấu (`8,000 ; 8,500 ; 12.000,000`) thì các ô phẩy vẫn hỏi như khi ô ấy viết chấm; khối đơn vị không tự điền «Tỷ đồng». Cột `4,650 ; 4,700 ; 5,2` và cột «Giá chốt (tỷ)» viết `4,650`: y như trước. Chiều đỏ: saysBillions lại nhận một nhóm ba chữ số → 'a comma price was written by a guess'; ô hai dấu lại nói thay dấu phẩy → 'a cell with both marks let the commas say billions'. Nhớ Đồng, giá chào `4,650 ; 4,700 ; 8,000 ; 4,800` cạnh giá chốt `4,65 ; 4,7 ; 5,2 ; 4.800.000`: ba giá chốt đầu vẫn ghi theo tỷ, ô cuối vẫn hỏi (AC-9); để Đồng đọc cả cột chốt → 'the đồng of an earlier file read the closing prices'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E3c
@@ -47,15 +47,15 @@ evals:
     executor: test
     cmd: bash _acceptance/gia-chua-ro-don-vi/rang/chay.sh E3
     chay_rieng: true
-    paths: ["src/modules/listings/edit-rules.ts", "src/modules/imports/**", "tests/support/doc-gia.ts", "tests/gia-chua-ro-don-vi.test.ts", "_acceptance/gia-chua-ro-don-vi/rang/**"]
-    expected: "exit 0; năm ô nhỏ và một ô đủ đồng, ba cách viết, không nhớ và không chọn: ô ấy hỏi; cùng cột khi nhớ Đồng, khi chọn «Đồng», và dưới «Giá (đồng)»: ô ấy ghi 4,65 triệu như trước; đúng một nửa số ô bị hỏi thì ô ấy ghi như trước; 100.000.001 thì ghi như trước; tiêu đề «Giá thuê» với `8000 ; 9000 ; 12000 ; 4.650.000`: ô cuối ghi như trước. Chiều đỏ: bỏ luật → '<ô> was written by a guess'; ngưỡng đổi thành từ một nửa → 'asked at exactly half'. Nhớ Đồng, giá chốt `4,650 ; 4,700 ; 4.650.000` đứng một mình hay cạnh giá chào «liên hệ»: ô cuối vẫn ghi 4,65 triệu; để dấu phẩy đứng trên Đồng → 'a price in full was asked though đồng is remembered'. Đọc lại cột nhiều lần, bỏ đơn vị máy thấy trong tệp, gửi bối cảnh qua đường mạng: đơn vị của lần nạp trước còn nguyên; đổi dự án thì mất. Chiều đỏ: 'the earlier unit was lost on the road', 'the import refused its own context', 'the unit of one project spoke for the file of another'"
+    paths: ["src/modules/listings/edit-rules.ts", "src/modules/imports/**", "tests/support/doc-gia.ts", "tests/gia-chua-ro-don-vi.test.ts", "tests/gia-chua-ro-don-vi-man.test.tsx", "tests/event-clock.ts", "_acceptance/gia-chua-ro-don-vi/rang/**"]
+    expected: "exit 0; năm ô nhỏ và một ô đủ đồng, ba cách viết, không nhớ và không chọn: ô ấy hỏi; cùng cột khi nhớ Đồng, khi chọn «Đồng», và dưới «Giá (đồng)»: ô ấy ghi 4,65 triệu như trước; đúng một nửa số ô bị hỏi thì ô ấy ghi như trước; 100.000.001 thì ghi như trước; tiêu đề «Giá thuê» với `8000 ; 9000 ; 12000 ; 4.650.000`: ô cuối ghi như trước. Chiều đỏ: bỏ luật → '<ô> was written by a guess'; ngưỡng đổi thành từ một nửa → 'asked at exactly half'. Nhớ Đồng, giá chốt `4,650 ; 4,700 ; 4.650.000` đứng một mình hay cạnh giá chào «liên hệ»: ô cuối vẫn ghi 4,65 triệu; để dấu phẩy đứng trên Đồng → 'a price in full was asked though đồng is remembered'. Đọc lại cột nhiều lần, gửi bối cảnh qua đường mạng: đơn vị của lần nạp trước còn nguyên; đổi dự án thì mất. Người nạp bỏ trống đơn vị: sáu kiểu cột × ba tiêu đề × mọi đơn vị nhớ ra đúng như tệp chưa nhớ gì, và `8,000 ; 9,000 ; 12,000` hỏi cả ba. Bảng 360 cột (năm đơn vị nhớ × sáu cách người nạp nói × sáu dáng cột × giá bán và giá thuê) ra đúng kết quả viết từ hợp đồng: 'a price was read against the contract'. Chiều đỏ: giữ đơn vị cũ khi người nạp bỏ trống → 'a unit left empty still spoke'; 'the earlier unit was lost on the road', 'the import refused its own context', 'the unit of one project spoke for the file of another'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E3d
     criterion: AC-7
     executor: test
     cmd: bash _acceptance/gia-chua-ro-don-vi/rang/chay.sh E3
     chay_rieng: true
-    paths: ["src/modules/listings/edit-rules.ts", "src/modules/imports/**", "tests/support/doc-gia.ts", "tests/gia-chua-ro-don-vi.test.ts", "_acceptance/gia-chua-ro-don-vi/rang/**"]
+    paths: ["src/modules/listings/edit-rules.ts", "src/modules/imports/**", "tests/support/doc-gia.ts", "tests/gia-chua-ro-don-vi.test.ts", "tests/gia-chua-ro-don-vi-man.test.tsx", "tests/event-clock.ts", "_acceptance/gia-chua-ro-don-vi/rang/**"]
     expected: "exit 0; người nạp chọn «Triệu»: `4,650` hỏi, ở hai cột giá và mọi đơn vị nhớ; `4650`, `4.650` và `4,65` như trước; dưới «Giá thuê» và «Giá (tỷ)» thì `8,000` như trước. Chiều đỏ: đọc như số lẻ → 'a price a thousand times too low was written'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E3e
@@ -63,7 +63,7 @@ evals:
     executor: test
     cmd: bash _acceptance/gia-chua-ro-don-vi/rang/chay.sh E3
     chay_rieng: true
-    paths: ["src/modules/listings/edit-rules.ts", "src/modules/imports/**", "tests/support/doc-gia.ts", "tests/gia-chua-ro-don-vi.test.ts", "_acceptance/gia-chua-ro-don-vi/rang/**"]
+    paths: ["src/modules/listings/edit-rules.ts", "src/modules/imports/**", "tests/support/doc-gia.ts", "tests/gia-chua-ro-don-vi.test.ts", "tests/gia-chua-ro-don-vi-man.test.tsx", "tests/event-clock.ts", "_acceptance/gia-chua-ro-don-vi/rang/**"]
     expected: "exit 0; người nạp chọn «Tỷ đồng»: `4,650` và `4.650` cùng ra 4,65 tỷ, 0 ô hỏi vì đơn vị. Chiều đỏ: hỏi cả khi đã chọn Tỷ → 'asked after the person said billions'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E3f
@@ -71,15 +71,15 @@ evals:
     executor: test
     cmd: bash _acceptance/gia-chua-ro-don-vi/rang/chay.sh E3
     chay_rieng: true
-    paths: ["src/modules/imports/**", "tests/gia-chua-ro-don-vi.test.ts", "tests/gia-chua-ro-don-vi-man.test.tsx", "_acceptance/gia-chua-ro-don-vi/rang/**"]
-    expected: "exit 0; trên màn Nạp tệp, cột sáu giá khác nhau ở ba cách viết: đúng một câu cho cả cột, nêu ô đầu của tệp, số giá, giá nhỏ nhất và lớn nhất, và hai nút; bấm «8 triệu» thì mọi ô ra N nghìn đồng, bấm «8 tỷ» thì mọi ô ra N triệu đồng, 0 ô của nhóm còn hỏi, bấm nút kia thì đổi lại; ô lẫn dấu, giá xa giá ở giữa quá 5 lần và ô `4.650.000` trong cùng cột không nhận câu trả lời ấy; đúng 5 lần thì nhận; tệp sau vẫn hỏi. Cột lẫn `4,650 ; 8,000 ; 5,200`: bấm «tỷ» cho cả cột rồi trả lời riêng `8,000` là 8 triệu thì chỉ ô ấy ra 8 triệu; bấm «triệu» rồi chọn «Tỷ đồng» cho tệp thì cả cột ra tỷ. Cột chỉ có một chữ, cột giá mỗi m² và cột ghi tiền ngoại tệ thì không có câu gộp. Câu riêng gõ chữ không đọc được thì nút chung trả lời luôn ô ấy. Tệp đã chọn «Triệu», câu riêng `8` là 8 triệu thì nút chung không đè; câu riêng gõ đủ đồng `8.000.000` được nhận ngay, trước và sau nút chung. Chiều đỏ: chỉ trả lời ô đầu → 'a cell of the column still asks: <ô>'; đổ cả vào ô lẫn dấu → 'an answer reached a cell outside the group'; nút chung đè câu riêng → 'an answer for one price was lost'; nhớ cho lần sau → 'the next file was not asked'; đổ sang cột giá kia của cùng tệp → 'an answer for one price column reached the other'; gộp cả giá mỗi m² → 'a price per square metre was offered as the price of a home'; gộp cả cột đô la → 'dollars were counted in đồng'; câu riêng không đọc được vẫn giữ chỗ → 'a cell of the column still asks'; câu riêng đọc theo đơn vị của tệp bị đè → 'an answer for one price was lost'; câu riêng gõ đủ đồng bị hỏi lại → 'an own answer was asked again'"
+    paths: ["src/modules/listings/edit-rules.ts", "src/modules/imports/**", "tests/support/doc-gia.ts", "tests/gia-chua-ro-don-vi.test.ts", "tests/gia-chua-ro-don-vi-man.test.tsx", "tests/event-clock.ts", "_acceptance/gia-chua-ro-don-vi/rang/**"]
+    expected: "exit 0; trên màn Nạp tệp, cột sáu giá khác nhau ở ba cách viết: đúng một câu cho cả cột, nêu ô đầu của tệp, số giá, giá nhỏ nhất và lớn nhất, và hai nút; bấm «8 triệu» thì mọi ô ra N nghìn đồng, bấm «8 tỷ» thì mọi ô ra N triệu đồng, 0 ô của nhóm còn hỏi, bấm nút kia thì đổi lại; ô lẫn dấu, giá xa giá ở giữa quá 5 lần và ô `4.650.000` trong cùng cột không nhận câu trả lời ấy; đúng 5 lần thì nhận; câu trả lời không đánh dấu nhớ. Cột lẫn `4,650 ; 8,000 ; 5,200`: bấm «tỷ» cho cả cột rồi trả lời riêng `8,000` là 8 triệu thì chỉ ô ấy ra 8 triệu; bấm «triệu» rồi chọn «Tỷ đồng» cho tệp thì cả cột ra tỷ. Cột chỉ có một chữ, cột giá mỗi m² và cột ghi tiền ngoại tệ thì không có câu gộp. Câu riêng gõ chữ không đọc được thì nút chung trả lời luôn ô ấy. Tệp đã chọn «Triệu», câu riêng `8` là 8 triệu thì nút chung không đè; câu riêng gõ đủ đồng `8.000.000` được nhận ngay, trước và sau nút chung. Chiều đỏ: chỉ trả lời ô đầu → 'a cell of the column still asks: <ô>'; đổ cả vào ô lẫn dấu → 'an answer reached a cell outside the group'; nút chung đè câu riêng → 'an answer for one price was lost'; nhớ cho lần sau → 'an answer was kept for the next file' (tệp sau vẫn hỏi thì đo ở E5); đổ sang cột giá kia của cùng tệp → 'an answer for one price column reached the other'; gộp cả giá mỗi m² → 'a price per square metre was offered as the price of a home'; gộp cả cột đô la → 'dollars were counted in đồng'; câu riêng không đọc được vẫn giữ chỗ → 'a cell of the column still asks'; câu riêng đọc theo đơn vị của tệp bị đè → 'an answer for one price was lost'; câu riêng gõ đủ đồng bị hỏi lại → 'an own answer was asked again'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E4
     criterion: AC-9
     executor: test
     cmd: bash _acceptance/gia-chua-ro-don-vi/rang/chay.sh E4
     chay_rieng: true
-    paths: ["src/modules/listings/edit-rules.ts", "src/modules/imports/**", "tests/support/doc-gia.ts", "tests/gia-chua-ro-don-vi.test.ts", "_acceptance/gia-chua-ro-don-vi/rang/**", "tests/gia-so-tran-dung-don-vi.test.ts", "tests/fixtures/nhap-excel/**"]
+    paths: ["src/modules/listings/edit-rules.ts", "src/modules/imports/**", "tests/support/doc-gia.ts", "tests/gia-chua-ro-don-vi-quet.test.ts", "tests/gia-so-tran-dung-don-vi.test.ts", "tests/fixtures/nhap-excel/gia-chua-ro-don-vi/**", "tests/fixtures/nhap-excel/gia-so-tran/**", "_acceptance/gia-chua-ro-don-vi/rang/**"]
     expected: "exit 0; phép quét 6.000 cột của hàng này, có ba cách viết mới, và bài của hàng đã ký `gia-so-tran-dung-don-vi`, so với ảnh chụp ở commit gốc: chỉ bốn nhóm ô nêu tên (lẫn dấu, một nhóm ba số sau phẩy chưa ai nói đơn vị, ô lẻ đủ đồng, chọn Triệu) đổi, và chỉ đổi từ ghi sang hỏi; mỗi nhóm giữ nguyên có ít nhất một cột được quét. Cột diện tích và số phòng 0 ô đổi. Mọi ô mà AC-4 tới AC-7 bắt hỏi thì không ô nào được ghi, luật viết từ hợp đồng, mỗi tiêu chí có ít nhất một ô. Chiều đỏ: nới danh sách nhóm → 'a cell outside the four groups changed: <ô>'; bỏ từng luật → '<AC> owes a question: <ô>'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E5
@@ -88,8 +88,8 @@ evals:
     cmd: bash _acceptance/gia-chua-ro-don-vi/rang/chay.sh E5
     layer: backend-effect
     chay_rieng: true
-    paths: ["src/modules/imports/**", "src/app/api/v1/imports/**", "src/modules/listings/edit-rules.ts", "tests/db/gia-chua-ro-don-vi.db.test.ts", "_acceptance/gia-chua-ro-don-vi/rang/**"]
-    expected: "exit 0; trên Postgres, qua đường mạng /api/v1/imports: tệp có một ô lẫn dấu, một ô `8,000` và một ô lẻ, áp mà không trả lời thì ba căn không có giá; trả lời rồi áp thì có đúng giá đã trả lời. Chiều đỏ: bước áp dùng luật đọc cũ → 'a price nobody answered reached the inventory'"
+    paths: ["src/modules/imports/**", "src/app/api/v1/imports/**", "src/modules/listings/edit-rules.ts", "src/modules/company-config/work-area.ts", "src/modules/company-config/work-areas.ts", "tests/db/gia-chua-ro-don-vi.db.test.ts", "tests/db/bang-quyen-world.ts", "_acceptance/gia-chua-ro-don-vi/rang/**"]
+    expected: "exit 0; trên Postgres, qua đường mạng /api/v1/imports: tệp có một ô lẫn dấu, một ô `8,000` và một ô lẻ, áp mà không trả lời thì ba căn không có giá; trả lời rồi áp thì có đúng giá đã trả lời. Bấm nút chung cho một tệp rồi nạp tệp sau: tệp sau vẫn hỏi (AC-10). Chọn «Tỷ đồng» một lần: tệp sau của dự án không bị hỏi; bỏ trống đơn vị cho một tệp `8,000 ; 9,000 ; 12,000` rồi áp: ba căn không có giá; nạp lại tệp ấy lần sau thì máy vẫn nhớ Tỷ (AC-6). Chiều đỏ: bước áp dùng luật đọc cũ → 'a price nobody answered reached the inventory'; tệp đã trả lời dạy đơn vị cho dự án → 'the next file was not asked'; bỏ trống mà vẫn ghi → 'a price was written under a unit left empty'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E6
     criterion: AC-9
@@ -105,7 +105,7 @@ evals:
     ref: config:executors.design.ui_check
     cmd: config:executors.design.ui_check
     layer: ui-observed
-    paths: ["src/modules/listings/ui/**", "_acceptance/gia-chua-ro-don-vi/rang/**"]
+    paths: ["src/modules/listings/ui/**", "src/modules/imports/ui/**", "src/modules/imports/price-question.ts", "tests/e2e/gia-chua-ro-don-vi.spec.ts", "_acceptance/gia-chua-ro-don-vi/rang/**"]
     steps:
       - "Open the pictures of evidence/ taken by `rang/chay.sh anh` before the round, the record at 1440 and 390 in edit mode with a price typed, with a mixed-mark price refused, and with the question of a big change; the import step with the one question of a price column at 1440 and 768, the narrowest width it opens at; and the import screen at 390 with the line it shows on a phone."
       - "Answer from the pictures only. A missing picture, or one whose sha is not the graded commit, is a failed eval."

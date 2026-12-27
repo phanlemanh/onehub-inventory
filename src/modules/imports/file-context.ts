@@ -61,7 +61,8 @@ export interface ImportContext {
   priceUnit?: PriceUnit;
   /**
    * The unit of the last import, which this file says otherwise or hides. No price is read by it: it only tells a file
-   * that follows another from a first import (row gia-chua-ro-don-vi).
+   * that follows another from a first import. A unit the person leaves empty is forgotten for the file, this one with it
+   * (row gia-chua-ro-don-vi, AC-6).
    */
   priceBefore?: PriceUnit;
   source: ContextSource;
@@ -523,10 +524,11 @@ function textsOf(origin: FileOrigin): { text: string; source: ContextSource }[] 
 }
 
 /** No unit for the file, and the one of the last import still known. */
-const onlyBefore = (
-  priceBefore: PriceUnit,
-  source: "work-area" | "person" = "work-area",
-): ImportContext => ({ scope: "file", priceBefore, source });
+const onlyBefore = (priceBefore: PriceUnit): ImportContext => ({
+  scope: "file",
+  priceBefore,
+  source: "work-area",
+});
 
 /** The contexts of a line without the unit of the last import: its project is another one, or nobody confirmed it. */
 const withoutBefore = (contexts: readonly ImportContext[]): ImportContext[] =>
@@ -732,10 +734,6 @@ function answeredLine(l: AboutLine, a: AboutAnswer): AboutLine {
       contexts: l.contexts.map(({ priceBefore: _past, ...c }) => ({ ...c, source: "person" })),
     };
   const [field, value] = a === "other" ? ["project", null] : Object.entries(a)[0]!;
-  // Taking back the unit the numbers show does not make the file a first import.
-  const kept = field === "priceUnit" && value === null ? l.contexts[0]?.priceBefore : undefined;
-  if (kept && kept !== "Dong")
-    return { ...l, ...said, contexts: [onlyBefore(kept, "person")], mark: "keep" };
   // The words of a column that names each phân khu are answered by one name for the whole file.
   const reach: ImportContext[] =
     l.contexts.length > 0 && field === "project"

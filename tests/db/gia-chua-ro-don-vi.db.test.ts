@@ -13,8 +13,10 @@ import {
   type Choices,
   type FileAbout,
   type MarkedTable,
+  type PriceUnit,
 } from "@/modules/imports";
 import { createImportsHandlers } from "@/modules/imports/imports-http";
+import { answerAll, priceQuestionsOf } from "@/modules/imports/price-question";
 import { openDoor } from "@/modules/identity/action-door";
 import { createAuthHandlers, tokenFrom } from "@/modules/identity/http";
 import type { LoginDeps } from "@/modules/identity/login";
@@ -77,15 +79,19 @@ const about = (contexts?: FileAbout["contexts"]): FileAbout => ({
   ...(contexts ? { contexts } : {}),
 });
 
-/** One whole import as the screen sends it, every answered text in the choices; nothing said of the price unit. */
+/**
+ * One whole import as the screen sends it, every answered text in the choices. `shared` presses that button of the one
+ * question of the price column; `unit` is what the person says of the price unit of the file, null to leave it empty.
+ */
 async function applyFile(
   e: Env,
   rows: string[][],
   answers: Record<string, string> = {},
   priceHeader = "Giá",
+  say: { shared?: "Million" | "Billion"; unit?: PriceUnit | null } = {},
 ) {
   const HEADERS = ["Mã căn", priceHeader];
-  const choices: Choices = {
+  let choices: Choices = {
     ...NO_CHOICES,
     columns: { 1: { target: { standard: "Listing.listPrice" } } },
     values: Object.fromEntries(
@@ -104,8 +110,20 @@ async function applyFile(
   };
   const lines = (await preview(about())).about!.lines!;
   const isProjectAsked = lines.some((l) => l.id === "project" && l.mark === "ask");
-  const said = about(settledOf(answered(lines, isProjectAsked ? { project: "yes" } : {})));
-  const m = await preview(said);
+  const said = about(
+    settledOf(
+      answered(lines, {
+        ...(isProjectAsked ? { project: "yes" as const } : {}),
+        ...(say.unit === undefined ? {} : { priceUnit: { priceUnit: say.unit } }),
+      }),
+    ),
+  );
+  let m = await preview(said);
+  if (say.shared) {
+    const [question] = priceQuestionsOf(m, rows, choices);
+    choices = { ...choices, values: { ...choices.values, ...answerAll(question!, say.shared) } };
+    m = await preview(said);
+  }
   const file = { headers: HEADERS, choices, about: said };
   const expected = { ...m.counts, createCount: m.createCount };
   const opened = await e.h.open(
@@ -164,6 +182,43 @@ describe("a price nobody answered (E5)", () => {
       }),
       "an answered price was not written as answered",
     ).toEqual([8e9, 9e9, 12e9, 10.5e9, 4.65e9, 46.5e9, 9.5e9]);
+  });
+
+  it("a column answered at once leaves the next file its own question (AC-10)", async () => {
+    const e = await setUp();
+    const file = (prefix: string) =>
+      ["8,000", "9,000", "12,000"].map((c, i) => [`${prefix}-${i + 1}`, c]);
+    expect(await applyFile(e, file("MOT"), {}, "Giá", { shared: "Billion" })).toEqual([
+      8e9, 9e9, 12e9,
+    ]);
+    expect(await applyFile(e, file("HAI")), "the next file was not asked").toEqual([
+      null,
+      null,
+      null,
+    ]);
+  });
+
+  it("a unit left empty for one file is forgotten for it alone (AC-6)", async () => {
+    const e = await setUp();
+    const file = (prefix: string, cells: string[]) =>
+      cells.map((c, i) => [`${prefix}-${i + 1}`, c]);
+    const COMMAS = ["8,000", "9,000", "12,000"];
+    expect(await applyFile(e, file("MOT", COMMAS), {}, "Giá", { unit: "Billion" })).toEqual([
+      8e9, 9e9, 12e9,
+    ]);
+    expect(
+      await applyFile(e, file("HAI", COMMAS)),
+      "the unit picked once was not remembered",
+    ).toEqual([8e9, 9e9, 12e9]);
+    expect(
+      await applyFile(e, file("BA", COMMAS), {}, "Giá", { unit: null }),
+      "a price was written under a unit left empty",
+    ).toEqual([null, null, null]);
+    // The same file again, as a person reopens an old one: the company still remembers the unit of its project.
+    expect(
+      await applyFile(e, file("BON", COMMAS)),
+      "one file changed what the next one knows",
+    ).toEqual([8e9, 9e9, 12e9]);
   });
 
   it("the đồng of an earlier file is still known after a file that says no unit (AC-6)", async () => {

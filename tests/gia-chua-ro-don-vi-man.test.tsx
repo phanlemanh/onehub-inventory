@@ -44,7 +44,10 @@ import { ListingCellEdit, StatusNeedsDialog } from "../src/modules/listings/ui/l
 import { planPaste } from "../src/modules/listings/ui/listing-paste";
 import { CALL_COPY } from "../src/modules/listings/ui/record-parts/call-copy";
 import { CallResultPanel } from "../src/modules/listings/ui/record-parts/call-result";
-import { checkDraft } from "../src/modules/listings/ui/record-parts/draft-rules";
+import { DRAFT_PRICE_ID, DraftOffer } from "../src/modules/listings/ui/record-parts/draft-offer";
+import { chooseUnit } from "../src/modules/listings/ui/record-parts/draft-rules";
+import { resetDraft, updateDraft } from "../src/modules/listings/ui/record-parts/draft-state";
+import { submitDraft } from "../src/modules/listings/ui/record-parts/draft-submit";
 import {
   enterCallMode,
   leaveCallMode,
@@ -101,6 +104,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  act(() => resetDraft());
   leaveCallMode();
   vi.unstubAllGlobals();
 });
@@ -455,12 +459,26 @@ const PLACES: Record<string, (text: string) => Promise<Tried>> = {
   "call mode, floor price": callPlace("floor", "PriceKept"),
   "call mode, net to seller": callPlace("net", "PriceLowered"),
   "draft of a unit": async (text) => {
-    const checked = checkDraft({ code: "A-01", buildingText: "", unitText: "A-01", price: text });
-    return {
-      sent: checked.ok ? 1 : 0,
-      kept: null,
-      said: checked.ok ? "" : checked.problems.map((p) => p.message).join(" "),
-    };
+    await act(async () => {
+      resetDraft();
+      updateDraft((s) =>
+        chooseUnit(
+          s,
+          { kind: "pending", pendingId: "w1", rawCode: "A-01", unitText: "A-01" },
+          "A-01",
+        ),
+      );
+    });
+    render(
+      <SessionRoles roles={["ListAgent"]}>
+        <DraftOffer labels={RECORD_LABELS} />
+      </SessionRoles>,
+    );
+    const box = input(`#${DRAFT_PRICE_ID}`);
+    await typeIn(box, text);
+    const add = vi.fn(async () => Response.json({ id: "new-1", code: "A-01" }, { status: 201 }));
+    await act(async () => void (await submitDraft({ fetch: add, online: () => true, open() {} })));
+    return { sent: add.mock.calls.length, kept: box.value, said: pageText() };
   },
   "status dialog, close price": async (text) => {
     const onSave = vi.fn().mockResolvedValue("saved");
@@ -518,6 +536,14 @@ describe("the net to seller of a call (AC-1)", () => {
       expect(saves, "a call was sent without the price typed").toHaveLength(0);
       const box = callField("net").closest("label")!;
       expect(box.textContent).toContain("Chưa hiểu «4.650.000,500»");
+      expect(
+        document.querySelector('[data-slot="call-problem"]')?.textContent ?? "",
+        `the call waited for another reason: ${outcome}`,
+      ).toContain("Chưa hiểu «4.650.000,500»");
+      // The net alone held it: read, the same call goes out.
+      await typeIn(callField("net"), "4,4 tỷ");
+      await callSave();
+      expect(saves, `the call never goes out: ${outcome}`).toHaveLength(1);
     },
   );
 
@@ -847,6 +873,11 @@ describe("the other price boxes keep what a person typed (AC-1, AC-3)", () => {
 });
 
 describe("every caller of the price reader is listed (AC-1)", () => {
+  /** The callers that read the same words more than once, and how many times; every other one reads them once. */
+  const TIMES: Record<string, number> = {
+    "modules/listings/ui/listing-record-edit.tsx · draft.listPrice": 3,
+    "modules/listings/ui/record-parts/call-mode-rules.ts · draft.price": 2,
+  };
   /** Each call of the reader in `src` and the place of PLACES that covers it, or why no typed word reaches it. */
   const CALLERS: Record<string, string> = {
     "modules/imports/price-question.ts · around":
@@ -863,6 +894,7 @@ describe("every caller of the price reader is listed (AC-1)", () => {
     "modules/listings/ui/record-parts/call-mode-rules.ts · draft.closePrice":
       "call mode, close price",
     "modules/listings/ui/record-parts/call-mode-rules.ts · draft.price": "call mode, new price",
+    "modules/listings/ui/record-parts/call-mode-rules.ts · draft.floor": "call mode, floor price",
     "modules/listings/ui/record-parts/call-mode-rules.ts · net.text": "call mode, net to seller",
     "modules/listings/ui/record-parts/call-mode-rules.ts · text": "call mode, floor price",
     "modules/listings/ui/record-parts/call-mode.tsx · price": "call mode, new price",
@@ -871,16 +903,20 @@ describe("every caller of the price reader is listed (AC-1)", () => {
     "modules/listings/ui/record-parts/call-result.tsx · text": "call sheet, new price",
     "modules/listings/ui/record-parts/draft-rules.ts · price": "draft of a unit",
     "modules/listings/ui/record-parts/draft-summary.ts · typed": "draft of a unit",
+    "modules/listings/ui/record-parts/floor-field.tsx · draft": "call mode, floor price",
     "modules/listings/ui/record-parts/quick-edit.tsx · text": "phone sheet",
   };
   /** The import reads through one reader of its own, which asks (tests/gia-chua-ro-don-vi.test.ts); nobody goes around it. */
   const IMPORTS = "modules/imports/";
   const IMPORT_READER = `${IMPORTS}cell-readers.ts`;
+  const CALL_RULES = "modules/listings/ui/record-parts/call-mode-rules.ts";
+  const TAKES_CALL_FLOOR = /import \{[^}]*\breadFloor\b[^}]*\} from "[^"]*call-mode-rules"/;
   const TAKES_SHARED = /import \{[^}]*\breadPrice\b[^}]*\} from "@\/modules\/listings"/;
 
   it("by the words given to it, not by file", () => {
     const src = join(__dirname, "../src");
-    const found = new Set<string>();
+    const found = new Map<string, number>();
+    const meet = (key: string) => void found.set(key, (found.get(key) ?? 0) + 1);
     for (const entry of readdirSync(src, { recursive: true, withFileTypes: true })) {
       const path = join(entry.parentPath, entry.name);
       const name = relative(src, path);
@@ -888,20 +924,29 @@ describe("every caller of the price reader is listed (AC-1)", () => {
       if (name.startsWith("app/(app)/proto/")) continue;
       const code = readFileSync(path, "utf8").replace(/^\s*(?:\/\/|\*|\/\*).*$/gm, "");
       if (name.startsWith(IMPORTS)) {
-        if (name !== IMPORT_READER && TAKES_SHARED.test(code)) found.add(`${name} · around`);
+        if (name !== IMPORT_READER && TAKES_SHARED.test(code)) meet(`${name} · around`);
         continue;
       }
-      for (const [, before, given] of code.matchAll(/(function )?\breadPrice\(\s*([^)]*)\)/g))
-        if (!before) found.add(`${name} · ${given!.trim()}`);
+      // The floor of a call has a reader of its own over this one; the floor of a unit has the same name elsewhere.
+      const isOfCall = name === CALL_RULES || TAKES_CALL_FLOOR.test(code);
+      const calls = isOfCall
+        ? /(function )?\b(?:readPrice|readFloor)\(\s*([^)]*)\)/g
+        : /(function )?\breadPrice\(\s*([^)]*)\)/g;
+      for (const [, before, given] of code.matchAll(calls))
+        if (!before) meet(`${name} · ${given!.trim().replace(/,$/, "")}`);
     }
     const listed = Object.keys(CALLERS);
     expect(
-      [...found].filter((f) => !listed.includes(f)),
+      [...found.keys()].filter((f) => !listed.includes(f)),
       "a caller of the price reader is not listed",
     ).toEqual([]);
     expect(
       listed.filter((f) => !found.has(f)),
       "a listed caller is gone",
+    ).toEqual([]);
+    expect(
+      [...found].filter(([f, times]) => times !== (TIMES[f] ?? 1)),
+      "a listed caller reads the words another time",
     ).toEqual([]);
     const places = new Set(Object.values(CALLERS));
     for (const place of Object.keys(PLACES)) expect(places, place).toContain(place);
@@ -1095,7 +1140,7 @@ describe("one question for a whole column of prices, on the import screen (AC-10
     expect(readings()).toBe("8ty 4.65ty 12ty 9.5ty 10.25ty 7.655ty");
     expect(
       Object.values(current.values).some((v) => v.remember),
-      "the next file was not asked",
+      "an answer was kept for the next file",
     ).toBe(false);
   });
 

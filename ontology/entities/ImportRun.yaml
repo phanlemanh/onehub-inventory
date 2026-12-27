@@ -160,7 +160,8 @@ rules:
       and no unit, while no person said the unit and no earlier import left one but đồng, a column whose small numbers
       are all one group of three digits after a comma says nothing of its unit by those numbers: they are read, or
       asked, as the same numbers after a dot are. A number with both marks between groups of three digits says nothing
-      there of what the comma is.
+      there of what the comma is. A person who leaves the unit empty for the file makes it a file no earlier import
+      speaks for, also when the unit shown was read from its own numbers.
     implemented_in: src/modules/imports/column-facts.ts
   - id: price-with-two-readings-asks
     description: >-
