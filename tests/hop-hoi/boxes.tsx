@@ -24,6 +24,7 @@ import { buildSampleContacts, sampleContactRows } from "@/modules/contacts";
 import {
   sampleContactsDoor,
   type ContactsDoor,
+  type ContactErased,
   type ContactWrite,
 } from "@/modules/contacts/ui/contacts-door";
 import { ContactsGrid, type ContactsWords } from "@/modules/contacts/ui/contacts-grid";
@@ -376,8 +377,17 @@ const CONTACT_WORDS = new Proxy(
   } as Record<string, unknown>,
   { get: (own, key) => (String(key) in own ? own[String(key)] : String(key)) },
 ) as unknown as ContactsWords;
+const ERASING_WORDS = new Proxy(CONTACT_WORDS, {
+  get: (own, key) =>
+    key === "erase"
+      ? word("EraseContactPersonalData")
+      : key === "requestedOn"
+        ? word("EraseRequestedOn")
+        : own[key as keyof ContactsWords],
+});
 const NAMES: string[] = [];
-async function contacts() {
+/** `erases`: the erase of a person's name and numbers is offered too, and waits for its answer. */
+export async function contacts({ erases = false } = {}) {
   const s = sampleContactRows({
     data: buildSampleContacts({
       companyId: "company-a",
@@ -391,6 +401,12 @@ async function contacts() {
   const inner = sampleContactsDoor(s, () => "new-1");
   const door: ContactsDoor = {
     ...inner,
+    ...(erases
+      ? {
+          erase: (id: string) => hold<ContactErased>(`erase ${id}`, ""),
+          checkErased: async () => "not-erased" as const,
+        }
+      : {}),
     merge: async (keep, from) => {
       const answer = await hold<ContactWrite | "saved">(`merge ${keep}`, from);
       return answer === "saved" ? inner.merge(keep, from) : answer;
@@ -403,7 +419,13 @@ async function contacts() {
   window.history.replaceState(null, "", "/contacts");
   await draw(
     ["TeamLead"],
-    <ContactsGrid door={door} words={CONTACT_WORDS} state="ready" title="Vùng" pageTitle="Trang" />,
+    <ContactsGrid
+      door={door}
+      words={erases ? ERASING_WORDS : CONTACT_WORDS}
+      state="ready"
+      title="Vùng"
+      pageTitle="Trang"
+    />,
   );
 }
 
@@ -554,9 +576,18 @@ export const BOXES: Box[] = [
     fails: fails("recipient-locked"),
     never: {
       ...never(),
-      "đã mở khoá": [{ status: 409, body: { error: "not-locked" } }, ""],
-      "không còn là thành viên": [{ status: 409, body: { error: "not-member" } }, ""],
-      "không còn gì để giao": [{ status: 409, body: { error: "nothing-to-hand-over" } }, ""],
+      "đã mở khoá": [
+        { status: 409, body: { error: "not-locked" } },
+        "Người này vừa được mở lại nên không bàn giao được nữa.",
+      ],
+      "không còn là thành viên": [
+        { status: 409, body: { error: "not-member" } },
+        "Người này không còn trong danh sách.",
+      ],
+      "không còn gì để giao": [
+        { status: 409, body: { error: "nothing-to-hand-over" } },
+        "Người này không còn giữ căn hay khách nào",
+      ],
     },
     about: () => "[Tên] X",
     saved: () => ({ status: 200, body: {} }),
@@ -585,7 +616,7 @@ export const BOXES: Box[] = [
     fails: fails("label-too-long"),
     never: {
       ...never(),
-      "không còn": [{ status: 404, body: { error: "not-found" } }, ""],
+      "không còn": [{ status: 404, body: { error: "not-found" } }, "Mục này không còn."],
     },
     about: () => "Khối mới",
     saved: () => {
@@ -621,7 +652,7 @@ export const BOXES: Box[] = [
     fails: fails("name-taken"),
     never: {
       ...never(),
-      "không còn": [{ status: 404, body: { error: "not-found" } }, ""],
+      "không còn": [{ status: 404, body: { error: "not-found" } }, "Mục này không còn."],
     },
     about: () => "Hướng nhìn",
     saved: () => {
@@ -657,7 +688,7 @@ export const BOXES: Box[] = [
     fails: fails("value-not-in-set"),
     never: {
       ...never(),
-      "không còn": [{ status: 404, body: { error: "not-found" } }, ""],
+      "không còn": [{ status: 404, body: { error: "not-found" } }, "Mục này không còn."],
     },
     about: () => "H",
     saved: () => {
@@ -675,7 +706,7 @@ export const BOXES: Box[] = [
     fails: fails("label-too-long"),
     never: {
       ...never(),
-      "không còn": [{ status: 404, body: { error: "not-found" } }, ""],
+      "không còn": [{ status: 404, body: { error: "not-found" } }, "Mục này không còn."],
     },
     about: () => "Mẫu mới",
     saved: () => {
@@ -713,7 +744,10 @@ export const BOXES: Box[] = [
     fails: fails("project-unknown"),
     never: {
       ...never(),
-      "đã nối": [{ status: 409, body: { error: "linked" } }, ""],
+      "đã nối": [
+        { status: 409, body: { error: "linked", to: "[MAU] Sông Hồng" } },
+        "Dự án này vừa được nối với «[MAU] Sông Hồng».",
+      ],
       "không còn": [{ status: 404, body: { error: "not-found" } }, LINK_COPY.gone],
     },
     about: () => "[MAU] Khu Mới",
@@ -739,7 +773,7 @@ export const BOXES: Box[] = [
     never: {
       "hết phiên": [door("expired"), FRAME_COPY.sessionExpired.title],
       "thiếu quyền": [door("forbidden"), FRAME_COPY.refusedAction],
-      "không còn": [door("not-found"), ""],
+      "không còn": [door("not-found"), LAYER_COPY.failedLater],
     },
     about: () => NAMES[0]!,
     saved: () => "saved",
@@ -794,7 +828,7 @@ BOXES.push(
     fails: fails("name-taken"),
     never: {
       ...never(),
-      "không còn": [{ status: 404, body: { error: "not-found" } }, ""],
+      "không còn": [{ status: 404, body: { error: "not-found" } }, LAYER_COPY.failedLater],
     },
     about: () => "Góc mới",
     saved: VIEW_SAVED("Góc cũ"),
@@ -844,7 +878,7 @@ BOXES.push(
       cut: "cut",
     },
     never: {
-      "hết phiên": [{ status: 401, body: {} }, ""],
+      "hết phiên": [{ status: 401, body: {} }, "phiên đăng nhập đã hết"],
       "thiếu quyền": [{ status: 403, body: { error: "forbidden" } }, FRAME_COPY.refusedAction],
     },
     about: () => FREE.unitNumber,

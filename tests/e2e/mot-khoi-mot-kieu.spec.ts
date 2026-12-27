@@ -8,7 +8,7 @@
 // The last group: a double press beside the question, or on «Ở lại», at four paces, presses nothing under it; nor does one
 // press beside the question of the erase box. Its controls: a press of its own, one at another place, two in an open menu.
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { test, type Locator, type Page } from "@playwright/test";
 
 import { OWN_PRESS_MS } from "../../src/components/candidate/own-press";
 import { FRAME_COPY } from "../../src/components/templates/frame-copy";
@@ -22,7 +22,7 @@ import { COPY_COPY } from "../../src/modules/sharing/ui/copy-text";
 import { SEND_COPY } from "../../src/modules/sharing/ui/send-copy";
 
 import { answerable, dungYen, pressAnswer } from "./dung-yen";
-import { pacedFinger, pacedMouse, SLOW, slowed } from "./hai-cu";
+import { expect, pacedFinger, pacedMouse, SLOW, slowed } from "./hai-cu";
 import { panelOf, stripOf, tickShown } from "./gui-link-chon";
 import { isPhone, regionReady } from "./phone-list";
 import { pageReady, suaTrang, themKieu } from "./sua-trang";
@@ -572,7 +572,12 @@ test.describe("a double press on the question presses nothing under it (NQ-B)", 
       const spot = await middle(save(page));
       expect(await putsAway(page, spot), "the first press closes nothing").toBe(true);
       await twice(page, spot, gap, 900);
-      expect(await presses()).toBe(counts);
+      expect(
+        await presses(),
+        counts
+          ? "a press of its own on «Lưu» is lost"
+          : "the second press went through the question",
+      ).toBe(counts);
     });
 
   test("a press at once at another place counts: × asks again", async ({ page }, info) => {

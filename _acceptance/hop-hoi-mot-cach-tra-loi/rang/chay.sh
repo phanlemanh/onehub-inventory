@@ -24,7 +24,8 @@ sweep() {
   have "$T/mo-lai.test.tsx"
   out="$(mktemp -d)"
   for part in 1 2 3; do
-    DATABASE_URL='' BOXES_PART="$part/3" npx vitest run "$T/mo-lai.test.tsx" --coverage.enabled=false >"$out/$part" 2>&1 &
+    # The reporter is named: in the shell of an agent vitest takes one that leaves out what the green tests print, the count.
+    DATABASE_URL='' BOXES_PART="$part/3" npx vitest run "$T/mo-lai.test.tsx" --coverage.enabled=false --reporter=default >"$out/$part" 2>&1 &
     pids+=("$!")
   done
   local red=0
@@ -75,7 +76,7 @@ quarters() {
   return "$red"
 }
 case "${1:-}" in
-  mo-lai) sweep; vt "$T/way-back.test.tsx" ''; vt "$T/bang-hang.test.tsx" 'record|view'; vt "$T/doi-vai.test.tsx" 'that:'; python3 -I "$RANG/pha.py" AC-1 ;;
+  mo-lai) sweep; vt "$T/mo-truoc.test.tsx" 'mo-truoc:'; vt "$T/khac-cho.test.tsx" 'another'; vt "$T/way-back.test.tsx" ''; vt "$T/bang-hang.test.tsx" 'record|view'; vt "$T/doi-vai.test.tsx" 'that:'; python3 -I "$RANG/pha.py" AC-1 ;;
   khong-mo-lai) vt "$T/khong-mo-lai.test.tsx" khong-mo-lai; python3 -I "$RANG/pha.py" AC-2 ;;
   luu-xong) vt "$T/luu-xong.test.tsx" luu-xong; python3 -I "$RANG/pha.py" AC-3 ;;
   that)

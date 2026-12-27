@@ -8,7 +8,9 @@ import { PencilIcon, PlusIcon, XIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import {
+  createContext,
   useCallback,
+  useContext,
   useEffect,
   useId,
   useMemo,
@@ -1404,6 +1406,16 @@ function ContactNameEditor({
   );
 }
 
+const MergeWay = createContext<ReturnType<typeof useWayBack<MergeDraft>> | null>(null);
+
+/**
+ * Holds the way back to a merge that was left (row hop-hoi-mot-cach-tra-loi) around the Contacts screen: another type of
+ * the second column draws a new grid on the same screen, and the words stay. A grid drawn without it holds its own.
+ */
+export function ContactsWaysBack({ children }: { children: ReactNode }) {
+  return <MergeWay value={useWayBack<MergeDraft>()}>{children}</MergeWay>;
+}
+
 export function ContactsGrid({
   words: w,
   door: lent,
@@ -1435,7 +1447,8 @@ export function ContactsGrid({
   const [contacts, setContacts] = useState<ContactRow[]>(() => lent.rows());
   const [current, setCurrent] = useState<ContactsState>(state);
   const [merging, setMerging] = useState<ContactRow | null>(null);
-  const merge = useWayBack<MergeDraft>();
+  const alone = useWayBack<MergeDraft>();
+  const merge = useContext(MergeWay) ?? alone;
   const { forget } = merge;
   /** A merge left while it was sent keeps two contacts: once one of them is erased, it goes, notice and all. */
   const forgetErased = useCallback(

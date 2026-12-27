@@ -6,6 +6,7 @@ import { cleanup, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { FRAME_COPY } from "@/components/templates/frame-copy";
+import { openListingRefusal } from "@/modules/listings/messages";
 import { DRAFT_COPY } from "@/modules/listings/ui/record-parts/draft-copy";
 import { KEEPER_COPY } from "@/modules/listings/ui/record-parts/keeper-copy";
 import * as P from "../support/inventory-page";
@@ -97,6 +98,29 @@ const leftOf = async (at: (typeof BOXES)[number]) => {
   expect(wayBack(), `words lost after a refused save: ${at.name}`).toHaveLength(1);
   return typed;
 };
+describe("in a record: the unit to move to was taken by someone else meanwhile", () => {
+  const at = named("Gắn sang căn khác");
+  const TAKEN = {
+    status: 400,
+    body: { error: "invalid", why: { rule: "unit-open", unitNumber: "1306" } },
+  };
+  const said = openListingRefusal("1306");
+  it("the box says so, not that the server failed", async () => {
+    await saving(at);
+    await give(TAKEN);
+    expect(box()!.textContent, "the box does not say the unit was taken").toContain(said);
+    expect(why(), "the box says the server failed").not.toContain(DRAFT_COPY.saveFailed("fault"));
+  });
+  it("left: the notice says so, and so does the box it brings back", async () => {
+    const typed = await saving(at);
+    await leave();
+    await give(TAKEN);
+    expect(notices().join(" "), "the notice does not say the unit was taken").toContain(said);
+    await reopen();
+    expect(holds()).toEqual(typed);
+    expect(box()!.textContent).toContain(said);
+  });
+});
 describe.each(IN_RECORD)("in a record: $name", (at) => {
   it("the record was closed: it opens again, then the box", async () => {
     const typed = await leftOf(at);
@@ -148,7 +172,9 @@ describe.each(IN_RECORD)("in a record: $name", (at) => {
       await waitFor(() => expect(P.slot("data-region")!.textContent).not.toContain(HERE));
       await P.press(wayBack()[0], "«Mở lại»");
       await waitFor(() => expect(wayBack(), "a way back that leads nowhere").toHaveLength(0));
-      expect(notices().join(" ")).toContain(FRAME_COPY.reopenGone(HERE));
+      expect(notices().join(" "), "nobody says the unit is gone").toContain(
+        FRAME_COPY.reopenGone(HERE),
+      );
       expect(box()).toBeNull();
       expect(P.recordShown()).toBeNull();
     } finally {

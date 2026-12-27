@@ -3,7 +3,7 @@
 // second-press.ts), so a test that only waits between them measures how busy the machine is: 400 ms asked for came to more
 // than 600 on GitHub (27/12/2026), and the second press was rightly taken for one of its own. Here the time is written into
 // the press: however late the machine sends it, the page hears of the pair the test meant. Never presses again by itself.
-import type { Page, TestInfo } from "@playwright/test";
+import { expect as asFast, type Page, type TestInfo } from "@playwright/test";
 
 export interface Spot {
   x: number;
@@ -14,6 +14,8 @@ export type PacedPress = (at: Spot, after?: number, held?: number) => Promise<vo
 
 /** How many times slower the page runs, to see that a case does not go by the machine; unset, as it is. */
 export const SLOW = Number(process.env["CPU_RATE"] ?? 1);
+/** What a page slowed on purpose shows comes as much later: every wait of its cases is that much longer, 5 seconds as it is. */
+export const expect = asFast.configure({ timeout: 5_000 * SLOW });
 export async function slowed(page: Page, info: TestInfo): Promise<void> {
   if (SLOW === 1) return;
   info.setTimeout(info.timeout * SLOW);

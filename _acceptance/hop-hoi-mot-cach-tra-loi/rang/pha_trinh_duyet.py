@@ -27,14 +27,14 @@ WIDE = {"two quick presses in a menu"}
 FAULTS = [
     ("AC-11", "no rule", {SECOND: swap("  useEffect(listen, []);\n", "  useEffect(() => void listen, []);\n")}, TWICE,
      "sửa chủ nhà: neither", "the second press went through the question"),
-    ("AC-11", "half a second", {OWN: swap("OWN_PRESS_MS = 600", "OWN_PRESS_MS = 500")}, TWICE, f"{APART}: 590", f"{APART}: 590"),
+    ("AC-11", "half a second", {OWN: swap("OWN_PRESS_MS = 600", "OWN_PRESS_MS = 500")}, TWICE, f"{APART}: 590", "the second press went through the question"),
     ("AC-11", "seven tenths of a second", {OWN: swap("OWN_PRESS_MS = 600", "OWN_PRESS_MS = 700")}, TWICE, f"{APART}: 610",
-     f"{APART}: 610"),
+     "a press of its own on «Lưu» is lost"),
     ("AC-11", "any distance", {SECOND: swap("SAME_SPOT_PX = 24", "SAME_SPOT_PX = 4000")}, TWICE,
-     "a press at once at another place", "a press at once at another place counts"),
+     "a press at once at another place", "a press of its own is lost"),
     ("AC-11", "every second press is on what was uncovered",
      {SECOND: swap("isSecond && last!.layer !== null && isGone(last!.layer)", "isSecond")}, TWICE,
-     "two quick presses in a menu", "two quick presses in a menu that stays open both count"),
+     "two quick presses in a menu", "the second press in an open menu is lost"),
     ("AC-12", "where the plain notices stand", {REGIONS: lambda t: t.replace("standingBottom(\"", "noticeBottom(\"")}, STAND,
      "one, two, three", "covers the bottom bar"),
     ("AC-12", "over an open box", {REGIONS: swap("_&]:invisible", "_&]:visible")}, STAND, "an open box has none",
@@ -77,7 +77,8 @@ def main() -> int:
                     f.write(text)
             out = re.sub(r"\x1b\[[0-9;]*m", "", done.stdout + done.stderr)
             count = re.search(r"^\s*(\d+) failed", out, re.M)
-            ok = bool(count) and sentence in out
+            # What the red cases say themselves: neither their names nor the source printed around the line that failed.
+            ok = bool(count) and sentence in "\n".join(re.findall(r"^\s*\w*Error: .*", out, re.M))
             good += ok
             print(f"{'RED ' if ok else 'BAD '} | {ac} | {name} | {count[1] if count else 0} red | {sentence}", flush=True)
             if not ok:

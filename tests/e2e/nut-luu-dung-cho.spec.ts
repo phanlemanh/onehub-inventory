@@ -11,7 +11,7 @@
 //   confirms ever confirms. Red once the guard is gone AND «Lưu» or Enter confirms what is being asked;
 // - a double press on «Bỏ thay đổi?», which stands over the button: the rule of second-press.ts on what a closed box uncovers;
 // - Enter held as a save fails: a button that saves is disabled and loses the focus. Red once the guard AND that are gone.
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { test, type Locator, type Page } from "@playwright/test";
 
 import { OWN_PRESS_MS } from "../../src/components/candidate/own-press";
 import { FRAME_COPY } from "../../src/components/templates/frame-copy";
@@ -19,7 +19,7 @@ import { defaultFeeSchedule } from "../../src/modules/company-config/fee-schedul
 import { CALL_COPY } from "../../src/modules/listings/ui/record-parts/call-copy";
 
 import { dungYen, readFirst } from "./dung-yen";
-import { comesUp, pacedFinger, pacedKey, pacedMouse, SLOW, slowed } from "./hai-cu";
+import { comesUp, expect, pacedFinger, pacedKey, pacedMouse, SLOW, slowed } from "./hai-cu";
 import { pageReady, suaTrang } from "./sua-trang";
 
 /** A sample listing on offer, kept by the viewer (ghi-cuoc-goi.spec.ts). */

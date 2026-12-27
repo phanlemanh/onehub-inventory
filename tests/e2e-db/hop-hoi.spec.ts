@@ -12,6 +12,7 @@ import { FRAME_COPY } from "../../src/components/templates/frame-copy";
 import { label } from "../../src/modules/company-config";
 import { layerPartHref, LINK_COPY } from "../../src/modules/company-config/ui/copy";
 import { CONTACTS_COPY as C } from "../../src/modules/contacts/ui/contacts-copy";
+import { openListingRefusal } from "../../src/modules/listings/messages";
 import { DRAFT_COPY } from "../../src/modules/listings/ui/record-parts/draft-copy";
 import { KEEPER_COPY } from "../../src/modules/listings/ui/record-parts/keeper-copy";
 import { dungYen, pressAnswer, readFirst } from "../e2e/dung-yen";
@@ -482,12 +483,42 @@ test.describe("ban-ghi-doi: someone else saved meanwhile", () => {
     );
     await press("chuột", wayBack(page));
     await move.box().waitFor();
+    // The box came back with the sentence of the save that failed: only the answer to this one may be read.
+    const answer = page.waitForResponse(
+      (r) => r.request().method() === "PATCH" && move.write[1].test(new URL(r.url()).pathname),
+    );
     await press("chuột", submit(move));
-    await expect(
-      move.box().locator('[role="alert"]').first(),
-      "overwrote another person",
-    ).toBeVisible();
+    const refused = await answer;
+    expect(refused.ok(), "overwrote another person").toBe(false);
+    const { why } = (await refused.json()) as { why: { unitNumber: string } };
+    await expect(move.box(), "the box does not say the unit was taken").toContainText(
+      openListingRefusal(why.unitNumber),
+    );
     expect(await move.saved(), "overwrote another person").toBe(0);
+  });
+
+  test("ban-ghi-doi: the contact that stays after a merge", async () => {
+    await MERGE.undo();
+    await go(page, MERGE.path());
+    await lost(MERGE);
+    const kept = "contacts where company_id = $1 and full_name = $2";
+    await w.pastRules(
+      `update contacts set notes = 'ghi chú của người khác', version = version + 1, updated_by = $3, updated_at = now()
+        where company_id = $1 and full_name = $2`,
+      [w.company, KEEP, w.second],
+    );
+    await press("chuột", wayBack(page));
+    await MERGE.box().waitFor();
+    await press("chuột", submit(MERGE));
+    await expect(MERGE.box(), "the box does not say who saved").toContainText(
+      C.conflict.why(SECOND),
+    );
+    expect(await MERGE.saved(), "overwrote another person").toBe(0);
+    expect(
+      await w.count(`${kept} and notes = 'ghi chú của người khác'`, [w.company, KEEP]),
+      "overwrote another person",
+    ).toBe(1);
+    await MERGE.undo();
   });
 
   const GONE: Record<

@@ -30,7 +30,7 @@ BEFORE = "7d4b0776e"
 def run(root: str, file: str, stall: str) -> tuple[int, int]:
     """(red, green) cases of one file at one stall."""
     done = subprocess.run(
-        ["nice", "npx", "vitest", "run", "-c", "_acceptance/hop-hoi-mot-cach-tra-loi/rang/stall.config.mts", file, "--maxWorkers=1"],
+        ["nice", "npx", "vitest", "run", "-c", "_acceptance/hop-hoi-mot-cach-tra-loi/rang/stall.config.mts", file, "--reporter=default", "--maxWorkers=1"],
         cwd=root, capture_output=True, text=True, env=dict(os.environ, STALL=stall, NO_COLOR="1", DATABASE_URL=""),
     )
     line = re.search(r"^\s*Tests\s+(.*)$", done.stdout, re.M)

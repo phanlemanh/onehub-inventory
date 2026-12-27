@@ -44,12 +44,23 @@ KEEPER, MOVE = (LISTINGS + "record-parts/" + f for f in ("keeper-change.tsx", "d
 PAGE = "tests/hop-hoi/bang-hang.test.tsx"
 BANNER = "src/components/templates/screen-banner.tsx"
 ROLES = "tests/hop-hoi/doi-vai.test.tsx"
+SOONER = "tests/hop-hoi/mo-truoc.test.tsx"
+ELSEWHERE = "tests/hop-hoi/khac-cho.test.tsx"
 EVERY = "tests/hop-hoi/canh.test.ts"
 REPORT = "src/modules/listings/ui/report-unit-error.tsx"
 CODE = "src/components/candidate/code-dialog.tsx"
 GUARD = "            {...answering.guard}\n"
 ANSWERED = "answered by the press that opened it: "
 
+
+
+def both(*edits):
+    def edit(text: str) -> str:
+        for one in edits:
+            text = one(text)
+        return text
+
+    return edit
 
 
 def every(old: str, new: str, times: int):
@@ -106,8 +117,8 @@ FAULTS = [
     ("AC-1", "the notice leaves by itself", {NOTIFY: swap("      duration: Number.POSITIVE_INFINITY,\n", "")}, BACK, "", "the way back left by itself"),
     ("AC-1", "the notice outlives its screen", {WAY: swap("      for (const id of ids) drop(id);\n", "      void ids;\n")}, BACK, "",
      "the way back leads nowhere"),
-    ("AC-1", "a button for a screen that is gone", {WAY: swap("if (!mine.current || since !== turn) {", "if (since !== turn) {"),
-     }, BACK, "", "a save that fails after its screen is gone"),
+    ("AC-1", "a button for a screen that is gone", {WAY: both(swap("if (!mine.current || since !== turn) {", "if (since !== turn) {"), swap("mine.current.add(id)", "mine.current?.add(id)")),
+     }, BACK, "after its screen is gone", "the way back leads nowhere"),
     ("AC-4", "opened without asking", {WAY: swap("        leaveOpenRecord(() => {", "        ((go: () => void) => (void leaveOpenRecord, go()))(() => {")},
      BACK, "dang-go", "typed words dropped by the way back"),
     ("AC-5", "opened though the record is gone", {WAY: swap("if (still === false) {", "if (still === false && !name) {")}, BACK, "ban-ghi-doi",
@@ -173,8 +184,8 @@ FAULTS = [
      "a view", "another arrangement was saved"),
     ("AC-1", "the banner without its button", {BANNER: swap("{banner.press ? (", "{false && banner.press ? (")}, ROLES,
      "nobody presses", "no way back in the banner"),
-    ("AC-1", "the way back in the network notice", {LOCK: swap("        leave({ form: COPY.failed }, { message: `${unknown.message}.` }, false);\n",
-     "        leave({ form: COPY.failed }, { message: `${unknown.message}.` }, true);\n        window.addEventListener(\"online\", () => clearScreenBanner());\n")}, ROLES,
+    ("AC-1", "the way back in the network notice", {LOCK: swap("      notifyResult({ message, stay });\n",
+     "      notifyScreenStaying({ message: unknown.message }, stay);\n      window.addEventListener(\"online\", () => clearScreenBanner());\n")}, ROLES,
      "the network went", "the way back left with the network notice"),
     ("AC-1", "a save of something else takes the banner down", {BANNER: swap("if (current?.kind === \"save-failed\") clearScreenBanner", "clearScreenBanner")}, ROLES,
      "another save on the screen", "a save of something else took the banner down"),
@@ -182,7 +193,7 @@ FAULTS = [
      "the banner is needed", "the way back is gone with the banner"),
     ("AC-1", "the roles chosen are lost from the list", {MEMBERS: swap("(onAgain() ? undefined : setOpen(\"roles\"))", "setOpen(\"roles\")")}, ROLES,
      "opened from the list", "the roles chosen are lost"),
-    ("AC-2", "a way back to roles another person changed", {LOCK: every("          true,\n        );", "          false,\n        );", 1)}, NEVER,
+    ("AC-2", "a way back to roles another person changed", {LOCK: inside("COPY.rolesNotSaved(member.name, labels.changeRoles)", "over: true", "over: false")}, NEVER,
      "khong-mo-lai: Đổi vai", "a way back that cannot work: Đổi vai, vai vừa bị người khác đổi"),
     ("AC-5", "the roles are compared with those of now", {LOCK: swap("useState<Role[]>(again?.draft.seen ?? member.roles)", "useState<Role[]>(again ? [\"TeamLead\"] : member.roles)")}, AGAIN,
      "mo-lai: Đổi vai.*Thôi, down", "another send than the first"),
@@ -213,8 +224,8 @@ FAULTS = [
      "ban-ghi-doi: (Đổi người|Gắn)", "an empty box for a record that is gone: Đổi người giữ căn"),
     ("AC-5", "a box for a view that is gone", {VIEWS: swap(".some((v) => v.id === id)", ".every(() => true)")}, NEVER,
      "ban-ghi-doi: Góc", "an empty box for a record that is gone: Góc nhìn: đổi tên"),
-    ("AC-5", "a way back to a unit that left the grid", {WAYS: swap("!rows.current.includes(record) ? false", "!rows.current.includes(record) ? true")}, PAGE,
-     "no longer on the grid", "expected"),
+    ("AC-5", "a way back to a unit that left the grid", {WAYS: swap("row.id === record)\n        ? false", "row.id === record)\n        ? true")}, PAGE,
+     "no longer on the grid", "nobody says the unit is gone"),
     ("AC-1", "one box's late answer closes another", {UNDO: swap("        if (still()) {\n          setOpen(false);", "        {\n          setOpen(false);")}, SAVED,
      "two people", "words lost to the answer of another box"),
     ("AC-1", "a notice that names nothing", {ASSIGN: swap("`${units}: ${r.error === C.assignFailed ? C.failedLater : r.error}`", "r.error")}, AGAIN,
@@ -231,6 +242,22 @@ FAULTS = [
      "changed by someone else meanwhile: said, and nothing sent", "the other's change was written over"),
     ("AC-5", "a keeper told of is still refused", {KEEPER: swap("told ? now!.keeper : ready.keeper", "ready.keeper")}, PAGE,
      "the way back saves from there", "a way back that can never save"),
+    ("AC-1", "roles sent go into the box opened since", {LOCK: swap("if (shown && (mine || over || !onLeft))", "if (shown)")}, ROLES,
+     "opened before the answer, and the (server|last)", "the box opened since speaks of a save it did not send"),
+    ("AC-1", "roles lost with the line go into the box opened since", {LOCK: swap("onScreen.current && (still() || !onLeft)", "onScreen.current")}, ROLES,
+     "opened before the answer, and the line", "the box opened since speaks of a save it did not send"),
+    ("AC-1", "«no network» outlives the way back", {LOCK: swap("        if (put && put !== before && getScreenBanner() === put) clearScreenBanner();\n", "")}, ROLES,
+     "never went offline", "«no network» stands though the box is open again"),
+    ("AC-1", "a box opened since takes another's answer", {BOX: swap("if (!still()) {\n        const message", "if (false) {\n        const message")}, SOONER,
+     "mo-truoc: Nhãn riêng: thêm", "the box opened since speaks of a save it did not send: Nhãn riêng: thêm"),
+    ("AC-7", "a press too early closes the box", {CHANGE: swap(GUARD, GUARD + "            onPointerDown={() => close(false)}\n")}, TWICE,
+     "cu-hai", "the box went away: "),
+    ("AC-1", "the words of the Inventory go with its grid", {"src/app/(app)/inventory/page.tsx": swap("      <InventoryWaysBack\n", "      <InventoryWaysBack\n        key={String(status)}\n")}, ELSEWHERE,
+     "another view or place", "the words are lost with the view"),
+    ("AC-1", "the words of the Contacts go with their grid", {CONTACTS: swap("useContext(MergeWay) ?? alone", "useContext(MergeWay) ? alone : alone")}, ELSEWHERE,
+     "another type", "the words are lost with the type"),
+    ("AC-5", "a unit taken meanwhile is told as a server that failed", {MOVE: swap('outcome === "fault" && refusal ? "refused" : outcome', "outcome")}, PAGE,
+     "was taken by someone else", "the box does not say the unit was taken"),
     ("AC-12", "the record beside the grid hides the notice", {NOTIFY: swap("[aria-modal=false],", "")}, "tests/hop-hoi/notice-regions.test.tsx",
      "beside the grid", "expected true to be false"),
 ]
@@ -238,10 +265,16 @@ FAULTS = [
 
 def run(root: str, file: str, cases: str) -> str:
     done = subprocess.run(
-        ["nice", "npx", "vitest", "run", file, "-t", cases, "--coverage.enabled=false", "--maxWorkers=1"],
+        ["nice", "npx", "vitest", "run", file, "-t", cases, "--reporter=default", "--coverage.enabled=false", "--maxWorkers=1"],
         cwd=root, capture_output=True, text=True, env=dict(os.environ, NO_COLOR="1", DATABASE_URL=""),
     )
     return re.sub(r"\x1b\[[0-9;]*m", "", done.stdout + done.stderr)
+
+
+def said(out: str) -> str:
+    """What the red cases say themselves: neither their names nor the source printed around the line that failed. A list
+    that should be empty says it below, one line for each thing found."""
+    return "\n".join(re.findall(r"^\s*(?:→ )?\w*Error: .*|^\+   \".*", out, re.M))
 
 
 def main() -> int:
@@ -264,7 +297,7 @@ def main() -> int:
         with copy_of_repo(edits) as root:
             out = run(root, file, cases)
         count = re.search(r"^\s*Tests\s+(\d+) failed", out, re.M)
-        ok = bool(count) and sentence in out
+        ok = bool(count) and sentence in said(out)
         print(f"{'RED ' if ok else 'BAD '} | {ac} | {name} | {count[1] if count else 0} red | {sentence}", flush=True)
         if not ok:
             print(out[-1200:])

@@ -30,6 +30,7 @@ import {
   submit,
   tickRole,
   wayBack,
+  why,
 } from "./boxes";
 
 vi.mock("server-only", () => ({}));
@@ -183,6 +184,38 @@ describe("that: the way back in the banner", () => {
     expect(wayBack(), "the way back left with the network notice").toHaveLength(1);
     await reopen();
     expect(holds()).toEqual(typed);
+  });
+  it.each([
+    ["the server fails", ROLES.fails.down],
+    ["the last admin", ROLES.fails.refused],
+    ["the line is cut", "cut"],
+  ])(
+    "the same person's box is opened before the answer, and %s: both boxes keep to themselves",
+    async (_, answer) => {
+      const typed = await saving(ROLES);
+      await leave();
+      await openRoles();
+      const now = holds();
+      await give(answer);
+      expect(holds(), "the roles sent went into the box opened since").toEqual(now);
+      expect(why(), "the box opened since speaks of a save it did not send").toBe("");
+      await leave();
+      expect(wayBack(), "the roles chosen are lost").toHaveLength(1);
+      await reopen();
+      expect(holds()).toEqual(typed);
+    },
+  );
+  it("the line was cut but the browser never went offline: «no network» leaves with the way back", async () => {
+    await saving(ROLES);
+    await leave();
+    await give("cut");
+    expect(banner()!.textContent).toContain(FRAME_COPY.offline.title);
+    await reopen();
+    expect(banner(), "«no network» stands though the box is open again").toBeNull();
+    await submit();
+    await give(ROLES.saved());
+    await waitFor(() => expect(box()).toBeNull());
+    expect(banner(), "«no network» stands though the save went through").toBeNull();
   });
   it.each([
     ["the screen is left", () => cleanup()],

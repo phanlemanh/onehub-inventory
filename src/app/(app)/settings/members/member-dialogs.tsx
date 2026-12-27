@@ -9,11 +9,13 @@ import { canSendAgain, type WayBackProps } from "@/components/candidate/way-back
 import { Badge } from "@/components/reui/badge";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import {
+  dismissStaying,
   type Notice,
   notify,
   notifyResult,
   notifyScreenStaying,
   sentences,
+  type StayingNotice,
 } from "@/components/templates/notify";
 import {
   clearScreenBanner,
@@ -389,21 +391,51 @@ export function RolesDialog({
   useEffect(() => {
     openNow.current = open;
   }, [open]);
-  /** `over`: the same roles sent again would be refused again, so there is no way back to them. */
-  function refuse(inside: { roles: string } | { form: string }, notice: Notice, over: boolean) {
-    if (openNow.current && onScreen.current) setErrors(inside);
+  /**
+   * `over`: the same roles sent again would be refused again, so there is no way back to them. `mine`: the box is still
+   * the one that sent; opened again since, it holds other roles, and the ones sent go to the way back, never into it.
+   */
+  function refuse(
+    inside: { roles: string } | { form: string },
+    notice: Notice,
+    { over, mine }: { over: boolean; mine: boolean },
+  ) {
+    const shown = openNow.current && onScreen.current;
+    if (shown && (mine || over || !onLeft)) setErrors(inside);
     else if (over || !onLeft) tell(notice);
-    else leave(inside, notice);
+    else leave(inside, notice, taken() ? undefined : (stay) => notifyScreenStaying(notice, stay));
   }
-  /** Says it with the way back: in the banner, or among the notices that stay when the banner is another's. */
-  function leave(errors: Record<string, string>, notice: Notice, inBanner = !taken()) {
+  /** Says it with the way back: as `say` does, or among the notices that stay. */
+  function leave(
+    errors: Record<string, string>,
+    notice: Notice,
+    say?: (stay: StayingNotice) => () => void,
+  ) {
     onLeft?.({
       draft: { member, seen, roles },
       errors,
       name: member.name,
       message: sentences(notice),
       there: () => stillMember(member.userId),
-      ...(inBanner ? { tell: (stay) => notifyScreenStaying(notice, stay) } : {}),
+      ...(say ? { tell: say } : {}),
+    });
+  }
+  /**
+   * The answer was lost: «no network» in the banner, and the way back beside it, never in it, as the banner leaves when
+   * the network is back. The browser may not have noticed a thing, and then nothing else takes that banner down: it goes
+   * with the way back.
+   */
+  function leaveUnknown(unknown: Notice) {
+    const before = getScreenBanner();
+    if (onScreen.current && !taken()) tell(unknown, true);
+    const put = getScreenBanner();
+    const message = `${unknown.message}.`;
+    leave({ form: COPY.failed }, { message }, (stay) => {
+      notifyResult({ message, stay });
+      return () => {
+        dismissStaying(stay.id);
+        if (put && put !== before && getScreenBanner() === put) clearScreenBanner();
+      };
     });
   }
   // Opened again since the send, the box stays: a save that went through closes only the one that sent it (row NQ-B).
@@ -444,32 +476,42 @@ export function RolesDialog({
         setSeen(answer.roles);
         setRoles(answer.roles);
         setStale(true);
-        refuse(
-          { roles: COPY.rolesStale },
-          COPY.rolesNotSaved(member.name, labels.changeRoles),
-          true,
-        );
+        refuse({ roles: COPY.rolesStale }, COPY.rolesNotSaved(member.name, labels.changeRoles), {
+          over: true,
+          mine: still(),
+        });
         onRoles(answer.roles);
       } else if (answer.error === "last-admin") {
         const why = COPY.lastAdmin(labels.companyAdmin);
-        refuse({ roles: why }, asNotice(onLeft ? leftWords(member.name, why) : why), false);
+        refuse({ roles: why }, asNotice(onLeft ? leftWords(member.name, why) : why), {
+          over: false,
+          mine: still(),
+        });
       } else if (res.status === 403) {
         if (openNow.current && onScreen.current) refusal.refused();
-        refuse({ form: FRAME_COPY.refusedAction }, asNotice(FRAME_COPY.refusedAction), true);
+        refuse({ form: FRAME_COPY.refusedAction }, asNotice(FRAME_COPY.refusedAction), {
+          over: true,
+          mine: still(),
+        });
       } else if (res.status === 401) {
         const { title, next } = FRAME_COPY.sessionExpired;
-        refuse({ form: COPY.failed }, { message: title, detail: next }, true);
-      } else refuse({ form: COPY.failed }, asNotice(COPY.rolesServerFailed(member.name)), false);
+        refuse(
+          { form: COPY.failed },
+          { message: title, detail: next },
+          { over: true, mine: still() },
+        );
+      } else
+        refuse({ form: COPY.failed }, asNotice(COPY.rolesServerFailed(member.name)), {
+          over: false,
+          mine: still(),
+        });
     } catch {
       // The answer was lost, not the change: outside the dialog nothing says whether it was saved.
       const unknown = COPY.rolesUnknown(member.name, labels.changeRoles);
-      if (openNow.current && onScreen.current) setErrors({ form: COPY.failed });
+      if (openNow.current && onScreen.current && (still() || !onLeft))
+        setErrors({ form: COPY.failed });
       else if (!onLeft) tell(unknown, true);
-      else {
-        // «No network» leaves the banner when the network is back, so the way back is never in it.
-        if (onScreen.current && !taken()) tell(unknown, true);
-        leave({ form: COPY.failed }, { message: `${unknown.message}.` }, false);
-      }
+      else leaveUnknown(unknown);
     } finally {
       setBusy(false);
     }

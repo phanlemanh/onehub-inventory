@@ -61,7 +61,6 @@ import { ListingCard, listingRecord, listingView, type FullRecordInput } from ".
 import { recordInputFor } from "./sample-record";
 import { listingDraftView, useDraftSaveFilled } from "./listing-record-draft";
 import { SaveViewButtons } from "./save-view-buttons";
-import { InventoryWaysBack } from "./ways-back";
 import { ViewsButton } from "./views-button";
 import { useViewHere } from "./missing-view";
 import { gridView, sameAsStored, savedViewHref } from "./saved-view-api";
@@ -624,7 +623,6 @@ export function InventoryGrid({
     [headers, feeHeaders, inclusionOf, cardMark, pick, keeperColumn],
   );
   const calls = useLastCalls();
-  const rowIds = useMemo(() => rows.map((row) => row.id), [rows]);
   const detailsApi = useMemo<DetailsEditApi | null>(
     () =>
       listings && editLabels
@@ -729,127 +727,119 @@ export function InventoryGrid({
     <MarkLookProvider value={look}>
       <PhotoSourceProvider source={photoSource}>
         <DetailsEditProvider api={detailsApi}>
-          <InventoryWaysBack
-            views={savedViews && savedViews !== "unreadable" ? savedViews : []}
-            copy={savedViews ? copy : null}
-            rowIds={readFailed ? null : rowIds}
-          >
-            {edit.dialogs}
-            <DataRegion
-              // Pressing the open entry of the second column again opens it afresh, its unsaved changes dropped.
-              key={`${viewHere ?? ""}:${place.reopened}:${geo.picked}:${judged}`}
-              title={title}
-              // Hỏi-8 of row VP10-3 (AC-6): the unit code column stays pinned; its header only sorts.
-              lockFirstColumn
-              // Row BH-5: the columns are dragged wider or narrower; the widths are kept under this name.
-              resizeName="inventory"
-              columns={columns}
-              rows={shown}
-              status={status}
-              onRetry={() => (readFailed ? router.refresh() : setCurrent("ready"))}
-              record={record}
-              emptyWhy={emptyWhy}
-              headAction={headAction}
-              initialFilters={initialFilters}
-              initialView={
-                geo.view && pickSeen.left
-                  ? { ...geo.view, hidden: firstHidden }
-                  : (geo.view ?? saved)
-              }
-              // Row IA-3: the status chips above the toolbar, read from and writing to the grid's one status filter.
-              // Row BH-4: the status button heads the toolbar line, where row IA-3's chips stood above it. One status
-              // lit is said by the button, so its chip leaves the «Đang lọc» strip; several keep their chip (AC-5).
-              toolbarFilter={{
-                // Row BHH2: so does the type a tab says, unless the tabs gave way for want of room.
-                told: [
-                  ...(lit === "several" ? [] : (["Listing.standardStatus"] as const)),
-                  ...(typeFits && tabOfType(typeLit) !== null ? [TYPE_FIELD] : []),
-                ],
-                door: gridDoor,
-                node: typeColumn ? (
-                  <div className="flex min-w-0 items-center gap-2">
-                    <TypeScope
-                      column={typeColumn}
-                      lit={typeLit}
-                      counts={typeCounts}
-                      fits={typeFits}
-                      onPick={pickType}
-                      onFits={setTypeFits}
-                    />
-                    {statusMenu}
-                  </div>
-                ) : (
-                  statusMenu
-                ),
-              }}
-              hiddenAtFirst={hiddenNow(choices, columns)}
-              onViewChange={hearView}
-              unappliedFromAddress={
-                unapplied > 0 && !unread
-                  ? {
-                      count: unapplied,
-                      onRemove: () => {
-                        setUnapplied(0);
-                        writeAddress();
-                      },
-                    }
-                  : undefined
-              }
-              action={
-                savedViews && copy
-                  ? {
-                      allowed: true,
-                      node: (
-                        <>
-                          {/* Row IA-3: the saved views left the second column for this button. */}
-                          <ViewsButton
-                            views={savedViews}
-                            open={openView ?? null}
-                            changed={changed}
-                            labels={copy.labels}
-                          />
-                          <SaveViewButtons
-                            current={view}
-                            open={openView ?? null}
-                            changed={changed}
-                            taken={savedViews === "unreadable" ? [] : savedViews.map((v) => v.name)}
-                            copy={copy}
-                          />
-                        </>
-                      ),
-                    }
-                  : undefined
-              }
-              groupBy={INVENTORY_GROUP_BY}
-              emptyGroup={emptyGroup}
-              emptyAction={
-                // A role that imports is sent to the import screen from the sentence; any other keeps the reload button.
-                emptyLink && permitted("importListings") ? (
-                  <PermittedAction action="importListings">
-                    <p data-slot="empty-link" className="text-sm text-muted-foreground">
-                      {emptyLink.lead}{" "}
-                      <Link
-                        href={emptyLink.href}
-                        className="font-medium text-foreground underline underline-offset-4"
-                      >
-                        {emptyLink.word}
-                      </Link>
-                      .
-                    </p>
-                  </PermittedAction>
-                ) : (
-                  <Button variant="outline" onClick={() => router.refresh()}>
-                    {reloadLabel}
-                  </Button>
-                )
-              }
-              cellEdit={edit.cellEdit}
-              addRow={addRowOf}
-              phoneList={phoneList}
-              cellMark={unitAttributes ? cellMark : undefined}
-              rowSelection={pick ?? undefined}
-            />
-          </InventoryWaysBack>
+          {edit.dialogs}
+          <DataRegion
+            // Pressing the open entry of the second column again opens it afresh, its unsaved changes dropped.
+            key={`${viewHere ?? ""}:${place.reopened}:${geo.picked}:${judged}`}
+            title={title}
+            // Hỏi-8 of row VP10-3 (AC-6): the unit code column stays pinned; its header only sorts.
+            lockFirstColumn
+            // Row BH-5: the columns are dragged wider or narrower; the widths are kept under this name.
+            resizeName="inventory"
+            columns={columns}
+            rows={shown}
+            status={status}
+            onRetry={() => (readFailed ? router.refresh() : setCurrent("ready"))}
+            record={record}
+            emptyWhy={emptyWhy}
+            headAction={headAction}
+            initialFilters={initialFilters}
+            initialView={
+              geo.view && pickSeen.left ? { ...geo.view, hidden: firstHidden } : (geo.view ?? saved)
+            }
+            // Row IA-3: the status chips above the toolbar, read from and writing to the grid's one status filter.
+            // Row BH-4: the status button heads the toolbar line, where row IA-3's chips stood above it. One status
+            // lit is said by the button, so its chip leaves the «Đang lọc» strip; several keep their chip (AC-5).
+            toolbarFilter={{
+              // Row BHH2: so does the type a tab says, unless the tabs gave way for want of room.
+              told: [
+                ...(lit === "several" ? [] : (["Listing.standardStatus"] as const)),
+                ...(typeFits && tabOfType(typeLit) !== null ? [TYPE_FIELD] : []),
+              ],
+              door: gridDoor,
+              node: typeColumn ? (
+                <div className="flex min-w-0 items-center gap-2">
+                  <TypeScope
+                    column={typeColumn}
+                    lit={typeLit}
+                    counts={typeCounts}
+                    fits={typeFits}
+                    onPick={pickType}
+                    onFits={setTypeFits}
+                  />
+                  {statusMenu}
+                </div>
+              ) : (
+                statusMenu
+              ),
+            }}
+            hiddenAtFirst={hiddenNow(choices, columns)}
+            onViewChange={hearView}
+            unappliedFromAddress={
+              unapplied > 0 && !unread
+                ? {
+                    count: unapplied,
+                    onRemove: () => {
+                      setUnapplied(0);
+                      writeAddress();
+                    },
+                  }
+                : undefined
+            }
+            action={
+              savedViews && copy
+                ? {
+                    allowed: true,
+                    node: (
+                      <>
+                        {/* Row IA-3: the saved views left the second column for this button. */}
+                        <ViewsButton
+                          views={savedViews}
+                          open={openView ?? null}
+                          changed={changed}
+                          labels={copy.labels}
+                        />
+                        <SaveViewButtons
+                          current={view}
+                          open={openView ?? null}
+                          changed={changed}
+                          taken={savedViews === "unreadable" ? [] : savedViews.map((v) => v.name)}
+                          copy={copy}
+                        />
+                      </>
+                    ),
+                  }
+                : undefined
+            }
+            groupBy={INVENTORY_GROUP_BY}
+            emptyGroup={emptyGroup}
+            emptyAction={
+              // A role that imports is sent to the import screen from the sentence; any other keeps the reload button.
+              emptyLink && permitted("importListings") ? (
+                <PermittedAction action="importListings">
+                  <p data-slot="empty-link" className="text-sm text-muted-foreground">
+                    {emptyLink.lead}{" "}
+                    <Link
+                      href={emptyLink.href}
+                      className="font-medium text-foreground underline underline-offset-4"
+                    >
+                      {emptyLink.word}
+                    </Link>
+                    .
+                  </p>
+                </PermittedAction>
+              ) : (
+                <Button variant="outline" onClick={() => router.refresh()}>
+                  {reloadLabel}
+                </Button>
+              )
+            }
+            cellEdit={edit.cellEdit}
+            addRow={addRowOf}
+            phoneList={phoneList}
+            cellMark={unitAttributes ? cellMark : undefined}
+            rowSelection={pick ?? undefined}
+          />
         </DetailsEditProvider>
       </PhotoSourceProvider>
     </MarkLookProvider>

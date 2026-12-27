@@ -1,17 +1,20 @@
 #!/usr/bin/env python3
 """The earlier tests of the repository, against the commit this row began from: every file is still there, every case still
-has its name, nothing is skipped that was not, and the whole unit suite runs at least as many cases as it did, all green.
+has its name, nothing is skipped that was not, and the whole unit suite is green, with at least as many cases as it had in the
+files that were there: what this row adds in files of its own does not make up for a case that is gone.
 
     python3 -I _acceptance/hop-hoi-mot-cach-tra-loi/rang/bai_cu.py names|run
 """
+import json
 import os
 import re
 import subprocess
 import sys
+import tempfile
 
-BASE = "7d4b0776e4ba99b665b69f73966d198d36dd079c"
-# Its own run on GitHub (52068022776): 18778 passed and 7 skipped.
-CASES, SKIPPED = 18785, 7
+BASE = "b2fa5ee9c02d58593544f6a284d029bb564421f1"
+# Its own run on GitHub (52123072274): 19349 passed and 7 skipped.
+CASES, SKIPPED = 19356, 7
 TEST = re.compile(r"\.(test|spec)\.tsx?$")
 TITLE = re.compile(r"""\b(?:it|test|describe)(?:\.\w+(?:\([^()]*\))?)*\(\s*(?:\(?)(["'`])((?:\\.|(?!\1).)*)\1""", re.S)
 # A case of a table has its name after the table: `])("%s: red", …`.
@@ -69,15 +72,26 @@ def run() -> int:
     # Python writes this into its own environment when the shell names no locale; the suite gets the shell's, as `npm test` does.
     if env.get("LC_CTYPE") == "C.UTF-8":
         del env["LC_CTYPE"]
-    done = subprocess.run(["npm", "run", "--silent", "test"], capture_output=True, text=True, env=env)
+    with tempfile.TemporaryDirectory() as told:
+        count = os.path.join(told, "count.json")
+        done = subprocess.run(
+            ["npm", "run", "--silent", "test", "--", "--reporter=default", "--reporter=json", f"--outputFile.json={count}"],
+            capture_output=True, text=True, env=env,
+        )
+        ran = {}
+        if os.path.isfile(count):
+            with open(count, encoding="utf-8") as f:
+                ran = {os.path.relpath(r["name"], os.getcwd()): len(r["assertionResults"]) for r in json.load(f)["testResults"]}
     out = re.sub(r"\x1b\[[0-9;]*m", "", done.stdout + done.stderr)
     print(out[-3000:])
     print("\n".join(dict.fromkeys(re.findall(r"^ FAIL .*", out, re.M))))
     total = re.search(r"^\s*Tests\s+(?:(\d+) failed \| )?(\d+) passed(?: \| (\d+) skipped)? \((\d+)\)", out, re.M)
     if done.returncode or not total or total[1]:
         return 1
-    print(f"{total[4]} cases, {CASES} at the base; {total[3] or 0} skipped, {SKIPPED} at the base")
-    return 0 if int(total[4]) >= CASES and int(total[3] or 0) <= SKIPPED else 1
+    before = set(git("ls-tree", "-r", "--name-only", BASE).splitlines())
+    kept = sum(n for path, n in ran.items() if path in before)
+    print(f"{total[4]} cases, {kept} of them in the files of the base, which had {CASES}; {total[3] or 0} skipped, {SKIPPED} at the base")
+    return 0 if sum(ran.values()) == int(total[4]) and kept >= CASES and int(total[3] or 0) <= SKIPPED else 1
 
 
 if __name__ == "__main__":

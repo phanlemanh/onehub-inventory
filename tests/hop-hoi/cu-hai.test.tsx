@@ -215,8 +215,9 @@ describe("cu-hai", () => {
             await by(how, does(), off);
             if (did.mock.calls.length) wrong.push(`${kind} at ${off} px`);
             did.mockClear();
-            if (!does())
-              return expect(wrong, `answered by the press that opened it: ${name}`).toEqual([]);
+            // Answered or not, a press this early leaves the box there: the presses after it are asked of it too.
+            expect(wrong, `answered by the press that opened it: ${name}`).toEqual([]);
+            expect(does(), `the box went away: ${name}, ${kind} at ${off} px`).toBeTruthy();
           }
         await by(HELD, does());
         if (did.mock.calls.length) wrong.push("Enter held");

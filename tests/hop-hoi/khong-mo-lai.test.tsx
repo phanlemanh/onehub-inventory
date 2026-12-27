@@ -7,6 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CONFLICT_COPY } from "@/modules/company-config/ui/copy";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
+import { label } from "@/modules/company-config";
+import { CONTACTS_COPY } from "@/modules/contacts/ui/contacts-copy";
 
 import * as P from "../support/inventory-page";
 import { clockAhead } from "../support/second-press";
@@ -14,6 +16,7 @@ import {
   begin,
   box,
   BOXES,
+  contacts,
   end,
   give,
   holds,
@@ -76,8 +79,34 @@ describe.each(BOXES)("khong-mo-lai: $name", (at) => {
     await give(answer);
     expect(wayBack(), `a way back that cannot work: ${at.name}, ${reason}`).toHaveLength(0);
     expect(notices(), JSON.stringify(notices())).toHaveLength(1);
+    expect(told, `the table does not say how it is told: ${at.name}, ${reason}`).not.toBe("");
     expect(notices()[0]).toContain(told);
     if (at.about && !at.unnamed?.includes(reason)) expect(notices()[0]).toContain(at.about());
+    expect(box()).toBeNull();
+  });
+});
+
+// Not a box of the table: nothing is typed in it but the day, and an erase is never sent again from a notice.
+describe("khong-mo-lai: Xoá tên và số", () => {
+  const VERB = label("EraseContactPersonalData");
+  it.each([
+    ["hết phiên", "expired"],
+    ["thiếu quyền", "forbidden"],
+    ["máy chủ lỗi", "fault"],
+  ])("%s", async (reason, why) => {
+    await contacts({ erases: true });
+    await P.press(document.querySelectorAll("[data-record-open]")[0]);
+    await P.press(
+      P.slot("record-panel")!.querySelector('button[aria-haspopup="menu"]'),
+      "«…» of the record",
+    );
+    await P.press(await screen.findByRole("menuitem", { name: VERB }));
+    await submit();
+    expect(server.sent, "the erase is on its way").toHaveLength(1);
+    await leave();
+    await give({ kind: "refused", why });
+    expect(wayBack(), `a way back that cannot work: Xoá tên và số, ${reason}`).toHaveLength(0);
+    expect(notices()).toEqual([CONTACTS_COPY.erase.notErased(VERB)]);
     expect(box()).toBeNull();
   });
 });

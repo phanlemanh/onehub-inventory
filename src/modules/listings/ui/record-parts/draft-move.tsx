@@ -137,7 +137,13 @@ function MoveBody({ at, onClose }: { at: MoveTarget; onClose: () => void }) {
       },
     );
     if (outcome === "conflict") seen.current = undefined;
-    const result = moveResult(outcome, api.refusal?.(at.listingId) ?? null, codeOf(chosen));
+    // The grid's door calls a change the server would not take a fault; the rule it kept tells the two apart.
+    const refusal = api.refusal?.(at.listingId) ?? null;
+    const result = moveResult(
+      outcome === "fault" && refusal ? "refused" : outcome,
+      refusal,
+      codeOf(chosen),
+    );
     if (still()) setBusy(false);
     if (result.kind === "moved") {
       notifyResult({ message: DRAFT_COPY.moveDone(codeOf(chosen)) });
@@ -147,7 +153,7 @@ function MoveBody({ at, onClose }: { at: MoveTarget; onClose: () => void }) {
     } else if (!still()) {
       // The dialog was left: said as a result; its own words speak of a dialog and of typing still there.
       const why =
-        outcome === "refused" || outcome === "saved"
+        outcome === "refused" || outcome === "saved" || result.kind === "field"
           ? result.message
           : CELL_EDIT_COPY.saveFailed(
               `${unitWords.toLocaleLowerCase("vi")} ${codeOf(chosen)}`,
