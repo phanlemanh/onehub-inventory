@@ -34,6 +34,16 @@ Hợp đồng qua Cổng Phạm vi theo chính các lời ấy, mang ngày 27/12
 23:37:37, trước khi hợp đồng này viết xong; giám sát cho đổi trạng thái sau khi Soát, một phiên không dự phần soạn, đọc và gật nội dung
 (28/12, 06:02). Người ghi `approved` là phiên soạn. Đây không phải chữ ký bằng chứng: Cổng Bằng chứng vẫn chờ chủ kho.
 
+Theo giám sát, lời ấy phủ bốn việc: «Ghi cuộc gọi» ở Hôm nay mở hồ sơ căn ở chế độ gọi, bỏ ngăn riêng; ô nhắn về khung chung; cuộc gọi vào
+lịch sử của căn, cả «Không nghe máy»; rào chặn ngăn riêng. Năm chỗ dưới đây **không** nằm trong lời chủ kho. Phiên soạn và giám sát quyết
+lúc làm, và thẻ Cổng Bằng chứng nêu lại từng chỗ để chủ kho xét:
+
+- đang gõ mà rời trang (thanh bên, ô tìm, menu tài khoản, nút Lùi) thì hỏi trước, ở cả Hôm nay và Bảng hàng (AC-4);
+- ngăn đáy của điện thoại thêm ba kết quả: Chủ tạm ngừng, Chủ đổi ý, Đã nói chuyện (AC-7);
+- Bảng hàng ở vùng dưới 800 ghi cuộc gọi trong khung, hết ngăn phải thứ hai (AC-8);
+- trang Hôm nay mang theo hồ sơ của các căn trong danh sách nên nặng thêm (con số ở mục Notes);
+- nút lưu ở máy tính đo từ 28 điểm ảnh, không còn đòi 44 ở cửa sổ 1024 (`bai-cu-phai-doi.md`).
+
 Luật sản phẩm chạm: SP-1 (hồ sơ ở Hôm nay đọc qua đúng cửa của Bảng hàng), SP-3 (ô nhắn không gửi gì khi chưa bấm). Không bảng mới,
 không cửa máy chủ mới, không migration, không đổi mô hình nghiệp vụ.
 

@@ -1,9 +1,9 @@
 ---
 slug: hom-nay-dung-khung-chung
-at: 2026-12-27T23:02:32Z
+at: 2026-12-27T23:38:06Z
 verdict: findings
-p0: 9
-p1: 11
+p0: 12
+p1: 14
 p2: 0
 ---
 
@@ -11,8 +11,11 @@ p2: 0
      (đỉnh 71323a9ab), nhắc lại các chỗ còn sót lúc 19:11Z ngày 27/12/2026; lượt 21:28Z gật nội dung, kèm bốn chỗ phải sửa trước khi đổi
      trạng thái. Lượt 21:28Z chưa đọc: thư mục rang/, ba bài trình duyệt mới, decisions.jsonl, chung-minh-man.md. Lượt ba, 23:02Z (đỉnh
      062778b0d), đọc các tệp ấy: gật nội dung hợp đồng và phần quyền xem, cho đổi trạng thái; chưa gật vào vòng chấm vì bốn chỗ của phép đo
-     (bốn dòng P0 cuối bảng), kèm bốn chỗ nên làm (hai dòng P1 cuối bảng, một dòng của decisions.jsonl và chính đoạn này). Khác khuôn của kit ở một điểm: Soát đọc cả mã, vì mã đã có lúc ấy; Soát không chạy gì. Soát không ghi hạng: người soạn xếp
-     «phải sửa trước khi đo» và «phải sửa trước khi đổi trạng thái» là P0, còn lại là P1. -->
+     (bốn dòng P0 từ «Sổ số ca…» tới «AC-8: chưa bài nào…»), kèm bốn chỗ nên làm (hai dòng P1 ngay sau chúng, một dòng của
+     decisions.jsonl và chính đoạn này). Lượt bốn, 23:38Z (đỉnh 66e4d3be5): gật ba chỗ của phép đo đã sửa và các câu đã bớt; chưa gật vào
+     vòng chấm vì ba dòng P0 cuối bảng và ca cột thứ hai của AC-8, kèm ba chỗ nên làm (ba dòng P1 cuối bảng). Khác khuôn của kit ở một điểm:
+     Soát đọc cả mã, vì mã đã có lúc ấy; Soát không chạy gì. Soát không ghi hạng: người soạn xếp «phải sửa trước khi đo», «phải sửa trước khi
+     đổi trạng thái» và «phải sửa trước vòng chấm» là P0, còn lại là P1. -->
 
 ## Findings
 
@@ -38,3 +41,9 @@ p2: 0
 | P0 | evals | AC-8: chưa bài nào đo Bảng hàng khi mở cột thứ hai cho đủ | Khung che hết danh sách ở cửa sổ 768 mà mọi phép vẫn xanh | E7, cửa sổ 768 và 1024, cột thứ hai mở | open: ca đo ở hai cửa sổ ấy (bề rộng vùng, khung 320, một khung, bấm được dòng còn thấy) phiên C đang viết, vào trước vòng chấm |
 | P1 | evals | Bài quyền xem chưa có đối chứng dương cho giá | Hàm đếm hỏng cũng ra 0 lần giá | hom-nay-quyen.spec.ts | fixed: ca nào cũng tìm thấy giá và giấy tờ của căn ở thứ Bảng hàng gửi về trước, bằng chính hàm đếm ấy. Bài cũ đọc sai bảng mã của dữ liệu trang nên chữ có dấu không bao giờ khớp; đã chữa |
 | P1 | evals | E10 chạy 33 cách phá mà không khai long_running | Bị cắt ở 600 giây, đỏ vì máy | evals.yaml | rejected: đo trên Studio thì cả nhóm mất 75 giây, dưới mức cắt tám lần; nhóm 18 cách phá của các bài cũ (E3B) đã khai 20 phút |
+| P0 | evals | Bộ phá bị dừng giữa chừng thì vẫn phá tiếp: lần chạy bài giữ hết luồng nên lời dừng không tới được nó | Người dừng tưởng đã dừng; bản chép cả kho nằm lại trên ổ đĩa, tiến trình chạy tiếp cạnh vòng chấm của hàng khác | rang/pha.mjs, dừng thật hai lần | fixed: lời dừng được ghi lại và xét giữa hai cách phá. Thử ngày 28/12, 06:42: gửi SIGTERM cho riêng nó thì sau 3 giây nó ngừng ở cách phá đầu, mã 1; gửi cho cả nhóm thì ngừng ngay, mã 1. Cả hai lần bản chép mất, không còn tiến trình nào |
+| P0 | evals | E9 hứa chính hàm đếm ấy tìm thấy tên và số chủ nhà, mà bài chỉ hỏi giá và giấy tờ | Hàm đếm hỏng ở tên hay số thì «0 lần» vẫn xanh | hom-nay-quyen.spec.ts | fixed: một hàm đếm cho cả bốn thứ; tên chủ nhà phải tìm thấy trong câu trả lời về chủ nhà, số đầy đủ phải tìm thấy sau khi bấm mở số |
+| P0 | evals | Bốn cách phá trong trình duyệt còn ghi «chờ chạy» mà `vua` vẫn xanh | Vòng chấm qua với bốn chiều đỏ chưa ai thử | `chay.sh vua` | open: `vua` nay đỏ khi còn dòng nào ghi «chờ chạy»; bốn cách phá phiên C đang chạy, điền xong thì `vua` mới xanh |
+| P1 | contract | Hợp đồng chưa nói phần nào không nằm trong lời chủ kho | Chủ kho ký mà tưởng mọi thứ đều do mình đã nói | Mục Context; thẻ Cổng Bằng chứng | fixed: Context kê năm chỗ; thẻ nêu lại từng chỗ |
+| P1 | evals | Các ca «0 lần giá» đếm ngay, không chờ câu trả lời còn đang về | Câu trả lời chậm mang giá mà phép đếm không thấy | hom-nay-quyen.spec.ts | fixed: chờ mọi lời gọi đã gửi đi trả lời xong hay bị bỏ rồi mới đếm |
+| P1 | evals | Ảnh chụp lúc ảnh của căn chưa hiện hết | Ảnh đưa chủ kho xem thiếu mất phần ảnh của căn | `chay.sh anh`; xem từng tệp ảnh trước khi đưa vào hồ sơ | open: chụp ở lượt trình duyệt kế tiếp, xem rồi mới đưa |
