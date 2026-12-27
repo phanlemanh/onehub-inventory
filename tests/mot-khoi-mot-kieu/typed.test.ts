@@ -283,7 +283,7 @@ function Words() {
     holders: TYPED.holders.map((h, i) => (i === at ? { ...h, ...to } : h)),
   });
   const FLOOR = TYPED.holders.findIndex((h) => h.text === "draft.floor");
-  const BODY = TYPED.holders.findIndex((h) => h.text === "body");
+  const BODY = TYPED.holders.findIndex((h) => h.text === "store");
   const floorFile = TYPED.holders[FLOOR]!.file;
 
   it("a holder that does not draw the field is red", () => {
@@ -299,15 +299,15 @@ function Words() {
     ]);
   });
 
-  it("the unit draft that stops hearing its body is red", () => {
+  it("the unit draft whose question stops looking at its store is red", () => {
     const red = typedAfter({
       "src/modules/listings/ui/listing-record-draft.tsx": swap(
-        "      onInput={() => setTyped(true)}\n",
-        "",
+        "dirty: draftTyped(draft, start),",
+        "dirty: false,",
       ),
     });
     expect(new Set(red)).toEqual(
-      new Set(["holder forgot the value: src/modules/listings/ui/listing-record-draft.tsx body"]),
+      new Set(["holder forgot the value: src/modules/listings/ui/listing-record-draft.tsx store"]),
     );
   });
 

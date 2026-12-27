@@ -3,9 +3,9 @@
 // The words are written by hand from the table, never read from the code.
 import type { Locator, Page } from "@playwright/test";
 
-import { OWN_PRESS_MS } from "../../src/components/candidate/own-press";
 import type { ZaloOffer } from "../../src/modules/messaging/relation";
 import { sampleZaloPeople } from "../../src/modules/messaging/sample";
+import { pressAnswer } from "./dung-yen";
 import { said, type Said } from "./hop-thu-du-lieu";
 
 /** What a door answers: a body, a status, or nothing at all. */
@@ -64,9 +64,7 @@ const invite = (block: Locator) => press(block, INVITE);
 const inviteAndSend = async (block: Locator) => {
   await invite(block);
   // As the greeting opened, once it could be read: any sooner is still the press that opened it.
-  await block.getByRole("button", { name: SEND, exact: true }).waitFor();
-  await block.page().waitForTimeout(OWN_PRESS_MS + 50);
-  await press(block, SEND);
+  await pressAnswer(block.getByRole("button", { name: SEND, exact: true }));
 };
 const found = (more: object = {}, relation: object | number = 503): Doors => ({
   "POST /lookups/contact": { taskId: "k" },
@@ -295,6 +293,34 @@ export const STATES: Record<string, State> = {
     buttons: [LOOK],
   },
 };
+
+/**
+ * What the inbox alone says of somebody looked up on another screen: there is no conversation with them, so it stands in
+ * their row, with the look of the inbox (ZL-2) beside it.
+ */
+export const ROW_ONLY: Record<string, Pick<State, "zalo" | "says" | "buttons">> = {
+  "not-found": {
+    zalo: "not-found",
+    says: ["Số này không có Zalo, hoặc người ấy chặn tìm bằng số."],
+    buttons: [LOOK],
+  },
+  "other-contact": {
+    zalo: "other-contact",
+    says: ["Người này đang gắn với một liên hệ khác của sàn. Nhờ Trưởng nhóm gộp hai liên hệ."],
+    buttons: [LOOK],
+  },
+};
+/**
+ * Declared by a screen and measured by a test of its own, which is not a row of the table above. The team lead's
+ * («truong-nhom», row ZL-3) is tests/e2e-db/giao-bon-noi.spec.ts: one lookup and one invitation in each record and the table.
+ */
+export const ON_THEIR_OWN: Record<Place, string[]> = {
+  inventory: ["not-connected", "short-number", "truong-nhom"],
+  contacts: ["not-connected", "column", "not-owner", "truong-nhom"],
+  inbox: [],
+};
+/** Zalo may say these of anybody; the approved table has no row for them, and they are measured all the same. */
+export const NOT_IN_THE_TABLE = ["pending", "unknown"];
 
 /** The six words of the column, and the dash of somebody the person may not look up. */
 export const COLUMN = [

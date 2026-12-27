@@ -1,0 +1,275 @@
+// A reproduction, not a test of the repository: what the members screen says when the session has ended (401) and when
+// the person was just removed from the company (404). The same file runs unchanged on main and on the branch. It records
+// the server's real answer and the words on the screen; it judges nothing, except that the scene itself was made.
+// Run: TAI_HIEN_RA=<folder> DB_LANE=c DB_PORT=5581 npx playwright test -c playwright.db.config.ts zz-tai-hien --project=1440
+import { appendFileSync, existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
+import type { Browser, Locator, Page, Response, TestInfo } from "@playwright/test";
+import pg from "pg";
+
+import { DB_URL, OUTBOX } from "../../playwright.db.config";
+import { expect, test } from "../../tools/e2e_templates/fixture";
+
+const OUT = process.env["TAI_HIEN_RA"]!;
+const PERSON = "[Tên] R";
+
+let owner: pg.Client;
+test.beforeAll(async () => {
+  if (!OUT || !existsSync(OUT)) throw new Error("TAI_HIEN_RA must name a folder that exists");
+  owner = new pg.Client({ connectionString: DB_URL });
+  await owner.connect();
+});
+test.afterAll(async () => {
+  await owner.end();
+});
+
+type Who = "P" | "Q" | "R";
+interface Team {
+  company: string;
+  id: Record<Who, string>;
+  email: Record<Who, string>;
+}
+/** P and Q, company admins, and R who holds no unit and no contact, so R can be removed. */
+async function team(info: TestInfo, tag: string): Promise<Team> {
+  const stamp = `${tag}-${info.project.name}-${Date.now()}`;
+  const { rows } = await owner.query<{ id: string }>(
+    "insert into companies (name) values ($1) returning id",
+    [`[Sàn ${tag}]`],
+  );
+  const out = { company: rows[0]!.id, id: {}, email: {} } as Team;
+  const roles: Record<Who, string[]> = {
+    P: ["CompanyAdmin"],
+    Q: ["CompanyAdmin"],
+    R: ["ListAgent"],
+  };
+  for (const k of ["P", "Q", "R"] as const) {
+    out.email[k] = `${k.toLowerCase()}-${stamp}@example.test`;
+    const user = await owner.query<{ id: string }>(
+      "insert into identity.users (email, name) values ($1, $2) returning id",
+      [out.email[k], `[Tên] ${k}`],
+    );
+    out.id[k] = user.rows[0]!.id;
+    await owner.query(
+      "insert into company_members (company_id, user_id, name, roles) values ($1, $2, $3, $4)",
+      [out.company, out.id[k], `[Tên] ${k}`, roles[k]],
+    );
+  }
+  return out;
+}
+
+function lastCode(email: string): string | undefined {
+  if (!existsSync(OUTBOX)) return undefined;
+  return readFileSync(OUTBOX, "utf8")
+    .split("\n")
+    .filter(Boolean)
+    .map((l) => JSON.parse(l) as { email: string; text: string; kind?: string })
+    .filter((m) => m.email === email && m.kind !== "invite")
+    .at(-1)
+    ?.text.match(/\b\d{6}\b/)?.[0];
+}
+
+async function signIn(page: Page, email: string) {
+  await page.goto(`/login?next=${encodeURIComponent("/settings/members")}`);
+  await expect(page.locator('[data-state="email"][data-ready]')).toBeVisible();
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Email").press("Enter");
+  await expect(page.locator('[data-state="code"]')).toBeVisible();
+  await expect.poll(() => lastCode(email)).toBeDefined();
+  await page.getByLabel("Mã đăng nhập").fill(lastCode(email)!);
+  await page.getByLabel("Mã đăng nhập").press("Enter");
+  await page.waitForURL((u) => u.pathname === "/settings/members");
+  await expect(page.locator('[data-state="ready"]')).toBeVisible();
+}
+
+async function secondAdmin(browser: Browser, info: TestInfo, t: Team): Promise<Page> {
+  const { baseURL, viewport } = info.project.use;
+  const context = await browser.newContext({ baseURL: baseURL!, viewport: viewport! });
+  const page = await context.newPage();
+  await signIn(page, t.email.P);
+  return page;
+}
+
+/** The session of one person ends, as when its time runs out: the row stays, its end has passed. */
+async function sessionEnds(t: Team, who: Who) {
+  const { rowCount } = await owner.query(
+    "update identity.sessions set expires_at = now() - interval '1 minute' where user_id = $1",
+    [t.id[who]],
+  );
+  expect(rowCount, "scene: no session to end").toBeGreaterThan(0);
+}
+
+async function locked(t: Team) {
+  await owner.query(
+    "update company_members set locked_at = now(), locked_by = $2 where company_id = $1 and user_id = $3",
+    [t.company, t.id.P, t.id.R],
+  );
+}
+
+/** P locks and removes R through the product's own doors, from P's signed-in browser. */
+async function removedByP(browser: Browser, info: TestInfo, t: Team) {
+  const p = await secondAdmin(browser, info, t);
+  for (const step of ["lock", "remove"]) {
+    const res = await p.request.post(`/api/v1/members/${t.id.R}/${step}`);
+    expect(res.status(), `scene: ${step}`).toBe(200);
+  }
+  await p.context().close();
+}
+
+const row = (page: Page, t: Team) => page.locator(`[data-member="${t.email.R}"]`);
+async function choose(page: Page, t: Team, item: string) {
+  await row(page, t)
+    .getByRole("button", { name: `Việc với ${PERSON}`, exact: true })
+    .click();
+  await page.getByRole("menuitem", { name: item, exact: true }).click();
+}
+
+/** The next answer of this door; `act` is what makes the page ask. */
+async function answerOf(page: Page, end: string, act: () => Promise<unknown>) {
+  const [res] = await Promise.all([
+    page.waitForResponse((r: Response) => new URL(r.url()).pathname.endsWith(end) && r.request().method() !== "GET"),
+    act(),
+  ]);
+  return { status: res.status(), body: await res.text().catch(() => "") };
+}
+
+const text = async (l: Locator) => ((await l.count()) ? ((await l.first().textContent()) ?? "").trim() : "");
+
+/** Writes down what is on the screen once it stops changing: the dialog, the banner, the toasts, the row of R. */
+async function record(
+  page: Page,
+  info: TestInfo,
+  t: Team,
+  scene: string,
+  answer: { status: number; body: string },
+) {
+  const state = async () => ({
+    hop: await text(page.locator('[role="dialog"] [data-slot="form-error"], [role="dialog"] [data-slot="field-error"]')),
+    dai: await text(page.locator('[data-slot="screen-banner"]')),
+    thongBao: await text(page.locator("[data-sonner-toast]")),
+    hopConMo: (await page.getByRole("dialog").count()) > 0,
+    dongCuaR: await row(page, t).count(),
+    duongDan: new URL(page.url()).pathname,
+  });
+  await page.waitForTimeout(2_500);
+  const seen = await state();
+  await page.screenshot({ path: join(OUT, `${scene}-${info.project.name}.png`) });
+  const { rows } = await owner.query<{ con: boolean }>(
+    "select exists (select 1 from company_members where company_id = $1 and user_id = $2) as con",
+    [t.company, t.id.R],
+  );
+  appendFileSync(
+    join(OUT, "ket-qua.jsonl"),
+    `${JSON.stringify({ scene, kho: info.project.name, ...answer, ...seen, rConTrongSan: rows[0]!.con })}\n`,
+  );
+}
+
+test("mo-khoa-401: unlock after the session has ended", async ({ page }, info) => {
+  const t = await team(info, "mokhoa401");
+  await locked(t);
+  await signIn(page, t.email.Q);
+  await sessionEnds(t, "Q");
+  const a = await answerOf(page, "/unlock", () => choose(page, t, "Mở khoá"));
+  expect(a.status, "scene").toBe(401);
+  await record(page, info, t, "mo-khoa-401", a);
+});
+
+// Control of the recorder: a refusal this screen already names well must come out with its own words.
+test("mo-khoa-404: unlock of a person removed meanwhile", async ({ page, browser }, info) => {
+  const t = await team(info, "mokhoa404");
+  await locked(t);
+  await signIn(page, t.email.Q);
+  const p = await secondAdmin(browser, info, t);
+  expect((await p.request.post(`/api/v1/members/${t.id.R}/remove`)).status(), "scene").toBe(200);
+  await p.context().close();
+  const a = await answerOf(page, "/unlock", () => choose(page, t, "Mở khoá"));
+  expect(a.status, "scene").toBe(404);
+  await record(page, info, t, "mo-khoa-404", a);
+});
+
+for (const [name, status] of [
+  ["404", 404],
+  ["401", 401],
+] as const) {
+  const why = async (browser: Browser, info: TestInfo, t: Team) =>
+    status === 404 ? removedByP(browser, info, t) : sessionEnds(t, "Q");
+
+  test(`doi-vai-${name}-hop-mo: change roles, the dialog still open`, async ({ page, browser }, info) => {
+    const t = await team(info, `doivai${name}mo`);
+    await signIn(page, t.email.Q);
+    await choose(page, t, "Đổi vai");
+    const d = page.locator('[data-slot="roles-dialog"]');
+    await expect(d).toBeVisible();
+    await why(browser, info, t);
+    await d.getByRole("checkbox", { name: "Đầu khách", exact: true }).check();
+    const a = await answerOf(page, "/roles", () => d.getByRole("button", { name: "Lưu", exact: true }).click());
+    expect(a.status, "scene").toBe(status);
+    await record(page, info, t, `doi-vai-${name}-hop-mo`, a);
+  });
+
+  test(`doi-vai-${name}-hop-dong: change roles, the dialog closed before the answer`, async ({ page, browser }, info) => {
+    const t = await team(info, `doivai${name}dong`);
+    await signIn(page, t.email.Q);
+    await choose(page, t, "Đổi vai");
+    const d = page.locator('[data-slot="roles-dialog"]');
+    await expect(d).toBeVisible();
+    await why(browser, info, t);
+    let letGo = () => {};
+    const gate = new Promise<void>((r) => (letGo = r));
+    await page.route("**/api/v1/members/*/roles", async (route) => {
+      await gate;
+      await route.continue();
+    });
+    await d.getByRole("checkbox", { name: "Đầu khách", exact: true }).check();
+    const a = await answerOf(page, "/roles", async () => {
+      await d.getByRole("button", { name: "Lưu", exact: true }).click();
+      await expect(d.getByRole("button", { name: /Đang lưu/ })).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(d).toBeHidden();
+      letGo();
+    });
+    expect(a.status, "scene").toBe(status);
+    await record(page, info, t, `doi-vai-${name}-hop-dong`, a);
+  });
+}
+
+// The other dialogs of the same screen when the session has ended: how wide the shape is.
+test("khoa-401: lock after the session has ended", async ({ page }, info) => {
+  const t = await team(info, "khoa401");
+  await signIn(page, t.email.Q);
+  await choose(page, t, "Khoá");
+  const d = page.locator('[data-slot="lock-dialog"]');
+  await expect(d).toBeVisible();
+  await sessionEnds(t, "Q");
+  const a = await answerOf(page, "/lock", () => d.locator('button[type="submit"]').click());
+  expect(a.status, "scene").toBe(401);
+  await record(page, info, t, "khoa-401", a);
+});
+
+test("go-401: remove after the session has ended", async ({ page }, info) => {
+  const t = await team(info, "go401");
+  await locked(t);
+  await signIn(page, t.email.Q);
+  await choose(page, t, "Gỡ khỏi sàn");
+  const d = page.locator('[data-slot="remove-dialog"]');
+  await expect(d).toBeVisible();
+  await sessionEnds(t, "Q");
+  const a = await answerOf(page, "/remove", () => d.locator('button[type="submit"]').click());
+  expect(a.status, "scene").toBe(401);
+  await record(page, info, t, "go-401", a);
+});
+
+test("moi-401: invite after the session has ended", async ({ page }, info) => {
+  const t = await team(info, "moi401");
+  await signIn(page, t.email.Q);
+  await page.locator('[data-slot="dialog-trigger"]').first().click();
+  const d = page.locator('[data-slot="invite-dialog"]');
+  await expect(d).toBeVisible();
+  await d.getByLabel("Email").fill(`moi-${Date.now()}@example.test`);
+  await d.getByLabel("Tên trong sàn").fill("[Tên] Mời");
+  await d.getByRole("checkbox", { name: "Đầu khách", exact: true }).check();
+  await sessionEnds(t, "Q");
+  const a = await answerOf(page, "/members", () => d.locator('button[type="submit"]').click());
+  expect(a.status, "scene").toBe(401);
+  await record(page, info, t, "moi-401", a);
+});

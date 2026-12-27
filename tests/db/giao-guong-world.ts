@@ -405,6 +405,7 @@ export function probesOf(
     acts("state", who, "select app.messaging_state() as r");
     for (const [name, talk] of both(has.talks)) {
       asks(`lock ${name}`, who, "select app.conversation_lock($1) as r", talk);
+      asks(`whose ${name}`, who, "select app.messaging_claimed_is($1) as r", talk);
       acts(`here ${name}`, who, "select app.messaging_here($1) as r", talk);
     }
   }

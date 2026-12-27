@@ -3,8 +3,6 @@
 // unauthenticated here; a member who is not a company admin is forbidden and the body names nobody.
 import { z } from "zod";
 
-import type { Role } from "../../generated/ontology";
-
 import { tokenFrom } from "./http";
 import { readSession, sessionContext } from "./login";
 import {
@@ -26,6 +24,7 @@ export type MembersErrorCode =
   | "not-member"
   | "already-member"
   | "last-admin"
+  | "conflict"
   | "self"
   | "already-locked"
   | "not-locked"
@@ -39,6 +38,7 @@ const STATUS: Record<MembersErrorCode, number> = {
   "not-member": 404,
   "already-member": 409,
   "last-admin": 409,
+  conflict: 409,
   self: 409,
   "already-locked": 409,
   "not-locked": 409,
@@ -60,7 +60,8 @@ const InviteBody = z.object({
   name: z.string().trim().min(1).max(MEMBER_NAME_MAX),
   roles: RoleSet,
 });
-const RolesBody = z.object({ roles: RoleSet });
+/** `seen`: the roles the person had in front of them; a change made from other roles than the ones held now is refused. */
+const RolesBody = z.object({ seen: RoleSet, roles: RoleSet });
 
 async function body<T>(req: Request, schema: z.ZodType<T>): Promise<T | null> {
   try {
@@ -127,8 +128,16 @@ export function createMembersHandlers(getDeps: () => MembersDeps | null): Member
         if (!z.uuid().safeParse(userId).success) return error("not-member");
         const input = await body(req, RolesBody);
         if (!input) return error("bad-request");
-        const status = await setMemberRoles(deps, ctx, userId, input.roles as Role[]);
-        if (status !== "ok") return error(status);
+        const result = await setMemberRoles(deps, ctx, userId, {
+          seen: input.seen,
+          roles: input.roles,
+        });
+        if (result.status === "conflict")
+          return Response.json(
+            { error: "conflict", roles: result.roles },
+            { status: STATUS.conflict },
+          );
+        if (result.status !== "ok") return error(result.status);
         return Response.json({ ok: true });
       }),
 

@@ -24,6 +24,7 @@ import {
   panel,
   part,
   peopleWorld,
+  pressOnceRead,
   result,
   SEND,
   sendAsItIs,
@@ -45,7 +46,7 @@ test("the unit goes to B while A writes: nothing is sent, A is told why, B may g
   await inResult(page, INVITE).click();
   await greeting(page).fill("Chào chị, em xin kết bạn ạ.");
   await at.w.handOver(who.listing, at.w.E);
-  await inResult(page, SEND).click();
+  await pressOnceRead(inResult(page, SEND));
   await expect(result(page)).toContainText(NOT_MINE, SOON);
   await expect(greeting(page)).toHaveValue("Chào chị, em xin kết bạn ạ.");
   expect(at.asked("ask-friend"), "sent by somebody who no longer keeps the unit").toEqual([]);

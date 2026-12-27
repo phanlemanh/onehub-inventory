@@ -912,6 +912,9 @@ insert into ham_cho_phep values
   ('app.messaging_confirm', 'quy_hang_messaging', 'hop-thu-giao-va-quyen#d-20261224T142617Z-108'),
   -- The door to app.messaging_lock, which no person calls: another of the eleven.
   ('app.conversation_lock', 'quy_hang_messaging', 'hop-thu-giao-va-quyen#d-20261225T090354Z-208'),
+  -- 077_so_tu_khai_la_cua_ai.sql (hàng ZL-3): whether the number a stranger typed is an owner's, a buyer's or stands at two
+  -- contacts. One word back, no name and no id, and only to somebody who may save that stranger.
+  ('app.messaging_claimed_is', 'quy_hang_identity', 'hop-thu-giao-va-quyen#d-20261226T230257Z-235'),
   -- 078_tin_hoi_ve_can.sql (hàng ZL-5): what a press of send would be refused for right now. Company and person from the session.
   -- By name in the plan the owner approved at Gate 1.5; case 52e.
   ('app.messaging_may_send', 'quy_hang_messaging', 'nhan-chu-nha-tu-hom-nay#d-20261224T142617Z-49'),
@@ -3920,7 +3923,8 @@ begin
        or coalesce(app.messaging_call_card('00000000-0000-4000-8000-0000000000e1') ->> 'why', '') not in ('not-found', 'not-allowed')
        or coalesce(app.messaging_confirm('00000000-0000-4000-8000-0000000000e1', gen_random_uuid(), gen_random_uuid()) ->> 'why', '')
           not in ('not-found', 'not-allowed')
-       or app.messaging_claim('00000000-0000-4000-8000-0000000000e1', '0900000008') not in ('not-found', 'not-allowed') then
+       or app.messaging_claim('00000000-0000-4000-8000-0000000000e1', '0900000008') not in ('not-found', 'not-allowed')
+       or app.messaging_claimed_is('00000000-0000-4000-8000-0000000000e1') is not null then
       raise exception 'HỎNG giao-cuoc-theo-san: sàn B đọc, gỡ hay sửa được cái khoá của cuộc của A';
     end if;
   end loop;

@@ -8,7 +8,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import pg from "pg";
 
 import { DB_URL } from "../../playwright.db.config";
-import { OWN_PRESS_MS } from "../../src/components/candidate/own-press";
+import { readFirst } from "../e2e/dung-yen";
 import { regionReady } from "../e2e/phone-list";
 import { pageReady } from "../e2e/sua-trang";
 import { makeInbox, type Inbox } from "./hop-thu-san";
@@ -117,12 +117,15 @@ export const greeting = (page: Page) => result(page).getByRole("textbox", { name
 export const cell = (page: Page, word: string) =>
   page.getByRole("gridcell", { name: word, exact: true });
 /** Filters the contacts to one word of the column «Zalo». A value of the grid's filter is a button that stays pressed. */
-export async function filterZalo(page: Page, word: string): Promise<void> {
+export async function filterZalo(
+  page: Page,
+  word: string,
+  press = (filter: Locator) => filter.click(),
+): Promise<void> {
   const list = page.locator('[data-slot="popover-content"]');
-  await page
-    .getByRole("columnheader", { name: /Zalo/ })
-    .locator('[data-slot="popover-trigger"]')
-    .click();
+  await press(
+    page.getByRole("columnheader", { name: /Zalo/ }).locator('[data-slot="popover-trigger"]'),
+  );
   // Its name may end in how many rows hold it.
   const value = list.getByRole("button", { name: new RegExp(`^${word}( ?\\d+)?$`) });
   await value.click();
@@ -160,11 +163,11 @@ export async function lookUp(page: Page, who: { listing: string; zalo: string })
   await expect(result(page)).toContainText(who.zalo, SOON);
   await expect(result(page)).toContainText(NOT_FRIEND);
 }
-/** Writes the greeting and presses send, once. */
+/** Writes the greeting and presses send, once: «Gửi lời mời» may come up under the press on «Kết bạn», and is then still that press. */
 export async function greet(page: Page, text = "Chào chị, em xin kết bạn ạ."): Promise<void> {
   await inResult(page, INVITE).click();
   await greeting(page).fill(text);
-  await inResult(page, SEND).click();
+  await pressOnceRead(inResult(page, SEND));
 }
 /**
  * Presses a button that came up with something to read, once it could be read: any sooner is still the press before. The time
@@ -172,7 +175,7 @@ export async function greet(page: Page, text = "Chào chị, em xin kết bạn 
  */
 export async function pressOnceRead(button: Locator): Promise<void> {
   await expect(button).toBeEnabled(SOON);
-  await button.page().waitForTimeout(OWN_PRESS_MS + 50);
+  await readFirst(button.page());
   await button.click();
 }
 /** Send, with the greeting as the box opened with it. */

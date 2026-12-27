@@ -88,7 +88,8 @@ type Seen = "company" | "own" | null;
 // Row ZL-5 (migration 078): what a press of send would be refused for right now, 1 door × 4 roles — 4.
 // Row ZL-5 (migration 079): what became of a press of one's own whose answer was lost, function app.messaging_stored(uuid[]) of
 // viewConversations × ListAgent (own), BuyerAgent (none), TeamLead (company), CompanyAdmin (company) — 4.
-const DB_CELLS = 824; // row ZL-3: + 4 + 20, + 16 (the four functions of migration 076 × 4 roles); row ZL-4: + 12 (messaging_relations, the names, and one more action at the door that places a task, × 4 roles), − 4 (seeing an owner's number no longer reads how a task ended); row ZL-2: + 64; row ZL-1: + 68; row DT-11: + 4, + 32; row NT-D: + 20 (company_work_areas, 5 action doors × 4 roles); row DT-5: + 8, − 4 + 12; row 18d: + 8 (2 functions × 4 roles); row 20a: + 4 (web_vital_samples insert); row 18c: + 4 (app.member_remove); row NT-K: + 12 (the AI call count, 3 doors × 4 roles); row NT-G: + 4 (assignPendingUnitProject updates company_pending_units), + 8 (an import and its batches do too); row 18e: − 4 (045) + 8 (2 functions × 4 roles) + 4 (erase_due_on column); row 18b: + 12; row 18a: + 24; row 9f: + 3 column doors of updateListing × 4 roles; row 12: + 1 (moved_at) × 4 roles; row 15: + 10 photo doors × 4 roles; row 19b: + 8; row 13a: + 100; row 3c: + 12; row 16: + 16; row 19a: + 8 (the admin log read and its names, 2 doors × 4 roles); row 14: + 4
+// Row ZL-3 (a file 077 of its own): whose a number is that a stranger gave, app.messaging_claimed_is, 1 door × 4 roles — 4.
+const DB_CELLS = 828; // row ZL-3: + 4 + 20, + 16 (the four functions of migration 076 × 4 roles); row ZL-4: + 12 (messaging_relations, the names, and one more action at the door that places a task, × 4 roles), − 4 (seeing an owner's number no longer reads how a task ended); row ZL-2: + 64; row ZL-1: + 68; row DT-11: + 4, + 32; row NT-D: + 20 (company_work_areas, 5 action doors × 4 roles); row DT-5: + 8, − 4 + 12; row 18d: + 8 (2 functions × 4 roles); row 20a: + 4 (web_vital_samples insert); row 18c: + 4 (app.member_remove); row NT-K: + 12 (the AI call count, 3 doors × 4 roles); row NT-G: + 4 (assignPendingUnitProject updates company_pending_units), + 8 (an import and its batches do too); row 18e: − 4 (045) + 8 (2 functions × 4 roles) + 4 (erase_due_on column); row 18b: + 12; row 18a: + 24; row 9f: + 3 column doors of updateListing × 4 roles; row 12: + 1 (moved_at) × 4 roles; row 15: + 10 photo doors × 4 roles; row 19b: + 8; row 13a: + 100; row 3c: + 12; row 16: + 16; row 19a: + 8 (the admin log read and its names, 2 doors × 4 roles); row 14: + 4
 // Row 15: for each person of A a listing they keep with one Public photo and its full bytes, and the same in B — loaded
 // once per world by the owner. Only Public photos, so the read doors measure what viewListings reads.
 interface PhotoRows {
@@ -711,8 +712,8 @@ function inboxFixture(w: World): Promise<InboxRows> {
       const rows: InboxRows = { contact, conversation: {}, lookup: {}, asked: {} };
       for (const [who, id] of Object.entries(contact)) {
         const conversation = await q(
-          `insert into conversations (company_id, channel_id, account, zalo_user, contact_id, last_in_seq, started_at)
-           values ($1, $2, 'x', $3, $4, 1, now() - interval '1 day') returning id`,
+          `insert into conversations (company_id, channel_id, account, zalo_user, contact_id, last_in_seq, started_at, claimed_phone)
+           select $1, $2, 'x', $3, c.id, 1, now() - interval '1 day', c.phones from contacts c where c.id = $4 returning id`,
           [w.A, channel, `u-${who}`, id],
         );
         await w.db.owner.query(
@@ -838,6 +839,11 @@ async function inboxDoor(w: World, who: Person, door: string): Promise<Seen> {
           "not-allowed"
           ? 0
           : 1;
+      // The number written there is that of the owner they stand at (inboxFixture).
+      case "function app.messaging_claimed_is(uuid)":
+        return (await answer(c, "app.messaging_claimed_is($1)", [conversationId])) === "owner"
+          ? 1
+          : 0;
       case "function app.messaging_call_card(uuid)":
       case "function app.messaging_confirm(uuid, uuid, uuid)": {
         // Whoever may is told what else is missing; the press that is taken: giao-xac-nhan.db.test.ts.
@@ -2060,6 +2066,7 @@ async function observe(w: World, who: Person, door: string): Promise<Seen> {
     case "function app.messaging_may_send(uuid, uuid)":
     case "function app.messaging_stored(uuid[])":
     case "function app.messaging_claim(uuid, text, uuid)":
+    case "function app.messaging_claimed_is(uuid)":
     case "function app.messaging_call_card(uuid)":
     case "function app.messaging_confirm(uuid, uuid, uuid)":
       return inboxDoor(w, who, door);
@@ -2420,9 +2427,10 @@ describe("quan-tri-nguoi-qua-bang", () => {
     // plus its five of migration 075 (messaging_assign, messaging_here, conversation_assignees, conversation_people,
     // conversation_units): fifty-two; plus app.conversations_of_removed_contacts (migration 074, the same row rules): fifty-three;
     // plus its four of migration 076 (messaging_claim, messaging_call_card, messaging_confirm, conversation_lock): fifty-seven;
+    // plus its one of migration 077 (messaging_claimed_is): fifty-eight;
     // plus row ZL-5's app.messaging_may_send (privileged, REVIEWED_DEFINERS; migration 078) and app.messaging_stored
-    // (privileged, REVIEWED_DEFINERS; migration 079): fifty-nine.
-    expect(r.scanned).toBe(59);
+    // (privileged, REVIEWED_DEFINERS; migration 079): sixty.
+    expect(r.scanned).toBe(60);
   });
 
   it("the rule of Member points at the permission table", () => {
@@ -2681,6 +2689,7 @@ const REVIEWED_DEFINERS = [
   "app.messaging_numbers",
   "app.messaging_pointed",
   "app.messaging_number_withheld",
+  "app.messaging_claimed_is",
   // Row ZL-5 (migration 078): whether a person still keeps a unit of this owner, asked by the messaging role alone; and what a
   // press of send would be refused for right now. Both by name in the plan the owner approved at Gate 1.5
   // (_acceptance/nhan-chu-nha-tu-hom-nay/decisions.jsonl nhan-chu-nha-tu-hom-nay#d-20261224T142617Z-49).

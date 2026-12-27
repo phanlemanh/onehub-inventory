@@ -20,6 +20,11 @@ const right = (action: string, role: string, scope: string): [string, string] =>
   `delete from app.permissions where action = '${action}' and role = '${role}'`,
 ];
 
+const both = (one: [string, string], two: [string, string]): [string, string] => [
+  `${one[0]}; ${two[0]}`,
+  `${one[1]}; ${two[1]}`,
+];
+
 export const BROWSER_BREAKS: Record<string, Break> = {
   "E1 «Chưa giao» hỏi cột được giao còn trống": {
     of: "cho",
@@ -75,6 +80,14 @@ export const BROWSER_BREAKS: Record<string, Break> = {
         "app.messaging_task_action(t.kind), null)",
       ],
     ],
+  },
+  // The company admin has no break here: neither screen has a place that speaks of an owner to them, whatever the right says.
+  "E2 Đầu khách thấy Zalo ở Liên hệ": {
+    of: "bon-noi",
+    scene: "E2 · Đầu khách và Quản trị sàn",
+    want: "K /contacts: not what it was before",
+    // Whoever looks owners up must also read the inbox: with one of the two rights the page still says nothing.
+    sql: both(right("findOwnerOnZalo", "BuyerAgent", "company"), right("viewConversations", "BuyerAgent", "company")),
   },
   "E3 giao được cho người của sàn khác": {
     of: "san-khac",
@@ -257,6 +270,28 @@ export const BROWSER_BREAKS: Record<string, Break> = {
         `${SCREEN}/lock-copy.ts`,
         ", và có nhắn cho sàn qua ${ZALO} lúc ${when} không?",
         "?",
+      ],
+    ],
+  },
+  // The service calls Zalo three seconds after it may: a scene that counts before the task has ended does not see this call.
+  "E13 bấm «Đúng là họ nhắn» thì gọi ra Zalo, lời gọi đi muộn": {
+    of: "xac-nhan",
+    scene: "E13 · có số chắc",
+    want: "the press itself did something on Zalo",
+    files: [
+      [
+        "services/zalo/src/task-table.ts",
+        "        void this.#start(held, connected.at);\n",
+        "        setTimeout(() => void this.#start(held, connected.at), 3_000);\n",
+      ],
+    ],
+    functions: [
+      [
+        "messaging_confirm",
+        "  return '{\"confirmed\": true}';\nend $f$;",
+        `  insert into public.messaging_tasks (company_id, channel_id, account, kind, zalo_user, state)
+    values (v_company, v_talk.channel_id, v_talk.account, 'read-profile', v_talk.zalo_user, 'waiting');
+  return '{"confirmed": true}';\nend $f$;`,
       ],
     ],
   },

@@ -140,6 +140,8 @@ export interface TypedColumnSpec {
   header: string;
 }
 
+export type ValueTone = "waiting" | "done";
+
 export interface TypedColumn {
   field: FieldKey;
   header: string;
@@ -152,6 +154,11 @@ export interface TypedColumn {
    * before this row (AC-10).
    */
   valueLabels?: Readonly<Record<string, string>>;
+  /**
+   * The colour each value's label takes, by the value's code (row NQ-C, AC-5): something still waits, or it is done.
+   * The words never decide it, so a company that renames a state keeps its colour. Absent: the cell is plain text.
+   */
+  valueTones?: Readonly<Record<string, ValueTone>>;
   /**
    * A text column's own reading length, in characters, for names that read apart only near their end (row DT-5a:
    * «Vinhomes Ocean Park 1», 2 and 3); without it the column takes the kind's. Longer values are still cut.

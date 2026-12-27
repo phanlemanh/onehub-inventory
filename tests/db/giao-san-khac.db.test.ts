@@ -320,6 +320,11 @@ describe("tung ham", () => {
       () => [ids.unknown],
       "refused",
     ],
+    messaging_claimed_is: [
+      "select app.messaging_claimed_is($1) as r",
+      () => [ids.unknown],
+      [{ r: null }],
+    ],
     messaging_call_card: [
       "select app.messaging_call_card($1) as r",
       () => [ids.conversation],

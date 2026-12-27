@@ -130,6 +130,16 @@ export default async function Page({ searchParams }: Props) {
       {sendLabel}
     </Button>
   ) : undefined;
+  // The list fills from Inventory, not from here: the empty state says so with one link in its words (row NQ-C, AC-4).
+  const emptyHint = canSend ? (
+    <>
+      {SEND_COPY.startsAt(unitWord)}{" "}
+      <Link href="/inventory" className="font-medium text-foreground underline underline-offset-4">
+        {label("Inventory")}
+      </Link>
+      .
+    </>
+  ) : undefined;
   return (
     <>
       <PageHeader title={label("Sent")} action={sendAction} />
@@ -139,7 +149,7 @@ export default async function Page({ searchParams }: Props) {
         rows={sentRows(links)}
         state={state}
         emptyWhy="Bạn chưa gửi link nào cho khách."
-        {...(canSend ? { emptyActionLabel: sendLabel, emptyActionHref: "/inventory" } : {})}
+        emptyHint={emptyHint}
         headAction={sendAction}
         unitsByLink={unitsByLink}
         unitsHeading={`${label("Unit")} trong link`}

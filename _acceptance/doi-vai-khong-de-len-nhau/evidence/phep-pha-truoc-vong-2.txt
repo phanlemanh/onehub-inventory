@@ -1,0 +1,24 @@
+21 phép phá của hàng, chạy 26/12 ở b1cec0663, trước vòng 2. Mỗi dòng: phép phá · bài bắt nó · lời đỏ đã ghim.
+Từ b1cec0663 tới 7fe4110d0 (sha chấm) chỉ ghép main: tệp của hàng, bài đo và rang/ không đổi dòng nào.
+
+red as asked · bo-phep-so · E1 exit 1 · «doi-vai-cu: vai vừa bỏ đã quay lại»
+red as asked · doc-truoc-khoa · E3 exit 1 · «doi-vai-cung-luc: hai lần đều được nhận»
+red as asked · thieu-la-cho-qua · E4 exit 1 · «doi-vai-thieu-bo-cu: thiếu bộ vai cũ mà vẫn ghi»
+red as asked · khong-nhan-bam-lai · E5 exit 1 · «bam-lai: bị báo về chính mình»
+red as asked · moi-409-la-quan-tri-cuoi · E2 exit 1 · «câu báo sai lý do»
+red as asked · dong-giu-vai-cu · E2 exit 1 · «hộp mở lại trước khi danh sách đọc xong»
+red as asked · gui-du-chua-chon-lai · E2 exit 1 · «nói đã đổi vai mà không đổi gì»
+red as asked · thay-theo-danh-sach · E2 exit 1 · «bộ vai đã thấy đổi theo danh sách đọc ngầm»
+red as asked · so-theo-thu-tu · E5 exit 1 · «cùng bộ vai khác thứ tự bị từ chối»
+red as asked · nhan-nham-dai-cua-viec-khac · dai exit 1 · «gỡ mất lời nhắc chưa lưu»
+red as asked · de-loi-nhac-chua-luu · dai exit 1 · «đè mất lời nhắc chưa lưu»
+red as asked · de-loi-cua-nguoi-khac · dai exit 1 · «lời từ chối mất hẳn»
+red as asked · quan-tri-cuoi-noi-vai-cu · dai exit 1 · «hộp nói sai lý do bị từ chối»
+red as asked · mat-quyen-noi-luu-hong · dai exit 1 · «hộp nói sai lý do bị từ chối»
+red as asked · mo-khoa-mat-quyen-noi-may-chu-loi · dai exit 1 · «mất quyền mà nói máy chủ lỗi»
+red as asked · ne-ca-loi-nhac-dung · dai exit 1 · «lời từ chối không lên dải»
+red as asked · ne-ca-dai-mat-mang · dai exit 1 · «lời từ chối không lên dải»
+red as asked · dai-theo-sang-man-khac · dai exit 1 · «dải báo đứng lại ở màn khác»
+red as asked · roi-man-khi-hop-con-mo · dai exit 1 · «lời từ chối mất hẳn»
+red as asked · mo-khoa-mat-mang-noi-may-chu-loi · dai exit 1 · «mất mạng mà nói máy chủ lỗi»
+red as asked · lo-nguoi-san-khac · E6 exit 1 · «người ngoài sàn bị lộ là đã đổi vai»
