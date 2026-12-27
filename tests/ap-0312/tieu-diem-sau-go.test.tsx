@@ -237,7 +237,7 @@ const feeView = (keys: readonly string[]): FeeScheduleView => ({
 const FEE: List = {
   name: "FeePart",
   heading: label("FeeSchedule"),
-  col: "control/fee-more",
+  col: "control/row-actions",
   mount: async (keys) => {
     const view = feeView(keys);
     vi.stubGlobal(
@@ -253,7 +253,7 @@ const FEE: List = {
   },
   remove: async (key) => {
     const trigger = document.querySelector<HTMLElement>(
-      `[data-fee="${key}"] [data-slot="fee-more"]`,
+      `[data-fee="${key}"] [data-slot="row-actions"]`,
     )!;
     await pressMenu(trigger, label("RemoveFeeItem"));
   },

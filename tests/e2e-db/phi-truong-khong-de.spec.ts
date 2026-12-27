@@ -123,8 +123,7 @@ const button = (page: Page, name: string) => note(page).getByRole("button", { na
 const SETTLED = 700;
 /** Chooses as a person does who has read the note first. */
 async function choose(page: Page, name: string) {
-  await page.waitForTimeout(SETTLED);
-  await button(page, name).click();
+  await pressAnswer(button(page, name));
 }
 
 /** Presses what sends the save and gives the status the server answered. */
@@ -373,6 +372,8 @@ test("field", async ({ browser }, info) => {
   await options(q).fill("Hồ");
   await pLists(p, id, (o) => [...o, "Đồi"]);
   expect(await saveField(q)).toBe(409);
+  // The refusal is on the screen before the box is left: a box left while its save is on the way closes without asking.
+  await expect(note(q)).toBeVisible();
   await q.keyboard.press("Escape");
   const discard = q.locator('[data-slot="discard-changes"]');
   await expect(discard).toBeVisible();

@@ -17,4 +17,5 @@ export {
   type ListedHandover,
 } from "./handover-list";
 export { PermissionTable, permissionWords, type PermissionTableWords } from "./permission-table";
+export { AdminLogError } from "./admin-log-error";
 export { AdminLogList, ADMIN_LOG_API } from "./admin-log-list";

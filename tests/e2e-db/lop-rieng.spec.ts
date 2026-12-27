@@ -39,6 +39,8 @@ import { chupAnh } from "../e2e/sua-trang";
 import { laneVar } from "../support/lane";
 
 const RUN = process.env["E2E_DB_RUN"] ?? `${process.pid}`;
+/** A test that failed is tried again in a new worker, on the same database: that one makes people and companies of its own. */
+const TRY = `${RUN}-${process.env["TEST_WORKER_INDEX"] ?? 0}`;
 // Read when a test connects, not when the file loads: `playwright --list` loads this file with no lane set.
 const ownerUrl = () =>
   `postgres://postgres:local-only@127.0.0.1:${laneVar("DB_PORT")}/dang_nhap_e2e_${RUN}`;
@@ -48,12 +50,12 @@ const ownerUrl = () =>
  * written as the database owner. The shared role door's sample company (dang-nhap-vai.ts) belongs to the role × screen
  * suite; this file only uses its sign-in function.
  */
-const COMPANY = { a: "[Sàn A thử lớp riêng]", b: "[Sàn B thử lớp riêng]" } as const;
+const COMPANY = { a: `[Sàn A thử lớp riêng ${TRY}]`, b: `[Sàn B thử lớp riêng ${TRY}]` } as const;
 const personOf = (role: Role) => ({
   name: `[Tên] Lớp riêng ${role}`,
-  email: `lop-rieng-${role.toLowerCase()}-${RUN}@example.test`,
+  email: `lop-rieng-${role.toLowerCase()}-${TRY}@example.test`,
 });
-const OTHER = { name: "[Tên] Quản trị sàn B", email: `lop-rieng-b-${RUN}@example.test` };
+const OTHER = { name: "[Tên] Quản trị sàn B", email: `lop-rieng-b-${TRY}@example.test` };
 
 async function makeCompanies(): Promise<void> {
   const db = new pg.Client({ connectionString: ownerUrl() });
@@ -104,9 +106,9 @@ async function owner<T>(text: string, values: unknown[] = []): Promise<T[]> {
   }
 }
 
-const COMPANY_A = "select id from companies where name = '[Sàn A thử lớp riêng]'";
+const COMPANY_A = `select id from companies where name = '${COMPANY.a}'`;
 
-const stateOf = (who: string) => join(tmpdir(), `onehub-e2e-db-lop-rieng-${who}-${RUN}.json`);
+const stateOf = (who: string) => join(tmpdir(), `onehub-e2e-db-lop-rieng-${who}-${TRY}.json`);
 
 async function keepSession(browser: Browser, email: string, file: string) {
   const context = await browser.newContext();

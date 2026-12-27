@@ -8,11 +8,11 @@ export const LOGIN_COPY = {
   emailLabel: "Email",
   emailHint: "Email bạn dùng ở sàn. Mã sẽ gửi tới hộp thư này.",
   sendCode: "Gửi mã",
-  sending: "Đang gửi",
+  sending: "Đang gửi…",
   codeSent: (email: string) =>
     `Nếu ${email} có tài khoản, mã đã được gửi tới hộp thư này. Mã dùng được 5 phút.`,
   codeHint: "Gõ hoặc dán 6 chữ số trong thư.",
-  signingIn: "Đang vào",
+  signingIn: "Đang vào…",
   resend: "Gửi mã mới",
   otherEmail: "Dùng email khác",
   /** The sign-in button pressed before the code is complete. */
