@@ -343,6 +343,13 @@ export const LABELS = {
   AddInternalNote: {"pref": "Viết ghi chú"},
   ChangeConversationStatus: {"pref": "Xong hay mở lại"},
   FindOwnerOnZalo: {"pref": "Tra số chủ nhà"},
+  ContactNumber: {"pref": "Số của liên hệ"},
+  NumberLookup: {"pref": "Lần tìm theo số"},
+  ConversationViewer: {"pref": "Người đang mở"},
+  AssignConversation: {"pref": "Giao cuộc"},
+  SaveSenderAsContact: {"pref": "Lưu thành liên hệ"},
+  UnlockConversation: {"pref": "Mở khoá gửi"},
+  UnassignedConversations: {"pref": "Chưa giao"},
 } as const;
 
 export type ConceptCode = keyof typeof LABELS;

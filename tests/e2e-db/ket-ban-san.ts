@@ -163,11 +163,11 @@ export async function lookUp(page: Page, who: { listing: string; zalo: string })
   await expect(result(page)).toContainText(who.zalo, SOON);
   await expect(result(page)).toContainText(NOT_FRIEND);
 }
-/** Writes the greeting and presses send, once. */
+/** Writes the greeting and presses send, once: «Gửi lời mời» may come up under the press on «Kết bạn», and is then still that press. */
 export async function greet(page: Page, text = "Chào chị, em xin kết bạn ạ."): Promise<void> {
   await inResult(page, INVITE).click();
   await greeting(page).fill(text);
-  await inResult(page, SEND).click();
+  await pressOnceRead(inResult(page, SEND));
 }
 /**
  * Presses a button that came up with something to read, once it could be read: any sooner is still the press before. The time
