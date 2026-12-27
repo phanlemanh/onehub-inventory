@@ -1,0 +1,133 @@
+{
+  "feature_plain": "Bảng hàng có thêm bốn thẻ Tất cả, Căn hộ, Nhà phố, Biệt thự. Bấm thẻ nào thì bảng chỉ còn căn loại ấy, và cột không hợp với loại ấy tự ẩn đi. Ở màn 1440, các cột ấy vốn nằm ngoài khung nhìn đầu, nên việc bớt cột chỉ thấy khi cuộn ngang. Trên điện thoại, bốn thẻ là một nút «Loại hình». Còn một lỗi biết trước: trên máy tính, bấm đúp một thẻ có thể chọn nhầm loại bên cạnh, bấm lại là đúng; bạn đã chọn sửa sau 31/12. Ký là nhận: lỗi bấm đúp này, tám giới hạn máy vừa ghi, 13 quyết định ghi sau Cổng Phạm vi, và lời «gộp: khi CI xanh». PR của hàng chưa mở, và PR 452 phải vào nhánh chính trước; muốn ký mà chưa cho gộp thì sửa thành «gộp: chưa».",
+  "will_do": [
+    {
+      "id": "AC-1",
+      "p": "Sẽ có bốn thẻ ở đầu dòng công cụ, mỗi thẻ ghi số căn sẽ thấy khi bấm (Hỏi-3). Liền kề, shophouse nằm ở Nhà phố; song lập, tứ lập, đơn lập nằm ở Biệt thự; căn đất và căn chưa rõ loại chỉ có ở Tất cả."
+    },
+    {
+      "id": "AC-2",
+      "p": "Sẽ luôn khớp với ô lọc của cột Loại hình: đổi ở chỗ này thì chỗ kia đổi theo. Bấm thẻ không làm mất nơi đang chọn, trạng thái, cách sắp, hay chữ đang gõ dở trong hồ sơ. Đang sửa một ô ngay trên bảng mà ô ấy còn hỏi lại thì bảng đợi bạn trả lời xong mới đổi."
+    },
+    {
+      "id": "AC-3",
+      "p": "Sẽ mở lại đúng thẻ khi tải lại trang, hay khi gửi địa chỉ trang cho đồng nghiệp."
+    },
+    {
+      "id": "AC-4",
+      "p": "Sẽ ẩn cột thừa theo từng thẻ: Căn hộ bớt cột Loại hình; Nhà phố và Biệt thự bớt Loại hình và Tầng; Tất cả như hôm nay (Hỏi-1)."
+    },
+    {
+      "id": "AC-5",
+      "p": "Sẽ giữ cột bạn tự tắt ở cả bốn thẻ. Cột do thẻ ẩn thì bật lại được trong «Hiển thị», và chỉ hiện ở thẻ ấy. Tải lại trang hay bấm «Tất cả hàng» thì về ban đầu, như hôm nay."
+    },
+    {
+      "id": "AC-6",
+      "p": "Sẽ mở góc nhìn đã lưu đúng như lúc lưu, kể cả góc nhìn lưu trước khi có thẻ; không báo «đã đổi» khi chưa ai đổi gì."
+    },
+    {
+      "id": "AC-7",
+      "p": "Sẽ luôn là một dòng trên máy tính. Đủ chỗ thì bốn thẻ có số, chật thì bỏ số (Hỏi-3); chật nữa thì gọn thành một nút, rồi nhường chỗ cho nút Trạng thái (Hỏi-4). Lúc nào cũng đọc được bảng đang lọc loại nào. Ở màn 1440 vẫn thấy tới cột Về tay khi chưa mở hồ sơ."
+    },
+    {
+      "id": "AC-8",
+      "p": "Sẽ có một nút «Loại hình» trên điện thoại, đứng trước nút Trạng thái, mở ra danh sách ghi số căn từng loại (Hỏi-4). Dùng được bằng bàn phím và trình đọc màn hình."
+    },
+    {
+      "id": "AC-9",
+      "p": "Sẽ cập nhật ngay khi một căn đổi loại hình: căn rời thẻ cũ, số trên hai thẻ đổi theo; Hoàn tác thì trở lại."
+    },
+    {
+      "id": "AC-10",
+      "p": "Sẽ giữ nguyên Liên hệ, Đã gửi, Căn chờ khớp, Cài đặt và mọi việc cũ của Bảng hàng."
+    }
+  ],
+  "wont_do": [
+    {
+      "id": "OOS-1",
+      "p": "KHÔNG thêm cột của nhà đất: Diện tích đất, Mặt tiền, Số tầng (Hỏi-1)."
+    },
+    {
+      "id": "OOS-2",
+      "p": "KHÔNG cho sàn tự đổi tên bốn loại ở hàng này, và không tách nhà liền kề, song lập… thành thẻ riêng (Hỏi-2)."
+    },
+    {
+      "id": "OOS-3",
+      "p": "KHÔNG có thẻ riêng cho Đất. Căn đất vẫn lọc được ở ô lọc của cột, và trong danh sách của nút."
+    },
+    {
+      "id": "OOS-4",
+      "p": "KHÔNG bày bốn thẻ trên điện thoại, không gộp ba nút chỉ có hình, không rút ngắn thẻ căn (Hỏi-4)."
+    },
+    {
+      "id": "OOS-5",
+      "p": "KHÔNG thêm cột Đường; việc ấy của hàng khác (BHH1)."
+    },
+    {
+      "id": "OOS-6",
+      "p": "KHÔNG tự ẩn cột Dự án, Phân khu theo nơi đang chọn."
+    },
+    {
+      "id": "OOS-7",
+      "p": "KHÔNG điền sẵn loại hình khi bạn thêm căn trong lúc đang ở một thẻ. Căn mới chưa rõ loại thì hiện ở Tất cả."
+    },
+    {
+      "id": "OOS-8",
+      "p": "KHÔNG nhớ cột đã đổi sau khi tải lại trang, trừ khi bạn lưu thành góc nhìn."
+    }
+  ],
+  "scope_plain": "Hàng này chỉ thêm bốn thẻ và ẩn cột thừa. Tám việc dưới đây để lại cho hàng khác, đúng như bạn đã duyệt ở Cổng Phạm vi.",
+  "coverage_plain": [
+    {
+      "i": 0,
+      "p": "Mọi loại căn đang có: căn hộ, nhà phố, biệt thự, đất, và căn chưa rõ loại."
+    },
+    {
+      "i": 1,
+      "p": "Mọi cách lọc loại hình: không lọc, một loại, chỉ Đất, nhiều loại, và địa chỉ mang loại lạ."
+    },
+    {
+      "i": 2,
+      "p": "Mọi chỗ đổi được loại hình: thẻ, ô lọc của cột, bỏ chip, «Xoá tất cả», «Tất cả hàng», địa chỉ, góc nhìn đã lưu, và ngăn Lọc trên điện thoại."
+    },
+    {
+      "i": 3,
+      "p": "Mọi lý do một cột bị ẩn: do thẻ, do bạn tự tắt, do góc nhìn đã lưu."
+    },
+    {
+      "i": 4,
+      "p": "Hai cỡ điện thoại và hai cỡ máy tính: cột trái mở và gập; hồ sơ đóng, nổi và ghim; góc nhìn nguyên và đã đổi; lọc không, một và hai loại."
+    },
+    {
+      "i": 5,
+      "p": "Thứ đang mở lúc bấm thẻ: không có gì, hồ sơ đang xem, hồ sơ đang gõ dở, ô đang sửa trên bảng."
+    },
+    {
+      "i": 6,
+      "p": "Dữ liệu đổi khi đang ở một thẻ: căn đổi loại, hoàn tác, thẻ hết căn, đang lọc trên cột đã ẩn."
+    }
+  ],
+  "gap_probe_plain": [
+    {
+      "i": 0,
+      "p": "Sổ ghi «chỉ một lối» cho cách nhớ cột đã tắt, trong khi còn lối khác. Đã sửa: bạn thấy điều ấy ngay trong Hỏi-1."
+    },
+    {
+      "i": 1,
+      "p": "Câu hỏi về hình chưa nói bốn thẻ sẽ gọn lại rồi nhường chỗ khi chật, cũng chưa nói ghi số là đổi một lời bạn đã duyệt ngày 27/11. Đã tách thành Hỏi-3 và Hỏi-4, kèm hai ảnh."
+    },
+    {
+      "i": 2,
+      "p": "Hồ sơ tả sai mục «Tất cả hàng» ở cột trái. Đã đo trên bản đang chạy: mục ấy vốn đã bỏ lọc loại hình, nên giữ nguyên."
+    },
+    {
+      "i": 3,
+      "p": "Chữ «Nhiều loại hình» dài hơn dự tính, có lúc bị cắt. Đã thêm lời hứa: tên từng loại luôn đọc được trên trang, và có bài kiểm cho việc ấy."
+    },
+    {
+      "i": 4,
+      "p": "Cách soát bài kiểm cũ chỉ đếm số lượng, nên nới lỏng một câu vẫn lọt. Đã sửa: dòng nào được đổi đều ghi sẵn nguyên văn, đổi khác là báo lỗi."
+    }
+  ],
+  "analyst_plain": "Hai phép kiểm chung của kho (màu viết đúng cách, màn theo khuôn) đạt cả trước và sau hàng này. Chúng chỉ canh không làm hỏng thứ cũ, không chứng minh việc mới. Việc mới do 16 phép kia chứng minh. Số đo lỗi bấm đúp lấy trên bản cũ hơn, chưa đo lại trên bản chấm. Hai giới hạn Ngoài-4 (nút bỏ lọc) và Ngoài-5 (cột trái không có số) đã có bài cũ canh, và các bài ấy đạt trong vòng này."
+}

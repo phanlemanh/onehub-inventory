@@ -4033,7 +4033,7 @@
         "src/app/(app)/inventory/**",
         "design/patterns/luoi.md"
       ],
-      "ghi_chu": "Bản thử 16/12 không giữ được cột Về tay trong khung nhìn đầu ở ba trong bốn thẻ (mục 3a của docs/tri-thuc/raw/2026-12-17-bo-cuc-bang-hang/dau-bai.md, đo ở 1440), nên cột Loại hình đứng sau Về tay. Hỏi ở Cổng 1: cột nào ẩn ở từng thẻ. Cột Đường không thuộc hàng này (mục chờ BHH1). Giao dãy U trên Studio. Mốc 31/12. Phạm vi đã duyệt ngày 25/12. Loại nào vào thẻ nào thì theo luật loại hình chủ kho chốt ngày 23/12 (quyết định 0098, nằm ở PR #386, chưa vào nhánh chính), Cổng Phạm vi chỉ xác nhận: liền kề và shophouse vào thẻ Nhà phố; song lập, tứ lập và đơn lập vào thẻ Biệt thự"
+      "ghi_chu": "Bản thử 16/12 không giữ được cột Về tay trong khung nhìn đầu ở ba trong bốn thẻ (mục 3a của docs/tri-thuc/raw/2026-12-17-bo-cuc-bang-hang/dau-bai.md, đo ở 1440), nên cột Loại hình đứng sau Về tay. Hỏi ở Cổng 1: cột nào ẩn ở từng thẻ. Cột Đường không thuộc hàng này (mục chờ BHH1). Giao dãy U trên Studio. Mốc 31/12. Phạm vi đã duyệt ngày 25/12. Loại nào vào thẻ nào thì theo luật loại hình chủ kho chốt ngày 23/12 (quyết định 0098, nằm ở PR #386, chưa vào nhánh chính), Cổng Phạm vi chỉ xác nhận: liền kề và shophouse vào thẻ Nhà phố; song lập, tứ lập và đơn lập vào thẻ Biệt thự. Đã ký ngày 27/12, vào nhánh chính ngày 27/12 (PR #458)"
     },
     {
       "ma": "CM-1",
