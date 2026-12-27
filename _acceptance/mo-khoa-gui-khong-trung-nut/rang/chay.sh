@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Commands of the record mo-khoa-gui-khong-trung-nut, one per eval, run from the repository root.
+# Usage: bash _acceptance/mo-khoa-gui-khong-trung-nut/rang/chay.sh <E1|E2|E3|E4|E7|anh>
+set -euo pipefail
+cd "$(dirname "$0")/../../.."
+export NO_COLOR=1
+# The sample company is what a page without a database shows.
+export DATABASE_URL=
+slug=mo-khoa-gui-khong-trung-nut
+spec=tests/e2e/mo-khoa-cho-bam.spec.ts
+case "${1:-}" in
+  E1) env -u MO_KHOA_ANH npx playwright test "$spec" --project=360 --retries=0 --reporter=list ;;
+  E2) npx vitest run tests/form-dialog.test.tsx src/modules/messaging/ui/inbox/unlock.test.tsx \
+    --coverage.enabled=false --reporter=verbose ;;
+  E3) node "_acceptance/$slug/rang/pha.mjs" don-vi ;;
+  E4) node "_acceptance/$slug/rang/pha.mjs" trinh-duyet ;;
+  E7) npx playwright test tests/e2e/hop-thu.spec.ts --project=360 --project=414 --retries=0 --reporter=list ;;
+  # The pictures of the ui-check, taken at the graded commit.
+  anh)
+    mkdir -p "_acceptance/$slug/evidence"
+    MO_KHOA_ANH="$PWD/_acceptance/$slug/evidence" npx playwright test "$spec" --project=360 --retries=0 --reporter=list -g "picture"
+    ;;
+  *) echo "unknown measure: ${1:-}" >&2; exit 2 ;;
+esac

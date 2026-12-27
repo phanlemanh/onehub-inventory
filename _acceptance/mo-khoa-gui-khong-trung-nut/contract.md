@@ -1,0 +1,73 @@
+---
+schema_version: 1
+feature: Trên điện thoại, chạm lại chỗ nút «Mở khoá gửi» không thể vô tình xác nhận «Đúng là họ nhắn»
+slug: mo-khoa-gui-khong-trung-nut
+owner: phanlemanh@gmail.com
+risk_tier: T2
+surfaces: [ui]
+screens: [inbox]
+design_doc: docs/superpowers/specs/2026-12-27-mo-khoa-gui-khong-trung-nut-design.md
+status: draft
+---
+
+# Acceptance Contract: mo-khoa-gui-khong-trung-nut
+
+## Context
+
+Hộp «Mở khoá gửi» của hàng ZL-3 hỏi Trưởng nhóm đã gọi chủ nhà chưa. Bấm «Đúng là họ nhắn» thì máy ghi là đã gọi và mở
+khoá gửi; dòng ghi ấy không gỡ được. Trên điện thoại màn thấp, nút ấy hiện đúng chỗ nút vừa bấm để mở hộp. Chạm lại
+chỗ ấy hơn 0,6 giây sau khi số hiện ra thì máy ghi một cuộc gọi chưa ai gọi. Không có tin nào bị gửi.
+
+Đo ngày 27/12 với cơ sở dữ liệu thật, bề rộng 360: ghi nhầm ở bề cao 554, 580 và 616, không ghi ở 800. Bài trình duyệt
+của hàng này dựng lại lỗi ở 530, 590 và 620, mỗi bề cao một câu lý do. Tuỳ câu ấy, hai nút trùng nhau ở bề cao từ 500 tới 710. Từ bề rộng 640 trở lên không ô nào trùng.
+
+Chủ kho ký ZL-3 lúc 19:05:44 ngày 27/12 và chọn chữa lỗi này ở hàng riêng (sổ ZL-3, dòng `d-20261227T120817Z-250`).
+Hạn: xong trước khi bật `MESSAGING_SERVICE_KEY` ở môi trường có người dùng, kể cả bản thử.
+
+## Criteria
+
+- AC-1: Given cuộc đang khoá và Trưởng nhóm đang xem, When mở hộp ở bề rộng 320, 360, 393, 430 với bề cao 500, 580, 616, 710, 900, và ở máy nằm ngang 640×360, với ba câu lý do khoá ngắn, vừa, dài nhất, Then «Đúng là họ nhắn» không chồm lên chỗ «Mở khoá gửi» vừa đứng, và chữ của hai nút không bị cắt hay tràn khỏi hộp, ở cả 63 ô; ở cỡ chữ thường «Đúng là họ nhắn» nằm gọn một dòng. Chữ phóng to 125 % và 150 % ở bề rộng 320 và 360, bề cao 616: hai nút vẫn đủ chữ và đứng ở hai bên.
+- AC-2: Given số đã hiện hơn 0,6 giây, When chạm lại đúng chỗ vừa bấm, kể cả ở ba khổ mà bài trình duyệt dựng lại được lỗi (360 × 530, 590, 620), Then không có lời gọi mở khoá nào tới máy chủ; trúng «Chưa chắc» thì hộp đóng. Hơn 0,6 giây sau bấm lại thì hộp mở; chạm «Đúng là họ nhắn» có chủ ý thì gọi đúng một lần.
+- AC-3: Given hộp đang đọc số cần gọi, When số chưa hiện, Then chưa bấm được «Đúng là họ nhắn», chỉ có chỗ trống giữ sẵn cho nó. Khi số hiện, nút ấy nằm hẳn bên phải chỗ «Đóng» vừa đứng, và nút đóng hộp giữ nguyên bên; ở cỡ chữ thường nó giữ cả bề rộng. Không đọc được số, bị từ chối, hay đồng nghiệp đã mở khoá trước thì chỉ còn «Đóng», không giữ chỗ và không nút nào hiện thêm tới khi đóng hộp, kể cả khi cuộc lại bị khoá.
+- AC-4: Given hộp này ở màn từ 640 trở lên, When mở, Then nút chính vẫn ở cuối, bên phải, và «Mở khoá gửi» vẫn đứng cuối dòng, cạnh câu lý do. Given nút «Tìm trên Zalo» trong thanh báo của Hộp thư, When xem trên điện thoại, Then nó vẫn đứng cạnh câu. Given một hộp khác dùng chung khung ấy, When mở trên điện thoại, Then hai nút của nó như trước: xếp chồng, nút chính ở trên, rộng bằng nhau.
+
+## Vai × Màn
+
+Hàng này không đổi vai nào: chỉ Trưởng nhóm được mở khoá, như ZL-3.
+
+| Màn | Đầu chủ | Đầu khách | Trưởng nhóm | Quản trị sàn |
+| --- | --- | --- | --- | --- |
+| inbox | được — vào màn như cũ, không có nút «Mở khoá gửi» | chặn — «Không đủ quyền» như cũ | được — mở khoá sau khi gọi (AC-1 tới AC-3) | được — vào màn như cũ, không có nút «Mở khoá gửi» |
+
+## Coverage
+
+- Trục khổ màn: bốn bề rộng × năm bề cao · máy nằm ngang · màn rộng [thước CE: bảng đo 27/12, dải trùng 500–710] → AC-1, AC-4.
+- Trục cỡ chữ: thường · 125 % · 150 % [thước CE: phép dò 27/12, `evidence/cong-1/do-chu-lon.log`] → AC-1.
+- Trục câu lý do khoá: ngắn · vừa · dài nhất, vì câu dài đẩy nút mở lên cao hơn [thước CE: `lock-copy.ts`] → AC-1.
+- Trục lúc chạm lại: sau 0,6 giây · bấm lại sau khi đóng → AC-2; trước 0,6 giây là lời hứa của ZL-3, các ca cũ của nó chạy lại trong E2 [thước CE: `own-press.ts`, `second-press.ts`].
+- Trục trạng thái hộp: đang đọc số · đã có số · không đọc được hay bị từ chối · đồng nghiệp đã mở khoá, rồi cuộc lại khoá [thước CE: các bước của `unlock.tsx`] → AC-3.
+- Trục hộp khác: có và không có nút ghi [thước CE: tham số của `FormDialog`] → AC-4.
+
+## Out of scope
+
+- Đổi mức 0,6 giây, đổi chữ trong hộp, hay đổi việc máy chủ ghi gì.
+- Nút gỡ một lần «Đúng là họ nhắn» đã bấm nhầm.
+- Nút «Ngắt» ở trang cài đặt Zalo: giới hạn riêng, ghi ở hàng ZL-5.
+- Các hộp xác nhận khác của sản phẩm.
+
+## Notes
+
+- **Ràng buộc:** `MESSAGING_SERVICE_KEY` không bật ở môi trường nào có người dùng, kể cả bản thử, tới khi hàng này vào nhánh chính. Ngoại lệ duy nhất là buổi thử của chính chủ kho trên máy Studio.
+- **Theo quyết định đã có:** `design/decisions.yaml`, dòng `commit-place-by-container` (3/12): nút chính đứng ở cuối, bên phải. Trên điện thoại, hộp này đặt nút chính bên phải và dời nút mở hộp sang trái (Hỏi-1).
+- **Đổi hình thanh báo khoá của ZL-3 trên điện thoại:** «Mở khoá gửi» xuống dưới câu lý do, bên trái. Từ 640 trở lên hai nút và thanh báo giữ nguyên chỗ.
+- **Khoảng trống lúc đọc số có ở mọi bề rộng:** trên màn rộng «Đóng» đứng bên trái khoảng trống thay vì sát mép phải, để nút ghi không hiện ra đúng chỗ «Đóng».
+- **Giá hằng ngày của lối khuyên:** chạm lại chỗ cũ có thể trúng «Chưa chắc»: hộp đóng, phải mở lại. Không có gì bị ghi.
+- **Giới hạn đã biết:** bấm «Chưa chắc» rồi trong 0,6 giây bấm lại «Mở khoá gửi» ở gần như cùng một chỗ thì phải bấm thêm lần nữa. Đó là luật chống chạm hai lần dùng chung cho cả sản phẩm.
+- **Giới hạn đã biết:** trên điện thoại, các hộp khác vẫn xếp hai nút chồng lên nhau, nên hộp này trông khác chúng.
+- **Giới hạn đã biết:** chữ phóng to 200 % ở máy hẹp hơn 430 thì nút «Đúng là họ nhắn» tràn một phần khỏi hộp; nó vẫn không nằm ở chỗ «Mở khoá gửi».
+- **Giới hạn đã biết:** chưa thử trên máy thật. Bề cao dưới 500 chỉ đo ở máy nằm ngang 640×360.
+- **Chữa kèm, có từ ZL-3:** đồng nghiệp mở khoá rồi cuộc lại bị khoá trong lúc hộp đang mở thì trước đây «Đúng là họ nhắn» hiện lại đè lên «Đóng». Nay hộp giữ lời báo tới khi đóng.
+- **Sửa bài của ZL-3, câu hứa giữ nguyên:** ca «nothing can be confirmed while the card is on its way» trong `unlock.test.tsx` nay chỉ đếm nút bấm được, và đòi thêm chỗ trống ở AC-3.
+- Phần giữ chỗ trống lấy nguyên từ bản vá của hàng ZL-7. Hàng nào vào nhánh chính sau thì phần ấy đã có sẵn.
+- Lời gọi tới máy chủ được đếm ở trình duyệt. Hàng này không đổi máy chủ; một lời gọi ghi đúng một dòng là phép đo đã ký của ZL-3.
+- Hồ sơ và ảnh chỉ lên GitHub cùng lượt với bản chữa.

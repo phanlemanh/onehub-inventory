@@ -1,0 +1,72 @@
+schema_version: 1
+feature_slug: mo-khoa-gui-khong-trung-nut
+
+# Lệnh riêng của hồ sơ: bash _acceptance/mo-khoa-gui-khong-trung-nut/rang/chay.sh <E1..E4|anh>.
+# Chiều đỏ: E3 cho E2, E4 cho E1, trong một bản sao tạm; cây đang chấm không đổi byte nào.
+evals:
+  - id: E1
+    criterion: AC-1
+    covers: [AC-1, AC-2, AC-3, AC-4]
+    executor: test
+    cmd: bash _acceptance/mo-khoa-gui-khong-trung-nut/rang/chay.sh E1
+    chay_rieng: true
+    long_running: 30
+    paths: ["src/components/candidate/form-dialog.tsx", "src/components/candidate/own-press.ts", "src/components/candidate/second-press.ts", "src/components/ui/dialog.tsx", "src/components/ui/button.tsx", "src/components/candidate/touch-target.tsx", "src/modules/messaging/ui/inbox/**", "tests/e2e/mo-khoa-cho-bam.spec.ts", "tests/e2e/bam-dup.ts", "tests/e2e/hop-thu-du-lieu.ts", "tests/e2e/hop-thu-nhieu-nguoi.ts", "tests/e2e/sua-trang.ts", "playwright.config.ts", "_acceptance/mo-khoa-gui-khong-trung-nut/rang/**"]
+    expected: "exit 0; 19 passed, 6 skipped (sáu ca chụp ảnh, chỉ chạy khi có thư mục ảnh): ba ca câu lý do khoá, mỗi ca 21 khổ màn, đo chỗ và chữ của hai nút, và hai ca chữ phóng 125 % và 150 % ở 320 và 360, bề cao 616 (AC-1); chạm lại muộn đúng giữa chỗ nút mở ở ba khổ dựng lại được lỗi, và chạm lại trúng «Chưa chắc», bấm lại, rồi xác nhận có chủ ý (AC-2); bốn khổ thấp với số tới chậm (AC-3); bốn màn từ 640, thanh báo có nút «Tìm trên Zalo» và hộp «Lưu thành liên hệ» ở 360 (AC-4). Ca AC-2 tự báo hỏng nếu «Chưa chắc» không ở chỗ nút mở tại khổ nào. Chiều đỏ ở E4"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2
+    criterion: AC-3
+    covers: [AC-3, AC-4]
+    executor: test
+    cmd: bash _acceptance/mo-khoa-gui-khong-trung-nut/rang/chay.sh E2
+    paths: ["src/components/candidate/form-dialog.tsx", "src/modules/messaging/ui/inbox/unlock.tsx", "src/modules/messaging/ui/inbox/lock-copy.ts", "src/modules/messaging/ui/inbox/unlock.test.tsx", "tests/form-dialog.test.tsx", "_acceptance/mo-khoa-gui-khong-trung-nut/rang/**"]
+    expected: "exit 0; 58 passed trong hai tệp: chỗ trống khi đang đọc số và chưa bấm được gì, không chỗ trống khi năm câu trả lời hỏng hay từ chối về, và không nút nào quay lại khi cuộc bị khoá lần nữa (AC-3); một hộp không xin gì thì chân hộp còn đúng hai nút như trước, hay một mình «Thôi» (AC-4); mọi ca cũ của khung hộp và của «Mở khoá gửi». Chiều đỏ ở E3"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3
+    criterion: AC-3
+    covers: [AC-3, AC-4]
+    executor: test
+    cmd: bash _acceptance/mo-khoa-gui-khong-trung-nut/rang/chay.sh E3
+    long_running: 15
+    paths: ["src/components/candidate/form-dialog.tsx", "src/modules/messaging/ui/inbox/unlock.tsx", "src/modules/messaging/ui/inbox/unlock.test.tsx", "tests/form-dialog.test.tsx", "_acceptance/mo-khoa-gui-khong-trung-nut/rang/**"]
+    expected: "exit 0; dòng cuối «don-vi: 5 breaks, each red with its own sentence»: bỏ chỗ trống → «Đóng» moves as the number comes; bật cách xếp mới cho mọi hộp → another dialog lost the place of its buttons; giữ chỗ cho mọi nút ẩn → a room nobody asked for; giữ chỗ cả khi không nút nào sẽ tới → room kept for a button that will not come; lời báo về đồng nghiệp chỉ giữ khi còn đúng → came up over «Đóng»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E4
+    criterion: AC-1
+    covers: [AC-1, AC-2, AC-3, AC-4]
+    executor: test
+    cmd: bash _acceptance/mo-khoa-gui-khong-trung-nut/rang/chay.sh E4
+    chay_rieng: true
+    long_running: 60
+    paths: ["src/components/candidate/form-dialog.tsx", "src/components/candidate/own-press.ts", "src/components/candidate/second-press.ts", "src/components/ui/dialog.tsx", "src/components/ui/button.tsx", "src/modules/messaging/ui/inbox/**", "tests/e2e/mo-khoa-cho-bam.spec.ts", "tests/e2e/bam-dup.ts", "tests/e2e/hop-thu-du-lieu.ts", "tests/e2e/hop-thu-nhieu-nguoi.ts", "playwright.config.ts", "_acceptance/mo-khoa-gui-khong-trung-nut/rang/**"]
+    expected: "exit 0; dòng cuối «trinh-duyet: 12 breaks, each red with its own sentence»: trả cả hai chỗ về như ZL-3 → a call nobody made is written down ở ba khổ dựng lại được lỗi; trả từng chỗ một, hay đổi bên hai nút → stands where «Mở khoá gửi» stood; đổi bên, bỏ chỗ trống → reaches under «Đóng»; không cho chữ xuống dòng → large words push a button out; thụt nút mở vào → reaches over the side of «Mở khoá gửi»; nút chính sang trái ở màn rộng → left the right side of a wide screen; dời nút mở xuống cả ở màn rộng → left the end of its line on a wide screen; dời nút của mọi thanh báo → went under its sentence; hai nút nhường chỗ như nhau → takes two lines; mọi hộp nhận cách xếp mới → the buttons of another dialog changed places"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E5
+    criterion: AC-1
+    executor: ui-check
+    ref: config:executors.design.ui_check
+    cmd: config:executors.design.ui_check
+    layer: ui-observed
+    paths: ["src/components/candidate/form-dialog.tsx", "src/modules/messaging/ui/inbox/unlock.tsx", "src/modules/messaging/ui/inbox/notice.tsx", "src/modules/messaging/ui/inbox/lock-copy.ts", "tests/e2e/mo-khoa-cho-bam.spec.ts", "_acceptance/mo-khoa-gui-khong-trung-nut/rang/**"]
+    steps:
+      - "Run `bash _acceptance/mo-khoa-gui-khong-trung-nut/rang/chay.sh anh` at the graded commit, then open the twelve images it writes under _acceptance/mo-khoa-gui-khong-trung-nut/evidence/: 320x580, 360x616 and 360x800, light and dark, each «1-khoa» (the lock) and «2-hop» (the dialog)."
+      - "Answer from the images only."
+    question: "Ở sáu ảnh «2-hop»: hai nút có đứng cạnh nhau, «Chưa chắc» bên trái, «Đúng là họ nhắn» bên phải và nổi hơn không? Chữ của nút nào bị cắt hay xuống dòng không? Ở 360x616, đặt cạnh ảnh «1-khoa», nơi «Mở khoá gửi» đứng dưới câu lý do, bên trái: chỗ «Mở khoá gửi» vừa đứng nay là nút nào hay chỗ trống?"
+    expected: "Câu đầu có ở cả sáu ảnh; không chữ nào bị cắt; chỗ ấy không phải «Đúng là họ nhắn»."
+    evidence_required: [run_id, verifier, verified_at, screenshot, observed]
+  - id: E7
+    criterion: AC-4
+    executor: test
+    cmd: bash _acceptance/mo-khoa-gui-khong-trung-nut/rang/chay.sh E7
+    chay_rieng: true
+    long_running: 45
+    paths: ["src/components/candidate/form-dialog.tsx", "src/modules/messaging/ui/inbox/**", "tests/e2e/hop-thu.spec.ts", "tests/e2e/hop-thu-du-lieu.ts", "tests/e2e/hop-thu-nhieu-nguoi.ts", "playwright.config.ts", "_acceptance/mo-khoa-gui-khong-trung-nut/rang/**"]
+    expected: "exit 0; bài trình duyệt sẵn có của Hộp thư xanh ở 360 và 414, không sửa dòng nào: mọi trạng thái đứng yên, đủ chữ, đủ nút, axe sạch ở nền sáng và tối; ca bỏ qua chỉ là ca tự khai chạy ở khổ khác"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E6
+    criterion: AC-4
+    executor: script
+    cmd: config:executors.design.floor
+    paths: ["src/components/candidate/form-dialog.tsx", "src/modules/messaging/ui/inbox/unlock.tsx", "src/modules/messaging/ui/inbox/notice.tsx", "design/tokens.json"]
+    expected: "exit 0; không tệp giao diện nào hàng này chạm có mã màu viết tay"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
