@@ -353,3 +353,33 @@ relations:
       The last lookup of a contact that tied to nobody, one for each Zalo account of the brokerage (row ZL-4). It speaks only
       while the contact has no conversation in use.
     lifecycle: { via: MessagingRelation }
+
+  - from: Contact
+    name: has_numbers
+    to: ContactNumber
+    cardinality: one-to-many
+    description: >-
+      The numbers of a contact with their origin (row ZL-3). A number is written with the contact's list and moves only when a
+      team lead merges two contacts; it leaves when the contact is erased.
+    lifecycle: { via: ContactNumber }
+
+  - from: ContactNumber
+    name: looked_up_as
+    to: NumberLookup
+    cardinality: one-to-many
+    description: What Zalo answered each time this number was asked, one row for each answer (row ZL-3).
+    lifecycle: { via: NumberLookup }
+
+  - from: Conversation
+    name: found_by
+    to: NumberLookup
+    cardinality: one-to-many
+    description: The numbers Zalo answered with this person for; they leave with the conversation (row ZL-3).
+    lifecycle: { via: NumberLookup }
+
+  - from: Conversation
+    name: opened_by
+    to: ConversationViewer
+    cardinality: one-to-many
+    description: Who has the conversation open now (row ZL-3); written by opening it and gone with it.
+    lifecycle: { via: ConversationViewer }

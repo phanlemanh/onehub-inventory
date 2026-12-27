@@ -122,6 +122,8 @@ function checkGenerated(text: string): string[] {
       "createdAt?: string;",
       "removedAt?: string;",
       "removedBy?: string;",
+      // Row ZL-3: whose unit it is, as the contact was before any merge.
+      "side?: string;",
     ],
     ListingUnit: ["id: string;", "companyId: string;", "listingId: string;", "upi: string;"],
   };

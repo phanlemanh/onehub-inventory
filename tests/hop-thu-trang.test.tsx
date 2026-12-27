@@ -10,6 +10,7 @@ import type { Role } from "@/generated/ontology";
 
 import { isWaiting, sendBlock, type EntryView } from "../src/modules/messaging/conversation";
 import { said, type Said } from "./e2e/hop-thu-du-lieu";
+import { MORE_STATES } from "./e2e/hop-thu-nhieu-nguoi";
 import { STATES } from "./e2e/hop-thu-trang-thai";
 
 const { state } = vi.hoisted(() => ({
@@ -58,14 +59,20 @@ describe("the inbox's address", () => {
     state.session = { userId: "u", company: null, roles: [] };
     await expect(open(undefined)).rejects.toThrow("redirect /login?next=%2Finbox");
   });
-  it("the list agent reads it; the three other roles do not", async () => {
-    as("ListAgent");
-    expect(await open(undefined)).toBe("inbox");
-    for (const role of ["BuyerAgent", "TeamLead", "CompanyAdmin"] as const) {
-      cleanup();
+  it("the list agent, the team lead and the company admin read it (row ZL-3); the buyer's agent does not", async () => {
+    for (const role of ["ListAgent", "TeamLead", "CompanyAdmin"] as const) {
       as(role);
-      expect(await open(["a"])).toContain(FRAME_COPY.forbidden.title);
+      expect(await open(undefined), role).toBe("inbox");
+      cleanup();
     }
+    as("BuyerAgent");
+    expect(await open(["a"])).toContain(FRAME_COPY.forbidden.title);
+  });
+  it("signing in leads back to the same conversation in the same place (row ZL-3)", async () => {
+    state.session = null;
+    await expect(open(["a"], { conversation: "t", place: "all" })).rejects.toThrow(
+      "redirect /login?next=%2Finbox%2Fa%3Fconversation%3Dt%26place%3Dall",
+    );
   });
   it("two contacts in one address are no address", async () => {
     as("ListAgent");
@@ -76,7 +83,7 @@ describe("the inbox's address", () => {
     state.live = false;
     expect(await open(undefined, { role: "ListAgent" })).toBe("inbox");
     cleanup();
-    expect(await open(undefined, { role: "TeamLead" })).toContain(FRAME_COPY.forbidden.title);
+    expect(await open(undefined, { role: "BuyerAgent" })).toContain(FRAME_COPY.forbidden.title);
     await expect(open(undefined)).rejects.toThrow("redirect");
   });
 });
@@ -90,6 +97,31 @@ it("every row of the approved table has its state in the browser test", () => {
   expect([...here].sort()).toEqual(rows.sort());
 });
 
+/**
+ * The rows of ZL-3's table that a state of ZL-2 comes to, because the words are the same; of somebody found who never wrote, the
+ * words of ZL-2 stand (supervisor, 25/12), and the Gate 2 card names both sentences.
+ */
+const SAME_WORDS = {
+  "found-silent": "chua-tung-nhan",
+  "number-changed": "so-vua-doi",
+  "old-account": "san-doi-so",
+  "no-longer-mine-given": "mat-quyen",
+};
+/** Nothing of these two stays on the screen: in-charge.test.tsx holds them. */
+const PASSING = ["dang-giao", "giao-trung"];
+it("every row of ZL-3's approved table has its state in the browser test", () => {
+  const table = readFileSync("_acceptance/hop-thu-giao-va-quyen/design.md", "utf8")
+    .split("<!-- <<<UX-STATE-TABLE -->")[1]!
+    .split("<!-- UX-STATE-TABLE>>> -->")[0]!;
+  const rows = [...table.matchAll(/^\| ST-inbox-(\S+) /gm)].map(([, id]) => id!);
+  const here = new Set([
+    ...Object.entries(MORE_STATES).map(([name, { row }]) => row ?? name),
+    ...Object.entries(SAME_WORDS).flatMap(([name, row]) => (name in STATES ? [row] : [])),
+    ...PASSING,
+  ]);
+  expect([...here].sort()).toEqual(rows.sort());
+});
+
 /** What is in the made-up answers that the real doors (conversation-store.ts, tasks.ts, migration 072) never say. */
 function neverSaid({ inbox, talks, lookup }: Said): string[] {
   const wrong: string[] = [];
@@ -99,7 +131,7 @@ function neverSaid({ inbox, talks, lookup }: Said): string[] {
     all.findLast(is)?.seq ?? null;
   const pairs = {
     going: [undefined],
-    done: [undefined, "not-found", "attached"],
+    done: [undefined, "not-found", "attached", "held"],
     unclear: [undefined, "unsupported"],
     "not-done": ["refused", "offline", "waited", "wrong-account", "not-allowed", "unsupported"],
   };

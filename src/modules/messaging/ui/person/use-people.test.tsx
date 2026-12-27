@@ -2,6 +2,7 @@
 // Row ZL-4: what one press becomes when the network is slow, broken or asks again, and what is kept of an owner.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { LABELS } from "@/generated/labels";
 import { NAME_MS, standing, type RelationView } from "../../relation";
 import { Drafts } from "../inbox/drafts";
 import { notFoundSentence } from "./copy";
@@ -205,6 +206,40 @@ describe("looking an owner up", () => {
       void people.look("a");
       await pass(0);
       expect(standing(known()!)).toMatchObject({ says, offers });
+    },
+  );
+
+  it.each([
+    ["one that went", invited()],
+    ["one on its way", invited({ state: "going" })],
+  ])(
+    "another person found after %s, and the server does not say: the one who was invited is kept whole",
+    async (_, before) => {
+      people = new People({ offer: OFFER, relations: { a: before } }, drafts);
+      people.watch("a");
+      answers["GET /lookups/t1"] = { ...FOUND, conversationId: "talk-y" };
+      answers["GET /relations/a"] = 500;
+      void people.look("a");
+      await pass(0);
+      expect(known(), "the invitation of one person is told of another").toEqual(before);
+      expect(spot().card).toMatchObject({ name: "[Tên] Z", conversationId: "talk-y" });
+    },
+  );
+
+  it.each([
+    ["one past day 30", invited({ held: false })],
+    ["one nobody knows of", invited({ state: "unclear" })],
+    ["none", view()],
+  ])(
+    "another person found after %s, and the server does not say: the new one, without an invitation",
+    async (_, before) => {
+      people = new People({ offer: OFFER, relations: { a: before } }, drafts);
+      people.watch("a");
+      answers["GET /lookups/t1"] = { ...FOUND, conversationId: "talk-y" };
+      answers["GET /relations/a"] = 500;
+      void people.look("a");
+      await pass(0);
+      expect(known()).toEqual(view({ conversationId: "talk-y" }));
     },
   );
 
@@ -1001,6 +1036,54 @@ describe("one press, one invitation", () => {
     },
   );
 
+  // Row ZL-3: two contacts merged since, or a call named somebody else. What was open before still speaks of that person.
+  it.each([
+    ["at the press", () => (answers["POST /invitations"] = refusal("locked"))],
+    [
+      "while it waited",
+      () => (answers["GET /tasks/t2"] = { state: "not-done", why: "locked" } as Answer),
+    ],
+  ])(
+    "not surely the owner any more, %s: read again, the block speaks of the owner, and it is said",
+    async (_when, lock) => {
+      lock();
+      answers["GET /relations/a"] = relation(view({ conversationId: "talk-owner" }));
+      void send();
+      await pass(0);
+      expect(known()?.conversationId, "the block still speaks of whoever was set aside").toBe(
+        "talk-owner",
+      );
+      expect(box()).toBeUndefined();
+      expect(spot().said).toBe(
+        `Chưa đi: chưa chắc người ${LABELS.LeadSourceSocialZalo.pref} vừa rồi là chủ nhà. Gọi chủ nhà nếu chưa rõ.`,
+      );
+      expect(drafts.read("greeting talk-x"), "the words went").toBe(GREETING);
+      expect(drafts.read("greeting talk-owner"), "written to one, offered to another").toBe("");
+    },
+  );
+  it("every reason the database refuses an invitation for is said in its own words", async () => {
+    const { notGoneSentence } = await import("./copy");
+    const { readdirSync, readFileSync } = await import("node:fs");
+    // The last body of a function in the migrations is the one that runs.
+    const bodyOf = (name: string) =>
+      readdirSync("db/migrations")
+        .sort()
+        .flatMap((file) => [
+          ...readFileSync(`db/migrations/${file}`, "utf8").matchAll(
+            new RegExp(`function app\\.${name}\\([^]*?\\$f\\$;`, "g"),
+          ),
+        ])
+        .at(-1)![0];
+    const reasons = ["messaging_refusal", "messaging_invite_refusal"].flatMap((name) =>
+      [...bodyOf(name).matchAll(/return '([a-z-]+)'/g)].map((m) => m[1]!),
+    );
+    expect(reasons).toEqual(expect.arrayContaining(["not-allowed", "locked", "asked"]));
+    // These close the box and are read off the state of the person; `old-account` is said as `wrong-account`.
+    const elsewhere = ["asked", "friend", "look-first", "never-wrote", "old-account"];
+    for (const why of reasons.filter((r) => !elsewhere.includes(r)))
+      expect(notGoneSentence(why), why).not.toBe(notGoneSentence("nobody said why"));
+  });
+
   it("the last place of the day was taken: the box stays, and so do the words", async () => {
     answers["POST /invitations"] = refusal("day-full");
     void send();
@@ -1021,6 +1104,25 @@ describe("one press, one invitation", () => {
     await pass(100_000);
     expect(box(), "unclear reported as not sent").toBeUndefined();
     expect(standing(known()!)).toMatchObject({ says: "unclear", offers: "look" });
+  });
+
+  it.each([
+    ["still theirs", true],
+    ["another person's or another company's", false],
+  ])("sent, and the page is %s by then: the owner is named to nobody else", async (_, theirs) => {
+    const { notifyResult } = await import("@/components/templates/notify");
+    vi.mocked(notifyResult).mockClear();
+    const leave = drafts.hold();
+    answers["GET /tasks/t2"] = { state: "going" };
+    void send();
+    await pass(1_000);
+    if (!theirs) leave();
+    answers["GET /tasks/t2"] = { state: "done", now: "asked", at: NOW };
+    await pass(2_000);
+    expect(
+      notifyResult,
+      theirs ? "sent without a word" : "the owner is named to somebody else",
+    ).toHaveBeenCalledTimes(theirs ? 1 : 0);
   });
 
   it("friends already: nothing says an invitation went", async () => {

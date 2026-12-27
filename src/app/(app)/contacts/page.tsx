@@ -112,10 +112,8 @@ export default async function ContactsPage({ searchParams }: Props) {
     scope,
     seesOwnerPhones: allowedScope(roles, "viewOwnerPhone") !== null,
   };
-  const people =
-    allowedScope(roles, "findOwnerOnZalo") === null
-      ? null
-      : samplePeople(source.data, first(query.zalo));
+  const looksUp = allowedScope(roles, "findOwnerOnZalo");
+  const people = looksUp && samplePeople(source.data, first(query.zalo), looksUp);
   return (
     <ZaloPeople people={people}>
       <SampleContactsScreen
