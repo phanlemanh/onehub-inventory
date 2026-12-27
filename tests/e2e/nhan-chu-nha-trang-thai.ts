@@ -17,7 +17,7 @@ export const LAST = "Chị vẫn bán, em cứ dẫn khách.";
 /** The question the drawer opens with, for a unit of the sample company. */
 export const QUESTION =
   /^Chào anh chị, em ở sàn \[Tên sàn\]\. Căn .+ không ạ\? .+ nhắn em với ạ\.$/;
-const HOUR = String.raw`(\d\d/\d\d )?\d\d:\d\d`;
+const HOUR = String.raw`\d\d:\d\d`;
 const DAY = String.raw`\d\d/\d\d(/\d{4})?`;
 
 type Change = Partial<Omit<AskView, "talk">> & { talk?: Partial<AskView["talk"]> };
@@ -37,6 +37,16 @@ const silent = (state: string, talk: Change["talk"] = {}): AskView =>
 const locked = (lock: NonNullable<AskView["talk"]["lock"]>, find = false): AskView =>
   askView({ talk: { block: "locked", lock, ...(find && { find: { phones: 1, version: 1 } }) } });
 const LOST = { state: "lost", since: ago(48) } as const;
+const onVietnamClock = (at: Date, parts: Intl.DateTimeFormatOptions) =>
+  at.toLocaleString("en-GB", { timeZone: "Asia/Ho_Chi_Minh", ...parts });
+/** The hour alone today, and the day with it once that was another day: 48 minutes ago is yesterday until 00:48. */
+const lostSince = (since: string): string => {
+  const day = (at: Date) =>
+    onVietnamClock(at, { day: "2-digit", month: "2-digit", year: "numeric" });
+  const at = new Date(since);
+  const hour = onVietnamClock(at, { hour: "2-digit", minute: "2-digit" });
+  return `Zalo của sàn mất kết nối từ ${hour}${day(at) === day(new Date()) ? "" : ` ngày ${day(at)}`}, đang tự nối lại.`;
+};
 const EXPIRED: AskView["channel"] = { state: "expired", admins: ["[Tên]"] };
 const SCAN = "Nhờ Quản trị sàn [Tên] quét lại mã ở Cài đặt › Zalo của sàn.";
 const press = (where: Locator | Page, name: string) =>
@@ -48,12 +58,26 @@ export type AskState = {
   row: string;
   view: AskView;
   then?: (page: Page) => Promise<unknown>;
-  says: (string | RegExp)[];
+  /** A sentence that turns with the hour of the day is worked out when it is read. */
+  says: (string | RegExp | (() => string))[];
   /** The drawer's own ways on, all of them: what sends, looks up or invites. */
   buttons: string[];
   /** What the box holds; null when there is none. */
   box: string | RegExp | null;
 };
+/** The same loss read just after midnight and at noon, both by hand. */
+export const LOST_AT = [
+  {
+    now: "2027-03-10T00:10:00+07:00",
+    since: "2027-03-09T23:22:00+07:00",
+    says: "Zalo của sàn mất kết nối từ 23:22 ngày 09/03/2027, đang tự nối lại.",
+  },
+  {
+    now: "2027-03-10T12:00:00+07:00",
+    since: "2027-03-10T11:12:00+07:00",
+    says: "Zalo của sàn mất kết nối từ 11:12, đang tự nối lại.",
+  },
+];
 const UNSENT = "Em hỏi lại giá ạ.";
 const NO_ZALO = "Số này không có Zalo, hoặc người ấy chặn tìm bằng số.";
 
@@ -237,7 +261,7 @@ export const DRAWER: Record<string, AskState> = {
   lost: {
     row: "ST-today-nhan-mat-noi",
     view: askView({ channel: LOST, talk: { block: "lost", waits: true } }),
-    says: [new RegExp(`Zalo của sàn mất kết nối từ ${HOUR}, đang tự nối lại\\.`)],
+    says: [() => lostSince(LOST.since)],
     buttons: [],
     box: QUESTION,
   },

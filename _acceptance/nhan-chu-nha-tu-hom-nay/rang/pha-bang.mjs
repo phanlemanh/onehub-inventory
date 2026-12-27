@@ -714,6 +714,41 @@ export const BREAKS = [
   },
   {
     of: "E7",
+    name: "a question about a removed unit reads as a plain message",
+    want: "a question about a removed unit reads as a plain message",
+    edits: [[`${MESSAGING}/conversation-store.ts`, "if (!unit) return { ...view, ask: { gone: true } };", "if (!unit) return view;"]],
+    check: [DOORS, "the unit was removed from the inventory since"],
+  },
+  {
+    of: "E10",
+    name: "a question about a removed unit keeps its button",
+    want: "a question about a removed unit can be sent again",
+    edits: [[`${INBOX}/entry.tsx`, '"gone" in entry.ask ? (', '"gone" in ({} as object) ? (']],
+    check: [NEXT, "the unit is in the inventory no more"],
+  },
+  {
+    of: "E7",
+    name: "one question to an owner stops the undo of a whole import",
+    want: "the undo failed as a whole",
+    edits: [["src/modules/listings/create.ts", "                    and k.confrelid = 'public.listings'::regclass) then raise; end if;\n  end;\n  for", "                    and k.confrelid = 'public.listings'::regclass) or true then raise; end if;\n  end;\n  for"]],
+    check: [DOORS, "the units asked about stay and are named"],
+  },
+  {
+    of: "E7",
+    name: "the undo passes over a refusal that is not about a unit",
+    want: "a refusal not about a unit was passed over",
+    edits: [["src/modules/listings/create.ts", "                      and k.confrelid = 'public.listings'::regclass) then raise; end if;\n    end;", "                      and k.confrelid = 'public.listings'::regclass) and false then raise; end if;\n    end;"], ["src/modules/listings/create.ts", "                    and k.confrelid = 'public.listings'::regclass) then raise; end if;\n  end;\n  for", "                    and k.confrelid = 'public.listings'::regclass) and false then raise; end if;\n  end;\n  for"]],
+    check: [DOORS, "a refusal behind a unit"],
+  },
+  {
+    of: "E7",
+    name: "one by one, the undo takes a unit whose owner was called",
+    want: "a call is lost with its unit",
+    edits: [["src/modules/listings/create.ts", "l.version = 1\n        and not exists (select from owner_calls o where o.listing_id = l.id);", "l.version = 1;"]],
+    check: [DOORS, "a unit whose owner was only called"],
+  },
+  {
+    of: "E7",
     name: "pressing again after a lost answer is another message",
     want: "second send for one press",
     edits: [[`${INBOX}/drafts.tsx`, "const before = presses.get(text);", "const before = presses.get(text) && undefined;"]],
@@ -872,6 +907,19 @@ export const BREAKS = [
     want: "focus lost",
     edits: [[TODAY, "returnFocus={() => afterMessage(messaged.listing.id)}", "returnFocus={() => false}"]],
     check: [DRAWER, TWO_PRESSES],
+  },
+  {
+    of: "E11",
+    name: "a connection lost yesterday shows its hour alone",
+    want: "the hour or the day of the loss",
+    edits: [
+      [
+        `${MESSAGING}/ui/copy.ts`,
+        "  return formatDate(at) === formatDate(now) ? formatTime(at) : withDay(at);",
+        "  return now ? formatTime(at) : withDay(at);",
+      ],
+    ],
+    check: [SAMPLE, "since when the connection is lost, read at 00:10", "1440"],
   },
   {
     of: "E11",

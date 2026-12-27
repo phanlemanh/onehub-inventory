@@ -305,8 +305,8 @@ class InboxFeed {
   }
 
   /**
-   * `instead`: the message this one stands for; `again`: that message asked about a unit (row ZL-5) or carried the card of one
-   * (row ZL-7), and so does this one.
+   * With `instead`, a new message with the words of that one; only a press for that same one can repeat it. `again`: that message
+   * asked about a unit (row ZL-5) or carried the card of one (row ZL-7), and so does this one.
    */
   async write(
     pane: Pane,

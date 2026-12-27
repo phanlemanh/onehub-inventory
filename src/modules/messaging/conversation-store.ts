@@ -117,10 +117,13 @@ async function entryViews(client: DbClient, rows: readonly EntryRow[]): Promise<
     const card = carried ? units.get(carried) : undefined;
     return {
       ...view,
-      ...(asked && {
-        ask: asked.mine
-          ? { unitCode: asked.unitCode, again: true as const }
-          : { unitCode: asked.unitCode, holder: asked.holder },
+      // A removed unit is read by nobody. The message still asked about one: called a plain message, it could be sent again.
+      ...(row.listing && {
+        ask: !asked
+          ? { gone: true as const }
+          : asked.mine
+            ? { unitCode: asked.unitCode, again: true as const }
+            : { unitCode: asked.unitCode, holder: asked.holder },
       }),
       // Which unit it was is for who keeps it; that there was one, for everybody, because it is sent again in another way.
       ...(carried !== undefined && {

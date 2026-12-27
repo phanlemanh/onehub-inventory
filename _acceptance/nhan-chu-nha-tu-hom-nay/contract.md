@@ -112,7 +112,9 @@ luật. Mọi trường hợp khác vẫn bị cơ sở dữ liệu từ chối.
   màn, khuôn Trang chủ và trang quyết định khai đủ; `make ontology` xanh.
 - **AC-12 — Zalo thật.** (cross-layer) Given số Zalo thử của sàn và một số đóng vai chủ nhà đã là bạn mà **hai số chưa từng nhắn nhau**, sản phẩm chạy tại máy từ bản đang chấm · When chủ kho bấm «Nhắn» ở một việc, sửa
   chữ, bấm «Gửi»; số kia trả lời · Then người cầm máy xác nhận trước đó chưa có tin nào, rồi nhận đúng một tin đúng chữ; dấu và câu trả lời hiện ở chính việc ấy trong 60 giây và trong Hộp thư. Nhật ký thử chỉ có tên bước, giờ,
-  nguồn, commit.
+  nguồn, commit. **Sửa ngày 27/12:** người dùng chấm lần thử 22:07 là đạt, dù lúc kết bạn hai số đã có lời chào hay nhãn dán. Chủ kho:
+  «Tôi chấp nhận kết quả không test lại nữa», rồi «Nên ghi vào là người dùng chấm đạt». Vì vậy, cho riêng lần ấy, bỏ điều kiện «chưa từng nhắn
+  nhau» và lời xác nhận «trước đó chưa có tin nào». Các vế khác giữ nguyên.
 
 ## Coverage
 
@@ -133,7 +135,7 @@ Quét bằng morphological-scan (preset entity-feature cho tin hỏi, test-matri
 - Trục đường nối với Hộp thư: việc kế trên dòng | lọc | cột căn | từ hồ sơ căn | từ hồ sơ liên hệ → AC-10 ×5.
 - Trục khổ × sáng tối × trạng thái → AC-11.
 - Trục Zalo: giả | thật → AC-2–AC-7 | AC-12. [CE chưa kiểm chứng: Zalo giả nhận tin đầu tiên gửi cho một người bạn chưa nhắn bao
-  giờ là đoán từ thư viện; AC-12 đối chứng]
+  giờ là đoán từ thư viện; chưa đối chứng ở Zalo thật: lần thử ngày 27/12 có lời chào hay nhãn dán từ trước]
 
 ## Đường đo
 
@@ -183,7 +185,7 @@ không có việc kế. Đây là lối chặt nhất khớp lời đã duyệt:
   - `src/modules/messaging/ui/inbox/`: các ca `never-wrote` ở `copy.test.ts`, `conversation-list.test.tsx`, `inbox-screen.test.tsx`.
 - Đường nền hạ tầng chưa chạy: phiên soạn phạm vi không có khe máy. Chạy trước khi viết mã, trên nhánh đã có ZL-2 và ZL-4.
 - Việc của chủ kho trước Cổng Bằng chứng: một lần thử thật khoảng 5 phút (AC-12), với số Zalo thử của sàn và **một số
-  chưa từng nhắn với số ấy**; số chủ nhà đã dùng ở lần thử của ZL-2 không dùng lại được.
+  chưa từng nhắn với số ấy**; số chủ nhà đã dùng ở lần thử của ZL-2 không dùng lại được. Đã làm 27/12, với điều kiện đổi như ở AC-12.
 - **Giới hạn đã biết**, đưa lên thẻ Cổng Bằng chứng:
   - Căn cho thuê: bảng căn chưa ghi được căn nào là cho thuê, nên câu điền sẵn (AC-3) luôn hỏi theo căn bán. Đầu chủ tự sửa trước khi
     gửi. Chủ kho nhận ngày 26/12: «Nhận, ghi giới hạn». Các câu cho thuê đo ở lớp luật (E3).
@@ -228,4 +230,11 @@ không có việc kế. Đây là lối chặt nhất khớp lời đã duyệt:
     căn kế bên và mở nhầm cuộc gọi cho chủ căn khác; không có tin nào bị gửi. Chỉ đọc mã, chưa đo.
   - Trang cài đặt Zalo của sàn: nút xác nhận «Ngắt» chưa giữ lại 0,6 giây như các nút gửi, nên chạm hai lần liền có thể ngắt kết nối ngay.
     Nối lại bằng cách quét mã. Chỉ đọc mã, chưa đo.
+  - Hồ sơ căn trên điện thoại rộng 360 điểm: mã căn ở đầu hồ sơ bị rút, như «SA5 12.…», vì nhường chỗ cho năm nút. Có từ trước hàng này,
+    không sửa ở đây.
+  - Tin đầu tiên gửi cho một người bạn chưa nhắn bao giờ: chưa thử trên Zalo thật, chỉ đo bằng Zalo giả. Lần thử 27/12 có lời chào hay nhãn dán từ
+    lúc kết bạn, nên chỉ chứng minh phần gửi, nhận đúng một tin và câu trả lời hiện về. Bước `never-wrote-before` trong nhật ký là lời bấm trên màn,
+    sau đó chủ kho nói «Có gửi». E12 đọc nhật ký ấy nên không thấy điều này. Zalo từ chối thì dòng ghi «Chưa đi» (đo bằng Zalo giả).
+  - `expected` của E12 viết «tại đúng commit đang chấm»; bộ đọc nhận nhật ký của commit trước, miễn là không tệp nào trong danh sách của
+    `rang/doc-thu-that.mjs` đổi từ đó tới bản đang chấm.
   - Trang riêng của khách chưa có trong kho: AC-9 đo link khách, danh sách link và chữ chép. Hàng làm trang ấy phải đo.

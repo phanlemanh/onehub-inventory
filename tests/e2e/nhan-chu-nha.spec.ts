@@ -18,6 +18,7 @@ import {
   HELD_BACK,
   INBOX,
   LAST,
+  LOST_AT,
   MARKS,
   QUESTION,
   RECORDS,
@@ -82,9 +83,14 @@ async function reach(page: Page, name: string, state: AskState): Promise<void> {
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
   const words = () => drawer(page).innerText();
   for (const one of state.says)
-    await expect
-      .poll(words, `${name}: ${String(one)}`)
-      [typeof one === "string" ? "toContain" : "toMatch"](one as string & RegExp);
+    if (typeof one === "function")
+      await expect(async () => expect(await words(), name).toContain(one())).toPass({
+        timeout: 5_000,
+      });
+    else
+      await expect
+        .poll(words, `${name}: ${String(one)}`)
+        [typeof one === "string" ? "toContain" : "toMatch"](one as string & RegExp);
   expect((await buttonsOf(page)).toSorted(), `${name}: buttons`).toEqual(state.buttons.toSorted());
   if (state.box === null) await expect(box(page), `${name}: a box`).toHaveCount(0);
   else await expect(box(page), name).toHaveValue(state.box);
@@ -366,6 +372,20 @@ test("two owners on a low screen: a press on the other one brings their conversa
     }
   }
 });
+
+for (const { now, since, says } of LOST_AT)
+  test(`since when the connection is lost, read at ${now.slice(11, 16)}`, async ({ page }) => {
+    test.skip(width(page) !== 1440, "a sentence does not turn with the size");
+    const view = askView({
+      channel: { state: "lost", since },
+      talk: { block: "lost", waits: true },
+    });
+    await openToday(page, "ready", { "GET /asks/*": view });
+    // After the page is up: what the server drew keeps its own hour.
+    await page.clock.setFixedTime(now);
+    await writers(page).first().click();
+    await expect(drawer(page), "the hour or the day of the loss").toContainText(says);
+  });
 
 for (const colorScheme of ["light", "dark"] as const) {
   test(`Today and its drawer, ${colorScheme}`, async ({ page }) => {

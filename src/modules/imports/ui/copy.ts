@@ -13,6 +13,8 @@ import type { AskedReason } from "../table";
 
 /** A concept's label inside a sentence: the product's word, lower case (the same as src/app/(app)/layout.tsx). */
 const word = (c: Parameters<typeof label>[0]) => label(c).toLocaleLowerCase("vi");
+/** Whoever sells or lets the unit, in the word both parties share. */
+const OWNER = label("Seller", { alt: true }).toLocaleLowerCase("vi");
 
 /** Row NT-I: at most three sheets by name, then how many more; and the limit with what to do about it. */
 const NAMED_SHEETS = 3;
@@ -255,7 +257,7 @@ export const IMPORT_COPY = {
   undone: `Đã hoàn tác ${word("ImportRun")}.`,
   undoneShort: "đã hoàn tác",
   undoneKept: (codes: string[]) =>
-    `Đã hoàn tác ${word("ImportRun")}. Còn ${codes.length} ${word("Unit")} chưa gỡ vì đã có người sửa sau ${word("ImportRun")}: ${codes.join(", ")}.`,
+    `Đã hoàn tác ${word("ImportRun")}. Còn ${codes.length} ${word("Unit")} chưa gỡ vì đã có người sửa, liên hệ ${OWNER}, thêm ảnh hoặc gửi khách sau ${word("ImportRun")}: ${codes.join(", ")}.`,
   undoFailed: `Chưa gỡ ${word("Unit")} nào — máy chủ chưa hoàn tác được. ${label("ImportRun")} vẫn còn nguyên.`,
   undoOffline: `Chưa gỡ ${word("Unit")} nào — mất kết nối mạng. ${label("ImportRun")} vẫn còn nguyên.`,
   undoBusy: `Chưa gỡ ${word("Unit")} nào — ${word("Company")} đang có ${word("ImportRun")} khác chạy. Bấm Thử lại sau ít phút.`,
