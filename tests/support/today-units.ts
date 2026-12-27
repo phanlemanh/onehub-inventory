@@ -6,6 +6,7 @@ import { vi } from "vitest";
 
 import type { InventoryData, TodayQueue } from "@/modules/listings";
 import type { ListRecordUnits } from "@/modules/listings/ui";
+import { leaveCallMode } from "@/modules/listings/ui/record-parts/call-mode-store";
 
 import { listedOn, unitsOf } from "../../src/app/(app)/list-units";
 
@@ -38,6 +39,15 @@ export function unitsFor(queue: TodayQueue): ListRecordUnits {
 /** The one frame of the app beside a list, with the record of unit `id` in its call mode. */
 export const callIn = (id: string): string =>
   `[data-slot="record-panel"][data-record-id="${id}"] [data-record-mode="call"]`;
+
+/**
+ * After a case: its record is nobody's in the next one. The call mode and the address that names the record live outside what a
+ * screen draws, and the browser may still be on its way back from it, so the next screen would open it again.
+ */
+export function leaveRecord(): void {
+  leaveCallMode();
+  window.history.replaceState(null, "", "/");
+}
 
 /** What the parts of a record are told when they ask: nothing is kept of the unit yet. */
 export const emptyRecord = (): Response =>

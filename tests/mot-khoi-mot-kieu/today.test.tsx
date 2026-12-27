@@ -11,12 +11,11 @@ import { SessionRoles } from "@/modules/identity/ui";
 import type { ListingSaveDoor, TodayQueue } from "@/modules/listings";
 import { CALL_COPY } from "@/modules/listings/ui/record-parts/call-copy";
 import { CALL_MODE_COPY } from "@/modules/listings/ui/record-parts/call-mode-copy";
-import { leaveCallMode } from "@/modules/listings/ui/record-parts/call-mode-store";
 import { TodayScreen } from "@/modules/workspace/ui/today-screen";
 
 import { setWidth } from "../hom-nay-kho";
 import * as P from "../support/inventory-page";
-import { unitsFor } from "../support/today-units";
+import { leaveRecord, unitsFor } from "../support/today-units";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@/components/templates/notify", () => ({ notify: vi.fn(), notifyResult: vi.fn() }));
@@ -53,9 +52,8 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
-  leaveCallMode();
+  leaveRecord();
   vi.unstubAllGlobals();
-  window.history.replaceState(null, "", "/");
 });
 
 describe.each(PLACES)("a call from Today, $at", ({ phone, holds, save, close }) => {

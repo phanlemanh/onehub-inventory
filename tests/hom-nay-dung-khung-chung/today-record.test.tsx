@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { formatMoney, formatMoneyPrecise } from "@/lib/format";
 import { readPhone } from "@/modules/contacts/phone";
+import { OUTCOMES_BY_STATUS } from "@/modules/listings/owner-call";
 import { CALL_COPY } from "@/modules/listings/ui/record-parts/call-copy";
 import { CALL_MODE_COPY } from "@/modules/listings/ui/record-parts/call-mode-copy";
 import { leaveCallMode } from "@/modules/listings/ui/record-parts/call-mode-store";
@@ -57,6 +58,7 @@ const DEAD = "nút bấm không mở gì";
 const STALE = "hồ sơ còn số của lần đọc trước";
 const WAITS = "báo căn còn chờ gọi lại dù chủ nhà đã trả lời";
 const JUMPS = "danh sách nhảy khi khung đóng";
+const FEWER = "điện thoại thiếu kết quả của hồ sơ";
 
 /** The owner answered the last question about a unit: its row says so, and comes before the others. */
 const REPLIED: AskMark = {
@@ -89,6 +91,15 @@ async function typeOwner() {
   await P.press(document.querySelector('[data-action="addListingOwner"]'), "the add of an owner");
   await P.typeIn(ownerName(), TYPED);
 }
+/** The four choices of a unit on offer, which ask for something more or stand first. */
+const CHOICES = ["lower", "keep", "deal", "no-answer"];
+/** The answers of a call that the one place open now offers, in their order. */
+const offered = () =>
+  [
+    ...P.slot("call-result")!.querySelectorAll<HTMLElement>(
+      "[data-call-choice], [data-call-outcome]",
+    ),
+  ].map((answer) => answer.dataset["callChoice"] ?? answer.dataset["callOutcome"]);
 const pick = (choice: string) =>
   P.press(document.querySelector(`[data-call-choice="${choice}"]`), choice);
 const save = () => P.press(P.slot("call-save"), "«Lưu cuộc gọi»");
@@ -627,6 +638,35 @@ describe("a call from Today, on a phone", () => {
       ["record", 2],
     ]);
   });
+
+  // On `main` the sheet of Today offered four answers whatever the unit's status; now it is the record's own.
+  it.each([
+    { status: "Active", offers: [...CHOICES, "OwnerPaused", "OwnerChangedMind", "Talked"] },
+    { status: "Pending", offers: [...OUTCOMES_BY_STATUS.Pending] },
+    { status: "Hold", offers: [...OUTCOMES_BY_STATUS.Hold] },
+  ] as const)(
+    "offers the answers the unit's record offers beside the list: $status",
+    async ({ status, offers }) => {
+      const current = T.DATA.current.map((l) =>
+        l.id === T.ONE ? { ...l, standardStatus: status } : l,
+      );
+      const listing = current.find((l) => l.id === T.ONE)!;
+      const waits = status !== "Active" && { listing, status, days: 9, revealedAt: null };
+      const queue = waits
+        ? { ...T.queueOf(), reminders: { items: [waits], kept: 1, asked: 0 } }
+        : T.queueOf(T.ONE);
+      await T.open({ queue, units: T.unitsFor(queue, undefined, true, { ...T.DATA, current }) });
+      await T.pressOn(T.ONE, RECORD);
+      expect(inMode()).toBe(true);
+      expect(offered()).toEqual(offers);
+      await P.press(P.slot("call-cancel"));
+      await P.closeRecord();
+      await T.windowAt(375);
+      await T.pressOn(T.ONE, TODAY_COPY.call);
+      expect(sheet()?.dataset["side"]).toBe("bottom");
+      expect(offered(), FEWER).toEqual(offers);
+    },
+  );
 
   it("from the foot of the open record: what else is typed there is asked about before the next row", async () => {
     await T.windowAt(375);

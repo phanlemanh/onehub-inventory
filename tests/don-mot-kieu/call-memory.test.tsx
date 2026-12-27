@@ -35,7 +35,7 @@ import { useListingCellEdit } from "@/modules/listings/ui/use-listing-cell-edit"
 import { TodayScreen } from "@/modules/workspace/ui/today-screen";
 
 import { setWidth } from "../hom-nay-kho";
-import { emptyRecord, unitsFor } from "../support/today-units";
+import { emptyRecord, leaveRecord, unitsFor } from "../support/today-units";
 
 const news = vi.hoisted(() => ({ hear: new Set<() => void>() }));
 vi.mock("@/modules/identity", async (original) => ({
@@ -137,7 +137,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
-  leaveCallMode();
+  leaveRecord();
   vi.unstubAllGlobals();
 });
 

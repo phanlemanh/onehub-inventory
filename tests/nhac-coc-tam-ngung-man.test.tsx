@@ -16,12 +16,11 @@ import {
   type TodayQueue,
 } from "@/modules/listings";
 import { CALL_MODE_COPY } from "@/modules/listings/ui/record-parts/call-mode-copy";
-import { leaveCallMode } from "@/modules/listings/ui/record-parts/call-mode-store";
 import { CALL_KEY, keepCall, keptCall } from "@/modules/workspace/ui/call-session";
 import { TodayScreen, type TodayScreenProps } from "@/modules/workspace/ui/today-screen";
 
 import { setWidth } from "./hom-nay-kho";
-import { callIn, quietServer, unitsFor } from "./support/today-units";
+import { callIn, leaveRecord, quietServer, unitsFor } from "./support/today-units";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@/components/templates/notify", () => ({ notify: vi.fn(), notifyResult: vi.fn() }));
@@ -115,7 +114,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
-  leaveCallMode();
+  leaveRecord();
   vi.unstubAllGlobals();
 });
 

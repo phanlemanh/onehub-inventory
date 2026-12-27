@@ -9,13 +9,12 @@ import type { Listing } from "@/generated/ontology";
 import { SessionRoles } from "@/modules/identity/ui";
 import type { TodayQueue } from "@/modules/listings";
 import { CALL_MODE_COPY } from "@/modules/listings/ui/record-parts/call-mode-copy";
-import { leaveCallMode } from "@/modules/listings/ui/record-parts/call-mode-store";
 import type { AskMark, AsksView } from "@/modules/messaging";
 import { InboxDrafts } from "@/modules/messaging/ui";
 import { TodayScreen } from "@/modules/workspace/ui/today-screen";
 
 import { setWidth } from "./hom-nay-kho";
-import { callIn, unitsFor } from "./support/today-units";
+import { callIn, leaveRecord, unitsFor } from "./support/today-units";
 
 const { refresh, notifyResult } = vi.hoisted(() => ({ refresh: vi.fn(), notifyResult: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
@@ -138,7 +137,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
-  leaveCallMode();
+  leaveRecord();
   vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();

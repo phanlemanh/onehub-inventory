@@ -8,13 +8,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Listing } from "@/generated/ontology";
 import type { ListingSaveDoor, SaveOutcome, TodayQueue } from "@/modules/listings";
 import { CALL_MODE_COPY } from "@/modules/listings/ui/record-parts/call-mode-copy";
-import { leaveCallMode } from "@/modules/listings/ui/record-parts/call-mode-store";
 import { SessionRoles } from "@/modules/identity/ui";
 import { TodayScreen, type TodayScreenProps } from "@/modules/workspace/ui/today-screen";
 import { afterSave } from "@/modules/workspace/ui/today-state";
 
 import { setWidth } from "./hom-nay-kho";
-import { callIn, quietServer, unitsFor } from "./support/today-units";
+import { callIn, leaveRecord, quietServer, unitsFor } from "./support/today-units";
 
 const refresh = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
@@ -83,7 +82,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
-  leaveCallMode();
+  leaveRecord();
   vi.unstubAllGlobals();
 });
 
