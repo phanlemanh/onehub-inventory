@@ -110,7 +110,7 @@ evals:
     executor: test
     cmd: bash _acceptance/hop-hoi-mot-cach-tra-loi/rang/chay.sh cho-qua-sat
     paths: ["tests/don-mot-kieu/call-press.test.tsx", "tests/support/second-press.ts", "src/components/candidate/own-press.ts", "src/components/candidate/second-press.ts"]
-    expected: "exit 0; năm tệp (`call-press.test.tsx` và bốn tệp gọi `clockAhead`: press, owner, contacts, layer-press) xanh ở ba mức khựng: 0, 60 ms trước khung vẽ, 350 ms sau khung vẽ; số ca bằng bản trước khi vá: 72, 17, 65, 111, 52. Chiều đỏ trên bản chép: bỏ khoá → call-press có ca đỏ; chặn mọi lần bấm → call-press đỏ; bản bài cũ khựng 60 ms → đỏ, để biết phép ép khựng có tác dụng. Con số 600 không đo ở đây, vì bài lấy số ấy từ chính sản phẩm: E12 giữ nó bằng mức 590 và 610"
+    expected: "exit 0; năm tệp (`call-press.test.tsx` và bốn tệp gọi `clockAhead`: press, owner, contacts, layer-press) xanh ở bốn mức khựng: 0, 80 và 300 ms trước khung vẽ, 350 ms sau khung vẽ; số ca bằng bản trước khi vá: 72, 17, 65, 111, 52. Chiều đỏ trên bản chép: bỏ khoá → call-press có ca đỏ; chặn mọi lần bấm → call-press đỏ; bản bài cũ khựng 80 ms trước khung vẽ → call-press đỏ, khựng 350 ms sau khung vẽ → press và layer-press đỏ, để biết phép ép khựng có tác dụng. Con số 600 không đo ở đây, vì bài lấy số ấy từ chính sản phẩm: E12 giữ nó bằng mức 590 và 610"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E13

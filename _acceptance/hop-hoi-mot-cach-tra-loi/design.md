@@ -47,12 +47,15 @@ Lượt bấm thật: 27/12 14:01, trên `7d4b0776e`, 10 ca đạt, mã thoát 0
    `saveWithBanner` hôm nay gỡ dải của bất kỳ ai khi một lần lưu xong; sửa để chỉ gỡ dải của chính nó.
 7. **Bài bấm hai lần** của NQ-C: ghép `nqc-sua-hai-lan-bam.patch` ở thư mục ghi chú của đợt (đã thử: ghép sạch trên `7d4b0776e`), rồi chạy năm bản phá.
 
-8. **Bài đơn vị chờ quá sát.** Ghép `nqc-dong-ho-bai-bam.patch` (đã thử: ghép sạch trên `7d4b0776e`, cả khi đi cùng bản vá ở mục 7). `call-press.test.tsx` đếm 650 ms từ
-   lúc lưu hỏng, khoá đếm 600 ms từ khung vẽ câu báo, nên khung trễ quá khoảng 50 ms là đỏ sai. Bản vá cho bài một đồng hồ giả và cho `clockAhead` ở
-   `tests/support/second-press.ts` đứng yên giữa hai lần chỉnh; tệp ấy dùng chung nên phải chạy lại mọi bài gọi nó. `renumbered.test.tsx` không cần vá.
-   Số đo của NQ-C, ở đây chưa đo lại: ép khựng 60 ms trước mỗi khung vẽ thì bản cũ đỏ 20 trong 72 ca, bản vá đạt cả 72; bỏ khoá thì bản vá đỏ 34 ca, như bản cũ.
-   Còn phải đo sau khi ghép: ép khựng 350 ms sau khung vẽ, `press.test.tsx` từng đỏ 5 ca và `layer-press.test.tsx` 19 ca. Sổ đo không ghi lượt ấy chạy trước hay sau
-   khi `clockAhead` được sửa. Dụng cụ ép khựng và tám cách phá: thư mục `rhl-dung-cu-call-press` ở ghi chú của đợt.
+8. **Bài đơn vị chờ quá sát.** Ghép cả hai commit của `nqc-dong-ho-bai-bam.patch`, bản 27/12 13:59 (đã thử: ghép sạch trên `7d4b0776e` cùng bản vá ở mục 7). `renumbered.test.tsx` không vá.
+   - Commit một, `call-press.test.tsx`: bài đếm 650 ms từ lúc lưu hỏng, khoá đếm 600 ms từ khung vẽ câu báo, nên khung trễ quá khoảng 50 ms là đỏ sai. Nay dùng đồng hồ giả
+     và chờ khung vẽ rồi mới đếm.
+   - Commit hai, `tests/support/second-press.ts`: đồng hồ đứng yên giữa hai cú. Tệp dùng chung cho `press`, `layer-press`, `owner`, `contacts`.
+
+   Số đo của NQ-C, ở đây chưa đo lại: khung trễ 80 ms thì `call-press` cũ đỏ 31 trong 72 ca, bản vá đạt 72 ở 0, 20, 80 và 300 ms; bỏ khoá thì bản vá đỏ 34 ca, như bản cũ. Khựng 350 ms
+   sau khung vẽ thì `press` cũ đỏ 5 trong 17, `layer-press` cũ đỏ 19 trong 52; sau khi vá chưa ai đo.
+
+   Hàng này tự chạy sau khi ghép: `press` và `layer-press` ở mức 350 ms, năm bản phá ở mục 7, rồi trọn `make check`. Dụng cụ ép khựng: thư mục `rhl-dung-cu-call-press` ở ghi chú của đợt.
 
 ## Giờ ước
 
