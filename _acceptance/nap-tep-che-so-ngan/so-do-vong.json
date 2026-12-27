@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "slug": "nap-tep-che-so-ngan",
-  "ghi_luc": "2026-12-26T07:57:46Z",
+  "ghi_luc": "2026-12-27T17:04:12Z",
   "vong_cham": 1,
   "luot": [
     {
@@ -10,9 +10,14 @@
       "tang": []
     }
   ],
-  "lam_lai": [],
+  "lam_lai": [
+    {
+      "nguon": "repin-do:repin-20261227T061050Z-39938",
+      "tang": "bai-kiem-ha-tang"
+    }
+  ],
   "theo_tang": {
-    "bai-kiem-ha-tang": 0,
+    "bai-kiem-ha-tang": 1,
     "trang-thai-hanh-vi": 0,
     "du-lieu-api": 0,
     "nghiep-vu": 0,

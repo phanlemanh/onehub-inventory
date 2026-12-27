@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: a936e944ee2229d3340a4a001b413f758e7d848f
+verified_commit: 602b0cda2e7ca6897923e50af2a297692cddd27f
 human_signoff: Phan Le Manh 2026-12-26
 ---
 
@@ -156,3 +156,7 @@ none — every multi-run eval is uniform
 Round 1: không eval nào đỏ, các lệnh suite đều xanh; verdict PENDING-JUDGMENT, chờ người quyết ở Cổng Bằng chứng.
 
 Ghi chú về giờ: kết quả máy không kèm giờ riêng của từng lệnh. Mọi dòng verified_at dùng chung mốc của vòng này, lấy từ mã lượt e2e r1-l12-1-20261226071158.
+
+### Re-pin lần 1 — 2026-12-27, do ghép b2fa5ee9c sau chữ ký
+run_id: repin-20261227T160058Z-50242
+sha: 602b0cda2e7ca6897923e50af2a297692cddd27f · suites: 3 lệnh exit 0 · evals: 9/9 eval máy đạt kỳ vọng · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · giữ theo phần đổi từ a936e94 (paths không giao phần đổi, không chạy lại): E1←minted-nap-tep-che-so-ngan-E1-r1, E2←E2-xanh-61972, E3←minted-nap-tep-che-so-ngan-E3-r1, E4←minted-nap-tep-che-so-ngan-E4-r1, E5←minted-nap-tep-che-so-ngan-E5-r1, E6←minted-nap-tep-che-so-ngan-E6-r1, E7←E7-xanh-61908, E8←E8-xanh-61917 · chạy lại theo phần đổi: E9 (vùng bị chạm: src/generated/display.ts)
