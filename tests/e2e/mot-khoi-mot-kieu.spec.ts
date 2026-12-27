@@ -376,6 +376,14 @@ test.describe("the page read again for the filter the grid wrote (NQ-B)", () => 
 // what was under it. The second press of a double click then lands there, on «Lưu» or on «Xoá tên và số»
 // (src/components/candidate/second-press.ts), and nobody asked for that.
 test.describe("a double press on the question presses nothing under it (NQ-B)", () => {
+  // On a page slowed CPU_RATE times too (_acceptance/hop-hoi-mot-cach-tra-loi/rang/chay.sh hai-lan-bam); unset, as it is.
+  const SLOW = Number(process.env["CPU_RATE"] ?? 1);
+  test.beforeEach(async ({ page }, info) => {
+    if (SLOW === 1) return;
+    test.setTimeout(info.timeout * SLOW);
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Emulation.setCPUThrottlingRate", { rate: SLOW });
+  });
   /** From a quick double click to a slow double tap. */
   const GAPS = [90, 157, 250, 400];
   /** And right before the pause ends: only where the time is written into the presses, for no machine waits that exactly. */
@@ -525,7 +533,7 @@ test.describe("a double press on the question presses nothing under it (NQ-B)", 
       page,
     }, info) => {
       test.skip(!widths.includes(info.project.name), widths.join(" and "));
-      test.setTimeout(150_000);
+      test.setTimeout(150_000 * SLOW);
       const written = countWrites(page);
       const stay = question(page).getByRole("button", { name: FRAME_COPY.discard.stay });
       const begin = async () => {
@@ -712,7 +720,7 @@ test.describe("a double press on the question presses nothing under it (NQ-B)", 
     page,
   }, info) => {
     test.skip(!["360", "414", "1440"].includes(info.project.name), "360, 414 and 1440");
-    test.setTimeout(150_000);
+    test.setTimeout(150_000 * SLOW);
     const calls = () =>
       page.evaluate(
         () => (window as unknown as { __sampleContactCalls?: string[] }).__sampleContactCalls ?? [],
