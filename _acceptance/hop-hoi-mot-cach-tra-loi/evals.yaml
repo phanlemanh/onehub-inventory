@@ -40,7 +40,7 @@ evals:
     cmd: bash _acceptance/hop-hoi-mot-cach-tra-loi/rang/chay.sh dang-go
     long_running: 30
     paths: ["src/components/candidate/form-dialog.tsx", "src/components/candidate/late-answer.ts", "src/components/templates/notify.ts", "src/components/templates/screen-banner.tsx", "src/app/(app)/settings/members/member-dialogs.tsx", "src/app/(app)/settings/handover/handover-dialog.tsx", "src/modules/company-config/ui/**", "src/modules/listings/ui/view-name-dialog.tsx", "src/modules/listings/ui/record-parts/keeper-change.tsx", "src/modules/listings/ui/record-parts/draft-move.tsx", "src/modules/contacts/ui/contacts-grid.tsx", "tests/hop-hoi/**", "tests/e2e-db/hop-hoi.spec.ts"]
-    expected: "exit 0; trình duyệt thật, 360 và 1440, chuột và ngón tay: đang gõ ở lần mở khác của cùng hộp, ở hộp khác loại, ở hồ sơ căn đang sửa. Bấm «Mở lại» → «Bỏ thay đổi?»; «Ở lại» giữ đủ chữ và nút còn trong lời báo; «Bỏ thay đổi» mở hộp cũ. Dải của Đổi vai lúc hộp khác đang mở: bấm vào là bấm ngoài, đóng hộp thì nút bấm được. Không bấm gì thì 0 hộp tự mở. Chiều đỏ: mở thẳng → «typed words dropped by the way back»; lời báo không bấm được khi có hộp mở → «the notice cannot be pressed»"
+    expected: "exit 0; trình duyệt thật, 360 và 1440, chuột và ngón tay: đang gõ ở hồ sơ căn đang sửa và ở ngăn liên hệ. Bấm «Mở lại» → «Bỏ thay đổi?»; «Ở lại» giữ đủ chữ và nút còn trong lời báo; «Bỏ thay đổi» mở hộp cũ. Dải của Đổi vai lúc hộp khác đang mở: bấm vào là bấm ngoài, đóng hộp thì nút bấm được. Không bấm gì thì 0 hộp tự mở. Chiều đỏ: mở thẳng → «typed words dropped by the way back»; bỏ câu hỏi ở ngăn liên hệ → «typed words dropped by the way back»"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E6
@@ -105,6 +105,15 @@ evals:
     expected: "exit 0; ba ca bấm hai lần xanh khi trang chậm 6 lần, gồm mức 590; ca đối chứng 610 thì luật không được chặn: «Lưu» bị bấm đúng một lần. Năm bản phá trên bản chép, mỗi bản đỏ đúng ca đã nêu: bỏ luật; 600 thành 500; 600 thành 700; bỏ giới hạn 24 px; coi mọi cú hai là vừa lộ ra"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
+  - id: E19
+    criterion: AC-12
+    executor: test
+    cmd: bash _acceptance/hop-hoi-mot-cach-tra-loi/rang/chay.sh cho-dung
+    long_running: 15
+    paths: ["src/app/layout.tsx", "src/components/templates/notify.ts", "src/components/templates/app-shell/**", "src/components/candidate/record-footer.ts", "tests/e2e-db/hop-hoi.spec.ts"]
+    expected: "exit 0; trình duyệt thật ở 360, 700 và 1440, sáng và tối. Một, hai và ba lời báo đứng lâu: 0% thanh dưới bị che, elementFromPoint ở giữa cả bốn mục ra đúng mục ấy, chạm «Bảng hàng» thì sang màn và lời báo mất; vùng chạm dấu × ít nhất 44 × 44, bấm thì chỉ lời báo ấy mất; ba cái thì thấy hai, gạt một thì cái thứ ba hiện. Mở hộp Nhãn riêng và Mời thành viên: 0 lời báo đứng lâu còn thấy, mọi nút của hộp bấm được, đóng hộp thì đủ lại. Lời báo thường: mép dưới và giờ tắt bằng số đo trên nhánh gốc, 0 px chồng lên lời báo đứng lâu, kể cả khi dài hai dòng. Chiều đỏ trên bản chép: đặt ở chỗ lời báo thường → «covers the bottom bar» (đo hôm nay: che 64%, 0 trên 4 mục bấm được ở giữa); không ẩn khi hộp mở → «covers a button of the open box»; bỏ dấu × → «no way to dismiss»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
   - id: E18
     criterion: AC-11
     executor: test
@@ -155,6 +164,6 @@ evals:
       - "Chạy bash _acceptance/hop-hoi-mot-cach-tra-loi/rang/chay.sh anh: đăng nhập, dựng từng tình huống dưới và chụp vào .acceptance-runs/hop-hoi-mot-cach-tra-loi/anh, rồi mở từng ảnh mà xem"
       - "Quản trị sàn, 1440 sáng và 360 tối: Nhãn riêng, gõ, lưu, «Thôi», để máy chủ từ chối; chụp lời báo có «Mở lại»; bấm; chụp hộp mở lại"
       - "Quản trị sàn, 1440 sáng và 360 tối: Đổi vai, cùng cách; chụp dải đầu màn"
-      - "Quản trị sàn, 360 sáng: mở lại lúc đang gõ ở hộp khác; chụp câu hỏi và lời báo"
+      - "Người giữ căn, 360 sáng: mở lại lúc đang sửa hồ sơ căn; chụp câu hỏi và lời báo"
     expected: "lời báo nói rõ việc nào chưa lưu và nút «Mở lại» đọc được, không che nút nào của hộp đang mở; hộp mở lại đủ chữ, câu lỗi nằm trong hộp; ở 360 không chữ nào bị cắt hay chồng"
     evidence_required: [run_id, screenshot, observed, verifier, verified_at]

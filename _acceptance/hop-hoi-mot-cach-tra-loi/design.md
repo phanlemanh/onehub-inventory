@@ -21,6 +21,16 @@ Chỉ ở máy tới khi có bản sửa. Mã đọc ở `7d4b0776e`, 27/12/2026
 | Hai cú ở ngắt Zalo | bấm thật | nút trả lời không trùng chỗ bấm ở cả 360 và 1440, nên không có cú thứ hai nào để thử |
 | Hai cú ở hoàn tác bàn giao | bấm thật, tại chỗ và lệch 30 px, cùng ba nhịp | 360: 10/10 ca tính được đều lọt; 2 ca không tính. 1440: không trùng chỗ |
 
+Lời báo đứng lâu ở 360×800, đo 27/12 14:2x trên bản dựng thử:
+
+| Chỗ đặt | Che thanh dưới | Mục bấm được ở giữa | Phần còn hở của mỗi mục cao 44 px |
+|---|---|---|---|
+| Chỗ của lời báo thường | 64% | 0/4 | 11 px ở mép dưới |
+| Trên thanh dưới, một hoặc hai cái | 0% | 4/4 | hết mục |
+
+Hai cái xếp chồng mà không ẩn khi hộp mở thì che nút «Thôi» của hộp Nhãn riêng: bài dò không bấm được nút ấy. Lời báo thường hai dòng cao hơn khoảng trống dưới lời báo đứng lâu, nên AC-12
+đòi không chồng.
+
 Lượt bấm thật: 27/12 14:01, trên `7d4b0776e`, 10 ca đạt, mã thoát 0, `gac-hydration: 0 canh bao`. Mọi yêu cầu ghi bị chặn và đếm. Đọc số ấy với ba điều:
 
 - Cửa sổ được chỉnh cao thấp để nút mở và nút trả lời trùng chỗ: 1257 cho xoá liên hệ ở dòng 10, 375 cho hoàn tác bàn giao. Ở 360×800, tính theo toạ độ đã
@@ -41,6 +51,8 @@ Lượt bấm thật: 27/12 14:01, trên `7d4b0776e`, 10 ca đạt, mã thoát 0
 4. **Đổi vai** báo ở dải đầu màn: dải nhận thêm một nút gọi hàm, cạnh `retry` và liên kết đang có. Đời của dải và nút: bảng riêng trong
    hợp đồng. `useTell` (`member-dialogs.tsx`) đang gỡ dải theo `open` và khi rời màn; phần thêm là nghe dải bị lời khác thay để đưa câu và nút xuống
    lời báo góc màn, và không đặt nút vào dải «Mất kết nối mạng», vì dải ấy tự gỡ khi có mạng lại.
+   **Chỗ của lời báo đứng lâu.** Một vùng thông báo thứ hai (`toasterId` của sonner 2.0.8) đặt trên thanh dưới, tách khỏi vùng của lời báo thường, ẩn khi có hộp mở.
+   Bản dựng thử đã chạy được. Thanh dưới còn hiện tới dưới 768 px, còn khổ «điện thoại» của sonner chỉ tới 600 px, nên khoảng cách phải theo thanh, không theo sonner.
 5. **Hộp xác nhận.** `useChange` và ba hộp nhập dùng để xác nhận nhận luật của `own-press.ts`, chỉ trên nút làm. `second-press.ts` không đổi.
 6. **Bộ canh.** Khai báo bắt buộc ở kiểu dữ liệu của hộp chung, thêm một phép quét như của NQ-B gọi tên tệp thiếu. Khai miễn sẵn, có lý do: hộp mã Zalo, ngăn
    lọc, danh sách và ngăn hồ sơ trên điện thoại (không có chữ chờ lưu trong hộp), và các chỗ ở Hỏi-4.
@@ -64,11 +76,11 @@ Từ lúc duyệt phạm vi tới lúc trình ký, không tính giờ chờ ch�
 | Đoạn | Giờ |
 | --- | --- |
 | Kế hoạch, trình Cổng Kế hoạch | 0,5 |
-| Viết mã và bài, gồm chạy bài trước mỗi commit | 3–4 |
+| Viết mã và bài, gồm chạy bài trước mỗi commit; gồm cả chỗ riêng của lời báo đứng lâu | 4–5 |
 | Một vòng chấm | 4 |
 | Sửa và vòng chấm thứ hai, nếu có | 4–5 |
-| **Đạt ngay vòng một** | **khoảng 8** |
-| **Hai vòng, nên dùng số này để xếp lịch** | **khoảng 13** |
+| **Đạt ngay vòng một** | **khoảng 9** |
+| **Hai vòng, nên dùng số này để xếp lịch** | **khoảng 14** |
 
 Căn cứ của giờ chấm: vòng một của `doi-vai-khong-de-len-nhau` mất 3 giờ 40 phút, của `don-mot-khoi-mot-kieu` 5 giờ 50 phút. Cả đoạn duyệt tới thẻ ký của hàng
 đổi vai (7 tiêu chí, hai vòng) là gần 16 giờ, gồm cả giờ chờ. AC-10 chờ hàng «chạm hai lần không đổi giá», không tính ở đây. Hỏi-4 chọn «làm cùng» thì thêm khoảng 4 giờ.

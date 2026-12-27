@@ -40,8 +40,8 @@ Viết theo lời khuyên ở Hỏi-1 tới Hỏi-4. «13 hộp» kê ở mục 
 - AC-3: Given rời hộp lúc đang lưu mà lần lưu thành, When mở hộp ấy lần nữa, Then là hộp mới, không còn chữ cũ, và lời báo không có «Mở lại».
   Given gán dự án cho nhiều căn mà rời khi mới gửi được một phần, Then lời báo nói đã gán mấy căn, còn mấy căn, và có «Mở lại»; lưu tiếp thì chỉ gửi
   đúng các căn còn lại của lần ấy, dù dấu tích trên lưới đã đổi.
-- AC-4: Given đang gõ ở một hộp khác, một lần mở khác của chính hộp ấy, hay trong hồ sơ, When bấm «Mở lại» ở lời báo góc màn, Then hỏi «Bỏ thay
-  đổi?» trước; «Ở lại» giữ nguyên chữ đang gõ và lời báo vẫn còn nút. Hộp không bao giờ tự bật lại.
+- AC-4: Given đang gõ trong hồ sơ hay một ngăn không che trang, When bấm «Mở lại» ở lời báo góc màn, Then hỏi «Bỏ thay đổi?» trước; «Ở lại» giữ nguyên chữ
+  đang gõ và lời báo vẫn còn nút. Given một hộp đang mở, Then lời báo ấy ẩn và hiện lại khi hộp đóng (AC-12). Hộp không bao giờ tự bật lại.
 - AC-5: Given đổi người giữ, gắn sang căn khác, gộp liên hệ, đổi vai hay danh sách lựa chọn của Trường riêng, và bản ghi đã bị người khác sửa trong
   lúc ấy, When mở lại rồi lưu, Then hiện lời «người khác vừa sửa» sẵn có, không ghi đè; Given bản ghi không còn, ở hộp nào cũng vậy, When bấm «Mở lại»,
   Then nói rõ là không còn, không mở hộp trống.
@@ -55,12 +55,16 @@ Viết theo lời khuyên ở Hỏi-1 tới Hỏi-4. «13 hộp» kê ở mục 
 - AC-11: Given máy chạy bài chậm 6 lần, When chạy ba ca bấm hai lần ở `tests/e2e/mot-khoi-mot-kieu.spec.ts`, Then chúng xanh khi sản phẩm đúng và đỏ ở
   đủ năm bản phá; Given máy khựng tới 300 ms ngay trước hay 350 ms ngay sau lúc vẽ, When chạy `call-press.test.tsx` và bốn bài dùng chung đồng hồ bấm,
   Then xanh khi sản phẩm đúng và vẫn đỏ khi khoá 0,6 giây mất hay không mở. Không đổi 600 ms, 24 px hay điều nào các bài đang canh.
+- AC-12: Given lời báo có «Mở lại» đang đứng ở khổ 360, When nhìn và chạm, Then nó nằm trọn trên thanh dưới, bốn mục của thanh đều bấm được, và có dấu × nhìn
+  thấy, vùng chạm 44 × 44, bấm là gạt đi và bỏ chữ. Given có nhiều lời báo như vậy, Then xếp chồng, mỗi cái đủ chữ và nút, mới nhất ở dưới; hiện tối đa hai, cái cũ
+  hơn chờ và hiện ra khi bớt một. Given một hộp mở ra, Then chúng ẩn hết, không che nút nào của hộp; lần lưu hỏng đúng lúc ấy vẫn báo ngay bằng một lời báo thường.
+  Given một lời báo thường tới, Then nó ở chỗ cũ, tự tắt như cũ và không chồng lên chúng.
 
 ## Câu chờ chủ kho
 
 - **Hỏi-1.** Đóng hộp lúc đang lưu. Khuyên: đóng ngay, bị từ chối thì lời báo có «Mở lại». Lối khác: giữ hộp mở tới khi lưu xong (mạng treo thì kẹt); hỏi
   «Bỏ thay đổi?» cả khi đang lưu (câu hỏi có thể sai vì đã lưu xong). Trả lời: ___
-- **Hỏi-2.** Lời báo có «Mở lại» đứng bao lâu. Khuyên: tới khi bấm, gạt hay rời màn. Lối khác: tự tắt sau vài giây. Trả lời: ___
+- **Hỏi-2.** Lời báo có «Mở lại» đứng bao lâu. Khuyên: tới khi bấm, gạt hay rời màn, nằm trên thanh dưới ở điện thoại. Lối khác: tự tắt sau vài giây. Trả lời: ___
 - **Hỏi-3.** Hộp xác nhận nào chờ 0,6 giây. Khuyên: mọi hộp, chỉ nút làm. Lối khác: ba hộp mở từ nút trên trang. Trả lời: ___
 - **Hỏi-4.** Chỗ ghi ngay trong hồ sơ (sửa chi tiết căn, thêm và sửa liên hệ, chủ nhà) cũng mất chữ như vậy nhưng không dùng hộp chung. Khuyên: một hàng riêng ngay
   sau hàng này, dùng lại cách đã duyệt. Lối khác: làm cùng, hàng thành khoảng 15 tiêu chí và ra chậm hơn. Trả lời: ___
@@ -118,6 +122,7 @@ hỏi; thiếu quyền thì đóng ngay; lời báo của Đổi vai ở dải �
 | Hộp nhập chung (`FormDialog`, `LayerForm`) | 16 nơi dùng thẳng, 7 nơi qua `LayerForm`, một bản mẫu | mọi nơi có dòng ở bảng trên |
 | Hộp xác nhận chung (`useChange`) | ba nơi gọi thẳng, và mọi việc gỡ truyền vào | đổi ở một chỗ, mọi nơi theo |
 | Lời báo kết quả | mọi màn | giữ; chỉ lời báo có «Mở lại» đứng lâu |
+| Lời báo góc màn | mọi màn | thêm loại đứng lâu, có chỗ riêng; lời báo thường không đổi chỗ, không đổi giờ tắt |
 | Dải báo đầu màn | mọi màn | thêm chỗ cho một nút; dải không có nút ấy không đổi |
 
 ## Coverage
@@ -127,7 +132,7 @@ hỏi; thiếu quyền thì đóng ngay; lời báo của Đổi vai ở dải �
 - Trục kết cục: thành | dữ liệu bị từ chối | máy chủ lỗi | mất mạng | thiếu quyền | hết phiên | người khác vừa sửa | bản ghi không còn [SUY-TỪ-REPO: src/lib/write-failure.ts] [thước CE: đủ mọi kết cục của một lần ghi]
 - Trục cú bấm lần hai: nơi mở (menu, nút) × nhịp × khoảng lệch × chuột, ngón tay, phím [SUY-TỪ-REPO: src/components/candidate/second-press.ts] [thước CE: hai ngưỡng 0,6 giây và 24 px của luật đang chạy, đo ở hai phía]
 
-Core: AC-1 tới AC-11. Later và Never: mục «Out of scope».
+Core: AC-1 tới AC-12. Later và Never: mục «Out of scope».
 
 ## Out of scope
 
@@ -146,6 +151,6 @@ Không đổi quyền hay đường vào của vai nào.
 
 ## Notes
 
-- Hỏi-1 trả lời khác thì AC-1 tới AC-6 và AC-10 viết lại; Hỏi-2 khác thì câu cuối của AC-1 đổi; Hỏi-3 khác thì AC-7 và AC-8 thu về ba hộp; Hỏi-4 khác thì thêm khoảng bốn tiêu chí và cần một dòng giữ cỡ.
+- Hỏi-1 trả lời khác thì AC-1 tới AC-6 và AC-10 viết lại; Hỏi-2 khác thì câu cuối của AC-1 đổi và bỏ AC-12; Hỏi-3 khác thì AC-7 và AC-8 thu về ba hộp; Hỏi-4 khác thì thêm khoảng bốn tiêu chí và cần một dòng giữ cỡ.
 - AC-10 chưa làm được trước khi hàng kia vào nhánh chính. Tới lúc chấm mà hàng ấy chưa vào thì hỏi chủ kho: chờ, hay chuyển AC-10 sang hàng sau.
 - Bốn ca bấm thật trước cổng: xem mục «Đã đo» của design.md.
