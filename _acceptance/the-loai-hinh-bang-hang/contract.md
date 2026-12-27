@@ -191,8 +191,8 @@ trên r5, đều ra y như cũ (`design.md` §5, §7), nên không còn phần n
 - E1 thêm một tệp bài trên cả trang thật, `tests/the-loai-hinh-bang-hang-trang.test.tsx`.
 - NQ-B đã sửa `record-panel.tsx` và `cell-editor.tsx` sau r5, nên phần giữ chữ (E2d) và các ca có hồ sơ (E2, E3d) phải chạy lại trên nền này trước vòng 1.
 
-**Nền từ 27/12.** Dựng trên đầu chung của #438 cộng NQ-C đã ký (`5117c9a17`), mốc ở `rang/goc.txt`. Chấm trước khi hai hàng ấy vào `main` theo lời chủ
-kho 26/12 «Cho chấm và đẩy trước»; thứ tự gộp: #438, NQ-C, rồi hàng này. `design/decisions.yaml` có một xung đột chữ, giữ cả hai mục. Nút gọn
+**Nền từ 27/12.** Dựng trên đỉnh NQ-C đã ký (#452, đã có `main` với #438), mốc ở `rang/goc.txt`. Chấm trước khi NQ-C vào `main` theo lời chủ
+kho 26/12 «Cho chấm và đẩy trước»; thứ tự gộp: NQ-C, rồi hàng này. `design/decisions.yaml` có một xung đột chữ, giữ cả hai mục. Nút gọn
 `type-menu` khai một dòng trong `tests/don-mot-kieu/declared.ts`, như nút trạng thái: khối chung `state-menu.tsx` viết cứng tên nút `status-menu`, sửa
 khối ấy là đụng mã NQ-C đã chấm. Cho khối nhận tên nút rồi bỏ cả hai dòng khai là việc sau 31/12.
 
