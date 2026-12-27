@@ -1,5 +1,5 @@
-// The scene of Today's two signed-in specs of row hom-nay-dung-khung-chung (hom-nay-cuoc-goi, hom-nay-quyen): units one list agent
-// keeps, each due for a call today, and people who sign in once. Test data only: «[Tên]», «0900 000 0xx», «@example.test».
+// The scene of Today's signed-in specs of row hom-nay-dung-khung-chung (hom-nay-cuoc-goi, hom-nay-quyen) and of its pictures: units one
+// list agent keeps, each due for a call today, and people who sign in once. Test data only: «[Tên]», «0900 000 0xx», «@example.test».
 import type { Browser, BrowserContext, Locator, Page, TestInfo } from "@playwright/test";
 
 import type { OwnerCallOutcome } from "../../src/generated/ontology";
@@ -75,6 +75,33 @@ export async function dueUnits(w: World, wanted: readonly DueUnit[]): Promise<st
   } finally {
     c.release();
   }
+}
+
+/**
+ * The company's inventory cannot be read in every other transaction, as when one of the page's two readings fails: Today's
+ * own goes through on some page, and the other does not.
+ */
+export async function everyOtherReadingFails(w: World): Promise<() => Promise<void>> {
+  const name = `doc_hong_${w.companyId.replaceAll("-", "")}`;
+  await owner().query(
+    `create function app.${name}() returns boolean language plpgsql volatile as $f$
+     begin
+       if (pg_current_xact_id()::text::bigint % 2) = 0 then raise exception '[MẪU] không đọc được'; end if;
+       return true;
+     end $f$`,
+  );
+  await owner().query(`grant execute on function app.${name}() to quy_hang_app`);
+  await owner().query(
+    `create policy ${name} on listings as restrictive for select to quy_hang_app
+       using (case when company_id = '${w.companyId}' then app.${name}() else true end)`,
+  );
+  let isOn = true;
+  return async () => {
+    if (!isOn) return;
+    isOn = false;
+    await owner().query(`drop policy ${name} on listings`);
+    await owner().query(`drop function app.${name}()`);
+  };
 }
 
 type SignedState = Awaited<ReturnType<BrowserContext["storageState"]>>;

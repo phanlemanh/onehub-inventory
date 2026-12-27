@@ -82,6 +82,21 @@ function workingCopy() {
   return dir;
 }
 
+/**
+ * What came and was not waited for, once for each red case: the lines vitest marks «+» in the difference it prints. Cases that failed
+ * alike stand together over one difference, each with its own «FAIL» line.
+ */
+function differencesIn(output) {
+  const [, ...blocks] = output
+    .replace(/^(?: FAIL .*\n\s*)+/gm, (heads) => `\0${heads}`)
+    .split("\0");
+  return blocks.flatMap((block) => {
+    const lines = block.split("\n");
+    const came = lines.filter((line) => /^\s*\+ /.test(line)).join("\n");
+    return lines.filter((line) => line.startsWith(" FAIL ")).map(() => came);
+  });
+}
+
 /** What the red cases of one run say, each its own message. */
 function redMessages(dir, [file, only]) {
   const out = join(dir, "pha-report.json");
@@ -101,17 +116,13 @@ function redMessages(dir, [file, only]) {
     ],
     { cwd: dir, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 },
   );
-  if (!existsSync(out)) return { ran: 0, said: [`no report: ${run.stderr.slice(-800)}`], got: "" };
+  if (!existsSync(out)) return { ran: 0, said: [`no report: ${run.stderr.slice(-800)}`], came: [] };
   const { testResults } = JSON.parse(readFileSync(out, "utf8"));
   const cases = testResults.flatMap((t) => t.assertionResults);
   // The message without the stack under it: a stack names files, and a file may hold the pinned words.
   const bare = (text) => text.split(/\n\s+at /)[0];
   return {
-    // What came and was not waited for, from the difference vitest prints under a failed case.
-    got: `${run.stdout}${run.stderr}`
-      .split("\n")
-      .filter((line) => /^\s*\+ /.test(line))
-      .join("\n"),
+    came: differencesIn(`${run.stdout}\n${run.stderr}`),
     ran: cases.filter((c) => c.status === "passed" || c.status === "failed").length,
     said: [
       ...cases.filter((c) => c.status === "failed").map((c) => bare(c.failureMessages.join("\n"))),
@@ -121,15 +132,15 @@ function redMessages(dir, [file, only]) {
 }
 
 function isRed({ name, want, check, all = false }, dir, isLooking) {
-  const { ran, said, got } = redMessages(dir, check);
-  // Asked of every case, the difference must say the words once for each.
-  const inGot = got.split(want).length - 1 >= (all ? said.length : 1);
-  const pinned = said.filter((text) => text.includes(want) || inGot);
+  const { ran, said, came } = redMessages(dir, check);
+  // Asked of every case, the difference of each must say the words.
+  const isInCame = came.filter((text) => text.includes(want)).length >= (all ? said.length : 1);
+  const pinned = said.filter((text) => text.includes(want) || isInCame);
   const fell = pinned.filter((text) => FELL.test(text));
   if (isLooking) {
     console.log(`\n## ${name} · ${said.length} of ${ran} red`);
     for (const text of said.slice(0, 3)) console.log(text.split("\n").slice(0, 7).join("\n"));
-    console.log(got.split("\n").slice(0, 8).join("\n"));
+    for (const text of came.slice(0, 3)) console.log(text.split("\n").slice(0, 4).join("\n"));
     return true;
   }
   const asked = all ? ran : 1;

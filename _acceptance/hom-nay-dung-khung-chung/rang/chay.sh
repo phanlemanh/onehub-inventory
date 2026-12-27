@@ -24,7 +24,12 @@ case "${1:-}" in
     export DB_LANE="${DB_LANE:-khung}" DB_PORT="${DB_PORT:-5742}"
     vua && node "$R/chay.mjs" "$1" && node "$R/pha.mjs" "$1"
     ;;
+  # The pictures E12 judges, signed in. They go outside the record: a picture in it would make the record count as changed.
+  anh)
+    export DB_LANE="${DB_LANE:-khung}" DB_PORT="${DB_PORT:-5742}" KHUNG_ANH="$PWD/.acceptance-runs/hom-nay-dung-khung-chung/anh"
+    npx playwright test -c "$R/playwright.config.ts"
+    ;;
   tai-lieu) node "$R/tai-lieu.mjs" && python3 tools/wiki_lint.py ;;
   vua) vua ;;
-  *) echo "usage: chay.sh khung|goi|luu-xong|roi|qua-768|nhan|vung-hep|rao|bai-cu|roi-that|khung-that|goi-that|quyen-that|doc-lai-that|tai-lieu|vua" >&2; exit 2 ;;
+  *) echo "usage: chay.sh khung|goi|luu-xong|roi|qua-768|nhan|vung-hep|rao|bai-cu|roi-that|khung-that|goi-that|quyen-that|doc-lai-that|anh|tai-lieu|vua" >&2; exit 2 ;;
 esac

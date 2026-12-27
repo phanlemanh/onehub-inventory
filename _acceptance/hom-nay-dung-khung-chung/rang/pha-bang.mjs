@@ -77,7 +77,20 @@ export const BREAKS = [
       ],
     ],
     check: [`${T}/today-record.test.tsx`, "is about the row's own listing"],
-    want: MISSED,
+    want: "nút bấm không mở gì",
+  },
+  {
+    of: "khung",
+    name: "the call of a row is recorded on its unit's newest listing",
+    edits: [
+      [
+        `${L}/listing-record-full.tsx`,
+        "listing={{\n            id: picked.id,",
+        "listing={{\n            id: newestId,",
+      ],
+    ],
+    check: [`${T}/today-record.test.tsx`, "is about the row's own listing"],
+    want: '"id": "',
   },
   // AC-2
   {

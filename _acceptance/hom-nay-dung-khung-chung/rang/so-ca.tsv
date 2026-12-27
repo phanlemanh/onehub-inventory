@@ -7,7 +7,7 @@ goi	unit	tests/hom-nay-goi.test.tsx	13	0
 goi	unit	tests/ghi-cuoc-goi-moi-trang-thai.test.tsx	5	0
 goi	unit	tests/hom-nay-dung-khung-chung/today-record.test.tsx	47	0
 luu-xong	unit	tests/hom-nay-dung-khung-chung/today-record.test.tsx	47	0
-luu-xong	unit	tests/hom-nay-dung-khung-chung/today-data.test.ts	17	0
+luu-xong	unit	tests/hom-nay-dung-khung-chung/today-data.test.ts	20	0
 luu-xong	unit	tests/ghi-cuoc-goi-man.test.tsx	29	0
 roi	unit	tests/hom-nay-dung-khung-chung/leave-page.test.tsx	13	0
 roi	unit	tests/hom-nay-dung-khung-chung/list-record.test.tsx	46	0
@@ -32,7 +32,7 @@ bai-cu	unit	tests/don-mot-kieu/call-today.test.tsx	4	0
 bai-cu	unit	tests/don-mot-kieu/call-memory.test.tsx	56	0
 bai-cu	unit	tests/mot-khoi-mot-kieu/today.test.tsx	22	0
 bai-cu	unit	tests/nhac-coc-tam-ngung-man.test.tsx	7	0
-quyen-that	unit	tests/hom-nay-dung-khung-chung/today-data.test.ts	17	0
+quyen-that	unit	tests/hom-nay-dung-khung-chung/today-data.test.ts	20	0
 quyen-that	unit	tests/hom-nay-dung-khung-chung/record-unread.test.tsx	6	0
 doc-lai-that	unit	tests/hom-nay-dung-khung-chung/record-stays.test.tsx	9	0
 doc-lai-that	unit	tests/hom-nay-dung-khung-chung/today-record.test.tsx	47	0
