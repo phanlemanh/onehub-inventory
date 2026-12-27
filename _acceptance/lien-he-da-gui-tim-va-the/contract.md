@@ -175,6 +175,9 @@ viết, rồi khai vùng từng tệp. ZL-4 là tiền đề của phần cột 
 **Giờ máy.** Ước 14 tới 28 giờ từ lúc bắt đầu viết mã tới vòng chấm đạt. Đây là ước, không có số đo; hàng gần giống mất 2,7 tới 58,6 giờ. Phần nặng là
 sửa bài cũ ở khổ điện thoại.
 
+**Hạng.** T2, và cần chữ ký người ở Cổng Bằng chứng: hàng sửa `tools/e2e_templates/recipes.ts`, mà `tools/**` nằm trong vùng T3 của kho. Cổng nhận hồ sơ T2
+cho vùng ấy khi có người ký, nên hàng này không tự thông bằng máy được.
+
 **Giới hạn đã biết.**
 
 - Người có hai số: ba số cuối chỉ tìm theo số đang hiện trên bảng. Số thứ hai phải gõ đủ. Hôm nay cũng vậy.
