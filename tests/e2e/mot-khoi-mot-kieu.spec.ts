@@ -22,6 +22,7 @@ import { COPY_COPY } from "../../src/modules/sharing/ui/copy-text";
 import { SEND_COPY } from "../../src/modules/sharing/ui/send-copy";
 
 import { answerable, dungYen, pressAnswer } from "./dung-yen";
+import { pacedFinger, pacedMouse, SLOW, slowed } from "./hai-cu";
 import { panelOf, stripOf, tickShown } from "./gui-link-chon";
 import { isPhone, regionReady } from "./phone-list";
 import { pageReady, suaTrang, themKieu } from "./sua-trang";
@@ -377,13 +378,7 @@ test.describe("the page read again for the filter the grid wrote (NQ-B)", () => 
 // (src/components/candidate/second-press.ts), and nobody asked for that.
 test.describe("a double press on the question presses nothing under it (NQ-B)", () => {
   // On a page slowed CPU_RATE times too (_acceptance/hop-hoi-mot-cach-tra-loi/rang/chay.sh hai-lan-bam); unset, as it is.
-  const SLOW = Number(process.env["CPU_RATE"] ?? 1);
-  test.beforeEach(async ({ page }, info) => {
-    if (SLOW === 1) return;
-    test.setTimeout(info.timeout * SLOW);
-    const cdp = await page.context().newCDPSession(page);
-    await cdp.send("Emulation.setCPUThrottlingRate", { rate: SLOW });
-  });
+  test.beforeEach(({ page }, info) => slowed(page, info));
   /** From a quick double click to a slow double tap. */
   const GAPS = [90, 157, 250, 400];
   /** And right before the pause ends: only where the time is written into the presses, for no machine waits that exactly. */
@@ -424,31 +419,9 @@ test.describe("a double press on the question presses nothing under it (NQ-B)", 
     const box = (await el.boundingBox())!;
     return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
   };
-  /**
-   * A mouse whose presses carry the time written into them: `after` is counted from the first one. The page goes by the time of
-   * the press itself (second-press.ts), so a slow machine cannot stretch the pause between two of them.
-   */
-  const paced = async (page: Page) => {
-    const cdp = await page.context().newCDPSession(page);
-    let first: number | null = null;
-    return async ({ x, y }: Spot, after = 0) => {
-      await page.mouse.move(x, y);
-      first ??= Date.now();
-      const timestamp = (first + after) / 1000;
-      for (const type of ["mousePressed", "mouseReleased"] as const)
-        await cdp.send("Input.dispatchMouseEvent", {
-          type,
-          x,
-          y,
-          button: "left",
-          clickCount: 1,
-          timestamp,
-        });
-    };
-  };
   /** Two presses at one place, `gap` apart; `wait` is how long the machine takes between them, whatever the presses say. */
   const twice = async (page: Page, spot: Spot, gap: number, wait = gap) => {
-    const press = await paced(page);
+    const press = await pacedMouse(page);
     await press(spot);
     await page.waitForTimeout(wait);
     await press(spot, gap);
@@ -615,7 +588,7 @@ test.describe("a double press on the question presses nothing under it (NQ-B)", 
     const { x, y } = await middle(save(page));
     const close = await middle(slot(page, "record-panel-close"));
     expect(await putsAway(page, { x, y }), "the first press closes nothing").toBe(true);
-    const press = await paced(page);
+    const press = await pacedMouse(page);
     await press({ x, y });
     await page.waitForTimeout(150);
     await press(close, 150);
@@ -673,7 +646,7 @@ test.describe("a double press on the question presses nothing under it (NQ-B)", 
         return null;
       }, near);
       expect(spot, "no empty place beside the menu").not.toBeNull();
-      const press = await paced(page);
+      const press = await pacedMouse(page);
       await press(spot!);
       const left = await page.evaluate(() => ({
         menu: !!document.querySelector('[role="menu"]:not([data-closed])'),
@@ -705,7 +678,7 @@ test.describe("a double press on the question presses nothing under it (NQ-B)", 
     await dungYen(page);
     const was = await item.getAttribute("aria-checked");
     const spot = await middle(item);
-    const press = await paced(page);
+    const press = await pacedMouse(page);
     await press(spot);
     await page.waitForTimeout(90);
     expect(await item.getAttribute("aria-checked"), "the first press did nothing").not.toBe(was);
@@ -826,11 +799,12 @@ test.describe("a double press on the question presses nothing under it (NQ-B)", 
         await page.keyboard.press("Escape");
         await expect(question(page)).toBeVisible();
         await dungYen(page);
-        const { x, y } = await middle(save(page));
-        await page.touchscreen.tap(x, y);
+        const spot = await middle(save(page));
+        const press = await pacedFinger(page);
+        await press(spot);
         if (gap !== null) {
           await page.waitForTimeout(gap);
-          await page.touchscreen.tap(x, y);
+          await press(spot, gap);
         }
         await page.waitForTimeout(OWN_PRESS_MS + 100);
         expect(
