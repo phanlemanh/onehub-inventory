@@ -1,18 +1,36 @@
 // @vitest-environment jsdom
 // Record bam-quay-lai-giu-bo-loc (row BL-1), E6: when the inventory page draws its grid anew. The router is a stand-in
-// that shows an address only when told to, since the real one shows it a beat after the window has it.
+// that shows an address only when told to, since the real one shows it a beat after the window has it. As with the real
+// one, an address is taken in a transition of the moment it is written, so all else that moment starts comes with it.
 import { act, cleanup, render } from "@testing-library/react";
-import { useEffect } from "react";
+import {
+  createContext,
+  startTransition,
+  Suspense,
+  use,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
+import { flushSync } from "react-dom";
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import type { ColumnFilters } from "@/components/candidate/grid-view";
 import { GridVisits, useGridAddress } from "@/modules/listings/ui/grid-visit";
 
-/** The address the router shows. */
-const router = vi.hoisted(() => ({ search: "" }));
+/** What the router shows, and what the page gives the grid with it. */
+interface Shown {
+  search: string;
+  filters: ColumnFilters | undefined;
+  failed: boolean;
+  /** Not on show before it. */
+  until: Promise<void> | null;
+}
+const Router = createContext<Shown>({ search: "", filters: {}, failed: false, until: null });
+const useShown = () => new URLSearchParams(useContext(Router).search);
 /** The question of the open record: `typed` holds the way out until `answer`. */
 const record = vi.hoisted(() => ({ typed: false, asked: 0, go: null as (() => void) | null }));
-vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(router.search) }));
+vi.mock("next/navigation", () => ({ useSearchParams: () => useShown() }));
 vi.mock("@/components/candidate/data-region", async () => ({
   onRecordAddress: (await import("@/components/candidate/record-panel")).onRecordAddress,
   leaveOpenRecord: (go: () => void) => {
@@ -33,57 +51,77 @@ function Grid() {
   return null;
 }
 
+function Wait() {
+  const { until } = useContext(Router);
+  if (until) use(until);
+  return null;
+}
+let change: (to: Partial<Shown>) => void = () => {};
+let again = () => {};
+function Page({ start }: { start: Shown }) {
+  const [shown, setShown] = useState(start);
+  const [, setDraws] = useState(0);
+  useEffect(() => {
+    change = (to) => setShown((s) => ({ ...s, ...to }));
+    again = () => setDraws((n) => n + 1);
+  }, []);
+  return (
+    <Router value={shown}>
+      <Suspense>
+        <GridVisits filters={shown.filters} readFailed={shown.failed}>
+          <Grid />
+        </GridVisits>
+        <Wait />
+      </Suspense>
+    </Router>
+  );
+}
+
 /** The page at an address, its grid drawn once. */
 function open(search = "") {
   window.history.replaceState(null, "", `/inventory${search}`);
-  router.search = search;
   // The page of a saved view gives no filters.
   let filters: ColumnFilters | undefined = search.includes("view=") ? undefined : {};
-  let failed = false;
-  const tree = () => (
-    <GridVisits filters={filters} readFailed={failed}>
-      <Grid />
-    </GridVisits>
-  );
+  let taken = () => {};
   // The real router listens before the page does, and draws what Back brought before the next listener is called.
   let routerFirst = false;
   const hears = () => {
-    if (!routerFirst) return;
-    router.search = window.location.search;
-    view.rerender(tree());
+    if (routerFirst) flushSync(() => change({ search: window.location.search }));
   };
   window.addEventListener("popstate", hears);
   onTestFinished(() => window.removeEventListener("popstate", hears));
-  const view = render(tree());
+  render(<Page start={{ search, filters, failed: false, until: null }} />);
   /** The router shows what the window has, or `at`; the page may bring other filters with it. */
   const show = async (
     at = window.location.search,
     next: ColumnFilters | undefined = filters,
+    failed = false,
   ): Promise<void> => {
+    filters = next;
     await act(async () => {
-      router.search = at;
-      filters = next;
-      view.rerender(tree());
+      taken();
+      startTransition(() => change({ search: at, filters: next, failed, until: null }));
     });
     // The page waits out the task, to hear whether it was Back.
     await act(() => new Promise<void>((ok) => setTimeout(ok)));
   };
   return {
     show,
-    read: (ok: boolean, next?: ColumnFilters) => {
-      failed = !ok;
-      return show(router.search, next ?? filters);
-    },
+    /** The page is drawn again, the router with nothing new yet. */
+    again: () => act(async () => again()),
+    read: (ok: boolean, next?: ColumnFilters) => show(window.location.search, next ?? filters, !ok),
     /** The page of a saved view arrives: it gives no filters. */
     gone: () =>
       act(async () => {
         filters = undefined;
-        view.rerender(tree());
+        change({ filters });
       }),
     /** The grid writes its filters: the window at once, the router when shown. */
     write: (to: string, step = false) =>
       act(async () => {
+        const until = new Promise<void>((ok) => (taken = ok));
         window.history.replaceState(null, "", `/inventory${to}`);
+        startTransition(() => change({ search: to, until }));
         wrote(to, step);
       }),
     go: async (to: string, next?: ColumnFilters) => {
@@ -129,6 +167,34 @@ describe("a grid drawn anew", () => {
     await page.show();
     await page.go("");
     expect(drawn, "list does not match the address").toBe(2);
+  });
+  // The router took both writes at once and never showed the first: that one is over, and is not the grid's any more.
+  for (const [first, via] of Object.entries({ "": "the entry of the screen", [B]: "an address" }))
+    it(`a filter changed and put back at once, then ${via} the grid had in between`, async () => {
+      const page = open(A);
+      await page.write(first);
+      await page.write(A);
+      await page.show(A);
+      expect(drawn, "the grid's own filter drew it anew").toBe(1);
+      await page.go(first);
+      expect(drawn, "list does not match the address").toBe(2);
+    });
+  it("the same, the page left with Back", async () => {
+    const page = open(A);
+    await page.write(B);
+    await page.write(A);
+    await page.show(A);
+    await page.back(B);
+    expect(drawn, "Back: not what was left").toBe(2);
+  });
+  it("the same, what is typed in the open record asked about first", async () => {
+    const page = open(A);
+    await page.write("");
+    await page.write(A);
+    await page.show(A);
+    record.typed = true;
+    await page.go("");
+    expect([record.asked, drawn], "nobody was asked").toEqual([1, 1]);
   });
   it("Back to an address of the visit before", async () => {
     const page = open();
@@ -187,9 +253,8 @@ describe("the same grid", () => {
     const page = open();
     await page.write(A);
     await page.write("");
-    await page.show("");
-    await page.show(A);
-    await page.show("");
+    await page.again();
+    await page.show();
     expect(drawn, "a late address of the grid's own drew it anew").toBe(1);
   });
   // The panel writes the record with the router's own state, so the router never shows it (record-panel.tsx).
@@ -229,16 +294,8 @@ describe("the same grid", () => {
     expect(drawn, "Back: not what was left").toBe(2);
   });
   it("from one saved view to another", async () => {
-    window.history.replaceState(null, "", "/inventory?view=1");
-    router.search = "?view=1";
-    const tree = () => (
-      <GridVisits>
-        <Grid />
-      </GridVisits>
-    );
-    const view = render(tree());
-    router.search = "?view=2";
-    await act(async () => view.rerender(tree()));
+    const page = open("?view=1");
+    await page.go("?view=2");
     expect(drawn).toBe(1);
   });
 });

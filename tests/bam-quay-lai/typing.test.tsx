@@ -72,13 +72,13 @@ it("a key pressed while the address of the key before is drawn aside keeps the g
   let ready = () => {};
   waits.set(typed("z"), new Promise<void>((ok) => (ready = ok)));
   for (const words of ["z", "zz"]) {
+    // The real router takes the address in the very call that puts it in the window.
     await act(async () => {
       window.history.replaceState(null, "", `/inventory${typed(words)}`);
+      show(typed(words));
       write(typed(words));
     });
     expect(drawn, `the box typed in was drawn anew at ${words}`).toBe(1);
-    await act(async () => show(typed(words)));
-    expect(drawn, "the box typed in was drawn anew").toBe(1);
   }
   await act(async () => ready());
   expect(drawn, "the box typed in was drawn anew").toBe(1);

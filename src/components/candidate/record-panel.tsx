@@ -32,6 +32,7 @@ import {
 } from "@/components/ui/dialog";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
 import { usePanelRef } from "react-resizable-panels";
+import { groupedSearch } from "@/components/templates/app-shell/second-column";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Dialog } from "@base-ui/react/dialog";
 
@@ -110,9 +111,12 @@ export const DRAFT_SEED_PARAM = "code";
 /** Said on the window when the page itself moved the record's address, so every reader of it reads again. */
 const ADDRESS_EVENT = "record-address";
 
-/** The address of the same page with the draft open: the page's other parameters kept, no record open. */
+/**
+ * The address of the same page with the draft open: the page's other parameters kept, no record open. A parameter that
+ * repeats is gathered (`groupedSearch`), so the add button's link is the same on the server and in the page (row BL-1).
+ */
 export function draftHref(pathname: string, search: string): string {
-  const next = new URLSearchParams(search);
+  const next = new URLSearchParams(groupedSearch(new URLSearchParams(search)));
   next.delete(RECORD_PARAM);
   next.delete(SEND_PARAM);
   next.delete(DRAFT_SEED_PARAM);

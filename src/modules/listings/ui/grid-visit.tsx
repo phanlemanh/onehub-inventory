@@ -8,6 +8,7 @@ import { useSearchParams } from "next/navigation";
 import {
   Fragment,
   createContext,
+  startTransition,
   useCallback,
   useContext,
   useEffect,
@@ -15,6 +16,7 @@ import {
   useMemo,
   useReducer,
   useRef,
+  useState,
   type ReactNode,
 } from "react";
 
@@ -57,31 +59,38 @@ interface GridAddress {
   leaving: () => boolean;
 }
 
+/** An address the grid of `visit` wrote, by its place among all that were written. */
+interface Written {
+  nth: number;
+  at: string;
+  visit: number;
+}
+
 interface Visit {
   visit: number;
   read: string;
   /** The last address that is this visit's own. */
   at: string;
-  /** What the grid wrote and the router has not shown yet. */
-  own: readonly string[];
+  /** The last write counted in this visit: `at` is its address, or one that came after it. */
+  nth: number;
   /** The addresses this visit had since the last step it made itself. */
   seen: readonly string[];
   /** No read has worked in this visit so far. */
   unread: boolean;
   /** The address the browser's Back or Forward brought, until the router shows it; `beside`: only a record moved. */
-  popped: { at: string; beside: boolean } | null;
+  popped: { at: string; beside: boolean; nth: number } | null;
   /** The address the person agreed to go to after the question about what is typed. */
   granted: string | null;
 }
 
 /** What a visit starts without. */
-const FRESH = { own: [], popped: null, granted: null } as const;
+const FRESH = { popped: null, granted: null } as const;
 
 /**
  * A reducer, not `useState`: the visit is worked out while the page is drawn, and React may draw the router's new address
- * aside and drop it when a key is pressed. `useState` works the next change out at once, from the visit of the drawing
- * that was dropped, so an address the grid wrote was taken for one the person went to, and the box typed in was lost. A
- * reducer runs when the page is drawn, on the visit that drawing starts from.
+ * aside and drop it when a key is pressed. `useState` can work the next change out at once, from the visit of the drawing
+ * that was dropped; a reducer runs when the page is drawn, on the visit that drawing starts from. Since the last write is
+ * kept beside the visit no order of steps we know of tells the two apart: this is kept because it is the safer one.
  */
 const change = (visit: Visit, to: Visit | ((visit: Visit) => Visit)): Visit =>
   typeof to === "function" ? to(visit) : to;
@@ -110,24 +119,31 @@ function useGridVisit(
     visit: 0,
     read,
     at,
+    nth: 0,
     ...FRESH,
     seen: [at],
     unread: readFailed,
   });
+  // The last write the router has taken. The router takes an address in a transition of the moment it was written, and so
+  // does this: the two are on show together. So the address on show is the grid's own when it is this write's, and one
+  // the person went to when it is not — whatever was written before it and never shown, and even where the person went
+  // back to the address the visit had before the write.
+  const [written, setWritten] = useState<Written>({ nth: 0, at, visit: 0 });
+  const writes = useRef(0);
   let now = state;
-  if (at !== now.at && now.own.includes(at))
-    now = { ...now, at, own: now.own.slice(now.own.indexOf(at) + 1) };
+  const isNew = (visit: Visit) => written.visit === visit.visit && written.nth > visit.nth;
+  if (isNew(now) && at === written.at) now = { ...now, at, nth: written.nth };
   if (now.popped?.at === at) {
-    const { beside } = now.popped;
-    now = { ...now, popped: null, ...(beside && now.seen.includes(at) ? { at } : {}) };
+    const { beside, nth } = now.popped;
+    now = { ...now, popped: null, ...(beside && now.seen.includes(at) ? { at, nth } : {}) };
   }
   // Going into a saved view or out of it, the router shows the address a beat before what its page gives: the filters are
   // still those of the page being left, and nothing is decided on them.
   const late = params.has(QUERY_WORD.view) !== (read === NO_FILTERS);
   // From one saved view to another the page gives no filters: the grid stays, and the region opens the view (row IA-3).
   if (!late && read === NO_FILTERS && now.read === NO_FILTERS)
-    now = now.at === at ? now : { ...now, at };
-  const moved = !late && at !== now.at;
+    now = now.at === at && !isNew(now) ? now : { ...now, at, nth: written.nth };
+  const moved = !late && at !== (isNew(now) ? written.at : now.at);
   // Until row BL-1 the grid stayed at such an address, so nothing typed was lost there: the person is asked first. The
   // ways out of a saved view ask before they go.
   const asks =
@@ -135,9 +151,17 @@ function useGridVisit(
   const had = now.seen.includes(at);
   if (!late && !asks && (moved || read !== now.read))
     now =
-      at === now.at && !(now.unread && !readFailed)
+      !moved && !(now.unread && !readFailed)
         ? { ...now, read }
-        : { ...FRESH, visit: now.visit + 1, read, at, seen: [at], unread: readFailed };
+        : {
+            ...FRESH,
+            visit: now.visit + 1,
+            read,
+            at,
+            nth: written.nth,
+            seen: [at],
+            unread: readFailed,
+          };
   if (!asks && now.unread && !readFailed) now = { ...now, unread: false };
   if (now !== state) setState(now);
 
@@ -185,7 +209,7 @@ function useGridVisit(
       const to = openingPart(arrived);
       // The router shows no change then, so nothing else notes the address.
       if (to === openingPart(from)) last.current = window.location.search;
-      setState((s) => ({ ...s, popped: { at: to, beside } }));
+      setState((s) => ({ ...s, popped: { at: to, beside, nth: writes.current } }));
     };
     const moved = () => {
       last.current = window.location.search;
@@ -198,20 +222,22 @@ function useGridVisit(
     };
   }, []);
 
+  const { visit } = now;
   const wrote = useCallback<GridAddress["wrote"]>(
     (search, step = false) => {
       last.current = search;
       const next = openingPart(new URLSearchParams(search));
-      setState((s) => ((s.own.at(-1) ?? s.at) === next ? s : { ...s, own: [...s.own, next] }));
+      const nth = ++writes.current;
+      startTransition(() => setWritten({ nth, at: next, visit }));
       setState((s) => {
         if (step) return { ...s, seen: [next] };
         return s.seen.includes(next) ? s : { ...s, seen: [...s.seen, next] };
       });
     },
-    [setState],
+    [visit, setState, setWritten],
   );
   const address = useMemo(() => ({ wrote, leaving: () => left.current }), [wrote]);
-  return { visit: now.visit, address };
+  return { visit, address };
 }
 
 /** Puts a search part in the address without a new step of the history. */
