@@ -171,7 +171,7 @@ else
     'a number with two readings is not asked for how it is typed: ' "$PART"
   red "E1 · the same asked for being far" "$VALUE" 'if (priceBeside && hasTwoReadings(raw, priceBeside.upTo)) return ask("price-unread");' '' \
     'a number with two readings is not asked for how it is typed: ' "$PART"
-  red "E1 · such a number stands in the middle asking price" "$PAST" '.filter((raw) => !hasTwoReadings(raw, doubtedTo(false)))' '' \
+  red "E1 · such a number stands in the middle asking price" "$PAST" '.filter((raw) => !isTwoWay(raw))' '' \
     'a price held against a number nobody could read' "$PART"
   red "E1 · a remembered đồng asks as the other units do" "$PAST" 'before === "Dong" ? doubt : { ...doubt' \
     'before === undefined ? doubt : { ...doubt' 'a cell outside the promise changed: ' "$PART"
