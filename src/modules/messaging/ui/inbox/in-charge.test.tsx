@@ -8,7 +8,7 @@ import { LABELS } from "@/generated/labels";
 import { SessionRoles } from "@/modules/identity/ui";
 
 import type { InCharge } from "../../places";
-import { Drafts } from "./drafts";
+import { Drafts, InboxDrafts } from "./drafts";
 import { givenTo, InChargeBox, inChargeNames } from "./in-charge";
 import { askFor } from "./press";
 
@@ -79,9 +79,11 @@ const talk = (more: Partial<Talk> = {}): Talk => ({
   assignment: null,
   ...more,
 });
-const ui = (of: Talk, role: Role = "TeamLead", ask = ASK) => (
+const ui = (of: Talk, role: Role = "TeamLead", ask = ASK, owner = "g A") => (
   <SessionRoles roles={[role]}>
-    <InChargeBox talk={of} ask={ask} onChanged={onChanged} />
+    <InboxDrafts owner={owner}>
+      <InChargeBox talk={of} ask={ask} onChanged={onChanged} />
+    </InboxDrafts>
   </SessionRoles>
 );
 const box = () => screen.getByRole("combobox", { name: LABELS.ContactOwnerMember.pref });
@@ -626,6 +628,23 @@ describe("choosing", () => {
     });
     expect(told()).toEqual(["Đã giao cuộc này cho [Tên] F."]);
   });
+
+  it.each([
+    ["given", () => Response.json({ assignment: "a1" })],
+    ["refused", () => Response.json({ error: "x" }, { status: 409 })],
+  ])(
+    "%s when the page is another company's by then: nothing is told, and nobody is named",
+    async (_, it) => {
+      let come = (_: Response) => {};
+      answers = [() => new Promise((done) => (come = done))];
+      const page = render(ui(talk()));
+      await choose("[Tên] E");
+      expect(given).toHaveLength(1);
+      page.rerender(ui(talk(), "TeamLead", ASK, "g B"));
+      await act(async () => come(it()));
+      expect(told(), "a colleague of the company before is named").toEqual([]);
+    },
+  );
 
   it("given to nobody: taking it back gives nothing", async () => {
     render(ui(talk()));

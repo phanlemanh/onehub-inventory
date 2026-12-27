@@ -8,7 +8,6 @@ import { FormDialog, useFieldMissing, type Missing } from "@/components/candidat
 import { useOpenings } from "@/components/candidate/late-answer";
 import { RecordField } from "@/components/candidate/record-field";
 import { TouchTarget } from "@/components/candidate/touch-target";
-import { notifyResult } from "@/components/templates/notify";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -25,7 +24,7 @@ import { PermittedAction, usePermitted } from "@/modules/identity/ui";
 
 import { knownSentence, SENDER_COPY, type Known } from "./assign-copy";
 import { INBOX_COPY } from "./copy";
-import { useDraft } from "./drafts";
+import { useDraft, useTell } from "./drafts";
 import type { Answer } from "./inbox-api";
 import type { Ask } from "./press";
 
@@ -175,6 +174,7 @@ function SenderDialog({
   const last = useRef<{ words: string; id: string } | null>(null);
   // Closed while it is being saved, and opened again perhaps: the answer is told, and touches that opening alone.
   const openings = useOpenings();
+  const tell = useTell();
 
   const change = (next: Partial<Typed>) => {
     if (next.fullName !== undefined) setFullName(next.fullName);
@@ -211,9 +211,9 @@ function SenderDialog({
       const later = here ? null : notSavedLater(answer, notDone);
       // The inbox itself says that the session ended, and shows what was typed. What nobody knows, it reads again.
       if (answer.why === "signed-out" || later === SENDER_COPY.unsureLater) onSaved();
-      return later ? notifyResult({ message: later }) : setFailed(notSaved(answer));
+      return later ? tell({ message: later }) : setFailed(notSaved(answer));
     }
-    notifyResult({
+    tell({
       message: "known" in answer.body ? knownSentence(answer.body) : done(typed),
     });
     if (here) changeOpen(false);

@@ -213,7 +213,7 @@ scene(
       timeout: SEEN_MS,
     });
     await expect(button(page, "Gửi")).toHaveCount(0);
-    await w.asked(2);
+    await allOver(w);
     expect(w.calls("send-text")).toHaveLength(0);
     expect(
       await w.rows("select 1 from conversations where id = $1 and assigned_to is not null", [id]),

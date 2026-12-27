@@ -98,6 +98,14 @@ it("the card has the units by their code, the last digits, and nothing more of t
   });
 });
 
+it("no hour is known that they wrote at: refused, and never an hour nobody wrote at", async () => {
+  const res = await harness({ ...CARD, wroteAt: null }).h.card(request(), ID);
+  expect([res.status, await res.json()], "asks about an hour nobody wrote at").toEqual([
+    409,
+    { error: "conflict", why: "changed" },
+  ]);
+});
+
 it("the id of the contact stays on the server, and a contact one may not read has no card", async () => {
   expect(await (await harness(CARD).h.card(request(), ID)).text()).not.toContain(OWNER);
   readable.owner = false;
