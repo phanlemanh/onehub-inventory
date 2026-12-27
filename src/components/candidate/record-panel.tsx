@@ -422,6 +422,8 @@ export function useLeaveAsk(about: string | null, nested = false) {
     setAsking(null);
   }
   const lastField = useRef<HTMLElement | null>(null);
+  /** Where the person was as the question came up. */
+  const askedAt = useRef<HTMLElement | null>(null);
   /** Leaves through `go`, asking first when `leave` is dirty; `onStay` runs when the person stays. */
   const ask = useCallback((go: () => void, leave?: RecordLeave | null, onStay?: () => void) => {
     if (!leave?.dirty) {
@@ -430,13 +432,10 @@ export function useLeaveAsk(about: string | null, nested = false) {
       return;
     }
     // The field noted inside wins: a question raised from the grid's add row still gives focus back to what was typed.
-    const active = document.activeElement;
-    if (
-      !lastField.current?.isConnected &&
-      active instanceof HTMLElement &&
-      active.matches(FIELD_SELECTOR)
-    )
+    const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    if (!lastField.current?.isConnected && active?.matches(FIELD_SELECTOR))
       lastField.current = active;
+    askedAt.current = active;
     setAsking({ leave, go, onStay });
   }, []);
   /** Remembers the last field the person was in, so staying gives focus back to it. */
@@ -446,7 +445,8 @@ export function useLeaveAsk(about: string | null, nested = false) {
   const stay = () => {
     asking?.onStay?.();
     setAsking(null);
-    const back = lastField.current;
+    // The field may have left the page since, as the price's does once nobody answered: then back to where they were.
+    const back = lastField.current?.isConnected ? lastField.current : askedAt.current;
     lastField.current = null;
     requestAnimationFrame(() => {
       if (back?.isConnected) back.focus();

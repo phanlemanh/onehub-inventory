@@ -106,6 +106,21 @@ describe("a call from Today, beside the list", () => {
     expect(frames(), TWO_FRAMES).toBe(1);
   });
 
+  it("the person stays though the field they typed in is gone: the focus is back in the record, where its keys work", async () => {
+    await T.open();
+    await T.pressOn(T.ONE, RECORD);
+    await pick("lower");
+    await P.typeIn(document.querySelector('[data-call-field="price"]'), "3,1 tỷ");
+    await pick("no-answer");
+    const chosen = document.querySelector<HTMLElement>('[data-call-choice="no-answer"]')!;
+    chosen.focus();
+    await P.press(P.slot("call-cancel"), "«Thôi»");
+    expect(P.questions()).toHaveLength(1);
+    await P.stay();
+    await P.frame();
+    expect(document.activeElement, "tiêu điểm rơi ra ngoài khung").toBe(chosen);
+  });
+
   it("keeps the words when the button of the same row is pressed again", async () => {
     await T.open();
     await T.pressOn(T.ONE, RECORD);
