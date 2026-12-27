@@ -239,6 +239,16 @@ export function bareInFull(raw: string): number | null {
 /** «4.650.000,500» is 4650000 and a part of a đồng to one person and 4650000500 to another; «4650000.5» is one number. */
 const isTwoWay = (raw: string): boolean => raw.includes(".") && raw.includes(",");
 
+/**
+ * Whether a number may be a thousandth of the price it stands for: one of 1 to 100 million, «4.650.000», in any spelling,
+ * or one typed with both marks, «4.650,000». The two read alike, so a rule for one is a rule for the other.
+ */
+export function isMaybeThousandth(raw: string): boolean {
+  if (isBareNumber(raw) && isTwoWay(raw)) return true;
+  const full = wholeInFull(raw);
+  return full !== null && full >= MILLION && full <= DOUBTED_TO;
+}
+
 /** Millions with thousands marks and a part after the other mark: «4.650.000,5», «4,650,000.500». */
 const MARKED_WITH_PART = /^\d{1,3}(?:([.,])\d{3})(?:\1\d{3})+(?!\1)[.,]\d+$/;
 

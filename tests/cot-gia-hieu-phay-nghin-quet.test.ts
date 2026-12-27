@@ -160,6 +160,14 @@ const SLIPPED: readonly FileOfPrices[] = PAST.flatMap((past) => [
       ),
     ),
   ),
+  // The same asking column with no closing one, and closing prices that agree with each other, all a zero short.
+  ...(["4.650,000", "4,650.000"] as const).flatMap((typed) => [
+    beside(
+      ["Giá bán", [typed, typed, 4_800 * M, 5_200 * M, "46500", "46500"]],
+      ["Giá chốt", [...times(3, 500 * M), 5_100 * M, 5_200 * M, "4,6"]],
+      "Billion",
+    ),
+  ]),
 ]);
 const files = () => [...drawFiles(), ...SLIPPED];
 
@@ -342,10 +350,10 @@ describe("whole columns before this row and after it (E2, E2b)", () => {
       "AC-3 asked→asked": 222,
       "AC-3 asked→written": 560,
       "AC-4 asked→written": 10,
-      "AC-8 written→asked": 104,
+      "AC-8 written→asked": 108,
       "AC-8 asked→asked": 488,
       "AC-8 asked→written": 132,
-      "far written→asked": 114,
+      "far written→asked": 126,
       "reason asked→asked": 74,
     });
     // Each group of AC-5 has columns to be wrong in.

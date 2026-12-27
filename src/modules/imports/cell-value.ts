@@ -383,7 +383,7 @@ function readWritten(target: Target, raw: string, ctx: ValueContext): CellMark {
   if (priceBeside && hasTwoReadings(raw, priceBeside.upTo)) return ask("price-unread");
   const isFar =
     (priceMedian !== undefined && isFarPrice(value, priceMedian)) ||
-    priceFarBoth?.every((middle) => isFarPrice(value, middle)) ||
+    priceFarBoth?.some((pair) => pair.every((middle) => isFarPrice(value, middle))) ||
     (priceBeside !== undefined && isFarBeside(raw, priceBeside));
   return isFar ? ask("price-far") : out;
 }

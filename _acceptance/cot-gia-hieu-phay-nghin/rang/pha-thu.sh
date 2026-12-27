@@ -219,7 +219,7 @@ else
     'priceBefore: z.enum(["Billion", "Million", "Dong", "MillionPerSqm"])' 'priceBefore: z.enum(["Billion", "Million", "Dong"])' \
     'the import refused its own context: MillionPerSqm' "$U"
   red "E2 · far from both middles no longer asked" "$VALUE" \
-    'priceFarBoth?.every((middle) => isFarPrice(value, middle))' 'false' \
+    'priceFarBoth?.some((pair) => pair.every((middle) => isFarPrice(value, middle)))' 'false' \
     'a price far from the asking prices is now written: ' "$W"
   red "E2b · the old reading not kept under a header that settles" "$PAST" 'if (!isByCommas || !isSettledByHeader) return withMiddle;' \
     'return withMiddle;' 'a column that says its unit changed: ' "$W"
@@ -228,11 +228,24 @@ else
   red "E2b · the remembered unit wins over the doubt of the header" "$PAST" 'if (!isRememberedUnder(header)) return undefined;' '' \
     'a header in doubt is now written: ' "$W"
   red "E1 · small closing prices no longer count beside asking prices with two readings" "$FACT" \
-    'isBesideFull && !isCompared && !file.isTakenBack' 'false as boolean' \
+    '(isLeftShort || isMixed) && !file?.isTakenBack' 'false as boolean' \
     'a closing price far from the asking prices written' "$C"
   red "E1 · they count though the person took the unit back" "$FACT" \
-    'isBesideFull && !isCompared && !file.isTakenBack' 'isBesideFull && !isCompared' \
+    '(isLeftShort || isMixed) && !file?.isTakenBack' 'isLeftShort || isMixed' \
     'an empty answer asks about a sure closing price' "$CLOSING"
+  red "E1 · an asking column compared only by the prices left in it" "$FACT" \
+    '(isBesideFull || isAskingInFull);' 'isBesideFull;' 'an asking price far from the others written' "$C"
+  red "E1 · closing prices compared only while five are left" "$FACT" \
+    '(isBesideFull || isAskingInFull);' 'isAskingInFull;' \
+    'a closing price far from the asking prices written: 4.650,000 500000000' "$C"
+  red "E1 · a closing price typed with both marks not looked for" "$PAST" \
+    '...(closing ? cellsOf(closing, rows, isError) : [])' '' \
+    'a closing price far from the asking prices written: FIVE' "$C"
+  red "E1 · every file compared the new way" "$PAST" 'prices.some(isMaybeThousandth) ?' 'prices.length > 0 ?' \
+    'a file typed with one mark reads another way' "$C"
+  red "E2 · «4.650,000» compared another way than «4.650.000»" "$READ" \
+    'return full !== null && full >= MILLION && full <= DOUBTED_TO;' 'return full !== null && full < MILLION;' \
+    'two spellings read apart: ' "$W"
   red "E2 · the remembered unit reads the column again" "$FACT" 'const said = unitFor(column, file);' \
     'const said = unitFor(column, file?.before ? { unit: file.before, guessed: "from-past" } : file);' \
     'an asked cell is now written: 46500' "$W"

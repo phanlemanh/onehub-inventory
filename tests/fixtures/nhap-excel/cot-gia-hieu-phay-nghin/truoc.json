@@ -3019,5 +3019,7 @@
   "hỏi 4.6ty ; hỏi 5.1ty ; 4.8ty 4.9ty ; 5.2ty 4.6ty ; hỏi 4.8ty ; hỏi xa",
   "hỏi 4.6ty ; hỏi 5.1ty ; 4.8ty 4.9ty ; 5.2ty 4.6ty ; xa 4.8ty ; xa xa",
   "hỏi 4.6ty ; hỏi 5.1ty ; 4.8ty 4.9ty ; 5.2ty 4.6ty ; hỏi 4.8ty ; hỏi xa",
-  "hỏi 4.6ty ; hỏi 5.1ty ; 4.8ty 4.9ty ; 5.2ty 4.6ty ; xa 4.8ty ; xa xa"
+  "hỏi 4.6ty ; hỏi 5.1ty ; 4.8ty 4.9ty ; 5.2ty 4.6ty ; xa 4.8ty ; xa xa",
+  "hỏi xa ; hỏi xa ; 4.8ty xa ; 5.2ty 5.1ty ; hỏi 5.2ty ; hỏi 4.6ty",
+  "hỏi xa ; hỏi xa ; 4.8ty xa ; 5.2ty 5.1ty ; hỏi 5.2ty ; hỏi 4.6ty"
 ]

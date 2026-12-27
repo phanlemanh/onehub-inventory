@@ -132,4 +132,11 @@ Hàng này không đổi vai nào vào màn nào.
 - **Sau vòng ba, chủ kho chọn sửa rồi chấm vòng bốn, vượt mức ba vòng (27/12 06:00, «Đồng ý theo khuyên»).** Chỉ sửa một chỗ, đúng câu AC-4 đã ký: giá chào gõ lẫn hai dấu như `4.650,000`, cột giá chốt
   lẫn số nhỏ, thì ô giá chốt xa quá 5 lần lại được hỏi. Không tiêu chí nào đổi chữ. Máy hỏi thêm ở vài tệp hôm nay ghi mà không hỏi; ô nào thêm cũng xa giá chào quá 5 lần (tệp dựng).
 - **Còn sau lần sửa ấy, câu hỏi 27/12 đã nêu:** hoàn tác lần nạp chọn nhầm đơn vị mà đã nạp thêm tệp khác thì máy vẫn nhớ đơn vị nhầm, sửa ở hàng riêng sau 31/12; giá chốt `46.000.000.000` cạnh giá chào khoảng
-  5 tỷ, khi nhớ Triệu mỗi m², vẫn ghi 46 tỷ theo Hỏi-2 (a). Đo 120.000 tệp dựng còn một ô như vậy khi nhớ Tỷ.
+  5 tỷ, khi nhớ Triệu mỗi m², vẫn ghi 46 tỷ theo Hỏi-2 (a). Cột viết phẩy theo chính cột ấy khi viết chấm (AC-4), nên ở vài tệp phẩy ô xa bản đang chạy hỏi thì
+  nay ghi, vì viết chấm nó vốn đã ghi.
+- **Soát trước vòng bốn (27/12) thấy lần sửa trên còn hở hai chỗ, cùng loại tệp, cùng câu AC-4, nên sửa tiếp:** cột giá chào cũng dính, không cần có giá chốt; và cột giá chốt còn đủ năm giá vẫn lọt.
+  Nay ở tệp có ô giá gõ lẫn hai dấu, hoặc có số từ 1 đến 100 triệu như `4.650.000`, mỗi cột giá còn được so thêm theo đơn vị đang nhớ. Hai loại ô đi cùng nhau vì cột lẫn cách viết phải đọc như cột
+  viết chấm. Tệp không có hai loại ô ấy ra đúng từng ô như trước lần sửa: 24.862 tệp dựng, 323.217 ô, 0 ô khác. Ở 95.138 tệp dựng còn lại, ô nào khác cũng là từ ghi sang hỏi; không ô nào đổi giá.
+- **Hai giới hạn của lần sửa này:** (1) tệp có hai loại ô ấy thì máy hỏi thêm vài ô giá mà hôm nay ghi, ô nào cũng lệch giá chào ở giữa quá 5 lần; phần tệp chỉ có số 1–100 triệu là việc giám sát đang
+  hỏi chủ kho. (2) Ở tệp gõ lẫn hai dấu, giá đúng vẫn có thể bị hỏi oan: nhớ Triệu, cột `4.650,000 ; 4.650,000 ; 4.800.000.000 ; 5.200.000.000 ; 450.000.000 ; 4650 ; 4650 ; 4650` thì 4,8 tỷ, 5,2 tỷ
+  và `4650` bị hỏi, hôm nay máy ghi. Vòng ba đã hỏi như vậy; viết `4.650.000` thì hôm nay cũng hỏi.

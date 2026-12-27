@@ -67,9 +67,10 @@ export interface ColumnFacts {
   priceMedian?: number;
   /**
    * Beside asking prices in full: the middle of this column with its small numbers in, and the middle asking price. A
-   * price far from both is asked, though the ones left in the column stand around it.
+   * price far from both is asked, though the ones left in the column stand around it. One pair for each way the column is
+   * compared: far from both of any pair asks.
    */
-  priceFarBoth?: readonly [number, number];
+  priceFarBoth?: readonly (readonly [number, number])[];
   /** On a closing price beside asking prices whose header says how to read them: a number in doubt far from them asks. */
   priceBeside?: PriceBeside;
   /** The unit remembered from an earlier import that makes cells of this column ask, for the preview to name. */
@@ -244,6 +245,8 @@ export interface FilePriceUnit {
   isTakenBack?: true;
   /** With before: the middle of the asking prices written in full. */
   middle?: number;
+  /** With before: a price of the file, asking or closing, may be a thousandth of itself (isMaybeThousandth). */
+  hasThousandths?: true;
 }
 
 function unitFor(column: ColumnMatch, file: FilePriceUnit | undefined): FilePriceUnit | undefined {
@@ -316,12 +319,21 @@ function priceFacts(
   });
   const whole = cells.flatMap((c) => readPriceUnder(c, undoubted).value ?? []);
   const isCompared = whole.length >= ENOUGH_PRICES;
-  // Small numbers are no prices once the file is in đồng. A column short of prices for that alone is compared as the
-  // remembered unit read it, unless a person took that unit back, or a far price it asked about would be written.
-  const comparedPrices =
-    isBesideFull && !isCompared && !file.isTakenBack
+  // Small numbers are no prices once the file is in đồng, and «4.650.000» or «4.650,000» counts as a thousandth of the
+  // price it stands for: the middle of what is left says nothing. A column short of prices for that, and every price
+  // column of a file with such a cell, is also compared as the remembered unit read it, or a far price it asked about
+  // would be written. A unit a person took back compares nothing.
+  const isAskingInFull =
+    isCountedUnit(before) && said?.guessed === "from-column" && said.unit === "Dong";
+  const isLeftShort = isBesideFull && !isCompared;
+  const isMixed = file?.hasThousandths === true && (isBesideFull || isAskingInFull);
+  const asRemembered =
+    (isLeftShort || isMixed) && !file?.isTakenBack
       ? cells.flatMap((c) => readPriceUnder(c, { ...undoubted, said: before }).value ?? [])
-      : whole;
+      : [];
+  const farBoth = [isBesideFull ? whole : [], asRemembered]
+    .filter((prices) => prices.length >= ENOUGH_PRICES)
+    .map((prices) => [medianOf(prices), file?.middle ?? medianOf(prices)] as const);
   // With too few prices left, a column that had enough is held against the asking prices instead.
   const median =
     around.length >= ENOUGH_PRICES
@@ -338,14 +350,7 @@ function priceFacts(
       ? { priceMedian: median }
       : {}),
     // With no asking price to read, the middle of the whole column stands alone.
-    ...(isBesideFull && comparedPrices.length >= ENOUGH_PRICES
-      ? {
-          priceFarBoth: [
-            medianOf(comparedPrices),
-            file.middle ?? medianOf(comparedPrices),
-          ] as const,
-        }
-      : {}),
+    ...(farBoth.length > 0 ? { priceFarBoth: farBoth } : {}),
     ...(isNeeded && before !== undefined && !asksInBillions(file) ? { pricePast: before } : {}),
   };
 }

@@ -21,6 +21,7 @@ const LIST = "Listing.listPrice";
 const CLOSE = "Listing.closePrice";
 const PAST = ["Million", "Billion", "MillionPerSqm"] as const satisfies PriceUnit[];
 const WRITTEN = "a closing price far from the asking prices written";
+const ASKING_FAR = "an asking price far from the others written";
 const ASKED = "a closing price near the asking prices asked";
 const TWO_WAY = ["4.650,000", "4,650.000", "465.000,500", "465,000.500"];
 const spell = (n: number, mark: string) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, mark);
@@ -250,5 +251,100 @@ describe("asking prices typed with both marks (AC-4)", () => {
             expect.soft(shown(file, 5, 2), `${WRITTEN}: ${at}`).toBe("xa");
             expect.soft(shown(file, 1, 2), `${ASKED}: ${at}`).toBe("5.1ty");
           }
+  });
+
+  it("never let an asking price far from the others be written, with no other price column", () => {
+    for (const [past, small] of [
+      ["Billion", "4,65"],
+      ["Million", "4650"],
+    ] as const)
+      for (const asking of TWO_WAY)
+        for (const mark of ["", ".", ","])
+          for (const far of [450_000_000, 46_000_000_000]) {
+            const others = [asking, asking, "4.800.000.000", "5.200.000.000"];
+            const cells = [...others, spell(far, mark), small, small, small];
+            const file = markFile(
+              [["Giá bán", LIST]],
+              cells.map((c) => [c]),
+              { past },
+            );
+            expect
+              .soft(shown(file, 4, 1), `${ASKING_FAR}: ${past} ${asking} ${spell(far, mark)}`)
+              .toBe("xa");
+          }
+  });
+
+  it("never let closing prices that agree with each other, all far from the asking ones, be written", () => {
+    for (const asking of TWO_WAY)
+      for (const mark of ["", ".", ","]) {
+        const list = [asking, asking, "4.800.000.000", "5.200.000.000", "46500", "46500"];
+        const wrong = times(3, spell(500_000_000, mark));
+        const cells = [...wrong, "5.100.000.000", "5.200.000.000", "4,6"];
+        const file = markFile(
+          [
+            ["Giá bán", LIST],
+            ["Giá chốt", CLOSE],
+          ],
+          cells.map((c, i) => [list[i]!, c]),
+          { past: "Billion" },
+        );
+        for (const row of [0, 1, 2])
+          expect.soft(shown(file, row, 2), `${WRITTEN}: ${asking} ${wrong[0]}`).toBe("xa");
+      }
+  });
+
+  it("ask the same of closing prices typed with both marks, with five prices left to read and with fewer", () => {
+    const FEWER = {
+      list: ["4900", "5100", "4900", "5100", "300", "4800", "4,6"],
+      close: ["5,2", "450", "9900", "4,6", "5400", "300", "TWO"],
+      far: 1,
+    };
+    const FIVE = {
+      list: ["5100", "4,65", "450", "46000", "4800", "4,65", "4,65"],
+      close: ["4,6", "TWO", "9900", "500", "300", "5,2", "5100"],
+      far: 3,
+    };
+    for (const [name, { list, close, far }] of Object.entries({ FEWER, FIVE }))
+      for (const typed of TWO_WAY)
+        for (const mark of ["", ".", ","]) {
+          const write = (c: string) =>
+            c === "TWO" ? typed : c.includes(",") ? c : spell(Number(c) * 1_000_000, mark);
+          const file = markFile(
+            [
+              ["Giá bán", LIST],
+              ["Giá chốt", CLOSE],
+            ],
+            close.map((c, i) => [write(list[i]!), write(c)]),
+            { past: "Billion" },
+          );
+          expect
+            .soft(shown(file, far, 2), `${WRITTEN}: ${name} ${typed} ${write(close[far]!)}`)
+            .toBe("xa");
+        }
+  });
+
+  it("change nothing of a file with no number that may be a thousandth of a price", () => {
+    const cells = [
+      "4800",
+      "6.200.000.000",
+      "5.000.000.000",
+      "5.050.000.000",
+      "5200",
+      "480.000.000",
+    ];
+    const answers = (typed: readonly string[]) => {
+      const file = markFile(
+        [["Giá bán", LIST]],
+        typed.map((c) => [c]),
+        { past: "Million" },
+      );
+      return typed.map((_, i) => shown(file, i, 1));
+    };
+    const before = ["hỏi", "6.2ty", "5ty", "5.05ty", "hỏi", "480tr"];
+    expect(answers(cells), "a file typed with one mark reads another way").toEqual(before);
+    expect(
+      answers(cells.map((c) => c.replaceAll(".", ","))),
+      "a file typed with one mark reads another way",
+    ).toEqual(before);
   });
 });

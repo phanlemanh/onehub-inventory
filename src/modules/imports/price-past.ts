@@ -5,6 +5,7 @@
 import {
   doubtedTo,
   hasTwoReadings,
+  isMaybeThousandth,
   isPastThousands,
   medianOf,
   readNumber,
@@ -109,10 +110,11 @@ export function askedByPast(
   return (wholeInFull(raw) ?? 0) >= FULL_PRICE ? past : null;
 }
 
-const askingOf = (columns: readonly ColumnMatch[]): ColumnMatch | undefined =>
-  columns.find(
-    (c) => c.target && "standard" in c.target && c.target.standard === "Listing.listPrice",
-  );
+const priceOf = (
+  columns: readonly ColumnMatch[],
+  target: "Listing.listPrice" | "Listing.closePrice",
+): ColumnMatch | undefined =>
+  columns.find((c) => c.target && "standard" in c.target && c.target.standard === target);
 const cellsOf = (
   { index }: ColumnMatch,
   rows: readonly (readonly string[])[],
@@ -142,7 +144,7 @@ export function fileUnitFor(
   isError: (raw: string) => boolean,
 ): (column: ColumnMatch) => FilePriceUnit | undefined {
   const before = file?.before;
-  const asking = askingOf(columns);
+  const asking = priceOf(columns, "Listing.listPrice");
   if (!file || before === undefined || !asking) return () => file;
   // Its own header says how the asking price is read, so the remembered unit doubts nothing: priceBeside holds instead.
   if (!isPlainHeader(asking.header)) {
@@ -155,8 +157,11 @@ export function fileUnitFor(
     .filter((raw) => !hasTwoReadings(raw, doubtedTo(false)))
     .map((raw) => wholeInFull(raw) ?? 0)
     .filter(isPastThousands);
+  const closing = priceOf(columns, "Listing.closePrice");
+  const prices = [...cells, ...(closing ? cellsOf(closing, rows, isError) : [])];
   const withMiddle: FilePriceUnit = {
     ...file,
+    ...(prices.some(isMaybeThousandth) ? { hasThousandths: true as const } : {}),
     ...(inFull.length > 0 ? { middle: medianOf(inFull) } : {}),
   };
   const isByCommas = file.unit === "Dong" && isInFullByCommas(cells);
