@@ -54,6 +54,13 @@ Gốc là một chỗ thiếu: khung hồ sơ chỉ mở được qua lưới (`
    Phần nới `FramedList` của dòng ấy, và ba dòng khác của cùng tin đợt (-47, -48, -49), vẫn đúng.
 7. **Duyệt thay không mở ngoại lệ.** Một lần duyệt thay chỉ điền chỗ quyết định cũ để trống; việc đi khác một trang quyết định của chủ kho thì nêu
    số trang ấy và để chủ kho quyết.
+8. **Rời trang khi còn chữ chưa lưu thì hỏi**, ở Hôm nay và Bảng hàng. Khung không chặn phần còn lại của trang, nên thanh bên, ô tìm và nút Lùi
+   của trình duyệt vẫn bấm được; trước hàng này chúng mang chữ đang gõ đi, không hỏi. Nay mọi lối ấy qua cùng một câu hỏi của khung
+   (`src/components/candidate/leave-page.ts`). Đóng thẻ và tải lại trang là việc của trình duyệt, không hỏi.
+9. **Một tệp chạy trước cả trang**, `src/instrumentation-client.ts`. Bấm Lùi thì trình duyệt đổi địa chỉ trước, rồi báo lần lượt cho từng nơi nghe
+   theo thứ tự đăng ký. Bộ định tuyến của Next đăng ký ngay khi trang bắt đầu chạy và vẽ lại trang liền; nghe sau nó thì chữ đã mất trước khi
+   kịp hỏi. Tệp ấy là chỗ Next chạy trước bộ định tuyến. Nó chỉ đăng ký **một** nơi nghe (`page-moves.ts`) và không giữ luật nào. Trang không có
+   hồ sơ đang mở thì nơi nghe ấy cho qua ngay, không giữ lại bước nào.
 
 ## Consequences
 
