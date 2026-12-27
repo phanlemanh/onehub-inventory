@@ -7,7 +7,7 @@ risk_tier: T2
 surfaces: [ui]
 screens: [inbox]
 design_doc: docs/superpowers/specs/2026-12-27-mo-khoa-gui-khong-trung-nut-design.md
-status: approved
+status: implemented
 approved_by: Phan Le Manh
 approved_at: 2026-12-28
 ---
