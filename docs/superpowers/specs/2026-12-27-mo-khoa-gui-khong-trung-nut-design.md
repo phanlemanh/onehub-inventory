@@ -51,4 +51,4 @@ một hộp đứng cạnh nhau. Ở mọi bề rộng: một chỗ trống đư
 - Chữ phóng to 200 % ở máy hẹp hơn 430: nút xác nhận tràn một phần khỏi hộp. Tới 150 % thì chữ của nút tự xuống dòng, không tràn.
 - Chạm lại chỗ cũ có thể trúng «Chưa chắc»: hộp đóng, phải mở lại. Không có gì bị ghi.
 - Trên điện thoại, các hộp khác vẫn xếp hai nút chồng lên nhau, nên hộp này trông khác chúng.
-- Thanh báo khoá cao hơn trước vì nút có dòng riêng: khoảng 32 điểm với câu lý do dài nhất ở bề rộng 360.
+- Thanh báo khoá đổi chiều cao vì nút có dòng riêng. Với câu lý do dài nhất: cao thêm khoảng 32 điểm ở bề rộng 360, thấp đi khoảng 7 điểm ở 320.

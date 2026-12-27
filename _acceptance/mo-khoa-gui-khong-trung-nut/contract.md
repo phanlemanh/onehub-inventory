@@ -43,7 +43,7 @@ Hàng này không đổi vai nào: chỉ Trưởng nhóm được mở khoá, nh
 ## Coverage
 
 - Trục khổ màn: bốn bề rộng × năm bề cao · máy nằm ngang · màn rộng [thước CE: bảng đo 27/12, dải trùng 500–710] → AC-1, AC-4.
-- Trục cỡ chữ: thường · 125 % · 150 % [thước CE: phép dò 27/12, `evidence/cong-1/do-chu-lon.log`] → AC-1.
+- Trục cỡ chữ: thường · 125 % · 150 % [thước CE: phép dò 27/12, `evidence/cong-1/do-chu-lon.txt`] → AC-1.
 - Trục câu lý do khoá: ngắn · vừa · dài nhất, vì câu dài đẩy nút mở lên cao hơn [thước CE: `lock-copy.ts`] → AC-1.
 - Trục lúc chạm lại: sau 0,6 giây · bấm lại sau khi đóng → AC-2; trước 0,6 giây là lời hứa của ZL-3, các ca cũ của nó chạy lại trong E2 [thước CE: `own-press.ts`, `second-press.ts`].
 - Trục trạng thái hộp: đang đọc số · đã có số · không đọc được hay bị từ chối · đồng nghiệp đã mở khoá, rồi cuộc lại khoá [thước CE: các bước của `unlock.tsx`] → AC-3, AC-5.
