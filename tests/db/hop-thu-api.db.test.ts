@@ -367,7 +367,7 @@ describe("tim chu nha", () => {
     expect(await tasks(w)).toBe(before);
   });
 
-  it("found by one of two numbers: the other is looked up all the same, and what came from it is theirs", async () => {
+  it("found by one of two numbers: the other is looked up all the same; whoever had written from it waits for a call", async () => {
     const w = await make("hai_so");
     const owner = await contact(w, [PHONE, "0900000002"]);
     await unit(w, "LA", owner);
@@ -380,6 +380,25 @@ describe("tim chu nha", () => {
     expect(status).toBe(200);
     expect(await task(w, body.taskId)).toMatchObject({ phone: "0900000002", contact_id: owner });
     await carryOut(w, body.taskId, { ...FOUND, user: "u2" });
+    // Row ZL-3 (AC-7): the owner has a person already, and somebody unknown who wrote before is not made a second one by a number
+    // alone. They stay unknown until a team lead has called: whoever keeps the unit reads nothing of them.
+    expect(await la.list()).toMatchObject({ held: true, conversations: [{ contactId: owner }] });
+    expect(await task(w, body.taskId)).toMatchObject({ why: "held" });
+    expect(await conversationOf(w, "u2")).toMatchObject({ contact_id: null });
+    // The first number again: the lookup finds the conversation that is there, and makes no other.
+    await carryOut(w, (await la.find(owner, 0)).body.taskId, { ...FOUND, user: "u1" });
+    expect((await la.list()).conversations).toHaveLength(1);
+  });
+
+  it("found by one of two numbers: whoever has not written yet is theirs too", async () => {
+    const w = await make("hai_so_im");
+    const owner = await contact(w, [PHONE, "0900000002"]);
+    await unit(w, "LA", owner);
+    await recognise(w, "LA", owner, PHONE, "u1");
+    await bring(w, await message(w, "u1", "từ số thứ nhất"));
+    const la = doors(w, "LA");
+    await carryOut(w, (await la.find(owner, 1)).body.taskId, { ...FOUND, user: "u2" });
+    await bring(w, await message(w, "u2", "từ số thứ hai"));
     const { held, conversations } = await la.list();
     expect(held).toBe(false);
     expect(conversations.map((c) => [c.contactId, "text" in c.last && c.last.text])).toEqual(
@@ -388,9 +407,7 @@ describe("tim chu nha", () => {
         [owner, "từ số thứ hai"],
       ]),
     );
-    // The first number again: the lookup finds the conversation that is there, and makes no other.
-    await carryOut(w, (await la.find(owner, 0)).body.taskId, { ...FOUND, user: "u1" });
-    expect((await la.list()).conversations).toHaveLength(2);
+    expect(conversations).toHaveLength(2);
   });
 
   it("after a corrected number, a new lookup opens sending again", async () => {

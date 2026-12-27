@@ -133,6 +133,12 @@ export const REASONS: readonly {
   },
   {
     check: "typed",
+    file: `${INBOX}/in-charge.tsx`,
+    what: "null",
+    why: "the letters only look for a person: a conversation is given by pressing a name",
+  },
+  {
+    check: "typed",
     file: `${INBOX}/write-box.tsx`,
     what: "draft",
     why: "kept for its conversation through another screen and another conversation; when the session runs out here it is shown to be copied, and the screen says to copy it before signing in; lost when the page is loaded again, because it is never written to the device; dropped unasked when another tab signs out or moves to another company, or the session is another person's, so that whoever sits down next never reads it",
@@ -231,7 +237,7 @@ export const REASONS: readonly {
   {
     check: "openers",
     file: `${INBOX}/inbox-screen.tsx`,
-    what: 'window.history.pushState(null, "", conversationHref(row))',
+    what: 'window.history.pushState(null, "", withPlace(conversationHref(row), place))',
     why: OTHER_CONVERSATION,
     proof: [[`${INBOX}/inbox-screen.test.tsx`, "the box of each keeps its own words"]],
   },
@@ -245,7 +251,7 @@ export const REASONS: readonly {
   {
     check: "openers",
     file: `${INBOX}/inbox-screen.tsx`,
-    what: 'window.history.pushState(null, "", HOME)',
+    what: 'window.history.pushState(null, "", place ? placeHref(place) : HOME)',
     why: OTHER_CONVERSATION,
     proof: [[`${INBOX}/inbox-screen.test.tsx`, "the box of each keeps its own words"]],
   },

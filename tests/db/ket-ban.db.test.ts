@@ -7,6 +7,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
 import { dropWorld, type Person, type World } from "./bang-quyen-world";
+import { ownSide } from "./giao-goi-world";
+import { doors } from "./giao-world";
 import {
   ABLE,
   as,
@@ -188,9 +190,10 @@ describe("quyen", () => {
     });
   });
 
-  it("only who keeps a unit of that owner", async () => {
+  // Row ZL-3 (migration 077) adds the team lead, for every owner: tests/db/giao-quyen-tim-moi.db.test.ts.
+  it("only who keeps a unit of that owner, and a team lead", async () => {
     const { w, conversation } = await make("quyen");
-    for (const who of ["X", "BA", "TL", "CA"] as const)
+    for (const who of ["X", "BA", "CA"] as const)
       expect(await invite(w, who, conversation), who).toEqual({ why: "not-allowed" });
     expect(
       await place(
@@ -320,9 +323,11 @@ describe("hoi lai luc cho di", () => {
   it("merged while it waits: it goes, on the kept contact", async () => {
     const { w, owner, conversation } = await make("gop");
     const { taskId } = await invite(w, "LA", conversation);
+    // The contact kept never owned a unit, so the number that showed the person still says who the owner is. Where both own one, row
+    // ZL-3 stops it: tests/db/giao-quyen-tim-moi.db.test.ts, «nor one who never wrote».
+    await ownSide(w);
     const kept = await contact(w, [OTHER_PHONE]);
-    await unit(w, "LA", kept);
-    await mergeContacts(w, owner, kept);
+    await doors(w).merge(owner, kept);
     await carryOut(w, taskId, { outcome: "done", kind: "ask-friend", now: "asked" });
     expect(await task(w, taskId)).toMatchObject({ contact_id: kept, state: "done" });
   });
@@ -730,14 +735,14 @@ describe("ai doc duoc quan he", () => {
   const read = (w: World, who: Person, company: "A" | "B" = "A", from = "messaging_relations") =>
     outcome(as(w, who, (c) => c.query(`select id from ${from}`), company) as never);
 
-  it("the keeper alone reads it, and nobody writes it", async () => {
+  it("the keeper and a team lead read it, and nobody writes it", async () => {
     const { w, owner } = await make("doc");
     await look(w, "LA", owner, PHONE, saw("u1", "none"));
     for (const [who, company, n] of [
       ["LA", "A", 1],
       ["X", "A", 0],
       ["BA", "A", 0],
-      ["TL", "A", 0],
+      ["TL", "A", 1],
       ["CA", "A", 0],
       ["Y", "B", 0],
       ["X", "B", 0],

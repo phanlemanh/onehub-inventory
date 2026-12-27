@@ -28,6 +28,7 @@ export const FIELD_DISPLAY = {
   "ContactPhoneReveal.revealedAt": "datetime",
   "Conversation.lastEntryAt": "datetime",
   "Conversation.status": "status",
+  "ConversationEntry.aboutName": "text",
   "ConversationEntry.authorName": "text",
   "ConversationEntry.delivery": "status",
   "ConversationEntry.text": "text",

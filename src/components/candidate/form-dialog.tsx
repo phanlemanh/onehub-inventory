@@ -99,6 +99,7 @@ export function FormDialog({
   askBeforeDiscard = true,
   irreversible,
   closeLabel = FRAME_COPY.confirm.cancel,
+  hideSubmit = false,
   children,
 }: {
   /**
@@ -147,6 +148,11 @@ export function FormDialog({
   irreversible?: string | undefined;
   /** The words of the button that closes it, where the work is done and «Thôi» would say it was not (a paste's result). */
   closeLabel?: string;
+  /**
+   * There is nothing to send now: the submit button goes and only the closing button stays. Enter in a field then sends
+   * nothing and asks for nothing missing, though a browser still submits a form of one field without that button.
+   */
+  hideSubmit?: boolean;
   children: ReactNode;
 }) {
   const submitRef = useRef<HTMLButtonElement>(null);
@@ -186,7 +192,7 @@ export function FormDialog({
     formState(formRef.current) !== opened.current;
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (busy || refused) return;
+    if (busy || refused || hideSubmit) return;
     const now = missing?.() ?? [];
     if (now.length === 0) {
       onSubmit();
@@ -290,7 +296,7 @@ export function FormDialog({
             <DialogClose ref={cancelRef} render={<Button type="button" variant="outline" />}>
               {closeLabel}
             </DialogClose>
-            {refused ? null : (
+            {refused || hideSubmit ? null : (
               <Button {...unread} ref={submitRef} type="submit" disabled={busy}>
                 {busy ? busyLabel : formError ? FRAME_COPY.retry : submitLabel}
               </Button>

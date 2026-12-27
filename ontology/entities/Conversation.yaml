@@ -22,8 +22,8 @@ properties:
     required: true
     display: none
     description: >-
-      When the earliest message kept here was written, or when the person was found by a lookup. A missed message that
-      comes later and is older moves it back.
+      When the earliest message kept here was written; until the person writes, when a lookup found them. A missed message
+      that comes later and is older moves it back.
   lastInSeq:
     type: integer
     display: none
@@ -37,6 +37,36 @@ properties:
     type: datetime
     display: none
     description: When a number of the contact was removed; sending is closed until the person is looked up again.
+  assignedTo:
+    type: ref
+    target: Member
+    display: none
+    description: >-
+      Who a team lead or a company admin gave it to, beside whoever keeps a unit of the owner. It counts only while that person
+      can do the work, and only if it was given after they last joined.
+  assignedBy: { type: ref, target: Member, display: none }
+  assignedAt: { type: datetime, display: none }
+  assignment:
+    type: uuid
+    display: none
+    description: The entry of the last change of assignment, which is also its version; it stays when the conversation is taken back.
+  assignmentSeenAt: { type: datetime, display: none }
+  savedContact:
+    type: ref
+    target: Contact
+    display: none
+    description: The contact somebody saved this person as; it is what they say of themselves, not who they were found to be.
+  claimedPhone: { type: string, pii: true, display: none }
+  claimedResult: { type: enum, values: [found, someone-else, nobody], display: none }
+  stoodBefore:
+    type: ref
+    target: Contact
+    display: none
+    description: The contact it was linked to when migration 074 ran; it follows no merge.
+  leftMergeAt:
+    type: datetime
+    display: none
+    description: When its contact was removed while a merge kept it locked; the lock goes with it to its next contact.
 
   earlierContactIds:
     type: json
@@ -50,9 +80,18 @@ properties:
 rules:
   - id: seen-by-who-keeps-a-unit
     description: >-
-      A list agent sees a conversation while its contact owns a unit the agent keeps. There is no list of who sees what:
-      a unit handed over takes the conversation, with its whole history, along.
-    implemented_in: db/migrations/072_hop_thu_zalo.sql
+      A list agent sees a conversation while its contact owns a unit the agent keeps, or while it is given to them. There is
+      no list of who sees what: a unit handed over takes the conversation, with its whole history, along. A team lead and a
+      company admin see every conversation of the company.
+    implemented_in: db/migrations/074_giao_va_quyen_hop_thu.sql
+  - id: given-beside-not-instead
+    description: >-
+      Giving a conversation to a person takes it from nobody: who keeps a unit of the owner still has it.
+    implemented_in: db/migrations/074_giao_va_quyen_hop_thu.sql
+  - id: a-claim-is-not-proof
+    description: >-
+      The number a stranger gives never links them to an owner and never opens sending to one.
+    implemented_in: db/migrations/074_giao_va_quyen_hop_thu.sql
   - id: waiting-for-an-answer
     description: >-
       An open conversation waits for an answer while the last entry known to have arrived is the owner's. A note, and a
@@ -73,9 +112,9 @@ rules:
     implemented_in: db/migrations/073_quan_he_zalo.sql
   - id: unrecognised-for-30-days
     description: >-
-      Messages of a person nobody recognised are read by no one and are deleted after 30 days; the inbox says only that
-      there are some.
-    implemented_in: db/migrations/072_hop_thu_zalo.sql
+      Messages of a person nobody recognised are read by a team lead, a company admin and whoever they give the conversation
+      to; they are unreadable after 30 days and then deleted, unless the person was saved as a contact.
+    implemented_in: db/migrations/074_giao_va_quyen_hop_thu.sql
 
 vong_doi:
   them:

@@ -7,6 +7,8 @@ import { useSyncExternalStore } from "react";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { OWN_PRESS_MS } from "@/components/candidate/own-press";
+import { GRID_COPY } from "@/components/candidate/grid-copy";
 import { SecondPress } from "@/components/candidate/second-press";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { clearScreenBanner, ScreenBanner } from "@/components/templates/screen-banner";
@@ -16,7 +18,7 @@ import type { ConversationRow, ConversationView, EntryView, InboxView } from "..
 import { blockSentence, INBOX_COPY, noFindSentence, notConnectedSentence } from "./copy";
 import { InboxDrafts } from "./drafts";
 import { InboxScreen } from "./inbox-screen";
-import { pressesKeepTime } from "../../../../../tests/event-clock";
+import { FRAME_MS, pressesKeepTime } from "../../../../../tests/event-clock";
 
 pressesKeepTime();
 
@@ -73,6 +75,8 @@ const went = (seq: number, delivery: Out["delivery"], more: Partial<Out> = {}): 
   delivery,
   ...more,
 });
+/** The person of these tests keeps the unit (row ZL-3 says who looks after a conversation). */
+const ME: ConversationRow["inCharge"] = [{ userId: "la", name: "[Tên] LA", how: "unit" }];
 const talk = (contact: string, more: Partial<ConversationView> = {}): ConversationView => ({
   id: `t-${contact}`,
   contactId: contact,
@@ -92,6 +96,9 @@ const talk = (contact: string, more: Partial<ConversationView> = {}): Conversati
       lastConfirmedAt: AT,
     },
   ],
+  inCharge: ME,
+  assignedTo: null,
+  assignment: null,
   ...more,
 });
 const row = (contact: string, more: Partial<ConversationRow> = {}): ConversationRow => ({
@@ -103,6 +110,7 @@ const row = (contact: string, more: Partial<ConversationRow> = {}): Conversation
   waiting: true,
   last: came(1),
   lastAt: AT,
+  inCharge: ME,
   ...more,
 });
 const owner = (contact: string, more: Partial<InboxView["owners"][number]> = {}) => ({
@@ -110,6 +118,7 @@ const owner = (contact: string, more: Partial<InboxView["owners"][number]> = {})
   name: `[Tên] ${contact}`,
   units: ["S2 03.11"],
   phones: 1,
+  version: 1,
   found: false,
   ...more,
 });
@@ -177,7 +186,7 @@ const open = async (path = "/inbox") => {
     <InboxDrafts owner="a">
       <SecondPress />
       <ScreenBanner />
-      <InboxScreen />
+      <InboxScreen me="la" />
     </InboxDrafts>,
   );
   await pass();
@@ -185,7 +194,7 @@ const open = async (path = "/inbox") => {
 const shell = (owner: string) => (
   <InboxDrafts owner={owner}>
     <ScreenBanner />
-    <InboxScreen />
+    <InboxScreen me="la" />
   </InboxDrafts>
 );
 const text = () => document.body.textContent ?? "";
@@ -332,16 +341,21 @@ const STATES: Record<string, () => Promise<(string | null)[]>> = {
     return [INBOX_COPY.held];
   },
   "old-account": async () => {
-    answers["GET /inbox"] = list({ owners: [owner("a")] });
-    answers["GET /inbox/a"] = talk("a", { block: "old-account" });
+    answers["GET /inbox/a"] = talk("a", { block: "old-account", find: { phones: 1, version: 1 } });
     await open("/inbox/a");
     expect(screen.getByRole("button", { name: INBOX_COPY.find })).toBeTruthy();
-    return [blockSentence("old-account", { state: "connected" }, NOW), "tin 1"];
+    return [
+      blockSentence("old-account", { state: "connected" }, NOW, {
+        find: { phones: 1, version: 1 },
+      }),
+      "tin 1",
+    ];
   },
   "old-account-found": () => foundElsewhere("old-account"),
   finding: async () => {
     await find({ state: "going" });
-    expect(screen.queryByRole("button", { name: INBOX_COPY.find })).toBeNull();
+    const button = screen.getByRole("button", { name: INBOX_COPY.find });
+    expect(button.getAttribute("aria-disabled"), "can be pressed while it looks").toBe("true");
     return [INBOX_COPY.others, INBOX_COPY.finding];
   },
   "found-silent": async () => {
@@ -369,17 +383,27 @@ const STATES: Record<string, () => Promise<(string | null)[]>> = {
     expect(text()).toContain(INBOX_COPY.dayFull);
     expect(screen.queryByRole("button", { name: INBOX_COPY.find })).toBeNull();
     cleanup();
-    answers["GET /inbox/a"] = talk("a", { block: "number-changed" });
+    answers["GET /inbox/a"] = talk("a", {
+      block: "number-changed",
+      find: { phones: 1, version: 1 },
+    });
     await open("/inbox/a");
     expect(screen.queryByRole("button", { name: INBOX_COPY.find })).toBeNull();
     return [INBOX_COPY.dayFull, INBOX_COPY.dayFullTomorrow];
   },
   "number-changed": async () => {
-    answers["GET /inbox"] = list({ owners: [owner("a")] });
-    answers["GET /inbox/a"] = talk("a", { block: "number-changed" });
+    answers["GET /inbox/a"] = talk("a", {
+      block: "number-changed",
+      find: { phones: 1, version: 1 },
+    });
     await open("/inbox/a");
     expect(screen.getByRole("button", { name: INBOX_COPY.find })).toBeTruthy();
-    return [blockSentence("number-changed", { state: "connected" }, NOW), "tin 1"];
+    return [
+      blockSentence("number-changed", { state: "connected" }, NOW, {
+        find: { phones: 1, version: 1 },
+      }),
+      "tin 1",
+    ];
   },
   "number-changed-found": () => foundElsewhere("number-changed"),
   "no-longer-mine": async () => {
@@ -490,12 +514,21 @@ const STATES: Record<string, () => Promise<(string | null)[]>> = {
 };
 
 describe("every state of the approved table", () => {
-  const table = readFileSync("_acceptance/hop-thu-doc-va-tra-loi/design.md", "utf8")
-    .split("<!-- <<<UX-STATE-TABLE -->")[1]!
-    .split("<!-- UX-STATE-TABLE>>> -->")[0]!;
-  const rows = new Map(
-    [...table.matchAll(/^\| ST-inbox-(\S+) (.*)$/gm)].map(([, id, words]) => [id!, words!]),
-  );
+  const rowsOf = (row: string) => {
+    const table = readFileSync(`_acceptance/${row}/design.md`, "utf8")
+      .split("<!-- <<<UX-STATE-TABLE -->")[1]!
+      .split("<!-- UX-STATE-TABLE>>> -->")[0]!;
+    return new Map(
+      [...table.matchAll(/^\| ST-inbox-(\S+) (.*)$/gm)].map(([, id, words]) => [id!, words!]),
+    );
+  };
+  const rows = rowsOf("hop-thu-doc-va-tra-loi");
+  // Row ZL-3 lets more people read and look up, and its own approved table says these two anew.
+  const anew = rowsOf("hop-thu-giao-va-quyen");
+  const ANEW: Record<string, string> = {
+    "number-changed": "so-vua-doi",
+    "old-account": "san-doi-so",
+  };
   it("each row has its case here", () => {
     expect(Object.keys(STATES).sort()).toEqual([...rows.keys()].sort());
   });
@@ -503,9 +536,74 @@ describe("every state of the approved table", () => {
     for (const sentence of await STATES[id]!()) {
       expect(text()).toContain(sentence);
       const own = sentence && !/^(\[|tin \d)/.test(sentence) && sentence !== LABELS.Inbox.pref;
-      if (own) expect(rows.get(id)).toContain(sentence);
+      if (own) expect(ANEW[id] ? anew.get(ANEW[id]) : rows.get(id)).toContain(sentence);
     }
-    expect(document.querySelectorAll("button:disabled, [aria-disabled=true]")).toHaveLength(0);
+    // Off only while it does what it was pressed for (row ZL-3): it keeps its place then.
+    const off = [...document.querySelectorAll("button:disabled, [aria-disabled=true]")];
+    expect(
+      off.map((button) => button.textContent),
+      `${id}: a dimmed button`,
+    ).toEqual(id === "finding" ? [INBOX_COPY.find] : []);
+  });
+});
+
+describe("whoever looks up everybody of the brokerage (row ZL-3)", () => {
+  const ALL = "/inbox?owners=all";
+  const lead = (more: Partial<InboxView> = {}) => list({ owners: [], everyOwner: false, ...more });
+  beforeEach(() => {
+    answers["GET /inbox"] = lead();
+    answers[`GET ${ALL}`] = lead({ everyOwner: true, owners: [owner("v")] });
+  });
+
+  it("everybody is asked for while they search, at once, and not before or after", async () => {
+    await open();
+    await pass(15_000);
+    expect(asked("GET", ALL), "everybody was asked for without a search").toHaveLength(0);
+    search("S2 03.11");
+    await pass();
+    expect(asked("GET", ALL)).toHaveLength(1);
+    expect(screen.getByRole("button", { name: INBOX_COPY.find })).toBeTruthy();
+    search("S2 03");
+    await pass(15_000);
+    expect(asked("GET", ALL), "one press of a key, one more list").toHaveLength(2);
+    search("");
+    await pass(15_000);
+    expect(asked("GET", ALL)).toHaveLength(2);
+  });
+
+  it("also while a conversation without a message is open: how its owner stands comes with them", async () => {
+    answers["GET /inbox"] = lead({ conversations: [row("a")] });
+    await open("/inbox/v");
+    answers["GET /inbox/v"] = talk("v", { entries: [] });
+    await pass(3_000);
+    expect(asked("GET", ALL), "the owner of a silent conversation is known no more").toHaveLength(
+      1,
+    );
+    await pass(15_000);
+    expect(asked("GET", ALL).length).toBeGreaterThan(1);
+  });
+
+  it("everybody could not be read: a press asks again at once, and the answer takes the sentence away", async () => {
+    const all = answers[`GET ${ALL}`];
+    answers[`GET ${ALL}`] = lead({ everyOwner: "unread" });
+    await open();
+    search("S2 03.11");
+    await pass();
+    expect(text()).toContain(GRID_COPY.error.title);
+    answers[`GET ${ALL}`] = all!;
+    const before = asked("GET", ALL).length;
+    await press(GRID_COPY.retry);
+    expect(asked("GET", ALL)).toHaveLength(before + 1);
+    expect(text()).not.toContain(GRID_COPY.error.title);
+    expect(screen.getByRole("button", { name: INBOX_COPY.find })).toBeTruthy();
+  });
+
+  it("everybody else is sent what is their own, and never asks for more", async () => {
+    answers["GET /inbox"] = list();
+    await open();
+    search("S2 03.11");
+    await pass(15_000);
+    expect(asked("GET", ALL)).toHaveLength(0);
   });
 });
 
@@ -615,6 +713,30 @@ describe("one conversation, then another", () => {
       }
       expect(sent().map((c) => c.body?.text)).toEqual(["một", "hai"]);
     });
+    it("the units put away: the press lands on nothing they covered", async () => {
+      await open("/inbox/a");
+      answers["POST /conversations/t-a/messages"] = () => went(calls.length, "sending");
+      write("Còn anh nhé");
+      fireEvent.click(screen.getByRole("button", { name: /^SA5 12\.08/ }));
+      await pass(1_000);
+      const units = screen.getByRole("dialog", { name: INBOX_COPY.unitsTitle });
+      press(within(units).getByRole("button"), 300, 600);
+      press(screen.getByRole("button", { name: INBOX_COPY.send, hidden: true }), 304, 597);
+      await pass(100);
+      expect(screen.queryByRole("dialog"), "the scene: the units are still up").toBeNull();
+      expect(sent(), "the press that put the units away sent the message").toEqual([]);
+      await pass(1_000);
+      press(screen.getByRole("button", { name: INBOX_COPY.send }), 304, 597);
+      await pass(100);
+      expect(sent()).toHaveLength(1);
+    });
+    it("later, it is a press of its own", async () => {
+      const send = await begun();
+      await pass(700);
+      press(send, 304, 597);
+      await pass(100);
+      expect(sent(), "a press of its own is lost").toHaveLength(1);
+    });
   });
 
   it("a message sent just before moving on lands in its own conversation", async () => {
@@ -714,6 +836,7 @@ describe("one conversation, then another", () => {
       return went(2, "sending");
     };
     await open("/inbox/a");
+    await pass(OWN_PRESS_MS + FRAME_MS);
     await press(INBOX_COPY.resend);
     expect(asked("POST", "/conversations/t-a/messages").map((c) => c.body?.text)).toEqual([
       "Dạ còn ạ",
@@ -726,6 +849,79 @@ describe("one conversation, then another", () => {
     answers["GET /inbox/a"] = talk("a", { entries: [failed, went(2, "unclear")] });
     await pass(3_000);
     expect(screen.getAllByRole("button", { name: INBOX_COPY.resend })).toHaveLength(1);
+  });
+
+  it("«Gửi lại» moved by a message that comes in: a press on its way there sends nothing", async () => {
+    const lost = (seq: number, words: string) =>
+      went(seq, "not-sent", { why: "offline", text: words } as Partial<Out>);
+    const two = [lost(1, "Tin một"), lost(2, "Tin hai")];
+    answers["GET /inbox/a"] = talk("a", { entries: two });
+    await open("/inbox/a");
+    const lower = () => screen.getAllByRole("button", { name: INBOX_COPY.resend }).at(-1)!;
+    const finger = (on: Element) => {
+      fireEvent.pointerDown(on);
+      fireEvent.click(on, { detail: 1 });
+    };
+    const sent = () => calls.filter((c) => c.method === "POST" && c.path.endsWith("/messages"));
+    await pass(1_000);
+    answers["GET /inbox/a"] = talk("a", { entries: [...two, came(3, "Em ơi")] });
+    // Read every three seconds: it came a moment ago.
+    await pass(2_100);
+    expect(text(), "the scene: nothing came in").toContain("Em ơi");
+    finger(lower());
+    await pass();
+    expect(sent(), "sent again by a press meant for another message").toEqual([]);
+    await pass(OWN_PRESS_MS + FRAME_MS);
+    finger(lower());
+    await pass();
+    expect(sent()).toHaveLength(1);
+  });
+
+  it("«Gửi lại» moved by the line of who else is here: a press on its way there sends nothing", async () => {
+    // jsdom lays nothing out: the test says when the list got another height, as the browser does.
+    const watched = new Map<Element, () => void>();
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        private readonly mine = new Set<Element>();
+        constructor(private readonly tell: (sizes: unknown[], self: unknown) => void) {}
+        observe(el: Element) {
+          this.mine.add(el);
+          watched.set(el, () => this.tell([{ target: el }], this));
+        }
+        unobserve(el: Element) {
+          this.mine.delete(el);
+          watched.delete(el);
+        }
+        disconnect() {
+          for (const el of this.mine) this.unobserve(el);
+        }
+      },
+    );
+    const lost = (seq: number, words: string) =>
+      went(seq, "not-sent", { why: "offline", text: words });
+    answers["GET /inbox/a"] = talk("a", { entries: [lost(1, "Tin một"), lost(2, "Tin hai")] });
+    await open("/inbox/a");
+    const messages = document.querySelector("[data-slot=message-scroller-viewport]")!;
+    const lower = () => screen.getAllByRole("button", { name: INBOX_COPY.resend }).at(-1)!;
+    const finger = async () => {
+      fireEvent.pointerDown(lower());
+      fireEvent.click(lower(), { detail: 1 });
+      await pass();
+    };
+    const sent = () => asked("POST", "/conversations/t-a/messages");
+    await pass(1_000);
+    answers["POST /conversations/t-a/here"] = { others: ["[Tên] LB"] };
+    // Told every ten seconds: the answer came a moment ago.
+    await pass(9_100);
+    expect(text(), "the scene: nobody else is here").toContain("cũng đang mở");
+    const around = [...watched].filter(([el]) => el !== messages && el.contains(messages));
+    act(() => around.forEach(([, tell]) => tell()));
+    await finger();
+    expect(sent(), "sent again by a press on its way to another message").toEqual([]);
+    await pass(OWN_PRESS_MS + FRAME_MS);
+    await finger();
+    expect(sent()).toHaveLength(1);
   });
 
   // SP-3: what becomes of one message moves the button of the next under the finger; each goes by a press of its own.
@@ -815,6 +1011,7 @@ describe("one conversation, then another", () => {
     answers["GET /inbox/a"] = talk("a", { entries: [went(1, "unclear")] });
     answers["POST /conversations/t-a/messages"] = 500;
     await open("/inbox/a");
+    await pass(OWN_PRESS_MS + FRAME_MS);
     await press(INBOX_COPY.resend);
     expect(told).toHaveBeenLastCalledWith({ message: INBOX_COPY.resentUnsure });
     await press(INBOX_COPY.resend);
@@ -828,7 +1025,7 @@ describe("one conversation, then another", () => {
       const post = "POST /conversations/t-a/messages";
       answers[post] = "broken";
       const app = (on: boolean) => (
-        <InboxDrafts owner="a">{on ? <InboxScreen /> : <p>màn khác</p>}</InboxDrafts>
+        <InboxDrafts owner="a">{on ? <InboxScreen me="la" /> : <p>màn khác</p>}</InboxDrafts>
       );
       address.path = "/inbox/a";
       const { rerender } = render(app(true));

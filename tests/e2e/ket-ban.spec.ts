@@ -82,6 +82,9 @@ async function answer(page: Page, doors: Doors = {}, inbox?: Said, zalo = ""): P
     )
       return route.fallback();
     if (path === "/channel") return route.fulfill({ status: 404, json: { error: "not-found" } });
+    // An open conversation tells by itself, again and again, that it is open (row ZL-3, AC-8; viewers.test.tsx): no press of anybody.
+    if (request.method() === "POST" && /^\/conversations\/[^/]+\/here$/.test(path))
+      return route.fulfill({ json: { others: [] } });
     const door = `${request.method()} ${path}`;
     // An owner the page has something to say of is asked about once as they are first drawn: our own server says the same.
     const owner = /^GET \/relations\/(.+)$/.exec(door)?.[1];
@@ -276,6 +279,19 @@ test("break: a name that is not cut is caught as an overflow", async ({ page }) 
   expect((await overflow(page, here)).join()).toContain("overflow");
 });
 
+test("break: a request nobody pressed for is counted; saying that a conversation is open is not one", async ({
+  page,
+}) => {
+  const got = await openInbox(page, SILENT_PATH, inboxIn({ zalo: "found-before" }));
+  await page.evaluate(async () => {
+    for (const door of ["here", "messages"])
+      await fetch(`/api/v1/messaging/conversations/k/${door}`, { method: "POST", body: "{}" });
+  });
+  expect(got.filter((call) => call.door.startsWith("POST"))).toEqual([
+    { door: "POST /conversations/k/messages", body: {} },
+  ]);
+});
+
 test("a brokerage that is not connected, and a role that may not look up, see nothing of it", async ({
   page,
 }) => {
@@ -284,14 +300,18 @@ test("a brokerage that is not connected, and a role that may not look up, see no
     await expect(page.locator('[data-slot^="zalo-"]')).toHaveCount(0);
     await expect(record(page, place)).not.toContainText("Zalo");
   }
-  for (const role of ["TeamLead", "BuyerAgent"]) {
+  // The team lead has it since row ZL-3 (AC-2): the same page, so that the count of none below means something.
+  for (const [role, columns] of [
+    ["TeamLead", 1],
+    ["BuyerAgent", 0],
+  ] as const) {
     await page.goto(`/contacts?role=${role}&zalo=column`);
     await regionReady(page);
     await pageReady(page);
     // «Zalo» may still be the lead source of a contact: a value of another column.
-    await expect(page.getByRole("columnheader", { name: /Zalo/ })).toHaveCount(0);
-    await expect(page.locator('[data-action="findOwnerOnZalo"]')).toHaveCount(0);
+    await expect(page.getByRole("columnheader", { name: /Zalo/ }), role).toHaveCount(columns);
   }
+  await expect(page.locator('[data-action="findOwnerOnZalo"]')).toHaveCount(0);
 });
 
 test("the column: six words, a dash for the others, and nobody is asked about", async ({
@@ -771,10 +791,14 @@ async function pointOf(button: Locator, edge = false) {
   const b = (await on.boundingBox())!;
   return { x: b.x + b.width / 2, y: edge ? b.y + 2 : b.y + b.height / 2 };
 }
-/** The clock of the page is held, and a press keeps its time: a slow machine changes nothing. */
+/**
+ * The clock of the page is held, and a press keeps its time: a slow machine changes nothing. Held, it starts at nought: the
+ * age of the page goes in, or what a slow page drew after five seconds lies ahead of every press, and each one is dropped.
+ */
 async function holdClock(page: Page) {
+  const age = Math.ceil(await page.evaluate(() => performance.now()));
   await page.clock.install();
-  await page.clock.pauseAt(Date.now() + 5_000);
+  await page.clock.pauseAt(Date.now() + age + 5_000);
   await suaTrang(page, () => {
     const made = new WeakMap<Event, number>();
     Object.defineProperty(Event.prototype, "timeStamp", {
@@ -1117,6 +1141,7 @@ test("«Gửi lại» pressed twice with another message that did not go: the ot
   const again = page.getByRole("button", { name: "Gửi lại", exact: true });
   await expect(again).toHaveCount(2);
   await dungYen(page);
+  await readFirst(page);
   await holdClock(page);
   await page.clock.runFor(OWN_PRESS_MS);
   const point = await pointOf(again.first());

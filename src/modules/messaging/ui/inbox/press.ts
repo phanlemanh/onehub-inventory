@@ -9,17 +9,23 @@ const TASK_MS = 1_000;
 const TASK_TRIES = 90;
 const REPEATS = 2;
 
-export type Ask = <T>(path: string, method?: string, body?: object) => Promise<Answer<T>>;
+export type Ask = <T>(
+  path: string,
+  method?: string,
+  body?: object,
+  /** The page may go before the answer comes. */
+  keepalive?: true,
+) => Promise<Answer<T>>;
 /**
  * Asks as the person and the company of `drafts`. Once the session is somebody else's, `leave` takes off the page what was
  * read, what was written goes, the page is loaded anew, and nothing more is asked.
  */
 export function askFor(drafts: Drafts, leave: () => void): Ask {
   let left = false;
-  return async (path, method, body) => {
+  return async (path, method, body, keepalive) => {
     const theirs = { ok: false, why: "conflict", rule: ANOTHER_OWNER } as const;
     if (left) return theirs;
-    const answer = await ask<never>(drafts.owner, path, method, body);
+    const answer = await ask<never>(drafts.owner, path, method, body, keepalive);
     if (!answer.ok && answer.rule === ANOTHER_OWNER && !left) {
       left = true;
       leave();
