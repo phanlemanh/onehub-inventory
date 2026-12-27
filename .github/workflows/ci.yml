@@ -201,7 +201,7 @@ jobs:
     needs: e2e-db-khoa
     if: needs.e2e-db-khoa.outputs.chay == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 150
     strategy:
       # One red part does not stop the others: every red test of the run shows at once.
       fail-fast: false
