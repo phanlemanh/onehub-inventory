@@ -124,6 +124,10 @@ nhiêu căn, sàn học được gì từ lựa chọn của người, ô nào g
   chưa chắc (`src/modules/imports/send-rule.ts`, `src/modules/imports/redact.ts`); `named-number-column-measure` —
   cột số là giá hay diện tích chỉ khi tên cột có từ của phép đo ấy và mọi từ khác giữ nghĩa ấy, độ lớn của số không
   quyết (`src/modules/imports/guess.ts`).
+- Số dài không đi nguyên (hàng nap-tep-che-so-ngan): ô có từ 7 chữ số chỉ đi khi là ngày, hai năm liền nhau, một số tiền
+  kèm đơn vị, các số nhỏ kèm đơn vị, mã căn, hay giá tròn nghìn của một cột toàn giá tròn nghìn (từ ba giá khác nhau);
+  chữ O, I, l gõ thay số cũng được đếm, và số ngay sau ĐT, DT, DĐ, LH không phải mã căn. Một số máy ở bất kỳ dòng nào làm cả cột giá bị che. Tên cột có chuỗi từ 7 chữ số
+  thì chuỗi ấy thành «[STK]», trừ ngày và hai năm liền nhau. Luật chỉ che thêm (`src/modules/imports/short-numbers.ts`).
 - `owner-column-never-imported` (hàng nap-tep-giu-kin-chu-nha): cột mà tên nói về chủ nhà hay cách liên hệ chủ nhà thì
   không ô nào của nó vào sàn, kể cả ở dòng bị bỏ, và không thành trường nào; lời gửi ép nó vào một trường thì bị từ chối.
   Riêng tên cột vẫn nằm ở bản ghi lần nạp và mẫu nhập, để lần sau nhận ra cùng dạng tệp. Tên đọc được cả hai nghĩa thì coi
