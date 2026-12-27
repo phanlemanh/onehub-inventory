@@ -339,6 +339,34 @@ describe("a call from Today, beside the list", () => {
     expect(said()).toEqual([saved(T.ONE)]);
   });
 
+  it.each([
+    { kind: "offline" },
+    { kind: "refused" },
+    { kind: "expired" },
+    { kind: "fault" },
+    { kind: "invalid", why: { rule: "price" } },
+    { kind: "conflict", current: T.DATA.current[0]! },
+  ] as const)(
+    "a save that does not go through leaves the record open with all that was picked and typed: $kind",
+    async (why) => {
+      await T.open();
+      T.refuseSaves(why);
+      await T.pressOn(T.ONE, RECORD);
+      await P.typeIn(note(), TYPED);
+      await pick("keep");
+      await save();
+      expect(T.sent).toHaveLength(1);
+      expect(P.recordShown(), "khung đóng khi lưu hỏng").toBe(T.ONE);
+      expect(P.slot("call-failed")?.textContent, "không phải câu của hồ sơ").toContain(
+        CALL_COPY.failed(why.kind, P.word),
+      );
+      expect(note()?.value, LOST).toBe(TYPED);
+      expect(document.querySelector('[data-call-choice="keep"]')?.ariaPressed, LOST).toBe("true");
+      expect(T.listed()).toEqual([T.ONE, T.TWO, T.THREE]);
+      expect(said()).toEqual([]);
+    },
+  );
+
   it("«Thôi» goes back to reading the record; closing it gives the focus to its row", async () => {
     await T.open();
     await T.pressOn(T.TWO, RECORD);

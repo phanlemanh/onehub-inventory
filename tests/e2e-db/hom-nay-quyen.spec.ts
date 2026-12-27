@@ -8,6 +8,7 @@ import {
   test,
   type Browser,
   type Page,
+  type Request,
   type Response,
   type TestInfo,
 } from "@playwright/test";
@@ -29,6 +30,7 @@ import {
   pick,
   results,
   rowOf,
+  quiet,
 } from "./hom-nay-san";
 import {
   closeOwner,
@@ -77,7 +79,7 @@ interface Scene {
 }
 
 async function member(w: World, tag: string, roles: readonly Role[]): Promise<Person> {
-  const email = `khung-quyen-${tag}-${w.stamp}@example.test`;
+  const email = `khung-quyen-${tag.toLowerCase()}-${w.stamp}@example.test`;
   const name = `[Tên] ${tag}`;
   const [made] = await rows<{ id: string }>(
     "insert into identity.users (email, name) values ($1, $2) returning id::text",
@@ -172,7 +174,7 @@ const drawn = (page: Page) =>
 
 /** The record once its own reads have come: the same twice in a row. */
 async function settled(page: Page): Promise<string[]> {
-  await page.waitForLoadState("networkidle");
+  await quiet(page);
   await dungYen(page);
   let last = await drawn(page);
   await expect
@@ -252,6 +254,24 @@ function sentOf(body: string, id: string): Record<"record" | "row" | "keeper", J
 
 type Screen = "/inventory" | "/";
 
+const WINDOWS_1252 = new Map(
+  Array.from({ length: 256 }, (_, byte) => [
+    new TextDecoder("windows-1252").decode(Uint8Array.of(byte)),
+    byte,
+  ]),
+);
+
+/**
+ * The words of an answer. React's own kind names no charset: the browser hands it over read as windows-1252, every
+ * Vietnamese letter garbled, and a search for a name would find nothing whatever was sent. Here it is read back.
+ */
+async function wordsOf(answer: Response): Promise<string> {
+  const text = await answer.text();
+  if (/charset/i.test(answer.headers()["content-type"] ?? "")) return text;
+  const bytes = Array.from(text, (letter) => WINDOWS_1252.get(letter));
+  return bytes.includes(undefined) ? text : Buffer.from(bytes as number[]).toString("utf8");
+}
+
 /** What the server sends for one page alone, on the way from the other: the frame around both is not sent again. */
 async function sentFor(page: Page, screen: Screen, id: string | null): Promise<string> {
   await (screen === "/" ? openInventory(page) : openToday(page));
@@ -268,7 +288,7 @@ async function sentFor(page: Page, screen: Screen, id: string | null): Promise<s
       (window as unknown as { next: { router: { push(to: string): void } } }).next.router.push(to),
     id ? `${screen}?record=${id}` : screen,
   );
-  const body = await (await answer).text();
+  const body = await wordsOf(await answer);
   expect(body.length, "the measure: nothing was read").toBeGreaterThan(500);
   return body;
 }
@@ -297,29 +317,57 @@ interface Visit {
   reads: () => Promise<Record<string, string>>;
 }
 
-/** An address of a file is signed for a while; what it points at is not. */
-const unsigned = (body: string) => body.replace(/((?:https?:\/\/|\/)[^"?\s]+)\?[^"\s]*/g, "$1");
+/**
+ * An address of a file is signed for a while; what it points at is not. The history of a brokerage without one event of its
+ * own starts at the moment of the read.
+ */
+const lasting = (body: string) =>
+  body
+    .replace(/((?:https?:\/\/|\/)[^"?\s]+)\?[^"\s]*/g, "$1")
+    .replace(/"startedOn":"[^"]*"/, '"startedOn":"[the read]"');
+
+/** «So giá» beside the price, only where the frame is wide enough (row 14b): the two lists leave it different widths. */
+const BESIDE = ["call-so-gia-compact", "compact-floor", "compact-middle"];
 
 async function visitor(browser: Browser, info: TestInfo, person: Person): Promise<Visit> {
   const { context, page } = await as(browser, info, person);
   const heard: Promise<string>[] = [];
+  const asked = new Set<string>();
   const reads: Promise<[string, string]>[] = [];
-  const read = async (r: Response): Promise<[string, string]> => {
+  const answered = new Set<string>();
+  const readOf = (r: Request) => {
     const { pathname, search } = new URL(r.url());
-    const text = unsigned(await r.text().catch(() => ""));
-    return [`${pathname}${search}`, `${r.status()} ${text}`];
+    return r.method() === "GET" && pathname.startsWith("/api/v1/") ? `${pathname}${search}` : null;
   };
-  page.on("response", (r) => {
-    if (/html|json|x-component/.test(r.headers()["content-type"] ?? ""))
-      heard.push(r.text().catch(() => ""));
-    if (r.request().method() === "GET" && new URL(r.url()).pathname.startsWith("/api/v1/"))
-      reads.push(read(r));
+  page.on("request", (r) => {
+    const address = readOf(r);
+    if (address) asked.add(address);
+  });
+  // Finished ones: the first of two mounts of a development build drops its answers unread, and asks the same again.
+  page.on("requestfinished", (r) => {
+    const body = r.response().then(async (answer) => {
+      const isText = /html|json|x-component/.test(answer?.headers()["content-type"] ?? "");
+      return {
+        status: answer?.status(),
+        text: isText ? await wordsOf(answer!).catch(() => "") : "",
+      };
+    });
+    heard.push(body.then(({ text }) => text));
+    const address = readOf(r);
+    if (!address) return;
+    answered.add(address);
+    reads.push(body.then(({ status, text }) => [address, `${status} ${lasting(text)}`]));
   });
   return {
     page,
     close: () => context.close(),
     heard: async () => (await Promise.all(heard)).join("\n"),
-    reads: async () => Object.fromEntries(await Promise.all(reads)),
+    reads: async () => {
+      await expect
+        .poll(() => [...asked].filter((address) => !answered.has(address)), "reads not answered")
+        .toEqual([]);
+      return Object.fromEntries(await Promise.all(reads));
+    },
   };
 }
 
@@ -330,7 +378,7 @@ async function seenAt(browser: Browser, info: TestInfo, person: Person, at: Scre
   // What the page asks for without a record is not the record's.
   const bare = await visitor(browser, info, person);
   await open(bare.page);
-  await bare.page.waitForLoadState("networkidle");
+  await quiet(bare.page);
   const own = Object.keys(await bare.reads());
   await bare.close();
 
@@ -340,6 +388,8 @@ async function seenAt(browser: Browser, info: TestInfo, person: Person, at: Scre
   await expect(frame(page)).toHaveAttribute("data-record-id", unit.id);
   const reading = await settled(page);
   const modes: Record<string, string[]> = { reading };
+  let beside = 0;
+  let width = 0;
   const edit = frame(page).locator('[data-slot="record-edit"]').first();
   if (await edit.isVisible()) {
     await edit.click();
@@ -352,14 +402,17 @@ async function seenAt(browser: Browser, info: TestInfo, person: Person, at: Scre
   if (await call.isVisible()) {
     await call.click();
     await expect(results(page)).toBeVisible();
-    modes["calling"] = await settled(page);
+    const parts = await settled(page);
+    modes["calling"] = parts.filter((part) => !BESIDE.includes(part));
+    beside = parts.filter((part) => BESIDE.includes(part)).length;
+    width = (await frame(page).boundingBox())!.width;
   }
   const reads = Object.fromEntries(
     Object.entries(await visit.reads()).filter(([address]) => !own.includes(address)),
   );
   const phones = times(await visit.heard(), unit.phone);
   await visit.close();
-  return { modes, reads, phones };
+  return { modes, reads, phones, beside, width };
 }
 
 const revealsOf = (listing: string) =>
@@ -405,6 +458,11 @@ for (const name of AGENTS)
       if (isOwn) expect(asked).toContain(`/api/v1/listings/${unit.id}/owners`);
       if (isOwn) expect(Object.values(there.reads).join(" ")).toContain(unit.owner);
       expect(here.modes, "parts, buttons and fields").toEqual(there.modes);
+      if (here.beside !== there.beside) {
+        const [wide, narrow] = here.width > there.width ? [here, there] : [there, here];
+        expect(wide.width, "one width, and two layouts").toBeGreaterThan(narrow.width);
+        expect([wide.beside, narrow.beside]).toEqual([BESIDE.length, 0]);
+      }
       expect(here.reads, "what the record asks /api/v1 for, and the answers").toEqual(there.reads);
       expect([there.phones, here.phones], "the whole number, before it is asked for").toEqual([
         0, 0,
@@ -418,7 +476,10 @@ for (const name of AGENTS)
       expect(sentThere.record, "the measure: no record in what the inventory sends").toHaveLength(
         1,
       );
-      expect(JSON.stringify(sentThere.record)).toContain(unit.legalStatus);
+      expect(
+        found(pageThere, marksOf(unit)),
+        "the measure: words that are sent are not seen",
+      ).toEqual(expect.arrayContaining([String(unit.price), unit.legalStatus]));
       expect(sentOf(pageHere, unit.id), "the page's data of the unit").toEqual(sentThere);
       expect(
         (await idsIn(withoutAddress(pageHere, unit.id), s.w.companyId)).toSorted(),
@@ -458,7 +519,7 @@ for (const role of WITHOUT_TODAY)
     const { page } = visit;
     await openToday(page, `?record=${unit.id}`);
     await expect(page.locator('[data-slot="today-list"]')).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await quiet(page);
     await expect(frame(page)).toHaveCount(0);
     // The search of the frame around every page knows each unit by its code; nothing more of it is in any answer.
     expect(found(await visit.heard(), marksOf(unit)), "sent with the page").toEqual([]);
@@ -476,7 +537,7 @@ async function opensNothing(browser: Browser, info: TestInfo, who: Person, id: s
   const visit = await visitor(browser, info, who);
   await openToday(visit.page, `?record=${id}`);
   await expect(visit.page.locator('[data-slot="today-list"]')).toBeVisible();
-  await visit.page.waitForLoadState("networkidle");
+  await quiet(visit.page);
   await expect(frame(visit.page), id).toHaveCount(0);
   if (of) expect(found(await visit.heard(), marksOf(of)), id).toEqual([]);
   const asked = Object.keys(await visit.reads());

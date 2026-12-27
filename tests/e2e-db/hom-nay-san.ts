@@ -1,6 +1,13 @@
 // The scene of Today's signed-in specs of row hom-nay-dung-khung-chung (hom-nay-cuoc-goi, hom-nay-quyen) and of its pictures: units one
 // list agent keeps, each due for a call today, and people who sign in once. Test data only: «[Tên]», «0900 000 0xx», «@example.test».
-import type { Browser, BrowserContext, Locator, Page, TestInfo } from "@playwright/test";
+import {
+  expect,
+  type Browser,
+  type BrowserContext,
+  type Locator,
+  type Page,
+  type TestInfo,
+} from "@playwright/test";
 
 import type { OwnerCallOutcome } from "../../src/generated/ontology";
 import { CALL_COPY } from "../../src/modules/listings/ui/record-parts/call-copy";
@@ -190,4 +197,18 @@ export async function callsOf(...ids: string[]): Promise<Kept[]> {
       [ids],
     )
   ).rows;
+}
+
+/**
+ * No request has begun for half a second. Not «networkidle»: a record that closes before its reads are answered leaves their
+ * bodies unread, and the browser then never counts them as finished.
+ */
+export async function quiet(page: Page): Promise<void> {
+  let last = Date.now();
+  const mark = () => {
+    last = Date.now();
+  };
+  page.on("request", mark);
+  await expect.poll(() => Date.now() - last, { intervals: [100] }).toBeGreaterThan(500);
+  page.off("request", mark);
 }

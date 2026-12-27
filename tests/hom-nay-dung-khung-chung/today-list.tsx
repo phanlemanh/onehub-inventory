@@ -9,7 +9,12 @@ import { label } from "@/modules/company-config";
 import { OwnerDoorProvider, type OwnerWords } from "@/modules/contacts/ui";
 import { SessionRoles } from "@/modules/identity/ui";
 import { todayQueue, vnDay, type TodayQueue } from "@/modules/listings";
-import { applyChange, type ListingSaveDoor, type SaveRequest } from "@/modules/listings/save-door";
+import {
+  applyChange,
+  type ListingSaveDoor,
+  type SaveOutcome,
+  type SaveRequest,
+} from "@/modules/listings/save-door";
 import type { AsksView, AskView } from "@/modules/messaging";
 import { InboxDrafts } from "@/modules/messaging/ui";
 import type { ListRecordUnits } from "@/modules/listings/ui";
@@ -99,6 +104,9 @@ let kept = new Map<string, Listing>();
 export const serverKeeps = (listings: readonly Listing[]) =>
   void (kept = new Map(listings.map((l) => [l.id, l])));
 let answered: Promise<void> | null = null;
+let refusal: Exclude<SaveOutcome, { kind: "saved" }> | null = null;
+/** The door keeps nothing from now on, and says why; null: it keeps again. */
+export const refuseSaves = (why: typeof refusal) => void (refusal = why);
 /** Holds the answers of the door back; what it returns gives them. */
 export function holdSaves(): () => Promise<void> {
   let give = () => {};
@@ -113,6 +121,7 @@ const door: ListingSaveDoor = {
   save: async (request) => {
     sent.push(request);
     if (answered) await answered;
+    if (refusal) return refusal;
     const now = kept.get(request.id)!;
     if (request.version !== now.version) return { kind: "conflict", current: now };
     const next = applyChange(now, request.change, new Date().toISOString());
@@ -201,6 +210,7 @@ export function browser() {
     dispatchEvent: () => false,
   })) as unknown as typeof window.matchMedia;
   sent.length = 0;
+  refusal = null;
   dialled.length = 0;
   answered = null;
   serverKeeps(DATA.current);

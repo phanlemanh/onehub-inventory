@@ -22,6 +22,7 @@ import {
   results,
   rowOf,
   type DueStatus,
+  quiet,
 } from "./hom-nay-san";
 import { closeOwner, makeWorld, openInventory, owner, rows, type World } from "./them-can-san";
 
@@ -220,16 +221,16 @@ for (const status of ["Active", "Pending", "Hold"] as const)
       });
 
     // The next reading of the server says the same of every unit, in the same order.
-    const shown = async () =>
+    const listOnScreen = async () =>
       (
         await page
           .locator("[data-listing]")
           .evaluateAll((all) => all.map((el) => el.getAttribute("data-listing")!))
       ).filter((id) => here.includes(id));
-    const before = await shown();
+    const before = await listOnScreen();
     await openToday(page);
     await expect(rowOf(page, before[0]!)).toBeVisible();
-    expect(await shown(), "the server's next list is another").toEqual(before);
+    expect(await listOnScreen(), "the server's next list is another").toEqual(before);
     await context.close();
   });
 
@@ -264,7 +265,7 @@ test("two presses of the save are one call", async ({ browser }, info) => {
     await pick(page, "Active", "NoAnswer");
     await twice();
     await expect(results(page)).toHaveCount(0);
-    await page.waitForLoadState("networkidle");
+    await quiet(page);
     expect(sent, "the page sent more than one call").toHaveLength(1);
     await theCall(id, "bấm lưu hai lần liền");
   };

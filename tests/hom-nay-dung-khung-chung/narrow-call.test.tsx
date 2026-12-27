@@ -108,6 +108,7 @@ it("a call over an owner being added: asked about once, stays with every word, t
   await P.press(document.querySelector('[data-action="addListingOwner"]'));
   await P.typeIn(owner(), "[Tên] vừa gõ");
   await P.press(P.slot("record-call-open"));
+  expect(P.slot("sheet-content"), "một ngăn thứ hai cạnh danh sách").toBeNull();
   expect(P.questions()).toHaveLength(1);
   await P.stay();
   expect(owner()?.value, "chữ đang gõ mất").toBe("[Tên] vừa gõ");

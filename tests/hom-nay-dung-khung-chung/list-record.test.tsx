@@ -171,8 +171,12 @@ describe("the record of a row, beside the list", () => {
     await press("Mở b");
     expect(title()).toBe("Căn b");
     expect(search()).toBe("?record=b");
-    // Not modal: the rows stay in the accessibility tree and take a press.
+    // Not modal: the rows stay in the accessibility tree and take a press, and nothing lies over them.
     expect(frame()!.closest('[role="dialog"]')?.getAttribute("aria-modal")).toBe("false");
+    expect(
+      document.querySelector('[data-slot$="overlay"], [data-slot$="backdrop"]'),
+      "một lớp mờ phủ lên danh sách",
+    ).toBeNull();
     await press("Mở c");
     expect(title()).toBe("Căn c");
     expect(document.querySelectorAll('[data-slot="record-panel"]')).toHaveLength(1);

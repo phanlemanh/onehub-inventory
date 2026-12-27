@@ -119,7 +119,8 @@ async function refusedThenReadAgain(page: Page): Promise<URL> {
   const reading = page.waitForRequest(isReading);
   await failed.getByRole("button").click();
   const request = await reading;
-  await (await request.response())?.finished();
+  // The whole answer, not its first line.
+  await (await request.response())?.body();
   await dungYen(page);
   return new URL(request.url());
 }
