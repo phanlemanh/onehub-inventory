@@ -13,7 +13,7 @@ const request = (method: string, body?: unknown, search = "") =>
     method,
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
-const ASK = { requestId: ID, contactId: ID, text: "Còn bán không ạ?" };
+const ASK = { requestId: ID, contactId: ID, conversationId: ID, text: "Còn bán không ạ?" };
 const DOORS: [string, string, (h: AskHandlers) => Promise<Response>][] = [
   ["list", "viewConversations", (h) => h.list(request("GET"))],
   ["open", "viewConversations", (h) => h.open(request("GET", undefined, `?owner=${ID}`), ID)],
@@ -54,7 +54,9 @@ describe.each(DOORS)("%s", (_name, action, call) => {
 describe("one message, one owner, one unit", () => {
   const BAD: [string, unknown][] = [
     ["nothing", undefined],
-    ["no owner", { requestId: ID, text: "x" }],
+    ["no owner", { requestId: ID, conversationId: ID, text: "x" }],
+    ["no conversation", { requestId: ID, contactId: ID, text: "x" }],
+    ["two conversations", { ...ASK, conversationId: [ID, ID] }],
     ["two owners", { ...ASK, contactId: [ID, ID] }],
     ["a list of owners beside the one", { ...ASK, contactIds: [ID] }],
     ["a second unit", { ...ASK, listingId: ID }],

@@ -11,6 +11,7 @@ const deep = vi.hoisted(() => ({
   readRoundStarts: vi.fn(),
   readContactBriefs: vi.fn(),
   readConversation: vi.fn(),
+  readStored: vi.fn(),
   placeMessage: vi.fn(),
   readInboxState: vi.fn(),
   zaloPeopleOf: vi.fn(),
@@ -25,6 +26,7 @@ vi.mock("@/modules/contacts/server", () => ({ readContactBriefs: deep.readContac
 vi.mock("./conversation-store", () => ({
   placeMessage: deep.placeMessage,
   readConversation: deep.readConversation,
+  readStored: deep.readStored,
 }));
 vi.mock("./tasks", () => ({ readInboxState: deep.readInboxState }));
 vi.mock("./relation-store", () => ({
@@ -52,17 +54,29 @@ const question = (contactId: string, seq: number) => ({
 let maySend: string | null;
 let opens: boolean;
 let asked: ReturnType<typeof question>[];
+/** Whether the conversation the drawer shows is one of this owner's. */
+let theirs: boolean;
+/** Whether the message that is stored is the very question that is pressed again. */
+let same = true;
 const client = {
   query: async (sql: string) => ({
     rows: sql.includes("member_roles")
       ? [{ roles: ["ListAgent"] }]
       : sql.includes("messaging_may_send")
         ? [{ why: maySend, opens }]
-        : sql.includes("as chosen")
-          ? [{ chosen: "v-a" }]
-          : sql.includes("cross join lateral")
-            ? []
-            : asked,
+        : sql.includes("as same")
+          ? same
+            ? [{ same: 1 }]
+            : []
+          : sql.includes("as theirs")
+            ? theirs
+              ? [{ theirs: 1 }]
+              : []
+            : sql.includes("as chosen")
+              ? [{ chosen: "v-a" }]
+              : sql.includes("cross join lateral")
+                ? []
+                : asked,
   }),
 } as unknown as DbClient;
 const channel = (state: string) => deep.readInboxState.mockResolvedValue({ channel: { state } });
@@ -72,6 +86,7 @@ beforeEach(() => {
   maySend = null;
   opens = true;
   asked = [];
+  theirs = true;
   channel("connected");
   deep.readKeptUnits.mockResolvedValue([
     { listingId: "l-1", unitCode: "S1.01-0901", ownerContactIds: ["c-a"] },
@@ -134,7 +149,12 @@ describe("why nothing goes now", () => {
 });
 
 describe("a press about a conversation that cannot be read any more", () => {
-  const PRESS = { requestId: "r-1", contactId: "c-a", text: "Còn bán không ạ?" };
+  const PRESS = {
+    requestId: "r-1",
+    contactId: "c-a",
+    conversationId: "v-a",
+    text: "Còn bán không ạ?",
+  };
   beforeEach(() => void deep.readConversation.mockResolvedValue("not-found"));
 
   it("was stored before: its task, and never a word that it did not go", async () => {
@@ -158,6 +178,49 @@ describe("a press about a conversation that cannot be read any more", () => {
     deep.readOwnerIds.mockResolvedValue(owners ?? []);
     deep.placeMessage.mockResolvedValue({ refused: "unit-moved" });
     expect(await sendAsk(client, "l-1", PRESS)).toEqual({ refused });
+  });
+});
+
+describe("the conversation the drawer shows", () => {
+  it("is the one that is read, and nobody is chosen again", async () => {
+    await readAsk(client, "l-1", { owner: "c-a", talk: "v-b" });
+    expect(deep.readConversation).toHaveBeenCalledExactlyOnceWith(
+      ...[client, "c-a", { conversation: "v-b" }, undefined],
+    );
+  });
+
+  it("is this owner's no longer: the box is closed, and nobody else takes its place", async () => {
+    theirs = false;
+    const view = await readAsk(client, "l-1", { owner: "c-a", talk: "v-b" });
+    expect(view).toMatchObject({
+      talk: { conversationId: null, entries: [], block: "locked" },
+    });
+    expect(deep.readConversation, "somebody else was read in its place").not.toHaveBeenCalled();
+  });
+
+  it("is this owner's no longer: a press stores nothing in it", async () => {
+    theirs = false;
+    deep.placeMessage.mockResolvedValue({ refused: "unit-moved" });
+    const press = { requestId: "r-1", contactId: "c-a", conversationId: "v-b", text: "x" };
+    expect(await sendAsk(client, "l-1", press)).toEqual({ refused: "never-wrote" });
+    expect(deep.placeMessage.mock.calls.map(([, to]) => to as unknown)).toEqual([null]);
+  });
+
+  it("is another one than the press was stored in: the message that is stored is the answer", async () => {
+    const press = { requestId: "r-1", contactId: "c-a", conversationId: "v-b", text: "x" };
+    const entry = { id: "e-1" };
+    deep.placeMessage.mockResolvedValue("conflict");
+    deep.readStored.mockResolvedValueOnce([{ requestId: "r-1", taskId: "t-1", entry }]);
+    expect(await sendAsk(client, "l-1", press)).toEqual({ entry, taskId: "t-1", elsewhere: true });
+    deep.readStored.mockResolvedValueOnce([]);
+    expect(await sendAsk(client, "l-1", press), "somebody else's press").toBe("conflict");
+    // Stored, and this person may not read it any more: nobody can say here that it is the same question.
+    deep.readStored.mockResolvedValueOnce([{ requestId: "r-1", taskId: "t-1", entry: null }]);
+    expect(await sendAsk(client, "l-1", press), "not to be read").toBe("conflict");
+    same = false;
+    deep.readStored.mockResolvedValueOnce([{ requestId: "r-1", taskId: "t-1", entry }]);
+    expect(await sendAsk(client, "l-1", press), "other words").toBe("conflict");
+    same = true;
   });
 });
 
@@ -206,6 +269,7 @@ describe("the owner the drawer is with is one no longer", () => {
       await sendAsk(client, "l-1", {
         requestId: "r-1",
         contactId: "c-f",
+        conversationId: "v-c-f",
         text: "Còn bán không ạ?",
       }),
     ).toEqual({ refused: "not-owner" });
@@ -217,6 +281,7 @@ describe("the owner the drawer is with is one no longer", () => {
       await sendAsk(client, "l-1", {
         requestId: "r-1",
         contactId: "c-a",
+        conversationId: "v-a",
         text: "Còn bán không ạ?",
       }),
     ).toEqual({ refused: "number-changed" });
@@ -255,8 +320,43 @@ describe("what stands beside an owner's replies", () => {
     );
   });
 
+  it("so is the conversation the drawer already shows", async () => {
+    const limits = { limits: { shut: null, perDay: 200 }, now: () => AT };
+    await readAsk(client, "l-1", { owner: "c-a", talk: "v-b" }, limits);
+    expect(deep.readConversation, "the replies of the shown talk").toHaveBeenCalledExactlyOnceWith(
+      ...[client, "c-a", { conversation: "v-b" }, limits],
+    );
+  });
+
   it("there is none before the first message", async () => {
     deep.readConversation.mockResolvedValue("not-found");
     expect(await replies()).toEqual({ conversationId: null, entries: [], block: "never-wrote" });
   });
+});
+
+it("the channel is asked for by whoever keeps a unit, or has a press on its way, and by nobody else", async () => {
+  const NOTHING = { zalo: null, reach: [], marks: {} };
+  deep.readKeptUnits.mockResolvedValue([]);
+  expect(await readAsks(client)).toEqual(NOTHING);
+  expect(await readAsks(client, { press: [] })).toEqual(NOTHING);
+  expect(
+    deep.readInboxState,
+    "a page with nothing to ask hurries the service",
+  ).not.toHaveBeenCalled();
+
+  deep.readContactBriefs.mockResolvedValue([]);
+  deep.readRoundStarts.mockResolvedValue(new Map());
+  const stored = [{ requestId: "r-1", taskId: "t-1", entry: null }];
+  deep.readStored.mockResolvedValue(stored);
+  expect(
+    await readAsks(client, { press: ["r-1"] }),
+    "a press on its way is not followed to its task",
+  ).toMatchObject({ stored });
+  expect(deep.readInboxState, "a press on its way is not looked after").toHaveBeenCalledTimes(1);
+
+  deep.readKeptUnits.mockResolvedValue([
+    { listingId: "l-1", unitCode: "S1.01-0901", ownerContactIds: ["c-a"] },
+  ]);
+  await readAsks(client);
+  expect(deep.readInboxState, "a keeper's page does not know the channel").toHaveBeenCalledTimes(2);
 });

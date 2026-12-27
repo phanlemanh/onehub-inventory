@@ -4,6 +4,7 @@ import { expect, type Page } from "@playwright/test";
 
 import { type Crew, into, pagesOf, type Scenes } from "./giao-san";
 import {
+  allOver,
   arrived,
   askBox,
   askDoor,
@@ -40,7 +41,7 @@ scene("E2 · mời, họ nhận lời, tìm lại rồi mới nhắn được", 
   const quiet = w.zalo.calls.length;
   await enterToday(page, w.D.email);
   await openAsk(page, a);
-  await w.asked(2);
+  await allOver(w);
   expect(kinds(w, quiet), "lookup without a press").toEqual([]);
   await expect(askBox(page)).toHaveCount(0);
 
@@ -60,7 +61,7 @@ scene("E2 · mời, họ nhận lời, tìm lại rồi mới nhắn được", 
   await openAsk(page, a);
   await expect(drawer(page)).toContainText("Họ đồng ý rồi thì tìm lại để nhắn.");
   await expect(askBox(page)).toHaveCount(0);
-  const early = await askDoor(page, a.listing, oneAsk(a.contactId));
+  const early = await askDoor(page, a.listing, await oneAsk(w, a.contactId));
   expect([early.status, early.body.why], "first message to a non-friend accepted").toEqual([
     409,
     "never-wrote",
@@ -72,6 +73,7 @@ scene("E2 · mời, họ nhận lời, tìm lại rồi mới nhắn được", 
   await askBox(page).fill("tin đầu tiên");
   await button(page, "Gửi").click();
   await arrived(w, page, a);
+  await allOver(w);
   expect(kinds(w, quiet)).toEqual(["find-user", "ask-friend", "find-user", "send-text"]);
   expect(w.calls("send-text").at(-1)).toMatchObject({ to: a.user, text: "tin đầu tiên" });
   expect(await talks(w, a.contactId), "one owner, one conversation").toHaveLength(1);
@@ -99,7 +101,7 @@ scene(
       drawer(page).getByRole("button", { name: LOOK, exact: true }),
       "friend without a way on",
     ).toBeVisible();
-    await w.asked(3);
+    await allOver(w, 3);
     expect(w.calls("send-text"), "sent again by itself").toHaveLength(1);
     await look(page);
     await expect(drawer(page)).toContainText(NOT_FRIEND, SOON);
@@ -141,7 +143,7 @@ scene(
     // The drawer has been read by now (openAsk): no box first, then the reason that stands in its place.
     await expect(askBox(page), "merged friend mark opened the composer").toHaveCount(0);
     await expect(drawer(page)).toContainText(MERGED);
-    const refused = await askDoor(page, a.listing, oneAsk(a.contactId));
+    const refused = await askDoor(page, a.listing, await oneAsk(w, a.contactId));
     expect([refused.status, refused.body.why], "drawer and door disagree").toEqual([409, "locked"]);
     expect(w.calls("send-text")).toHaveLength(0);
 
@@ -150,6 +152,7 @@ scene(
     await askBox(page).fill("tin sau khi gộp");
     await button(page, "Gửi").click();
     await arrived(w, page, a);
+    await allOver(w);
     expect(w.calls("send-text").map((call) => call["to"])).toEqual([b.user]);
   },
 );
@@ -212,6 +215,7 @@ scene("E2 · hai chủ nhà: chữ và tin đổi theo người đang chọn", 3
   await askBox(page).fill("viết cho B");
   await button(page, "Gửi").click();
   await arrived(w, page, a);
+  await allOver(w);
   expect(w.zalo.calls.slice(quiet).map((call) => [call["to"], call["text"]])).toEqual([
     [b.user, "viết cho B"],
   ]);
@@ -237,10 +241,11 @@ scene(
       await button(page, "Đóng").click();
       await expect(drawer(page)).toHaveCount(0);
     }
-    await w.asked(2);
+    await allOver(w);
     expect(kinds(w, quiet), "lookup without a press").toEqual([]);
     await askFor(page, all[2]!);
     await arrived(w, page, all[2]!);
+    await allOver(w);
     expect(kinds(w, quiet)).toEqual(["send-text"]);
     // The day is counted in lookups: none was taken by opening or by sending.
     expect((await w.tasks("find-user")).length).toBe(0);

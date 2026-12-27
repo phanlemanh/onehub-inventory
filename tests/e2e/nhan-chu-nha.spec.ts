@@ -8,7 +8,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { OWN_PRESS_MS } from "../../src/components/candidate/own-press";
 import { holdClock, layUnder, middleOf, secondClick } from "./bam-dup";
-import { dungYen } from "./dung-yen";
+import { dungYen, pressAnswer } from "./dung-yen";
 import { ago, came, doors as inboxDoors, said, went } from "./hop-thu-du-lieu";
 import {
   askView,
@@ -26,7 +26,7 @@ import {
   type InboxState,
 } from "./nhan-chu-nha-trang-thai";
 import { regionReady } from "./phone-list";
-import { chupAnh, pageReady, suaTrang } from "./sua-trang";
+import { chupAnh, pageReady, suaTrang, themKieu } from "./sua-trang";
 
 const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 /** A unit the stand-in agent keeps, with two owners (tests/e2e/ket-ban.spec.ts). */
@@ -151,7 +151,12 @@ const overflow = (page: Page) =>
     )) {
       const { left, right, width: w } = el.getBoundingClientRect();
       if (w === 0 || !el.checkVisibility() || el.closest("svg, .sr-only")) continue;
-      if (left < -1 || right > doc.clientWidth + 1)
+      // A line in a column is as wide as the column: words that run on leave its box, and the box stays where it is.
+      const isSpilt =
+        el.matches('[data-part="ask"]') &&
+        el.scrollWidth > el.clientWidth + 1 &&
+        getComputedStyle(el).overflowX === "visible";
+      if (left < -1 || right > doc.clientWidth + 1 || isSpilt)
         out.push(`overflow: «${(el.textContent ?? "").trim().slice(0, 30)}»`);
     }
     return out;
@@ -204,7 +209,10 @@ const crossed = (where: Locator) =>
       const { left, right, top, bottom, height } = (
         el.closest('[data-slot="touch-target"]') ?? el
       ).getBoundingClientRect();
-      const more = el.closest("[data-spill]") ? Math.max(0, 44 - height) / 2 : 0;
+      // As tall as it is drawn, not as it is meant to be: a room that grew is what this looks for.
+      const spill = el.closest("[data-spill]");
+      const tall = spill ? parseFloat(getComputedStyle(spill, "::before").height) || 44 : 0;
+      const more = Math.max(0, tall - height) / 2;
       return { left, right, top: top - more, bottom: bottom + more };
     });
     const out: string[] = [];
@@ -240,6 +248,125 @@ const axe = async (page: Page, ...scopes: string[]) => {
   return violations.flatMap((v) => v.nodes.map((n) => `${v.id} ${n.target.join(" ")}`));
 };
 
+/** Lower than any of the four sizes: two phones whose browser keeps its bars, and two held sideways. */
+const LOW_SCREENS = [
+  [390, 664],
+  [375, 553],
+  [667, 375],
+  [844, 390],
+] as const;
+/** Fewer than this and the last words cannot be read: about three lines of them. */
+const LANE_PX = 80;
+/**
+ * What nobody can bring under a finger, or read, on the screen as it is now. Only what a hand can scroll is scrolled: a part that
+ * hides what runs over scrolls for a program and for nobody else. A button answers for itself at its upper and its lower edge too.
+ */
+const outOfReach = (page: Page) =>
+  drawer(page).evaluate((box, lane) => {
+    const bring = (el: Element) => {
+      for (let up = el.parentElement; up && box.contains(up); up = up.parentElement) {
+        if (!/auto|scroll/.test(getComputedStyle(up).overflowY)) continue;
+        const [own, room] = [el.getBoundingClientRect(), up.getBoundingClientRect()];
+        if (own.bottom > room.bottom) up.scrollTop += own.bottom - room.bottom;
+        else if (own.top < room.top) up.scrollTop -= room.top - own.top;
+      }
+    };
+    const takes = (el: Element, ...downs: number[]) => {
+      const { x, y, width: w, height: h } = el.getBoundingClientRect();
+      const around = el.closest('[data-slot="touch-target"]') ?? el;
+      return downs.every((down) => {
+        const at = document.elementFromPoint(x + w / 2, y + (down < 0 ? h + down : down || h / 2));
+        return at !== null && around.contains(at);
+      });
+    };
+    const title = box.querySelector('[data-slot="sheet-title"]')!;
+    const out =
+      title.getBoundingClientRect().top < 0 || !takes(title, 0) ? ["whom it is with"] : [];
+    const words = box.querySelector('[data-slot="message-scroller-viewport"]');
+    if (words && words.clientHeight < lane) out.push(`the last words, ${words.clientHeight} px`);
+    for (const el of box.querySelectorAll<HTMLElement>("button, textarea")) {
+      if (el.matches('[data-slot="message-scroller-button"]') || !el.checkVisibility()) continue;
+      bring(el);
+      if (el.matches("textarea")) {
+        if (!takes(el, 0)) out.push("the box");
+      } else if (!takes(el, 1, 0, -1)) {
+        out.push(`«${el.textContent.trim() || el.getAttribute("aria-label")}»`);
+      }
+    }
+    if (title.getBoundingClientRect().top < 0) out.push("whom it is with, once scrolled");
+    return out;
+  }, LANE_PX);
+/** Two owners stand in a strip of their own above the words: the first thing to be squeezed out where there is no room. */
+const TWO_OWNERS: AskState = {
+  ...DRAWER["writing"]!,
+  view: askView({
+    owners: [
+      { contactId: "a", name: "[Tên] A" },
+      { contactId: "b", name: "[Tên] B" },
+    ],
+  }),
+};
+
+test("the drawer on a low screen: whom it is with stays on the screen, and every button can be reached", async ({
+  page,
+}) => {
+  test.skip(width(page) !== 360, "it sets sizes of its own");
+  test.setTimeout(300_000);
+  const usual = page.viewportSize()!;
+  const lost: string[] = [];
+  for (const [name, state] of Object.entries({ ...DRAWER, "two-owners": TWO_OWNERS })) {
+    await page.setViewportSize(usual);
+    await reach(page, name, state);
+    for (const [wide, high] of LOW_SCREENS) {
+      await page.setViewportSize({ width: wide, height: high });
+      // The sheet moves from the bottom to the side only once React has read the new width.
+      await expect(drawer(page)).toHaveAttribute("data-side", wide < 768 ? "bottom" : "right");
+      await dungYen(page);
+      const gone = await outOfReach(page);
+      if (gone.length > 0) lost.push(`${name} at ${wide}×${high}: ${gone.join(", ")}`);
+    }
+  }
+  expect(lost, "out of reach on a low screen").toEqual([]);
+  // Held sideways with the text twice as large, the name may go; the box and its button may not.
+  await page.setViewportSize({ width: 667, height: 375 });
+  await expect(drawer(page)).toHaveAttribute("data-side", "bottom");
+  await themKieu(page, { content: "html { font-size: 200% }" });
+  await dungYen(page);
+  expect((await outOfReach(page)).join(), "large text on a low screen").not.toMatch(
+    /«Gửi»|the box/,
+  );
+});
+
+test("two owners on a low screen: a press on the other one brings their conversation", async ({
+  page,
+}) => {
+  test.skip(width(page) !== 360, "it sets sizes of its own");
+  await reach(page, "two-owners", TWO_OWNERS);
+  // Answers for the owner it is asked for.
+  await page.route("**/api/v1/messaging/asks/*", (route) => {
+    const owner = new URL(route.request().url()).searchParams.get("owner") ?? "a";
+    return route.fulfill({ json: { ...TWO_OWNERS.view, contactId: owner } });
+  });
+  for (const [wide, high] of LOW_SCREENS) {
+    await page.setViewportSize({ width: wide, height: high });
+    await expect(drawer(page)).toHaveAttribute("data-side", wide < 768 ? "bottom" : "right");
+    for (const owner of ["[Tên] B", "[Tên] A"]) {
+      await dungYen(page);
+      const at = `${owner} at ${wide}×${high}`;
+      // Once one was chosen the box has the focus, and what has no room above it is scrolled away: a hand scrolls back up.
+      const box = (await drawer(page).getByRole("textbox").boundingBox())!;
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.wheel(0, -high);
+      const name = drawer(page).getByRole("tab", { name: owner });
+      await expect(name, `${at}: out of a hand's reach`).toBeInViewport({ ratio: 0.9 });
+      await dungYen(page);
+      const tab = (await name.boundingBox())!;
+      await page.mouse.click(tab.x + tab.width / 2, tab.y + tab.height / 2);
+      await expect(drawer(page).getByRole("heading"), `${at}: not chosen`).toContainText(owner);
+    }
+  }
+});
+
 for (const colorScheme of ["light", "dark"] as const) {
   test(`Today and its drawer, ${colorScheme}`, async ({ page }) => {
     test.setTimeout(300_000);
@@ -255,8 +382,9 @@ for (const colorScheme of ["light", "dark"] as const) {
       expect(await overflow(page)).toEqual([]);
       await shot(page, "today-asked", colorScheme);
       if (phone(page)) {
-        expect(await small(page.getByRole("main")), "Today: under 44 px").toEqual([]);
+        // First: a room that covers its neighbour also takes the 44 px from it, and that is not what is wrong.
         expect(await crossed(page.getByRole("main")), "Today: one press, two buttons").toEqual([]);
+        expect(await small(page.getByRole("main")), "Today: under 44 px").toEqual([]);
         const rowButtons = page.locator(
           'main [data-slot="touch-target"]:has(> button[aria-label*=" · "])',
         );
@@ -375,8 +503,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     await writers(page).first().click();
     // The words were there as the box opened: they are read before they go.
     await expect(button(drawer(page), SEND)).toBeEnabled();
-    await page.waitForTimeout(OWN_PRESS_MS + 50);
-    await button(drawer(page), SEND).click();
+    await pressAnswer(button(drawer(page), SEND));
     await expect(drawer(page)).toHaveCount(0);
     expect(sent).toBe(true);
     // The page reads what became of it every fifteen seconds.
@@ -437,6 +564,40 @@ test("long names, long messages and an address without a space: all of it stays 
   await shot(page, "drawer-long", "light");
 });
 
+test("a long answer on a tablet held upright: its line is cut with «…», and the buttons stay beside it", async ({
+  page,
+}) => {
+  test.skip(width(page) !== 1024, "it sets sizes of its own");
+  const reply = `${LAST} ${"Chị nói thêm cho rõ. ".repeat(12)}`;
+  const marks: Record<string, object> = {};
+  await openToday(page, "asked", {
+    "GET /asks": () => ({ zalo: "connected", reach: Object.keys(marks), marks }),
+  });
+  const id = (await page.locator("[data-listing]").first().getAttribute("data-listing"))!;
+  marks[id] = {
+    ...{ kind: "replied", at: ago(20), from: "[Tên] A" },
+    reply: { contactId: "a", seq: 1, wroteAt: ago(30), body: "text", text: reply },
+  };
+  await page.evaluate(() => window.dispatchEvent(new Event("online")));
+  const row = page.locator(`[data-listing="${id}"]`);
+  const line = row.locator('[data-part="ask"]');
+  await expect(line).toContainText(LAST);
+  // Up to where the frame is wide enough to give the badges a column of their own.
+  for (const wide of [768, 780, 792, 804]) {
+    await page.setViewportSize({ width: wide, height: 1024 });
+    await dungYen(page);
+    expect(await overflow(page), `Today at ${wide}: a line runs off`).toEqual([]);
+    const [tags, control] = await Promise.all(
+      ["tags", "control"].map(
+        async (part) => (await row.locator(`[data-part="${part}"]`).boundingBox())!,
+      ),
+    );
+    expect(control!.y, `Today at ${wide}: the buttons went to the next line`).toBeLessThan(
+      tags!.y + tags!.height,
+    );
+  }
+});
+
 /** Goes there by the keyboard, as somebody without a mouse does. */
 async function tabTo(page: Page, to: Locator, what: string): Promise<void> {
   const here = () => to.evaluate((el) => el === document.activeElement);
@@ -489,13 +650,19 @@ test("the keyboard alone: open, change, send, close, and the focus is back on it
 // SP-3: a person presses send. What one press opens or closes leaves «Gửi» under the finger, and the second press of a double one is
 // not for it. In the first the box knows that nobody has read it yet; in the second the words are one's own, and what holds
 // the press back is the lock of the whole frame (second-press.ts).
+// The clock is held before anything is pressed: held, it starts over, and what was timed before it cannot be told from what comes
+// after.
 const SECOND: Record<string, (page: Page) => Promise<Locator>> = {
   "«Nhắn» opens the drawer": async (page) => writers(page).first(),
   "staying with the words one typed": async (page) => {
     await writers(page).first().click();
     await box(page).fill("Chữ đang viết dở");
+    await page.clock.runFor(OWN_PRESS_MS + 100);
     await button(drawer(page), "Đóng").click();
-    return button(page.getByRole("alertdialog"), "Ở lại");
+    const stay = button(page.getByRole("alertdialog"), "Ở lại");
+    await expect(stay).toBeVisible();
+    await page.clock.runFor(OWN_PRESS_MS + 100);
+    return stay;
   },
 };
 for (const [what, reachIt] of Object.entries(SECOND))
@@ -511,22 +678,25 @@ for (const [what, reachIt] of Object.entries(SECOND))
       "GET /asks": 503,
     });
     const posts = () => got.filter(({ door }) => door.startsWith("POST"));
+    await holdClock(page);
     const first = await reachIt(page);
     await expect(first).toBeVisible();
-    await holdClock(page);
+    // Waits until it stands still, and only that: `dungYen` would wait for a frame, and here none comes by itself.
+    await first.scrollIntoViewIfNeeded();
     const point = await middleOf(first);
     await page.mouse.click(point.x, point.y);
+    // The question leaves the page in the next frame, and a held clock draws none by itself.
+    await page.clock.runFor(80);
     await expect(box(page)).toBeVisible();
     await expect(page.getByRole("alertdialog")).toHaveCount(0);
     const words = await box(page).inputValue();
     expect(words).not.toBe("");
     const send = button(drawer(page), SEND);
     expect(await layUnder(send, point), "the second press would land elsewhere").toBe(SEND);
-    await page.clock.runFor(80);
     await secondClick(page);
     await page.clock.runFor(OWN_PRESS_MS - 100);
-    await expect(box(page)).toHaveValue(words);
     expect(posts(), "sent by the press before it").toEqual([]);
+    await expect(box(page)).toHaveValue(words);
     await page.clock.runFor(200);
     await page.mouse.click(point.x, point.y);
     await expect.poll(() => posts().length, "a press of its own is lost").toBe(1);

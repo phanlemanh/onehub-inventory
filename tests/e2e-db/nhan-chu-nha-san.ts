@@ -181,11 +181,36 @@ export async function askDoor(
   const answer = await page.request.post(`${ASKS}/${listing}`, { data: body });
   return { status: answer.status(), body: (await answer.json()) as AskAnswer };
 }
-export const oneAsk = (contactId: string, text = QUESTION) => ({
-  requestId: randomUUID(),
-  contactId,
-  text,
-});
+/**
+ * One press as the drawer makes it, with the last conversation of this owner as the database holds it: whoever is refused is refused
+ * with the right id in hand. An owner without any has none to name, and a scene says itself which one it presses with.
+ */
+export async function oneAsk(w: Inbox, contactId: string, text = QUESTION, named?: string) {
+  const [last] = await w.rows<{ id: string }>(
+    "select id from conversations where contact_id = $1 order by last_entry_at desc nulls last, id limit 1",
+    [contactId],
+  );
+  const conversationId = named ?? last?.id;
+  if (!conversationId) throw new Error("no conversation of this owner: the scene has to name one");
+  return { requestId: randomUUID(), contactId, conversationId, text };
+}
+/**
+ * Whatever was asked of Zalo by now has come to its end, so that what is counted next is all there is. The service is offered a task,
+ * asks for it, and only then calls: it may have asked twice before the call is made, and a count made then misses the call.
+ */
+export async function allOver(w: Inbox, times = 2): Promise<void> {
+  await w.asked(times);
+  await until(
+    async () =>
+      (
+        await w.rows("select 1 from messaging_tasks where company_id = $1 and ended_at is null", [
+          w.companyId,
+        ])
+      ).length === 0,
+    "a task that never ended",
+    90_000,
+  );
+}
 export const kinds = (w: Inbox, from = 0) => w.zalo.calls.slice(from).map(({ kind }) => kind);
 /** The questions the database holds about a unit, the oldest first. */
 export const questions = (w: Inbox, listing: string) =>

@@ -6,6 +6,7 @@ import { expect, type APIResponse, type Page } from "@playwright/test";
 
 import { openAccountMenu, signInWithCode } from "./dang-nhap-vai";
 import {
+  allOver,
   assignmentOf,
   charge,
   type Crew,
@@ -30,6 +31,16 @@ const done = async (said: APIResponse, what: string) => {
   expect(said.ok(), `${what}: ${await said.text()}`).toBe(true);
   return (await said.json()) as Record<string, unknown>;
 };
+/** Q gives somebody other roles, through the door the members screen uses: it asks which roles Q saw them hold. */
+async function changeRoles(Q: Page, w: Crew, who: { id: string }, roles: string[]) {
+  const { rows } = await w.owner.query<{ roles: string[] }>(
+    "select roles from company_members where company_id = $1 and user_id = $2",
+    [w.companyId, who.id],
+  );
+  return Q.request.put(`/api/v1/members/${who.id}/roles`, {
+    data: { seen: rows[0]!.roles, roles },
+  });
+}
 type Agents = Record<"D" | "E" | "F", Page>;
 /** Who has it in a list of their own; whoever is locked has no list at all. */
 async function sees(agents: Agents, id: string): Promise<string[]> {
@@ -169,9 +180,7 @@ waiting("người gửi bị gỡ khỏi sàn", async (w, { Q }) => {
   }
 });
 waiting("người gửi mất vai", async (w, { Q }) => {
-  const said = await Q.request.put(`/api/v1/members/${w.F.id}/roles`, {
-    data: { roles: ["BuyerAgent"] },
-  });
+  const said = await changeRoles(Q, w, w.F, ["BuyerAgent"]);
   expect(said.status(), await said.text()).toBe(200);
 });
 
@@ -187,9 +196,7 @@ scene(
     const pages = await pagesOf(browser, page, { G, Q });
     await openTalk(page, id);
     await box(page).fill("viết dở");
-    const said = await pages.Q.request.put(`/api/v1/members/${G.id}/roles`, {
-      data: { roles: ["BuyerAgent"] },
-    });
+    const said = await changeRoles(pages.Q, w, G, ["BuyerAgent"]);
     expect(said.status(), await said.text()).toBe(200);
     const at = `/conversations/${id}`;
     for (const [method, path, body] of [
@@ -234,10 +241,7 @@ scene(
         "keeper",
       );
     const roles = async (who: { id: string }, ...some: string[]) =>
-      done(
-        await pages.Q.request.put(`/api/v1/members/${who.id}/roles`, { data: { roles: some } }),
-        "roles",
-      );
+      done(await changeRoles(pages.Q, w, who, some), "roles");
 
     // One of the two units goes: both keepers have it. The other goes too: only the new one.
     await keeper(a.listing, D.id, E.id);
@@ -306,7 +310,7 @@ scene(
     await expect(page.getByRole("option"), "the people of the lead's box").toHaveCount(0);
     await expect(page.getByRole("textbox", { name: "Tin nhắn" })).toHaveCount(0);
     await expect(page.locator("body")).not.toContainText("chữ của Trưởng nhóm");
-    await w.asked(2);
+    await allOver(w);
     expect(w.calls("send-text"), "sent for the person before").toHaveLength(0);
     expect(await assignmentOf(w, id), "given for the person before").toBeNull();
     await second.close();

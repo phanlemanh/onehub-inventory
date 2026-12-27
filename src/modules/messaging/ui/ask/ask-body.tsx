@@ -96,7 +96,8 @@ export function AskBody({
   asked: Asked;
   replying: Replying | null;
   now: Date;
-  onSend: (contactId: string, text: string) => Promise<Done>;
+  /** `talk`: the conversation that is on the screen. */
+  onSend: (contactId: string, talk: string | null, text: string) => Promise<Done>;
   /** Looks one number up for a conversation that was closed or locked. */
   onSeek: (what: Sought) => Promise<Lookup>;
   onRetry: () => void;
@@ -153,7 +154,7 @@ export function AskBody({
             conversationId={askBox(listingId, contactId)}
             name={name}
             blocked={instead !== null}
-            onSend={(text) => onSend(contactId, text)}
+            onSend={(text) => onSend(contactId, talk.conversationId, text)}
             ask={{
               ...{ instead, blank: ASK_COPY.blank, refused: refusedSentence },
               before: view.last?.delivery === "not-sent" ? view.last.text : undefined,
@@ -293,8 +294,9 @@ function LastWords({
     // What opens from here opens over the drawer, and brings the backdrop that a sheet over a sheet does not have.
     <InDialog value>
       {/* As high as a few messages on a phone, whose sheet has no height of its own; the rest of the panel beside a list.
+          On a low screen it gives way first, down to a few lines, and then the drawer scrolls.
           The button back to the last words is as wide as a finger there (the rule of record-panel.tsx). */}
-      <div className="h-60 min-h-0 border-y bg-muted max-md:[&_[data-slot=message-scroller-button]]:size-11 md:h-auto md:flex-1">
+      <div className="h-60 min-h-24 border-y bg-muted max-md:[&_[data-slot=message-scroller-button]]:size-11 md:h-auto md:flex-1">
         <MessageScrollerProvider autoScroll defaultScrollPosition="end">
           <MessageScroller>
             <MessageScrollerViewport aria-label={talkWith(name)}>

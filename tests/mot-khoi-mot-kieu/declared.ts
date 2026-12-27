@@ -39,12 +39,6 @@ export const REASONS: readonly {
     what,
     why: SHARED,
   })),
-  {
-    check: "free",
-    file: "src/app/(app)/settings/members/member-dialogs.tsx",
-    what: "RolePicker roles",
-    why: "a member's roles can still be ticked while they are saved: another row changes this dialog and holds it there",
-  },
   { check: "typed", file: LOGIN, what: "code", why: "sign-in: a one-time code" },
   { check: "typed", file: LOGIN, what: "email", why: "sign-in: nothing to close" },
   {
@@ -212,6 +206,12 @@ export const REASONS: readonly {
   },
   {
     check: "openers",
+    file: "src/modules/company-config/ui/match-address.ts",
+    what: 'window.history.replaceState(null, "", url)',
+    why: "writes the filter only; no record opens on this screen",
+  },
+  {
+    check: "openers",
     file: "src/modules/listings/ui/record-parts/more.tsx",
     what: "closeRecordAddress",
     why: "the listing was just removed: only its own record closes; another one open by then stays",
@@ -226,7 +226,7 @@ export const REASONS: readonly {
     check: "openers",
     file: "src/modules/listings/ui/record-parts/draft-open-unit.tsx",
     what: "openSavedRecordAddress",
-    why: "the draft itself says the unit already has a record; the way there drops the draft, as before",
+    why: "the draft holds only the name of the unit whose record opens; with more in it the link asks (row NQ-C)",
   },
   {
     check: "openers",
@@ -427,41 +427,11 @@ export interface Debt {
   row: string;
 }
 
-export const DEBTS: readonly Debt[] = [
-  {
-    check: "head",
-    file: "src/app/(app)/settings/members/members-screen.tsx",
-    what: "32",
-    row: "NQ-C",
-  },
-  {
-    check: "head",
-    file: "src/modules/company-config/ui/fee-part.tsx",
-    what: "32",
-    row: "NQ-C",
-  },
-  {
-    check: "dates",
-    file: "src/modules/identity/admin-log.ts",
-    what: 'iso.slice(0, 10).split("-").reverse().join("/")',
-    row: "NQ-C",
-  },
-  {
-    check: "dates",
-    file: "src/modules/contacts/ui/contacts-copy.ts",
-    what: "` với yêu cầu xoá ngày ${since.slice(8, 10)}/${since.slice(5, 7)}`",
-    row: "NQ-C",
-  },
-  {
-    check: "dates",
-    file: "src/modules/imports/ui/import-wizard.tsx",
-    what: "r.createdAt.slice(0, 10)",
-    row: "NQ-C",
-  },
-];
+/** Empty since row NQ-C repaid the five the owner approved at the scope gate (24/12/2026); debt.test.ts keeps them. */
+export const DEBTS: readonly Debt[] = [];
 
-/** The five the owner approved at the scope gate (24/12/2026). */
-export const DEBT_COUNT = 5;
+/** Pinned, so a new debt shows in the change that adds it. */
+export const DEBT_COUNT = 0;
 
 export const reasonsOf = (check: CheckName) => REASONS.filter((r) => r.check === check);
 export const debtsOf = (check: CheckName) => DEBTS.filter((r) => r.check === check);
@@ -512,8 +482,9 @@ export const TYPED: TypedNames = {
     "FormDialog",
   ],
   dirty: "dirty",
-  // Fields whose text lives in another file: which file holds it, and as what. The unit draft catches every key typed in
-  // its body, so its lines name no text.
+  // Fields whose text lives in another file: which file holds it, and as what. The unit draft keeps every field in one
+  // store, so its lines name the store; which of its parts count is a table that has to name them all (DRAFT_PARTS).
+  stores: ["readDraft"],
   holders: [
     { file: `${RECORD_PARTS}/call-calc.tsx`, what: "price", holder: CALL, text: "draft.price" },
     {
@@ -535,16 +506,16 @@ export const TYPED: TypedNames = {
       text: "draft.floor",
     },
     { file: PROJECT, what: "typed", holder: EDIT, text: "project" },
-    { file: PROJECT, what: "typed", holder: DRAFT, text: "body" },
+    { file: PROJECT, what: "typed", holder: DRAFT, text: "store" },
     {
       file: "src/modules/listings/ui/draft-unit-fields.tsx",
       what: 'draft.unitValues[field] ?? ""',
       holder: DRAFT,
-      text: "body",
+      text: "store",
     },
-    { file: `${RECORD_PARTS}/draft-offer.tsx`, what: "draft.price", holder: DRAFT, text: "body" },
-    { file: `${RECORD_PARTS}/draft-place-fields.tsx`, what: "value", holder: DRAFT, text: "body" },
-    { file: `${RECORD_PARTS}/draft-unit-code.tsx`, what: "code", holder: DRAFT, text: "body" },
+    { file: `${RECORD_PARTS}/draft-offer.tsx`, what: "draft.price", holder: DRAFT, text: "store" },
+    { file: `${RECORD_PARTS}/draft-place-fields.tsx`, what: "value", holder: DRAFT, text: "store" },
+    { file: `${RECORD_PARTS}/draft-unit-code.tsx`, what: "code", holder: DRAFT, text: "store" },
   ],
   reasons: reasonsOf("typed"),
 };
@@ -570,6 +541,7 @@ export const LOCKED: LockedNames = {
   // A fieldset that is off locks every button inside it.
   buttons: [
     "Button",
+    "ChoiceButton",
     "button",
     "AlertDialogAction",
     "AlertDialogCancel",

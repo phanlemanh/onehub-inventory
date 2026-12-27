@@ -5,13 +5,11 @@
 import type { ConceptCode } from "../../../../generated/labels";
 import type { OwnerCallOutcome } from "../../../../generated/ontology";
 import { formatMoney } from "../../../../lib/format";
-import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { label } from "@/modules/company-config";
 
 import { outcomeLabelCode } from "../../owner-call";
 import type { ReadyCondition } from "../../ready";
 import { READY_COPY } from "../photos/copy";
-import { RECORD_COPY } from "../record-copy";
 
 import type { CallChoice, DealPath } from "./call-rules";
 
@@ -28,6 +26,24 @@ const percent = (previous: number, next: number) => {
 
 /** The box of the new price, wherever it is named. */
 export const NEW_PRICE = "Giá mới";
+
+/** The reason alone, for the failures a person can do nothing about by saving again: one place for both sentences. */
+const REASON = {
+  conflict: "lần chào này vừa đổi từ chỗ khác",
+  refused: "vai hiện tại không được sửa lần chào này",
+  expired: "phiên đã hết",
+  invalid: "lần chào này không còn chuyển được sang trạng thái ấy",
+} satisfies Partial<Record<CallFailure, string>>;
+
+/** No answer was read, so the server may have kept the call: a lost connection, a 5xx, an answer cut short. */
+export const mayBeSaved = (why: CallFailure): why is "offline" | "fault" =>
+  why === "offline" || why === "fault";
+
+/** Look first. The one sentence for both places: with the unit once the call was left, without it while it is open. */
+const notSure = (why: "offline" | "fault", w: Word, unit?: string): string =>
+  `Chưa rõ cuộc gọi${unit ? ` của ${unit}` : ""} đã lưu chưa vì ` +
+  `${why === "offline" ? "mất kết nối mạng" : "máy chủ báo lỗi"}. ` +
+  `Xem «${w("ListingHistory")}» của căn trước khi ghi lại.`;
 
 export const CALL_COPY = {
   /** The button that opens the panel, on Today and at the foot of the record. */
@@ -92,20 +108,43 @@ export const CALL_COPY = {
     why === "offline"
       ? "Chưa lưu — mất kết nối mạng. Lựa chọn vẫn giữ nguyên; có mạng lại thì bấm lưu lại."
       : why === "conflict"
-        ? "Chưa lưu: lần chào này vừa đổi từ chỗ khác. Đóng ngăn, tải lại trang rồi ghi lại."
+        ? `Chưa lưu: ${REASON.conflict}. Đóng ngăn, tải lại trang rồi ghi lại.`
         : why === "refused"
-          ? "Chưa lưu: vai hiện tại không được sửa lần chào này."
+          ? `Chưa lưu: ${REASON.refused}.`
           : why === "expired"
-            ? `Chưa lưu: phiên đã hết. ${w("SignIn")} lại rồi ghi lại.`
+            ? `Chưa lưu: ${REASON.expired}. ${w("SignIn")} lại rồi ghi lại.`
             : why === "invalid"
-              ? "Chưa lưu: lần chào này không còn chuyển được sang trạng thái ấy."
+              ? `Chưa lưu: ${REASON.invalid}.`
               : "Chưa lưu — máy chủ báo lỗi. Lựa chọn vẫn giữ nguyên; thử lại sau ít phút.",
 };
 
-/** Why a call was not saved, once its panel or mode was left: `failed` speaks of choices that are still there. */
-export const callNotSaved = (why: CallFailure, w: Word): string =>
-  why === "offline"
-    ? FRAME_COPY.saveFailedOffline.title
-    : why === "fault"
-      ? RECORD_COPY.detailsFailed("fault")
-      : CALL_COPY.failed(why, w);
+/**
+ * Told under the choices of a panel still open. `twice`: saving again could keep the call twice. That is a call only
+ * noted, which leaves the listing's version as it is, or one of a unit whose earlier answer was lost (./call-lost.ts).
+ * Every other result moves the version, and the server refuses the second save: pressing save again is right there.
+ */
+export const callFailed = (why: CallFailure, w: Word, twice: boolean): string =>
+  twice && mayBeSaved(why) ? notSure(why, w) : CALL_COPY.failed(why, w);
+
+/**
+ * Told once the panel or the mode that sent the call was left: the unit it was for, why, and what to do next. `failed`
+ * stands under the choices, which are still there.
+ */
+export function callNotSaved(
+  { why, missing }: { why: CallFailure; missing?: readonly ReadyCondition[] | null },
+  unit: string,
+  w: Word,
+  transaction?: "sale" | "lease",
+): string {
+  if (mayBeSaved(why)) return notSure(why, w, unit);
+  const head = `Chưa lưu được cuộc gọi của ${unit}`;
+  if (missing) return `${head}. ${CALL_COPY.notReady(missing, transaction)}`;
+  return (
+    `${head}: ${REASON[why]}.` +
+    (why === "conflict"
+      ? " Tải lại trang rồi ghi lại."
+      : why === "expired"
+        ? ` ${w("SignIn")} lại rồi ghi lại.`
+        : "")
+  );
+}

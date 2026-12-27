@@ -5,6 +5,8 @@
 // stays inside its record with a 60-character name; its buttons are 44 px on a phone; axe WCAG 2.2 AA in light and dark; the
 // keyboard alone looks up and invites; nothing is asked without a press (SP-3). The doors themselves are measured with a
 // database and the fake Zalo in tests/e2e-db/ket-ban-*.spec.ts.
+import { readFileSync } from "node:fs";
+
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
@@ -14,7 +16,7 @@ import { sampleZaloPeople } from "../../src/modules/messaging/sample";
 
 import { SHEET } from "../../tools/e2e_templates/settle";
 
-import { dungYen } from "./dung-yen";
+import { dungYen, pressAnswer, readFirst } from "./dung-yen";
 import { doors as inboxDoors, said, went, type Said } from "./hop-thu-du-lieu";
 import {
   COLUMN,
@@ -23,9 +25,12 @@ import {
   LONG_NAME,
   LOOK,
   NOT_FRIEND,
+  NOT_IN_THE_TABLE,
+  ON_THEIR_OWN,
   placesOf,
   press,
   readIn,
+  ROW_ONLY,
   SEND,
   SILENT,
   SILENT_PATH,
@@ -204,6 +209,29 @@ const INBOX_BEGINS = "Chưa mời được: ";
 test("the inbox has words of its own in exactly two states", () => {
   const own = Object.entries(STATES).filter(([, s]) => s.lost || typeof s.inbox === "object");
   expect(own.map(([name]) => name).sort()).toEqual(["expired", "lost"]);
+});
+
+test("every state a screen declares is reached here, and what is reached beside them is named", () => {
+  const all = Object.entries(STATES).map(([name, state]) => ({ row: state.row ?? name, state }));
+  const reached = (place: Place) => [
+    ...all.filter(({ state }) => placesOf(state).includes(place)).map(({ row }) => row),
+    ...(place === "inbox" ? Object.keys(ROW_ONLY) : []),
+    ...ON_THEIR_OWN[place],
+  ];
+  const declared = (place: Place) =>
+    [
+      ...readFileSync(`design/screens/${place}.yaml`, "utf8").matchAll(/^ +- zalo-([a-z-]+)$/gm),
+    ].map(([, name]) => name!);
+  const places: Place[] = ["inventory", "contacts", "inbox"];
+  for (const place of places)
+    expect(
+      declared(place).filter((name) => !reached(place).includes(name)),
+      `${place}: declared and reached by no test`,
+    ).toEqual([]);
+  const known = places.flatMap(declared);
+  expect([...new Set(places.flatMap(reached))].filter((name) => !known.includes(name))).toEqual(
+    NOT_IN_THE_TABLE,
+  );
 });
 
 for (const [part, states] of PARTS.entries())
@@ -443,10 +471,8 @@ test("a changed greeting is asked about before Escape drops it, and the record s
     await expect(box).toBeFocused();
     await page.keyboard.press("Escape");
     const drop = asked.getByRole("button", { name: "Bỏ thay đổi" });
-    await expect(drop).toBeVisible();
     // The question is read first: a press at once belongs to the one that asked.
-    await page.waitForTimeout(OWN_PRESS_MS + 50);
-    await drop.click();
+    await pressAnswer(drop);
     await expect(box).toHaveCount(0);
     await expect(record(page, place)).toBeVisible();
     expect(got, place).toEqual([]);
@@ -577,11 +603,13 @@ test("the row of the inbox: every state says what the conversation says, and «K
   page,
 }) => {
   test.setTimeout(180_000);
-  const { greeting: _greeting, ...states } = STATES;
-  for (const [name, state] of Object.entries(states)) {
-    // What is written is written in the conversation; the row is the way there.
-    if (state.then || !(state.inbox || state.lost)) continue;
+  // What is written is written in the conversation; the row is the way there.
+  const states = Object.entries(STATES).filter(
+    ([, state]) => !state.then && (state.inbox || state.lost),
+  );
+  for (const [name, state] of [...states, ...Object.entries<State>(ROW_ONLY)])
     await test.step(name, async () => {
+      await page.emulateMedia({ colorScheme: "light" });
       const { says, buttons } = readIn(state, "inbox");
       await openInbox(page, "/inbox", inboxIn(state));
       const row = await rowOf(page);
@@ -591,19 +619,22 @@ test("the row of the inbox: every state says what the conversation says, and «K
           .poll(words, `row ${name}: ${String(said)}`)
           [typeof said === "string" ? "toContain" : "toMatch"](said as string & RegExp);
       await expect(row.getByRole("button"), `row ${name}: buttons`).toHaveText(buttons);
-      const here = row.locator('[data-slot="zalo-result"]');
+      const here = name in ROW_ONLY ? row : row.locator('[data-slot="zalo-result"]');
       expect(await overflow(page, here), `row ${name}`).toEqual([]);
       if (phone(page)) expect(await short(here), `row ${name}: under 44 px`).toEqual([]);
-      const { violations } = await new AxeBuilder({ page })
-        .withTags(AXE_TAGS)
-        .include('[data-slot="fill-frame"]')
-        .analyze();
-      expect(
-        violations.map((v) => v.id),
-        `row ${name}`,
-      ).toEqual([]);
+      for (const colorScheme of ["light", "dark"] as const) {
+        await page.emulateMedia({ colorScheme });
+        await dungYen(page);
+        const { violations } = await new AxeBuilder({ page })
+          .withTags(AXE_TAGS)
+          .include('[data-slot="fill-frame"]')
+          .analyze();
+        expect(
+          violations.map((v) => v.id),
+          `row ${name}, ${colorScheme}`,
+        ).toEqual([]);
+      }
     });
-  }
 });
 
 test("someone unknown wrote and the owner has another number: it can be looked up beside «Kết bạn»", async ({
@@ -622,17 +653,11 @@ test("someone unknown wrote and the owner has another number: it can be looked u
 test("already looked up from another screen: the inbox says it at once, and asks nobody", async ({
   page,
 }) => {
-  for (const [zalo, says] of [
-    ["not-found", "Số này không có Zalo, hoặc người ấy chặn tìm bằng số."],
-    [
-      "other-contact",
-      "Người này đang gắn với một liên hệ khác của sàn. Nhờ Trưởng nhóm gộp hai liên hệ.",
-    ],
-  ] as const) {
+  for (const { zalo, says, buttons } of Object.values(ROW_ONLY)) {
     const got = await openInbox(page, "/inbox", inboxIn({ zalo }));
     const row = await rowOf(page);
-    await expect(row).toContainText(says);
-    await expect(row.getByRole("button")).toHaveText([LOOK]);
+    await expect(row).toContainText(says[0]!);
+    await expect(row.getByRole("button")).toHaveText(buttons);
     expect(got, `${zalo}: a lookup without a press`).toEqual([]);
   }
 });
@@ -766,10 +791,14 @@ async function pointOf(button: Locator, edge = false) {
   const b = (await on.boundingBox())!;
   return { x: b.x + b.width / 2, y: edge ? b.y + 2 : b.y + b.height / 2 };
 }
-/** The clock of the page is held, and a press keeps its time: a slow machine changes nothing. */
+/**
+ * The clock of the page is held, and a press keeps its time: a slow machine changes nothing. Held, it starts at nought: the
+ * age of the page goes in, or what a slow page drew after five seconds lies ahead of every press, and each one is dropped.
+ */
 async function holdClock(page: Page) {
+  const age = Math.ceil(await page.evaluate(() => performance.now()));
   await page.clock.install();
-  await page.clock.pauseAt(Date.now() + 5_000);
+  await page.clock.pauseAt(Date.now() + age + 5_000);
   await suaTrang(page, () => {
     const made = new WeakMap<Event, number>();
     Object.defineProperty(Event.prototype, "timeStamp", {
@@ -901,7 +930,7 @@ test("the units of a conversation put away by a double press beside them: «Gử
   const sheet = page.locator('[data-slot="sheet-content"]');
   await expect(sheet).toBeVisible();
   await dungYen(page);
-  await page.waitForTimeout(OWN_PRESS_MS);
+  await readFirst(page);
   await holdClock(page);
   const point = { x: 24, y: 300 };
   await page.mouse.click(point.x, point.y);
@@ -997,7 +1026,7 @@ for (const over of Object.keys(OVER))
         const [top, beside] = await OVER[over]!(page);
         await expect(top).toBeVisible();
         await dungYen(page);
-        await page.waitForTimeout(OWN_PRESS_MS);
+        await readFirst(page);
         // Where the button really is, unless that place is covered for good, or not covered at all: a press on a button in
         // plain sight is meant for it.
         const behind = await top.evaluate((el, { x, y }) => {
@@ -1112,6 +1141,7 @@ test("«Gửi lại» pressed twice with another message that did not go: the ot
   const again = page.getByRole("button", { name: "Gửi lại", exact: true });
   await expect(again).toHaveCount(2);
   await dungYen(page);
+  await readFirst(page);
   await holdClock(page);
   await page.clock.runFor(OWN_PRESS_MS);
   const point = await pointOf(again.first());
@@ -1291,7 +1321,7 @@ test("the page is busy as the greeting opens: the second press, heard late, send
   await doubleClick(page, point);
   await expect(greetingOf(page)).toBeVisible();
   await nothingGoes(page, () => sent(got), "a press made at once, heard late, sent it");
-  await page.waitForTimeout(OWN_PRESS_MS);
+  await readFirst(page);
   await page.mouse.click(point.x, point.y);
   await expect.poll(() => sent(got).length, "a press after reading it").toBe(1);
 });
@@ -1304,7 +1334,7 @@ test("the page is busy as a conversation opens: the second press, heard late, se
   await busyWhen(page, "Gửi", point);
   await doubleClick(page, point);
   await expect(boxOf(page)).toHaveValue(LEFT);
-  await page.waitForTimeout(OWN_PRESS_MS);
+  await readFirst(page);
   expect(posts, "a press made at once, heard late, sent it").toEqual([]);
   await page.mouse.click(point.x, point.y);
   await expect.poll(() => posts, "a press after reading it").toEqual([LEFT]);

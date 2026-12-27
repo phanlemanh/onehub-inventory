@@ -161,7 +161,9 @@ beforeEach(() => {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string, init?: RequestInit) => {
-      const call = `${init?.method ?? "GET"} ${url.replace("/api/v1/messaging", "")}`;
+      // A reading names the conversation it stays with once one is on the screen.
+      const path = url.replace("/api/v1/messaging", "").replace(/[?&]talk=[^&]*/, "");
+      const call = `${init?.method ?? "GET"} ${path}`;
       calls.push({ call, ...(init?.body ? { body: JSON.parse(String(init.body)) } : {}) });
       const answer = answers[call] ?? answers[call.replace(/\?owner=c-a$/, "")];
       return answer ? answer() : Response.json({ why: `no answer for ${call}` }, { status: 500 });

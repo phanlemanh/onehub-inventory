@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui, api]
 screens: [company-layer]
-status: implemented
+status: signed-off
 approved_by: Phan Le Manh
 approved_at: 2026-12-25
 ---
@@ -145,3 +145,16 @@ Kê tay: thứ được sửa × người lưu đã thấy gì × lúc nào lưu
 - Trình đơn «…» của một dòng tự đóng khi danh sách đọc lại xong. Đo ngày 2026-12-26 ở khổ 1440, làm chậm lượt đọc lại 1,5
   giây: `main` `26e7b28ff` sau một lần lưu cũng vậy. Hàng này thêm một đường tới đó: bị từ chối rồi đóng hộp «Sửa». Bấm lại thì
   mở được. Chữa ở khối bảng dùng chung là việc riêng.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-27:
+  - Ngoài-1: lúc chấm, luật Phí môi giới vào lại dưới mã cũ chỉ có trong mã; bản ghép đã ghi vào tài liệu nghiệp vụ.
+  - Ngoài-2: sổ màn của Tuỳ chỉnh sàn chưa khai trạng thái báo người khác vừa sửa.
+  - Ngoài-3: câu báo người khác vừa sửa được làm riêng ở từng màn; đổi chữ hay cách bấm ở một nơi thì nơi khác có thể lệch.
+  - Ngoài-5: người khác vừa đổi tên trường mà mình lưu danh sách lựa chọn thì câu «Đã lưu» còn nêu tên cũ; dữ liệu và bảng đúng.
+  - Ngoài-6: bài đo bấm vội chỉ chắc chắn đo được một phần các kiểu bấm và cỡ màn.
+  - Ngoài-7: phép giữ bài kiểm cũ không thấy điều mong đợi viết bằng lệnh ném lỗi, nên một điều cũ bị nới ở dạng ấy có thể lọt.
+  - Ngoài-8: bài chỉ đòi câu báo có một giờ, không so với giờ lưu thật.
+  - Ngoài-9: bài bấm lại ở cơ sở dữ liệu gửi gói viết tay; màn đổi cách gửi thì bài có thể vẫn đạt.
+- Known limits — hai mục khác thẻ đã nêu trước chữ ký ngày 2026-12-27, không sửa ở hàng này:
+  - AC-8: bài quét cửa sửa bỏ sót một cửa mới viết bằng `export * from`; ở `7fc786d80` không tệp nào trong 71 tệp cửa viết vậy.
+  - AC-6: câu báo «người khác vừa sửa» vừa hiện mà giữ một trong hai nút quá 0,6 giây thì nút vẫn nhận, nên có thể mất phần
+    đang gõ, hoặc lần lưu kế tiếp thay phần người kia. Bấm ngắn thì không sao. Sửa sau 31/12.

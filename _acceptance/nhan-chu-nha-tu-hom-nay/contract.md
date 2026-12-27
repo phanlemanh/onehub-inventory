@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui, api]
 screens: [today, inventory, contacts, inbox]
-status: approved
+status: implemented
 approved_by: Phan Le Manh
 approved_at: 2026-12-24
 design_doc: _acceptance/nhan-chu-nha-tu-hom-nay/design.md
@@ -185,6 +185,10 @@ không có việc kế. Đây là lối chặt nhất khớp lời đã duyệt:
 - Việc của chủ kho trước Cổng Bằng chứng: một lần thử thật khoảng 5 phút (AC-12), với số Zalo thử của sàn và **một số
   chưa từng nhắn với số ấy**; số chủ nhà đã dùng ở lần thử của ZL-2 không dùng lại được.
 - **Giới hạn đã biết**, đưa lên thẻ Cổng Bằng chứng:
+  - Căn cho thuê: bảng căn chưa ghi được căn nào là cho thuê, nên câu điền sẵn (AC-3) luôn hỏi theo căn bán. Đầu chủ tự sửa trước khi
+    gửi. Chủ kho nhận ngày 26/12: «Nhận, ghi giới hạn». Các câu cho thuê đo ở lớp luật (E3).
+  - Bài trên trình duyệt đếm lời gọi sau khi mọi việc của sàn đã kết thúc trong cơ sở dữ liệu. Nếu chính dịch vụ Zalo gọi hai lần cho
+    một việc và lần hai đi sau lúc ấy, các bài của hàng này không thấy.
   - Bấm «Gửi» mà câu trả lời bị mất, rồi tải lại trang: mã của lần bấm mất theo trang, nên bấm lại là một tin mới. Màn dặn xem cuộc trò
     chuyện trước khi gửi. Hàng ZL-7 sửa.
   - Lượt thử Zalo thật không thành cũ khi migration từ 080 trở đi, hay ba tệp dùng chung (`playwright.db.config.ts`, `hop-thu-san.ts`,
@@ -194,3 +198,30 @@ không có việc kế. Đây là lối chặt nhất khớp lời đã duyệt:
   - Sửa số của một chủ nhà tới lần thứ hai, khi người từng bị hỏi nhầm còn đứng cùng: chủ nhà thật có thể bị coi là chưa chắc cho tới khi
     tìm lại. Màn khoá gửi và có nút tìm.
   - Hai người cùng chắc là của một chủ nhà ở một số Zalo của sàn: ngăn hỏi mở người là bạn, hồ sơ mở người nhắn sau cùng.
+- **Giới hạn thêm sau Cổng 1, chủ kho xem trên thẻ** (thêm ngày 27/12; không đổi tiêu chí nào, không đổi phần đã duyệt):
+  - Người đang giữ căn mở Hôm nay thì dịch vụ Zalo hỏi máy chủ của mình 60 lần mỗi phút thay vì 12, trong 60 giây; còn câu hỏi đang theo
+    dõi thì kéo dài suốt lúc màn mở. Có cả ở sàn chưa nối Zalo. Không thêm lời gọi nào sang Zalo. Chưa đo tải.
+  - Chủ nhà có hai số ra hai người Zalo mà chỉ một người là bạn: ngăn hỏi gửi được, còn Hộp thư có thể nói chưa nhắn được, tới khi tin đầu
+    đi.
+  - Đang lưu chủ nhà mà bấm «Mở Hộp thư» thì không có câu hỏi nào. Lần lưu ấy hỏng sau khi đã rời trang thì có lời báo, nhưng chữ vừa gõ
+    mất.
+  - Đồng nghiệp vừa sửa số của chủ nhà: câu của lần tìm cũ có thể còn hiện tới lần bấm sau. Chỉ đọc mã, chưa đo.
+  - Sàn vừa đổi tài khoản Zalo: câu tìm của tài khoản trước còn ở cuộc đang đóng. Chỉ đọc mã, chưa đo.
+  - Hỏi lại lần hai trong cùng lượt mà tin không đi: dòng ở Hôm nay vẫn ghi giờ của lần đầu đã chuyển. Mở ngăn mới thấy lần hai chưa đi.
+  - Hai người cùng chắc là của một chủ nhà: ngăn hỏi giữ người đã chọn lúc mở tới khi đóng, trừ khi người bấm tìm lại
+    trên Zalo mà cuộc ấy vẫn khoá: khi đó ngăn sang người kia, chữ cũ còn trong ô. Tin luôn đi đúng cuộc đang hiện. Người kia nhắn
+    tới giữa chừng thì ngăn không báo. Cuộc đang hiện bị khoá giữa chừng thì ô gửi đóng, chữ còn đó để chép, và ngăn không nói là còn
+    người kia. Đóng rồi mở lại thì ngăn sang người còn nhắn được; riêng khi
+    số của chủ nhà vừa đổi thì cả hai cuộc cùng khoá tới khi tìm lại.
+  - Nói rõ thêm về câu trả lời bị mất khi gửi: chỉ khi hết phiên đăng nhập màn mới dặn xem cuộc trò chuyện. Còn đăng nhập thì màn ghi «bấm
+    lại vẫn chỉ tính một lần», câu ấy hết đúng khi trang đã tải lại, kể cả khi điện thoại tự nạp lại.
+  - Mất câu trả lời, đóng ngăn, mở lại ở người kia của cùng chủ nhà: nếu lần đọc sau thấy tin đã lưu thì chữ rời ô và dấu ở dòng căn đổi,
+    nhưng ngăn không nói tin nằm ở cuộc khác. Bấm lại trước lần đọc ấy thì màn nói rõ.
+  - Lần hỏi trước tới một người không đi, mở lại ngăn thấy người kia: ô có chữ cũ và nút «Gửi lại», bấm thì tin tới người đang hiện. Lời báo
+    «chưa đi» đọc theo chủ nhà, không theo từng người.
+  - Mất mạng đúng lúc đọc lại sau khi tìm trên Zalo: ngăn có thể sang người kia dù cuộc đang giữ vừa mở lại. Tin vẫn tới người đang hiện.
+  - Màn rộng 768 điểm (máy tính bảng dựng đứng): căn mang nhãn «Chưa từng xác nhận giá» mà chủ nhà trả lời dài thì hai nút của căn ấy ở
+    Hôm nay xuống dòng dưới. Vẫn bấm được, không mất chữ. AC-11 đo ở 360, 414, 1024, 1440.
+  - Điện thoại xoay ngang, màn thấp khoảng 375 điểm: ngăn «Nhắn» luôn hiện đang nhắn cho ai, nhưng có thể phải cuộn trong ngăn mới thấy nút
+    «Gửi» hay tên chủ nhà thứ hai. Máy còn đặt chữ to gấp đôi thì tiêu đề ngăn bị khuất, ô viết và «Gửi» vẫn tới được.
+  - Trang riêng của khách chưa có trong kho: AC-9 đo link khách, danh sách link và chữ chép. Hàng làm trang ấy phải đo.

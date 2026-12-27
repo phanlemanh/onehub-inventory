@@ -371,6 +371,7 @@ function Foot({
           lock?.call === "mine" ? (
             <Unlock
               conversationId={view.id}
+              name={personName(view)}
               ask={actions.ask}
               now={now}
               offered={view.lock?.call === "mine"}

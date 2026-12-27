@@ -5,6 +5,7 @@ import { expect, type Page } from "@playwright/test";
 import { into, type Scenes } from "./giao-san";
 import { box, door } from "./hop-thu-san";
 import {
+  allOver,
   arrived,
   ASKS,
   askedOn,
@@ -50,6 +51,9 @@ scene(
     await askFor(page, a);
     await arrived(w, page, a);
     await expect(askedOn(page, a), "old message counted as reply").toContainText("chờ chủ nhà");
+    // More than one round of asking (use-asks.ts, 15 s and the way there and back): the press is still on its way when the page plans
+    // its next reading, and that one more reading would bring the answer to a page that has stopped asking.
+    await page.waitForTimeout(20_000);
     await page.evaluate(() => void Object.assign(window, { sameLoad: true }));
     const before = await unit();
 
@@ -133,7 +137,7 @@ scene(
       .fill("hỏi B lần nữa");
     await page.getByRole("button", { name: "Gửi", exact: true }).click();
     await expect.poll(() => w.zalo.answered.at(-1)!.how, SOON).toEqual({ refuse: 221 });
-    await w.asked(2);
+    await allOver(w);
     await openToday(page);
     await expect(askedOn(page, a)).toContainText("Tôi A đây");
 

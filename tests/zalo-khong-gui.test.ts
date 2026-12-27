@@ -615,7 +615,10 @@ const RECORDS: Record<string, { takes: Record<string, string[]>; calls: string[]
     calls: ["messaging_assign", "conversation_assignees", "messaging_here"],
   },
   "sender-http": { takes: { "./sender-store": ["correctNumber", "saveSender"] }, calls: [] },
-  "sender-store": { takes: {}, calls: ["messaging_claim", "conversation_lock", "allowed"] },
+  "sender-store": {
+    takes: {},
+    calls: ["messaging_claim", "messaging_claimed_is", "allowed"],
+  },
   "unlock-http": { takes: { "./unlock-store": ["confirmCall", "readCallCard"] }, calls: [] },
   "unlock-store": { takes: {}, calls: ["messaging_call_card", "messaging_confirm"] },
   // Row ZL-6: an owner's words are read, set aside or recorded on a unit, and nobody is written to.

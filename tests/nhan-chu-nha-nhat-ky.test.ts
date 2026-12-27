@@ -15,7 +15,8 @@ const request = (search = "", body?: object) =>
 const DOORS: Record<keyof AskHandlers, (h: AskHandlers) => Promise<Response>> = {
   list: (h) => h.list(request()),
   open: (h) => h.open(request(), ID),
-  send: (h) => h.send(request("", { requestId: ID, contactId: ID, text: WORDS }), ID),
+  send: (h) =>
+    h.send(request("", { requestId: ID, contactId: ID, conversationId: ID, text: WORDS }), ID),
   tasks: (h) => h.tasks(request()),
   talks: (h) => h.talks(request(`?contact=${ID}`)),
 };

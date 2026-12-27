@@ -6,10 +6,14 @@ import { suaTrang } from "./sua-trang";
 
 export type Point = { x: number; y: number };
 
-/** The clock of the page is held, and a press keeps its time. */
+/**
+ * The clock of the page is held, and a press keeps its time. Held, it starts at nought: the age of the page goes in, or what a slow
+ * page drew after five seconds lies ahead of every press, and each one is dropped.
+ */
 export async function holdClock(page: Page): Promise<void> {
+  const age = Math.ceil(await page.evaluate(() => performance.now()));
   await page.clock.install();
-  await page.clock.pauseAt(Date.now() + 5_000);
+  await page.clock.pauseAt(Date.now() + age + 5_000);
   await suaTrang(page, () => {
     const made = new WeakMap<Event, number>();
     Object.defineProperty(Event.prototype, "timeStamp", {

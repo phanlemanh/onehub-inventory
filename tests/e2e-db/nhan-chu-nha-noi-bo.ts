@@ -101,7 +101,11 @@ scene(
       `alter table conversation_entries add constraint ${refuses} check (text <> '${FAILED} ở máy chủ') not valid`,
     );
     try {
-      const { status } = await askDoor(page, a.listing, oneAsk(a.contactId, `${FAILED} ở máy chủ`));
+      const { status } = await askDoor(
+        page,
+        a.listing,
+        await oneAsk(w, a.contactId, `${FAILED} ở máy chủ`),
+      );
       expect(status, "the server did not fail").toBe(500);
     } finally {
       await w.owner.query(`alter table conversation_entries drop constraint ${refuses}`);

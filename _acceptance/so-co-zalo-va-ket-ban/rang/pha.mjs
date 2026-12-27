@@ -103,6 +103,17 @@ const BREAKS = [
   ],
   [
     "E1",
+    "a lookup shows the whole number beside its answer",
+    ["a whole number shown"],
+    [
+      OWNER,
+      "if (slots) actions.push(...slots.actionsOf(person));",
+      "if (slots) actions.push(...slots.actionsOf(person).map((a) => ({ ...a, onSelect: () => (onReveal(), a.onSelect?.()) }) as RecordAction));",
+    ],
+    signedIn("tim", "the three ways where the number is already written"),
+  ],
+  [
+    "E1",
     "what is being looked up is forgotten when the owner is saved",
     ["result lost on save"],
     [STORE, "    else this.savedAs.set(typed, contactId);\n", ""],
@@ -756,6 +767,28 @@ const BREAKS = [
     reads("found by the inbox, before anybody asked"),
   ],
   [
+    "E4",
+    "the door says something else than that the number changed",
+    ["sent to the old number"],
+    [
+      SQL,
+      "elsif v_talk.phone_changed_at is not null then\n      return 'number-changed';",
+      "elsif false then\n      return 'number-changed';",
+    ],
+    signedIn("da-moi", "the number changes: the mark goes"),
+  ],
+  [
+    "E6",
+    "the doors take a press while the session is over",
+    ["taken while the account is away"],
+    [
+      HTTP,
+      'if (state === "not-connected" || state === "expired") return { refused: state };',
+      'if (state === "not-connected") return { refused: state };',
+    ],
+    signedIn("chua-noi", "expired: the mark and the column stay"),
+  ],
+  [
     "E6",
     "a brokerage that is not connected still has a column",
     ["zalo shown while not connected"],
@@ -1197,6 +1230,24 @@ const BREAKS = [
     ["inventory still-unclear"],
     [`${M}/sample.ts`, '  "still-unclear": invited(', '  "still-unclear-gone": invited('],
     sample("every state says the same words .*\\(3/3\\)"),
+  ],
+  [
+    "E10",
+    "a screen declares a state no test reaches",
+    ["inbox: declared and reached by no test"],
+    ["design/screens/inbox.yaml", "  - zalo-lost\n", "  - zalo-lost\n  - zalo-planted\n"],
+    sample("every state a screen declares is reached here"),
+  ],
+  [
+    "E10",
+    "the look beside an answer from another screen is too small for a finger",
+    ["row not-found: under 44 px"],
+    [
+      `${M}/ui/inbox/lookup.tsx`,
+      '<TouchTarget phoneOnly>\n      <Button size="sm" variant="outline" onClick={onFind}>\n        {INBOX_COPY.find}\n      </Button>\n    </TouchTarget>',
+      '<span>\n      <Button size="sm" variant="outline" onClick={onFind}>\n        {INBOX_COPY.find}\n      </Button>\n    </span>',
+    ],
+    onPhone("the row of the inbox: every state"),
   ],
   [
     "E10",

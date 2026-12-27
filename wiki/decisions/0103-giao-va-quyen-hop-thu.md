@@ -102,7 +102,11 @@ người khác. Luật «giữ một căn của người ấy» lại đang vi�
     đang mở cuộc, kể từ lần hỏi kế. Dùng thêm ở lúc gộp hai liên hệ đang giao cho hai người: lần giao của người còn đọc được cuộc thắng, dù lần
     kia mới hơn (`d-20261226T005237Z-228`); chỉ Trưởng nhóm gộp được, và họ đọc được cả hai cuộc.
   - `app.messaging_sides` trả thêm cột có hay không `holds_own` (077): căn đang có có chắc là của đúng bên ấy không. Người gọi như cũ.
-- **Hai chỗ hở của khoá cuộc giữ nguyên, chủ kho nhận** cùng câu trên (`d-20261226T004125Z-224`). Chủ nhà đổi số rồi xin xoá dữ liệu thì số cũ còn ở cuộc
+- **Thêm một hàm, chủ kho cho** («Đồng ý theo khuyên», 06:00:23 ngày 27/12/2026, sổ `hop-thu-giao-va-quyen`, dòng `d-20261226T230257Z-235`): `app.messaging_claimed_is` (077).
+  Số người lạ tự khai ở một cuộc là của chủ nhà, của khách mua, hay đang đứng ở hai liên hệ. Chỉ trả một chữ, không tên, không mã; chỉ nhận mã
+  cuộc nên không ai hỏi được một số chưa ghi ở đó; và chỉ trả lời người được lưu người lạ ở đúng cuộc ấy. Trước đó màn suy ra điều này từ lý do
+  cuộc bị khoá, nên số của khách mua có lúc bị gọi là của chủ nhà.
+- **Hai chỗ hở của khoá cuộc giữ nguyên, chủ kho nhận** cùng câu «Đồng ý» ngày 26/12 (`d-20261226T004125Z-224`). Chủ nhà đổi số rồi xin xoá dữ liệu thì số cũ còn ở cuộc
   của người lạ đã khai số ấy. Chủ nhà xin xoá khi số còn là của họ thì số tự khai mất theo và cuộc mở; chủ nhà khác được ghi đúng số ấy
   cũng không khoá lại.
 - **Từ ba liên hệ trở lên gộp vào một thì không số nào được coi là chắc** khi không còn biết căn là của ai; chủ kho nhận cùng câu trên

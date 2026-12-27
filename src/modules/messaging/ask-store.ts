@@ -151,9 +151,12 @@ export async function readAsks(
   lost: Lost = {},
 ): Promise<AsksView | "forbidden" | "not-found"> {
   if (!hasToday(await rolesOf(client))) return "not-found";
+  const units = await readKeptUnits(client);
+  // Reading the channel says that somebody is looking, and the service then asks every second. Whoever keeps no unit has nothing to
+  // ask about and nothing to wait for, unless a press of theirs is still on its way.
+  if (units.length === 0 && !lost.press?.length) return { zalo: null, reach: [], marks: {} };
   const state = await readInboxState(client);
   if (!state) return "forbidden";
-  const units = await readKeptUnits(client);
   const rounds = await readRounds(client, units);
   const asked = [...rounds.values()].flatMap(({ asks }) => asks.map((ask) => ask.id));
   const replies = ((await client.query(REPLIES, [asked])).rows as ReplyRow[]).map(
@@ -196,7 +199,7 @@ const FRIEND = `exists (select from messaging_relations r
 /**
  * The conversation a question to this owner goes into. An owner with two numbers may be two people on the network: first whoever is
  * certainly the owner, as a record chooses too, for whoever is not may have written last; then the account connected now, the one
- * who can be written to, the one who wrote and a friend. The drawer and the press choose alike.
+ * who can be written to, the one who wrote and a friend. It is chosen when a drawer opens, and never at a press.
  */
 async function talkWith(
   client: DbClient,
@@ -216,6 +219,21 @@ async function talkWith(
   return chosen
     ? readConversation(client, contactId, { conversation: chosen }, replies)
     : "not-found";
+}
+
+/** The conversation the drawer shows: what is read and what is sent stay with it, as long as it is one of this owner's. */
+async function talkShown(
+  client: DbClient,
+  contactId: string,
+  conversationId: string,
+  replies?: Parameters<typeof readConversation>[3],
+) {
+  const { rows } = await client.query(
+    "select 1 as theirs from conversations where id = $1 and contact_id = $2",
+    [conversationId, contactId],
+  );
+  if (rows.length === 0) return "not-found";
+  return readConversation(client, contactId, { conversation: conversationId }, replies);
 }
 
 /** What a press would be answered now. The database knows only that the channel is not ready; its state says what to call that. */
@@ -239,7 +257,7 @@ async function maySend(
 export async function readAsk(
   client: DbClient,
   listingId: string,
-  { owner, press }: { owner?: string | undefined } & Lost,
+  { owner, talk: shown, press }: { owner?: string | undefined; talk?: string | undefined } & Lost,
   /** Whether owners' replies are read (row ZL-6), as `readConversation` asks. */
   replies?: Parameters<typeof readConversation>[3],
 ): Promise<AskView | NotOwner | "forbidden" | "not-found"> {
@@ -264,15 +282,16 @@ export async function readAsk(
     };
   const { contactId } = chosen;
 
-  const found = await talkWith(client, contactId, state, replies);
+  const found = shown
+    ? await talkShown(client, contactId, shown, replies)
+    : await talkWith(client, contactId, state, replies);
   if (found === "forbidden") return found;
   const { channel } = state;
+  // The conversation on the screen is not this owner's any more: it is closed, and nobody else is put in its place.
+  const none: SendBlock = shown ? "locked" : "never-wrote";
   const { block, opens } =
     found === "not-found"
-      ? {
-          block: channel.state === "connected" ? ("never-wrote" as const) : channel.state,
-          opens: false,
-        }
+      ? { block: channel.state === "connected" ? none : channel.state, opens: false }
       : await maySend(client, found.id, listingId, channel);
   if (block === "not-allowed") return "forbidden";
   const away = block === "lost" || block === "expired";
@@ -324,23 +343,49 @@ const textOf = async (client: DbClient, id: string) =>
   )?.text ?? null;
 
 /**
- * One press, one message, one owner. Whether it may go is the database's to say, in the same lock as the unit is asked. It looks
- * for the press before it looks for a reason, so it is asked even when the conversation cannot be read any more: a message that
- * was stored before the unit went to somebody else must not be called one that never went.
+ * The answer to a press was lost, and the drawer has gone to another conversation of this owner since: the message that is stored, when
+ * it is this very question, with the same words about the same unit. The same id for anything else is a mistake of the caller.
+ */
+async function askedBefore(
+  client: DbClient,
+  listingId: string,
+  { requestId, contactId, text }: Written & { contactId: string },
+): Promise<AskSent | null> {
+  const [stored] = await readStored(client, [requestId]);
+  if (!stored?.entry) return null;
+  const { rows } = await client.query(
+    `select 1 as same from conversation_entries e join conversations v on v.id = e.conversation_id
+      where e.id = $1 and e.listing_id = $2 and e.text = $3 and v.contact_id = $4`,
+    [stored.entry.id, listingId, text, contactId],
+  );
+  return rows.length > 0 ? { entry: stored.entry, taskId: stored.taskId, elsewhere: true } : null;
+}
+
+/**
+ * One press, one message, one owner, in the conversation the person had before them: somebody else behind another number of the owner
+ * may have written since, and nothing is chosen here. Whether it may go is the database's to say, in the same lock as the unit is
+ * asked. It looks for the press before it looks for a reason, so it is asked even when the conversation cannot be read any more: a
+ * message that was stored before the unit went to somebody else must not be called one that never went.
  */
 export async function sendAsk(
   client: DbClient,
   listingId: string,
-  { contactId, ...written }: Written & { contactId: string },
+  {
+    contactId,
+    conversationId,
+    ...written
+  }: Written & { contactId: string; conversationId: string },
 ): Promise<
   AskSent | "forbidden" | "not-found" | "conflict" | { refused: PlaceRefusal | "not-owner" }
 > {
   if (!hasToday(await rolesOf(client))) return "not-found";
   const state = await readInboxState(client);
-  const talk = state ? await talkWith(client, contactId, state) : "forbidden";
+  const talk = state ? await talkShown(client, contactId, conversationId) : "forbidden";
   if (talk === "forbidden") return talk;
   const readable = talk !== "not-found";
   const placed = await placeMessage(client, readable ? talk.id : null, { ...written, listingId });
+  if (placed === "conflict")
+    return (await askedBefore(client, listingId, { contactId, ...written })) ?? placed;
   const refused = typeof placed === "object" && "refused" in placed ? placed.refused : null;
   if (typeof placed === "object" && refused === null) return placed;
   if (readable && refused !== "unit-moved") return placed;

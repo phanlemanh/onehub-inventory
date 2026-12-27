@@ -234,8 +234,17 @@ describe("tung cua, san ben canh da noi Zalo", () => {
       "unlock.card": [[talk]],
       "unlock.confirm": [[talk, () => ({ ...press(), number: ids.number })]],
       "ask.list": [[]],
-      "ask.open": [[ids.listing], [ids.listing, undefined, `?owner=${ids.owner}`]],
-      "ask.send": [[ids.listing, () => ({ ...press(), contactId: ids.owner, text: "chào" })]],
+      "ask.open": [
+        [ids.listing],
+        [ids.listing, undefined, `?owner=${ids.owner}`],
+        [ids.listing, undefined, `?owner=${ids.owner}&talk=${talk}`],
+      ],
+      "ask.send": [
+        [
+          ids.listing,
+          () => ({ ...press(), contactId: ids.owner, conversationId: talk, text: "chào" }),
+        ],
+      ],
       "ask.tasks": [[]],
       "ask.talks": [
         [undefined, undefined, `?listing=${ids.listing}`],
@@ -319,6 +328,11 @@ describe("tung ham", () => {
       "select app.messaging_claim($1, '0900000003') as r",
       () => [ids.unknown],
       "refused",
+    ],
+    messaging_claimed_is: [
+      "select app.messaging_claimed_is($1) as r",
+      () => [ids.unknown],
+      [{ r: null }],
     ],
     messaging_call_card: [
       "select app.messaging_call_card($1) as r",

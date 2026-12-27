@@ -42,8 +42,10 @@ rules:
       changing the schedule does not change Về tay of a price already set.
     implemented_in: src/modules/company-config/fee-schedule.ts
   - id: fee-item-code-once
-    description: An added item gets a code once; a retired item's code is never reused.
-    implemented_in: db/migrations/012_thue_phi.sql
+    description: >-
+      An added item gets a code once; a retired item's code is never reused. The default items keep their own codes: Phí
+      môi giới put back after it was taken out is the same item under its own code, never an added one.
+    implemented_in: src/modules/company-config/fee-store.ts
 
 code:
   model: src/modules/company-config/

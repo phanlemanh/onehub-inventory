@@ -61,8 +61,8 @@ Ngưỡng SỐNG của ô cơ hội, mỗi vế một nguồn số:
 
 | Màn | Đầu chủ | Đầu khách | Trưởng nhóm | Quản trị sàn |
 | --- | --- | --- | --- | --- |
-| today | được — gợi ý trong ngăn nhắn của việc mình, ghi, sửa, bỏ qua (AC-1, AC-4) | chặn — không có việc chủ nhà ở Hôm nay, không có gợi ý (AC-8) | chặn — không thấy gợi ý ở căn mình không giữ (AC-8) | chặn — không thấy gợi ý ở căn mình không giữ (AC-8) |
-| inbox | được — đọc tin; thấy và ghi gợi ý của căn mình giữ, kể cả khi được giao cuộc hay kiêm Trưởng nhóm (AC-8) | chặn — không có gợi ý (AC-8) | chặn — không thấy gợi ý ở căn mình không giữ; thấy dòng «Đã ghi» (AC-8) | chặn — không thấy gợi ý ở căn mình không giữ; thấy dòng «Đã ghi» (AC-8) |
+| today | được — gợi ý trong ngăn nhắn của việc mình, ghi, sửa, bỏ qua (AC-1, AC-4); «Nhận căn» ở căn chưa ai giữ của chủ nhà ấy (AC-8) | chặn — không có việc chủ nhà ở Hôm nay, không có gợi ý (AC-8) | chặn — không thấy gợi ý ở căn mình không giữ (AC-8) | chặn — không thấy gợi ý ở căn mình không giữ (AC-8) |
+| inbox | được — đọc tin; thấy và ghi gợi ý của căn mình giữ, kể cả khi được giao cuộc hay kiêm Trưởng nhóm; «Nhận căn» ở căn chưa ai giữ (AC-8) | chặn — không có gợi ý, không có «Nhận căn» (AC-8) | chặn — không thấy gợi ý ở căn mình không giữ; thấy dòng «Đã ghi»; căn chưa ai giữ thì có «Đổi người giữ» (AC-8) | chặn — không thấy gợi ý ở căn mình không giữ; thấy dòng «Đã ghi»; căn chưa ai giữ thì chỉ thấy câu nhờ Trưởng nhóm (AC-8) |
 | company-zalo | chặn — không đổi được công tắc (AC-7) | chặn — không đổi được công tắc (AC-7) | chặn — không đổi được công tắc (AC-7) | được — bật, tắt việc đọc tin (AC-7) |
 
 Hộp thư xét theo từng căn, không theo tên vai (AC-8). Giữ căn nào thì thấy và ghi gợi ý của căn ấy, kể cả khi kiêm Trưởng nhóm hay được giao cuộc; căn không giữ thì đọc tin như thường, không thấy gợi ý.

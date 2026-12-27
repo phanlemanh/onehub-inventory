@@ -1,0 +1,10 @@
+ten: StateMenu
+tep: src/components/candidate/state-menu.tsx
+nguon: tao-tay
+nhu_cau: loc-nhanh-theo-trang-thai
+mo_ta: Một nút đầu bảng để lọc nhanh theo một trạng thái, menu đếm số dòng từng trạng thái và giữ các bộ lọc khác
+ho_so: don-mot-khoi-mot-kieu
+duyet: 2026-12-24
+taken: 8e2b102b82699ccae89e49bc2f275f3983e2e6dc8abaa14bc690710c3d56dada
+searched: status filter dropdown menu
+nearest: data-grid-base-6

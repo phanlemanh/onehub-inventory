@@ -31,6 +31,7 @@ import {
   bring,
   connect,
   carryOut,
+  channel,
   contact,
   DAY,
   disconnect,
@@ -45,6 +46,7 @@ import {
   one,
   own,
   pass,
+  phones,
   poll,
   recognise,
   rows,
@@ -120,16 +122,41 @@ function doors(w: World, who: Person, company: Company = "A") {
       read<AskView>(
         h.open(request("GET", undefined, asking({ press, ...(owner && { owner }) })), listing),
       ),
-    /** The message as stored; `taskId` alone when it can be read no more. */
-    send: async (listing: string, contactId: string, more: object = {}) => {
+    /** Read again by a drawer that shows this conversation. */
+    stay: (listing: string, owner: string, talk: string) =>
+      read<AskView>(h.open(request("GET", undefined, asking({ owner, talk, press: [] })), listing)),
+    /**
+     * The message as stored; `taskId` alone when it can be read no more. Without a conversation in `more` it is the last one of this
+     * owner, as the database holds it: whoever is refused is refused with the right id in hand. An owner without any has none to name,
+     * and a test says itself which one it presses with.
+     */
+    send: async (
+      listing: string,
+      contactId: string,
+      more: { requestId?: string; conversationId?: string; text?: string } = {},
+    ) => {
+      const [last] = await rows<{ id: string }>(
+        w,
+        "select id from conversations where contact_id = $1 order by last_entry_at desc nulls last, id limit 1",
+        [contactId],
+      );
+      const conversationId = more.conversationId ?? last?.id;
+      if (!conversationId)
+        throw new Error("no conversation of this owner: the test has to name one");
       const { status, body } = await read<AskSent>(
         h.send(
-          request("POST", { requestId: randomUUID(), contactId, text: QUESTION, ...more }),
+          request("POST", {
+            ...{ requestId: randomUUID(), text: QUESTION },
+            ...{ ...more, contactId, conversationId },
+          }),
           listing,
         ),
       );
-      const { entry, taskId, why } = body;
-      return { status, body: { ...(entry as EntryView), ...(taskId && { taskId }), why } };
+      const { entry, taskId, why, elsewhere } = body;
+      return {
+        status,
+        body: { ...(entry as EntryView), ...(taskId && { taskId }), why, elsewhere },
+      };
     },
     tasks: async () => (await read<{ tasks: NextTasks }>(h.tasks(request("GET")))).body.tasks,
     keeps: async () => (await read<{ keeps: boolean }>(h.tasks(request("GET")))).body.keeps,
@@ -235,7 +262,7 @@ describe("sending", () => {
 
   it("a unit of another owner, of a colleague, of another company: refused, and nothing is written", async () => {
     const w = await make("tu_choi");
-    const { owner, listing } = await scene(w);
+    const { owner, listing, conversation } = await scene(w);
     const other = await contact(w, ["0900000002"]);
     const ofOther = await unit(w, "LA", other);
     const ofColleague = await unit(w, "X", owner);
@@ -251,7 +278,7 @@ describe("sending", () => {
       const { status, body } = await d.send(at, owner);
       expect([status, body.why], what).toEqual([409, why]);
     }
-    const sentAbroad = await d.send(listing, abroad);
+    const sentAbroad = await d.send(listing, abroad, { conversationId: conversation });
     expect([sentAbroad.status, sentAbroad.body.why]).toEqual([409, "not-owner"]);
     expect(await counts(w)).toEqual(before);
   });
@@ -379,6 +406,32 @@ describe("the marks", () => {
     await pass(w, 60);
     await call(w, "LA", listing, "PriceKept");
     expect(await kinds(w, "LA"), "stale mark in a new round").toEqual({});
+  });
+
+  it("a day later in the same round the mark stays; asked again, it has the time of the later question", async () => {
+    const w = await make("hoi_lai");
+    const { owner, listing } = await scene(w);
+    const wrote = async (entry: string) =>
+      (
+        await one<{ at: Date }>(
+          w,
+          "select wrote_at as at from conversation_entries where id = $1",
+          [entry],
+        )
+      ).at.toISOString();
+    const mark = async () => (await doors(w, "LA").list()).body.marks[listing];
+    const first = await ask(w, listing, owner);
+    await pass(w, DAY);
+    await poll(w);
+    expect(await mark(), "a day took the mark away").toEqual({
+      kind: "waiting",
+      at: await wrote(first),
+    });
+    const second = await ask(w, listing, owner);
+    expect(await mark(), "the mark has the time of an earlier question").toEqual({
+      kind: "waiting",
+      at: await wrote(second),
+    });
   });
 
   it("an owner erased on request leaves no question, no answer and no mark", async () => {
@@ -550,14 +603,16 @@ describe("who", () => {
       [w.B, w.id.Y],
     );
     const before = await counts(w);
-    for (const [who, company, list] of [
-      ["X", "A", 200],
-      ["TL", "A", 404],
-      ["CA", "A", 404],
+    const NOT_KEPT = [409, "unit-moved"];
+    const NO_TODAY = [404, undefined];
+    for (const [who, company, list, refusal] of [
+      ["X", "A", 200, NOT_KEPT],
+      ["TL", "A", 404, NO_TODAY],
+      ["CA", "A", 404, NO_TODAY],
       // The role alone is refused by the permission table, which these handlers are not given: past it nothing is found.
-      ["BA", "A", 404],
-      ["X", "B", 404],
-      ["Y", "B", 200],
+      ["BA", "A", 404, NO_TODAY],
+      ["X", "B", 404, NO_TODAY],
+      ["Y", "B", 200, NOT_KEPT],
     ] as const) {
       const d = doors(w, who, company);
       const what = `${who} ${company}`;
@@ -566,7 +621,7 @@ describe("who", () => {
       if (answer.status === 200) expect(answer.body, what).toMatchObject({ reach: [], marks: {} });
       expect((await d.open(listing)).status, what).toBe(404);
       const sent = await d.send(listing, owner);
-      expect([404, 409], `reader can send from today: ${what}`).toContain(sent.status);
+      expect([sent.status, sent.body.why], `reader can send from today: ${what}`).toEqual(refusal);
       expect(d.said(), what).not.toContain(QUESTION);
     }
     expect(await counts(w)).toEqual(before);
@@ -609,7 +664,10 @@ describe("the next tasks and the way to a conversation", () => {
     ];
     expect(expected.map((t) => t.listingId).sort()).toEqual([listing, paused, long].sort());
     const tasks = await doors(w, "LA").tasks();
-    expect(tasks[second]).toBeUndefined();
+    expect(
+      tasks[second],
+      `a next task for a unit that is not on Today: ${codeOf(fresh)}`,
+    ).toBeUndefined();
     expect(tasks[owner]).toEqual(
       expected
         .filter((t) => t.listingId !== long)
@@ -737,12 +795,202 @@ describe("an owner who never wrote (migration 079)", () => {
     await look(w, "LA", owner, "0900000004", saw("u4", "none"));
     const { talk: shown } = (await doors(w, "LA").open(listing)).body;
     expect(shown).toMatchObject({ conversationId: friend, block: null });
-    const { body } = await doors(w, "LA").send(listing, owner);
+    const { body } = await doors(w, "LA").send(listing, owner, {
+      conversationId: shown.conversationId!,
+    });
     expect(
       await one(w, "select conversation_id as id from conversation_entries where id = $1", [
         body.id,
       ]),
     ).toEqual({ id: friend });
+  });
+});
+
+describe("an owner who is two people on the network, both certain, and both wrote", () => {
+  /**
+   * B wrote last, so the drawer opens on B; then A writes while it is open. On the real clock: `pass` makes a conversation older
+   * and not the lookup, and whoever wrote before they were looked up is not certain any more.
+   */
+  async function overtaken(w: World) {
+    const owner = await contact(w, ["0900000003", "0900000004"]);
+    const listing = await unit(w, "LA", owner);
+    const a = await recognise(w, "LA", owner, "0900000003", "u3");
+    const b = await recognise(w, "LA", owner, "0900000004", "u4");
+    await bring(w, await message(w, "u3", "Tôi nghe đây."));
+    await bring(w, await message(w, "u4", "Em cứ nhắn số này."));
+    const { talk: shown } = (await doors(w, "LA").open(listing)).body;
+    expect(shown).toMatchObject({ conversationId: b, block: null });
+    await bring(w, await message(w, "u3", "Ai đấy ạ?"));
+    // Both can be written to all the same, and a drawer opened now is with the other one: nothing but the screen says who is meant.
+    for (const id of [a, b])
+      expect((await doors(w, "LA").inbox(id)).block, "the scene: one of them is closed").toBeNull();
+    expect((await doors(w, "LA").open(listing)).body.talk.conversationId, "the scene").toBe(a);
+    return { owner, listing, a, b };
+  }
+  const receiverOf = async (w: World, entry: string) =>
+    (
+      await one<{ id: string }>(
+        w,
+        "select conversation_id as id from conversation_entries where id = $1",
+        [entry],
+      )
+    ).id;
+
+  it("the press goes to whoever the drawer shows, though the other one wrote since", async () => {
+    const w = await make("hai_nguoi");
+    const { owner, listing, b } = await overtaken(w);
+    const press = { requestId: randomUUID(), conversationId: b };
+    const { status, body } = await doors(w, "LA").send(listing, owner, press);
+    expect(status, `refused: ${body.why}`).toBe(200);
+    expect(await receiverOf(w, body.id), "it went to somebody the drawer does not show").toBe(b);
+    // The same press again is the same message, whoever wrote in between.
+    const after = await counts(w);
+    await bring(w, await message(w, "u3", "Alô?"));
+    const again = await doors(w, "LA").send(listing, owner, press);
+    expect([again.status, again.body.id, again.body.taskId]).toEqual([200, body.id, body.taskId]);
+    expect(await counts(w), "one press, two messages").toEqual({
+      ...after,
+      entries: after.entries + 1,
+    });
+  });
+
+  it("the drawer that is open stays with them; one opened anew is with whoever wrote last", async () => {
+    const w = await make("hai_nguoi_mo");
+    const { owner, listing, a, b } = await overtaken(w);
+    const d = doors(w, "LA");
+    const { talk: still } = (await d.stay(listing, owner, b)).body;
+    expect(still, "the drawer moved to somebody else by itself").toMatchObject({
+      conversationId: b,
+      block: null,
+    });
+    expect(JSON.stringify(still.entries), "words of somebody else").not.toContain("Ai đấy ạ?");
+    expect((await d.open(listing)).body.talk.conversationId).toBe(a);
+  });
+
+  it("the press whose answer was lost, called again with another conversation on the screen: the message that is stored", async () => {
+    const w = await make("hai_nguoi_mat_loi");
+    const { owner, listing, a, b } = await overtaken(w);
+    const another = await contact(w, ["0900000008"]);
+    const ofAnother = await unit(w, "LA", another);
+    const talkOfAnother = await recognise(w, "LA", another, "0900000008", "u8");
+    await own(w, another, listing);
+    const d = doors(w, "LA");
+    const requestId = randomUUID();
+    const { body } = await d.send(listing, owner, { requestId, conversationId: b });
+    const after = await counts(w);
+    const again = await d.send(listing, owner, { requestId, conversationId: a });
+    expect([again.status, again.body.id, again.body.taskId], "not the message stored").toEqual([
+      ...[200, body.id, body.taskId],
+    ]);
+    expect(again.body.elsewhere, "nothing says that it went to the other one").toBe(true);
+    // The id of that press for another question is a mistake of the caller: nothing is told as gone, and nothing goes.
+    for (const [what, at, to, more] of [
+      ["other words", listing, owner, { conversationId: a, text: "Chữ khác" }],
+      ["another unit", await unit(w, "LA", owner), owner, { conversationId: a }],
+      ["another owner", ofAnother, another, { conversationId: talkOfAnother }],
+      ["the other owner of the unit", listing, another, { conversationId: talkOfAnother }],
+    ] as const) {
+      const other = await d.send(at, to, { requestId, ...more });
+      expect([other.status, other.body.id], `${what}: told as the message stored`).toEqual([
+        ...[409, undefined],
+      ]);
+    }
+    // The conversation is this owner's no longer: the press is still the one that was stored.
+    await w.db.owner.query("update conversations set contact_id = $2 where id = $1", [
+      b,
+      await contact(w, ["0900000005"]),
+    ]);
+    const late = await d.send(listing, owner, { requestId, conversationId: b });
+    expect([late.status, late.body.taskId], "refused before it was looked for").toEqual([
+      ...[200, body.taskId],
+    ]);
+    expect(await counts(w), "one press, two messages").toEqual(after);
+  });
+
+  it("a conversation that is not this owner's: closed, refused, nothing written, and not a word of whether there is one", async () => {
+    const w = await make("hai_nguoi_la");
+    const { owner, listing, a, b } = await overtaken(w);
+    const d = doors(w, "LA");
+    const answers: [string, unknown, unknown][] = [];
+    const refuses = async (conversation: string, what: string) => {
+      const before = await counts(w);
+      const shown = await d.stay(listing, owner, conversation);
+      expect(shown.body.talk, what).toMatchObject({
+        ...{ conversationId: null, entries: [], block: "locked" },
+      });
+      const press = await d.send(listing, owner, { conversationId: conversation });
+      expect([press.status, press.body.why], what).toEqual([409, "never-wrote"]);
+      expect(await counts(w), what).toEqual(before);
+      answers.push([what, shown.body.talk, press.body]);
+    };
+    await refuses(randomUUID(), "a conversation nobody has");
+    // Both kept by the same person, so both are theirs to read: only the owner it is under says no.
+    const other = await contact(w, ["0900000005"]);
+    await unit(w, "LA", other);
+    await refuses(
+      await recognise(w, "LA", other, "0900000005", "u5"),
+      "a conversation of the owner of another unit was taken",
+    );
+    const beside = await contact(w, ["0900000006"]);
+    await own(w, beside, listing);
+    const ofBeside = await recognise(w, "LA", beside, "0900000006", "u6");
+    await bring(w, await message(w, "u6", "Chào em."));
+    await refuses(ofBeside, "a conversation of the other owner of this unit was taken");
+    await connect(w, HASH_2, "B");
+    const abroad = await one<{ id: string }>(
+      w,
+      `insert into conversations (company_id, channel_id, account, zalo_user, contact_id)
+       values ($1, $2, $3, 'u7', $4) returning id`,
+      [w.B, (await channel(w, "B")).id, HASH_2, await contact(w, ["0900000007"], "B")],
+    );
+    await refuses(abroad.id, "a conversation of another company was taken");
+    for (const [what, shown, press] of answers.slice(1))
+      expect([shown, press], `${what}: told apart from none`).toEqual(answers[0]!.slice(1));
+
+    // It was theirs when the drawer opened. Closed and opened again, the drawer is with the one who can be written to.
+    await w.db.owner.query("update conversations set contact_id = $2 where id = $1", [b, other]);
+    await refuses(b, "the conversation went to another contact");
+    // By name: the unit has two owners by now, and a drawer that names none opens on whoever wrote last.
+    const { talk: reopened } = (await d.open(listing, owner)).body;
+    expect([reopened.conversationId, reopened.block], "opened again on the closed one").toEqual([
+      ...[a, null],
+    ]);
+  });
+
+  it("the number of the one on the screen is changed: nothing goes, and the drawer opened again offers to look", async () => {
+    const w = await make("hai_nguoi_doi_so");
+    const { owner, listing, a, b } = await overtaken(w);
+    await bring(w, await message(w, "u4", "Tôi đây."));
+    await phones(w, owner, ["0900000003"]);
+    const before = await counts(w);
+    const d = doors(w, "LA");
+    const press = await d.send(listing, owner, { conversationId: b });
+    expect([press.status, press.body.why]).toEqual([409, "number-changed"]);
+    expect(await counts(w)).toEqual(before);
+    expect((await d.stay(listing, owner, b)).body.talk).toMatchObject({
+      ...{ conversationId: b, block: "number-changed" },
+    });
+    // A number that was dropped closes every conversation of the owner until somebody is looked up again, and the drawer offers that.
+    const { talk: reopened } = (await d.open(listing)).body;
+    expect([reopened.conversationId, reopened.block]).toEqual([a, "number-changed"]);
+    expect(reopened.find, "no way on").toBeDefined();
+  });
+
+  it("an owner without any conversation: refused as before, and nothing is written", async () => {
+    const w = await make("chua_co_cuoc");
+    const { conversation } = await scene(w);
+    const owner = await contact(w, ["0900000008"]);
+    const listing = await unit(w, "LA", owner);
+    const before = await counts(w);
+    const d = doors(w, "LA");
+    expect((await d.open(listing)).body.talk).toMatchObject({
+      ...{ conversationId: null, block: "never-wrote" },
+    });
+    for (const conversationId of [randomUUID(), conversation]) {
+      const press = await d.send(listing, owner, { conversationId });
+      expect([press.status, press.body.why]).toEqual([409, "never-wrote"]);
+    }
+    expect(await counts(w)).toEqual(before);
   });
 });
 

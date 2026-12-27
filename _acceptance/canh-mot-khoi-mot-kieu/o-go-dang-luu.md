@@ -381,7 +381,7 @@ Ba điều luật chọn, có ca giữ:
 | Trả lời câu hỏi «Bỏ thay đổi?» | mất, phải bấm lại | giữ: lời hứa của hợp đồng; nút lộ ra thường là «Lưu» |
 | Đóng một hộp nhập, một tấm, hộp xác nhận | mất, phải bấm lại | giữ: nút lộ ra có thể ghi hay xoá, và người dùng chưa thấy nó trước đó |
 | Chọn một mục trong menu | mất, phải bấm lại | giữ: chạm đúp mục lọc ghi đè góc nhìn đã lưu |
-| Đóng hồ sơ căn trên điện thoại rồi bấm một thẻ ở đúng chỗ × | mất, phải bấm lại | giữ như hiện nay; dưới nút × có thẻ nào ở 360 không thì chưa đo |
+| Đóng hồ sơ căn trên điện thoại rồi bấm một thẻ ở đúng chỗ × | mất, phải bấm lại | giữ như hiện nay; đo ở 360 và 414: dưới nút × chỉ có nút tìm căn của thanh đầu trang; bấm đúp thật thì chưa đo |
 | Chọn một mục trong danh sách; bấm trong ô bật ra trên lưới | ăn | bỏ khỏi luật |
 | Gõ chữ xen giữa, sau bất kỳ kiểu đóng nào | ăn | bỏ khỏi luật |
 

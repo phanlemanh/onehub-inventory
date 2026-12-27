@@ -2,6 +2,7 @@
 // one invitation, read by everybody who keeps a unit of the owner, and tied to the person it went to.
 import { expect, test } from "@playwright/test";
 
+import { readFirst } from "../e2e/dung-yen";
 import { signInWithCode } from "./dang-nhap-vai";
 import { another, door } from "./hop-thu-san";
 import {
@@ -72,6 +73,8 @@ test("A and B send at the same moment, one on each screen: one invitation, and b
     await inResult(reader, INVITE).click();
     await greeting(reader).fill("Chào chị, em xin kết bạn ạ.");
   }
+  // «Gửi lời mời» may come up under the press on «Kết bạn»: any sooner is still that press. Then both press at once.
+  await Promise.all([page, colleague].map(readFirst));
   await Promise.all([page, colleague].map((reader) => inResult(reader, SEND).click()));
   for (const reader of [page, colleague]) await expect(result(reader)).toContainText(MARK, SOON);
   expect(at.asked("ask-friend"), "two invitations").toHaveLength(1);
@@ -106,7 +109,9 @@ test("the number changes: the mark goes, the old person cannot be invited, and t
     conversationId: old!.id,
     greeting: "Chào chị ạ.",
   });
-  expect(refused.status, "sent to the old number").toBeGreaterThanOrEqual(400);
+  expect(refused, "sent to the old number").toMatchObject({
+    ...{ status: 409, body: { why: "number-changed" } },
+  });
   expect(at.asked("ask-friend")).toHaveLength(1);
 
   await openContacts(page);

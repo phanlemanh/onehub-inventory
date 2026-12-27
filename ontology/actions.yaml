@@ -1090,7 +1090,11 @@ actions:
           "POST /api/v1/messaging/conversations/[id]/contact",
           "PATCH /api/v1/messaging/conversations/[id]/contact",
         ]
-      db: ["function app.messaging_claim(uuid, text, uuid)"]
+      db:
+        [
+          "function app.messaging_claim(uuid, text, uuid)",
+          "function app.messaging_claimed_is(uuid)",
+        ]
 
   - name: unlockConversation
     description: Record that a call to the owner's own number confirmed that they wrote, so that messages can be sent again.

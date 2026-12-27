@@ -13,6 +13,8 @@ const LOCK = db("nhan-chu-nha-khoa");
 const ASIDE = db("nhan-chu-nha-gat-ra");
 const HIDDEN = db("nhan-chu-nha-che-khoa");
 const EVERY_CELL = "every state is asked";
+const EVERY_STATE = "in every state of an owner, before and after";
+const ASKED_AGAIN = "a day later in the same round the mark stays";
 const ROW = "tests/nhan-chu-nha-hom-nay.test.tsx";
 const DRAWER = "tests/nhan-chu-nha-ngan.test.tsx";
 const NOT_YET = "tests/nhan-chu-nha-chua-nhan.test.tsx";
@@ -90,6 +92,32 @@ export const BREAKS = [
       ],
     ],
     check: [FIRST, "invited, and has not answered"],
+  },
+  {
+    of: "E2",
+    name: "whoever has written has to be a friend as well",
+    want: "closed to somebody who wrote: has written, no friend",
+    edits: [
+      [
+        fn("messaging_refusal"),
+        "elsif p_kind = 'send-text' and v_talk.last_in_seq is null and not app.messaging_may_open(v_talk.id, p_user) then",
+        "elsif p_kind = 'send-text' and not app.messaging_may_open(v_talk.id, p_user) then",
+      ],
+    ],
+    check: [LOCK, EVERY_STATE],
+  },
+  {
+    of: "E2",
+    name: "whoever was invited is closed, although they have written",
+    want: "closed to somebody who wrote: has written, invited",
+    edits: [
+      [
+        fn("messaging_refusal"),
+        "elsif p_kind = 'send-text' and v_talk.last_in_seq is null and not app.messaging_may_open(v_talk.id, p_user) then",
+        "elsif p_kind = 'send-text' and (v_talk.last_in_seq is null and not app.messaging_may_open(v_talk.id, p_user) or exists (select from public.messaging_relations r where r.conversation_id = v_talk.id and r.invited_at is not null)) then",
+      ],
+    ],
+    check: [LOCK, EVERY_STATE],
   },
   {
     of: "E2",
@@ -269,6 +297,55 @@ export const BREAKS = [
     edits: [[fn("messaging_ask_refusal"), "and o.contact_id = p_contact and o.removed_at is null) then 'unit-moved' end;", "and o.removed_at is null) then 'unit-moved' end;"]],
     check: [COLUMN, "a unit and a receiver that do not belong together"],
   },
+  {
+    of: "E4",
+    name: "the press chooses the conversation again, whatever the drawer shows",
+    want: "it went to somebody the drawer does not show",
+    edits: [[STORE, 'await talkShown(client, contactId, conversationId) : "forbidden";', 'await talkWith(client, contactId, state) : "forbidden";']],
+    check: [DOORS, "the press goes to whoever the drawer shows"],
+  },
+  {
+    of: "E4",
+    name: "nobody asks whether the conversation is this owner's",
+    want: "a conversation of the owner of another unit was taken",
+    edits: [[STORE, "where id = $1 and contact_id = $2\",", "where id = $1 and $2::uuid is not null\","]],
+    check: [DOORS, "a conversation that is not this owner's"],
+  },
+  {
+    of: "E7",
+    name: "a press that is stored is a conflict once the drawer shows another conversation",
+    want: "not the message stored",
+    edits: [[STORE, "return (await askedBefore(client, listingId, { contactId, ...written })) ?? placed;", "return placed;"]],
+    check: [DOORS, "called again with another conversation on the screen"],
+  },
+  {
+    of: "E7",
+    name: "the id of a press is enough: other words are told as the message that is stored",
+    want: "other words: told as the message stored",
+    edits: [[STORE, "and e.text = $3 and", "and $3::text is not null and"]],
+    check: [DOORS, "called again with another conversation on the screen"],
+  },
+  {
+    of: "E7",
+    name: "the id of a press is enough: a press for the other owner of the unit is told as the message that is stored",
+    want: "the other owner of the unit: told as the message stored",
+    edits: [[STORE, "and v.contact_id = $4`", "and $4::uuid is not null`"]],
+    check: [DOORS, "called again with another conversation on the screen"],
+  },
+  {
+    of: "E7",
+    name: "a press stored with the owner's other person closes the drawer as though it went to the one shown",
+    want: "it looks as though the one shown was written to",
+    edits: [[`${ASK}/use-ask.ts`, "if (answer.body.elsewhere) {", "if (answer.body.elsewhere && !listingId) {"]],
+    check: [DRAWER, "opened again is with the other one: the same press"],
+  },
+  {
+    of: "E4",
+    name: "the drawer does not say which conversation it shows",
+    want: "the drawer moved to somebody else by itself",
+    edits: [[`${ASK}/use-ask.ts`, 'talk: shown.current.get(who ?? ""), ', ""]],
+    check: [DRAWER, "the drawer stays with whom it shows"],
+  },
   everybody(
     "a loop with the whole address",
     'for (const to of ["l-2", "l-3"]) await fetch(`/api/v1/messaging/asks/${to}`, { method: "POST", body: "{}" });',
@@ -320,6 +397,26 @@ export const BREAKS = [
     want: "stale mark in a new round",
     edits: [[RULE, " && (start === null || ms(a.at) >= ms(start)));", ");"]],
     check: [`${MESSAGING}/ask.test.ts`, "a question of an earlier round leaves no mark"],
+  },
+  {
+    of: "E5",
+    name: "a mark lasts a day",
+    want: "a day took the mark away",
+    edits: [[RULE, " && (start === null || ms(a.at) >= ms(start)));", " && (start === null || ms(a.at) >= ms(start)) && Date.now() - ms(a.at) < 86_400_000);"]],
+    check: [DOORS, ASKED_AGAIN],
+  },
+  {
+    of: "E5",
+    name: "the mark tells when the first question went",
+    want: "the mark has the time of an earlier question",
+    edits: [
+      [
+        RULE,
+        "    if (one !== null) return { kind, at: one.at };",
+        "    if (one !== null) return { kind, at: round.reduce((at, a) => (ms(a.at) < ms(at) ? a.at : at), one.at) };",
+      ],
+    ],
+    check: [DOORS, ASKED_AGAIN],
   },
   {
     of: "E6",
@@ -574,7 +671,7 @@ export const BREAKS = [
     name: "the row is marked at the press",
     want: "marked as sent before the outcome",
     edits: [
-      [`${ASK}/use-ask.ts`, THE_CALL, `    onSent({ kind: "waiting", at: new Date().toISOString() });\n${THE_CALL}`],
+      [`${ASK}/use-ask.ts`, THE_CALL, `    onSent({ kind: "waiting", at: new Date().toISOString() }, placed);\n${THE_CALL}`],
     ],
     check: [DRAWER, "refused by the channel"],
   },
@@ -667,7 +764,7 @@ export const BREAKS = [
   {
     of: "E10",
     name: "the inbox has a rule of its own for the next task",
-    want: "to be undefined",
+    want: "a next task for a unit that is not on Today: CU-",
     edits: [
       [
         STORE,
@@ -685,7 +782,7 @@ export const BREAKS = [
       [
         `${MESSAGING}/relation-store.ts`,
         "from conversations where contact_id = any (${whose})) v",
-        "from (select a.id as contact_id, v.id, v.last_entry_at, v.account from contacts a join contacts b on b.full_name = a.full_name join conversations v on v.contact_id = b.id) n where contact_id = any (${whose})) v",
+        "from (select a.id as contact_id, v.id, v.last_entry_at, v.account, v.claimed_phone, v.phone_changed_at, v.left_merge_at from contacts a join contacts b on b.full_name = a.full_name join conversations v on v.contact_id = b.id) n where contact_id = any (${whose})) v",
       ],
     ],
     check: [LOCK, "a record opens the conversation of its own owner"],
@@ -800,7 +897,7 @@ export const BREAKS = [
     name: "a record asks no lock where two people stand on one account",
     want: "a record opens another conversation than its rule says",
     edits: [[`${MESSAGING}/relation-store.ts`, "v.crowded or v.turned", "v.turned"]],
-    check: [HIDDEN, "every state is asked"],
+    check: [HIDDEN, "a record opens the one who is certain"],
   },
   {
     of: "E10",
@@ -808,6 +905,13 @@ export const BREAKS = [
     want: "left the record unasked",
     edits: [[`${MESSAGING}/ui/open-inbox.tsx`, "ask(() => router.push(href), typed ? TYPED : undefined);", "router.push(href);"]],
     check: [OPEN_INBOX, "another part of the same record"],
+  },
+  {
+    of: "E10",
+    name: "the question on the way to the inbox takes the press that brought it up",
+    want: "a double press dropped the words",
+    edits: [[`${MESSAGING}/ui/open-inbox.tsx`, ", settle: true };", " };"]],
+    check: [OPEN_INBOX, "a double press on the way there drops nothing"],
   },
   {
     of: "E10",
@@ -825,6 +929,20 @@ export const BREAKS = [
   },
   {
     of: "E11",
+    name: "the drawer grows past the top of a low screen",
+    want: "out of reach on a low screen",
+    edits: [[`${MESSAGING}/ui/ask/ask-panel.tsx`, " overflow-y-auto pb-1 max-md:max-h-(--ask-room)", ""]],
+    check: [SAMPLE, "the drawer on a low screen", "360"],
+  },
+  {
+    of: "E11",
+    name: "the strip of two owners is squeezed out on a low screen",
+    want: "out of reach on a low screen",
+    edits: [[`${MESSAGING}/ui/ask/ask-panel.tsx`, "shrink-0 overflow-x-auto px-4", "overflow-x-auto px-4"]],
+    check: [SAMPLE, "the drawer on a low screen", "360"],
+  },
+  {
+    of: "E11",
     name: "the room for a finger reaches into the next row",
     want: "Today: one press, two buttons",
     edits: [["src/components/candidate/touch-target.tsx", "before:h-11", "before:h-56"]],
@@ -834,8 +952,15 @@ export const BREAKS = [
     of: "E11",
     name: "a long answer on a row runs on past the screen",
     want: "Today: a line runs off",
-    edits: [["src/modules/workspace/ui/today-row.tsx", "className={`min-w-0 basis-full truncate text-xs ${", "className={`shrink-0 whitespace-nowrap text-xs ${"]],
+    edits: [["src/modules/workspace/ui/today-row.tsx", "className={`min-w-0 basis-full truncate text-xs md:max-w-72 ${", "className={`shrink-0 whitespace-nowrap text-xs ${"]],
     check: [SAMPLE, "long names, long messages and an address without a space", "360"],
+  },
+  {
+    of: "E11",
+    name: "a long answer runs off on a tablet held upright",
+    want: "a line runs off",
+    edits: [["src/modules/workspace/ui/today-row.tsx", " md:max-w-72", ""]],
+    check: [SAMPLE, "a long answer on a tablet held upright", "1024"],
   },
   {
     of: "E11",

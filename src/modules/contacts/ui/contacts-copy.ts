@@ -1,6 +1,7 @@
 // Every sentence of the Contacts screen (row 13a, design.md §5 and the state table), in one file for the reviewer
 // (design/language.md). Names of things come from the label table; the sentences around them live here.
 import { LABELS } from "@/generated/labels";
+import { formatDate } from "@/lib/format";
 
 import type { Unfinished } from "./erase-steps";
 
@@ -69,7 +70,7 @@ export const CONTACTS_COPY = {
             ? [CONTACTS_COPY.erase.unfinished({ left, more, ...(since ? { since } : {}) })]
             : []),
         ].join(" ");
-      const day = since ? ` với yêu cầu xoá ngày ${since.slice(8, 10)}/${since.slice(5, 7)}` : "";
+      const day = since ? ` với yêu cầu xoá ngày ${formatDate(since)}` : "";
       if (left === 0) return more ? `Vẫn còn ${contact} đã gỡ mang cùng số${day}, chưa xoá.` : "";
       return [
         `Còn ${more ? "hơn " : ""}${left} ${contact} đã gỡ mang cùng số${day}, chưa xoá.`,

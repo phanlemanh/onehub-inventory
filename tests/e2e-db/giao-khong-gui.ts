@@ -5,6 +5,7 @@ import { randomUUID } from "node:crypto";
 import { expect } from "@playwright/test";
 
 import {
+  allOver,
   give,
   hidden,
   into,
@@ -102,6 +103,7 @@ scene("E9 · chín việc không gửi gì, một lần bấm một lời gọi"
   await Promise.all([button(page, "Gửi").click(), button(pages.G, "Gửi").click()]);
   for (const text of ["tin-cua-D", "tin-cua-G"])
     await expect(entryOf(page, text)).toContainText("Đã chuyển", { timeout: SEEN_MS });
+  await allOver(w);
   const sent = w.calls("send-text").slice(1);
   expect(sent.map((call) => call["text"]).sort()).toEqual(["tin-cua-D", "tin-cua-G"]);
   for (const name of [D.name, G.name])

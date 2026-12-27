@@ -77,7 +77,13 @@ export function useAsk(
   const drafts = useDrafts();
   const [owner, setOwner] = useState<string | null>(null);
   const [asked, setAsked] = useState<Asked>(NOTHING);
-  const again = useRef<() => Promise<void>>(async () => {});
+  /** Reads again, and says whether the box is open; nothing once a newer reading has begun. */
+  const again = useRef<() => Promise<boolean | undefined>>(async () => undefined);
+  /**
+   * The conversation of each owner the box was open on, until the drawer closes: an owner may be two people on the network, and the one
+   * who writes meanwhile must not take the place of the one the words are for.
+   */
+  const shown = useRef(new Map<string, string>());
   /** The box on the screen, another object each time one opens; null once the drawer is closed. */
   const boxOf = useRef<object | null>(null);
   const contactId = asked.view?.contactId ?? null;
@@ -110,11 +116,15 @@ export function useAsk(
       clearTimeout(timer);
       const mine = (ticket += 1);
       const answer = await door<AskView>(
-        `/asks/${listingId}${asking({ owner: who, press: lost() })}`,
+        `/asks/${listingId}${asking({ owner: who, talk: shown.current.get(who ?? ""), press: lost() })}`,
       );
-      if (!on || mine !== ticket) return;
+      if (!on || mine !== ticket) return undefined;
+      const opens =
+        answer.ok && (answer.body.talk.block === null || answer.body.talk.waits === true);
       if (answer.ok) {
         who = answer.body.contactId;
+        const { conversationId } = answer.body.talk;
+        if (opens && conversationId) shown.current.set(who, conversationId);
         // Before the reading is shown: «Gửi lại» must never stand over a press that is still the old one.
         hear(answer.body.stored ?? []);
       }
@@ -128,6 +138,7 @@ export function useAsk(
         return { ...now, problem: answer.why };
       });
       if (document.visibilityState !== "hidden") timer = setTimeout(() => void read(), EVERY_MS);
+      return opens;
     };
     const seen = () => {
       if (document.visibilityState === "hidden") clearTimeout(timer);
@@ -143,13 +154,19 @@ export function useAsk(
     };
   }, [door, listingId, owner]);
 
-  const send = async (to: string, text: string): Promise<Done> => {
-    if (!door) return { ok: false, why: "error" };
+  /** `talk`: the conversation that stood over the box when it was pressed. */
+  const send = async (to: string, talk: string | null, text: string): Promise<Done> => {
+    if (!door || talk === null) return { ok: false, why: "error" };
     const pressedIn = boxOf.current;
     const press = drafts.press(askBox(listingId, to), "ask", text);
     const placed = { requestId: press.id, contactId: to };
     const answer = await settle(press, () =>
-      door<AskSent>(`/asks/${listingId}`, "POST", { requestId: press.id, contactId: to, text }),
+      door<AskSent>(`/asks/${listingId}`, "POST", {
+        requestId: press.id,
+        contactId: to,
+        conversationId: talk,
+        text,
+      }),
     );
     if (answer.ok) {
       const { entry, taskId } = answer.body;
@@ -160,6 +177,11 @@ export function useAsk(
         return { ok: false, why: "not-sent" };
       }
       drafts.sent(askBox(listingId, to), "ask", text);
+      // It stands with the owner's other person: the drawer stays, and says that nothing went to the one it shows.
+      if (answer.body.elsewhere) {
+        onHeard(markOfEntry(entry), { ...placed, taskId });
+        return { ok: false, why: "elsewhere" };
+      }
       onSent(markOfEntry(entry), { ...placed, taskId });
       return { ok: true };
     }
@@ -169,11 +191,17 @@ export function useAsk(
     else await again.current();
     return answer;
   };
+  /** Whoever was found may stand in another conversation, as on the brokerage's new account: then the drawer goes where they are. */
+  const lookedUp = async (end: Lookup) => {
+    const opens = await again.current();
+    if (opens !== false || end !== "found" || contactId === null) return;
+    if (shown.current.delete(contactId)) await again.current();
+  };
   /** One press, one number, for a conversation that was closed; what is read after it says whether it is open again. */
   const seek = async (what: Sought): Promise<Lookup> => {
     if (!door) return "error";
     const { end } = await placeLookup(door, what);
-    if (boxOf.current !== null) void again.current();
+    if (boxOf.current !== null) void lookedUp(end);
     return end;
   };
   /** What was read of another owner is not shown under this one's name. */

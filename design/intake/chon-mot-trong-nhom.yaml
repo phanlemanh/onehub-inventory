@@ -1,0 +1,10 @@
+ten: ChoiceButton
+tep: src/components/candidate/choice-button.tsx
+nguon: tao-tay
+nhu_cau: chon-mot-trong-nhom
+mo_ta: Một câu trả lời trong nhóm «chọn một» — nút viền, câu đang chọn thì nền nhạt và ✓, không giống nút lưu
+ho_so: don-mot-khoi-mot-kieu
+duyet: 2026-12-24
+taken: ac40306dc66c71de67b3ea1c04c0bbf44212d74d691649f78a5a662f7ef44b86
+searched: toggle group single choice
+nearest: none

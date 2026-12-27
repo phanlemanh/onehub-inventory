@@ -6,6 +6,7 @@ import { give, into, pagesOf, type Scenes, talkOf } from "./giao-san";
 import { door, entryOf, inboxReady } from "./hop-thu-san";
 import { pressOnceRead } from "./ket-ban-san";
 import {
+  allOver,
   arrived,
   askBox,
   askDoor,
@@ -67,7 +68,7 @@ scene("E7 · Zalo từ chối, không rõ, mất kết nối, hết phiên", 600
   await expect(drawer(page)).toContainText(LOST, SOON);
   await expect(askBox(page), "half-written words lost").toHaveValue("viết lúc mất nối");
   await expect(button(page, "Gửi")).toHaveCount(0);
-  const refused = await askDoor(page, a.listing, oneAsk(a.contactId, "bấm lúc mất nối"));
+  const refused = await askDoor(page, a.listing, await oneAsk(w, a.contactId, "bấm lúc mất nối"));
   expect(refused.body.entry?.delivery, JSON.stringify(refused.body)).toBe("not-sent");
   await openToday(page);
   await expect(askedOn(page, a)).toHaveText("Chưa đi");
@@ -76,20 +77,26 @@ scene("E7 · Zalo từ chối, không rõ, mất kết nối, hết phiên", 600
   await expect(button(page, "Gửi")).toHaveCount(0);
   w.zalo.restore();
   await w.ready(undefined, 90_000);
-  // The service has asked for its tasks since the line came back: whatever waited would have gone by now.
-  await w.asked(2);
+  // Whatever waited for the line has gone by now, before the minutes below make it too old to go.
+  await allOver(w);
   // Five minutes later still nothing, and the box is open again.
   await w.pass(300);
-  await w.asked(4);
+  await allOver(w, 4);
   for (const text of ["câu bị từ chối", "câu không rõ"])
     expect(sent(text), `${text}: sent again by itself`).toBe(1);
   for (const text of ["bấm lúc mất nối", "viết lúc mất nối"])
     expect(sent(text), "sent when the line came back").toBe(0);
+  // Nor was anything asked again that the five minutes then made too old to go.
+  expect(
+    (await questions(w, a.listing)).map(({ text }) => text),
+    "asked again when the line came back",
+  ).toEqual(["câu bị từ chối", "bấm lúc mất nối"]);
   await openToday(page);
   await openAsk(page, a);
   await expect(askBox(page)).toHaveValue("bấm lúc mất nối");
   await pressOnceRead(button(page, "Gửi lại"));
   await arrived(w, page, a);
+  await allOver(w);
   expect(sent("bấm lúc mất nối")).toBe(1);
 
   // The session ends while the box is open and before the page hears of it: a press then goes nowhere.
@@ -115,7 +122,7 @@ scene("E7 · Zalo từ chối, không rõ, mất kết nối, hết phiên", 600
   await expect(drawer(page)).toContainText(
     `Zalo của sàn đã hết phiên. Nhờ Quản trị sàn ${w.people.CompanyAdmin.name} quét lại mã ở Cài đặt › Zalo của sàn.`,
   );
-  await w.asked(2);
+  await allOver(w);
   expect(sent(LATE), "sent after the session ended").toBe(0);
 });
 
@@ -179,7 +186,7 @@ scene(
     await expect(drawer(page)).toHaveCount(0, SOON);
     await page.unroute(`**${ASKS}**`);
     await arrived(w, page, b);
-    await w.asked(2);
+    await allOver(w);
     expect(
       w.zalo.calls.slice(quiet).map((call) => call["text"]),
       "second send for one press",
@@ -217,7 +224,7 @@ scene(
     await openToday(pages.E);
     await expect(rowOn(pages.E, a)).toBeVisible();
     await expect(askedOn(pages.E, a)).toHaveCount(0);
-    await w.asked(2);
+    await allOver(w);
     expect(w.zalo.calls.slice(quiet)).toEqual([]);
   },
 );
@@ -255,7 +262,7 @@ scene("E7 · gửi lại ở Hộp thư: chỉ người đang giữ căn", 600_0
     const body = { requestId: crypto.randomUUID(), text: "câu chưa đi", again: first!.id };
     const refused = await door(one, "POST", `/conversations/${id}/messages`, body);
     expect([403, 404, 409], refused.text).toContain(refused.status);
-    await w.asked(2);
+    await allOver(w);
     expect(calls(), "somebody else asked again").toBe(before);
   };
   for (const one of [pages.G, pages.F])

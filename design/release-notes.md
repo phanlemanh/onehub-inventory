@@ -26,6 +26,30 @@ What changed in this repository's design system, newest first.
 - why: «/acceptance-gate:approve tra-loi-thanh-ket-qua-goi duyệt; Hỏi-1: A»
 - screens to bring over: inbox
 
+## 2026-12-24: rule written: `structure:Conversation/unlockConversation`
+
+<!-- design-assembly: rule -->
+
+- changed: `structure:Conversation/unlockConversation` written: surface dialog, mode edit
+- why: «ZL-3 và ZL-5: có làm, duyệt phạm vi, không đổi câu nào» — Cổng Phạm vi hàng ZL-3, bảng trạng thái của design.md: nút đứng ở chỗ nút gửi mở hộp gọi xác nhận
+- screens to bring over: inbox
+
+## 2026-12-24: rule written: `structure:Conversation/saveSenderAsContact`
+
+<!-- design-assembly: rule -->
+
+- changed: `structure:Conversation/saveSenderAsContact` written: surface dialog, mode edit
+- why: «ZL-3 và ZL-5: có làm, duyệt phạm vi, không đổi câu nào» — Cổng Phạm vi hàng ZL-3, bảng trạng thái của design.md: hộp hai ô tên và số ở cuộc của người lạ
+- screens to bring over: inbox
+
+## 2026-12-24: rule written: `structure:Conversation/assignConversation`
+
+<!-- design-assembly: rule -->
+
+- changed: `structure:Conversation/assignConversation` written: surface page, mode edit
+- why: «ZL-3 và ZL-5: có làm, duyệt phạm vi, không đổi câu nào» — Cổng Phạm vi hàng ZL-3, bảng trạng thái của design.md: ô người phụ trách ở đầu cuộc trò chuyện
+- screens to bring over: inbox
+
 ## 2026-12-24: rule written: `decision:one-block-one-look`
 
 <!-- design-assembly: rule -->

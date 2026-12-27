@@ -9,6 +9,8 @@ const UNIT = LABELS.Unit.pref.toLocaleLowerCase("vi");
 
 export const ASK_COPY = {
   close: "Đóng",
+  /** The answer to the first press was lost, and the drawer is with the owner's other person by now. */
+  elsewhere: `Tin này đã lưu từ lần bấm trước, ở ${LABELS.Conversation.pref.toLocaleLowerCase("vi")} khác của chủ nhà này. Lần bấm này không gửi thêm.`,
   blank: "Chưa có chữ nào để gửi.",
   /** The same owner was asked about another unit (AC-6). */
   shared: `Bạn còn hỏi người này về ${UNIT} khác. ${ZALO} không cho biết câu trả lời là về ${UNIT} nào.`,
@@ -36,6 +38,7 @@ export const ownerLeft = (
 export const refusedSentence = (why: string) => {
   if (why === "signed-out") return ASK_COPY.signedOut;
   if (why === "forbidden") return ASK_COPY.forbidden;
+  if (why === "elsewhere") return ASK_COPY.elsewhere;
   return why === "conflict"
     ? INBOX_COPY.notStored
     : `${INBOX_COPY.cannotSend} Chữ bạn viết còn nguyên.`;
