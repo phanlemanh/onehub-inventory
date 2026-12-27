@@ -1,0 +1,176 @@
+schema_version: 1
+feature_slug: hom-nay-dung-khung-chung
+# Mọi lệnh là một nhóm của rang/chay.sh. Nhóm nào cũng làm ba việc, đỏ một việc là đỏ cả phép:
+#   1. chạy trọn các tệp của nhóm (không lọc theo tên ca) và so số ca từng tệp với rang/so-ca.tsv: thiếu, thừa hay bỏ qua một ca ngoài
+#      sổ là đỏ. Ca bỏ qua vì khổ màn được ghi số riêng ở sổ ấy;
+#   2. chiều đỏ (rang/pha-bang.mjs): phá sản phẩm trong một bản chép, đúng ca canh chỗ ấy phải đỏ với đúng câu đã ghim ở dòng báo lỗi;
+#   3. in bản Node và số ca, thoát khác 0 khi có gì đỏ. Node không phải 24 thì thoát 97 (máy hỏng, không phải sản phẩm đỏ).
+# Phép có Postgres hay trình duyệt khai chay_rieng và long_running (phút).
+# Các tệp dưới rang/ và ba tệp trình duyệt mới viết xong trước vòng chấm; tên và số ca ở đây là cái đích của chúng.
+evals:
+
+  - id: E1
+    criterion: AC-1
+    covers: [AC-1, AC-3]
+    executor: test
+    cmd: bash _acceptance/hom-nay-dung-khung-chung/rang/chay.sh khung
+    paths: [src/components/candidate/list-record.tsx, src/components/candidate/list-address.ts, src/components/candidate/page-moves.ts, src/instrumentation-client.ts, src/components/candidate/record-panel.tsx, src/components/candidate/record-pin.ts, src/modules/listings/ui/listing-list-record.tsx, src/modules/workspace/ui/today-screen.tsx, src/modules/workspace/ui/today-state.ts, tests/hom-nay-dung-khung-chung/list-record.test.tsx, tests/hom-nay-dung-khung-chung/today-record.test.tsx, tests/support/browser-moves.ts, "_acceptance/hom-nay-dung-khung-chung/rang/**"]
+    expected: "exit 0; list-record 46 ca, today-record 39 ca. Một khung, không lớp mờ, danh sách còn bấm được, tiêu điểm ở nhóm kết quả, «Trước» «Sau» theo danh sách; hồ sơ mở ở đúng lần chào của dòng dù căn có lần chào khác nhập sau; địa chỉ mang căn đang mở, cả sau khi trang đọc lại; Lùi đóng hồ sơ, Tới mở lại, sau 1 và 3 cuộc đã lưu Lùi một lần là rời trang. Bài mô phỏng trình duyệt gọi bộ nghe theo thứ tự đăng ký, bộ định tuyến trước. Chiều đỏ: nghe sau bộ định tuyến; không ghi trước địa chỉ của danh sách; mở theo lần chào nhập sau; cho khung lớp mờ"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2
+    criterion: AC-2
+    covers: [AC-2, AC-3]
+    executor: script
+    cmd: bash _acceptance/hom-nay-dung-khung-chung/rang/chay.sh goi-that
+    chay_rieng: true
+    long_running: 40
+    layer: backend-effect
+    paths: [src/modules/workspace/ui/today-screen.tsx, src/modules/workspace/ui/today-state.ts, src/modules/listings/ui/record-parts/call-mode.tsx, src/modules/listings/ui/record-parts/call-mode-rules.ts, src/modules/listings/ui/record-parts/call-result.tsx, src/modules/listings/ui/record-parts/call-rules.ts, src/modules/listings/save-door.ts, tests/e2e-db/hom-nay-cuoc-goi.spec.ts, tests/e2e-db/hom-nay.spec.ts, tests/e2e-db/nhac-coc-tam-ngung.spec.ts, "_acceptance/hom-nay-dung-khung-chung/rang/**"]
+    expected: "exit 0; đăng nhập thật, Postgres thật, từ Hôm nay ở 1440 và 360. Ba trạng thái (Đang bán, Đang giao dịch, Tạm ngừng) × mọi kết quả của trạng thái ấy: bảng owner_calls thêm đúng MỘT dòng, đúng kết quả, đúng giá đã gõ, đúng căn và đúng người gọi; giá, ngày xác nhận, trạng thái của căn bằng từng cột với một căn đối chứng ghi cùng kết quả qua hồ sơ ở Bảng hàng. «Không nghe máy» sau khi đã gõ giá: một dòng, không cột nào của căn đổi. Bấm lưu hai lần liền: một dòng. Mất mạng, 400, 403, 409: không dòng nào. Căn rời hay ở lại danh sách đúng theo lần đọc kế tiếp của máy chủ, gồm «Đã nói chuyện» ở căn Đang bán (ở lại) và «Cọc bể» ở căn duy nhất của «Hỏi lại hàng chờ» (rời cả hai khung). Chiều đỏ: gửi thay đổi giá thay vì cuộc gọi thì «owner_calls: 0 dòng»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2A
+    criterion: AC-2
+    executor: test
+    cmd: bash _acceptance/hom-nay-dung-khung-chung/rang/chay.sh goi
+    paths: [src/modules/listings/ui/record-parts/call-result.tsx, src/modules/listings/ui/record-parts/call-mode-rules.ts, src/modules/listings/ui/record-parts/call-rules.ts, src/modules/listings/ui/record-parts/call-saved.ts, src/modules/workspace/ui/today-screen.tsx, tests/support/one-call.ts, tests/hom-nay-ngan.test.tsx, tests/hom-nay-goi.test.tsx, tests/ghi-cuoc-goi-moi-trang-thai.test.tsx, "_acceptance/hom-nay-dung-khung-chung/rang/**"]
+    expected: "exit 0; hom-nay-ngan 7 ca, hom-nay-goi 13, ghi-cuoc-goi-moi-trang-thai 5. Mỗi kết quả của ngăn đáy gửi đúng một cuộc gọi, đúng căn, đúng phiên bản, và làm căn đổi y như thay đổi giá, xác nhận hay trạng thái của ngăn cũ, tính bằng chính hàm áp thay đổi của máy chủ. Thiếu giá chốt, thiếu lối: không gửi gì. Chiều đỏ: gửi hai lần; bỏ giá chốt; gửi thay đổi giá"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3
+    criterion: AC-3
+    executor: test
+    cmd: bash _acceptance/hom-nay-dung-khung-chung/rang/chay.sh luu-xong
+    paths: [src/modules/workspace/ui/today-screen.tsx, src/modules/workspace/ui/today-state.ts, src/modules/workspace/ui/today-copy.ts, src/modules/listings/ui/record-parts/call-mode.tsx, src/modules/listings/ui/record-parts/call-saved.ts, src/modules/listings/ui/record-parts/call-words.ts, tests/hom-nay-dung-khung-chung/today-record.test.tsx, tests/hom-nay-dung-khung-chung/today-data.test.ts, tests/ghi-cuoc-goi-man.test.tsx, "_acceptance/hom-nay-dung-khung-chung/rang/**"]
+    expected: "exit 0; today-record 39 ca, today-data 17, ghi-cuoc-goi-man số ca theo sổ. Sáu vị trí dòng (giữa, cuối, duy nhất, sang khung kia, ở lại vì không ai nghe, ở lại dù có người nghe): đúng nút nhận tiêu điểm, đúng hai số đầu màn, đúng câu báo; câu «để gọi lại» CHỈ có khi không ai nghe. Sáu kiểu hỏng: khung còn mở, lựa chọn và chữ nguyên, câu là câu của hồ sơ. Trả lời về muộn: khung, chữ, tiêu điểm đứng yên. Chiều đỏ: chọn câu theo việc căn còn trong danh sách; tiêu điểm về đầu trang; đóng khung khi lưu hỏng"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E4
+    criterion: AC-4
+    executor: test
+    cmd: bash _acceptance/hom-nay-dung-khung-chung/rang/chay.sh roi
+    paths: [src/components/candidate/leave-page.ts, src/components/candidate/list-record.tsx, src/components/candidate/list-address.ts, src/components/candidate/page-moves.ts, src/components/candidate/record-leave.ts, src/components/candidate/record-panel.tsx, src/instrumentation-client.ts, src/modules/listings/ui/unit-jump.tsx, src/modules/listings/ui/inventory-grid.tsx, src/modules/workspace/ui/today-screen.tsx, tests/hom-nay-dung-khung-chung/leave-page.test.tsx, tests/hom-nay-dung-khung-chung/list-record.test.tsx, tests/hom-nay-dung-khung-chung/today-message.test.tsx, tests/ngan-goi-hoi-truoc-khi-bo.test.tsx, "_acceptance/hom-nay-dung-khung-chung/rang/**"]
+    expected: "exit 0; leave-page 13 ca, list-record 46, today-message 11, ngan-goi-hoi-truoc-khi-bo số ca theo sổ. Hai chỗ gõ (sửa hồ sơ, ghi cuộc gọi) và ô nhắn × các lối rời: hỏi đúng một lần, «Ở lại» giữ từng chữ và địa chỉ, «Bỏ thay đổi» thì đi đúng nơi đã bấm. Chưa gõ, bấm lại đúng nút, thẻ mới, neo trong trang, số điện thoại: không hỏi. Chiều đỏ: bỏ phần nghe liên kết; bỏ phần nghe trước; để bộ định tuyến nghe thấy bước đang được hỏi; không nhận ra trang đã rời"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E4B
+    criterion: AC-4
+    covers: [AC-1, AC-4]
+    executor: test
+    cmd: bash _acceptance/hom-nay-dung-khung-chung/rang/chay.sh roi-that
+    chay_rieng: true
+    long_running: 40
+    paths: [src/components/candidate/leave-page.ts, src/components/candidate/list-address.ts, src/components/candidate/page-moves.ts, src/instrumentation-client.ts, src/components/candidate/list-record.tsx, src/components/candidate/record-panel.tsx, src/modules/listings/ui/unit-jump.tsx, src/modules/listings/ui/inventory-grid.tsx, src/modules/workspace/ui/today-screen.tsx, tests/e2e/roi-trang-hoi-truoc.spec.ts, tests/e2e/lui-va-toi.spec.ts, tests/e2e/ngan-goi-hoi-truoc-khi-bo.spec.ts, "_acceptance/hom-nay-dung-khung-chung/rang/**"]
+    expected: "exit 0; trình duyệt thật ở 1440, Hôm nay và Bảng hàng. roi-trang-hoi-truoc 26 ca: thanh bên, ô tìm, Ctrl K, /, menu tài khoản, Lùi × (đang gõ: hỏi, giữ chữ, rồi mới đi | chưa gõ: đi ngay), mở thẻ khác thì trang đứng yên. lui-va-toi 10 ca, vào thẳng và vào từ thanh bên: Lùi đóng hồ sơ và ở lại trang; đang gõ thì hỏi, Lùi lần nữa thì đi; đóng rồi Tới thì mở lại. Hai trang đứng trên main b2fa5ee9c đỏ ở các ca đang gõ (đối chứng: lỗi có sẵn, chữa kèm)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E5
+    criterion: AC-5
+    covers: [AC-5, AC-7]
+    executor: test
+    cmd: bash _acceptance/hom-nay-dung-khung-chung/rang/chay.sh qua-768
+    paths: [src/components/candidate/record-panel.tsx, src/modules/workspace/ui/today-screen.tsx, src/modules/workspace/ui/call-session.ts, src/modules/listings/ui/listing-list-record.tsx, src/modules/listings/ui/record-parts/call-mode-store.ts, tests/qua-moc-768.test.tsx, tests/hom-nay-dung-khung-chung/today-768.test.tsx, "_acceptance/hom-nay-dung-khung-chung/rang/**"]
+    expected: "exit 0; qua-moc-768 8 ca, today-768 8 ca. Ô sửa, ghi cuộc gọi, bản nháp căn mới, ô nhắn, hai ngăn đáy × hai chiều qua 768: chữ, lựa chọn, chế độ và tiêu điểm nguyên, 0 hộp hỏi, 0 lần lưu, 0 lần gửi. Cuộc gọi dở trên điện thoại, tải lại ở 1024: mở trong hồ sơ của căn, kết quả vẫn chọn, 0 ngăn; ở 390: ngăn đáy như trước. Chiều đỏ: dựng lại khung khi qua mốc; bỏ kết quả đã chọn; mở ngăn đáy ở cửa sổ rộng"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E6
+    criterion: AC-6
+    executor: test
+    cmd: bash _acceptance/hom-nay-dung-khung-chung/rang/chay.sh nhan
+    paths: [src/modules/messaging/ui/ask/ask-panel.tsx, src/modules/messaging/ui/inbox/write-box.tsx, src/modules/workspace/ui/today-screen.tsx, src/components/candidate/list-record.tsx, tests/hom-nay-dung-khung-chung/today-message.test.tsx, tests/nhan-chu-nha-ngan.test.tsx, tests/nhan-chu-nha-chua-nhan.test.tsx, tests/nhan-chu-nha-hom-nay.test.tsx, "_acceptance/hom-nay-dung-khung-chung/rang/**"]
+    expected: "exit 0; today-message 11 ca, và ba bài của ZL-5 đủ số ca như hồ sơ ZL-5 (nhan-chu-nha-ngan 135, nhan-chu-nha-chua-nhan 46, nhan-chu-nha-hom-nay 30): mọi câu, luật gửi và trạng thái như đã duyệt. Ô nhắn thay chỗ hồ sơ trong một khung, đầu khung chỉ có «Đóng»; đổi qua lại với cuộc gọi thì hỏi về đúng thứ đang gõ; mở, đóng, đổi dòng: 0 lần gửi; tin bị từ chối lúc khung đang mờ được báo đúng một lần; ô viết không giành tiêu điểm của người đã sang danh sách. Chiều đỏ: giữ ruột ô nhắn tới khi khung mờ hết; cho tiêu điểm vào thứ đang mờ"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E7
+    criterion: AC-7
+    covers: [AC-1, AC-5, AC-7, AC-8, AC-12]
+    executor: test
+    cmd: bash _acceptance/hom-nay-dung-khung-chung/rang/chay.sh khung-that
+    chay_rieng: true
+    long_running: 60
+    paths: [src/components/candidate/bottom-sheet.tsx, src/components/candidate/record-panel.tsx, src/components/candidate/record-pin.ts, src/components/candidate/list-record.tsx, src/modules/listings/ui/record-parts/call-mode.tsx, src/modules/listings/ui/record-parts/call-footer.tsx, src/modules/listings/ui/record-parts/call-result.tsx, src/modules/listings/ui/record-parts/quick-edit.tsx, src/modules/workspace/ui/today-screen.tsx, src/modules/messaging/ui/ask/ask-panel.tsx, tests/e2e/hom-nay-dung-khung-chung.spec.ts, tests/e2e/qua-moc-768.spec.ts, tests/e2e/nut-luu-dung-cho.spec.ts, tests/e2e/nut-do-du-tuong-phan.spec.ts, tests/e2e/ghi-cuoc-goi.spec.ts, "_acceptance/hom-nay-dung-khung-chung/rang/**"]
+    expected: "exit 0; trình duyệt thật ở 360, 414, 1024, 1440, số ca và số ca bỏ qua theo sổ. Ngăn đáy ở 360×640, 667×375, 844×390, 360×800 với chữ 200 % × (chưa chọn, «Hạ giá», «Đã cọc / bán»): mỗi nút đo bằng elementFromPoint ở ba độ cao, mỗi dòng chữ nằm trong màn và trong nút của nó. Khung: không lớp mờ, mép phải của nút cuối mỗi dòng ≤ mép trái khung; vùng 656, 688, 700, 799 × hai màn: một cuộc trọn trong khung rộng 320, không ngăn thứ hai, phần danh sách còn lại đúng 336, 368, 380, 479; cửa sổ 768 ra khung, 767 ra ngăn đáy. Sáng, tối: 0 vi phạm axe, 0 cuộn ngang, 0 chữ ra ngoài nút; trọn một cuộc chỉ bằng bàn phím. Chiều đỏ: bỏ trần cao của ngăn đáy; trả mốc 800; để nút chữ dài không xuống dòng"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E8
+    criterion: AC-8
+    executor: test
+    cmd: bash _acceptance/hom-nay-dung-khung-chung/rang/chay.sh vung-hep
+    paths: [src/components/candidate/record-pin.ts, src/components/candidate/record-panel.tsx, src/modules/listings/ui/record-parts/call-mode.tsx, src/modules/listings/ui/record-parts/call-footer.tsx, src/modules/listings/ui/record-parts/call-mode-rules.ts, tests/hom-nay-dung-khung-chung/narrow-call.test.tsx, tests/ghi-cuoc-goi-luat.test.ts, tests/ghi-cuoc-goi-man.test.tsx, tests/don-mot-kieu/call.test.tsx, tests/support/size-observer.ts, tests/hom-nay-dung-khung-chung/size-observer.test.tsx, "_acceptance/hom-nay-dung-khung-chung/rang/**"]
+    expected: "exit 0; narrow-call 22 ca: 22 câu đòi của ngăn vùng hẹp cũ hỏi lại đúng từng câu ở khung hồ sơ, vùng 600 (bảng ghép ở bai-cu-phai-doi.md); ghi-cuoc-goi-luat 15 ô bề rộng × 4 cửa sổ, 12 ô từ 800 giữ nguyên mọi số, 3 ô dưới 800 mở với khung 320; ghi-cuoc-goi-man, call, size-observer theo sổ. Chiều đỏ: trả mốc 800 thì mọi ca narrow-call đỏ vì có ngăn thứ hai; bỏ khoá ô lúc đang lưu; so giá với giá chưa lưu"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E9
+    criterion: AC-9
+    executor: script
+    cmd: bash _acceptance/hom-nay-dung-khung-chung/rang/chay.sh quyen-that
+    chay_rieng: true
+    long_running: 40
+    layer: backend-effect
+    paths: ["src/app/(app)/page.tsx", "src/app/(app)/list-units.ts", "src/app/(app)/record-words.ts", src/modules/listings/ui/listing-list-record.tsx, src/modules/listings/ui/record-parts/record-unread.tsx, src/modules/workspace/ui/today-screen.tsx, tests/hom-nay-dung-khung-chung/today-data.test.ts, tests/hom-nay-dung-khung-chung/record-unread.test.tsx, tests/e2e-db/hom-nay-quyen.spec.ts, "_acceptance/hom-nay-dung-khung-chung/rang/**"]
+    expected: "exit 0; today-data 17 ca, record-unread 6 ca, rồi đăng nhập thật trên Postgres thật. D: các phần, nút và quyền sửa của hồ sơ C ở Hôm nay bằng từng mục với C ở Bảng hàng; thứ máy chủ gửi về chỉ có mã của các căn trong hai khung việc và của căn trên địa chỉ. Đầu chủ khác, Đầu khách, Trưởng nhóm, Quản trị sàn, người của sàn khác, mỗi người mở / với mã của C, của một căn sàn khác và một mã không có: đúng thứ Bảng hàng cho người ấy xem, còn lại không mở gì và không có một chữ nào của căn trong thứ gửi về. Số đầy đủ của chủ nhà: 0 lần xuất hiện trước khi bấm mở số; bấm thì sổ mở số thêm đúng một dòng, cùng loại như ở Bảng hàng. Trang không đọc được Bảng hàng: khung mở ở chế độ gọi, cuộc gọi vào owner_calls đúng một dòng. Chiều đỏ: gửi hồ sơ của mọi căn; bỏ điều kiện được xem Bảng hàng; mở ngăn đáy khi thiếu hồ sơ"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E10
+    criterion: AC-10
+    executor: test
+    cmd: bash _acceptance/hom-nay-dung-khung-chung/rang/chay.sh rao
+    paths: [tests/behavior-guard.test.ts, tests/support/right-edge.ts, tests/support/source-files.ts, src/components/candidate/bottom-sheet.tsx, "src/**/*.tsx", "src/**/*.css", "_acceptance/hom-nay-dung-khung-chung/rang/**"]
+    expected: "exit 0; behavior-guard đủ số ca theo sổ, đếm 0 chỗ, đúng một ngoại lệ (cột phụ của Hộp thư). Chiều đỏ, hai nhóm: (1) đưa lại từng chỗ trong sáu chỗ cũ và thêm một ngăn mới ở một màn khác, trong một lớp phủ, trong tệp kiểu: rào đỏ và câu báo có tên tệp ấy; (2) 23 cách làm yếu chính bộ dò: mỗi cách làm đỏ ít nhất một ca mẫu của rào"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E11
+    criterion: AC-11
+    executor: script
+    cmd: bash _acceptance/hom-nay-dung-khung-chung/rang/chay.sh tai-lieu
+    paths: ["wiki/decisions/*.md", "design/patterns/*.md", design/behaviors.md, "design/screens/*.yaml", design/release-notes.md, _acceptance/hom-nay/decisions.jsonl, _acceptance/hom-nay-dung-khung-chung/decisions.jsonl, "_acceptance/hom-nay-dung-khung-chung/rang/**"]
+    expected: "exit 0; quyết định 0110 nêu 0024 và G-0912-50; mọi trang luật (quyết định đang hiệu lực, họ màn, hành vi, sổ màn) không còn câu nào dạy mở ngăn từ mép phải ngoài khung hồ sơ và cột phụ Hộp thư; trang có câu bị thay đều nêu số 0110; ghi chú phát hành (design/release-notes.md) nói «Không nghe máy» vào lịch sử; dòng G-0912-50 của sổ hom-nay còn nguyên từng byte so với main, sổ của hàng này có dòng cho nó hết hiệu lực; wiki_lint thoát 0. Chiều đỏ: trên bản chép, trả câu cũ của họ Trang chủ; xoá câu ở 0087; sửa một chữ của sổ hom-nay"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E12
+    criterion: AC-12
+    executor: ui-check
+    layer: ui-observed
+    paths: [src/modules/workspace/ui/today-screen.tsx, src/components/candidate/record-panel.tsx, src/components/candidate/list-record.tsx, src/modules/listings/ui/record-parts/call-mode.tsx, src/modules/listings/ui/record-parts/record-unread.tsx, src/modules/listings/ui/record-parts/record-gone.tsx, src/modules/messaging/ui/ask/ask-panel.tsx]
+    steps:
+      - "Chạy bash _acceptance/hom-nay-dung-khung-chung/rang/chay.sh anh: đăng nhập làm Đầu chủ của một sàn bịa trên Postgres thật, chụp Hôm nay với khung ở chế độ gọi, ở lúc đọc hồ sơ, ở ô nhắn, lúc chưa đọc được hồ sơ, lúc căn không còn; cùng hồ sơ ấy ở Bảng hàng; ở 360, 768, 1024, 1440, sáng và tối"
+      - "Đặt ảnh Hôm nay cạnh ảnh Bảng hàng cùng khổ, cùng nền; trả lời từng điều có hay không, nêu tên ảnh"
+    question: "Ở 1024 và 1440: khung hồ sơ ở Hôm nay và ở Bảng hàng là cùng một khung (vị trí, đầu khung, các phần, nút ở đáy) không? Không lớp mờ nào che danh sách, không dòng nào bị khung che? Ô nhắn đứng trong đúng khung ấy? Ở 360 vẫn là ngăn đáy, thấy tên căn và cả hai nút? Hai lúc «chưa đọc được» và «không còn» nói rõ chuyện gì và làm được gì tiếp? Không chữ nào bị cắt ở ảnh nào?"
+    expected: "Mỗi điều trả lời có/không kèm tên ảnh, tất cả là có"
+    evidence_required: [run_id, screenshot, observed, verifier, verified_at]
+
+  - id: E13
+    criterion: AC-13
+    executor: script
+    cmd: bash _acceptance/hom-nay-dung-khung-chung/rang/chay.sh doc-lai-that
+    chay_rieng: true
+    long_running: 40
+    layer: backend-effect
+    paths: ["src/app/(app)/page.tsx", "src/app/(app)/list-units.ts", src/modules/listings/ui/listing-list-record.tsx, src/modules/listings/ui/record-parts/record-gone.tsx, src/modules/listings/ui/record-parts/read-again.ts, src/modules/workspace/ui/today-screen.tsx, tests/hom-nay-dung-khung-chung/record-stays.test.tsx, tests/hom-nay-dung-khung-chung/today-record.test.tsx, tests/e2e-db/hom-nay-doc-lai.spec.ts, "_acceptance/hom-nay-dung-khung-chung/rang/**"]
+    expected: "exit 0; record-stays 9 ca, today-record 39 ca, rồi hom-nay-doc-lai trên Postgres thật. Ở một thẻ khác căn đang mở được xác nhận giá (rời danh sách) hay bị gỡ, rồi trang được đọc lại: lần đọc có mang mã của căn đang mở; rời danh sách thì khung, các phần, chữ và lựa chọn còn nguyên; bị gỡ thì khung nói lý do, không còn phần nào của căn trong khung, chữ nằm trong ô chỉ đọc; sau đó Lùi không thừa bước. Căn có lần chào cũ còn mở và một lần chào nhập sau đã đóng: cuộc gọi vào đúng lần chào còn mở. Thứ vừa lưu ở ngăn đáy có trong hồ sơ, lần sửa kế tiếp ghi được (200, không 409). Người khác, sàn khác: khung đóng. Chiều đỏ: lần đọc không hỏi căn đang mở; đóng khung khi căn rời danh sách; vẽ tiếp số liệu cũ của căn đã gỡ; giữ chữ khi đổi người"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E14
+    criterion: AC-1
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/trang-chu.md", "src/modules/workspace/ui/today-screen.tsx"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm trang-chu"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E15
+    criterion: AC-8
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/luoi.md", "src/app/(app)/inventory/**/*.tsx", "src/modules/listings/ui/inventory-grid.tsx"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm luoi"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E16
+    criterion: AC-9
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/ho-so-can.md", "src/modules/listings/ui/listing-record.tsx", "src/modules/listings/ui/listing-record-full.tsx", "src/modules/listings/ui/record-parts/**/*.tsx"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm ho-so-can"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]

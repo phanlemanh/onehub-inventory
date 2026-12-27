@@ -14,7 +14,7 @@ Giám sát đồng ý danh sách này ngày 28/12/2026, với các điều kiệ
 
 | Ca | Câu cũ | Câu mới | Vì sao |
 | --- | --- | --- | --- |
-| `khong-nghe-may` | Phím K đóng ngăn ngay, không ghi gì, báo «Chưa ghi gì — <căn> vẫn ở danh sách để gọi lại.» | Phím K **chọn** kết quả; trước khi bấm «Lưu» thì chưa ghi và ngăn chưa đóng; bấm «Lưu» thì ghi đúng một cuộc «Không nghe máy», căn không đổi gì, ngăn đóng, báo «Đã lưu cuộc gọi của <căn>.» | Mọi cuộc gọi vào lịch sử của căn (AC-2); chọn rồi mới lưu, như trong hồ sơ |
+| `khong-nghe-may` | Phím K đóng ngăn ngay, không ghi gì, báo «Chưa ghi gì — <căn> vẫn ở danh sách để gọi lại.» | Phím K **chọn** kết quả; trước khi bấm «Lưu» thì chưa ghi và ngăn chưa đóng; bấm «Lưu» thì ghi đúng một cuộc «Không nghe máy», căn không đổi gì, ngăn đóng, báo «Đã lưu cuộc gọi của <căn>.» (bài này đo riêng ngăn; câu thứ hai «Căn vẫn ở danh sách để gọi lại.» do màn Hôm nay thêm, đo ở `today-record.test.tsx`) | Mọi cuộc gọi vào lịch sử của căn (AC-2); chọn rồi mới lưu, như trong hồ sơ |
 | `giu-gia-ghi-xac-nhan` | Máy chủ nhận «chủ xác nhận» | Máy chủ nhận một cuộc «Giữ giá»; căn đổi y như «chủ xác nhận» | AC-2 |
 | `ba-loi-dat-coc` | Ba lối ra ba thay đổi trạng thái; thiếu giá chốt thì không ra gì | Ba lối ra ba cuộc gọi, mỗi cuộc làm căn đổi y như thay đổi trạng thái cũ; thiếu giá chốt thì không ra gì. **Thêm**: chưa chọn lối nào thì cũng không ra gì | AC-2 |
 | `san-minh-ban-doi-gia-chot` | Trạng thái «Đã bán» kèm giá chốt 2,9 tỷ và một ngày đúng dạng | Một cuộc «Sàn mình bán» kèm giá chốt 2,9 tỷ và **đúng ngày hôm nay**; căn đổi y như cũ | AC-2; chặt hơn ở ngày |
