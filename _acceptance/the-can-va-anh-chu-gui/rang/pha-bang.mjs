@@ -30,6 +30,7 @@ const ASKED = "tests/nhan-chu-nha-ngan.test.tsx";
 const ERASE_BOX = "src/modules/contacts/ui/erase-dialog.tsx";
 const ERASE_LIST = "src/modules/contacts/ui/erase-photos.test.tsx";
 const GONE = db("da-go");
+const LEFT = db("roi-kho");
 const GONE_KEYS = "photo_keys_of_removed_contact";
 const BESIDE = ["tests/db/giao-san-khac.db.test.ts", "one who works at both is told of"];
 
@@ -152,6 +153,27 @@ export const BREAKS = [
       ],
     ],
   }),
+  // Row ZL-5 breaks the same line; this row reads a message in another way, so that break no longer fits.
+  {
+    of: "E2",
+    name: "a question about a removed unit reads as a plain message",
+    want: "a question about a removed unit reads as a plain message",
+    edits: [[`${M}/conversation-store.ts`, "...(row.listing && {", "...(asked && {"]],
+    check: [LEFT, "a question about it says so"],
+  },
+  {
+    of: "E2",
+    name: "one unit that went in a card keeps every other unit of its import",
+    want: "the other units of the import stayed",
+    edits: [
+      [
+        "src/modules/listings/create.ts",
+        "where l.id = v_id and l.version = 1",
+        "where l.id = v_id and false and l.version = 1",
+      ],
+    ],
+    check: [LEFT, "its import is undone"],
+  },
   // Two moments, a guard for each: neither stands in for the other.
   {
     of: "E3",

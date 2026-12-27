@@ -36,6 +36,8 @@
 | E10 | «unexpected field» | nhật ký thiếu hay sai | «unexpected field» | `tests/the-can-anh-thu-that.test.ts` |
 | E2 | một lớp | one press, two messages: without the look for the press still blocked | vẫn bị chặn | `tests/db/the-can-anh-hai-lop.db.test.ts` |
 | E2 | một lớp | one press, two messages: without the id of the request in the database still blocked | vẫn bị chặn | `tests/db/the-can-anh-hai-lop.db.test.ts` |
+| E2 | thêm | a question about a removed unit reads as a plain message | «a question about a removed unit reads as a plain message» | `tests/db/the-can-anh-roi-kho.db.test.ts` |
+| E2 | thêm | one unit that went in a card keeps every other unit of its import | «the other units of the import stayed» | `tests/db/the-can-anh-roi-kho.db.test.ts` |
 | E3 | thêm | messaging_refusal is copied again without the unit | «copied short: the refusal of a unit is not asked» | `tests/db/the-can-anh-hai-lop.db.test.ts` |
 | E3 | thêm | messaging_refusal asks of the unit after «not-allowed» | «copied out of order» | `tests/db/the-can-anh-hai-lop.db.test.ts` |
 | E4 | thêm | messaging_store_message is copied again without the words of a photo | «copied short: what a photo carries is not stored» | `tests/db/the-can-anh-hai-lop.db.test.ts` |

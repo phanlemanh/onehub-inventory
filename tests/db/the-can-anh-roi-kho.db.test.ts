@@ -1,5 +1,6 @@
 // Row ZL-7, eval E2 (AC-2): the unit of a card leaves the inventory after its card went. An import is undone: the unit stays, is
-// named, and the others of the import go. The unit is removed: the message goes nowhere again.
+// named, and the others of the import go. The unit is removed: the message goes nowhere again,
+// and a question about it says that it is gone.
 import { randomUUID } from "node:crypto";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -45,6 +46,21 @@ async function fromOneImport(w: World, listings: readonly string[]): Promise<str
   return run;
 }
 
+async function remove(w: World, listing: string) {
+  const [said] = await as(
+    w,
+    "LA",
+    async (c) =>
+      (
+        await c.query(
+          "select r.code from listings l, app.remove_listing(l.id, l.version) r where l.id = $1",
+          [listing],
+        )
+      ).rows,
+  );
+  expect(said).toEqual({ code: "ok" });
+}
+
 describe("the unit of a card that went", () => {
   it("its import is undone: it stays and is named, with its card, and the others of the import go", async () => {
     const { w, listing, first } = await sent("hoan_tac");
@@ -59,7 +75,11 @@ describe("the unit of a card that went", () => {
 
     const undone = await as(w, "LA", (c) => undoImport(c, run, w.id.LA));
 
-    expect(undone).toMatchObject({ ok: true, removed: [untouched], kept: [listing] });
+    expect(undone, "the other units of the import stayed").toMatchObject({
+      ok: true,
+      removed: [untouched],
+      kept: [listing],
+    });
     expect(undone.ok && undone.keptCodes, "the unit that stays has no name").toEqual([
       expect.stringMatching(/\S/),
     ]);
@@ -80,18 +100,7 @@ describe("the unit of a card that went", () => {
       [first.id],
     );
     await carryOut(w, task, { outcome: "not-done", why: "refused" });
-    const [said] = await as(
-      w,
-      "LA",
-      async (c) =>
-        (
-          await c.query(
-            "select r.code from listings l, app.remove_listing(l.id, l.version) r where l.id = $1",
-            [listing],
-          )
-        ).rows,
-    );
-    expect(said).toEqual({ code: "ok" });
+    await remove(w, listing);
 
     const again = await d.send(conversation, { text: "x", again: first.id });
 
@@ -107,5 +116,35 @@ describe("the unit of a card that went", () => {
       { kind: "find-user", n: 1 },
       { kind: "send-text", n: 1 },
     ]);
+  });
+
+  // The two ways a message is about a unit are read in one place: a card (row ZL-7), and a question from Today (row ZL-5).
+  it("it is removed: a question about it says so, beside the message that carried its card", async () => {
+    const { w, conversation, owner, listing, d, first } = await sent("hoi");
+    await assign(w, conversation, "LA");
+    const question = (await d.send(conversation, { text: "Căn này còn không ạ" })).body;
+    await rows(w, "update conversation_entries set listing_id = $2 where id = $1", [
+      question.id,
+      listing,
+    ]);
+    for (const { id } of await rows<{ id: string }>(
+      w,
+      "select id from messaging_tasks where kind = 'send-text'",
+    ))
+      await carryOut(w, id, { outcome: "not-done", why: "refused" });
+    await remove(w, listing);
+
+    const { entries } = (await d.open(owner)).body;
+
+    const read = (id: string) => entries.find((entry) => entry.id === id);
+    expect(
+      read(question.id),
+      "a question about a removed unit reads as a plain message",
+    ).toMatchObject({
+      delivery: "not-sent",
+      ask: { gone: true },
+    });
+    expect(read(first.id)).toMatchObject({ delivery: "not-sent", card: {} });
+    expect(read(first.id)).not.toHaveProperty("ask");
   });
 });
