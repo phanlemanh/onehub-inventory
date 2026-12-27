@@ -27,8 +27,19 @@ nut:
   - updateListingPhoto
   - removeListingPhoto
 nut_chung: []
-# ConversationEntry: what became of the question about a unit (row ZL-5).
-hien: [Listing, ListingOwner, OwnerCall, ConversationEntry, Conversation, MessagingRelation]
+# ConversationEntry: what became of the question about a unit (row ZL-5). Unit, PendingUnit, ListingPhoto, Contact: the unit
+# record a call opens beside the list shows them, as it does on the inventory (row hom-nay-dung-khung-chung).
+hien:
+  - Listing
+  - Unit
+  - PendingUnit
+  - ListingPhoto
+  - ListingOwner
+  - Contact
+  - OwnerCall
+  - ConversationEntry
+  - Conversation
+  - MessagingRelation
 # The call result panel's states (row NQ-A; the state table of _acceptance/ngan-goi-hoi-truoc-khi-bo/design.md): the
 # question before typed input is dropped, and «Lưu» pressed with something missing.
 states:
@@ -44,3 +55,8 @@ states:
   - nhan-mat-noi
   - nhan-mat-can
   - nhan-het-phien
+  # Row hom-nay-dung-khung-chung (the state table of its design.md): the unit record beside the list.
+  - ho-so-goi
+  - ho-so-doc
+  - ho-so-khong-doc-duoc
+  - ho-so-khong-con
