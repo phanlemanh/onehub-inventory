@@ -2,18 +2,18 @@
 schema_version: 2
 feature_slug: hop-thu-giao-va-quyen
 verdict: REJECT
-failed_evals: [E7, E11]
+failed_evals: []
 reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 82a9748956172dd678f269098e36a13ee33b7201
+verified_commit: 03dd0a68d4e115dcb595c4960e7cc6763e8310a7
 human_signoff:
 ---
 
 # Evidence Report: hop-thu-giao-va-quyen
 
-bộ test không chạy: eval đỏ E7, E11 (`make check`, `npm run build`, `DATABASE_URL= make e2e` không chạy ở round này)
+Mọi eval chạy ở round này đều đạt; ba eval (E11U, E14, E16) mang từ round 3. Kết quả là REJECT vì lệnh suite `make check` (không gắn eval nào) đỏ ở bước `design-assembly`.
 
 | Eval | Criterion | Executor | Verdict |
 |---|---|---|---|
@@ -23,149 +23,135 @@ bộ test không chạy: eval đỏ E7, E11 (`make check`, `npm run build`, `DAT
 | E4 | AC-4 | script | PASS |
 | E5 | AC-5 | script | PASS |
 | E6 | AC-6 | script | PASS |
-| E7 | AC-7 | script | FAIL |
+| E7 | AC-7 | script | PASS |
 | E8 | AC-8 | script | PASS |
 | E9 | AC-9 | script | PASS |
 | E10 | AC-10 | script | PASS |
-| E11 | AC-11 | script | FAIL |
-| E11U | AC-11 | ui-check | PASS |
+| E11 | AC-11 | script | PASS |
+| E11U | AC-11 | ui-check | PASS (mang từ vòng 3) |
 | E13 | AC-12 | script | PASS |
-| E14 | AC-11 | script | PASS |
-| E15 | AC-11 | script | PASS (mang từ vòng 1) |
-| E16 | AC-11 | script | PASS |
+| E14 | AC-11 | script | PASS (mang từ vòng 3) |
+| E15 | AC-11 | script | PASS |
+| E16 | AC-11 | script | PASS (mang từ vòng 3) |
 
 ## Evidence
 
 - eval: E1
-  run_id: minted-hop-thu-giao-va-quyen-E1-r3
+  run_id: r4-l1-1-20261227062651
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/hop-thu-giao-va-quyen/rang/chay.sh
-  verified_at: 2026-12-27T04:02:56Z
+  verified_at: 2026-12-27T06:26:51Z
   output: |
-    1 passed (1.4m)
+    1 passed (1.2m)
     __EXIT=0
 
 - eval: E2
-  run_id: minted-hop-thu-giao-va-quyen-E2-r3
+  run_id: b5zoti9ll
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/hop-thu-giao-va-quyen/rang/chay.sh
-  verified_at: 2026-12-27T04:02:56Z
+  verified_at: 2026-12-27T06:26:51Z
   output: |
     6 passed (4.8m)
     __EXIT=0
 
 - eval: E3
-  run_id: bm0cd1hob
+  run_id: minted-hop-thu-giao-va-quyen-E3-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/hop-thu-giao-va-quyen/rang/chay.sh
-  verified_at: 2026-12-27T04:02:56Z
+  verified_at: 2026-12-27T06:26:51Z
   output: |
-    1 passed (44.1s)
+    1 passed (41.8s)
     __EXIT=0
-  note: nhật ký đầy đủ có các dòng «HỎNG» mang tiền tố [pha-thu ...], tức đầu ra của chiều đỏ cố ý phá; lệnh chạy xong và đạt
 
 - eval: E4
-  run_id: bmq7z89bk
+  run_id: minted-hop-thu-giao-va-quyen-E4-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/hop-thu-giao-va-quyen/rang/chay.sh
-  verified_at: 2026-12-27T04:02:56Z
+  verified_at: 2026-12-27T06:26:51Z
   output: |
-    1 passed (1.2m)
+    1 passed (54.4s)
     __EXIT=0
 
 - eval: E5
-  run_id: minted-hop-thu-giao-va-quyen-E5-r3
+  run_id: minted-hop-thu-giao-va-quyen-E5-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/hop-thu-giao-va-quyen/rang/chay.sh
-  verified_at: 2026-12-27T04:02:56Z
+  verified_at: 2026-12-27T06:26:51Z
   output: |
-    1 passed (37.7s)
+    1 passed (37.3s)
     __EXIT=0
 
 - eval: E6
-  run_id: minted-hop-thu-giao-va-quyen-E6-r3
+  run_id: minted-hop-thu-giao-va-quyen-E6-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/hop-thu-giao-va-quyen/rang/chay.sh
-  verified_at: 2026-12-27T04:02:56Z
+  verified_at: 2026-12-27T06:26:51Z
   output: |
-    3 passed (2.5m)
+    3 passed (2.4m)
     __EXIT=0
 
 - eval: E7
-  run_id: r3-l7-1-20261227040256
-  exit_code: 1
-  baseline: n-a
-  verifier: _acceptance/hop-thu-giao-va-quyen/rang/chay.sh
-  verified_at: 2026-12-27T04:02:56Z
-  output: |
-    E7 the error of a closed dialog waits in the next one: red without «an old error over empty fields»
-    56/57 breaks were seen
-     Test Files  15 passed (15)
-          Tests  565 passed (565)
-       Duration  2626.01s (tests 100%)
-    __EXIT=1
-  note: các bài kiểm đạt; một trong 57 phép phá không đỏ đúng câu ghim (xem review-findings.md, mục Trong hợp đồng)
-
-- eval: E8
-  run_id: minted-hop-thu-giao-va-quyen-E8-r3
+  run_id: r4-l7-1-20261227062651
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/hop-thu-giao-va-quyen/rang/chay.sh
-  verified_at: 2026-12-27T04:02:56Z
+  verified_at: 2026-12-27T06:26:51Z
+  output: |
+    __EXIT=0
+
+- eval: E8
+  run_id: ba9exu5od
+  exit_code: 0
+  baseline: n-a
+  verifier: _acceptance/hop-thu-giao-va-quyen/rang/chay.sh
+  verified_at: 2026-12-27T06:26:51Z
   output: |
     1 passed (2.0m)
     __EXIT=0
 
 - eval: E9
-  run_id: bvymgd3mv
+  run_id: r4-l9-1-20261227062651
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/hop-thu-giao-va-quyen/rang/chay.sh
-  verified_at: 2026-12-27T04:02:56Z
+  verified_at: 2026-12-27T06:26:51Z
   output: |
-    1 passed (59.0s)
+    1 passed (33.3s)
     __EXIT=0
 
 - eval: E10
-  run_id: r3-l10-1-20261227040256
+  run_id: minted-hop-thu-giao-va-quyen-E10-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/hop-thu-giao-va-quyen/rang/chay.sh
-  verified_at: 2026-12-27T04:02:56Z
+  verified_at: 2026-12-27T06:26:51Z
   output: |
-    2 passed (59.3s)
+    2 passed (55.1s)
     __EXIT=0
 
 - eval: E11
-  run_id: minted-hop-thu-giao-va-quyen-E11-r3
-  exit_code: 1
+  run_id: bw91gavdf
+  exit_code: 0
   baseline: n-a
   verifier: _acceptance/hop-thu-giao-va-quyen/rang/chay.sh
-  verified_at: 2026-12-27T04:02:56Z
+  verified_at: 2026-12-27T06:26:51Z
   output: |
-    [1440] › tests/e2e/hop-thu.spec.ts:260:3 › axe, light
-    Error: page not hydrated (trang chua gan xong) after 20000ms: mark 0, pending 0, regions unmarked 0, element 1
-        at pageReady (tests/e2e/sua-trang.ts:51:9)
-    1 failed
-    2 skipped
-    33 passed (7.5m)
-    gac-hydration: 0 canh bao
-    gac-bien-dich: 0 dong bien dich, 0 dong tai lai trong pha bai
-    __EXIT=1
-  note: một ca ở khổ 1440 sáng quá hạn chờ trang gắn xong; báo cáo này chưa chẩn đoán nguyên nhân
+    8/8 breaks were seen
+    __EXIT=0
 
 - eval: E11U
   run_id: minted-hop-thu-giao-va-quyen-E11U-r3
   exit_code: 0
-  baseline: n-a
   verifier: config:executors.ui-check
   verified_at: 2026-12-27T04:02:56Z
+  carried_from_round: 3
+  note: carry-forward từ round 3 — delta không chạm paths của eval
   screenshot: evidence/E11U-step1.png
   observed: |
     Đã mở hai ảnh mẫu (chung-truong-nhom-1440-sang, chung-360-sang-toi) và cả 26 frame bằng Read.
@@ -189,45 +175,68 @@ bộ test không chạy: eval đỏ E7, E11 (`make check`, `npm run build`, `DAT
     6. Không số điện thoại đầy đủ nào hiện: CÓ (cả 26 frame, gồm save-contact-* ô số để trống).
     7. Chữ không bị cắt: CÓ (cả 26 frame; chỉ dòng xem trước tin trong danh sách rút gọn một dòng bằng "..." như ảnh mẫu, ví dụ all-1440, assigned-to-me-360).
   network_observed: n-a (driver)
-  output: |
-    A3 7 điểm của câu hỏi đều "có" kèm tên frame (xem observed): PASS (chấm bằng mắt trên ảnh)
-    Ghi chú: lệnh eval tự dựng và tắt server của nó; không ghi gì dưới _acceptance/ ngoài frame. Network không đo (driver là spec Playwright).
 
 - eval: E13
-  run_id: bke9jcr75
+  run_id: bkp9wifvz
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/hop-thu-giao-va-quyen/rang/chay.sh
-  verified_at: 2026-12-27T04:02:56Z
+  verified_at: 2026-12-27T06:26:51Z
   output: |
     __EXIT=0
 
 - eval: E14
   run_id: minted-hop-thu-giao-va-quyen-E14-r3
   exit_code: 0
-  baseline: n-a
   verifier: config:executors.design.khuon
   verified_at: 2026-12-27T04:02:56Z
-  output: |
-    99 tệp giao diện ngoài bản đồ
-    __EXIT=0
+  carried_from_round: 3
+  note: carry-forward từ round 3 — delta không chạm paths của eval
 
 - eval: E15
-  run_id: minted-hop-thu-giao-va-quyen-E15-r1
+  run_id: minted-hop-thu-giao-va-quyen-E15-r4
   exit_code: 0
+  baseline: n-a
   verifier: config:executors.design.khuon
-  verified_at: 2026-12-26T13:24:38Z
-  carried_from_round: 1
-  note: carry-forward từ round 1 — delta không chạm paths của eval
+  verified_at: 2026-12-27T06:26:51Z
+  output: |
+    59 tệp giao diện ngoài bản đồ
+    __EXIT=0
 
 - eval: E16
   run_id: minted-hop-thu-giao-va-quyen-E16-r3
   exit_code: 0
-  baseline: n-a
   verifier: config:executors.design.floor
   verified_at: 2026-12-27T04:02:56Z
+  carried_from_round: 3
+  note: carry-forward từ round 3 — delta không chạm paths của eval
+
+### Lệnh suite (hồi quy)
+
+- cmd: make check
+  run_id: minted-hop-thu-giao-va-quyen-SUITE-make_check-r4
+  exit_code: 2
+  verified_at: 2026-12-27T06:26:51Z
   output: |
-    __EXIT=0
+    Statements   : 88% ( 25887/29415 )
+    Lines        : 89.64% ( 21815/24335 )
+    wiki-lint: 44 entities, 0 errors, 1 warnings
+    boundaries: 0 errors, 2 warnings
+    coverage-matrix: ok (4 roles, 21 screens, 21 pages, 140 contracts touching screens)
+    design-assembly: 1 problem(s)
+      ledger-shapes: release-notes: an entry of design/release-notes.md the main branch has was changed or taken away; an entry is added on top, and the ones below keep every byte
+    make: *** [design-assembly] Error 1
+    __EXIT=2
+
+- cmd: npm run build
+  run_id: minted-hop-thu-giao-va-quyen-SUITE-build-r4
+  exit_code: 0
+  verified_at: 2026-12-27T06:26:51Z
+
+- cmd: DATABASE_URL= make e2e
+  run_id: minted-hop-thu-giao-va-quyen-SUITE-DATABASE_URL_make_e2e-r4
+  exit_code: 0
+  verified_at: 2026-12-27T06:26:51Z
 
 ## Known limits
 
@@ -253,3 +262,4 @@ none — mọi eval chạy một lần, không có eval nhiều lượt nào cho
 Round 1: mọi eval máy và ba lệnh suite đều đạt; vòng soát mã ghi một mục trong hợp đồng (AC-7). Trả lại cho phần làm mã.
 Round 2: các eval máy chạy lại đều đạt, riêng E15 mang kết quả round 1 sang; ba lệnh suite đều đạt. Vòng soát mã còn hai mục trong hợp đồng (AC-3, AC-12).
 Round 3: E7 và E11 đỏ. E7: một phép phá còn gọi tên hàm mà tệp nguồn không còn import, nên đỏ không đúng câu ghim (56/57). E11: một ca axe ở khổ 1440 sáng quá hạn chờ trang gắn xong, nguyên nhân chưa chẩn đoán. Ba lệnh suite không chạy. Đây là vòng thứ 3, hết trần vòng chấm: chuyển người quyết. Giờ verified_at của các eval chạy ở round này là giờ của vòng chấm, lấy theo mã run của vòng.
+Round 4: các eval chạy lại đều đạt, gồm E7 và E11; E11U, E14, E16 mang kết quả round 3 sang. `npm run build` và `DATABASE_URL= make e2e` đạt; `make check` đỏ ở `design-assembly` (một mục của design/release-notes.md mà nhánh chính có đã bị đổi hoặc bị bỏ). Giờ verified_at của các eval chạy ở round này lấy theo mã run của vòng.

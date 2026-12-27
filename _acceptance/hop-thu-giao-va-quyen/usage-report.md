@@ -149,3 +149,42 @@ wall: 3371s
 - **claude-haiku-5-5**: 15 agent · 209 calls · out 215,362 · in 418 · cache_read 11,999,899 · cache_create 953,094
 - **claude-sonnet-5-6**: 7 agent · 32 calls · out 33,946 · in 66 · cache_read 2,373,656 · cache_create 648,526
 - **claude-opus-5-6**: 3 agent · 27 calls · out 30,363 · in 58 · cache_read 2,823,899 · cache_create 470,116
+### S4 round 4 — wf_39579ad0-89c (21 agent, 258,213 out-tok)
+
+| label | model | calls | out | in | cache_read | s |
+|---|---|--:|--:|--:|--:|--:|
+| machine:bash _acceptance/hop-thu-giao-va-quyen/r | claude-haiku-5-5 | 28 | 29,828 | 56 | 1,804,425 | 2727 |
+| machine:bash _acceptance/hop-thu-giao-va-quyen/r | claude-haiku-5-5 | 29 | 28,252 | 58 | 1,822,979 | 2804 |
+| machine:bash _acceptance/hop-thu-giao-va-quyen/r | claude-haiku-5-5 | 26 | 25,471 | 52 | 1,581,397 | 2458 |
+| machine:DATABASE_URL= make e2e | claude-haiku-5-5 | 24 | 23,657 | 48 | 1,503,101 | 2302 |
+| machine:bash _acceptance/hop-thu-giao-va-quyen/r | claude-haiku-5-5 | 22 | 21,503 | 44 | 1,283,473 | 2051 |
+| machine:bash _acceptance/hop-thu-giao-va-quyen/r | claude-haiku-5-5 | 21 | 20,497 | 42 | 1,209,664 | 2025 |
+| machine:bash _acceptance/hop-thu-giao-va-quyen/r | claude-haiku-5-5 | 18 | 17,171 | 36 | 1,004,324 | 1662 |
+| machine:bash _acceptance/hop-thu-giao-va-quyen/r | claude-haiku-5-5 | 13 | 14,207 | 26 | 679,062 | 1183 |
+| machine:bash _acceptance/hop-thu-giao-va-quyen/r | claude-haiku-5-5 | 13 | 13,401 | 26 | 681,022 | 1132 |
+| machine:bash _acceptance/hop-thu-giao-va-quyen/r | claude-haiku-5-5 | 11 | 11,392 | 22 | 556,070 | 935 |
+| machine:bash _acceptance/hop-thu-giao-va-quyen/r | claude-haiku-5-5 | 10 | 9,630 | 20 | 491,258 | 853 |
+| synthesize:report | claude-sonnet-5-6 | 5 | 9,193 | 10 | 340,039 | 55 |
+| review:bugs | claude-opus-5-6 | 11 | 7,244 | 22 | 968,446 | 378 |
+| machine:bash _acceptance/hop-thu-giao-va-quyen/r | claude-haiku-5-5 | 6 | 6,739 | 12 | 256,607 | 428 |
+| machine:bash _acceptance/hop-thu-giao-va-quyen/r | claude-haiku-5-5 | 6 | 5,953 | 12 | 259,920 | 366 |
+| review:measurement | claude-opus-5-6 | 7 | 5,261 | 14 | 484,305 | 83 |
+| review:conventions | claude-opus-5-6 | 8 | 5,130 | 16 | 589,616 | 331 |
+| machine:make check | claude-haiku-5-5 | 2 | 1,875 | 4 | 3,536 | 606 |
+| machine:R="${CLAUDE_PLUGIN_ROOT:-$(node tools/ki | claude-haiku-5-5 | 2 | 795 | 4 | 42,664 | 9 |
+| capture:provenance | claude-sonnet-5-6 | 2 | 549 | 4 | 37,815 | 8 |
+| machine:npm run build | claude-haiku-5-5 | 2 | 465 | 4 | 42,571 | 18 |
+
+
+wall: 6161s
+
+| vai tro | agents | out | cache_read | wall s | bat dau | ket thuc |
+|---|--:|--:|--:|--:|---|---|
+| machine | 16 | 230,836 | 13,222,073 | 6098 | 06:27:47 | 08:09:25 |
+| review | 3 | 17,635 | 2,042,367 | 709 | 06:27:57 | 06:39:46 |
+| capture | 1 | 549 | 37,815 | 8 | 08:09:25 | 08:09:33 |
+| synthesize | 1 | 9,193 | 340,039 | 55 | 08:09:33 | 08:10:28 |
+
+- **claude-haiku-5-5**: 16 agent · 233 calls · out 230,836 · in 466 · cache_read 13,222,073 · cache_create 1,064,845
+- **claude-sonnet-5-6**: 2 agent · 7 calls · out 9,742 · in 14 · cache_read 377,854 · cache_create 152,852
+- **claude-opus-5-6**: 3 agent · 26 calls · out 17,635 · in 52 · cache_read 2,042,367 · cache_create 341,025
