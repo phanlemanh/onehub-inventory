@@ -83,7 +83,7 @@ Từ lúc duyệt phạm vi tới lúc trình ký, không tính giờ chờ ch�
 | **Hai vòng, nên dùng số này để xếp lịch** | **khoảng 14** |
 
 Căn cứ của giờ chấm: vòng một của `doi-vai-khong-de-len-nhau` mất 3 giờ 40 phút, của `don-mot-khoi-mot-kieu` 5 giờ 50 phút. Cả đoạn duyệt tới thẻ ký của hàng
-đổi vai (7 tiêu chí, hai vòng) là gần 16 giờ, gồm cả giờ chờ. AC-10 chờ hàng «chạm hai lần không đổi giá», không tính ở đây. Hỏi-4 chọn «làm cùng» thì thêm khoảng 4 giờ.
+đổi vai (7 tiêu chí, hai vòng) là gần 16 giờ, gồm cả giờ chờ. AC-10 đã tách ra hàng nối (chủ kho chọn 27/12). Hỏi-4 chọn «làm cùng» thì thêm khoảng 4 giờ.
 
 ## Lệnh quét
 
@@ -105,7 +105,7 @@ Theo mã thì không bài nào phải nới; chưa chạy. Bài trình duyệt n
 
 | Hàng | Chồng ở | Thứ tự |
 |---|---|---|
-| «chạm hai lần không đổi giá» (Mac Studio) | `listing-cell-edit.tsx`; bài bấm thật | trước AC-10; các tiêu chí khác không đợi |
+| «chạm hai lần không đổi giá» (Mac Studio) | `listing-cell-edit.tsx`; bài bấm thật | trước hàng nối; hàng này không đợi |
 | `doi-vai-khong-de-len-nhau` | `member-dialogs.tsx` | đã vào nhánh chính |
 | BL-1 | chưa thấy chồng tệp | không ràng buộc |
 

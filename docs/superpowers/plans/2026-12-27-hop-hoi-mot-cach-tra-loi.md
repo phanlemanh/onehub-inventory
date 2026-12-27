@@ -190,23 +190,19 @@ reopen: "Mở lại"; closeNotice: "Đóng"; reopenGone: (name) => `${name}: kh�
 
 ## Task 10: Đã bán, Đã cho thuê, Rút (AC-10)
 
-**Phục vụ:** E11. **independent:** false. **Chờ** hàng «chạm hai lần không đổi giá» vào `main`; `listing-cell-edit.tsx` của hàng ấy.
-
-- [ ] Hàng ấy vào rồi: lấy `main` về, thêm ba lối vào bảng của Task 4, làm như Task 5. Chưa vào mà các task khác đã xong: hỏi chủ kho chờ hay chuyển AC-10 sang hàng sau.
+**Đã tách ra hàng nối** (chủ kho chọn 27/12): không làm trong hàng này. Hàng nối làm khi hàng «chạm hai lần không đổi giá» vào `main`, và bỏ dòng chờ trong `tests/hop-hoi/declared.ts`.
 
 ## Thứ tự và giờ máy
 
-| Đoạn                        | Task, theo thứ tự         | Đứng một mình được                                                      | Lượt máy, ước                                                                       |
-| --------------------------- | ------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| Nền                         | đo đường nền              | —                                                                       | 1 giờ                                                                               |
-| A. Cú bấm nhầm              | 1 → 6                     | có: hai bản vá bài đo và 0,6 giây ở hộp xác nhận không cần phần nào sau | tới 1 giờ 30: E8, E9, E12, mỗi nhóm tới 30 phút                                     |
-| B. «Mở lại»                 | 2 → 3 → 4 → 5 → 7 → 8 → 9 | có, sau A                                                               | tới 2 giờ 15: E2, E5, E6, E7 tới 30 phút, E19 tới 15; thêm 1 giờ cho bộ kiểm cả kho |
-| C. Đã bán, Đã cho thuê, Rút | 10                        | không                                                                   | nằm trong lượt cuối của B nếu kịp                                                   |
-| Chấm                        | —                         | —                                                                       | 4 đến 6 giờ một vòng                                                                |
+| Đoạn           | Task, theo thứ tự         | Đứng một mình được                                                      | Lượt máy, ước                                                                       |
+| -------------- | ------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Nền            | đo đường nền              | —                                                                       | 1 giờ                                                                               |
+| A. Cú bấm nhầm | 1 → 6                     | có: hai bản vá bài đo và 0,6 giây ở hộp xác nhận không cần phần nào sau | tới 1 giờ 30: E8, E9, E12, mỗi nhóm tới 30 phút                                     |
+| B. «Mở lại»    | 2 → 3 → 4 → 5 → 7 → 8 → 9 | có, sau A                                                               | tới 2 giờ 15: E2, E5, E6, E7 tới 30 phút, E19 tới 15; thêm 1 giờ cho bộ kiểm cả kho |
+| Chấm           | —                         | —                                                                       | 4 đến 6 giờ một vòng                                                                |
 
 - Số của nhóm là trần khai ở `evals.yaml`, chưa đo. 1 giờ lấy từ lượt 54–55 phút của hàng `canh-mot-khoi-mot-kieu`; giờ chấm lấy từ hai hàng nêu ở `design.md` (3 giờ 40 và 5 giờ 50).
 - Bộ bài đơn vị trước mỗi commit mã cũng cần lượt, chưa tính ở trên. Không lượt nào đè lên 06:30–07:15 ngày 28/12.
-- AC-10: ghép `main` khi hàng «chạm hai lần không đổi giá» đã vào. Sáng 28/12 chưa vào thì hỏi chủ kho cho tách: AC-10 và E11 sang một hàng riêng, phần còn lại đi trước, ba hộp ấy chạy như hôm nay.
 
 ## Phép phá, viết cùng lúc với mã
 
@@ -224,6 +220,5 @@ CPU chậm 6 lần (`Emulation.setCPUThrottlingRate`, Chromium). Ca nào chỉ x
 | AC-7     | bỏ luật ở hộp chung; bỏ riêng khoá phím; 600 thành 500                                                  | `answered by the press that opened it`, ca phím, mức 590                                                            |
 | AC-8     | khoá cả «Thôi»; 600 thành 700                                                                           | `the way out was held`, mức 610                                                                                     |
 | AC-9     | bốn hộp khai sai                                                                                        | tên tệp                                                                                                             |
-| AC-10    | bỏ phần giữ                                                                                             | `words lost after a refused save`                                                                                   |
 | AC-11    | năm bản phá ở E12, ba ở E18                                                                             | ca đã nêu ở hai eval ấy                                                                                             |
 | AC-12    | đặt ở chỗ lời báo thường; không ẩn khi hộp mở; bỏ dấu ×                                                 | `covers the bottom bar`, `covers a button of the open box`, `no way to dismiss`                                     |

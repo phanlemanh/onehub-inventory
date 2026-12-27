@@ -88,14 +88,6 @@ evals:
     expected: "exit 0; đọc mọi chỗ dùng hộp chung trong src, in số đếm khác 0 và bằng số của lệnh quét. Chiều đỏ, bốn bản phá: hộp nhập không khai giữ chữ, hộp xác nhận không khai, miễn mà thiếu lý do, hộp dựng thẳng từ thư viện → mỗi bản đỏ và gọi tên tệp"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
-  - id: E11
-    criterion: AC-10
-    executor: test
-    cmd: bash _acceptance/hop-hoi-mot-cach-tra-loi/rang/chay.sh da-ban
-    paths: ["src/modules/listings/ui/listing-cell-edit.tsx", "src/components/candidate/form-dialog.tsx", "tests/hop-hoi/**"]
-    expected: "exit 0; Đã bán, Đã cho thuê, Rút, mở từ ô trên lưới và từ hồ sơ: như E1 với giá chốt, ngày, lý do. Bài của hàng «chạm hai lần không đổi giá» còn xanh. Chiều đỏ: bỏ phần giữ → «words lost after a refused save: <trạng thái>»"
-    evidence_required: [run_id, exit_code, verifier, verified_at, output]
-
   - id: E12
     criterion: AC-11
     executor: test

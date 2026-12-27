@@ -50,8 +50,6 @@ Viết theo lời khuyên ở Hỏi-1 tới Hỏi-4. «13 hộp» kê ở mục 
   dù lệch chỗ cú trước bao nhiêu, Then việc không được làm và hộp vẫn mở. Con trỏ lúc mở vẫn ở «Thôi», nên Enter lần hai chỉ đóng hộp.
 - AC-8: Given hộp ấy đã hiện đủ 0,6 giây, When bấm một lần, Then việc làm đúng một lần. «Thôi» nhận ngay từ đầu; hộp nhập thường nhận «Lưu» ngay.
 - AC-9: Given một hộp mới thêm vào sản phẩm, When nó quên khai cách giữ chữ hay cách nhận câu trả lời, Then bộ kiểm đỏ và gọi tên tệp; khai miễn thì phải có lý do.
-- AC-10: Given hộp chuyển sang «Đã bán», «Đã cho thuê» hay «Rút» đang lưu, When rời rồi lần lưu không thành, Then như AC-1 với giá chốt,
-  ngày và lý do. Làm sau khi hàng «chạm hai lần không đổi giá» vào nhánh chính.
 - AC-11: Given máy chạy bài chậm 6 lần, When chạy ba ca bấm hai lần ở `tests/e2e/mot-khoi-mot-kieu.spec.ts`, Then chúng xanh khi sản phẩm đúng và đỏ ở
   đủ năm bản phá; Given máy khựng tới 300 ms ngay trước hay 350 ms ngay sau lúc vẽ, When chạy `call-press.test.tsx` và bốn bài dùng chung đồng hồ bấm,
   Then xanh khi sản phẩm đúng và vẫn đỏ khi khoá 0,6 giây mất hay không mở. Không đổi 600 ms, 24 px hay điều nào các bài đang canh.
@@ -79,7 +77,7 @@ Viết theo lời khuyên ở Hỏi-1 tới Hỏi-4. «13 hộp» kê ở mục 
 | Tên góc nhìn · Gắn sang căn khác | mở lại được | như trên |
 | Đổi người giữ căn · Bàn giao · Gộp liên hệ | mở lại được, người dùng tự bấm lại | như trên |
 | Đổi vai | mở lại được, nút nằm ở dải đầu màn; vai vừa bị người khác đổi thì không | như trên |
-| Đã bán, Đã cho thuê, Rút | AC-10 | hàng «chạm hai lần không đổi giá» |
+| Đã bán, Đã cho thuê, Rút | hàng nối (chủ kho tách 27/12) | hàng «chạm hai lần không đổi giá» |
 | Xoá liên hệ, gỡ căn, gỡ chủ nhà, xoá góc nhìn, ngừng dùng một mục, ngắt Zalo | không có ô nhập | chờ 0,6 giây |
 | Khoá, Hoàn tác bàn giao, Bỏ nối dự án | không có ô nhập | chờ 0,6 giây |
 | Gỡ thành viên · Xoá tên và số | miễn: luật đóng riêng đã ký | đã chờ 0,6 giây từ NQ-B |
@@ -132,10 +130,11 @@ hỏi; thiếu quyền thì đóng ngay; lời báo của Đổi vai ở dải �
 - Trục kết cục: thành | dữ liệu bị từ chối | máy chủ lỗi | mất mạng | thiếu quyền | hết phiên | người khác vừa sửa | bản ghi không còn [SUY-TỪ-REPO: src/lib/write-failure.ts] [thước CE: đủ mọi kết cục của một lần ghi]
 - Trục cú bấm lần hai: nơi mở (menu, nút) × nhịp × khoảng lệch × chuột, ngón tay, phím [SUY-TỪ-REPO: src/components/candidate/second-press.ts] [thước CE: hai ngưỡng 0,6 giây và 24 px của luật đang chạy, đo ở hai phía]
 
-Core: AC-1 tới AC-12. Later và Never: mục «Out of scope».
+Core: AC-1 tới AC-9, AC-11 và AC-12; số AC-10 bỏ trống vì đã tách. Later và Never: mục «Out of scope».
 
 ## Out of scope
 
+- Hộp Đã bán, Đã cho thuê, Rút (AC-10 cũ): hàng nối, làm khi hàng «chạm hai lần không đổi giá» vào nhánh chính. Chủ kho chọn tách 27/12, sau khi đã duyệt phạm vi.
 - Nút quay lại của trình duyệt, tải lại trang, sang màn khác bằng menu lúc đang gõ: NQ-B đã tuyên ngoài phạm vi (sổ dòng 13).
 - Bấm lưu lại sau khi mất mạng mà lần đầu thật ra đã vào thì có thể thành hai dòng, giống hộp đang mở hôm nay: hàng «một lần lưu không thành hai dòng».
 - Chỗ ghi ngay trong hồ sơ, không qua hộp chung: Hỏi-4.
@@ -152,5 +151,5 @@ Không đổi quyền hay đường vào của vai nào.
 ## Notes
 
 - Hỏi-1 trả lời khác thì AC-1 tới AC-6 và AC-10 viết lại; Hỏi-2 khác thì câu cuối của AC-1 đổi và bỏ AC-12; Hỏi-3 khác thì AC-7 và AC-8 thu về ba hộp; Hỏi-4 khác thì thêm khoảng bốn tiêu chí và cần một dòng giữ cỡ.
-- AC-10 chưa làm được trước khi hàng kia vào nhánh chính. Tới lúc chấm mà hàng ấy chưa vào thì hỏi chủ kho: chờ, hay chuyển AC-10 sang hàng sau.
+- AC-10 và phép đo E11 đã ra khỏi hồ sơ này: hàng kia chưa vào nhánh chính, chủ kho trả lời «Tách ra» ngày 27/12. Các tiêu chí khác giữ nguyên chữ đã duyệt.
 - Bốn ca bấm thật trước cổng: xem mục «Đã đo» của design.md.
