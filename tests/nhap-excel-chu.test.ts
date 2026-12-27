@@ -22,7 +22,7 @@ describe("chu-man-nap-tep", () => {
 
   it("an undo that kept units says why it may and names each of them", () => {
     expect(C.undoneKept(["S1 01-0905", "S2 02-1101"])).toBe(
-      "Đã hoàn tác lần nạp tệp. Còn 2 căn chưa gỡ vì đã có người sửa, liên hệ chủ nhà, thêm ảnh hoặc gửi khách sau lần nạp tệp: S1 01-0905, S2 02-1101.",
+      "Đã hoàn tác lần nạp tệp. Còn 2 căn chưa gỡ vì đã có người sửa, liên hệ chủ nhà của căn, thêm ảnh hoặc gửi khách sau lần nạp tệp: S1 01-0905, S2 02-1101.",
     );
   });
 });
