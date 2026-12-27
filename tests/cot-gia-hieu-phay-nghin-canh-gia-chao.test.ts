@@ -349,6 +349,44 @@ describe("asking prices typed with both marks (AC-4)", () => {
   });
 });
 
+describe("asking prices compared in the remembered unit (AC-1)", () => {
+  it("reads a price far from the others alike with dots, with commas and with no mark", () => {
+    const asking = [4.7, 4.65, "75", 4.65, 1, 5200, "68,5", 6100, 46_000, 46_000, 4.65, "75", 5.2];
+    const closing = ["68,5", "75", 5000, "75", "75", 6100, 480, "68,5", 6100, "68,5", "68,5"];
+    const rows = [...closing, 46_000, "68,5"].map((c, i) => [asking[i]!, c]);
+    const read = (mark: string) => {
+      const file = markFile(
+        [
+          ["Giá", LIST],
+          ["Giá chốt", CLOSE],
+        ],
+        rows.map((r) => r.map((c) => (typeof c === "number" ? spell(c * 1_000_000, mark) : c))),
+        { past: "MillionPerSqm" },
+      );
+      return rows.map((_, i) => [shown(file, i, 1), shown(file, i, 2)]);
+    };
+    const dots = read(".");
+    for (const mark of [",", ""])
+      expect.soft(read(mark), `a far price read apart: «${mark}»`).toEqual(dots);
+  });
+
+  it("compares a number typed with both marks too, so a price twelve times too high is asked about", () => {
+    for (const typed of ["4.650.000", ...TWO_WAY]) {
+      const asking = [typed, typed, typed, "4.800.000.000", "4.900.000.000"];
+      const full = ["60.000.000.000", "4.800.000.000", "4.900.000.000", "5.100.000.000"];
+      const file = markFile(
+        [
+          ["Giá bán", LIST],
+          ["Giá chốt", CLOSE],
+        ],
+        [...full, typed, ...times(6, "20")].map((c, i) => [asking[i % 5]!, c]),
+        { past: "MillionPerSqm" },
+      );
+      expect.soft(shown(file, 0, 2), `a price of 60 billion written: ${typed}`).toBe("xa");
+    }
+  });
+});
+
 describe("a file of rents under a plain header (AC-4)", () => {
   const RENTS = [15, 15.5, 16, 18, 14, 15, 150];
 
@@ -366,6 +404,39 @@ describe("a file of rents under a plain header (AC-4)", () => {
           { past },
         );
         expect.soft(shown(file, 2, 2), `a far rent written: ${past} ${write(150)}`).toBe("xa");
+      }
+  });
+
+  it("never writes a closing rent as the price of a home, though one asking price is a home to sell", () => {
+    const FIVE = [5, 5.5, 4.5, 6, 4, 5, 5000];
+    const FIFTEEN = [15, 16, 15.5, 18, 14, 20, 5000];
+    /** Asking prices in millions, the closing prices as they are typed, and the rows a person is asked about. */
+    const files: readonly (readonly [readonly number[], readonly (number | string)[], number[]])[] =
+      [
+        [FIVE, ["5000", "5500", "4500", "6000", "4000", "5000", "5000"], [0, 1, 2, 3, 4, 5, 6]],
+        [
+          FIFTEEN,
+          ["15000", "16000", "15500", "18000", "14000", "20000", "15000"],
+          [0, 1, 2, 3, 4, 5, 6],
+        ],
+        [FIFTEEN, [15, 1600, 15.5, 18, 1400, 20, 4800], [1, 4]],
+      ];
+    for (const [asking, closing, asked] of files)
+      for (const mark of ["", ".", ","]) {
+        const write = (c: number | string) =>
+          typeof c === "number" ? spell(c * 1_000_000, mark) : c;
+        const file = markFile(
+          [
+            ["Giá", LIST],
+            ["Giá chốt", CLOSE],
+          ],
+          closing.map((c, i) => [write(asking[i]!), write(c)]),
+          { past: "Million" },
+        );
+        for (const i of asked)
+          expect
+            .soft(shown(file, i, 2), `a rent written as a price: ${write(closing[i]!)}`)
+            .not.toMatch(/(ty|tr)$/);
       }
   });
 

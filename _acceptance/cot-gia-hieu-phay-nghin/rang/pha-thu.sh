@@ -248,6 +248,13 @@ else
     'two spellings read apart: ' "$W"
   red "E1 · a few prices of homes among rents taken for the middle" "$PAST" \
     'past.length * 2 >= typed.length ? past : []' 'past' 'a far rent written: ' "$C"
+  red "E1 · rents left out of the count as thousandths of a price" "$PAST" \
+    '.filter((value) => value >= FULL_PRICE);' '.filter(isPastThousands);' 'a rent written as a price: ' "$C"
+  red "E1 · a number in full read by the remembered unit" "$FACT" \
+    'const full = wholeInFull(c);' 'const full = null as number | null;' 'a far price read apart: ' "$C"
+  red "E1 · a number typed with both marks left out of the comparison" "$FACT" \
+    'const full = wholeInFull(c);' 'const full = c.includes(".") && c.includes(",") ? null : wholeInFull(c);' \
+    'a price of 60 billion written: ' "$C"
   red "E1 · numbers typed with both marks counted against the middle" "$PAST" \
     '.filter((raw) => !isTwoWay(raw))' '' 'a small closing price asked: mostly both marks' "$C"
   red "E1 · the middle lost beside as many numbers in doubt" "$PAST" \

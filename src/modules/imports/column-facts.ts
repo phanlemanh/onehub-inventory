@@ -18,6 +18,7 @@ import {
   readDate,
   readPriceUnder,
   saysBillions,
+  wholeInFull,
   type PriceBeside,
   type PriceDoubt,
   type PriceReading,
@@ -26,7 +27,7 @@ import type { PriceUnit } from "./file-context";
 import { deniesNext, readYesNoPart } from "./guess";
 import type { Choices, ColumnMatch, LayerView } from "./mark";
 import { priceDoubtOf, readPriceHeader } from "./price-header";
-import { asksInBillions, fileUnitFor, pastDoubt, rememberedOn } from "./price-past";
+import { asksInBillions, fileUnitFor, FULL_PRICE, pastDoubt, rememberedOn } from "./price-past";
 import {
   hasDeposit,
   oncePerText,
@@ -329,7 +330,12 @@ function priceFacts(
   const isMixed = file?.hasThousandths === true && (isBesideFull || isAskingInFull);
   const asRemembered =
     (isLeftShort || isMixed) && !file?.isTakenBack
-      ? cells.flatMap((c) => readPriceUnder(c, { ...undoubted, said: before }).value ?? [])
+      ? cells.flatMap((c) => {
+          const full = wholeInFull(c);
+          return full !== null && full >= FULL_PRICE
+            ? full
+            : (readPriceUnder(c, { ...undoubted, said: before }).value ?? []);
+        })
       : [];
   const farBoth = [isBesideFull ? whole : [], asRemembered]
     .filter((prices) => prices.length >= ENOUGH_PRICES)
