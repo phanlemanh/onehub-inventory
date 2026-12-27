@@ -1033,7 +1033,7 @@ const HAND_WAITS: readonly (readonly [string, number, string])[] = [
   ],
   [
     "tests/e2e-db/bang-hang-ma-can-tron.spec.ts",
-    514,
+    520,
     "async function still(page: Page): Promise<void> {",
   ],
   [
