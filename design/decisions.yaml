@@ -656,3 +656,9 @@ decisions:
     source: "row NQ-B of docs/plan/lo-trinh.json, after the owner's answer «Nhận cả ba» to the consistency report of 2026-12-19: a shared block looks and behaves the same on every screen; a screen that needs it otherwise is declared with its reason, or is a debt with the row that repays it (design/behaviors.md, «Một khối, một kiểu»)"
     check: "test:tests/mot-khoi-mot-kieu/debt.test.ts"
     note: "scope approved by Manh Phan on 2026-12-24; a person has not confirmed the wording of this row. Held by tests/mot-khoi-mot-kieu/typed.test.ts (every typed field and every way a record opens or closes, for the row leave-unsaved-asks), tests/mot-khoi-mot-kieu/locked.test.ts (every button of the product, for the row submit-not-disabled), tests/mot-khoi-mot-kieu/dates.test.ts (dates), tests/mot-khoi-mot-kieu/head.test.ts (the button at a screen's head, measured by tests/e2e-db/mot-khoi-mot-kieu.spec.ts) and tests/mot-khoi-mot-kieu/debt.test.ts (the debts, repaid by row NQ-C). No machine holds two checks yet: «so thiết lập khối chung» and «kê «Màn cùng khối»»; row NQ-D takes them"
+  - id: one-answer-one-look
+    layer: patterns
+    kind: closed
+    source: "row NQ-C of docs/plan/lo-trinh.json, the scope gate of 2026-12-24: the chosen answer of every «choose one» group has a soft fill and a ✓, never the look of the button that saves; one block draws it, src/components/candidate/choice-button.tsx"
+    check: "test:tests/don-mot-kieu/choice.test.tsx"
+    note: "approved by Manh Phan at the scope gate of don-mot-khoi-mot-kieu on 2026-12-24. tests/don-mot-kieu/choice-scan.test.ts reads every conditional button of src and wants the shared block or a reason in tests/don-mot-kieu/declared.ts"

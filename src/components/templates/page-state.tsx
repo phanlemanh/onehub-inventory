@@ -26,11 +26,14 @@ const COPY = {
 export function PageState({
   kind,
   onRetry,
+  busy = false,
   returnTo = "/",
   homeHref = "/",
 }: {
   kind: PageStateKind;
   onRetry?: () => void;
+  /** While it reads again: the button keeps its words and the focus, says it is busy and takes no second press. */
+  busy?: boolean;
   returnTo?: string;
   homeHref?: string;
 }) {
@@ -44,7 +47,16 @@ export function PageState({
         </EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
-        {kind === "error" && onRetry ? <Button onClick={onRetry}>{FRAME_COPY.retry}</Button> : null}
+        {kind === "error" && onRetry ? (
+          <Button
+            onClick={onRetry}
+            disabled={busy}
+            focusableWhenDisabled
+            aria-busy={busy ? true : undefined}
+          >
+            {FRAME_COPY.retry}
+          </Button>
+        ) : null}
         {kind === "not-found" || kind === "forbidden" ? (
           <Link href={homeHref} className={buttonVariants()}>
             {FRAME_COPY.goHome}

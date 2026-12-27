@@ -26,6 +26,14 @@ export interface ListingDetails {
   occupantType?: ListingOccupantType | undefined;
 }
 
+/** What a write asks when its turn comes; the writes of one listing wait for each other, so that may be long after the press. */
+export interface WriteTurn {
+  /** What else must be answered before it: a write of the same listing the grid does not know of. */
+  ahead?: Promise<void> | undefined;
+  /** Told the version it leaves over. False keeps it here: nothing is sent, and the write answers «fault». */
+  leaves: (version: number) => boolean;
+}
+
 /** The project of a waiting unit: as its field shows it, and as an undo gives it back (row DT-5). */
 export interface ProjectHeld {
   draft: ProjectDraft;
@@ -46,7 +54,7 @@ export interface DetailsEditApi {
    * with a change of the project, which is no part of the listing: the one it gives, and the one the page read. `began`
    * is the project the page had read when the edit began, and whether the edit began from one sent from here instead;
    * absent for a press that is no edit, an undo. `remade` gives the change again when its turn comes, from what the
-   * listing holds then: an earlier save it counted on may have failed.
+   * listing holds then: an earlier save it counted on may have failed. `turn` is asked then too (row NQ-C).
    */
   write: (
     id: string,
@@ -55,6 +63,7 @@ export interface DetailsEditApi {
     via?: "record-ready",
     project?: ProjectSent,
     remade?: (held: Listing) => ListingChange,
+    turn?: WriteTurn,
   ) => Promise<WriteOutcome>;
   saved: (id: string) => Listing | undefined;
   /**

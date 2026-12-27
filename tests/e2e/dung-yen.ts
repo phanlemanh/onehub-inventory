@@ -25,7 +25,25 @@ export async function dungYen(page: Page): Promise<void> {
         .map((a) => a.finished.catch(() => undefined)),
     ),
   );
-  if ((await page.locator(ASKED).count()) > 0) await page.waitForTimeout(OWN_PRESS_MS);
+  if ((await page.locator(ASKED).count()) > 0) await readFirst(page);
+}
+
+/**
+ * Waits out the pause of what has just come up (src/components/candidate/own-press.ts), in full, on a slow machine too. The
+ * pause counts from the first frame drawn with it, and a busy page draws that one late: two frames asked for from here come
+ * after it, and the time from there is read on the page's own clock, the one the pause goes by. Measured in
+ * bam-khi-khung-muon.spec.ts. Not for a page whose clock is held still: no frame comes there. It never presses again: a
+ * press that is lost must show.
+ */
+export async function readFirst(page: Page): Promise<void> {
+  await page.evaluate(async (pause) => {
+    const frame = () => new Promise<void>((drawn) => requestAnimationFrame(() => drawn()));
+    await frame();
+    await frame();
+    const drawn = performance.now();
+    while (performance.now() - drawn < pause)
+      await new Promise((wait) => setTimeout(wait, pause - (performance.now() - drawn)));
+  }, OWN_PRESS_MS);
 }
 
 /**
@@ -35,7 +53,7 @@ export async function dungYen(page: Page): Promise<void> {
  */
 export async function answerable(button: Locator): Promise<void> {
   await button.waitFor();
-  await button.page().waitForTimeout(OWN_PRESS_MS);
+  await readFirst(button.page());
 }
 
 /** Presses such a button, once it takes a press. */

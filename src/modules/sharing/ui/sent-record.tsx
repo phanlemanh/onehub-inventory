@@ -1,5 +1,6 @@
 // One sent link in the record panel beside the Sent grid (decision 0024: the floating panel is how every row opens).
 import type { GridRow, RegionRecord } from "@/components/candidate/data-region";
+import { RecordField } from "@/components/candidate/record-field";
 import { EMPTY, formatByKind } from "@/lib/format";
 
 import { sentColumns, type SentField } from "./sent-rows";
@@ -7,7 +8,7 @@ import { sentColumns, type SentField } from "./sent-rows";
 const text = (value: unknown): string =>
   value === null || value === undefined ? "" : String(value);
 
-/** The record body: every column as label and value, then the units the link carries, one per line. */
+/** The record body: every column on the record's shared line (row NQ-C, AC-4), then the units the link carries, one per line. */
 export function SentRecordBody({
   row,
   headers,
@@ -21,21 +22,20 @@ export function SentRecordBody({
 }) {
   return (
     <div data-slot="sent-record" data-link-id={row.id} className="flex flex-col gap-4">
-      <dl data-slot="sent-record-fields" className="grid grid-cols-5 gap-x-4 gap-y-2">
+      <div data-slot="sent-record-fields" className="flex flex-col gap-2">
         {sentColumns(headers).map((column) => {
           const value = row[column.field];
           return (
-            <div key={column.field} data-field={column.field} className="contents">
-              <dt className="col-span-2 text-muted-foreground">{column.header}</dt>
-              <dd className="col-span-3 min-w-0 break-words tabular-nums">
+            <RecordField key={column.field} label={column.header} mode="read" field={column.field}>
+              <span className="tabular-nums">
                 {value === null || value === undefined || value === ""
                   ? EMPTY
                   : formatByKind(column.kind, value)}
-              </dd>
-            </div>
+              </span>
+            </RecordField>
           );
         })}
-      </dl>
+      </div>
       <section data-slot="sent-record-units" className="flex flex-col gap-2 border-t pt-4">
         <h3 className="text-sm font-medium">{unitsHeading}</h3>
         <ul className="flex flex-col gap-1 text-sm">

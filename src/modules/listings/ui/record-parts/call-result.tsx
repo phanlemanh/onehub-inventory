@@ -8,11 +8,21 @@
 // from 768 a side sheet.
 // Row DT-2 (Hỏi-3): the record's foot opens it with `writes="call"` — the outcomes of the listing's status (callOptions),
 // each saved as one call through the call door, «no answer» too; Today keeps `writes="change"` and row 14's four choices.
-import { useEffect, useId, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
+import {
+  useContext,
+  useEffect,
+  useId,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 
+import { ChoiceButton } from "@/components/candidate/choice-button";
 import { BottomSheet, BottomSheetFoot } from "@/components/candidate/bottom-sheet";
 import { useLeaveAsk } from "@/components/candidate/data-region";
 import { useOpenings } from "@/components/candidate/late-answer";
+import { useOwnPress } from "@/components/candidate/own-press";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { notifyResult } from "@/components/templates/notify";
 import { Button } from "@/components/ui/button";
@@ -20,11 +30,21 @@ import { Input } from "@/components/ui/input";
 import type { Listing, ListingStandardStatus, OwnerCallOutcome } from "@/generated/ontology";
 
 import { priceAsksAgain, priceUnchanged, readPrice } from "../../edit-rules";
-import type { ListingSaveDoor } from "../../save-door";
+import { RECORD_ONLY_OUTCOMES } from "../../owner-call";
+import type { ListingSaveDoor, SaveOutcome } from "../../save-door";
 import { vnDay } from "../../today-queue";
 import { httpSaveDoor } from "../http-save-door";
+import { DetailsEditContext } from "../listing-details-edit";
 
-import { CALL_COPY as C, callNotSaved, type CallFailure, type Word } from "./call-copy";
+import {
+  CALL_COPY as C,
+  callFailed,
+  callNotSaved,
+  mayBeSaved,
+  type CallFailure,
+  type Word,
+} from "./call-copy";
+import { useLostCall } from "./call-lost";
 import { CALL_MODE_COPY as M } from "./call-mode-copy";
 import { useLastCalls, type LastCalls, type SentCall } from "./last-calls";
 import {
@@ -87,6 +107,12 @@ export interface CallResultPanelProps {
   writes?: "call" | "change";
 }
 
+/**
+ * One width for the place of the button that saves a call, whatever it says («Lưu», «Đang lưu…»): it stands at the end of
+ * the row, so a narrower word would bring «Thôi» under the finger that has just pressed it.
+ */
+export const SAVE_PLACE = "min-w-36";
+
 /** The outcome a row-14 choice stands for on its own; the deal choice stands for its three paths. */
 const choiceOutcome = (c: CallChoice): OwnerCallOutcome | null =>
   c === "deal" ? null : outcomeOf(c, null);
@@ -134,6 +160,10 @@ export function CallResultPanel(props: CallResultPanelProps) {
   const [refused, setRefused] = useState(false);
   /** The person left while the save ran: the screen may show another unit by the time the answer comes. */
   const openings = useOpenings();
+  const lost = useLostCall();
+  const press = useOwnPress(problem?.text);
+  /** The record under the panel, when there is one: told of every call it may hold, so its history reads again. */
+  const record = useContext(DetailsEditContext);
   const own = useLastCalls();
   const calls = props.calls ?? own;
   // Drawn again with every answer: the call that failed may have been sent from a sheet that is gone (row NQ-B).
@@ -188,8 +218,9 @@ export function CallResultPanel(props: CallResultPanelProps) {
     setProblem(null);
   };
 
-  /** Shows a problem and puts the focus on its field; with no field the focus stays on the button. */
+  /** Shows a problem and puts the focus on its field. With no field nothing moves it; a save has disabled the button by then. */
   const show = (next: NonNullable<Problem>) => {
+    press.shown();
     setProblem(next);
     if (next.kind === "message" && next.field) document.getElementById(next.field)?.focus();
   };
@@ -230,6 +261,13 @@ export function CallResultPanel(props: CallResultPanelProps) {
         text: M.problem("no-outcome", words, "", oneRow ? options.length : undefined),
       });
     const input = inputOf(confirmed);
+    if ("kind" in input && input.kind !== "ask") return show(input);
+    const lookFirst = (why: CallFailure) => {
+      record?.changed();
+      show({ kind: "message", text: callFailed(why, words, true) });
+    };
+    const unsure = lost.moved(listing.id, afterSavedCall(listing, calls.of(listing.id)).version);
+    if (unsure) return lookFirst(unsure);
     if ("kind" in input) return show(input);
     const change =
       writes === "call"
@@ -246,14 +284,24 @@ export function CallResultPanel(props: CallResultPanelProps) {
     const ahead = calls.of(listing.id).at(-1)?.value.answer;
     const call: SentCall = { listPrice: input.price };
     const mine = calls.add(listing.id, call);
-    const send = async () => {
+    let sent: number | null = null;
+    /** Kept here as its turn came: the answer of the call before it was lost meanwhile. */
+    let kept: CallFailure | null = null;
+    const going = lost.going(listing.id);
+    const send = async (): Promise<SaveOutcome> => {
       let saved: Listing | undefined;
       try {
-        // The one ahead first: its answer says which version this one goes over.
+        // The one ahead first: its answer says which version this one goes over. It may be of a page that is gone.
         if (ahead) await ahead.catch(() => null);
+        if (going.ahead) await going.ahead;
+        // Asked as it leaves, not at the press: it may have waited for the one ahead.
+        const { version } = afterSavedCall(listing, calls.of(listing.id));
+        kept = lost.moved(listing.id, version);
+        if (kept !== null) return { kind: "fault" };
+        sent = navigator.onLine ? version : null;
         const got = await door.save({
           id: listing.id,
-          version: afterSavedCall(listing, calls.of(listing.id)).version,
+          version,
           change,
           at: new Date().toISOString(),
         });
@@ -265,29 +313,45 @@ export function CallResultPanel(props: CallResultPanelProps) {
       }
     };
     call.answer = send();
-    const out = await call.answer;
-    setBusy(false);
-    if (out.kind !== "saved") {
-      const why: CallFailure = out.kind;
-      const missing = out.kind === "invalid" && out.why.rule === "not-ready" && out.why.missing;
-      if (!still())
-        return notifyResult({
-          message: missing ? C.notReady(missing, tx) : callNotSaved(why, words),
-        });
-      // AC-5, AC-6: the listing is not ready to list; say what it misses, as the record's move-to-Active button does.
-      if (missing) return setProblem({ kind: "message", text: C.notReady(missing, tx) });
-      setRefused(why === "refused");
-      return setProblem({ kind: "message", text: C.failed(why, words) });
+    // Over only once what became of it is told: the next call of this unit asks right after.
+    try {
+      const out = await call.answer;
+      setBusy(false);
+      if (kept !== null) {
+        if (still()) return lookFirst(kept);
+        record?.changed();
+        return notifyResult({ message: callNotSaved({ why: kept }, unitName, words, tx) });
+      }
+      if (out.kind !== "saved") {
+        const { why, before } = lost.failed(listing.id, out.kind, sent);
+        const twice =
+          before ||
+          (sent !== null && change.field === "call" && RECORD_ONLY_OUTCOMES.has(change.outcome));
+        if (mayBeSaved(why)) record?.changed();
+        const missing = out.kind === "invalid" && out.why.rule === "not-ready" && out.why.missing;
+        if (!still())
+          return notifyResult({
+            message: callNotSaved({ why, missing: missing || null }, unitName, words, tx),
+          });
+        // AC-5, AC-6: the listing is not ready to list; say what it misses, as the record's move-to-Active button does.
+        if (missing) return show({ kind: "message", text: C.notReady(missing, tx) });
+        setRefused(why === "refused");
+        return show({ kind: "message", text: callFailed(why, words, twice) });
+      }
+      lost.saved(listing.id);
+      record?.changed();
+      if (change.field === "call") {
+        notifyResult({ message: M.saved(unitName) });
+        onDone({ kind: "called", outcome: change.outcome, listing: out.listing }, still());
+      } else if (isCallChoice(choice)) {
+        notifyResult({ message: C.saved(choice, unitName) });
+        onChoice?.(null);
+        onDone({ kind: "saved", choice, listing: out.listing }, still());
+      }
+      if (still()) onClose();
+    } finally {
+      going.over();
     }
-    if (change.field === "call") {
-      notifyResult({ message: M.saved(unitName) });
-      onDone({ kind: "called", outcome: change.outcome, listing: out.listing }, still());
-    } else if (isCallChoice(choice)) {
-      notifyResult({ message: C.saved(choice, unitName) });
-      onChoice?.(null);
-      onDone({ kind: "saved", choice, listing: out.listing }, still());
-    }
-    if (still()) onClose();
   };
 
   useEffect(() => {
@@ -328,12 +392,11 @@ export function CallResultPanel(props: CallResultPanelProps) {
       {oneRow ? null : (
         <div className="grid grid-cols-2 gap-2">
           {CALL_CHOICES.map((c) => (
-            <Button
+            <ChoiceButton
               key={c}
-              type="button"
               data-call-choice={c}
               data-call-outcome={choiceOutcome(c) ?? undefined}
-              variant={choice === c ? "default" : "outline"}
+              chosen={choice === c}
               aria-pressed={choice === c}
               aria-keyshortcuts={C.key[c]}
               onClick={() => pick(c)}
@@ -343,7 +406,7 @@ export function CallResultPanel(props: CallResultPanelProps) {
                 <span data-call-name>{C.choice[c]}</span>
                 <kbd className="text-xs opacity-70">{C.key[c]}</kbd>
               </span>
-            </Button>
+            </ChoiceButton>
           ))}
         </div>
       )}
@@ -375,7 +438,7 @@ export function CallResultPanel(props: CallResultPanelProps) {
               setProblem(null);
             }}
             onKeyDown={(e) => {
-              if (e.key === "Enter") void save();
+              if (e.key === "Enter" && !press.key(e)) void save();
             }}
           />
           <PriceRead text={priceText} previous={busy ? sentOver : standing} />
@@ -386,11 +449,10 @@ export function CallResultPanel(props: CallResultPanelProps) {
         <fieldset className="flex flex-col gap-2">
           <legend className="text-sm text-muted-foreground">{C.dealAsk}</legend>
           {DEAL_PATHS.map((p, i) => (
-            <Button
+            <ChoiceButton
               key={p}
-              type="button"
               data-call-outcome={outcomeOf("deal", p) ?? undefined}
-              variant={deal === p ? "default" : "outline"}
+              chosen={deal === p}
               aria-pressed={deal === p}
               aria-keyshortcuts={String(i + 1)}
               onClick={() => pickDeal(p)}
@@ -402,7 +464,7 @@ export function CallResultPanel(props: CallResultPanelProps) {
                 </span>
                 <span className="text-xs opacity-70">{C.dealTo(p, words)}</span>
               </span>
-            </Button>
+            </ChoiceButton>
           ))}
         </fieldset>
       ) : null}
@@ -452,15 +514,17 @@ export function CallResultPanel(props: CallResultPanelProps) {
       <Button type="button" variant="outline" onClick={close}>
         {C.cancel}
       </Button>
-      {problem?.kind === "ask" ? (
-        <Button type="button" disabled={busy} onClick={() => void save(true)}>
-          {busy ? C.busy : C.confirmPrice}
-        </Button>
-      ) : (
-        <Button type="button" disabled={busy} onClick={() => void save()}>
-          {busy ? C.busy : C.save}
-        </Button>
-      )}
+      <div {...press.guard} className={`${SAVE_PLACE} [&>button]:min-h-11`}>
+        {problem?.kind === "ask" ? (
+          <Button className="w-full" type="button" disabled={busy} onClick={() => void save(true)}>
+            {busy ? C.busy : C.confirmPrice}
+          </Button>
+        ) : (
+          <Button className="w-full" type="button" disabled={busy} onClick={() => void save()}>
+            {busy ? C.busy : C.save}
+          </Button>
+        )}
+      </div>
     </>
   );
 
@@ -497,12 +561,11 @@ export function OutcomeRow({
   return (
     <div data-slot="call-outcomes" className="grid grid-cols-2 gap-2">
       {options.map((o) => (
-        <Button
+        <ChoiceButton
           key={o.outcome}
-          type="button"
           size={size}
           data-call-outcome={o.outcome}
-          variant={picked === o.outcome ? "default" : "outline"}
+          chosen={picked === o.outcome}
           aria-pressed={picked === o.outcome}
           aria-keyshortcuts={o.key}
           onClick={() => onPick(o.outcome)}
@@ -512,7 +575,7 @@ export function OutcomeRow({
             <span data-call-name>{C.outcome(o.outcome, transaction)}</span>
             <kbd className="text-xs opacity-70">{o.key}</kbd>
           </span>
-        </Button>
+        </ChoiceButton>
       ))}
     </div>
   );

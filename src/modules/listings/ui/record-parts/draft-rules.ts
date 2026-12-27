@@ -29,6 +29,7 @@ import {
 } from "../../unit-place";
 import { SEARCH_CODE_LIMIT, type FoundUnit, type UnitKeeper } from "../../unit-search-types";
 import { CELL_EDIT_COPY, exactNumber } from "../cell-edit-copy";
+import { ATTRIBUTE_NONE } from "../unit-attributes-edit";
 
 import { DRAFT_COPY } from "./draft-copy";
 import { PLACE_COPY } from "../place-copy";
@@ -103,6 +104,75 @@ export const EMPTY_DRAFT: DraftState = {
   submitError: null,
   unitValues: {},
 };
+
+/**
+ * What each part of the draft is to the person (row NQ-C, AC-7): the name of the unit, which «Mở hồ sơ» carries on by
+ * itself; what they typed or chose beside it; or what the screen keeps for itself, never theirs to lose. The box «Lấy
+ * lại…» is one press to make again, so it is the screen's. A new field does not compile until it has its line here.
+ * The project is the unit's name in the three fields only: under a code it is given to the unit (draftTypedBesidesUnit).
+ */
+const DRAFT_PARTS: Record<keyof DraftState, "unit name" | "typed" | "screen"> = {
+  code: "unit name",
+  project: "unit name",
+  buildingText: "unit name",
+  unitText: "unit name",
+  keeper: "typed",
+  price: "typed",
+  unitValues: "typed",
+  chosen: "screen",
+  manual: "screen",
+  pricePrevious: "screen",
+  reuse: "screen",
+  saving: "screen",
+  refusedListingId: "screen",
+  heldBy: "screen",
+  errors: "screen",
+  submitError: "screen",
+};
+const partsOf = (kind: "unit name" | "typed") =>
+  (Object.keys(DRAFT_PARTS) as (keyof DraftState)[]).filter((key) => DRAFT_PARTS[key] === kind);
+
+/** The words a part of the draft holds, by field; what follows the catalog, and the last listing's price, are not words. */
+function wordsIn(s: DraftState, key: keyof DraftState): Record<string, string> {
+  if (key === "project") return { project: s.project.typed };
+  if (key === "price") return { price: s.price === s.pricePrevious ? "" : s.price };
+  if (key === "unitValues")
+    return Object.fromEntries(
+      Object.entries(s.unitValues).map(([f, v]) => [f, v === ATTRIBUTE_NONE ? "" : v]),
+    );
+  const value = s[key];
+  return { [key]: typeof value === "string" ? value : "" };
+}
+
+/** Whether a part holds words now that the draft did not open with. */
+function differs(now: DraftState, from: DraftState, keys: readonly (keyof DraftState)[]): boolean {
+  return keys.some((key) => {
+    const before = wordsIn(from, key);
+    return Object.entries(wordsIn(now, key)).some(
+      ([field, text]) => text.trim() !== "" && text.trim() !== (before[field] ?? "").trim(),
+    );
+  });
+}
+
+/** The unit's name of a draft and nothing else: what the add row put in it, not what was typed beside it before. */
+export const startOf = (s: DraftState): DraftState => ({
+  ...EMPTY_DRAFT,
+  code: s.code,
+  project: s.project,
+  buildingText: s.buildingText,
+  unitText: s.unitText,
+});
+
+/** Whether closing would lose something the person put in; `from` is the draft as it opened (startOf). */
+export const draftTyped = (now: DraftState, from: DraftState): boolean =>
+  differs(now, from, [...partsOf("unit name"), ...partsOf("typed")]);
+
+/** Whether something besides the unit's name would be lost: «Mở hồ sơ» shows that very unit, so its name is not. */
+export const draftTypedBesidesUnit = (now: DraftState, from: DraftState): boolean =>
+  differs(now, from, [
+    ...partsOf("typed"),
+    ...(!now.manual && takesProject(now) ? (["project"] as const) : []),
+  ]);
 
 const without = (errors: DraftState["errors"], ...fields: DraftField[]): DraftState["errors"] =>
   Object.fromEntries(Object.entries(errors).filter(([f]) => !fields.includes(f as DraftField)));
