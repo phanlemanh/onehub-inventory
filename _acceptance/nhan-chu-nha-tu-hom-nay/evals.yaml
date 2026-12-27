@@ -131,7 +131,7 @@ evals:
     executor: script
     cmd: bash _acceptance/nhan-chu-nha-tu-hom-nay/rang/chay.sh E12
     layer: backend-effect
-    paths: ["src/app/(app)/page.tsx", "src/app/(app)/today/**", "src/app/(app)/inbox/**", src/app/api/v1/messaging/**, "db/migrations/07*.sql", tests/e2e-db/nhan-chu-nha-san.ts, src/modules/workspace/**, src/modules/messaging/**, src/modules/listings/kept-units.ts, src/modules/listings/today-*.ts, services/zalo/**, "_acceptance/nhan-chu-nha-tu-hom-nay/rang/**", "tests/nhan-chu-nha-thu-that.test.ts"]
+    paths: ["src/app/(app)/page.tsx", "src/app/(app)/today/**", "src/app/(app)/inbox/**", src/app/api/v1/messaging/**, "db/migrations/07*.sql", tests/e2e-db/nhan-chu-nha-san.ts, src/modules/workspace/**, src/modules/messaging/**, src/modules/listings/kept-units.ts, src/modules/listings/today-*.ts, services/zalo/**, "_acceptance/nhan-chu-nha-tu-hom-nay/rang/**", "tests/nhan-chu-nha-thu-that.test.ts", "_acceptance/nhan-chu-nha-tu-hom-nay/evidence/thu-that.jsonl"]
     expected: "exit 0; đọc nhật ký lần thử thật của chủ kho tại đúng commit đang chấm: có bước xác nhận hai số chưa từng nhắn nhau trước lần này; đủ các bước theo thứ tự, người cầm máy kia xác nhận một tin đúng chữ, câu trả lời hiện ở việc ≤60 giây; nhật ký chỉ có tên bước, giờ, nguồn, commit. Chiều đỏ: thiếu bước xác nhận ấy, thiếu bước khác, sai commit, hay nhật ký có chữ số dài từ chín trở lên thì đỏ kèm tên bước"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 

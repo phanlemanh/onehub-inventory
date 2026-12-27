@@ -224,4 +224,8 @@ không có việc kế. Đây là lối chặt nhất khớp lời đã duyệt:
     Hôm nay xuống dòng dưới. Vẫn bấm được, không mất chữ. AC-11 đo ở 360, 414, 1024, 1440.
   - Điện thoại xoay ngang, màn thấp khoảng 375 điểm: ngăn «Nhắn» luôn hiện đang nhắn cho ai, nhưng có thể phải cuộn trong ngăn mới thấy nút
     «Gửi» hay tên chủ nhà thứ hai. Máy còn đặt chữ to gấp đôi thì tiêu đề ngăn bị khuất, ô viết và «Gửi» vẫn tới được.
+  - Hôm nay trên điện thoại: gửi xong, dòng của căn ấy tự chuyển xuống dưới khi máy biết tin đã tới. Chạm «Gọi» đúng lúc ấy có thể trúng
+    căn kế bên và mở nhầm cuộc gọi cho chủ căn khác; không có tin nào bị gửi. Chỉ đọc mã, chưa đo.
+  - Trang cài đặt Zalo của sàn: nút xác nhận «Ngắt» chưa giữ lại 0,6 giây như các nút gửi, nên chạm hai lần liền có thể ngắt kết nối ngay.
+    Nối lại bằng cách quét mã. Chỉ đọc mã, chưa đo.
   - Trang riêng của khách chưa có trong kho: AC-9 đo link khách, danh sách link và chữ chép. Hàng làm trang ấy phải đo.
