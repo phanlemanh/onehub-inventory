@@ -5,7 +5,9 @@ slug: han-phan-e2e-db-120
 owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ci]
-status: draft
+status: approved
+approved_by: Phan Le Manh
+approved_at: 2026-12-28
 design_doc: _acceptance/han-phan-e2e-db-120/design.md
 ---
 
