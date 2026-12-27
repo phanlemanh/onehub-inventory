@@ -228,4 +228,6 @@ không có việc kế. Đây là lối chặt nhất khớp lời đã duyệt:
     căn kế bên và mở nhầm cuộc gọi cho chủ căn khác; không có tin nào bị gửi. Chỉ đọc mã, chưa đo.
   - Trang cài đặt Zalo của sàn: nút xác nhận «Ngắt» chưa giữ lại 0,6 giây như các nút gửi, nên chạm hai lần liền có thể ngắt kết nối ngay.
     Nối lại bằng cách quét mã. Chỉ đọc mã, chưa đo.
+  - Hồ sơ căn trên điện thoại rộng 360 điểm: mã căn ở đầu hồ sơ bị rút, như «SA5 12.…», vì nhường chỗ cho năm nút. Có từ trước hàng này,
+    không sửa ở đây.
   - Trang riêng của khách chưa có trong kho: AC-9 đo link khách, danh sách link và chữ chép. Hàng làm trang ấy phải đo.
