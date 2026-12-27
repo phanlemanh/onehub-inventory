@@ -112,8 +112,9 @@ luật. Mọi trường hợp khác vẫn bị cơ sở dữ liệu từ chối.
   màn, khuôn Trang chủ và trang quyết định khai đủ; `make ontology` xanh.
 - **AC-12 — Zalo thật.** (cross-layer) Given số Zalo thử của sàn và một số đóng vai chủ nhà đã là bạn mà **hai số chưa từng nhắn nhau**, sản phẩm chạy tại máy từ bản đang chấm · When chủ kho bấm «Nhắn» ở một việc, sửa
   chữ, bấm «Gửi»; số kia trả lời · Then người cầm máy xác nhận trước đó chưa có tin nào, rồi nhận đúng một tin đúng chữ; dấu và câu trả lời hiện ở chính việc ấy trong 60 giây và trong Hộp thư. Nhật ký thử chỉ có tên bước, giờ,
-  nguồn, commit. **Sửa ngày 27/12:** lúc kết bạn hai số đã có lời chào hay nhãn dán. Chủ kho: «Tôi chấp nhận kết quả không test lại nữa»;
-  máy hiểu là bỏ điều kiện «chưa từng nhắn nhau» và lời xác nhận «trước đó chưa có tin nào» cho riêng lần thử 22:07. Các vế khác giữ nguyên.
+  nguồn, commit. **Sửa ngày 27/12:** người dùng chấm lần thử 22:07 là đạt, dù lúc kết bạn hai số đã có lời chào hay nhãn dán. Chủ kho:
+  «Tôi chấp nhận kết quả không test lại nữa», rồi «Nên ghi vào là người dùng chấm đạt». Vì vậy, cho riêng lần ấy, bỏ điều kiện «chưa từng nhắn
+  nhau» và lời xác nhận «trước đó chưa có tin nào». Các vế khác giữ nguyên.
 
 ## Coverage
 
