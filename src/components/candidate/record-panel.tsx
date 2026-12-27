@@ -38,6 +38,7 @@ import { Dialog } from "@base-ui/react/dialog";
 import { GRID_COPY } from "./grid-copy";
 import { InDialog } from "./form-dialog";
 import { useOwnPress } from "./own-press";
+import { useHeightVar } from "./height-var";
 import { RECORD_FOOTER_VAR } from "./record-footer";
 import {
   PIN_DEFAULT_SHARE,
@@ -55,20 +56,7 @@ import {
 
 /** The record's footer, measured into RECORD_FOOTER_VAR (./record-footer.ts) while it is shown (row 3g). */
 export function RecordFooter({ children }: { children: ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const root = document.documentElement;
-    const set = () => root.style.setProperty(RECORD_FOOTER_VAR, `${el.offsetHeight}px`);
-    set();
-    const watch = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(set);
-    watch?.observe(el);
-    return () => {
-      watch?.disconnect();
-      root.style.removeProperty(RECORD_FOOTER_VAR);
-    };
-  }, []);
+  const ref = useHeightVar(RECORD_FOOTER_VAR);
   return (
     <div ref={ref} data-slot="record-panel-footer">
       {children}
@@ -297,6 +285,14 @@ export function useSendOpen(): boolean {
 /** Opens a record in place of what the panel shows, asking first about what is typed there. */
 export function openRecordAddress(id: string): void {
   leaveOpenRecord(() => replaceWithRecord(id));
+}
+
+/**
+ * Opens a record for a box that stands in it, once the question has been asked (way-back.ts asks it): asked again here
+ * it would come twice. The record that is open already stays as it is.
+ */
+export function openRecordAsked(id: string): void {
+  if (recordIdIn(window.location.search) !== id) replaceWithRecord(id);
 }
 
 /**

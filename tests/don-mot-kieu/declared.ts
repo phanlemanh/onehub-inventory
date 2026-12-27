@@ -48,6 +48,11 @@ export const CHOICES: ChoiceNames = {
       why: "the button that confirms: red when it removes something",
     },
     {
+      file: "src/components/candidate/use-change.tsx",
+      what: "...answering.guard",
+      why: HELD,
+    },
+    {
       file: "src/modules/contacts/ui/contacts-grid.tsx",
       what: "variant",
       why: `«Thêm liên hệ» at the head and in the empty list: ${PLACE}`,

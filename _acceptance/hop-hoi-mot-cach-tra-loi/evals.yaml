@@ -93,8 +93,8 @@ evals:
     executor: test
     cmd: bash _acceptance/hop-hoi-mot-cach-tra-loi/rang/chay.sh hai-lan-bam
     long_running: 30
-    paths: ["tests/e2e/mot-khoi-mot-kieu.spec.ts", "src/components/candidate/second-press.ts", "src/components/candidate/own-press.ts"]
-    expected: "exit 0; ba ca bấm hai lần xanh khi trang chậm 6 lần, gồm mức 590; ca đối chứng 610 thì luật không được chặn: «Lưu» bị bấm đúng một lần. Năm bản phá trên bản chép, mỗi bản đỏ đúng ca đã nêu: bỏ luật; 600 thành 500; 600 thành 700; bỏ giới hạn 24 px; coi mọi cú hai là vừa lộ ra"
+    paths: ["tests/e2e/mot-khoi-mot-kieu.spec.ts", "tests/e2e/hai-cu.ts", "tests/e2e/nut-luu-dung-cho.spec.ts", "tests/e2e-db/xoa-bam-dup.spec.ts", "tests/e2e-db/cham-dup-muc-loc.spec.ts", "tests/hop-hoi/hai-cu.test.ts", "src/components/candidate/second-press.ts", "src/components/candidate/own-press.ts"]
+    expected: "exit 0; ba ca bấm hai lần xanh khi trang chậm 6 lần, gồm mức 590; ca đối chứng 610 thì luật không được chặn: «Lưu» bị bấm đúng một lần. Năm bản phá trên bản chép, mỗi bản đỏ đúng ca đã nêu: bỏ luật; 600 thành 500; 600 thành 700; bỏ giới hạn 24 px; coi mọi cú hai là vừa lộ ra. Mở rộng của bài kiểm, không đổi tiêu chí: ba tệp khác cùng kiểu bấm hai lần cũng xanh khi trang chậm 6 lần, và bài đọc mọi tệp trình duyệt không thấy hai cú bấm nào chỉ cách nhau bằng lệnh chờ"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E19

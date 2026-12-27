@@ -170,6 +170,10 @@ export const LAYER_COPY = {
     }`,
   /** The result once the server answered: how many matched, how many still wait. */
   assigned: (matched: number, waiting: number) => `Đã khớp ${matched} căn, còn chờ ${waiting}`,
+  units: (n: number, u: string) => `${n} ${u}`,
+  /** The picker was left half way: what is done, and what «Mở lại» goes on with. */
+  assignLeft: (sent: number, left: number, u: string) =>
+    `Đã gán ${sent} ${u}, còn ${left} ${u} chưa gán.`,
   assignFailed: "Chưa gán được. Các dòng vẫn đang chọn, bạn bấm lại sau ít phút.",
   /** A project must be chosen before the picker commits. */
   projectMissing: `Chọn một ${projectWord()} trong danh sách.`,

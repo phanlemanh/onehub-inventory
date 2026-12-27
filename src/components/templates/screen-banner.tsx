@@ -14,6 +14,8 @@ export interface ScreenBannerState {
   title: string;
   detail: string;
   retry?: () => void;
+  /** Brings back what was not saved (row hop-hoi-mot-cach-tra-loi). */
+  press?: { label: string; onPress: () => void };
   /** Where the person can put it right. */
   action?: { label: string; href: string };
 }
@@ -46,23 +48,25 @@ export function getScreenBanner(): ScreenBannerState | null {
   return current ?? standing;
 }
 
-function subscribe(listener: () => void): () => void {
+/** Hears every change of the banner. */
+export function onScreenBanner(listener: () => void): () => void {
   listeners.add(listener);
-  return () => listeners.delete(listener);
+  return () => void listeners.delete(listener);
 }
 
 export function useScreenBanner(): ScreenBannerState | null {
-  return useSyncExternalStore(subscribe, getScreenBanner, () => null);
+  return useSyncExternalStore(onScreenBanner, getScreenBanner, () => null);
 }
 
 /**
  * Runs a save. When it fails because the device is offline, the banner says it was not saved and offers a retry;
- * the form is left alone, so what the person typed stays. Any other failure is the caller's to report.
+ * the form is left alone, so what the person typed stays. Any other failure is the caller's to report. Saved, it takes
+ * down what a failed save of this kind put up, and no other banner.
  */
 export async function saveWithBanner(save: () => Promise<void>): Promise<boolean> {
   try {
     await save();
-    clearScreenBanner();
+    if (current?.kind === "save-failed") clearScreenBanner();
     return true;
   } catch (error) {
     if (typeof navigator !== "undefined" && navigator.onLine === false) {
@@ -116,6 +120,11 @@ export function ScreenBanner() {
       {banner.retry ? (
         <Button size="sm" variant="outline" onClick={banner.retry}>
           {FRAME_COPY.retry}
+        </Button>
+      ) : null}
+      {banner.press ? (
+        <Button size="sm" variant="outline" onClick={banner.press.onPress}>
+          {banner.press.label}
         </Button>
       ) : null}
       {banner.action ? (

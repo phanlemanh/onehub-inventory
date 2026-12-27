@@ -6,10 +6,11 @@
 // and the record does not change. The «…» item opens the dialog through a small store, since a «…» slot asks for an item
 // and draws nothing; the dialog itself has to stand somewhere in the record (MoveToOtherUnitDialog).
 import { useRouter } from "next/navigation";
-import { useContext, useState, useSyncExternalStore } from "react";
+import { useContext, useRef, useState } from "react";
 
 import { FormDialog, useFieldMissing } from "@/components/candidate/form-dialog";
 import { useOpenings } from "@/components/candidate/late-answer";
+import { recordIdIn } from "@/components/candidate/data-region";
 import type { WriteOutcome } from "@/components/candidate/use-change";
 import { notifyResult } from "@/components/templates/notify";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
@@ -21,40 +22,19 @@ import type { FoundUnit, UnitKeeper } from "../../unit-search-types";
 import { DetailsEditContext } from "../listing-details-edit";
 import { CELL_EDIT_COPY } from "../cell-edit-copy";
 import { RECORD_COPY } from "../record-copy";
+import { listingThere, useInventoryWaysBack, type MoveDraft } from "../ways-back-context";
 
+import { boxOf, type BoxTarget } from "./box-target";
 import { DRAFT_COPY } from "./draft-copy";
 import { keeperSentence } from "../place-copy";
 import { PlaceLine } from "./draft-place-line";
 import { codeOf } from "./draft-rules";
 import { UnitCodeField, type UnitCodeFieldProps } from "./draft-unit-code";
 
-/** The listing being moved and the unit it is on now; null while no dialog is open. */
-export interface MoveTarget {
-  listingId: string;
-  unitNumber: string;
-}
-
-let target: MoveTarget | null = null;
-const listeners = new Set<() => void>();
-
-function setTarget(next: MoveTarget | null): void {
-  target = next;
-  for (const listener of listeners) listener();
-}
-
-/** Opens the dialog on one listing (the «…» item calls it with the listing in view). */
-export function openMove(next: MoveTarget): void {
-  setTarget(next);
-}
-
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-}
-
-const readTarget = (): MoveTarget | null => target;
+/** The listing being moved and the unit it is on now. The «…» item opens the dialog with the listing in view. */
+export type MoveTarget = BoxTarget<MoveDraft>;
+const dialog = boxOf<MoveDraft>();
+export const openMove = dialog.open;
 
 /** What the move's answer means: moved, an error under the input (the unit is taken), or one for the whole dialog. */
 export type MoveResult =
@@ -116,14 +96,20 @@ function MoveCodeField(props: Omit<UnitCodeFieldProps, "id">) {
 function MoveBody({ at, onClose }: { at: MoveTarget; onClose: () => void }) {
   const api = useContext(DetailsEditContext);
   const router = useRouter();
-  const [code, setCode] = useState("");
-  const [chosen, setChosen] = useState<FoundUnit | null>(null);
-  const [keeper, setKeeper] = useState<UnitKeeper | null>(null);
-  const [fieldError, setFieldError] = useState<string | null>(null);
-  const [formError, setFormError] = useState<{ message: string; refused: boolean } | null>(null);
+  const ways = useInventoryWaysBack();
+  const { again } = at;
+  const [code, setCode] = useState(again?.draft.code ?? "");
+  const [chosen, setChosen] = useState<FoundUnit | null>(again?.draft.chosen ?? null);
+  const [keeper, setKeeper] = useState<UnitKeeper | null>(again?.draft.keeper ?? null);
+  const [fieldError, setFieldError] = useState<string | null>(again?.errors["field"] ?? null);
+  const [formError, setFormError] = useState<{ message: string; refused: boolean } | null>(
+    again?.errors["form"] ? { message: again.errors["form"], refused: false } : null,
+  );
   const [busy, setBusy] = useState(false);
   // Closing takes this body away; one opened since on the same listing is another, with its own words (row NQ-B).
   const openings = useOpenings();
+  /** What the listing was when this move was first sent; none before that, and none once a change of it was told. */
+  const seen = useRef(again?.draft.version);
   const taken = takenBy(chosen, at.listingId, keeper);
   const unitWords = label("Unit");
   const submit = async () => {
@@ -134,11 +120,23 @@ function MoveBody({ at, onClose }: { at: MoveTarget; onClose: () => void }) {
     }
     setBusy(true);
     const still = openings.sent();
+    const record = recordIdIn(window.location.search) ?? at.listingId;
     const outcome = await api.write(
       at.listingId,
       { field: "unit", upi: chosen.upi },
       new Date().toISOString(),
+      undefined,
+      undefined,
+      undefined,
+      {
+        seen: seen.current,
+        leaves: (version) => {
+          seen.current = version;
+          return true;
+        },
+      },
     );
+    if (outcome === "conflict") seen.current = undefined;
     const result = moveResult(outcome, api.refusal?.(at.listingId) ?? null, codeOf(chosen));
     if (still()) setBusy(false);
     if (result.kind === "moved") {
@@ -155,12 +153,30 @@ function MoveBody({ at, onClose }: { at: MoveTarget; onClose: () => void }) {
               `${unitWords.toLocaleLowerCase("vi")} ${codeOf(chosen)}`,
               outcome,
             );
-      notifyResult({ message: why });
+      const over = outcome === "expired" || (result.kind === "form" && result.refused);
+      if (!ways || over) notifyResult({ message: why });
+      else
+        ways.move({
+          name: at.unitNumber,
+          message: why,
+          draft: {
+            record,
+            listingId: at.listingId,
+            unitNumber: at.unitNumber,
+            code,
+            chosen,
+            keeper,
+            version: seen.current,
+          },
+          errors: { [result.kind]: result.message },
+          there: listingThere(at.listingId, "events"),
+        });
     } else if (result.kind === "field") setFieldError(result.message);
     else setFormError({ message: result.message, refused: result.refused });
   };
   return (
     <FormDialog
+      box="typed"
       open
       onOpenChange={(open) => (open ? undefined : onClose())}
       title={DRAFT_COPY.moveToOtherUnit(unitWords)}
@@ -169,6 +185,7 @@ function MoveBody({ at, onClose }: { at: MoveTarget; onClose: () => void }) {
       busyLabel={RECORD_COPY.saving}
       busy={busy}
       slot="move-to-other-unit"
+      resumed={again !== undefined}
       formError={formError?.message}
       refused={formError?.refused ?? false}
       missing={() =>
@@ -208,7 +225,7 @@ function MoveBody({ at, onClose }: { at: MoveTarget; onClose: () => void }) {
  * the grid's DetailsEditProvider, to write through the grid's door.
  */
 export function MoveToOtherUnitDialog() {
-  const at = useSyncExternalStore(subscribe, readTarget, () => null);
+  const at = dialog.useTarget();
   if (!at) return null;
-  return <MoveBody key={at.listingId} at={at} onClose={() => setTarget(null)} />;
+  return <MoveBody key={at.listingId} at={at} onClose={() => dialog.open(null)} />;
 }

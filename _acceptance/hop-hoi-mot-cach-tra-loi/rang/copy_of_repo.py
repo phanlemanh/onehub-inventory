@@ -45,7 +45,7 @@ def edited(edits: Edits) -> dict[str, str]:
 
 
 @contextlib.contextmanager
-def copy_of_repo(edits: Edits) -> Iterator[str]:
+def copy_of_repo(edits: Edits, own_packages: bool = False) -> Iterator[str]:
     changed = edited(edits)
     os.makedirs(RUNS, exist_ok=True)
     root = tempfile.mkdtemp(prefix="copy-", dir=RUNS)
@@ -64,7 +64,15 @@ def copy_of_repo(edits: Edits) -> Iterator[str]:
         for path, text in changed.items():
             with open(os.path.join(root, path), "w", encoding="utf-8") as f:
                 f.write(text)
-        os.symlink(os.path.join(ROOT, "node_modules"), os.path.join(root, "node_modules"))
+        packages = os.path.join(root, "node_modules")
+        if own_packages:
+            # A server of the framework takes no packages from outside its own folder. The copy shares the disk's blocks.
+            os.mkdir(packages)
+            share = ["-cR"] if sys.platform == "darwin" else ["-R", "--reflink=auto"]
+            held = [e.path for e in os.scandir(os.path.join(ROOT, "node_modules")) if e.name != ".cache"]
+            subprocess.run(["cp", *share, *held, packages], check=True)
+        else:
+            os.symlink(os.path.join(ROOT, "node_modules"), packages)
         yield root
     finally:
         shutil.rmtree(root, ignore_errors=True)

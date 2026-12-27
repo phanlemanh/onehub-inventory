@@ -5,9 +5,16 @@ import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 
 import { FormDialog } from "@/components/candidate/form-dialog";
 import { useOpenings } from "@/components/candidate/late-answer";
+import { canSendAgain, type WayBackProps } from "@/components/candidate/way-back";
 import { Badge } from "@/components/reui/badge";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
-import { type Notice, notify, notifyResult } from "@/components/templates/notify";
+import {
+  type Notice,
+  notify,
+  notifyResult,
+  notifyScreenStaying,
+  sentences,
+} from "@/components/templates/notify";
 import {
   clearScreenBanner,
   getScreenBanner,
@@ -53,21 +60,22 @@ function useTell(until: unknown) {
     },
     [until],
   );
+  /** Another work's words, or another member's, have the banner. */
+  const taken = () => {
+    const now = getScreenBanner();
+    return !!now && now !== said.current && ["save-failed", "other"].includes(now.kind ?? "");
+  };
   /** `lost`: the answer did not come. The frame's «no network» then says enough, and leaves when the network is back. */
   function tell(notice: Notice, lost = false) {
     const before = getScreenBanner();
-    const taken =
-      before && before !== said.current && ["save-failed", "other"].includes(before.kind ?? "");
-    const { message, detail } = notice;
-    if (!onScreen.current || taken)
-      notify("result", { message: detail ? `${message}. ${detail}` : message });
+    if (!onScreen.current || taken()) notify("result", { message: sentences(notice) });
     else if (!lost) notify("screen", notice);
     else if (before?.kind !== "offline")
       showScreenBanner({ kind: "offline", title: FRAME_COPY.offline.title, detail: "" });
     const now = getScreenBanner();
     if (now !== before) said.current = now;
   }
-  return { tell, onScreen };
+  return { tell, taken, onScreen };
 }
 
 /** The body of a refused change of roles; `roles` are the ones held now. */
@@ -149,25 +157,39 @@ function RolePicker({
   );
 }
 
-/** «Invite»: email, the company's name for the person, roles. One press sends one invitation mail. */
+/** What the invite dialog held when it was left. */
+export interface InviteDraft {
+  email: string;
+  name: string;
+  roles: Role[];
+}
+
+/**
+ * «Invite»: email, the company's name for the person, roles. One press sends one invitation mail. Opened again on words
+ * that were not sent (`start`) it has no button of its own, and says when it is closed.
+ */
 export function InviteDialog({
   labels,
   onInvited,
-}: {
+  start,
+  onLeft,
+  onClose,
+}: WayBackProps<InviteDraft> & {
   labels: MembersLabels;
   onInvited: (name: string) => void;
+  onClose?: () => void;
 }) {
   const id = useId();
-  const [open, setOpen] = useState(false);
-  const [email, setEmail] = useState("");
-  const [name, setName] = useState("");
-  const [roles, setRoles] = useState<Role[]>([]);
+  const [open, setOpen] = useState(start !== undefined);
+  const [email, setEmail] = useState(start?.draft.email ?? "");
+  const [name, setName] = useState(start?.draft.name ?? "");
+  const [roles, setRoles] = useState<Role[]>(start?.draft.roles ?? []);
   const [errors, setErrors] = useState<{
     email?: string;
     name?: string;
     roles?: string;
     form?: string;
-  }>({});
+  }>(start?.errors ?? {});
   const [busy, setBusy] = useState(false);
   const refusal = useRefusal();
   // Left while the invitation is sent and opened for the next person: the answer is told, and touches that box alone.
@@ -198,9 +220,17 @@ export function InviteDialog({
     if (Object.keys(found).length) return;
     setBusy(true);
     const still = openings.sent();
-    const fail = (why: { email?: string; form?: string }) => {
+    const fail = (why: { email?: string; form?: string }, status = 0) => {
       if (still()) setErrors(why);
-      else tellLeft(cleanName, why.email ?? why.form ?? COPY.failed);
+      else if (!onLeft || !canSendAgain(status))
+        tellLeft(cleanName, why.email ?? why.form ?? COPY.failed);
+      else
+        onLeft({
+          name: cleanName,
+          message: leftWords(cleanName, why.email ?? why.form ?? COPY.failed),
+          draft: { email, name, roles },
+          errors: why,
+        });
     };
     try {
       const res = await fetch(MEMBERS_BASE_PATH, {
@@ -212,14 +242,15 @@ export function InviteDialog({
         if (still()) {
           setOpen(false);
           reset();
+          onClose?.();
         }
         onInvited(cleanName);
       } else if (res.status === 409) fail({ email: COPY.alreadyMember });
       else if (res.status === 400) fail({ email: COPY.emailInvalid });
       else if (res.status === 403) {
         if (still()) refusal.refused();
-        fail({ form: FRAME_COPY.refusedAction });
-      } else fail({ form: COPY.failed });
+        fail({ form: FRAME_COPY.refusedAction }, res.status);
+      } else fail({ form: COPY.failed }, res.status);
     } catch {
       fail({ form: COPY.failed });
     } finally {
@@ -229,8 +260,10 @@ export function InviteDialog({
 
   return (
     <FormDialog
+      box="typed"
       slot="invite-dialog"
-      trigger={{ render: <Button size="sm" />, label: labels.invite }}
+      {...(start ? {} : { trigger: { render: <Button size="sm" />, label: labels.invite } })}
+      resumed={start !== undefined}
       badge={
         <Badge size="sm" variant="warning-light">
           {labels.company}
@@ -247,6 +280,7 @@ export function InviteDialog({
         if (!next) {
           reset();
           refusal.onClose();
+          onClose?.();
         }
       }}
       onSubmit={() => void submit()}
@@ -293,7 +327,17 @@ export function InviteDialog({
 
 /** What a dialog left while it was sent did not do, by the name of the person: the dialog open now is another (row NQ-B). */
 function tellLeft(name: string, why: string) {
-  notifyResult({ message: `${name}: ${why === COPY.failed ? COPY.failedLater : why}` });
+  notifyResult({ message: leftWords(name, why) });
+}
+function leftWords(name: string, why: string): string {
+  return `${name}: ${why === COPY.failed ? COPY.failedLater : why}`;
+}
+
+/** The roles chosen for one member, and the ones they held when the box was opened: the server still compares those. */
+export interface RolesDraft {
+  member: Member;
+  seen: Role[];
+  roles: Role[];
 }
 
 const sameRoles = (a: readonly Role[], b: readonly Role[]) =>
@@ -303,22 +347,26 @@ const sameRoles = (a: readonly Role[], b: readonly Role[]) =>
  * «Change roles» of one member; the last company admin cannot drop the role. The send carries the roles this dialog
  * opened with (`seen`), whatever the list behind it reads meanwhile. Another person changed them first: the server
  * refuses, the dialog stays with the roles held now, and `onRoles` gives them to the row, as it does after a save.
+ * Left while it was sent, its refusal stands in the banner with the way back to the roles chosen (`onLeft`).
  */
 export function RolesDialog({
   member,
   labels,
   onRoles,
   onSaved,
+  start: again,
+  onLeft,
   ...given
 }: {
   member: Member;
   labels: MembersLabels;
   onRoles: (roles: Role[]) => void;
   onSaved: () => void;
-} & Opened) {
+} & Opened &
+  WayBackProps<RolesDraft>) {
   const [open, setOpen, controlled] = useOpened(given);
-  const [roles, setRoles] = useState<Role[]>(member.roles);
-  const [seen, setSeen] = useState<Role[]>(member.roles);
+  const [roles, setRoles] = useState<Role[]>(again?.draft.roles ?? member.roles);
+  const [seen, setSeen] = useState<Role[]>(again?.draft.seen ?? member.roles);
   // The server refused once because the roles had changed: the boxes hold the new ones until the person picks again.
   const [stale, setStale] = useState(false);
   function start() {
@@ -332,18 +380,31 @@ export function RolesDialog({
     setShown(open);
     if (open) start();
   }
-  const [errors, setErrors] = useState<{ roles?: string; form?: string }>({});
+  const [errors, setErrors] = useState<{ roles?: string; form?: string }>(again?.errors ?? {});
   const [busy, setBusy] = useState(false);
   const refusal = useRefusal();
   // The dialog can be closed while the save is on its way: its refusal is then said in the screen banner, never lost.
   const openNow = useRef(open);
-  const { tell, onScreen } = useTell(open);
+  const { tell, taken, onScreen } = useTell(open);
   useEffect(() => {
     openNow.current = open;
   }, [open]);
-  function refuse(inside: { roles?: string; form?: string }, notice: Notice, lost = false) {
+  /** `over`: the same roles sent again would be refused again, so there is no way back to them. */
+  function refuse(inside: { roles: string } | { form: string }, notice: Notice, over: boolean) {
     if (openNow.current && onScreen.current) setErrors(inside);
-    else tell(notice, lost);
+    else if (over || !onLeft) tell(notice);
+    else leave(inside, notice);
+  }
+  /** Says it with the way back: in the banner, or among the notices that stay when the banner is another's. */
+  function leave(errors: Record<string, string>, notice: Notice, inBanner = !taken()) {
+    onLeft?.({
+      draft: { member, seen, roles },
+      errors,
+      name: member.name,
+      message: sentences(notice),
+      there: () => stillMember(member.userId),
+      ...(inBanner ? { tell: (stay) => notifyScreenStaying(notice, stay) } : {}),
+    });
   }
   // Opened again since the send, the box stays: a save that went through closes only the one that sent it (row NQ-B).
   const openings = useOpenings();
@@ -383,21 +444,32 @@ export function RolesDialog({
         setSeen(answer.roles);
         setRoles(answer.roles);
         setStale(true);
-        refuse({ roles: COPY.rolesStale }, COPY.rolesNotSaved(member.name, labels.changeRoles));
+        refuse(
+          { roles: COPY.rolesStale },
+          COPY.rolesNotSaved(member.name, labels.changeRoles),
+          true,
+        );
         onRoles(answer.roles);
       } else if (answer.error === "last-admin") {
         const why = COPY.lastAdmin(labels.companyAdmin);
-        refuse({ roles: why }, asNotice(why));
+        refuse({ roles: why }, asNotice(onLeft ? leftWords(member.name, why) : why), false);
       } else if (res.status === 403) {
         if (openNow.current && onScreen.current) refusal.refused();
-        refuse({ form: FRAME_COPY.refusedAction }, asNotice(FRAME_COPY.refusedAction));
+        refuse({ form: FRAME_COPY.refusedAction }, asNotice(FRAME_COPY.refusedAction), true);
       } else if (res.status === 401) {
         const { title, next } = FRAME_COPY.sessionExpired;
-        refuse({ form: COPY.failed }, { message: title, detail: next });
-      } else refuse({ form: COPY.failed }, asNotice(COPY.rolesServerFailed(member.name)));
+        refuse({ form: COPY.failed }, { message: title, detail: next }, true);
+      } else refuse({ form: COPY.failed }, asNotice(COPY.rolesServerFailed(member.name)), false);
     } catch {
       // The answer was lost, not the change: outside the dialog nothing says whether it was saved.
-      refuse({ form: COPY.failed }, COPY.rolesUnknown(member.name, labels.changeRoles), true);
+      const unknown = COPY.rolesUnknown(member.name, labels.changeRoles);
+      if (openNow.current && onScreen.current) setErrors({ form: COPY.failed });
+      else if (!onLeft) tell(unknown, true);
+      else {
+        // «No network» leaves the banner when the network is back, so the way back is never in it.
+        if (onScreen.current && !taken()) tell(unknown, true);
+        leave({ form: COPY.failed }, { message: `${unknown.message}.` }, false);
+      }
     } finally {
       setBusy(false);
     }
@@ -405,6 +477,7 @@ export function RolesDialog({
 
   return (
     <FormDialog
+      box="typed"
       slot="roles-dialog"
       {...(controlled
         ? {}
@@ -433,6 +506,7 @@ export function RolesDialog({
         start();
         setErrors({});
       }}
+      resumed={again !== undefined}
       // Nothing of the person's own is lost while the boxes still hold the roles the server gave.
       askBeforeDiscard={!sameRoles(roles, seen)}
       onSubmit={() => void submit()}
@@ -454,6 +528,13 @@ export function RolesDialog({
       />
     </FormDialog>
   );
+}
+
+/** Whether the person is still in the company; null when the server does not say. */
+async function stillMember(userId: string): Promise<boolean | null> {
+  const res = await fetch(MEMBERS_BASE_PATH, { cache: "no-store" });
+  if (!res.ok) return null;
+  return ((await res.json()) as { members: Member[] }).members.some((m) => m.userId === userId);
 }
 
 async function errorCode(res: Response): Promise<string | undefined> {
@@ -515,6 +596,7 @@ export function LockDialog({
 
   return (
     <FormDialog
+      box="answer"
       slot="lock-dialog"
       {...(controlled
         ? {}
@@ -534,6 +616,7 @@ export function LockDialog({
       title={`${lock.lock} · ${member.name}`}
       description={COPY.lockLead(member.name)}
       submitLabel={lock.confirmLock}
+      irreversible={member.userId}
       busyLabel={COPY.locking}
       busy={busy}
       open={open}
@@ -675,6 +758,7 @@ export function RemoveDialog({
 
   return (
     <FormDialog
+      box="answer"
       slot="remove-dialog"
       title={`${remove.remove} · ${member.name}`}
       description={COPY.removeLead(member.name, labels.company)}

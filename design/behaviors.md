@@ -184,6 +184,17 @@ khai một dòng kèm lý do; chỗ lệch chưa sửa là một dòng nợ mang
   nó; ô mở sau giữ nguyên chữ và con trỏ, kết quả vẫn báo bằng toast. Dựng ở `src/components/candidate/late-answer.ts`; bài
   giữ là `owner.test.tsx`, `price.test.tsx` và `page.test.tsx` trong `tests/mot-khoi-mot-kieu/`. Phép quét ô gõ chữ không
   thấy loại lỗi này: ô mới có lưu qua mạng phải có bài riêng.
+- **Rời hộp lúc đang lưu mà lần lưu không thành:** lời báo nêu tên thứ vừa lưu, có nút «Mở lại», đứng tới khi bấm, gạt hay rời
+  màn. Bấm thì đúng hộp ấy mở ra với mọi thứ lúc bấm lưu, kèm câu lỗi; đang gõ chỗ khác thì hỏi «Bỏ thay đổi?» trước. Không có
+  nút khi mở lại cũng không lưu được: thiếu quyền, hết phiên, bản ghi không còn. Chữ chỉ nằm trong bộ nhớ của màn đang mở.
+  Dựng ở `src/components/candidate/way-back.ts`.
+- **Hộp xác nhận chờ 0,6 giây:** nút làm việc không lấy lại được, kể cả ở hộp xác nhận chung của `useChange`, chỉ nhận cú bấm
+  sau khi hộp đã hiện 0,6 giây; «Thôi» nhận ngay, hộp nhập thường nhận «Lưu» ngay. Dựng ở
+  `src/components/candidate/own-press.ts`.
+- **Hộp mới phải khai:** mỗi `FormDialog` khai `box`: giữ chữ khi lưu hỏng (`typed`), nhận câu trả lời (`answer`), hoặc miễn kèm
+  lý do. Quên khai thì `tests/hop-hoi/canh.test.ts` đỏ, gọi tên tệp.
+- **Chỗ của lời báo có nút «Mở lại»:** trên thanh dưới và chân hồ sơ, tối đa hai cái, dấu × chạm được 44 × 44; hộp mở thì ẩn,
+  đóng thì hiện lại. Dựng ở `src/components/templates/notice-regions.tsx`.
 
 Chưa có máy giữ: so mọi thiết lập của khối chung giữa các màn, và kê «Màn cùng khối» khi một hàng chạm khối chung (hàng NQ-D).
 
