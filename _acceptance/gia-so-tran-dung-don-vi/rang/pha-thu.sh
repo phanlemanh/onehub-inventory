@@ -78,7 +78,7 @@ if [ "${1:-nhanh}" = db ]; then
   green "$D"
   echo "ban sao xanh truoc khi pha"
   red "E4 · the facts of a column worked out again in each batch" "$STORE" \
-    '    { columns, pinned },' '    { pinned },' 'price differs from preview in batch 1' "$D"
+    '    { columns, pinned, batchOf:' '    { pinned, batchOf:' 'price differs from preview in batch 1' "$D"
   red "E4 · the pinned columns sent without their doubt" "$STORE" \
     'const columns = factsAt(run.columns, input.rowOffset, input.rows.length);' \
     'const columns = factsAt(run.columns, input.rowOffset, input.rows.length).map((x) => ({ ...x, facts: { ...x.facts, priceDoubt: undefined } })) as never as typeof run.columns;' \
@@ -134,9 +134,9 @@ else
     'return "thousand";' 'multiplied by a name: Giá (1.000 căn)' "$R"
   red "E1b · «không» read as a word of a tax" "$HEAD" '!isStrange && !isDenied && ' '!isStrange && ' \
     'multiplied by a name: Giá không (nghìn đồng)' "$R"
-  red "E1 · a price column read by the cells of another" "$FACT" 'const doubt = priceDoubtOf(column.header, {' \
-    'const doubt = priceDoubtOf("Giá", {' 'one column read by the header of another' "$R"
-  red "E1b · a number with two signs multiplied" "$READ" 'doubt.thousand && isDoubted && isOneWay' \
+  red "E1 · a price column read by the cells of another" "$FACT" 'const byHeader = priceDoubtOf(column.header, {' \
+    'const byHeader = priceDoubtOf("Giá", {' 'one column read by the header of another' "$R"
+  red "E1b · a number with two signs multiplied" "$READ" 'doubt.thousand && isDoubted && !isTwoWay(raw)' \
     'doubt.thousand && isDoubted' 'multiplied by a guess: 4.650,000' "$R"
   red "E1b · a rent counted in thousands" "$HEAD" 'const isRead = !has("rent") && ' 'const isRead = ' \
     'rent multiplied by a thousand: ' "$U"
@@ -195,29 +195,29 @@ else
   red "E5 · the price rounded to two decimals" "$COPYTEXT" 'nhân 1.000: ${formatMoneyPrecise(v)}' \
     'nhân 1.000: ${formatMoney(v)}' 'shown price is not the written price' "$V"
   red "E2 · an asked cell no longer counted among the prices of its column" "$FACT" \
-    'const { value } = readPriceUnder(c, undoubted);' 'const { value } = readPriceUnder(c, reading);' \
+    'const { value } = readPriceUnder(c, isWithoutSmall ? reading : undoubted);' 'const { value } = readPriceUnder(c, reading);' \
     'far price written in silence: Giá (triệu)' "$U -t 'matrix before'"
   red "E2 · an asked cell not counted in a column in thousands" "$FACT" \
-    'const { value } = readPriceUnder(c, undoubted);' \
-    'const { value } = readPriceUnder(c, doubt?.thousand ? reading : undoubted);' \
+    'const { value } = readPriceUnder(c, isWithoutSmall ? reading : undoubted);' \
+    'const { value } = readPriceUnder(c, isWithoutSmall || doubt?.thousand ? reading : undoubted);' \
     'far price written in silence: Giá (nghìn đồng)' "$U -t 'matrix before'"
   red "E2 · a tax column compared by another rule" "$HEAD" \
     'if (!PRICE_SAYS.test(text) || isCounted || hasStrangeWord(said))' \
     'if (!PRICE_SAYS.test(text) || isTaxAmount(said) || isCounted || hasStrangeWord(said))' \
     'far price written in silence: Số tiền thuế đã gồm phí' "$U -t 'matrix before'"
-  red "E2 · whole columns not held" "$FACT" 'const { value } = readPriceUnder(c, undoubted);' \
+  red "E2 · whole columns not held" "$FACT" 'const { value } = readPriceUnder(c, isWithoutSmall ? reading : undoubted);' \
     'const { value } = readPriceUnder(c, reading);' 'cell changed in its column: ' "$U -t 'matrix before'"
-  red "E2 · a closing price compared by another rule" "$FACT" 'const { value } = readPriceUnder(c, undoubted);' \
-    'const isClose = column.target && "standard" in column.target && column.target.standard === "Listing.closePrice"; const { value } = readPriceUnder(c, isClose ? reading : undoubted);' \
+  red "E2 · a closing price compared by another rule" "$FACT" 'const { value } = readPriceUnder(c, isWithoutSmall ? reading : undoubted);' \
+    'const isClose = column.target && "standard" in column.target && column.target.standard === "Listing.closePrice"; const { value } = readPriceUnder(c, isWithoutSmall || isClose ? reading : undoubted);' \
     'closing price read otherwise: Giá (tỷ)' "$U -t 'matrix before'"
-  red "E2 · a closing price never compared" "$FACT" 'const median = around.length >= ENOUGH_PRICES ?' \
-    'const isClose = column.target && "standard" in column.target && column.target.standard === "Listing.closePrice"; const median = !isClose && around.length >= ENOUGH_PRICES ?' \
+  red "E2 · a closing price never compared" "$FACT" 'around.length >= ENOUGH_PRICES' \
+    '!(column.target && "standard" in column.target && column.target.standard === "Listing.closePrice") && around.length >= ENOUGH_PRICES' \
     'closing price read otherwise: Giá (tỷ)' "$U -t 'matrix before'"
-  red "E2 · a file with two prices compared by another rule" "$FACT" 'const { value } = readPriceUnder(c, undoubted);' \
-    'const { value } = readPriceUnder(c, isOnlyPrice ? undoubted : reading);' 'two prices read otherwise: Giá (tỷ)' "$U -t 'matrix before'"
+  red "E2 · a file with two prices compared by another rule" "$FACT" 'const { value } = readPriceUnder(c, isWithoutSmall ? reading : undoubted);' \
+    'const { value } = readPriceUnder(c, isWithoutSmall || !isOnlyPrice ? reading : undoubted);' 'two prices read otherwise: Giá (tỷ)' "$U -t 'matrix before'"
   red "E2 · the numbers of a column over the unit it is read by" "$FACT" \
-    'readsOtherUnit: said ? said.unit === "Billion" || said.unit === "Million" : inBillions,' \
-    'readsOtherUnit: inBillions || said?.unit === "Billion" || said?.unit === "Million",' \
+    'readsOtherUnit: isCountedUnit(before) || (said ? isCountedUnit(said.unit) : inBillions),' \
+    'readsOtherUnit: isCountedUnit(before) || inBillions || isCountedUnit(said?.unit),' \
     'closing price read otherwise: Giá chốt Dong' "$U -t 'matrix before'"
   red "E1b · thousands rounded before they are multiplied" "$READ" \
     'return /^\d{7,}[.,]\d+$/.test(text) ? Number(text.replace(",", ".")) : full.value;' 'return full.value;' \

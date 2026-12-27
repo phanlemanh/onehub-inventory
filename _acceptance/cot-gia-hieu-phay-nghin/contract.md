@@ -47,13 +47,24 @@ vị: không đổi gì.
 - AC-1: Given tiêu đề trơn và máy nhớ Triệu, Tỷ hay Triệu mỗi m², When các số từ 1 triệu trở lên của cột đổi giữa ba cách viết liền, chấm nghìn và phẩy nghìn, Then mỗi ô của cột cho cùng kết quả: cùng được ghi với cùng một giá, hoặc cùng được hỏi với cùng lý do. Cả giá chào lẫn giá chốt, kể cả số trên trần giá. Riêng số có phần lẻ dưới một đồng thì không: viết liền như `4650000000.5` được làm tròn tới đồng rồi đọc như số nguyên; viết có dấu nghìn như `4.650.000.000,5` thì luôn được hỏi.
 - AC-2 (theo Hỏi-1): Given như AC-1, When ô chỉ có số từ 1 triệu tới 100 triệu (gồm hai đầu), Then ô được hỏi, dù phần lớn cột viết đủ số đồng, và cả khi giá chào của tệp ghi theo tỷ như `4,65`. Riêng ô giá chốt đứng cạnh giá chào có tiêu đề tự nói đơn vị, là giá thuê, hoặc có chữ lạ: hỏi khi xa quá 5 lần so với giá chào ở giữa; tệp có dưới 5 giá chào đọc được thì đọc như hôm nay.
 - AC-3 (theo Hỏi-2): Given tiêu đề trơn và máy nhớ Triệu mỗi m², When ô chỉ có số từ 1 triệu tới 500 triệu, Then ô được hỏi với lý do «Giá mỗi m² — gõ giá cả căn»; trên 500 triệu tới trần giá thì ô là giá cả căn, trừ ô xa các giá khác thì vẫn hỏi như thường. Khi giá chào của tệp ghi theo tỷ thì vẫn hỏi, nhưng giữ lý do hỏi chung của hàng giá đã ký. Riêng ô giá chốt đứng cạnh giá chào có tiêu đề tự nói đơn vị, là giá thuê, hoặc có chữ lạ: hỏi khi xa quá 5 lần so với giá chào ở giữa; tệp có dưới 5 giá chào đọc được thì đọc như hôm nay.
-- AC-4: Given một cột viết liền hay chấm nghìn, When một ô hôm nay được hỏi, Then sau hàng này ô ấy vẫn được hỏi, trừ ba nhóm: ô trên 500 triệu của AC-3; số nhỏ của AC-8; ô hôm nay hỏi vì «xa các giá khác» mà nay không còn xa, vì các số nhỏ cùng cột thôi được tính vào giá ở giữa hoặc được đọc theo đơn vị khác. Ô nhóm hai, và mọi ô hôm nay hỏi vì «xa», kể cả thuộc nhóm một, chỉ được ghi khi không lệch quá 5 lần so với giá chào ở giữa của tệp. Cột có ô viết phẩy nghìn thì theo chính cột ấy khi viết toàn chấm, kể cả câu hỏi «xa các giá khác»; cột lẫn cách viết cũng vậy.
+- AC-4: Given một cột viết liền hay chấm nghìn, When một ô hôm nay được hỏi, Then sau hàng này ô ấy vẫn được hỏi, trừ ba nhóm: ô trên 500 triệu của AC-3; số nhỏ của AC-8; ô hôm nay hỏi vì «xa các giá khác» mà nay không còn xa, vì các số nhỏ cùng cột thôi được tính vào giá ở giữa hoặc được đọc theo đơn vị khác. Ô nhóm hai, và mọi ô hôm nay hỏi vì «xa», kể cả thuộc nhóm một, chỉ được ghi khi không lệch quá 5 lần so với giá chào ở giữa của tệp. Cột có ô viết phẩy nghìn thì theo chính cột ấy khi viết toàn chấm, kể cả câu hỏi «xa các giá khác»; cột lẫn cách viết cũng vậy, trừ ngoại lệ về ô viết hai dấu ở cuối mục này.
 - AC-5: Given không nhớ gì, nhớ Đồng, tiêu đề nói đơn vị hay có chữ lạ, tiêu đề mà hôm nay máy hỏi mọi số trần như «Số tiền thuế đã gồm phí», tiêu đề giá thuê, hay người đã chọn đơn vị cho tệp, When đọc, Then giá và câu hỏi ở từng cách viết y như trước hàng này, kể cả chỗ hôm nay ba cách viết còn lệch nhau. Tiêu đề nói ở đây là của chính cột đang đọc; ô giá chốt nêu ở cuối AC-2 và AC-3 là ngoại lệ.
 - AC-6 (theo Hỏi-3): Given có ô là số từ 1 triệu trở lên được hỏi vì đơn vị đang nhớ, và giá chào của tệp không ghi theo tỷ, When Đầu chủ mở Xem trước, Then trên bảng có một dòng nói vì sao, bao nhiêu ô, và cách bỏ cả loạt; dòng ấy chỉ đếm các ô này, và nói rõ cách bỏ chỉ dành cho cột giá cả căn ghi đủ số đồng. Làm đúng như dòng ấy, tức quay lại «Chọn tệp» và chọn «Đồng, viết đủ số» dù ô đang hiện sẵn chữ ấy, thì không ô nào còn bị hỏi vì đơn vị nhớ; ô xa các giá khác vẫn được hỏi với lý do ấy. Cột đã ghép và câu đã trả lời vẫn giữ. Tệp có giá chào ghi theo tỷ như `4,65` thì không có dòng này: chọn «Đồng» ở đó làm cả cột giá chào bị hỏi và giá chốt `4.600.000` bị ghi 4,6 triệu. Ô giá chốt được hỏi vì xa giá chào không tính vào dòng này.
 - AC-7 (cross-layer): Given một tệp dài hơn một lượt ghi, viết phẩy nghìn, đơn vị nhớ có từ một lần nạp trước thật, When Đầu chủ áp qua đường mạng, Then giá chào trên Bảng hàng và giá chốt giữ ở lần nạp đúng bằng giá đã đọc ở Xem trước, ở mọi lượt; ô chưa trả lời thì không có giá.
-- AC-8: Given giá chốt đứng cạnh giá chào ghi đủ đồng, cả hai tiêu đề trơn, nhớ Triệu hay Triệu mỗi m², When ô giá chốt chỉ có số dưới 1 triệu, Then máy chỉ ghi khi đọc theo tỷ (phần lớn cột giá chốt ghi số tỷ) hay theo triệu (máy nhớ Triệu) ra giá từ 1 tới 100 tỷ, không lệch quá 5 lần so với giá chào ở giữa của tệp; còn lại thì hỏi. Khi các số nhỏ bị hỏi làm cột còn dưới năm giá để so, ô còn lại được so với giá chào ấy. Mọi cách viết của cột chào ra như nhau.
+- AC-8: Given giá chốt đứng cạnh giá chào ghi đủ đồng, cả hai tiêu đề trơn, nhớ Triệu hay Triệu mỗi m², When ô giá chốt chỉ có số dưới 1 triệu, Then máy chỉ ghi khi đọc theo tỷ (phần lớn cột giá chốt ghi số tỷ) hay theo triệu (máy nhớ Triệu) ra giá từ 1 tới 100 tỷ, không lệch quá 5 lần so với giá chào ở giữa của tệp; còn lại thì hỏi. Khi các số nhỏ bị hỏi làm cột còn dưới năm giá để so, ô còn lại được so với giá chào ấy. Mọi cách viết của cột chào ra như nhau, trừ ngoại lệ về ô viết hai dấu ở cuối mục này.
 - AC-9: Given cột diện tích, số phòng và cột số khác, When đọc, Then kết quả y như trước hàng này.
 - AC-10 (cross-layer): Given tệp mà máy xác định được một dự án cho cả tệp, và dự án ấy đang nhớ Triệu, Tỷ hay Triệu mỗi m², When tệp có đơn vị giá do máy đoán từ các số trong cột được nạp xong, Then đơn vị đang nhớ giữ nguyên cho lần nạp sau. Chỉ người chọn đơn vị cho tệp, hoặc tiêu đề cột giá chào mà máy đọc ra đơn vị từ chính tiêu đề, thì đơn vị đang nhớ mới đổi. Không nhớ gì hoặc nhớ Đồng thì như trước hàng này.
+
+### Ngoại lệ về ô viết hai dấu (AC-1, AC-4, AC-8)
+
+Khi máy nhớ Triệu, Tỷ hay Triệu mỗi m² và tiêu đề của mọi cột giá đều trơn:
+
+- Viết liền, chấm nghìn và phẩy nghìn cho kết quả như nhau. Ô viết hai dấu như `4.650,000` thì máy luôn hỏi.
+- Khi các ô từ 1 tới 100 triệu viết hai dấu thay vì viết chấm, ô khác trong tệp chỉ được khác khi cột giá chào có ô trên 100 triệu mà ô từ 1 tới 100 triệu nhiều hơn. Chỉ khác ở chỗ ghi hay hỏi, hoặc ở lý do hỏi; không bao giờ ra hai giá.
+- Giá chốt: máy không ghi ô nào lệch quá 5 lần so với giá giữa của các giá chào trên 100 triệu mà viết chấm thì máy hỏi.
+- Giá chào: máy có thể ghi một giá mà viết chấm thì máy hỏi vì xa các giá khác. Lời bảo đảm 5 lần không áp cho cột này.
+
+Ô giá chốt đứng cạnh giá chào có tiêu đề tự nói đơn vị, là giá thuê hoặc có chữ lạ thì không thuộc mục này. Ô ấy theo cuối AC-2 và AC-3, kể cả khi viết hai dấu: gần giá chào ở giữa, hoặc tệp có dưới 5 giá chào đọc được, thì có thể được ghi mà không hỏi.
 
 ## Vai × Màn
 
@@ -136,10 +147,27 @@ Hàng này không đổi vai nào vào màn nào.
   nay ghi, vì viết chấm nó vốn đã ghi.
 - **Soát trước vòng bốn (27/12) thấy lần sửa trên còn hở hai chỗ, cùng loại tệp, cùng câu AC-4, nên sửa tiếp:** cột giá chào cũng dính, không cần có giá chốt; và cột giá chốt còn đủ năm giá vẫn lọt.
   Nay ở tệp có ô giá gõ lẫn hai dấu, hoặc có số từ 1 đến 100 triệu như `4.650.000`, mỗi cột giá còn được so thêm theo đơn vị đang nhớ. Hai loại ô đi cùng nhau vì cột lẫn cách viết phải đọc như cột
-  viết chấm. Tệp không có hai loại ô ấy ra đúng từng ô như trước lần sửa: 24.862 tệp dựng, 323.217 ô, 0 ô khác. Ở 95.138 tệp dựng còn lại, ô nào khác cũng là từ ghi sang hỏi; không ô nào đổi giá.
-- **Hai giới hạn của lần sửa này:** (1) tệp có hai loại ô ấy thì máy hỏi thêm vài ô giá mà hôm nay ghi, ô nào cũng lệch giá chào ở giữa quá 5 lần; phần tệp chỉ có số 1–100 triệu là việc giám sát đang
-  hỏi chủ kho. (2) Ở tệp gõ lẫn hai dấu, giá đúng vẫn có thể bị hỏi oan: nhớ Triệu, cột `4.650,000 ; 4.650,000 ; 4.800.000.000 ; 5.200.000.000 ; 450.000.000 ; 4650 ; 4650 ; 4650` thì 4,8 tỷ, 5,2 tỷ
+  viết chấm. Tệp không có hai loại ô ấy ra đúng từng ô như trước lần sửa: 24.862 tệp dựng, 323.217 ô, 0 ô khác. Ở 95.138 tệp dựng còn lại, 10.071 ô khác:
+  10.069 ô từ ghi sang hỏi, 2 ô từ hỏi sang ghi đúng giá mà hôm nay cũng ghi; không ô nào đổi giá. Các số này so với bản trước lần sửa, không phải với hôm nay.
+- **Hai giới hạn của lần sửa này:** (1) tệp có hai loại ô ấy thì máy hỏi thêm vài ô giá mà hôm nay ghi, ô nào cũng lệch giá chào ở giữa quá 5 lần. Chủ kho đã nhận, 27/12 08:19, «Đồng ý theo khuyên»: cho máy hỏi lại những
+  giá lệch quá 5 lần so với giá chào ở giữa, ở cả tệp ghi giá theo nghìn đồng như `4.650.000`, khi tệp đủ giá để so. (2) Ở tệp gõ lẫn hai dấu, giá đúng vẫn có thể bị hỏi oan: nhớ Triệu, cột `4.650,000 ; 4.650,000 ; 4.800.000.000 ; 5.200.000.000 ; 450.000.000 ; 4650 ; 4650 ; 4650` thì 4,8 tỷ, 5,2 tỷ
   và `4650` bị hỏi, hôm nay máy ghi. Vòng ba đã hỏi như vậy; viết `4.650.000` thì hôm nay cũng hỏi.
 - **Bảng giá thuê có cột tên «Giá», cũng do soát thấy:** một căn 15 triệu gõ nhầm thành 150 triệu ở cột giá chào làm máy lấy 150 triệu làm giá ở giữa, và ô giá chốt 150 triệu được ghi, hôm nay thì hỏi.
   Nay giá trên 100 triệu chỉ làm giá ở giữa khi không ít hơn số từ 1 đến 100 triệu; ô gõ lẫn hai dấu không đếm ở bên nào. Đo 40.000 tệp thuê dựng, 805.289 ô: ô hôm nay hỏi «xa» ở cả cách đang gõ lẫn
   cách viết chấm mà nay ghi, từ 7.195 còn 781, trong đó 780 ở tệp trộn thuê với bán trong một cột. Một ô hôm nay ghi mà nay hỏi: tệp viết phẩy, viết chấm thì hôm nay cũng hỏi.
+  - **Giá ở giữa tính thế nào:** lấy số ở giữa của các giá chào trên 100 triệu, không tính tiền thuê. Theo cách ấy 781 ô nói trên lệch nhiều nhất 2,1 lần, nên không trái AC-4. Tính cả tiền thuê thì
+    khoảng 310 ô thành xa.
+  - Hai ô trong số ấy, 250 và 160 triệu, nhiều khả năng là tiền thuê gõ thừa một số 0 mà vẫn được ghi.
+- **Một ô viết chấm và viết phẩy ra khác nhau (AC-1), thấy trước vòng bốn và đã sửa.** Nhớ Triệu mỗi m², ô `46.000.000.000` được ghi khi viết chấm, bị hỏi khi viết phẩy. Nay số từ 1 triệu trở lên lấy đúng giá trị
+  đủ đồng ở mọi cách viết. Đo 18.000 tệp dựng bán, thuê và trộn, mỗi tệp viết lại theo năm kiểu: 0 ô lệch giữa viết liền, chấm và phẩy. Cũng chữa một ca 60 tỷ cạnh giá chào 4,8 tỷ được ghi mà không hỏi.
+- **Viết chấm `4.650.000` và viết hai dấu `4.650,000` còn cho kết quả khác nhau ở vài ô.** Chủ kho đã nhận, 27/12 10:00, «Hàng giá: nhận ngoại lệ»;
+  lời đầy đủ ở «Ngoại lệ về ô viết hai dấu». Đo 18.000 tệp dựng, 260.969 ô: 3.733 ô khác, trong đó 3.628 ô giá chốt và 105 ô giá chào; 805 ô thì bản đang chạy cũng khác
+  y như vậy. 0 ô ra hai giá khác nhau. Mọi ô đều ở tệp mà cột giá chào có ô trên 100 triệu nhưng số ô từ 1 đến 100 triệu nhiều hơn. Chính ô viết hai dấu thì luôn được hỏi: 136.311 ô, 0 ô được ghi.
+  Các số này đo ở tệp mà mọi cột giá có tiêu đề trơn. Cạnh giá chào có tiêu đề tự nói đơn vị thì ô giá chốt viết hai dấu vẫn có thể được ghi khi gần giá chào, như `465.000,500` thành 465 triệu khi nhớ
+  Triệu mỗi m²; đó là cuối AC-2 và AC-3 chủ kho đã nhận 25/12.
+  - Trong 3.733 ô, 1.176 ô là giá chốt viết tắt như `4600`: viết chấm thì hỏi, viết hai dấu thì ghi; 2.557 ô thuộc các dạng khác.
+  - 185 ô là câu hỏi thêm: viết chấm thì hôm nay ghi, nay hỏi, dù gần giá chào. Ví dụ nhớ Triệu, cột `450.000.000 ; 4.650.000 ; 5.200.000 ; 1.000.000 ; 4600` thì 450 triệu bị hỏi.
+  - 169 ô xa giá chào quá 5 lần mà viết chấm thì vẫn ghi, như hôm nay; viết hai dấu thì hỏi.
+- **Cột có quá ít giá để so thì máy không so và ghi luôn, như hôm nay:** hai giá chào 4,9 và 5,2 tỷ, giá chốt `450.000.000` thì ghi 450 triệu.
+- **Một lối đã thử và bỏ:** coi `4.650.000` là phần nghìn của giá bán để hai kiểu viết `4.650.000` và `4.650,000` ra như nhau. Nó ghi tiền thuê thành giá bán: giá thuê 4 đến 6 triệu, một căn bán 5 tỷ, giá chốt
+  `5000` thì ghi 5 tỷ, hôm nay hỏi. Ở bảng thuê có 5.973 ô được ghi theo lối ấy.
