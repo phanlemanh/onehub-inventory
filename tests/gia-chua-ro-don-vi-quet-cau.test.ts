@@ -175,28 +175,40 @@ function brokenBy(
 }
 
 describe("the one question of a price column, over a grid of columns (AC-10)", () => {
-  it("writes what was last said of each price, and keeps asking about the same ones", () => {
-    const columns = columnsOf();
-    const broken: Partial<Record<keyof typeof RULES, string>> = {};
-    const count: Partial<Record<keyof typeof RULES, number>> = {};
-    let runs = 0;
-    for (const column of columns) {
-      const read = readerOf(column);
-      for (const word of ["tỷ", "triệu"])
-        for (const unit of UNITS)
-          for (const order of ORDERS)
-            for (const some of new Set([column.far.length, Math.min(1, column.far.length)])) {
-              runs += 1;
-              for (const rule of brokenBy(column, read, order, word, unit, some)) {
-                count[rule] = (count[rule] ?? 0) + 1;
-                broken[rule] ??=
-                  `${column.header} ${JSON.stringify(column.run)}: ${column.cells.join(" ; ")} · ${order.join(", ")} · ${unit}`;
-              }
-            }
-    }
-    console.info(`grid: ${columns.length} columns, ${runs} runs, broken ${JSON.stringify(count)}`);
-    expect(columns.length, "the grid shrank").toBeGreaterThan(2000);
-    for (const rule of Object.keys(RULES) as (keyof typeof RULES)[])
-      expect.soft(broken[rule], RULES[rule]).toBeUndefined();
+  // Reading the columns is what takes the time, so the grid is taken in four parts, none near the time a test may take.
+  const PARTS = 4;
+  const columns = columnsOf();
+
+  it("is as large as it was measured", () => {
+    expect(columns.length).toBe(2288);
   });
+
+  it.each(Array.from({ length: PARTS }, (_, part) => part + 1))(
+    "writes what was last said of each price, and keeps asking about the same ones: part %i",
+    (part) => {
+      const broken: Partial<Record<keyof typeof RULES, string>> = {};
+      const count: Partial<Record<keyof typeof RULES, number>> = {};
+      const mine = columns.filter((_, i) => i % PARTS === part - 1);
+      let runs = 0;
+      for (const column of mine) {
+        const read = readerOf(column);
+        for (const word of ["tỷ", "triệu"])
+          for (const unit of UNITS)
+            for (const order of ORDERS)
+              for (const some of new Set([column.far.length, Math.min(1, column.far.length)])) {
+                runs += 1;
+                for (const rule of brokenBy(column, read, order, word, unit, some)) {
+                  count[rule] = (count[rule] ?? 0) + 1;
+                  broken[rule] ??=
+                    `${column.header} ${JSON.stringify(column.run)}: ${column.cells.join(" ; ")} · ${order.join(", ")} · ${unit}`;
+                }
+              }
+      }
+      console.info(
+        `grid ${part}/${PARTS}: ${mine.length} columns, ${runs} runs, broken ${JSON.stringify(count)}`,
+      );
+      for (const rule of Object.keys(RULES) as (keyof typeof RULES)[])
+        expect.soft(broken[rule], RULES[rule]).toBeUndefined();
+    },
+  );
 });

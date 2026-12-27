@@ -5,7 +5,7 @@ slug: gia-chua-ro-don-vi
 risk_tier: T2
 surfaces: [ui, api]
 screens: [inventory, today, nhap-tep]
-status: verified
+status: implemented
 approved_by: Phan Le Manh
 approved_at: 2026-12-26
 design_doc: _acceptance/gia-chua-ro-don-vi/design.md
