@@ -20,7 +20,11 @@ case "$name" in
       tests/e2e/ngan-goi-hoi-truoc-khi-bo.spec.ts)
     # Neither runner says anything of a name that matches no file, as long as another one does.
     for f in "${unit[@]}" "${page[@]}"; do [ -f "$f" ] || { echo "no such test: $f" >&2; exit 2; }; done
-    changed=$(git diff --name-only origin/main...HEAD -- "${unit[@]}" "${page[@]}")
+    # Against the state this row was written on, not against main: main may still be without the row before it. A newer main
+    # merged into the branch moves base.txt with it.
+    base=$(cat "_acceptance/$SLUG/rang/base.txt")
+    git merge-base --is-ancestor "$base" HEAD || { echo "base.txt names nothing this branch stands on: $base" >&2; exit 2; }
+    changed=$(git diff --name-only "$base" HEAD -- "${unit[@]}" "${page[@]}")
     [ -z "$changed" ] || { echo "a signed test was changed by this row: $changed" >&2; exit 1; }
     npx vitest run "${unit[@]}" --coverage.enabled=false
     npx playwright test "${page[@]}" --workers="${CHL_WORKERS:-2}" --retries=0 --reporter=list

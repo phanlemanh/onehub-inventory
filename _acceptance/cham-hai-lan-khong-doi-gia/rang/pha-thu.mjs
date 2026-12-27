@@ -30,7 +30,7 @@ const swap = (from, to) => (text) => {
   return text.replace(from, () => to);
 };
 const both = (...edits) => (text) => edits.reduce((t, edit) => edit(t), text);
-/** The code before this row: the commit of main it was written on (base.txt). */
+/** The code before this row: the commit it was written on (base.txt). */
 const before = (file) => () => execFileSync("git", ["show", `${readFileSync(join(HERE, "base.txt"), "utf8").trim()}:${file}`], { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 26 });
 
 /** The box closes and nobody gives the keys back: the code before this row, on the grid and on a phone. */

@@ -41,7 +41,7 @@ evals:
     cmd: bash _acceptance/cham-hai-lan-khong-doi-gia/rang/chay.sh E4
     long_running: 45
     paths: [src/modules/listings/ui/**, tests/ap-0312/nut-gui.test.tsx, tests/ngan-goi-hoi-truoc-khi-bo.test.tsx, tests/hom-nay-ngan.test.tsx, tests/don-mot-kieu/call-press.test.tsx, tests/e2e/nut-luu-dung-cho.spec.ts, tests/e2e/sua-tren-o.spec.ts, tests/e2e/sua-nhanh-tren-dien-thoai.spec.ts, tests/e2e/ngan-goi-hoi-truoc-khi-bo.spec.ts]
-    expected: "exit 0; các bài đã ký của năm hồ sơ sửa trên ô, sửa nhanh trên điện thoại, ghi cuộc gọi, hỏi trước khi bỏ và dồn một khối một kiểu (NQ-C) chạy lại, không sửa một dòng nào của chúng (so với main: tám tệp ấy không đổi). Bài nào phải đổi mong đợi thì dừng và nêu ra, không tự đổi."
+    expected: "exit 0; các bài đã ký của năm hồ sơ sửa trên ô, sửa nhanh trên điện thoại, ghi cuộc gọi, hỏi trước khi bỏ và dồn một khối một kiểu (NQ-C) chạy lại, không sửa một dòng nào của chúng (so với bản mà hàng này đứng lên, ghi ở rang/base.txt: tám tệp ấy không đổi). Bài nào phải đổi mong đợi thì dừng và nêu ra, không tự đổi."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E5
