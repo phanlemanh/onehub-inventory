@@ -28,6 +28,7 @@ evals:
   - id: E3
     criterion: AC-6
     executor: test
+    chay_rieng: true
     cmd: bash _acceptance/cham-hai-lan-khong-doi-gia/rang/chay.sh E3
     paths: [src/modules/listings/**, src/app/**, tests/cham-hai-lan-khong-doi-gia.test.tsx]
     expected: "exit 0; giá lệch 20% trở xuống và ba kết quả gọi khác «Hạ giá»: một lần bấm «Lưu» là một lần ghi. Danh sách tệp gọi priceAsksAgain đọc từ mã, không gõ tay, bằng đúng danh sách khai trong bài; mỗi tệp có một dòng nói đo ở đâu, ở khổ nào, hay vì sao không cần; danh sách rỗng thì đỏ. Hộp trạng thái ở điện thoại, căn bán và căn thuê, nấc cuối và «Ngừng hẳn»: rời hộp thì tiêu điểm về khối trạng thái, 0 lần ghi. Chiều đỏ trên bản chép: thêm một tệp gọi priceAsksAgain thì bài đỏ và nêu tên tệp ấy; bỏ chỗ trả tiêu điểm thì bốn ca ấy đỏ; bỏ lớp chặn của khối hỏi thì «phím Enter vừa hỏi đã bấm «Thôi»»."

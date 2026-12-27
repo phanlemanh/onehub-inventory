@@ -287,7 +287,9 @@ describe("one press · a price that is not far from the one before", () => {
       if (goes && on.tagName === "BUTTON") fireEvent.click(on, { detail: 0 });
       if (!repeat) fireEvent.keyUp(on, { key: "Enter" });
     });
-  const wait = (ms: number) => act(() => new Promise<void>((done) => setTimeout(done, ms)));
+  /** The pause counts from the frame that drew the question, and a busy machine draws it late: the frame first, then the time. */
+  const readFor = (ms: number) =>
+    act(() => new Promise<void>((done) => requestAnimationFrame(() => void setTimeout(done, ms))));
   const dropping = () => screen.queryByRole("alertdialog", { name: FRAME_COPY.discard.title });
 
   it.each(["pressed again", "held"] as const)(
@@ -307,7 +309,7 @@ describe("one press · a price that is not far from the one before", () => {
       }
       expect(sent, "Enter hai lần đã ghi giá: Kết quả cuộc gọi").toHaveLength(0);
       // Control: a press of its own, made after reading, goes where «Thôi» goes.
-      await wait(OWN_PRESS_MS + 50);
+      await readFor(OWN_PRESS_MS + 50);
       await enter();
       expect(dropping(), "«Thôi» không nhận phím bấm riêng").not.toBeNull();
       expect(sent).toHaveLength(0);

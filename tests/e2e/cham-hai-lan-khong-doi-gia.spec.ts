@@ -12,7 +12,7 @@ import { CALL_COPY } from "../../src/modules/listings/ui/record-parts/call-copy"
 
 import { dungYen, readFirst } from "./dung-yen";
 import { regionHydrated } from "./phone-list";
-import { pageReady, themKieu } from "./sua-trang";
+import { chupAnh, pageReady, themKieu } from "./sua-trang";
 
 /** Unit 1101 of the sample company, on offer: the first step of its list is another status than the one it has. */
 const UNIT = "1101";
@@ -546,7 +546,7 @@ test.describe("cham-hai-lan-khong-doi-gia", () => {
       ] as const) {
         await page.emulateMedia({ colorScheme });
         await dungYen(page);
-        await page.screenshot({ path: `${to}-${name}-${width()}-${word}.png` });
+        await chupAnh(page, { path: `${to}-${name}-${width()}-${word}.png` });
       }
     };
     test.beforeEach(() => {

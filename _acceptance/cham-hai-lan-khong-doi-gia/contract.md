@@ -5,7 +5,7 @@ slug: cham-hai-lan-khong-doi-gia
 risk_tier: T2
 surfaces: [ui]
 screens: []
-status: approved
+status: implemented
 approved_by: Phan Le Manh
 approved_at: 2026-12-26
 design_doc: _acceptance/cham-hai-lan-khong-doi-gia/design.md
@@ -105,4 +105,8 @@ Kê tay: chỗ hỏi lại giá × cách bấm × khổ.
 - Dựa vào NQ-B: câu «Bỏ thay đổi?» khi chạm ra ngoài bảng «Đổi giá» là của hàng ấy. NQ-B chưa vào `main` thì vế cuối của AC-4 chưa đứng được.
 - Ràng buộc từ bài đã ký, không được sửa bài: `tests/ap-0312/nut-gui.test.tsx` tìm hai nút của bảng gọi bằng `C.busy : C.confirmPrice` và
   `C.busy : C.save}` trong `call-result.tsx`, mỗi nút chỉ khoá khi đang gửi; `ngan-goi-hoi-truoc-khi-bo` AC-6 cũng hứa điều ấy.
+- Phép phá ngày 27/12, trước vòng chấm: E2 lượt đầu thoát 1 vì một ca ở khổ 360 hết 30 giây trước khi tới câu cần đỏ, lúc máy phụ nặng tải; chạy lại đúng một
+  lần thì thoát 0, ca ấy đỏ đúng câu. E1 và E3 thoát 0 ngay lượt đầu.
+- `make check` ngày 27/12, trước vòng chấm: lượt đầu đỏ một ca, `tests/sua-trang.test.ts`, vì bài chụp ảnh của hàng này không đi qua hàm chung `chupAnh`;
+  sửa bài đo hai dòng, lượt trọn sau đó thoát 0, 18.794 ca. Sản phẩm không đổi.
 - Không khai màn ở `screens` theo lệ của `ngan-goi-hoi-truoc-khi-bo`: không đổi ai vào màn nào, không màn mới.
