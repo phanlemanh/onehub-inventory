@@ -3,10 +3,11 @@
 // record and the owner is written to in the same frame, one at a time and never over what a person typed; on a phone both
 // are a sheet from the bottom. Every call goes to the unit's history. Pinned red messages: «Hôm nay tự dựng ngăn riêng»,
 // «hai ngăn cùng mở», «chữ đang gõ mất», «cuộc gọi không vào lịch sử căn».
-import { cleanup, screen } from "@testing-library/react";
+import { cleanup, screen, waitFor } from "@testing-library/react";
 import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { formatMoney, formatMoneyPrecise } from "@/lib/format";
 import { readPhone } from "@/modules/contacts/phone";
 import { CALL_MODE_COPY } from "@/modules/listings/ui/record-parts/call-mode-copy";
 import { leaveCallMode } from "@/modules/listings/ui/record-parts/call-mode-store";
@@ -50,11 +51,20 @@ const OWN_PANEL = "Hôm nay tự dựng ngăn riêng";
 const TWO_FRAMES = "hai ngăn cùng mở";
 const LOST = "chữ đang gõ mất";
 const NO_HISTORY = "cuộc gọi không vào lịch sử căn";
+const DEAD = "nút bấm không mở gì";
+const STALE = "hồ sơ còn số của lần đọc trước";
 
 const frames = () => document.querySelectorAll('[data-slot="record-panel"]').length;
 const sheet = () => P.slot("sheet-content");
 const inMode = () => P.slot("call-mode") !== null;
 const note = () => document.querySelector<HTMLTextAreaElement>('[data-call-field="note"]')!;
+const ownerName = () =>
+  P.slot("owner-form")?.querySelector<HTMLInputElement>("input:not([type=tel])") ?? null;
+/** An owner being added to the open record, not saved yet. */
+async function typeOwner() {
+  await P.press(document.querySelector('[data-action="addListingOwner"]'), "the add of an owner");
+  await P.typeIn(ownerName(), TYPED);
+}
 const pick = (choice: string) =>
   P.press(document.querySelector(`[data-call-choice="${choice}"]`), choice);
 const save = () => P.press(P.slot("call-save"), "«Lưu cuộc gọi»");
@@ -207,6 +217,51 @@ describe("the record of a unit on Today", () => {
     await again({ units: null });
     expect(P.recordShown()).toBe(T.ONE);
     expect(note().value, LOST).toBe(TYPED);
+  });
+
+  it("is of what the page read last: a unit that joined the list opens too, at the price it has by now", async () => {
+    const again = await T.open({ queue: T.queueOf(T.ONE, T.TWO) });
+    const NOW = 4_300_000_000;
+    const current = T.DATA.current.map((l) => ({ ...l, listPrice: NOW, version: 2 }));
+    T.serverKeeps(current);
+    const queue = T.queueOf(T.ONE, T.TWO, T.THREE);
+    await again({ queue, units: T.unitsFor(queue, undefined, true, { ...T.DATA, current }) });
+    for (const id of [T.THREE, T.ONE]) {
+      await T.pressOn(id, RECORD);
+      expect(P.recordShown(), DEAD).toBe(id);
+      expect(P.slot("record-panel")!.textContent, STALE).toContain(formatMoney(NOW));
+      await pick("keep");
+      await save();
+    }
+    expect(
+      T.sent.map(({ id, version }) => [id, version]),
+      STALE,
+    ).toEqual([
+      [T.THREE, 2],
+      [T.ONE, 2],
+    ]);
+    expect(said()).toEqual([saved(T.THREE), saved(T.ONE)]);
+  });
+
+  it("stays, with what is typed in it, when its unit leaves the list by what was just saved there", async () => {
+    const again = await T.open();
+    await T.pressOn(T.ONE, RECORD);
+    await P.press(P.slot("call-cancel"));
+    await typeOwner();
+    const queue = T.queueOf(T.TWO, T.THREE);
+    await again({ queue, units: T.unitsFor(queue) });
+    expect(T.listed()).toEqual([T.TWO, T.THREE]);
+    expect(P.recordShown(), LOST).toBe(T.ONE);
+    expect(ownerName()?.value, LOST).toBe(TYPED);
+    expect(P.slot("record-owner"), "the owner part of the inventory's record").not.toBeNull();
+  });
+
+  it("closes when the page is read for another brokerage: nothing of the one before stays", async () => {
+    const again = await T.open();
+    await T.pressOn(T.ONE, RECORD);
+    const other = T.unitsFor(T.queueOf());
+    await again({ queue: T.queueOf(), units: { ...other, companyId: "co-khac" } });
+    expect(P.recordShown()).toBeNull();
   });
 
   it.each([
@@ -394,5 +449,63 @@ describe("a call from Today, on a phone", () => {
     expect(sheet()).toBeNull();
     expect(T.listed().includes(T.ONE)).toBe(at.stays);
     expect(said()).toEqual([at.stays ? TODAY_COPY.stays(T.nameOf(T.ONE), P.word) : saved(T.ONE)]);
+  });
+
+  it("what it changed stands in the unit's record, whose next save goes over it", async () => {
+    await T.windowAt(375);
+    await T.open();
+    await T.pressOn(T.ONE, TODAY_COPY.call);
+    const before = T.DATA.current.find((l) => l.id === T.ONE)!.listPrice!;
+    const lower = Math.round((before * 0.98) / 10_000_000) * 10_000_000;
+    await pick("lower");
+    await P.typeIn(sheet()!.querySelector("input"), formatMoneyPrecise(lower));
+    await P.press(screen.getByRole("button", { name: /^Lưu/ }));
+    expect(T.sent[0]!.change).toMatchObject({ field: "call", listPrice: lower });
+    await T.windowAt(1440);
+    await P.backTo(`/?record=${T.ONE}`);
+    expect(P.slot("record-panel")!.textContent, STALE).toContain(formatMoney(lower));
+    await P.press(P.slot("record-edit"), "«Sửa»");
+    await P.typeIn(document.querySelector('input[data-edit-field="floor"]'), "12");
+    await P.press(P.slot("record-edit-save"), "«Lưu»");
+    expect(
+      T.sent.map(({ change, version }) => [change.field, version]),
+      STALE,
+    ).toEqual([
+      ["call", 1],
+      ["record", 2],
+    ]);
+  });
+
+  it("from the foot of the open record: what else is typed there is asked about before the next row", async () => {
+    await T.windowAt(375);
+    await T.open({}, `?record=${T.ONE}`);
+    await typeOwner();
+    await P.press(P.slot("record-call-open"), "the call button at the record's foot");
+    expect(sheet()?.dataset["side"]).toBe("bottom");
+    await pick("keep");
+    await P.press(screen.getByRole("button", { name: /^Lưu/ }));
+    expect(T.sent[0]!.change, NO_HISTORY).toMatchObject({ field: "call", outcome: "PriceKept" });
+    expect(sheet()).toBeNull();
+    expect(P.questions(), LOST).toHaveLength(1);
+    await P.stay();
+    expect(P.recordShown()).toBe(T.ONE);
+    expect(ownerName()?.value, LOST).toBe(TYPED);
+    await P.closeRecord();
+    await P.drop();
+    expect(P.recordShown()).toBeNull();
+    // Once the whole-screen record has faded: the focus is given back then.
+    await waitFor(() => expect(document.activeElement).toBe(T.buttonOf(T.TWO, TODAY_COPY.call)));
+  });
+
+  it("from the foot of a record nobody typed in: it closes at once, and the next row takes the focus", async () => {
+    await T.windowAt(375);
+    await T.open({}, `?record=${T.ONE}`);
+    await P.press(P.slot("record-call-open"), "the call button at the record's foot");
+    await pick("keep");
+    await P.press(screen.getByRole("button", { name: /^Lưu/ }));
+    expect(P.questions()).toHaveLength(0);
+    expect(P.recordShown()).toBeNull();
+    // Once the whole-screen record has faded: the focus is given back then.
+    await waitFor(() => expect(document.activeElement).toBe(T.buttonOf(T.TWO, TODAY_COPY.call)));
   });
 });

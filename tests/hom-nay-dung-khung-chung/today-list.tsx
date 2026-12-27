@@ -60,9 +60,14 @@ export const queueOf = (...ids: string[]): TodayQueue =>
     vnDay(new Date()),
   );
 
-/** What the page reads of the units of `queue`, and of the one its address names. */
-export const unitsFor = (queue: TodayQueue, named?: string, live = true): ListRecordUnits =>
-  unitsOf(DATA, opensOn(queue, named), {
+/** What the page reads of the units of `queue`, and of the one its address names; `data`: what the company has by then. */
+export const unitsFor = (
+  queue: TodayQueue,
+  named?: string,
+  live = true,
+  data: typeof DATA = DATA,
+): ListRecordUnits =>
+  unitsOf(data, opensOn(queue, named), {
     overrides: {},
     fees: null,
     sent: [],
@@ -74,6 +79,9 @@ export const unitsFor = (queue: TodayQueue, named?: string, live = true): ListRe
 /** The calls and edits that reached the door, and the listings as it keeps them. */
 export const sent: SaveRequest[] = [];
 let kept = new Map<string, Listing>();
+/** Someone else changed the listings: the server keeps these from now on. */
+export const serverKeeps = (listings: readonly Listing[]) =>
+  void (kept = new Map(listings.map((l) => [l.id, l])));
 let answered: Promise<void> | null = null;
 /** Holds the answers of the door back; what it returns gives them. */
 export function holdSaves(): () => Promise<void> {
@@ -96,6 +104,14 @@ const door: ListingSaveDoor = {
     kept.set(request.id, next.listing);
     return { kind: "saved", listing: next.listing };
   },
+};
+/** The same server over HTTP, where the sheet at a record's foot saves. */
+const overHttp = async (id: string, _method: string, body: unknown): Promise<Response> => {
+  const { version, change } = body as Pick<SaveRequest, "version" | "change">;
+  const out = await door.save({ id, version, change, at: "" });
+  return out.kind === "saved"
+    ? Response.json({ listing: out.listing })
+    : Response.json(out, { status: out.kind === "conflict" ? 409 : 400 });
 };
 
 /** The person who owns each unit, and how the reading of their conversation is answered. */
@@ -168,7 +184,8 @@ export function browser() {
   sent.length = 0;
   dialled.length = 0;
   answered = null;
-  kept = new Map(DATA.current.map((l) => [l.id, l]));
+  serverKeeps(DATA.current);
+  P.doors.change = overHttp;
   talks.answer = talk;
   const pageServer = globalThis.fetch;
   vi.stubGlobal(

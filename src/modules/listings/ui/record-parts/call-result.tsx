@@ -157,7 +157,7 @@ export function CallResultPanel(props: CallResultPanelProps) {
   const openings = useOpenings();
   const lost = useLostCall();
   const press = useOwnPress(problem?.text);
-  /** The record under the panel, when there is one: told of every call it may hold, so its history reads again. */
+  /** The records of the page, when it has some: told of every call they may hold, so their history reads again. */
   const record = useContext(DetailsEditContext);
   const own = useLastCalls();
   const calls = props.calls ?? own;
@@ -318,7 +318,7 @@ export function CallResultPanel(props: CallResultPanelProps) {
         return show({ kind: "message", text: callFailed(why, words, twice) });
       }
       lost.saved(listing.id);
-      record?.changed();
+      record?.changed(out.listing);
       const { outcome } = change;
       const said = onDone({ kind: "called", outcome, listing: out.listing }, still());
       notifyResult({ message: typeof said === "string" ? said : M.saved(unitName) });

@@ -289,10 +289,10 @@ export function TodayScreen({
     return next === id ? C.stays(unitNameOf(call.listing), w) : undefined;
   }
 
-  /** In its record beside the list: the frame closes and the person goes on with the next row. */
+  /** In its record: the frame closes and the person goes on with the next row. */
   function savedInRecord(call: CallOutcome, still: boolean) {
     const said = saved(call, still, goOnTo);
-    if (still) record.current?.close();
+    if (still) record.current?.finish();
     return said;
   }
 
@@ -591,25 +591,26 @@ export function TodayScreen({
             />
           ) : null}
         </div>
+        {/* Among the records of the page: what a call in the sheet changes, they know at once. */}
+        {active ? (
+          <PermittedAction action="updateListing">
+            <CallResultPanel
+              listing={active}
+              unitName={unitNameOf(active)}
+              words={w}
+              open
+              door={door}
+              calls={calls}
+              initialChoice={firstChoice}
+              onChoice={(choice) => {
+                if (keptCall()?.listingId === active.id) keepCall({ listingId: active.id, choice });
+              }}
+              onClose={() => closed(active)}
+              onDone={(call, still) => saved(call, still, focusTo)}
+            />
+          </PermittedAction>
+        ) : null}
       </ListingListRecord>
-      {active ? (
-        <PermittedAction action="updateListing">
-          <CallResultPanel
-            listing={active}
-            unitName={unitNameOf(active)}
-            words={w}
-            open
-            door={door}
-            calls={calls}
-            initialChoice={firstChoice}
-            onChoice={(choice) => {
-              if (keptCall()?.listingId === active.id) keepCall({ listingId: active.id, choice });
-            }}
-            onClose={() => closed(active)}
-            onDone={(call, still) => saved(call, still, focusTo)}
-          />
-        </PermittedAction>
-      ) : null}
       {framed ? null : askPanel}
     </div>
   );

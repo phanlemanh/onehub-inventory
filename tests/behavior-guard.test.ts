@@ -27,14 +27,14 @@ const FORBIDDEN: readonly Forbidden[] = [
   {
     kind: "file",
     target: "src/components/ui/sheet",
-    use: "use RecordPanel through DataRegion record",
+    use: USE_FRAME,
   },
   { kind: "file", target: "src/components/ui/dialog", use: "use useChange for confirmation" },
   { kind: "file", target: "src/components/ui/alert-dialog", use: "use useChange for confirmation" },
   {
     kind: "file",
     target: "src/components/ui/drawer",
-    use: "use RecordPanel through DataRegion record",
+    use: USE_FRAME,
   },
   {
     kind: "file",
@@ -46,16 +46,16 @@ const FORBIDDEN: readonly Forbidden[] = [
   {
     kind: "file",
     target: "src/components/candidate/record-panel",
-    use: "use RecordPanel through DataRegion record",
+    use: USE_FRAME,
   },
   { kind: "file", target: "src/components/candidate/region-state", use: "use DataRegion status" },
   { kind: "package", target: "sonner", use: "use useChange or notifyResult" },
-  { kind: "package", target: "vaul", use: "use RecordPanel through DataRegion record" },
+  { kind: "package", target: "vaul", use: USE_FRAME },
   { kind: "package", target: "@base-ui/react/dialog", use: "use RecordPanel or useChange" },
   {
     kind: "package",
     target: "@base-ui/react/drawer",
-    use: "use RecordPanel through DataRegion record",
+    use: USE_FRAME,
   },
   { kind: "package", target: "@base-ui/react/alert-dialog", use: "use useChange for confirmation" },
 ];
@@ -302,7 +302,7 @@ describe("screens declare, they do not rebuild behaviour", () => {
         const code = screenWith(form(forbidden));
         write(code);
         expect(rebuiltBehaviour(root), code).toEqual([
-          `${page}: imports ${forbidden} (src/components/candidate/record-panel) — use RecordPanel through DataRegion record`,
+          `${page}: imports ${forbidden} (src/components/candidate/record-panel) — ${USE_FRAME}`,
         ]);
         forms += 1;
       }
@@ -347,7 +347,7 @@ describe("screens declare, they do not rebuild behaviour", () => {
         'import { Sheet } from "../../../components/ui/sheet";\n',
       );
       expect(rebuiltBehaviour(root)).toEqual([
-        "src/modules/listings/ui/panel.tsx: imports ../../../components/ui/sheet (src/components/ui/sheet) — use RecordPanel through DataRegion record",
+        `src/modules/listings/ui/panel.tsx: imports ../../../components/ui/sheet (src/components/ui/sheet) — ${USE_FRAME}`,
       ]);
     } finally {
       rmSync(root, { recursive: true, force: true });
@@ -433,6 +433,8 @@ describe("one frame on the right of a screen (decision 0024)", () => {
   const from = (what: string, rest: string) =>
     `${what} from "@/components/candidate/bottom-sheet";\n${rest}\n`;
   const box = (attributes: string) => `export default () => <aside ${attributes} />;\n`;
+  const over = (inside: string) =>
+    `export default () => <div className="fixed inset-0 z-50">${inside}</div>;\n`;
 
   it.each(
     Object.entries({
@@ -491,9 +493,30 @@ describe("one frame on the right of a screen (decision 0024)", () => {
         box('style={{ position: "fixed", top: 0, right: 0, bottom: 0 }}'),
         "a style pins a panel",
       ],
+      "to the end of the cover it stands in": [
+        over('<aside className="ml-auto h-full w-96" />'),
+        "<aside> is pinned",
+      ],
+      "over a cover, deeper inside it": [
+        over('<div>{open && <aside className="absolute inset-y-0 right-0 w-96" />}</div>'),
+        "<aside> is pinned",
+      ],
     }),
   )("break: a box pinned %s", (_, [text, what]) => {
     expect(guard(text!)).toEqual([byHand(what!)]);
+  });
+
+  it.each(
+    Object.entries({
+      "its declarations": ".side {\n  position: fixed;\n  inset-block: 0;\n  right: 0;\n}\n",
+      "the classes it applies":
+        "@layer components {\n  .side {\n    @apply fixed inset-y-0 right-0;\n  }\n}\n",
+    }),
+  )("break: a stylesheet that pins a panel by %s", (_, text) => {
+    const file = "src/styles/panel.css";
+    expect(guard({ [file]: text })).toEqual([
+      `${file}: a rule pins a panel to the right by hand — ${USE_FRAME}`,
+    ]);
   });
 
   it("break: the inbox's side column on another screen", () => {

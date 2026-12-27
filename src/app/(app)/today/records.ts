@@ -48,6 +48,7 @@ export function unitsOf(
   const records = recordsOf(data, given.now, only);
   const shown = listingIdsIn(records);
   return {
+    companyId: data.current[0]?.companyId ?? "",
     rows: withFees(
       rowsOf({ ...data, current: listings }),
       listings,

@@ -115,6 +115,19 @@ describe("a question to an owner, beside the list", () => {
     expect(frames(), TWO_FRAMES).toBe(1);
   });
 
+  it("keeps what is typed when a later reading of the page brings the records it had none of", async () => {
+    const again = await T.open({ units: null });
+    await asked(T.ONE);
+    await P.typeIn(box(), TYPED);
+    await again({});
+    expect(box()?.value, LOST).toBe(TYPED);
+    expect(P.questions()).toHaveLength(0);
+    expect(frames(), TWO_FRAMES).toBe(1);
+    await T.pressOn(T.TWO, RECORD);
+    await P.drop();
+    expect(P.recordShown()).toBe(T.TWO);
+  });
+
   it("closing it gives the focus back to its row", async () => {
     await T.open();
     await asked(T.TWO);

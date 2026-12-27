@@ -40,6 +40,8 @@ import { useRecordEdit } from "./use-record-edit";
 
 /** The units a list may open, read by the page as it reads them for the inventory. */
 export interface ListRecordUnits {
+  /** The brokerage they are of. */
+  companyId: string;
   rows: readonly GridRow[];
   listings: readonly Listing[];
   headers: InventoryHeaders;
@@ -60,6 +62,11 @@ export interface ListingRecordDoor {
   records: (id: string) => boolean;
   /** Opens the unit's record in its call mode. A call already being recorded there keeps its words and takes the focus. */
   call: (id: string) => void;
+  /**
+   * Closes the record once a call recorded in it is saved. In its call mode it held nothing else; under a phone's sheet it is
+   * the record as it was, and what is typed there is asked about first.
+   */
+  finish: () => void;
   ask: ListRecordDoor["ask"];
   close: ListRecordDoor["close"];
   focus: ListRecordDoor["focus"];
@@ -96,6 +103,46 @@ const holdsCallOf = (units: ListRecordUnits, id: string): boolean =>
     (listing) => listing.id === id && listing.version !== undefined,
   );
 
+/** The units of a new reading, and those of the readings before that it no longer lists. */
+function withEarlier(next: ListRecordUnits, before: ListRecordUnits): ListRecordUnits {
+  if (next.companyId !== before.companyId) return next;
+  const listed = new Set(next.rows.map((row) => row.id));
+  const rows = before.rows.filter((row) => !listed.has(row.id));
+  if (rows.length === 0) return next;
+  const left = new Set(rows.map((row) => row.id));
+  return {
+    ...next,
+    rows: [...next.rows, ...rows],
+    listings: [...next.listings, ...before.listings.filter((l) => left.has(l.id))],
+    fullRecord: {
+      ...next.fullRecord,
+      records: { ...before.fullRecord.records, ...next.fullRecord.records },
+      keepers: { ...before.fullRecord.keepers, ...next.fullRecord.keepers },
+      sent: [...new Set([...(next.fullRecord.sent ?? []), ...(before.fullRecord.sent ?? [])])],
+    },
+    noActivate: [
+      ...(next.noActivate ?? []),
+      ...(before.noActivate ?? []).filter((id) => left.has(id)),
+    ],
+  };
+}
+
+/**
+ * What the page has read of its units so far. A record in use never closes by a reading, and what is typed in it stays: a
+ * unit may leave the list by what was just saved in its record, and a reading may fail and bring none. Only what is read
+ * for another brokerage replaces everything.
+ */
+function useUnitsRead(units: ListRecordUnits | undefined): ListRecordUnits | undefined {
+  const [held, setHeld] = useState({ given: units, read: units });
+  if (units !== undefined && units !== held.given)
+    setHeld({ given: units, read: held.read ? withEarlier(units, held.read) : units });
+  return held.read;
+}
+
+/** What stands for the units until the page has read some: no row, so no word of it is ever drawn. */
+const NONE_READ = { rows: [], headers: {} as InventoryHeaders };
+
+/** The list with the records of its units: what the inventory puts around its grid stands around the list here. */
 export function ListingListRecord({
   units,
   door,
@@ -109,11 +156,11 @@ export function ListingListRecord({
     units?: ListRecordUnits;
     door?: Ref<ListingRecordDoor>;
   }) {
+  const router = useRouter();
   const frame = useRef<ListRecordDoor>(null);
-  // A later reading may fail to bring the records: those the page had stay, and with them what is typed in the open one.
-  const [held, setHeld] = useState(units);
-  if (units !== undefined && units !== held) setHeld(units);
-  const read = units ?? held;
+  const read = useUnitsRead(units);
+  const live = read?.live === true;
+  const sample = read?.live === false;
   useImperativeHandle(
     door,
     () => ({
@@ -123,37 +170,32 @@ export function ListingListRecord({
         if (recording) return recording.focus();
         frame.current?.open(id, { before: () => enterCallMode(id), focus: callResults });
       },
+      finish: () => {
+        const its = frame.current;
+        if (callModeNow() === null) its?.ask(its.close);
+        else its?.close();
+      },
       ask: (go) => (frame.current ? frame.current.ask(go) : go()),
       close: () => frame.current?.close(),
       focus: () => frame.current?.focus(),
     }),
     [read],
   );
-  if (read === undefined) return <ListRecord {...list} door={frame} render={() => null} />;
-  return <UnitRecords {...list} {...{ units: read, frame, saveDoor, calls, onCallSaved }} />;
-}
-
-/** The list with the records of its units: what the inventory puts around its grid stands around the list here. */
-function UnitRecords({
-  units,
-  frame,
-  saveDoor,
-  calls,
-  onCallSaved,
-  ...list
-}: ListPart & RecordPart & { units: ListRecordUnits; frame: Ref<ListRecordDoor> }) {
-  const router = useRouter();
-  const { live } = units;
+  // Over HTTP on the sample company too, as Today has always saved its calls.
   const save = useMemo(() => saveDoor ?? httpSaveDoor(), [saveDoor]);
-  const [photos] = useState(() => (live ? null : samplePhotoSource()));
+  const photos = useMemo(() => (sample ? samplePhotoSource() : null), [sample]);
+  // The sample company, made anew at each read, would forget what was just saved: it is never read again.
+  const readAgain = useMemo(() => (live ? () => router.refresh() : undefined), [live, router]);
   const { edit, api } = useRecordEdit({
-    rows: units.rows,
-    listings: units.listings,
-    headers: units.headers,
-    labels: units.editLabels,
+    rows: read?.rows ?? NONE_READ.rows,
+    listings: read?.listings,
+    headers: read?.headers ?? NONE_READ.headers,
+    labels: read?.editLabels,
     door: save,
-    ...(units.noActivate ? { noActivate: units.noActivate } : {}),
-    fullRecord: units.fullRecord,
+    ...(read?.noActivate ? { noActivate: read.noActivate } : {}),
+    // With it the records follow every later reading of the page, as the grid's do.
+    onServerWork: readAgain,
+    fullRecord: read?.fullRecord,
     calls,
   });
   const told = useMemo<DetailsEditApi | null>(
@@ -162,20 +204,20 @@ function UnitRecords({
         ...api,
         write: async (id, change, ...rest) => {
           const out = await api.write(id, change, ...rest);
-          // An edit may take its unit off the list, or bring another one: the page is read again. A call says by itself what
-          // it does to the list, and the sample company, made anew at each read, would forget both.
-          if (live && out === "saved" && change.field !== "call") router.refresh();
+          // An edit may take its unit off the list, or bring another one. A call says by itself what it does to the list.
+          if (out === "saved" && change.field !== "call") readAgain?.();
           return out;
         },
       },
-    [api, live, router],
+    [api, readAgain],
   );
   const add = useCallback(() => router.replace(ADD_AT), [router]);
   const rows = useMemo(() => new Map(edit.rows.map((row) => [row.id, row])), [edit.rows]);
   const record = useMemo(
     () =>
-      listingRecord(units.headers, recordInputFor(units.fullRecord, units.live), units.askWords),
-    [units],
+      read &&
+      listingRecord(read.headers, recordInputFor(read.fullRecord, read.live), read.askWords),
+    [read],
   );
   return (
     <PhotoSourceProvider source={photos}>
@@ -188,7 +230,7 @@ function UnitRecords({
             onDraft={add}
             render={(id) => {
               const row = rows.get(id);
-              return row === undefined ? null : record.render(row);
+              return row === undefined || record === undefined ? null : record.render(row);
             }}
           />
         </CallSavedContext.Provider>

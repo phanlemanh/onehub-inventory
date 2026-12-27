@@ -4,7 +4,7 @@ import { join } from "node:path";
 
 import ts from "typescript";
 
-export function sourceFiles(dir: string): string[] {
+export function sourceFiles(dir: string, named: RegExp = /\.(ts|tsx)$/): string[] {
   let entries: string[];
   try {
     entries = readdirSync(dir);
@@ -13,8 +13,8 @@ export function sourceFiles(dir: string): string[] {
   }
   return entries.flatMap((name) => {
     const path = join(dir, name);
-    if (statSync(path).isDirectory()) return sourceFiles(path);
-    return /\.(ts|tsx)$/.test(name) ? [path] : [];
+    if (statSync(path).isDirectory()) return sourceFiles(path, named);
+    return named.test(name) ? [path] : [];
   });
 }
 

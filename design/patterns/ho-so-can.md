@@ -82,7 +82,7 @@ nơi.
 | Phần 2     | `record-quick-edit` — sửa giá và trạng thái tại chỗ                                        | 3d       | điện thoại: đổi giá, đổi trạng thái theo luật sửa trên ô       |
 | Đầu phần 9 | nút của phần Chủ nhà                                                                       | 13       | ghi số chủ nhà; gỡ chủ nhà ghi nhầm (theo luật «…»)            |
 | Phần 3     | `record-net` — dòng chữ, không nút; đọc `view.netBasis` do trang Bảng hàng ghép (tuỳ chọn) | 19b      | «Về tay … · theo mức từ <ngày>: …», kèm «mức cũ»               |
-| Cả thân    | `record-call-mode` — trạng thái Gọi, mở từ «Ghi cuộc gọi» ở đáy khi vùng làm việc từ 800   | 14a, 14b | kết quả, «Tính giá», «Còn thiếu», «Lịch sử», «So giá», ghi chú |
+| Cả thân    | `record-call-mode` — trạng thái Gọi, từ 768: mở từ đáy hồ sơ hay từ một dòng của Hôm nay   | 14a, 14b | kết quả, «Tính giá», «Còn thiếu», «Lịch sử», «So giá», ghi chú |
 
 Luật của khe:
 
@@ -165,8 +165,9 @@ Trạng thái thứ tư của khuôn (hàng 14a `ghi-cuoc-goi`; chủ kho «Ch�
 một cuộc gọi chủ nhà ngay trong hồ sơ, bảng vẫn thấy bên cạnh. Đặc tả: `docs/superpowers/specs/2026-12-11-ghi-cuoc-goi-design.md`.
 
 - Mở: nút «Ghi cuộc gọi» của khe `record-footer` (hàng 14), cho người giữ căn ở mọi trạng thái của căn (hàng DT-2
-  `ghi-cuoc-goi-moi-trang-thai`, quyết định 0087). Vùng làm việc lúc bấm từ 800 thì hồ sơ vào trạng thái Gọi; hẹp hơn thì
-  mở ngăn kết quả, cùng danh sách kết quả của trạng thái ấy. Ngưỡng theo vùng làm việc, không theo khổ màn.
+  `ghi-cuoc-goi-moi-trang-thai`, quyết định 0087); hoặc «Ghi cuộc gọi» ở một dòng của Hôm nay, qua `ListingListRecord`
+  (quyết định 0110). Cửa sổ từ 768 thì hồ sơ vào trạng thái Gọi ngay trong khung, ở mọi bề rộng của vùng làm việc; điện thoại
+  thì mở ngăn kết quả từ đáy, cùng danh sách kết quả của trạng thái ấy. Hai chỗ lưu cùng một thứ: một cuộc gọi của căn.
 - Rộng: nhỏ nhất của 768, ba phần năm vùng làm việc, vùng làm việc trừ 480; không dưới 320 (`callWidth`, `record-pin.ts`).
   Rời Gọi thì hồ sơ về độ rộng cũ, nổi hay ghim; cookie ghim không đổi.
 - Kết quả theo trạng thái của căn (`callOptions`, bảng ở `owner-call.ts`): căn Đang bán giữ hàng H · G · B · K (ba lối 1–3

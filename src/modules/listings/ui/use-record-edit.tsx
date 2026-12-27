@@ -5,6 +5,8 @@
 // door, starts from the same versions and waits for the same answers.
 import { useCallback, useMemo, useState } from "react";
 
+import type { Listing } from "@/generated/ontology";
+
 import { unitBefore } from "../save-door";
 
 import type { DetailsEditApi } from "./listing-details-edit";
@@ -58,6 +60,7 @@ export function useRecordEdit({ fullRecord, calls: given, ...cells }: RecordEdit
   // The record edits the open listing's details through the same door (row 3g); a save re-renders the record.
   const {
     writeListing,
+    tookSaved,
     savedListing,
     listingOnWay,
     heldBefore,
@@ -67,6 +70,13 @@ export function useRecordEdit({ fullRecord, calls: given, ...cells }: RecordEdit
     matchedBy,
     sendsTick,
   } = edit;
+  const changed = useCallback(
+    (now?: Listing) => {
+      if (now) tookSaved(now);
+      saved();
+    },
+    [tookSaved, saved],
+  );
   const api = useMemo<DetailsEditApi | null>(
     () =>
       listings && labels
@@ -80,7 +90,7 @@ export function useRecordEdit({ fullRecord, calls: given, ...cells }: RecordEdit
             calls,
             refusal: refusalOf,
             matched: matchedBy,
-            changed: saved,
+            changed,
             tick,
             editLabels: labels,
           }
@@ -98,7 +108,7 @@ export function useRecordEdit({ fullRecord, calls: given, ...cells }: RecordEdit
       calls,
       refusalOf,
       matchedBy,
-      saved,
+      changed,
       tick,
       sendsTick,
     ],

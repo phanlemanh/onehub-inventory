@@ -5,9 +5,27 @@ family: home
 audience: staff
 status: built
 vao: null
-# findOwnerOnZalo, sendFriendInvitation: the two buttons of row ZL-4 in the drawer of «Nhắn» (row ZL-5).
-# prettier-ignore
-nut: [updateListing, viewOwnerPhone, recordOwnerCall, sendMessage, findOwnerOnZalo, sendFriendInvitation]
+# findOwnerOnZalo, sendFriendInvitation: the two buttons of row ZL-4 in the message box of «Nhắn» (row ZL-5).
+# activateListing and those after it: the unit record of the inventory, which a call opens beside the list (row
+# hom-nay-dung-khung-chung, decision 0110). Its buttons and who may press them are the inventory's.
+nut:
+  - updateListing
+  - viewOwnerPhone
+  - recordOwnerCall
+  - sendMessage
+  - findOwnerOnZalo
+  - sendFriendInvitation
+  - activateListing
+  - claimListing
+  - changeListAgent
+  - updateContact
+  - addListingOwner
+  - removeListingOwner
+  - readCatalog
+  - viewListings
+  - addListingPhoto
+  - updateListingPhoto
+  - removeListingPhoto
 nut_chung: []
 # ConversationEntry: what became of the question about a unit (row ZL-5).
 hien: [Listing, ListingOwner, OwnerCall, ConversationEntry, Conversation, MessagingRelation]
