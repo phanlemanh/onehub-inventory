@@ -16,6 +16,7 @@ import {
 import { useActionPermission, type PermissionAction } from "./action-permission";
 import { rememberFocus, restoreFocus } from "./focus-after-remove";
 import { GRID_COPY } from "./grid-copy";
+import { TouchTarget } from "./touch-target";
 import { useChange, type Change } from "./use-change";
 
 /** A removing action: always confirmed first, never undone from a toast (design/behaviors.md, «Bộ nút theo quyền»). */
@@ -24,6 +25,11 @@ export type RemoveChange = Omit<Extract<Change, { reversible: false }>, "reversi
 /** One thing a person can do to a record, named by its row in the permission table (ontology/actions.yaml). */
 export type RecordAction = {
   action: PermissionAction;
+  /**
+   * The item's own key when several things of one menu fall under one row of the permission table (row NQ-C: rename,
+   * reset and remove a fee are all setFeeSchedule); absent, the action names it.
+   */
+  id?: string;
   /** Verb plus noun from the labels, e.g. label("RemoveListing"). */
   label: string;
   /**
@@ -77,6 +83,8 @@ export function RowActions({
   run,
   inGrid = false,
   direct = false,
+  touch = false,
+  busy = false,
   name,
   focusCell,
 }: {
@@ -97,6 +105,10 @@ export function RowActions({
    * design/behaviors.md, row DT-11). In the grid, Enter on the cell presses the first one.
    */
   direct?: boolean;
+  /** Below 768 px the «…» stands in a 44 px touch target (row NQ-C); for a list that does not size it itself. */
+  touch?: boolean;
+  /** What the record belongs to is being sent: the «…» stays in its place and opens nothing (row NQ-B). */
+  busy?: boolean;
   /** The grid's way to select a cell, so focus after a remove lands on the next row's cell the grid way. */
   focusCell?: (rowId: string, columnId: string) => void;
 }) {
@@ -110,7 +122,7 @@ export function RowActions({
         {plain.map((a) =>
           a.locked ? (
             <span
-              key={a.action}
+              key={a.id ?? a.action}
               data-locked={a.action}
               className="flex items-center gap-1.5 text-sm text-muted-foreground"
             >
@@ -119,7 +131,7 @@ export function RowActions({
             </span>
           ) : (
             <Button
-              key={a.action}
+              key={a.id ?? a.action}
               variant="outline"
               size="sm"
               data-slot={a === plain.find((b) => !b.locked) ? "row-actions" : undefined}
@@ -158,7 +170,7 @@ export function RowActions({
   };
   const item = (a: RecordAction, danger: boolean) => (
     <DropdownMenuItem
-      key={a.action}
+      key={a.id ?? a.action}
       variant={danger ? "destructive" : "default"}
       data-action={a.action}
       onClick={() => pick(a)}
@@ -170,7 +182,7 @@ export function RowActions({
   // that is how a screen reader meets the reason.
   const held = (a: RecordAction) => (
     <DropdownMenuItem
-      key={a.action}
+      key={a.id ?? a.action}
       aria-disabled="true"
       closeOnClick={false}
       data-locked={a.action}
@@ -182,25 +194,29 @@ export function RowActions({
     </DropdownMenuItem>
   );
   const entry = (a: RecordAction, danger: boolean) => (a.locked ? held(a) : item(a, danger));
+  const more = (
+    <DropdownMenuTrigger
+      render={
+        <Button
+          ref={trigger}
+          variant="ghost"
+          size="icon-sm"
+          disabled={busy}
+          data-slot="row-actions"
+          data-cell-interactive={inGrid ? "" : undefined}
+          tabIndex={inGrid ? -1 : undefined}
+          aria-label={name ?? GRID_COPY.rowActions.more(title)}
+          title={name ?? GRID_COPY.rowActions.more(title)}
+        />
+      }
+    >
+      <EllipsisIcon aria-hidden="true" />
+    </DropdownMenuTrigger>
+  );
   return (
     <>
       <DropdownMenu>
-        <DropdownMenuTrigger
-          render={
-            <Button
-              ref={trigger}
-              variant="ghost"
-              size="icon-sm"
-              data-slot="row-actions"
-              data-cell-interactive={inGrid ? "" : undefined}
-              tabIndex={inGrid ? -1 : undefined}
-              aria-label={name ?? GRID_COPY.rowActions.more(title)}
-              title={name ?? GRID_COPY.rowActions.more(title)}
-            />
-          }
-        >
-          <EllipsisIcon aria-hidden="true" />
-        </DropdownMenuTrigger>
+        {touch ? <TouchTarget phoneOnly>{more}</TouchTarget> : more}
         <DropdownMenuContent
           align="end"
           // A sentence needs more room than the names of actions.

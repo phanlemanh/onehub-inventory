@@ -230,7 +230,7 @@ export function InviteDialog({
   return (
     <FormDialog
       slot="invite-dialog"
-      trigger={{ render: <Button />, label: labels.invite }}
+      trigger={{ render: <Button size="sm" />, label: labels.invite }}
       badge={
         <Badge size="sm" variant="warning-light">
           {labels.company}
@@ -420,7 +420,7 @@ export function RolesDialog({
               label: labels.changeRoles,
             },
           })}
-      title={labels.changeRoles}
+      title={`${labels.changeRoles} · ${member.name}`}
       description={COPY.rolesDescription(member.name)}
       submitLabel={COPY.save}
       busyLabel={COPY.saving}

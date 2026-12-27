@@ -14,11 +14,11 @@ const TS = "src/modules/contacts/new-day.ts";
 const TSX = "src/modules/contacts/ui/new-day.tsx";
 
 describe("dates outside the shared function", () => {
-  it("only the debts and the reasons are left", () => {
+  it("only the reasons are left", () => {
     console.info([JSON.stringify(now.counts), ...now.listed.map((l) => `  ${l}`)].join("\n"));
     expect(now.problems).toEqual([]);
     expect(now.counts.files).toBeGreaterThan(0);
-    expect(now.counts.debts).toBe(3);
+    expect(now.counts.debts).toBe(0);
     expect(now.counts.reasons).toBe(DATES.reasons.length);
     expect(now.counts.found).toBe(now.counts.debts! + now.counts.reasons!);
   });

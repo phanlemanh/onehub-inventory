@@ -28,6 +28,7 @@ import { ASK_COPY } from "../../src/modules/listings/ui/ask-copy";
 import { CALL_COPY } from "../../src/modules/listings/ui/record-parts/call-copy";
 import { HISTORY_COPY } from "../../src/modules/listings/ui/history-copy";
 import { companyListingId, seedSampleInventory } from "../db/can-mau";
+import { answerable } from "../e2e/dung-yen";
 import { regionReady } from "../e2e/phone-list";
 import { pageReady, suaTrang, themKieu } from "../e2e/sua-trang";
 import { signInWithCode } from "./dang-nhap-vai";
@@ -481,7 +482,10 @@ const CASES: readonly BusyCase[] = [
       // Half the price: more than 20 %, so the panel asks once more before it writes.
       await panel.getByLabel(CALL_COPY.newPrice).fill(String(Math.round((await priceOf(id)) / 2)));
       await panel.getByRole("button", { name: CALL_COPY.save, exact: true }).click();
-      return panel.getByRole("button", { name: CALL_COPY.confirmPrice });
+      const confirm = panel.getByRole("button", { name: CALL_COPY.confirmPrice });
+      // A press right after the question came up is not its answer (row NQ-C): this one is made after reading it.
+      await answerable(confirm);
+      return confirm;
     },
   },
   {

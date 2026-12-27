@@ -31,6 +31,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { formatDate } from "@/lib/format";
 import { allowedScope } from "@/modules/identity";
 import { PermittedAction, useSessionRoles } from "@/modules/identity/ui";
 import type { UnitAttributeValues } from "@/modules/listings";
@@ -1218,7 +1219,7 @@ function RecentImports() {
           <li key={r.id} className="text-muted-foreground flex gap-3">
             <span className="text-foreground">{r.fileName}</span>
             <span>{C.rows(r.createdCount)}</span>
-            <span>{r.status === "undone" ? C.undoneShort : r.createdAt.slice(0, 10)}</span>
+            <span>{r.status === "undone" ? C.undoneShort : formatDate(r.createdAt)}</span>
           </li>
         ))}
       </ul>

@@ -12,7 +12,7 @@ import {
   withCompany,
   type AdminLogBody,
 } from "@/modules/identity/server";
-import { AdminLogList } from "@/modules/identity/ui";
+import { AdminLogError, AdminLogList } from "@/modules/identity/ui";
 import { listingUnitCodes } from "@/modules/listings/server";
 
 import { ADMIN_LOG_HREF } from "../routes";
@@ -51,7 +51,7 @@ export default async function Page({ searchParams }: Props) {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader title={label("Settings")} />
-      <div className="mx-auto w-full max-w-3xl px-4 pb-6">
+      <div className="pb-6">
         {first ? (
           <AdminLogList
             key={filter}
@@ -61,9 +61,7 @@ export default async function Page({ searchParams }: Props) {
             href={ADMIN_LOG_HREF}
           />
         ) : (
-          <div data-state="error">
-            <PageState kind="error" />
-          </div>
+          <AdminLogError />
         )}
       </div>
     </div>

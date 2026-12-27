@@ -1,10 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
 
 import { DataRegion, type GridRow, type RegionStatus } from "@/components/candidate/data-region";
-import { Button } from "@/components/ui/button";
 
 import { useSampleSends } from "./sample-sends";
 import { sentRecord } from "./sent-record";
@@ -23,8 +21,7 @@ export function SentGrid({
   rows,
   state,
   emptyWhy,
-  emptyActionLabel,
-  emptyActionHref,
+  emptyHint,
   headAction,
   unitsByLink,
   unitsHeading,
@@ -36,11 +33,10 @@ export function SentGrid({
   state: SentState;
   emptyWhy: string;
   /**
-   * The empty state's next step: open Inventory, where units are picked (row 16). Absent for a role that does not send
-   * (createShareLink hidden), whose empty grid says so and offers nothing.
+   * Where a send starts, one sentence with a link in it, under the reason (design/states.md: this screen cannot fill the
+   * list itself, so it draws no button). Absent for a role that does not send, whose empty grid gives the reason only.
    */
-  emptyActionLabel?: string;
-  emptyActionHref?: string;
+  emptyHint?: ReactNode;
   /** The page head's main button, shown on the toolbar in full screen; absent for a role that does not send. */
   headAction?: ReactNode;
   /** The units each link carries, as text, by link id: what the record panel lists. */
@@ -86,11 +82,11 @@ export function SentGrid({
       emptyWhy={emptyWhy}
       headAction={headAction}
       emptyAction={
-        // A button that goes to Inventory: the empty state's next step is a button on every grid (design/states.md).
-        emptyActionLabel && emptyActionHref ? (
-          <Button variant="outline" nativeButton={false} render={<Link href={emptyActionHref} />}>
-            {emptyActionLabel}
-          </Button>
+        // The inventory's own way to say it (its empty link): a sentence, never a button.
+        emptyHint ? (
+          <p data-slot="empty-link" className="text-sm text-muted-foreground">
+            {emptyHint}
+          </p>
         ) : undefined
       }
     />

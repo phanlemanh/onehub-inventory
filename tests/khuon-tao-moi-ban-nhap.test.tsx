@@ -24,6 +24,8 @@ import {
   type RecordStandIns,
 } from "../src/modules/listings/ui";
 import { listingDraftView } from "../src/modules/listings/ui/listing-record-draft";
+import { typeCode } from "../src/modules/listings/ui/record-parts/draft-rules";
+import { resetDraft, updateDraft } from "../src/modules/listings/ui/record-parts/draft-state";
 import { RECORD_DRAFT_SAVE } from "../src/modules/listings/ui/record-parts/order";
 
 vi.mock("next/navigation", () => ({
@@ -50,7 +52,10 @@ beforeAll(() => {
     dispatchEvent: () => false,
   })) as unknown as typeof window.matchMedia;
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  act(() => resetDraft());
+});
 
 const LABELS = {
   unit: label("Unit"),
@@ -68,7 +73,17 @@ const WORDS = {
 /** Stand-ins like the showcase's: a unit code input, nothing in the offer and reuse slots, and a save button. */
 const STAND_INS: RecordStandIns = {
   draftParts: {
-    "draft-unit": () => <input aria-label="code" data-testid="code" />,
+    // Like the real slot, it keeps its text in the draft itself: that is what closing asks about (row NQ-C, AC-7).
+    "draft-unit": () => (
+      <input
+        aria-label="code"
+        data-testid="code"
+        onInput={(e) => {
+          const { value } = e.currentTarget;
+          updateDraft((s) => typeCode(s, value));
+        }}
+      />
+    ),
     "draft-offer": () => null,
     "record-reuse": () => null,
   },

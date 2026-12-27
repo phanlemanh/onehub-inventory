@@ -143,3 +143,7 @@ Hàng NT-D (nap-tep-boi-canh-va-bo-sung), 22/12/2026: căn chờ có phân khu v
 
 Hàng can-moi-nap-tu-khop, 24/12/2026: căn thấp tầng do lần nạp tệp tạo ra khớp danh mục ngay trong lần nạp ấy; làm nốt lúc «áp
 nhập» của lời chủ kho duyệt 14/12 (`_acceptance/can-moi-nap-tu-khop/contract.md`).
+
+Hàng NQ-C, 25/12/2026 (`_acceptance/don-mot-khoi-mot-kieu/`): màn Căn chờ khớp lọc nhanh theo tình trạng bằng cùng khối với nút «Trạng
+thái» của Bảng hàng (`src/components/candidate/state-menu.tsx`); lựa chọn nằm ở địa chỉ `?match=waiting` hoặc `?match=matched`, chữ
+lạ thì không lọc. Màu của tình trạng đi theo mã, không theo chữ hiện trên màn.
