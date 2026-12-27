@@ -12,6 +12,7 @@ import {
   useState,
   useSyncExternalStore,
   type CSSProperties,
+  type KeyboardEvent as ReactKeyboardEvent,
   type MutableRefObject,
   type ReactNode,
 } from "react";
@@ -684,6 +685,46 @@ const PHONE_HIT_AREA = [
 
 const TITLE_CLASS = "min-w-0 flex-1 truncate text-lg font-semibold";
 
+/** Where the kept body stands now, and the field it was typed in when the frame around it changed. */
+interface KeptBody {
+  /** The frame's own place for the body: the one drawn last takes it. */
+  slot: (el: HTMLElement | null) => void;
+  /** The field of the body that had the focus before its frame was drawn again; null when none did. */
+  typedIn: () => HTMLElement | null;
+}
+
+/**
+ * The record's body, one for the full screen of a phone and for the column beside the grid. The two frames are two trees,
+ * and a body drawn inside each would start afresh when the width goes past 768 px (a tablet turned, a window made
+ * narrow): words typed in it were gone without a question. So it is drawn once, always at the same place of the React
+ * tree, into an element of its own, and only that element moves between the frames. React hands what happens in
+ * it to the panel, not to the frame it stands in, so the panel listens on the body itself.
+ */
+function useKeptBody(): KeptBody & {
+  host: HTMLElement | null;
+  note: (el: Element | null) => void;
+} {
+  const [host] = useState(() => {
+    if (typeof document === "undefined") return null;
+    const el = document.createElement("div");
+    el.className = "contents";
+    return el;
+  });
+  const field = useRef<HTMLElement | null>(null);
+  const slot = useCallback(
+    (el: HTMLElement | null) => {
+      // Already here (a ref given twice): moving it again would only take the focus from the field.
+      if (el && host && host.parentNode !== el) el.append(host);
+    },
+    [host],
+  );
+  const typedIn = useCallback(() => (field.current?.isConnected ? field.current : null), []);
+  const note = useCallback((el: Element | null) => {
+    field.current = el instanceof HTMLElement && el.matches(FIELD_SELECTOR) ? el : null;
+  }, []);
+  return { host, slot, typedIn, note };
+}
+
 /**
  * The one record panel of the app (design/behaviors.md, open the record panel; owner's choice at row 3's scope gate:
  * a floating panel is the app's one way to show a row's detail). From 768 px it floats over the right of the rows,
@@ -742,6 +783,7 @@ export function RecordPanel({
     return () => document.body.removeAttribute("data-record-full");
   }, [fullScreen]);
   const phoneTitle = useRef<HTMLHeadingElement>(null);
+  const { host, slot, typedIn, note } = useKeptBody();
   const pin = useRecordPin();
   const index = draftOpen || openId === null ? -1 : ids.indexOf(openId);
   const view = draftOpen ? draft.render() : openId === null ? null : render(openId);
@@ -889,108 +931,139 @@ export function RecordPanel({
 
   const closing = shownKey === null && leaving !== null;
   const drawn = closing ? leaving.view : view;
-  if (!isPhone)
-    return (
-      <RecordFrameContext.Provider value={frame}>
-        <RecordColumn
-          pin={pin.state}
-          onPin={pin.set}
-          openId={closing ? leaving.key : shownKey}
-          closing={closing}
-          walked={walkSeen.walked}
-          draft={closing ? leaving.draft : draftOpen}
-          view={drawn}
-          title={titleOf(drawn)}
-          previous={previous}
-          next={next}
-          onWalk={walk}
-          onClose={close}
-          focusRow={focusRow}
-          onField={leaveAsk.noteField}
-          footer={footer}
-          leaveDialog={leaveAsk.dialog}
-        />
-      </RecordFrameContext.Provider>
-    );
+  const drawnBody = (isPhone ? view : drawn)?.body;
+  const body =
+    host && drawnBody !== undefined
+      ? createPortal(
+          // One body per record (VP11-2): walking fast never shows a row already passed. A switch keeps the frame still and
+          // brings the new body in, 150 ms, 8 px from the way walked; with reduced motion the body changes at once (AC-7).
+          <div
+            key={closing ? leaving.key : shownKey}
+            data-slot="record-panel-content"
+            className={
+              isPhone
+                ? "contents"
+                : `animate-in fade-in-0 duration-150 ease-reui motion-reduce:animate-none ${walkSeen.walked === "down" ? "slide-in-from-bottom-2" : "slide-in-from-top-2"}`
+            }
+            onFocusCapture={(event) => {
+              leaveAsk.noteField(event.target);
+              note(event.target);
+            }}
+            onBlurCapture={(event) => event.target.isConnected && note(null)}
+            onKeyDown={(event) => {
+              if (!isPhone) closeOnEscape(event, close);
+            }}
+          >
+            {/* Always inside the panel's own dialog root, so what opens from here draws its own backdrop (row 3g). */}
+            <InDialog value>{drawnBody}</InDialog>
+          </div>,
+          host,
+        )
+      : null;
+  const column = (
+    <RecordColumn
+      pin={pin.state}
+      onPin={pin.set}
+      openId={closing ? leaving.key : shownKey}
+      closing={closing}
+      draft={closing ? leaving.draft : draftOpen}
+      view={drawn}
+      title={titleOf(drawn)}
+      previous={previous}
+      next={next}
+      onWalk={walk}
+      onClose={close}
+      focusRow={focusRow}
+      slot={slot}
+      typedIn={typedIn}
+      footer={footer}
+      leaveDialog={leaveAsk.dialog}
+    />
+  );
 
   // On a phone: Base UI's Dialog rather than the kit's Sheet, because the Sheet's width is fixed at three quarters
   // there and takes no classes, while design/behaviors.md asks for the whole screen.
+  // The body stands in this root at every width, open or not: outside it, a press on what it opens would close the record.
   return (
-    <Dialog.Root
-      open={shownKey !== null}
-      onOpenChange={(open) => {
-        if (!open) close();
-      }}
-      onOpenChangeComplete={(open) => {
-        if (!open) focusRow();
-      }}
-    >
-      <Dialog.Portal>
-        <Dialog.Popup
-          data-slot="record-panel"
-          data-record-layout="screen"
-          data-record-mode={draftOpen ? "draft" : undefined}
-          data-record-id={draftOpen ? undefined : (openId ?? undefined)}
-          // Focus goes back once the panel has closed (onOpenChangeComplete), to the row last shown.
-          finalFocus={false}
-          // On opening, focus goes to the record's name, never to the first button (owner, 27/11, question (f):
-          // «tiêu điểm vào tên căn, chưa phím tắt Trước/Sau»); a draft opens on its first field (VP10-4).
-          initialFocus={
-            draftOpen
-              ? () =>
-                  document.querySelector<HTMLElement>(
-                    `[data-slot="record-panel-body"] :is(${FIELD_SELECTOR})`,
-                  ) ?? phoneTitle.current
-              : phoneTitle
-          }
-          // On a phone the record is the whole screen: it only fades, 200 ms in and 150 ms out (VP11-2, AC-7).
-          className={`fixed inset-y-0 right-0 z-50 flex h-full w-full flex-col bg-popover text-sm text-popover-foreground outline-none data-open:animate-in data-open:fade-in-0 data-open:duration-200 data-open:ease-reui data-closed:animate-out data-closed:fade-out-0 data-closed:duration-150 ${PHONE_HIT_AREA}`}
-        >
-          <RecordFrameContext.Provider value={frame}>
-            <PanelHeader
-              draft={draftOpen}
-              title={
-                <Dialog.Title
-                  ref={phoneTitle}
-                  tabIndex={-1}
-                  className={`${TITLE_CLASS} ${view?.badge ? "flex items-center gap-2" : ""} outline-none`}
-                >
-                  {titleOf(view)}
-                </Dialog.Title>
+    <RecordFrameContext.Provider value={frame}>
+      {isPhone ? null : column}
+      <Dialog.Root
+        open={isPhone && shownKey !== null}
+        onOpenChange={(open) => {
+          if (!open) close();
+        }}
+        onOpenChangeComplete={(open) => {
+          // Closed because the screen grew wide, the record is still open in its column.
+          if (!open && shownKey === null) focusRow();
+        }}
+      >
+        {isPhone ? (
+          <Dialog.Portal>
+            <Dialog.Popup
+              data-slot="record-panel"
+              data-record-layout="screen"
+              data-record-mode={draftOpen ? "draft" : undefined}
+              data-record-id={draftOpen ? undefined : (openId ?? undefined)}
+              // Focus goes back once the panel has closed (onOpenChangeComplete), to the row last shown.
+              finalFocus={false}
+              // On opening, focus goes to the record's name, never to the first button (owner, 27/11, question (f):
+              // «tiêu điểm vào tên căn, chưa phím tắt Trước/Sau»); a draft opens on its first field (VP10-4).
+              // A field typed in while the screen went narrow keeps the focus.
+              initialFocus={() =>
+                typedIn() ??
+                (draftOpen
+                  ? document.querySelector<HTMLElement>(
+                      `[data-slot="record-panel-body"] :is(${FIELD_SELECTOR})`,
+                    )
+                  : null) ??
+                phoneTitle.current
               }
-              previous={previous}
-              next={next}
-              onNavigate={(id) => id !== null && walk(id)}
-              // What the head's «…» opens is nested in this one too (row NQ-B).
-              actions={<InDialog value>{view?.actions}</InDialog>}
-              close={
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label={GRID_COPY.record.close}
-                  title={GRID_COPY.record.close}
-                  data-slot="record-panel-close"
-                  onClick={close}
-                >
-                  <XIcon aria-hidden="true" />
-                </Button>
-              }
-            />
-            <div
-              data-slot="record-panel-body"
-              className="min-h-0 flex-1 overflow-y-auto p-4"
-              onFocusCapture={(event) => leaveAsk.noteField(event.target)}
+              // On a phone the record is the whole screen: it only fades, 200 ms in and 150 ms out (VP11-2, AC-7).
+              className={`fixed inset-y-0 right-0 z-50 flex h-full w-full flex-col bg-popover text-sm text-popover-foreground outline-none data-open:animate-in data-open:fade-in-0 data-open:duration-200 data-open:ease-reui data-closed:animate-out data-closed:fade-out-0 data-closed:duration-150 ${PHONE_HIT_AREA}`}
             >
-              {/* A dialog opened from here is nested in this one (row 3g): it draws its own backdrop. */}
-              <InDialog value>{view?.body}</InDialog>
-            </div>
-            {/* So is one opened from the foot (row NQ-A): without a backdrop a press outside it did nothing. */}
-            <InDialog value>{footer}</InDialog>
-            {leaveAsk.dialog}
-          </RecordFrameContext.Provider>
-        </Dialog.Popup>
-      </Dialog.Portal>
-    </Dialog.Root>
+              <PanelHeader
+                draft={draftOpen}
+                title={
+                  <Dialog.Title
+                    ref={phoneTitle}
+                    tabIndex={-1}
+                    className={`${TITLE_CLASS} ${view?.badge ? "flex items-center gap-2" : ""} outline-none`}
+                  >
+                    {titleOf(view)}
+                  </Dialog.Title>
+                }
+                previous={previous}
+                next={next}
+                onNavigate={(id) => id !== null && walk(id)}
+                // What the head's «…» opens is nested in this one too (row NQ-B).
+                actions={<InDialog value>{view?.actions}</InDialog>}
+                close={
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={GRID_COPY.record.close}
+                    title={GRID_COPY.record.close}
+                    data-slot="record-panel-close"
+                    onClick={close}
+                  >
+                    <XIcon aria-hidden="true" />
+                  </Button>
+                }
+              />
+              <div
+                ref={slot}
+                data-slot="record-panel-body"
+                className="min-h-0 flex-1 overflow-y-auto p-4"
+              />
+              {/* So is one opened from the foot (row NQ-A): without a backdrop a press outside it did nothing. */}
+              <InDialog value>{footer}</InDialog>
+              {leaveAsk.dialog}
+            </Dialog.Popup>
+          </Dialog.Portal>
+        ) : null}
+        {body}
+      </Dialog.Root>
+    </RecordFrameContext.Provider>
   );
 }
 
@@ -1087,6 +1160,14 @@ function floatWidth(windowWidth: number): number {
   return Math.min(512, Math.max(PIN_MIN_WIDTH, windowWidth * PIN_DEFAULT_SHARE));
 }
 
+/** Esc closes the record from inside it. A popup opened from the record handles its own Esc: it stands outside it. */
+function closeOnEscape(event: ReactKeyboardEvent, onClose: () => void) {
+  if (event.key !== "Escape") return;
+  if (!(event.target as Element).closest('[data-slot="record-panel"]')) return;
+  event.stopPropagation();
+  onClose();
+}
+
 /**
  * The record beside the grid, from 768 px. Floating, it lies over the right of the work area (decision 0024). Pinned
  * (row 3a, decision 0031), it is a column flush with the work area's right edge with a divider to drag (ReUI
@@ -1106,13 +1187,13 @@ function RecordColumn({
   onWalk,
   onClose,
   focusRow,
-  onField,
+  slot,
+  typedIn,
   footer,
   leaveDialog,
   pin,
   onPin,
   closing,
-  walked,
 }: {
   openId: string | null;
   /**
@@ -1120,8 +1201,6 @@ function RecordColumn({
    * of the page already acts as closed (focus back on the row, the grid at its full width).
    */
   closing: boolean;
-  /** Which way the last switch went, so the new body comes in from that side (VP11-2, AC-7). */
-  walked: "down" | "up";
   /** The draft of a new record (VP10-4): only «Đóng» at the head, focus on its first field. */
   draft: boolean;
   view: RecordView | null;
@@ -1131,15 +1210,23 @@ function RecordColumn({
   onWalk: (id: string) => void;
   onClose: () => void;
   focusRow: () => void;
-  /** Told of every field that takes focus in the body, so staying gives it back. */
-  onField: (target: EventTarget | null) => void;
+  /** Where the record's body stands: the panel draws it, once for this frame and the phone's. */
+  slot: KeptBody["slot"];
+  typedIn: KeptBody["typedIn"];
   footer: ReactNode;
   leaveDialog: ReactNode;
   pin: PinState;
   onPin: (next: PinState, fallbackWidth: number) => void;
 }) {
   const titleRef = useRef<HTMLHeadingElement>(null);
-  const bodyRef = useRef<HTMLDivElement>(null);
+  const bodyRef = useRef<HTMLDivElement | null>(null);
+  const takeBody = useCallback(
+    (el: HTMLDivElement | null) => {
+      bodyRef.current = el;
+      slot(el);
+    },
+    [slot],
+  );
   const panelRef = usePanelRef();
   const bounds = useWorkAreaBounds(openId !== null && !closing);
   const wasOpen = useRef(false);
@@ -1148,12 +1235,12 @@ function RecordColumn({
     const open = openId !== null && !closing;
     if (open && (!wasOpen.current || wasDraft.current !== draft)) {
       const field = draft ? bodyRef.current?.querySelector<HTMLElement>(FIELD_SELECTOR) : null;
-      (field ?? titleRef.current)?.focus();
+      (typedIn() ?? field ?? titleRef.current)?.focus();
     }
     if (!open && wasOpen.current) focusRow();
     wasOpen.current = open;
     wasDraft.current = draft;
-  }, [openId, draft, focusRow, closing]);
+  }, [openId, draft, focusRow, closing, typedIn]);
   const canPin = pinAvailable(bounds.room);
   const shown = openId !== null && view !== null && !closing;
   const pinned = pin.pinned && canPin && shown;
@@ -1277,13 +1364,7 @@ function RecordColumn({
             // Opening fades in and slides 8 px from the right in 200 ms on the ReUI curve; closing fades out in 150 ms;
             // with reduced motion only the fade is left (VP11-2, AC-7, the owner's motion A of 2026-12-04).
             className={`flex h-full flex-col ${pinned || (closing && pin.pinned) ? "bg-background" : "border-l bg-popover text-popover-foreground shadow-record-float"} ${closing ? "pointer-events-none animate-out fill-mode-forwards fade-out-0 duration-150" : "animate-in fade-in-0 slide-in-from-right-2 duration-200 ease-reui motion-reduce:slide-in-from-right-0"}`}
-            onKeyDown={(event) => {
-              if (event.key !== "Escape") return;
-              // A popup opened from the record (a choice's list, the question before leaving) handles its own Esc.
-              if (!event.currentTarget.contains(event.target as Node)) return;
-              event.stopPropagation();
-              onClose();
-            }}
+            onKeyDown={(event) => closeOnEscape(event, onClose)}
           >
             <Frame
               data-slot={closing ? "record-panel-leaving" : "record-panel"}
@@ -1332,25 +1413,13 @@ function RecordColumn({
                 />
                 {/* The body scrolls when the record is taller than its column: keyboard users reach it with Tab. */}
                 <div
-                  ref={bodyRef}
+                  ref={takeBody}
                   data-slot="record-panel-body"
                   role="region"
                   aria-labelledby={titleId}
                   tabIndex={0}
                   className="min-h-0 flex-1 overflow-y-auto p-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  onFocusCapture={(event) => onField(event.target)}
-                >
-                  {/* One body per record (VP11-2): walking fast never shows a row already passed. */}
-                  <div
-                    key={draft ? DRAFT_PARAM : openId}
-                    data-slot="record-panel-content"
-                    // A switch keeps the frame still and brings the new body in, 150 ms, 8 px from the way walked; with
-                    // reduced motion the body changes at once (VP11-2, AC-7).
-                    className={`animate-in fade-in-0 duration-150 ease-reui motion-reduce:animate-none ${walked === "down" ? "slide-in-from-bottom-2" : "slide-in-from-top-2"}`}
-                  >
-                    {view.body}
-                  </div>
-                </div>
+                />
                 {footer}
                 {leaveDialog}
               </FramePanel>
