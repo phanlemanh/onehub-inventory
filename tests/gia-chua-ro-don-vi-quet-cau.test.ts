@@ -122,7 +122,7 @@ function readerOf({ header, run, cells }: Column): (values: Values) => Reading {
   };
 }
 
-/** One order of answers on one column: which rules it breaks. */
+/** One order of answers on one column: which rules it breaks, and how many times a button had prices to answer. */
 function brokenBy(
   { cells, far }: Column,
   read: (values: Values) => Reading,
@@ -130,7 +130,7 @@ function brokenBy(
   word: string,
   first: CountedUnit,
   some: number,
-): (keyof typeof RULES)[] {
+): { rules: (keyof typeof RULES)[]; pressed: number } {
   const names = (q: Reading["question"]) => q?.texts.map((t) => t.raw).join(" ; ");
   const start = read({});
   const broken = new Set<keyof typeof RULES>();
@@ -139,6 +139,7 @@ function brokenBy(
   let values: Values = {};
   let unit = first;
   let said: CountedUnit | null = null;
+  let pressed = 0;
   for (const step of order) {
     const now = read(values);
     if (step === "own") {
@@ -157,6 +158,7 @@ function brokenBy(
     if (held.some((raw) => !q?.texts.some((t) => t.raw === raw))) broken.add("stuck");
     // A press that changes nothing was a press all the same: the prices it answered before must follow it.
     if (q) {
+      pressed += 1;
       for (const t of q.texts) if (!t.isOwn) shared.add(t.raw);
       values = pressAll(values, q, unit);
       said = unit;
@@ -171,7 +173,7 @@ function brokenBy(
     } else if (end[i] === null) broken.add("open");
     else if (end[i] !== want) broken.add("wrong");
   });
-  return [...broken];
+  return { rules: [...broken], pressed };
 }
 
 describe("the one question of a price column, over a grid of columns (AC-10)", () => {
@@ -190,6 +192,7 @@ describe("the one question of a price column, over a grid of columns (AC-10)", (
       const count: Partial<Record<keyof typeof RULES, number>> = {};
       const mine = columns.filter((_, i) => i % PARTS === part - 1);
       let runs = 0;
+      let presses = 0;
       for (const column of mine) {
         const read = readerOf(column);
         for (const word of ["tỷ", "triệu"])
@@ -197,7 +200,9 @@ describe("the one question of a price column, over a grid of columns (AC-10)", (
             for (const order of ORDERS)
               for (const some of new Set([column.far.length, Math.min(1, column.far.length)])) {
                 runs += 1;
-                for (const rule of brokenBy(column, read, order, word, unit, some)) {
+                const { rules, pressed } = brokenBy(column, read, order, word, unit, some);
+                presses += pressed;
+                for (const rule of rules) {
                   count[rule] = (count[rule] ?? 0) + 1;
                   broken[rule] ??=
                     `${column.header} ${JSON.stringify(column.run)}: ${column.cells.join(" ; ")} · ${order.join(", ")} · ${unit}`;
@@ -205,8 +210,10 @@ describe("the one question of a price column, over a grid of columns (AC-10)", (
               }
       }
       console.info(
-        `grid ${part}/${PARTS}: ${mine.length} columns, ${runs} runs, broken ${JSON.stringify(count)}`,
+        `grid ${part}/${PARTS}: ${mine.length} columns, ${runs} runs, ${presses} presses, broken ${JSON.stringify(count)}`,
       );
+      // A grid without a question breaks no rule either.
+      expect.soft(presses, "the question was hardly asked").toBeGreaterThan(runs);
       for (const rule of Object.keys(RULES) as (keyof typeof RULES)[])
         expect.soft(broken[rule], RULES[rule]).toBeUndefined();
     },

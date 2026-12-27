@@ -5,7 +5,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type ComponentProps, type ReactNode } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -1109,18 +1109,22 @@ describe("one question for a whole column of prices, on the import screen (AC-10
   function File({
     cells,
     person,
+    holds = "Listing.listPrice",
     without = [],
   }: {
     cells: readonly string[];
     person?: PriceUnit;
+    /** The field the column was given to. */
+    holds?: "Listing.listPrice" | "Listing.closePrice" | "Unit.livingArea" | "Unit.directionFaces";
     /** The rows the person left out of the file. */
     without?: readonly number[];
   }): ReactNode {
-    const [answers, setChoices] = useState<Choices>({
-      ...NO_CHOICES,
-      columns: { 1: { target: { standard: "Listing.listPrice" } } },
-    });
-    const choices: Choices = { ...answers, skipRows: [...without] };
+    const [answers, setChoices] = useState<Choices>(NO_CHOICES);
+    const choices: Choices = {
+      ...answers,
+      columns: { 1: { target: { standard: holds } } },
+      skipRows: [...without],
+    };
     const headers = [HEADER_UNIT, "Giá"];
     const rows = cells.map((c, i) => [`A1-${String(i + 1).padStart(2, "0")}`, c]);
     const about = aboutOf(
@@ -1144,6 +1148,7 @@ describe("one question for a whole column of prices, on the import screen (AC-10
     });
     return <ValueQuestions marked={marked} rows={rows} choices={choices} choose={setChoices} />;
   }
+  const buttons = () => [...(box()?.querySelectorAll("button") ?? [])];
   const readings = () => table.cells.map((_, i) => shown(table, i)).join(" ");
   const box = () => document.querySelector<HTMLElement>('[data-slot="gia-ca-cot"]');
   const pressUnit = (name: string) => press(screen.getByRole("button", { name }));
@@ -1226,8 +1231,110 @@ describe("one question for a whole column of prices, on the import screen (AC-10
     expect(screen.queryAllByRole("textbox", { hidden: true })).toHaveLength(0);
   });
 
+  // The third grading round: a price that now asks for another reason stood in its box with the column's old answer, and
+  // going through the box wrote that answer as the person's own.
+  it.each([
+    {
+      cells: ["45,000", "52,000", "48,000"],
+      button: "45 triệu",
+      person: "MillionPerSqm" as const,
+      raw: "52,000",
+    },
+    {
+      cells:
+        "8.000 ; 9.000 ; 4.650.000.000 ; 4.700.000.000 ; 4.800.000.000 ; 4.900.000.000 ; 30.000 ; 35.000".split(
+          " ; ",
+        ),
+      button: "8 triệu",
+      person: "Billion" as const,
+      raw: "35.000",
+    },
+  ])(
+    "going through the box of a price that asks for another reason says nothing: $raw",
+    async ({ cells, button, person, raw }) => {
+      const view = render(<File cells={cells} />);
+      await pressUnit(button);
+      view.rerender(<File cells={cells} person={person} />);
+      const before = readings();
+      const one = screen.getByRole<HTMLInputElement>("textbox", { name: raw, hidden: true });
+      expect.soft(one.value, "the box shows an answer the question does not take").toBe("");
+      await act(async () => void fireEvent.blur(one));
+      expect(readings(), "going through a box answered it").toBe(before);
+    },
+  );
+
+  it("takes what is typed into that box", async () => {
+    const cells = ["45,000", "52,000", "48,000"];
+    const view = render(<File cells={cells} />);
+    await pressUnit("45 triệu");
+    view.rerender(<File cells={cells} person="MillionPerSqm" />);
+    await answerOne("52,000", "3,9 tỷ");
+    expect(readings(), "an answer typed in the empty box was lost").toBe("m² 3.9ty m²");
+  });
+
+  // The same for every box of a question, before and after the column is answered and what is asked changes under it: a
+  // person who goes through them all, by mouse, by Tab, with Enter or with the phone's own next key, has said nothing.
+  const PASSED = [
+    "45,000 ; 52,000 ; 48,000",
+    "8.000 ; 9.000 ; 4.650.000.000 ; 4.700.000.000 ; 4.800.000.000 ; 4.900.000.000 ; 30.000 ; 35.000",
+    "3000 ; 3100 ; 3200 ; 25000 ; 26000",
+    "8,000 ; 9,000 ; 12,000 ; 80,000 ; 85,000",
+    "4.650 ; 8.000 ; 5.200 ; 4.650,000 ; 4.650.000 ; 0",
+    "2.5 ; 3 ; 4 ; 8000 ; 9000 ; 9,5 tỷ ; chưa rõ",
+    "950 ; 1.200 ; 1.500 ; 12.000 ; 15.000 ; 1500000",
+  ];
+  type Asked = Pick<ComponentProps<typeof File>, "person" | "holds">;
+  const UNITS_PICKED: Asked[] = [
+    {},
+    { person: "Million" },
+    { person: "Billion" },
+    { person: "Dong" },
+    { person: "MillionPerSqm" },
+  ];
+  /** The column given to another field: the other price, and two that hold no price. */
+  const COLUMN_MOVED: Asked[] = [
+    { holds: "Listing.closePrice" },
+    { holds: "Unit.livingArea" },
+    { holds: "Unit.directionFaces" },
+  ];
+  it.each(PASSED)("going through every box says nothing: %s", async (joined) => {
+    const cells = joined.split(" ; ");
+    let boxes = 0;
+    const goThrough = async (when: string) => {
+      const before = JSON.stringify(current);
+      for (let i = 0; i < screen.queryAllByRole("textbox", { hidden: true }).length; i += 1) {
+        boxes += 1;
+        const one = screen.getAllByRole("textbox", { hidden: true })[i]!;
+        await act(async () => {
+          fireEvent.focus(one);
+          if (i % 2 === 0) fireEvent.keyDown(one, { key: "Enter" });
+          fireEvent.blur(one);
+        });
+      }
+      const isSame = JSON.stringify(current) === before;
+      expect.soft(isSame, `going through the boxes answered one: ${when}`).toBe(true);
+    };
+    for (const first of [undefined, 0, 1])
+      for (const from of UNITS_PICKED)
+        for (const to of [...UNITS_PICKED, ...COLUMN_MOVED]) {
+          const when = JSON.stringify([first, from, to]);
+          const view = render(<File cells={cells} {...from} />);
+          await goThrough(when);
+          const button = first === undefined ? undefined : buttons()[first];
+          if (button) await press(button);
+          const answered = readings();
+          await goThrough(when);
+          view.rerender(<File cells={cells} {...to} />);
+          await goThrough(when);
+          // As it was again: the column's answer is there still, for each of its prices.
+          view.rerender(<File cells={cells} {...from} />);
+          expect.soft(readings(), `an answer was lost on the way: ${when}`).toBe(answered);
+          view.unmount();
+        }
+    expect(boxes, "no box was gone through").toBeGreaterThan(50);
+  });
+
   const NOTHING_MOVES = "a button of the question changes nothing";
-  const buttons = () => [...(box()?.querySelectorAll("button") ?? [])];
 
   it.each([
     ["3000 ; 3100 ; 3200 ; 25000 ; 26000", ["25000", "26000"], "25"],

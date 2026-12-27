@@ -171,6 +171,10 @@ test.describe("the unit record asks about a far price, and a second press on «L
           expect
             .soft(b.x + b.width, `past the window: ${size.width}`)
             .toBeLessThanOrEqual(size.width);
+          expect.soft(b.y, `above the window: ${size.width}`).toBeGreaterThanOrEqual(0);
+          expect
+            .soft(b.y + b.height, `below the window: ${size.width}`)
+            .toBeLessThanOrEqual(size.height);
         }
         await cancel(page).click();
         await expect(ask(page)).toHaveCount(0);
@@ -192,11 +196,29 @@ test.describe("the unit record asks about a far price, and a second press on «L
       await price(page).fill(FAR);
       await save(page).focus();
       await page.keyboard.press("Enter");
+      // The first press alone raises the question: were it lost, the second would raise it and prove nothing.
+      await expect(ask(page), `no question after the first Enter: ${gap} ms`).toBeVisible();
       await page.waitForTimeout(gap);
       await page.keyboard.press("Enter");
       await page.waitForTimeout(SETTLE);
       expect(await writes(page), `${WROTE}: Enter after ${gap} ms`).toBe(0);
       await expect(price(page), `${WROTE}: Enter after ${gap} ms`).toHaveValue(FAR);
+      if (gap < OWN_PRESS_MS)
+        await expect(ask(page), `the second Enter took the question: ${gap} ms`).toBeVisible();
+      else {
+        // A press of its own by then, on «Thôi», where the focus stands: back to the typed price, and asked again.
+        await expect(ask(page), `Enter on «Thôi» did nothing: ${gap} ms`).toHaveCount(0);
+        await save(page).focus();
+        await page.keyboard.press("Enter");
+        await expect(ask(page), `not asked again: ${gap} ms`).toBeVisible();
+      }
+      // The counter counts: the question's own button changes the price, once.
+      await page.waitForTimeout(OWN_PRESS_MS + 50);
+      await change(page).focus();
+      await page.keyboard.press("Enter");
+      await expect.poll(() => writes(page), { message: "no write was seen at all" }).toBe(1);
+      await page.waitForTimeout(SETTLE);
+      expect(await writes(page), "written more than once").toBe(1);
     });
 });
 

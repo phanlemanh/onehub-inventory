@@ -359,6 +359,17 @@ red "E3f · a wrong press cannot be taken back on the screen" "$ASK" \
   '(isTaken ? cell.asked : cell.why) !== "price-unread"' '(isTaken ? "price-unread" : cell.why) !== "price-unread"' \
   'a wrong press can no longer be taken back' "$WIZARD"
 
+red "E3 · the box of another question shows the column's answer" "$BOX" \
+  'const isOfColumn = q.why !== "price-unread" && isColumnAnswer(q.raw, given);' 'const isOfColumn = false as boolean;' \
+  'the box shows an answer the question does not take' "$WIZARD"
+red "E3 · going through a box is an answer" "$BOX" 'if (typed !== shown) answer(typed || null);' 'answer(typed || null);' \
+  "going through the boxes answered one:
+an answer for one price was lost" "$WIZARD"
+red "E3 · what is typed in the box is not taken" "$BOX" 'if (typed !== shown) answer(typed || null);' '' \
+  'an answer typed in the empty box was lost' "$WIZARD"
+red "E3 · no column is asked about" "$ASK" 'if (all.length === 0) return [];' 'if (all.length >= 0) return [];' \
+  'the question was hardly asked' "$GRID"
+
 red "E4 · a cell with both marks written" "$VALUE" "$MIXED_ASKS" 'return out;' 'AC-4 owes a question: ' "$SWEEP"
 red "E4 · a column of commas written" "$READ" 'const isOpen = isUnitOpen && countsInCommaGroups(cells);' \
   'const isOpen = false && isUnitOpen;' 'AC-5 owes a question: ' "$SWEEP"

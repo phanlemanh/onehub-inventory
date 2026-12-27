@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { label } from "@/modules/company-config";
 
+import { isColumnAnswer } from "../cell-value";
 import {
   answerSpelling,
   cellKey,
@@ -500,10 +501,6 @@ function PriceColumnBox({
   choose,
 }: ValueQuestionsProps & { question: PriceQuestion }) {
   const id = useId();
-  // Passing through a box says nothing: written down, it would take the price out of the column's answer.
-  const chooseOne = (key: string) => (next: Choices) => {
-    if ((next.values[key]?.value ?? null) !== (choices.values[key]?.value ?? null)) choose(next);
-  };
   const readAs = (key: string): string | undefined => {
     const [column, text] = [q.column, q.texts.find((t) => t.key === key)?.raw];
     const row = rows.findIndex((r) => (r[column] ?? "").trim() === text);
@@ -548,7 +545,7 @@ function PriceColumnBox({
               marked={marked}
               rows={rows}
               choices={choices}
-              choose={chooseOne(key)}
+              choose={choose}
             />
           ))}
         </div>
@@ -697,19 +694,45 @@ function TypedAnswer({
   remember,
 }: ValueQuestionsProps & { question: ValueQuestion; remember: boolean }) {
   if (q.row !== undefined) return <RowAnswer question={q} choices={choices} choose={choose} />;
+  const given = choices.values[q.key];
+  // The answer for a whole column is not one to the other questions of its prices (row gia-chua-ro-don-vi, AC-10).
+  const isOfColumn = q.why !== "price-unread" && isColumnAnswer(q.raw, given);
   return (
-    <Input
-      aria-label={q.raw}
-      defaultValue={choices.values[q.key]?.value ?? ""}
-      onBlur={(e) =>
+    <AnswerBox
+      name={q.raw}
+      shown={(isOfColumn ? null : given?.value) ?? ""}
+      answer={(value) =>
         choose({
           ...choices,
-          values: {
-            ...choices.values,
-            [q.key]: { value: e.target.value.trim() || null, remember, ...answerSpelling(q.raw) },
-          },
+          values: { ...choices.values, [q.key]: { value, remember, ...answerSpelling(q.raw) } },
         })
       }
+    />
+  );
+}
+
+/**
+ * The one box answers are typed in. Going through it says nothing: only words that differ from those it was drawn with
+ * are an answer. Written down, the words shown would take a price out of its column's answer, or drop the reason given
+ * for a whole group (row NT-S).
+ */
+function AnswerBox({
+  name,
+  shown,
+  answer,
+}: {
+  name: string;
+  shown: string;
+  answer: (value: string | null) => void;
+}) {
+  return (
+    <Input
+      aria-label={name}
+      defaultValue={shown}
+      onBlur={(e) => {
+        const typed = e.target.value.trim();
+        if (typed !== shown) answer(typed || null);
+      }}
     />
   );
 }
@@ -726,15 +749,10 @@ function RowAnswer({
   const value = choices.cells?.[q.key]?.value ?? "";
   const shown = STATUS_OPTIONS.find((o) => o.value === value)?.label ?? value;
   return (
-    <Input
-      aria-label={q.raw}
-      defaultValue={shown}
-      onBlur={(e) => {
-        const typed = e.target.value.trim();
-        // Row NT-S: passing through a box says nothing; it would drop the reason given for the whole group.
-        if (typed === shown) return;
-        choose({ ...choices, cells: { ...choices.cells, [q.key]: { value: typed || null } } });
-      }}
+    <AnswerBox
+      name={q.raw}
+      shown={shown}
+      answer={(value) => choose({ ...choices, cells: { ...choices.cells, [q.key]: { value } } })}
     />
   );
 }
