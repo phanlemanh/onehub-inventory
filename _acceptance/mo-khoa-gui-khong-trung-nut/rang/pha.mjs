@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The red side of the measures: `node pha.mjs don-vi | trinh-duyet | vua`. Each break changes the product in a copy of the tree, in the
+// The red side of the measures: `node pha.mjs don-vi | khoa-lai | trinh-duyet | vua`. Each break changes the product in a copy of the tree, in the
 // system's temporary folder, and runs the cases that guard against it. Each of those must turn red with the sentence pinned here, read
 // from the error that was thrown and not from the code around it. The working tree is never touched; the copy goes at the end.
 import { spawnSync } from "node:child_process";
@@ -59,8 +59,10 @@ const BREAKS = {
     { name: "no room is kept while the number is read", edits: [NO_ROOM], red: [["nothing can be confirmed while the card is on its way", 1, "«Đóng» moves as the number comes"]] },
     { name: "every dialog gets the new places", edits: [EVERY], red: [["a dialog that does not ask for the room keeps the buttons of before", 1, "another dialog lost the place of its buttons"]] },
     { name: "every hidden button keeps its room", edits: [[DIALOG, '!refused && hideSubmit === "room"', "!refused && hideSubmit"]], red: [["a dialog that does not ask for the room keeps the buttons of before", 1, "a room nobody asked for"]] },
-    { name: "what a colleague did is said only as long as it is so", edits: [[UNLOCK, "  if (open && !offered && !busy && read.is !== \"over\") setStep(over(UNLOCK_COPY.changed));\n  const step = read;", "  const step = offered || busy || read.is === \"over\" ? read : over(UNLOCK_COPY.changed);"]], red: [["locked once more meanwhile", 2, "came up over «Đóng»"]] },
     { name: "the room stays though no button will come", edits: [[UNLOCK, '"room" : card === null}', '"room" : card === null && "room"}']], red: [["the card answers", 5, "room kept for a button that will not come"]] },
+  ],
+  "khoa-lai": [
+    { name: "what a colleague did is said only as long as it is so", edits: [[UNLOCK, "  if (open && !offered && !busy && read.is !== \"over\") setStep(over(UNLOCK_COPY.changed));\n  const step = read;", "  const step = offered || busy || read.is === \"over\" ? read : over(UNLOCK_COPY.changed);"]], red: [["locked once more meanwhile", 2, "came up over «Đóng»"]] },
   ],
 };
 
@@ -108,7 +110,7 @@ function run(dir, group, only) {
   for (const name of ["E2E_RUN", "E2E_PORT", "MO_KHOA_ANH"]) delete env[name];
   const pattern = only.map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
   const args =
-    group === "don-vi"
+    group !== "trinh-duyet"
       ? ["vitest", "run", "tests/form-dialog.test.tsx", "src/modules/messaging/ui/inbox/unlock.test.tsx", "--coverage.enabled=false", "--maxWorkers=1", "--reporter=json", `--outputFile=${json}`]
       : ["playwright", "test", "tests/e2e/mo-khoa-cho-bam.spec.ts", "--project=360", "--retries=0", "--reporter=json", "-g", pattern];
   const { out } = sh("npx", args, { cwd: dir, env });
@@ -139,7 +141,7 @@ if (group === "vua") {
   process.exit(0);
 }
 if (!BREAKS[group]) {
-  console.error("usage: pha.mjs don-vi | trinh-duyet | vua");
+  console.error("usage: pha.mjs don-vi | khoa-lai | trinh-duyet | vua");
   process.exit(2);
 }
 let failed = 0;

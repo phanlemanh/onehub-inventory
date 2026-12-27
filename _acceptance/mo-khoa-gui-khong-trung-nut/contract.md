@@ -28,8 +28,9 @@ Hạn: xong trước khi bật `MESSAGING_SERVICE_KEY` ở môi trường có ng
 
 - AC-1: Given cuộc đang khoá và Trưởng nhóm đang xem, When mở hộp ở bề rộng 320, 360, 393, 430 với bề cao 500, 580, 616, 710, 900, và ở máy nằm ngang 640×360, với ba câu lý do khoá ngắn, vừa, dài nhất, Then «Đúng là họ nhắn» không chồm lên chỗ «Mở khoá gửi» vừa đứng, và chữ của hai nút không bị cắt hay tràn khỏi hộp, ở cả 63 ô; ở cỡ chữ thường «Đúng là họ nhắn» nằm gọn một dòng. Chữ phóng to 125 % và 150 % ở bề rộng 320 và 360, bề cao 616: hai nút vẫn đủ chữ và đứng ở hai bên.
 - AC-2: Given số đã hiện hơn 0,6 giây, When chạm lại đúng chỗ vừa bấm, kể cả ở ba khổ mà bài trình duyệt dựng lại được lỗi (360 × 530, 590, 620), Then không có lời gọi mở khoá nào tới máy chủ; trúng «Chưa chắc» thì hộp đóng. Hơn 0,6 giây sau bấm lại thì hộp mở; chạm «Đúng là họ nhắn» có chủ ý thì gọi đúng một lần.
-- AC-3: Given hộp đang đọc số cần gọi, When số chưa hiện, Then chưa bấm được «Đúng là họ nhắn», chỉ có chỗ trống giữ sẵn cho nó. Khi số hiện, nút ấy nằm hẳn bên phải chỗ «Đóng» vừa đứng, và nút đóng hộp giữ nguyên bên; ở cỡ chữ thường nó giữ cả bề rộng. Không đọc được số, bị từ chối, hay đồng nghiệp đã mở khoá trước thì chỉ còn «Đóng», không giữ chỗ và không nút nào hiện thêm tới khi đóng hộp, kể cả khi cuộc lại bị khoá.
+- AC-3: Given hộp đang đọc số cần gọi, When số chưa hiện, Then chưa bấm được «Đúng là họ nhắn», chỉ có chỗ trống giữ sẵn cho nó. Khi số hiện, nút ấy nằm hẳn bên phải chỗ «Đóng» vừa đứng, và nút đóng hộp giữ nguyên bên; ở cỡ chữ thường nó giữ cả bề rộng. Không đọc được số hay bị từ chối thì chỉ còn «Đóng», không giữ chỗ và không nút nào hiện thêm.
 - AC-4: Given hộp này ở màn từ 640 trở lên, When mở, Then nút chính vẫn ở cuối, bên phải, và «Mở khoá gửi» vẫn đứng cuối dòng, cạnh câu lý do. Given nút «Tìm trên Zalo» trong thanh báo của Hộp thư, When xem trên điện thoại, Then nó vẫn đứng cạnh câu. Given một hộp khác dùng chung khung ấy, When mở trên điện thoại, Then hai nút của nó như trước: xếp chồng, nút chính ở trên, rộng bằng nhau.
+- AC-5: Given hộp đang mở và đồng nghiệp vừa mở khoá cuộc ấy, When cuộc bị khoá lần nữa, dù số cần gọi đã hiện hay còn đang đọc, Then hộp giữ lời báo đã có thay đổi và chỉ còn «Đóng» tới khi đóng; «Đúng là họ nhắn» không hiện lại. Đóng rồi mở lại thì đọc số mới và xác nhận được.
 
 ## Vai × Màn
 
@@ -45,7 +46,7 @@ Hàng này không đổi vai nào: chỉ Trưởng nhóm được mở khoá, nh
 - Trục cỡ chữ: thường · 125 % · 150 % [thước CE: phép dò 27/12, `evidence/cong-1/do-chu-lon.log`] → AC-1.
 - Trục câu lý do khoá: ngắn · vừa · dài nhất, vì câu dài đẩy nút mở lên cao hơn [thước CE: `lock-copy.ts`] → AC-1.
 - Trục lúc chạm lại: sau 0,6 giây · bấm lại sau khi đóng → AC-2; trước 0,6 giây là lời hứa của ZL-3, các ca cũ của nó chạy lại trong E2 [thước CE: `own-press.ts`, `second-press.ts`].
-- Trục trạng thái hộp: đang đọc số · đã có số · không đọc được hay bị từ chối · đồng nghiệp đã mở khoá, rồi cuộc lại khoá [thước CE: các bước của `unlock.tsx`] → AC-3.
+- Trục trạng thái hộp: đang đọc số · đã có số · không đọc được hay bị từ chối · đồng nghiệp đã mở khoá, rồi cuộc lại khoá [thước CE: các bước của `unlock.tsx`] → AC-3, AC-5.
 - Trục hộp khác: có và không có nút ghi [thước CE: tham số của `FormDialog`] → AC-4.
 
 ## Out of scope
@@ -66,7 +67,7 @@ Hàng này không đổi vai nào: chỉ Trưởng nhóm được mở khoá, nh
 - **Giới hạn đã biết:** trên điện thoại, các hộp khác vẫn xếp hai nút chồng lên nhau, nên hộp này trông khác chúng.
 - **Giới hạn đã biết:** chữ phóng to 200 % ở máy hẹp hơn 430 thì nút «Đúng là họ nhắn» tràn một phần khỏi hộp; nó vẫn không nằm ở chỗ «Mở khoá gửi».
 - **Giới hạn đã biết:** chưa thử trên máy thật. Bề cao dưới 500 chỉ đo ở máy nằm ngang 640×360.
-- **Chữa kèm, có từ ZL-3:** đồng nghiệp mở khoá rồi cuộc lại bị khoá trong lúc hộp đang mở thì trước đây «Đúng là họ nhắn» hiện lại đè lên «Đóng». Nay hộp giữ lời báo tới khi đóng.
+- **Lỗi thứ hai, đã nằm ở nhánh chính từ khi ZL-3 gộp (27/12, `b2fa5ee9c`):** trong ca của AC-5, «Đúng là họ nhắn» hiện lại đè lên «Đóng». Chỉ gặp được khi `MESSAGING_SERVICE_KEY` đã bật, nên ràng buộc ở trên che cả lỗi này.
 - **Sửa bài của ZL-3, câu hứa giữ nguyên:** ca «nothing can be confirmed while the card is on its way» trong `unlock.test.tsx` nay chỉ đếm nút bấm được, và đòi thêm chỗ trống ở AC-3.
 - Phần giữ chỗ trống lấy nguyên từ bản vá của hàng ZL-7. Hàng nào vào nhánh chính sau thì phần ấy đã có sẵn.
 - Lời gọi tới máy chủ được đếm ở trình duyệt. Hàng này không đổi máy chủ; một lời gọi ghi đúng một dòng là phép đo đã ký của ZL-3.

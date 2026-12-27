@@ -30,6 +30,6 @@ Người phản biện mới đọc hồ sơ, mã, bài và ảnh; chạy bài �
 - **P1, giá trong Hỏi-1 sai và thiếu:** viết lại đủ hai chiều của cả hai lối.
 - **P1, «chỉ trên điện thoại» không đúng với khoảng trống lúc đọc số:** thiết kế và hợp đồng nay ghi khoảng trống có ở mọi bề rộng.
 - **P1, hai lời hứa về chỗ đứng không có bài đỏ:** E1 đo thêm nút mở ở bốn màn từ 640 và nút «Tìm trên Zalo» ở 360; E4 thêm hai phép phá.
-- **P2, nút xác nhận quay lại đè lên «Đóng» khi cuộc bị khoá lần nữa:** đã chữa, hai ca đơn vị đỏ trước khi chữa, E3 thêm một phép phá.
+- **P2, nút xác nhận quay lại đè lên «Đóng» khi cuộc bị khoá lần nữa:** đã chữa và thành tiêu chí riêng AC-5; hai ca đơn vị đỏ trước khi chữa, E8 giữ phép phá.
 - **P2, ở bề rộng 320 chữ thường đã xuống hai dòng:** đã chữa; E1 đòi một dòng, E4 thêm một phép phá.
 - **P2 còn lại, chữ trong hồ sơ:** bề rộng nút đóng chỉ hứa ở cỡ chữ thường, số bề cao tách theo phép đo, bề cao của ca chữ to, dòng sổ về khoảng trống, `paths` của E1 và E4.

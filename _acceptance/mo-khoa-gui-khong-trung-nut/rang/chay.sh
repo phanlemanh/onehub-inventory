@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Commands of the record mo-khoa-gui-khong-trung-nut, one per eval, run from the repository root.
-# Usage: bash _acceptance/mo-khoa-gui-khong-trung-nut/rang/chay.sh <E1|E2|E3|E4|E7|anh>
+# Usage: bash _acceptance/mo-khoa-gui-khong-trung-nut/rang/chay.sh <E1|E2|E3|E4|E7|E8|anh>
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
 export NO_COLOR=1
@@ -15,6 +15,12 @@ case "${1:-}" in
   E3) node "_acceptance/$slug/rang/pha.mjs" don-vi ;;
   E4) node "_acceptance/$slug/rang/pha.mjs" trinh-duyet ;;
   E7) npx playwright test tests/e2e/hop-thu.spec.ts --project=360 --project=414 --retries=0 --reporter=list ;;
+  # A lock that comes back while the dialog is open: right as the code stands, and red with the code of before.
+  E8)
+    npx vitest run src/modules/messaging/ui/inbox/unlock.test.tsx -t "locked once more meanwhile" \
+      --coverage.enabled=false --reporter=verbose
+    node "_acceptance/$slug/rang/pha.mjs" khoa-lai
+    ;;
   # The pictures of the ui-check, taken at the graded commit.
   anh)
     mkdir -p "_acceptance/$slug/evidence"
