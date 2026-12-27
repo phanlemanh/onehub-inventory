@@ -13,7 +13,7 @@ import {
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "cn";
 
-import { useOwnPress } from "@/components/candidate/own-press";
+import { OWN_PRESS_MS, useOwnPress } from "@/components/candidate/own-press";
 import { TouchTarget } from "@/components/candidate/touch-target";
 import { notifyResult } from "@/components/templates/notify";
 import { Button } from "@/components/ui/button";
@@ -34,6 +34,7 @@ import {
   type EntryView,
   type InboxView,
 } from "../../conversation";
+import { groupPhotos } from "../../photo-groups";
 import { hasKeeper } from "../../places";
 import { ASSIGN_COPY, assignedLine, claimLine, personName } from "./assign-copy";
 import { PERSON_COPY } from "../person/copy";
@@ -56,19 +57,24 @@ import { InviteFoot, useInviting } from "./invite";
 import { LeftWords } from "./left-words";
 import type { Lookups } from "./lookup";
 import { Notice } from "./notice";
+import { PhotoDoorsContext, type PhotoDoors } from "./photo-doors";
+import { PhotoGroup } from "./photo-group";
 import { nobodyKnows, type Ask } from "./press";
 import type { Done } from "./use-inbox";
 import { SenderStrip } from "./sender-strip";
+import type { ChosenCard } from "./unit-card";
 import { Unlock } from "./unlock";
 import { AlsoHere } from "./viewers";
-import { WriteBox } from "./write-box";
+import { WriteBox, type Cards } from "./write-box";
 
 export type TalkActions = {
   /** For the calls that a block of the conversation makes itself. */
   ask: Ask;
-  send: (text: string) => Promise<Done>;
-  /** `asked`: the message asked about a unit from Today (row ZL-5). */
-  resend: (entryId: string, text: string, asked: boolean) => Promise<Done>;
+  send: (text: string, card?: ChosenCard) => Promise<Done>;
+  readCard: Cards["read"];
+  photos: PhotoDoors;
+  /** `again`: the message asked about a unit from Today (row ZL-5) or carried the card of one, and so does this one. */
+  resend: (entryId: string, text: string, again: boolean) => Promise<Done>;
   saveNote: (text: string) => Promise<Done>;
   finish: () => Promise<Done>;
   reopen: () => Promise<Done>;
@@ -150,7 +156,9 @@ export function ConversationPane({
           <Notice icon={UserXIcon}>{ASSIGN_COPY.noKeeper}</Notice>
         </div>
       )}
-      <Said view={view} now={now} actions={actions} />
+      <PhotoDoorsContext value={actions.photos}>
+        <Said view={view} now={now} actions={actions} />
+      </PhotoDoorsContext>
       <Foot view={view} inbox={inbox} now={now} actions={actions} lookups={lookups} />
     </MessageScrollerProvider>
   );
@@ -213,6 +221,9 @@ function UnitStrip({ view, onOpen }: { view: ConversationView; onOpen: () => voi
 
 const writtenAt = (entry: EntryView) => (entry.kind === "in" ? entry.wroteAt : entry.at);
 
+/** How long «Gửi lại» is held at most under a list whose height changes without a pause. */
+const HELD_MS = 3 * OWN_PRESS_MS;
+
 function Said({ view, now, actions }: { view: ConversationView; now: Date; actions: TalkActions }) {
   // SP-3: «Gửi lại» of one message moves away as another goes, comes or ends, and that of the next is under the finger.
   const own = useOwnPress(
@@ -225,16 +236,34 @@ function Said({ view, now, actions }: { view: ConversationView; now: Date; actio
   const { shown } = own;
   useEffect(() => {
     if (!box.current || typeof ResizeObserver === "undefined") return;
-    const sizes = new ResizeObserver(() => shown());
-    sizes.observe(box.current);
-    return () => sizes.disconnect();
+    const frame = new ResizeObserver(() => shown());
+    frame.observe(box.current);
+    // And as anything among the messages comes, goes or gets another height. While that never ends, it is held no longer
+    // than `HELD_MS`: a button that takes no press at all is of no use to anybody.
+    let began = -Infinity;
+    let last = -Infinity;
+    const lines = new ResizeObserver(() => {
+      const now = performance.now();
+      if (now - last >= OWN_PRESS_MS) began = now;
+      last = now;
+      if (now - began < HELD_MS) shown();
+    });
+    const list = box.current.querySelector("[data-slot=message-scroller-content]");
+    if (list) lines.observe(list);
+    return () => {
+      frame.disconnect();
+      lines.disconnect();
+    };
   }, [shown]);
   const resend = async (entry: EntryView, text: string) => {
     const asked = entry.kind === "out" && entry.ask !== undefined;
     own.shown();
-    const end = await actions.resend(entry.id, text, asked);
+    const carried = entry.kind === "out" && entry.card !== undefined;
+    const end = await actions.resend(entry.id, text, asked || carried);
     own.shown();
-    if (end.ok) return;
+    // What the message carried reads otherwise now: said under it (row ZL-7).
+    if (end.ok) return undefined;
+    if (end.why === "card-moved" || end.why === "has-units") return "card-moved";
     notifyResult({
       message: nobodyKnows(end)
         ? unsureSentence(end.why, INBOX_COPY.resentUnsure)
@@ -244,38 +273,51 @@ function Said({ view, now, actions }: { view: ConversationView; now: Date; actio
   const { here } = useInviting(view);
   // Sent again, or written again: the same words went out after it, and the last of them says what became of them.
   const last = new Map(view.entries.map((entry) => [entry.kind === "out" && entry.text, entry.id]));
-  const days = view.entries.map((entry) => dayName(writtenAt(entry), now));
+  const drawn = groupPhotos(view.entries);
+  const days = drawn.map((one) =>
+    dayName(one.kind === "photos" ? one.lines[0]!.wroteAt : writtenAt(one.entry), now),
+  );
   return (
-    <div ref={box} className="min-h-0 flex-1 bg-muted">
+    // The list is as high as what stands in it, also where that is less than the screen: or its height would say nothing.
+    <div
+      ref={box}
+      className="min-h-0 flex-1 bg-muted [&_[data-slot=message-scroller-content]]:min-h-0"
+    >
       <MessageScroller>
         <MessageScrollerViewport aria-label={talkWith(personName(view))}>
           <MessageScrollerContent aria-relevant="additions text">
             {view.more ? <Older onPress={actions.older} /> : null}
-            {view.entries.map((entry, n) => (
-              <Fragment key={entry.id}>
+            {drawn.map((one, n) => (
+              <Fragment key={one.id}>
                 {n === 0 || days[n] !== days[n - 1] ? (
                   <MessageScrollerItem>
                     <Centred>{days[n]}</Centred>
                   </MessageScrollerItem>
                 ) : null}
-                <MessageScrollerItem messageId={entry.id}>
-                  {entry.kind === "assign" ? (
+                <MessageScrollerItem messageId={one.id}>
+                  {one.kind === "photos" ? (
+                    <div className="px-3">
+                      <PhotoGroup lines={one.lines} units={view.myUnits ?? []} />
+                    </div>
+                  ) : one.entry.kind === "assign" ? (
                     <Centred>
-                      {assignedLine(entry.author, entry.to)} · {formatTime(entry.at)}
+                      {assignedLine(one.entry.author, one.entry.to)} · {formatTime(one.entry.at)}
                     </Centred>
-                  ) : entry.kind === "confirm" ? (
+                  ) : one.entry.kind === "confirm" ? (
                     <Centred>
-                      {confirmedLine(entry.author)} · {formatTime(entry.at)}
+                      {confirmedLine(one.entry.author)} · {formatTime(one.entry.at)}
                     </Centred>
                   ) : (
                     <div className="px-3">
                       <Entry
-                        entry={entry}
+                        entry={one.entry}
                         who={whoWrites(view)}
                         locked={view.block !== null}
-                        resent={entry.kind === "out" && last.get(entry.text) !== entry.id}
+                        resent={
+                          one.entry.kind === "out" && last.get(one.entry.text) !== one.entry.id
+                        }
                         own={own.guard}
-                        onResend={(text) => resend(entry, text)}
+                        onResend={(text) => resend(one.entry, text)}
                       />
                     </div>
                   )}
@@ -347,11 +389,13 @@ function Foot({
       : blockSentence(view.block, channel, now, view);
   const numbers = inbox?.owners.find((o) => o.contactId === view.contactId)?.phones ?? 0;
   /** The person's own words are the last ones: show them. */
-  const thenShow = (act: (text: string) => Promise<Done>) => async (text: string) => {
-    const end = await act(text);
-    if (end.ok) scrollToEnd();
-    return end;
-  };
+  const thenShow =
+    <Said extends unknown[]>(act: (...said: Said) => Promise<Done>) =>
+    async (...said: Said) => {
+      const end = await act(...said);
+      if (end.ok) scrollToEnd();
+      return end;
+    };
   return (
     <div className="flex flex-col gap-2 border-t bg-background p-3">
       <Closed
@@ -388,6 +432,7 @@ function Foot({
           name={personName(view)}
           who={whoWrites(view)}
           blocked={view.block !== null}
+          cards={view.myUnits && { units: view.myUnits, read: actions.readCard }}
           onSend={thenShow(actions.send)}
           onNote={thenShow(actions.saveNote)}
         />

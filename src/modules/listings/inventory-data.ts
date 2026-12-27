@@ -13,6 +13,9 @@ import { readLowRiseCode, readUnitCode } from "../catalog";
 import { OPEN_STATUSES, type SampleKeeper } from "./sample";
 import type { ValueSource } from "./unit-attributes";
 
+// What the catalog says of each listing's unit, read out of this shape (row 3h).
+export { catalogAttributesOf } from "./catalog-attributes";
+
 /** Who keeps a listing, as the person viewing sees it: someone else by name, the viewer, or nobody yet. */
 export type Keeper = SampleKeeper;
 

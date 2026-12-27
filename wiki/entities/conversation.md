@@ -52,6 +52,8 @@ và không giữ tin.
 - Cuộc nhớ các liên hệ nó đã rời đi, chỉ bằng mã. Xoá dữ liệu của một liên hệ trong số ấy thì Trưởng nhóm được nhắc xoá cả liên hệ đang
   giữ cuộc; không gì tự xoá (hàng ZL-4).
 - Số điện thoại của một lần tra không ai đọc được sau 15 phút.
+- Tin nhắn chủ nhà mang được một thẻ căn (`wiki/entities/conversation-card.md`). Ảnh chủ nhà gửi chỉ được giữ địa chỉ, máy chủ đọc;
+  thêm vào căn thì có dấu (`wiki/entities/conversation-photo.md`). Người xin xoá dữ liệu thì ảnh của họ mất cùng cuộc.
 - Tên và ảnh Zalo của người được tìm chỉ có khi lần tra ấy xin (Hộp thư thì không xin), chỉ người bấm đọc được, trong 2 phút,
   rồi xoá. Lời chào của một lời mời kết bạn cũng vậy.
 
@@ -72,3 +74,4 @@ và không giữ tin.
 - 2026-12-24: khai ở hàng ZL-2 (`hop-thu-doc-va-tra-loi`), quyết định 0101.
 - 2026-12-24: hàng ZL-3 (`hop-thu-giao-va-quyen`), quyết định 0103: giao cuộc, và quyền của Trưởng nhóm, Quản trị sàn.
 - 2026-12-25: hàng ZL-4 thêm mã các liên hệ đã rời đi (`db/migrations/073_quan_he_zalo.sql`), quyết định 0102.
+- 2026-12-25: hàng ZL-7 thêm thẻ căn và ảnh chủ nhà gửi (`db/migrations/081_hop_thu_the_can_va_anh_chu_gui.sql`), quyết định 0106.

@@ -1,0 +1,36 @@
+name: ConversationPhoto
+description: >-
+  That a photo of a unit was taken from a message of its owner: which line of the conversation, which photo, who pressed and
+  when. The photo itself is a ListingPhoto. Our own (row ZL-7, decision 0106).
+reso: none (our own)
+
+properties:
+  id: { type: uuid, required: true, unique: true, display: none }
+  companyId: { type: ref, target: Company, required: true, display: none }
+  entryId: { type: ref, target: ConversationEntry, required: true, display: none }
+  photoId: { type: ref, target: ListingPhoto, required: true, display: none }
+  addedBy: { type: uuid, required: true, display: none }
+  addedAt: { type: datetime, required: true, display: none }
+
+rules:
+  - id: photo-into-ones-own-unit
+    description: >-
+      A list agent adds a photo to a unit in their own name only, and always to its Private tab; moving it to the Public
+      one is another press, in the record of the unit.
+    implemented_in: db/migrations/081_hop_thu_the_can_va_anh_chu_gui.sql
+  - id: photo-of-that-very-line
+    description: The photo carries the key of the line it is written down for; the database refuses any other pair.
+    implemented_in: db/migrations/081_hop_thu_the_can_va_anh_chu_gui.sql
+  - id: photos-go-with-the-person
+    description: >-
+      When the owner is erased their conversation goes, this record with it, and the photos it names by the rule of
+      ListingPhoto. A conversation that merely ran out of time touches no photo of a unit.
+    implemented_in: db/migrations/081_hop_thu_the_can_va_anh_chu_gui.sql
+
+not_set:
+  system: [id, companyId, entryId, photoId, addedBy, addedAt]
+
+code:
+  model: src/modules/messaging/
+  tests: tests/db/the-can-anh-anh.db.test.ts
+wiki: wiki/entities/conversation-photo.md

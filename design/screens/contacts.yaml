@@ -54,3 +54,8 @@ states:
   - zalo-truong-nhom
   # Row ZL-5 (the state table of _acceptance/nhan-chu-nha-tu-hom-nay/design.md).
   - mo-hop-thu
+  # What the box that erases a person says of the photos they sent (row ZL-7, the state table of
+  # _acceptance/the-can-va-anh-chu-gui/design.md).
+  - erase-photos
+  - erase-no-photos
+  - erase-photos-failed

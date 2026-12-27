@@ -22,6 +22,9 @@ export {
   type SentLinks,
 } from "./list-share-links";
 
+// Row ZL-7: the card of one unit in a chat, its text from the copy door and the digest of that text.
+export { unitCard, type UnitCard } from "./unit-card";
+
 let handlers: ShareLinksHandlers | undefined;
 let list: ((req: Request) => Promise<Response>) | undefined;
 
