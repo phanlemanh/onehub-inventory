@@ -6,6 +6,7 @@
 // through `askOpenRecord` (record-leave.ts). Closing the tab and loading the page again are the browser's, and ask nothing.
 import { useEffect, useRef } from "react";
 
+import { hearMovesFirst } from "./page-moves";
 import type { LeaveQuestion } from "./record-leave";
 
 /** Asks; true when nothing would be lost, and the move goes on as it is. Otherwise `go` runs once the person agreed. */
@@ -64,31 +65,26 @@ function askBeforeLinks(question: () => LeaveQuestion | null, placeOf: PlaceOf):
   return () => document.removeEventListener("click", onClick, true);
 }
 
-/** The page is taking a step back of its own. */
-let isOwnStep = false;
-
 /** Takes the page one step back in the browser's history: nobody is asked about it and nobody hears of it but `then`. */
 export function stepBackUnheard(then: () => void): void {
-  isOwnStep = true;
-  const arrive = (event: PopStateEvent) => {
-    isOwnStep = false;
-    event.stopImmediatePropagation();
+  const arrived = hearMovesFirst("step", () => {
+    arrived();
     then();
-  };
-  window.addEventListener("popstate", arrive, { capture: true, once: true });
+    return true;
+  });
   window.history.back();
 }
+
+/** The browser is on its way back to the page's own entry, and shows the address of another one until it is there. */
+let isReturning = false;
+export const isAwayFromPage = (): boolean => isReturning;
 
 /**
  * The browser moves first and tells after. So the page goes back to its own entry at once, before the router or anyone else
  * hears that it was left, and the move is made again once the person agreed. A second press while the question is up
  * goes: the person was told what is lost.
  */
-function askBeforeMoves(
-  question: () => LeaveQuestion | null,
-  isHere: () => boolean,
-  isReturning: { current: boolean },
-): () => void {
+function askBeforeMoves(question: () => LeaveQuestion | null, isHere: () => boolean): () => void {
   let hasAgreed = false;
   // One back, unless the browser says how far it went.
   let step = -1;
@@ -96,14 +92,10 @@ function askBeforeMoves(
     const now = window.navigation.currentEntry;
     if (event.navigationType === "traverse" && now) step = now.index - event.from.index || -1;
   };
-  const onMove = (event: PopStateEvent) => {
-    if (isOwnStep) return;
-    const cameBack = isReturning.current;
-    isReturning.current = false;
-    if (isHere()) {
-      if (cameBack) event.stopImmediatePropagation();
-      return;
-    }
+  const onMove = (): boolean => {
+    const cameBack = isReturning;
+    isReturning = false;
+    if (isHere()) return cameBack;
     const ask = hasAgreed ? null : question();
     hasAgreed = false;
     const by = step;
@@ -111,18 +103,18 @@ function askBeforeMoves(
       hasAgreed = true;
       window.history.go(by);
     };
-    if (!ask || isFree(ask, goOn)) return;
-    event.stopImmediatePropagation();
-    isReturning.current = true;
+    if (!ask || isFree(ask, goOn)) return false;
+    isReturning = true;
     window.history.go(-by);
+    return true;
   };
   const entries = "navigation" in window ? window.navigation : null;
   entries?.addEventListener("currententrychange", onEntry);
-  // Before the router's own listener, which is not of the capture phase.
-  window.addEventListener("popstate", onMove, true);
+  const stopHearing = hearMovesFirst("question", onMove);
   return () => {
     entries?.removeEventListener("currententrychange", onEntry);
-    window.removeEventListener("popstate", onMove, true);
+    stopHearing();
+    isReturning = false;
   };
 }
 
@@ -133,11 +125,9 @@ function askBeforeMoves(
 export function useAskBeforeLeavingPage(ask: LeaveQuestion | null, placeOf: PlaceOf): void {
   const question = useRef(ask);
   const here = useRef<string | null>(null);
-  const isReturning = useRef(false);
   useEffect(() => {
     question.current = ask;
-    // On its way back to this entry, the browser still shows the address of the other one.
-    if (!isReturning.current) here.current = placeOf(window.location);
+    if (!isReturning) here.current = placeOf(window.location);
   });
   useEffect(() => askBeforeLinks(() => question.current, placeOf), [placeOf]);
   useEffect(
@@ -145,7 +135,6 @@ export function useAskBeforeLeavingPage(ask: LeaveQuestion | null, placeOf: Plac
       askBeforeMoves(
         () => question.current,
         () => placeOf(window.location) === here.current,
-        isReturning,
       ),
     [placeOf],
   );

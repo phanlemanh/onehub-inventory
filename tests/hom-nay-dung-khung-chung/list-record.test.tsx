@@ -4,7 +4,8 @@
 // against the list. Pinned red messages: «hai ngăn cùng mở», «chữ đang gõ mất», «khung không đo theo danh sách»,
 // «đóng rồi còn thừa một bước Lùi».
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { createRef, useState } from "react";
+import { createRef, useEffect, useReducer, useState } from "react";
+import { flushSync } from "react-dom";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ListRecord, type ListRecordDoor } from "@/components/candidate/list-record";
@@ -12,6 +13,7 @@ import { callAvailable, regionRoom } from "@/components/candidate/record-pin";
 import { closeRecordAddress, useRecordLeave } from "@/components/candidate/record-panel";
 
 import { setWidth } from "../hom-nay-kho";
+import { withRouter } from "../support/browser-moves";
 
 beforeAll(() => {
   Element.prototype.getAnimations ??= () => [];
@@ -585,6 +587,103 @@ describe("leaving the page with words typed in the frame", () => {
     expect(at(), "trang đã bị rời").toBe("/");
     await answer("Bỏ");
     expect(at()).toBe("/contacts");
+  });
+});
+
+describe("in a browser, where the router came first", () => {
+  /** What the router hears of the browser's moves. */
+  let heard: string[] = [];
+  let draw = () => {};
+  /** The page as the router draws it. */
+  function Routed() {
+    const [, again] = useReducer((n: number) => n + 1, 0);
+    useEffect(() => {
+      draw = () => flushSync(again);
+      return () => void (draw = () => {});
+    }, []);
+    return <Rows />;
+  }
+  // The router goes where the browser went and has the page drawn again before whoever came after it is told.
+  withRouter(() => {
+    heard.push(at());
+    draw();
+  });
+  beforeEach(() => {
+    heard = [];
+    left = [];
+    window.history.replaceState(null, "", "/contacts");
+    window.history.pushState(null, "", "/");
+    render(<Routed />);
+  });
+  const asks = () => screen.queryByRole("alertdialog", { name: "Bỏ chữ đang gõ?" });
+  const answer = async (name: "Bỏ" | "Ở lại") => {
+    await press(name);
+    await rested();
+  };
+
+  it("back closes the open record, and the next one leaves the page", async () => {
+    await press("Mở a");
+    await go(-1);
+    expect(title(), "Lùi mà hồ sơ không đóng").toBeNull();
+    expect(at()).toBe("/");
+    await go(-1);
+    expect(at()).toBe("/contacts");
+  });
+
+  it("forward opens the record closed last, at its own address", async () => {
+    await press("Mở a");
+    await act(async () => door.current!.close());
+    await rested();
+    expect(heard, "bộ dẫn trang nghe một bước không ai bấm").toEqual([]);
+    await go(1);
+    expect(title(), "Tới mà hồ sơ không mở").toBe("Căn a");
+    expect(at()).toBe("/?record=a");
+    await go(-1);
+    expect(frame()).toBeNull();
+    expect(at()).toBe("/");
+  });
+
+  it("back with words typed asks before the router hears of it, and goes once the person agreed", async () => {
+    await press("Mở a");
+    await type("a", "[Tên] hẹn chiều");
+    await go(-1);
+    expect(asks(), "chữ đang gõ mất").not.toBeNull();
+    expect(heard, "bộ dẫn trang đã nghe cú Lùi").toEqual([]);
+    await answer("Ở lại");
+    expect(note("a").value, "chữ đang gõ mất").toBe("[Tên] hẹn chiều");
+    expect(at()).toBe("/?record=a");
+    await go(-1);
+    await answer("Bỏ");
+    expect(heard).toEqual(["/"]);
+    expect(title()).toBeNull();
+    await go(-1);
+    expect(at()).toBe("/contacts");
+  });
+
+  it("back once more while it asks goes", async () => {
+    await press("Mở a");
+    await type("a", "[Tên] hẹn chiều");
+    await go(-1);
+    await go(-1);
+    expect(title()).toBeNull();
+    expect(asks()).toBeNull();
+    expect(at()).toBe("/");
+  });
+
+  it("the page is drawn again while the browser is on its way back to it: the list's own entry names no record", async () => {
+    await press("Mở a");
+    await type("a", "[Tên] hẹn chiều");
+    const step = vi.spyOn(window.history, "go");
+    const move = step.getMockImplementation() ?? History.prototype.go.bind(window.history);
+    step.mockImplementation((by) => {
+      move(by);
+      if (by === 1) draw();
+    });
+    await go(-1);
+    step.mockRestore();
+    await answer("Bỏ");
+    expect(title(), "mục của danh sách mang mã căn").toBeNull();
+    expect(at()).toBe("/");
   });
 });
 

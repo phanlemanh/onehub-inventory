@@ -36,6 +36,10 @@ Vì vậy chữa ở gốc là **làm mối nối còn thiếu**, rồi cho rào
 10. **Chưa đọc được hồ sơ.** Danh sách biết mã căn, giá, trạng thái và phiên bản, đủ để ghi một cuộc gọi. Khung vẫn mở ở chế độ gọi với từng ấy
    thứ; chỗ của phần chi tiết là một câu và nút «Thử lại». Đọc lại được thì chi tiết hiện ra, chữ đang gõ còn nguyên. Máy tính không bao giờ
    mở ngăn đáy, kể cả lúc này.
+11. **Lùi và Tới của trình duyệt.** Hồ sơ đang mở chiếm đúng một bước trong lịch sử của trình duyệt, đặt trên bước của danh sách. Lùi thì đóng hồ
+   sơ; đóng rồi thì Lùi là rời trang; Tới thì mở lại hồ sơ vừa đóng. Đang gõ dở mà Lùi thì hộp hỏi hiện trước, Lùi lần nữa thì đi. Ứng dụng nghe
+   các bước ấy trước bộ định tuyến (`src/instrumentation-client.ts`, `src/components/candidate/page-moves.ts`): trình duyệt gọi các bộ nghe theo thứ
+   tự đăng ký, và bộ định tuyến vẽ lại trang ngay khi nghe, nên nghe sau nó thì chữ đã mất.
 
 | Bấm gì | Cửa sổ từ 768 | Điện thoại |
 | --- | --- | --- |
@@ -121,7 +125,7 @@ Các trạng thái có sẵn của ngăn cũ và của ô nhắn giữ câu ch�
 - Bấm lại đúng nút của căn đang ghi: không hỏi, chữ còn, tiêu điểm về khung.
 - Lưu một cuộc có người nghe: khung đóng, tiêu điểm ở nút của dòng thế chỗ. «Không nghe máy»: tiêu điểm về nút của chính căn ấy.
 - Câu trả lời của máy chủ về muộn, khi người dùng đã sang căn khác: chỉ có câu báo; khung, chữ và tiêu điểm đứng yên.
-- Esc và «Thôi» đưa từ chế độ gọi về hồ sơ. «Đóng», nút Lùi của trình duyệt đóng khung.
+- Esc và «Thôi» đưa từ chế độ gọi về hồ sơ. «Đóng», nút Lùi của trình duyệt đóng khung. Nút Tới mở lại hồ sơ vừa đóng.
 - Dưới 800 không có nút ghim, vì không đủ chỗ cho cột ghim; khung nổi trên danh sách, danh sách co lại để không dòng nào khuất.
 
 ### 5. Xuất xứ component
@@ -161,6 +165,8 @@ Một câu duy nhất, viết theo `design:ux-copy` (ổ cắm `decision:plug-co
 - **ZL-6** mở hồ sơ ở chế độ gọi với kết quả điền sẵn: thêm tham số vào `ListingRecordDoor.call`, không dựng ngăn mới.
 - Thứ đứng trong khung thay chỗ hồ sơ (`instead`) **rời trang ngay khi bấm đóng**, không đợi khung mờ hết. Trạng thái cần giữ thì giữ ở màn, không
   giữ trong ruột.
+- Mã nào cần biết một bước Lùi hay Tới trước khi trang vẽ lại thì dùng `hearMovesFirst` của `page-moves.ts`, không tự nghe `popstate`. Bài kiểm về
+  lịch sử của trình duyệt dùng `tests/support/browser-moves.ts`: jsdom gọi các bộ nghe khác thứ tự của trình duyệt thật.
 - Màn danh sách khung nào cần hồ sơ (Đã gửi, Thành viên) thì dùng `ListRecord`, với `render` trả hồ sơ của dòng.
 
 ## Rủi ro

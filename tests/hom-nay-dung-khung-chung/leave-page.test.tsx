@@ -14,6 +14,7 @@ import { UnitJump } from "@/modules/listings/ui";
 import { leaveCallMode } from "@/modules/listings/ui/record-parts/call-mode-store";
 
 import Page from "../../src/app/(app)/inventory/page";
+import { withRouter } from "../support/browser-moves";
 import * as P from "../support/inventory-page";
 
 vi.mock("server-only", () => ({}));
@@ -50,8 +51,12 @@ vi.mock("../../src/modules/sharing/server", () => ({ sentListingIds: async () =>
 
 /** Where the page was sent, in order: by a link of the shell, or by the search box. */
 let went: string[] = [];
+/** The moves of the browser that the router heard of: it draws the page anew with each, and the typed words go. */
+let heard: string[] = [];
+withRouter(() => void heard.push(window.location.search));
 beforeEach(() => {
   went = [];
+  heard = [];
   site.push = (to) => void went.push(to);
   P.pageBrowser();
 });
@@ -165,7 +170,7 @@ describe("the inventory page · leaving it with words typed in the open record",
         expect(typed).toBeTruthy();
         await go();
         expect(P.questions(), LOST).toHaveLength(1);
-        expect(went, LOST).toEqual([]);
+        expect([went, heard], LOST).toEqual([[], []]);
         expect(window.location.search).toBe(at);
         await P.stay();
         expect(words(), LOST).toBe(typed);

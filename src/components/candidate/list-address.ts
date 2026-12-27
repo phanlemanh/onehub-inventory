@@ -7,8 +7,15 @@
 // address has nothing of the list under it: its entry stays, and only loses the record.
 import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 
-import { stepBackUnheard } from "./leave-page";
-import { RECORD_PARAM, recordHref, recordIdIn, useRecordAddress } from "./record-panel";
+import { isAwayFromPage, stepBackUnheard } from "./leave-page";
+import { hearMovesFirst } from "./page-moves";
+import {
+  DRAFT_PARAM,
+  RECORD_PARAM,
+  recordHref,
+  recordIdIn,
+  useRecordAddress,
+} from "./record-panel";
 
 /** Said in the entry itself, which outlives the page: loaded again or come back to, the list still stands under its record. */
 const OVER_LIST = "recordOverList";
@@ -68,6 +75,17 @@ export function useListAddress(): ListAddress {
     if (!isOver.current) scrollBack("auto");
   }, []);
   const { openId, navigate, draftOpen } = useRecordAddress(undefined, onMove);
+  // Known before the router draws the page where the browser went: the write below would take the browser's address for one the
+  // router wrote, and put the record back into it.
+  useEffect(
+    () =>
+      hearMovesFirst("address", () => {
+        const { search } = window.location;
+        onMove(recordIdIn(search), recordIdIn(search, DRAFT_PARAM) === "1");
+        return false;
+      }),
+    [onMove],
+  );
   const show = useCallback(
     (id: string | null) => {
       const was = wanted.current;
@@ -97,7 +115,7 @@ export function useListAddress(): ListAddress {
   // A layout effect: the frame reads where it stands, for its question before the page is left, in a plain one.
   useLayoutEffect(() => {
     const id = wanted.current;
-    if (id === undefined || isDrafting.current || isStepping.current) return;
+    if (id === undefined || isDrafting.current || isStepping.current || isAwayFromPage()) return;
     if (id === null && isOver.current) {
       isStepping.current = true;
       isOver.current = false;
