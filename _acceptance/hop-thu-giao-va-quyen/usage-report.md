@@ -102,3 +102,50 @@ wall: 6415s
 - **claude-haiku-5-5**: 18 agent · 241 calls · out 222,016 · in 482 · cache_read 13,596,563 · cache_create 1,149,403
 - **claude-opus-5-6**: 3 agent · 38 calls · out 46,454 · in 76 · cache_read 6,046,251 · cache_create 807,656
 - **claude-sonnet-5-6**: 7 agent · 31 calls · out 47,061 · in 64 · cache_read 2,029,998 · cache_create 668,785
+### S4 round 3 — wf_3055d1aa-e26 (25 agent, 279,671 out-tok)
+
+| label | model | calls | out | in | cache_read | s |
+|---|---|--:|--:|--:|--:|--:|
+| machine:bash _acceptance/hop-thu-giao-va-quyen/r | claude-haiku-5-5 | 32 | 31,797 | 64 | 2,138,489 | 2814 |
+| machine:bash _acceptance/hop-thu-giao-va-quyen/r | claude-haiku-5-5 | 30 | 29,622 | 60 | 1,896,679 | 2868 |
+| machine:bash _acceptance/hop-thu-giao-va-quyen/r | claude-haiku-5-5 | 25 | 27,495 | 50 | 1,527,736 | 2444 |
+| machine:bash _acceptance/hop-thu-giao-va-quyen/r | claude-haiku-5-5 | 22 | 24,782 | 44 | 1,300,934 | 2128 |
+| machine:bash _acceptance/hop-thu-giao-va-quyen/r | claude-haiku-5-5 | 26 | 24,402 | 52 | 1,604,447 | 2155 |
+| machine:bash _acceptance/hop-thu-giao-va-quyen/r | claude-haiku-5-5 | 17 | 19,780 | 34 | 944,348 | 1537 |
+| machine:bash _acceptance/hop-thu-giao-va-quyen/r | claude-haiku-5-5 | 16 | 16,686 | 32 | 872,619 | 1464 |
+| synthesize:report | claude-sonnet-5-6 | 7 | 12,691 | 14 | 608,157 | 74 |
+| review:measurement | claude-opus-5-6 | 8 | 12,131 | 20 | 898,311 | 155 |
+| review:bugs | claude-opus-5-6 | 11 | 11,459 | 22 | 1,256,083 | 242 |
+| machine:bash _acceptance/hop-thu-giao-va-quyen/r | claude-haiku-5-5 | 10 | 10,847 | 20 | 494,864 | 847 |
+| ui:E11U | claude-sonnet-5-6 | 8 | 10,343 | 18 | 1,136,881 | 128 |
+| machine:bash _acceptance/hop-thu-giao-va-quyen/r | claude-haiku-5-5 | 7 | 7,342 | 14 | 316,844 | 502 |
+| machine:bash _acceptance/hop-thu-giao-va-quyen/r | claude-haiku-5-5 | 6 | 6,898 | 12 | 259,942 | 390 |
+| review:conventions | claude-opus-5-6 | 8 | 6,773 | 16 | 669,505 | 121 |
+| machine:bash _acceptance/hop-thu-giao-va-quyen/r | claude-haiku-5-5 | 6 | 6,602 | 12 | 260,103 | 366 |
+| machine:bash _acceptance/hop-thu-giao-va-quyen/r | claude-haiku-5-5 | 6 | 6,494 | 12 | 259,700 | 342 |
+| triage | claude-sonnet-5-6 | 2 | 2,675 | 4 | 44,167 | 18 |
+| refute:pha-bang.mjs | claude-sonnet-5-6 | 5 | 2,627 | 10 | 225,803 | 27 |
+| refute:pha-bang.mjs | claude-sonnet-5-6 | 4 | 2,606 | 8 | 163,234 | 24 |
+| refute:pha-bang.mjs | claude-sonnet-5-6 | 4 | 2,503 | 8 | 156,664 | 24 |
+| machine:R="${CLAUDE_PLUGIN_ROOT:-$(node tools/ki | claude-haiku-5-5 | 2 | 1,030 | 4 | 42,668 | 7 |
+| chep-anh:ui | claude-haiku-5-5 | 2 | 1,013 | 4 | 37,863 | 7 |
+| machine:R="${CLAUDE_PLUGIN_ROOT:-$(node tools/ki | claude-haiku-5-5 | 2 | 572 | 4 | 42,663 | 6 |
+| capture:provenance | claude-sonnet-5-6 | 2 | 501 | 4 | 38,750 | 8 |
+
+
+wall: 3371s
+
+| vai tro | agents | out | cache_read | wall s | bat dau | ket thuc |
+|---|--:|--:|--:|--:|---|---|
+| machine | 14 | 214,349 | 11,962,036 | 3236 | 04:16:30 | 05:10:26 |
+| ui | 1 | 10,343 | 1,136,881 | 128 | 04:16:30 | 04:18:38 |
+| review | 3 | 30,363 | 2,823,899 | 364 | 04:18:52 | 04:24:55 |
+| chep-anh | 1 | 1,013 | 37,863 | 7 | 05:10:26 | 05:10:33 |
+| triage | 1 | 2,675 | 44,167 | 18 | 05:10:33 | 05:10:50 |
+| refute | 3 | 7,736 | 545,701 | 28 | 05:10:50 | 05:11:19 |
+| capture | 1 | 501 | 38,750 | 8 | 05:11:19 | 05:11:27 |
+| synthesize | 1 | 12,691 | 608,157 | 74 | 05:11:27 | 05:12:41 |
+
+- **claude-haiku-5-5**: 15 agent · 209 calls · out 215,362 · in 418 · cache_read 11,999,899 · cache_create 953,094
+- **claude-sonnet-5-6**: 7 agent · 32 calls · out 33,946 · in 66 · cache_read 2,373,656 · cache_create 648,526
+- **claude-opus-5-6**: 3 agent · 27 calls · out 30,363 · in 58 · cache_read 2,823,899 · cache_create 470,116

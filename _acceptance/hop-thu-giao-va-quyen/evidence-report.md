@@ -1,19 +1,19 @@
 ---
 schema_version: 2
 feature_slug: hop-thu-giao-va-quyen
-verdict: PENDING-JUDGMENT
-failed_evals: []
+verdict: REJECT
+failed_evals: [E7, E11]
 reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 6c3f9c0da995b2df710604036e09b224d6ca9f94
+verified_commit: 82a9748956172dd678f269098e36a13ee33b7201
 human_signoff:
 ---
 
 # Evidence Report: hop-thu-giao-va-quyen
 
-còn 2 mục trong hợp đồng chưa định đoạt — người quyết ở Cổng Bằng chứng
+bộ test không chạy: eval đỏ E7, E11 (`make check`, `npm run build`, `DATABASE_URL= make e2e` không chạy ở round này)
 
 | Eval | Criterion | Executor | Verdict |
 |---|---|---|---|
@@ -23,11 +23,11 @@ còn 2 mục trong hợp đồng chưa định đoạt — người quyết ở 
 | E4 | AC-4 | script | PASS |
 | E5 | AC-5 | script | PASS |
 | E6 | AC-6 | script | PASS |
-| E7 | AC-7 | script | PASS |
+| E7 | AC-7 | script | FAIL |
 | E8 | AC-8 | script | PASS |
 | E9 | AC-9 | script | PASS |
 | E10 | AC-10 | script | PASS |
-| E11 | AC-11 | script | PASS |
+| E11 | AC-11 | script | FAIL |
 | E11U | AC-11 | ui-check | PASS |
 | E13 | AC-12 | script | PASS |
 | E14 | AC-11 | script | PASS |
@@ -37,155 +37,177 @@ còn 2 mục trong hợp đồng chưa định đoạt — người quyết ở 
 ## Evidence
 
 - eval: E1
-  run_id: r2-l1-1-20261227013211
+  run_id: minted-hop-thu-giao-va-quyen-E1-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/hop-thu-giao-va-quyen/rang/chay.sh
-  verified_at: 2026-12-27T01:32:11Z
+  verified_at: 2026-12-27T04:02:56Z
   output: |
     1 passed (1.4m)
     __EXIT=0
 
 - eval: E2
-  run_id: r2-l2-1-20261227013211
+  run_id: minted-hop-thu-giao-va-quyen-E2-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/hop-thu-giao-va-quyen/rang/chay.sh
-  verified_at: 2026-12-27T01:32:11Z
+  verified_at: 2026-12-27T04:02:56Z
   output: |
-    6 passed (4.9m)
+    6 passed (4.8m)
     __EXIT=0
 
 - eval: E3
-  run_id: r2-l3-1-20261227013211
+  run_id: bm0cd1hob
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/hop-thu-giao-va-quyen/rang/chay.sh
-  verified_at: 2026-12-27T01:32:11Z
+  verified_at: 2026-12-27T04:02:56Z
   output: |
-    1 passed (57.0s)
+    1 passed (44.1s)
     __EXIT=0
+  note: nhật ký đầy đủ có các dòng «HỎNG» mang tiền tố [pha-thu ...], tức đầu ra của chiều đỏ cố ý phá; lệnh chạy xong và đạt
 
 - eval: E4
-  run_id: minted-hop-thu-giao-va-quyen-E4-r2
+  run_id: bmq7z89bk
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/hop-thu-giao-va-quyen/rang/chay.sh
-  verified_at: 2026-12-27T01:32:11Z
+  verified_at: 2026-12-27T04:02:56Z
   output: |
-    1 passed (1.1m)
+    1 passed (1.2m)
     __EXIT=0
 
 - eval: E5
-  run_id: minted-hop-thu-giao-va-quyen-E5-r2
+  run_id: minted-hop-thu-giao-va-quyen-E5-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/hop-thu-giao-va-quyen/rang/chay.sh
-  verified_at: 2026-12-27T01:32:11Z
+  verified_at: 2026-12-27T04:02:56Z
   output: |
-    1 passed (44.7s)
+    1 passed (37.7s)
     __EXIT=0
 
 - eval: E6
-  run_id: b4rhtardz
+  run_id: minted-hop-thu-giao-va-quyen-E6-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/hop-thu-giao-va-quyen/rang/chay.sh
-  verified_at: 2026-12-27T01:32:11Z
+  verified_at: 2026-12-27T04:02:56Z
   output: |
-    3 passed (2.6m)
+    3 passed (2.5m)
     __EXIT=0
 
 - eval: E7
-  run_id: minted-hop-thu-giao-va-quyen-E7-r2
-  exit_code: 0
+  run_id: r3-l7-1-20261227040256
+  exit_code: 1
   baseline: n-a
   verifier: _acceptance/hop-thu-giao-va-quyen/rang/chay.sh
-  verified_at: 2026-12-27T01:32:11Z
+  verified_at: 2026-12-27T04:02:56Z
   output: |
-    __EXIT=0
+    E7 the error of a closed dialog waits in the next one: red without «an old error over empty fields»
+    56/57 breaks were seen
+     Test Files  15 passed (15)
+          Tests  565 passed (565)
+       Duration  2626.01s (tests 100%)
+    __EXIT=1
+  note: các bài kiểm đạt; một trong 57 phép phá không đỏ đúng câu ghim (xem review-findings.md, mục Trong hợp đồng)
 
 - eval: E8
-  run_id: minted-hop-thu-giao-va-quyen-E8-r2
+  run_id: minted-hop-thu-giao-va-quyen-E8-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/hop-thu-giao-va-quyen/rang/chay.sh
-  verified_at: 2026-12-27T01:32:11Z
+  verified_at: 2026-12-27T04:02:56Z
   output: |
     1 passed (2.0m)
     __EXIT=0
 
 - eval: E9
-  run_id: minted-hop-thu-giao-va-quyen-E9-r2
+  run_id: bvymgd3mv
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/hop-thu-giao-va-quyen/rang/chay.sh
-  verified_at: 2026-12-27T01:32:11Z
+  verified_at: 2026-12-27T04:02:56Z
   output: |
-    1 passed (43.9s)
+    1 passed (59.0s)
     __EXIT=0
 
 - eval: E10
-  run_id: r2-l10-1-20261227013211
+  run_id: r3-l10-1-20261227040256
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/hop-thu-giao-va-quyen/rang/chay.sh
-  verified_at: 2026-12-27T01:32:11Z
+  verified_at: 2026-12-27T04:02:56Z
   output: |
-    2 passed (1.2m)
+    2 passed (59.3s)
     __EXIT=0
 
 - eval: E11
-  run_id: r2-l11-1-20261227013211
-  exit_code: 0
+  run_id: minted-hop-thu-giao-va-quyen-E11-r3
+  exit_code: 1
   baseline: n-a
   verifier: _acceptance/hop-thu-giao-va-quyen/rang/chay.sh
-  verified_at: 2026-12-27T01:32:11Z
+  verified_at: 2026-12-27T04:02:56Z
   output: |
-    8/8 breaks were seen
-    __EXIT=0
+    [1440] › tests/e2e/hop-thu.spec.ts:260:3 › axe, light
+    Error: page not hydrated (trang chua gan xong) after 20000ms: mark 0, pending 0, regions unmarked 0, element 1
+        at pageReady (tests/e2e/sua-trang.ts:51:9)
+    1 failed
+    2 skipped
+    33 passed (7.5m)
+    gac-hydration: 0 canh bao
+    gac-bien-dich: 0 dong bien dich, 0 dong tai lai trong pha bai
+    __EXIT=1
+  note: một ca ở khổ 1440 sáng quá hạn chờ trang gắn xong; báo cáo này chưa chẩn đoán nguyên nhân
 
 - eval: E11U
-  run_id: minted-hop-thu-giao-va-quyen-E11U-r2
+  run_id: minted-hop-thu-giao-va-quyen-E11U-r3
   exit_code: 0
   baseline: n-a
   verifier: config:executors.ui-check
-  verified_at: 2026-12-27T01:32:11Z
+  verified_at: 2026-12-27T04:02:56Z
   screenshot: evidence/E11U-step1.png
   observed: |
-    Đã mở cả 26 khung bằng Read và đối chiếu với chung-truong-nhom-1440-sang.png và chung-360-sang-toi.png. Màn mới xếp chỗ ở cột thứ hai và ẩn số điện thoại, nên khác ảnh mẫu ở hai điểm đó, đúng theo câu hỏi.
-    step1/2 (chưa giao, 1440, sáng/tối): cột hai HỘP THƯ có Của tôi, Chưa giao (đang chọn), Tất cả, không kèm số. Có dải báo người chưa nhận ra và hai dòng «Người chưa nhận ra», «[Tên] Vân · S3 05.05», đều ghi «Chưa giao». Khung đọc trống.
-    step3/4 (chưa giao, 360, sáng/tối): hai dòng như trên, tên chỗ «Hộp thư > Chưa giao» ở đầu danh sách, có thanh dưới.
-    step5/6 (ngăn ☰, 360, sáng/tối): ba chỗ Của tôi, Chưa giao, Tất cả, không có số; nền phía sau mờ.
-    step7/8 (tất cả, Quản trị sàn, 1440, sáng/tối): bốn dòng, dòng cuối mỗi dòng ghi Chưa giao, Chưa giao, «[Tên] D, [Tên] F», «[Tên] D».
-    step9/10 (tất cả, 360, sáng/tối): bốn dòng như trên.
-    step11/12 (người lạ, 1440, sáng/tối): avatar hình người, «Người chưa nhận ra», ô «Chưa giao», nút Xong, nút «Lưu thành liên hệ», dải «Tin này bị xoá sau 30 ngày...», ô soạn có Gửi ở góc dưới phải.
-    step13/14 (người lạ, 360, sáng/tối): như trên, ô người phụ trách xuống hàng riêng, không tin nào bị che.
-    step15/16 (lưu liên hệ, 1440, sáng/tối) và step17/18 (360, sáng/tối): hộp «Lưu thành liên hệ» có Tên liên hệ, Số liên hệ, Loại liên hệ (đều trống), nút Lưu và Thôi, chữ đủ.
-    step19/20 (của tôi, người giữ căn F, 1440, sáng/tối) và step21/22 (360, sáng/tối): một dòng «[Tên] Bình · S1 07.02 · [Tên] TeamLead giao cho bạn»; không có cột chỗ (vai này không phải Trưởng nhóm hay Quản trị).
-    step23/24 (cùng mở, 1440, sáng/tối) và step25/26 (360, sáng/tối): dải «[Tên] F cũng đang mở cuộc trò chuyện này.» là khối riêng trên ô soạn, không đè lên tin; đầu cuộc có ô «[Tên] D, [Tên] F», Xong; tin và dòng giao đọc đủ.
-    Không khung nào có số điện thoại. Cắt chữ duy nhất thấy được là dấu «…» ở dòng xem trước tin trong danh sách (ảnh mẫu cũng cắt như vậy). Ở khung 1440 có một vạch xám ngắn tại mép cột danh sách (step1, 2, 7, 8, 11, 12, 23, 24), không phải chữ và không che gì.
+    Đã mở hai ảnh mẫu (chung-truong-nhom-1440-sang, chung-360-sang-toi) và cả 26 frame bằng Read.
+    step1 unassigned-360 và step2 (tối): "Hộp thư > Chưa giao", ô tìm, hộp nhắc người chưa nhận ra, tab Đang mở/Chờ trả lời/Đã xong; hai dòng "Người chưa nhận ra" (ảnh đại diện hình người) và "[Tên] Vân" (chữ V, S3 05.05), cả hai ghi "Chưa giao".
+    step3 unassigned-1440 và step4 (tối): cột thứ hai "Hộp thư" có Của tôi, Chưa giao (đang chọn), Tất cả, không số; danh sách hai dòng như trên, khung đọc trống "Chọn một cuộc trò chuyện để đọc."; có vạch kéo nhỏ ở mép cột danh sách, không che chữ.
+    step5 places-360 và step6 (tối): ngăn ☰ mở với Của tôi, Chưa giao, Tất cả, không số; nền phía sau mờ.
+    step7 unknown-sender-360 và step8 (tối): đầu cuộc "Người chưa nhận ra" (hình người), "Xong", ô "Chưa giao", nút "Lưu thành liên hệ", lời nhắc xoá sau 30 ngày, một tin, ô soạn với "Gửi" ở góc dưới phải; chữ xuống dòng đủ.
+    step9 unknown-sender-1440 và step10 (tối): ba cột; bốn dòng (Người chưa nhận ra: Chưa giao; Vân: Chưa giao; Bình: [Tên] D; An: [Tên] D); đầu cuộc có ô "Chưa giao" và "Xong" viền mờ ở trên, "Gửi" nền màu ở dưới.
+    step11/12 save-contact-360 (sáng, tối), step13/14 save-contact-1440 (sáng, tối): hộp "Lưu thành liên hệ" với ba ô Tên/Số/Loại liên hệ để trống, nút Lưu và Thôi, câu dẫn đọc đủ; không có số điện thoại.
+    step15/16 assigned-to-me-360, step17/18 assigned-to-me-1440: người được giao (không có cột chỗ), một dòng "[Tên] Bình", S1 07.02, "[Tên] TeamLead giao cho bạn"; xem trước bị rút gọn bằng dấu "...".
+    step19/20 all-360: "Hộp thư > Tất cả", bốn dòng: Người chưa nhận ra (Chưa giao), Vân (Chưa giao), Bình ([Tên] D, [Tên] F), An ([Tên] D).
+    step21/22 all-1440: cột ba chỗ (Tất cả đang chọn, không số) và bốn dòng như trên.
+    step23/24 both-open-360: cuộc [Tên] Bình, ô "[Tên] D, [Tên] F", "Xong", tin, dòng ghi việc giao; lời "[Tên] F cũng đang mở cuộc trò chuyện này." nằm thành dải riêng trên ô soạn, không che tin; "Gửi" ở dưới.
+    step25/26 both-open-1440: thêm cột "Căn của chủ nhà này" (S1 07.02, 3,25 tỷ); lời người cùng mở nằm trên ô soạn, không che tin.
+    TRẢ LỜI từng điểm:
+    1. Một dòng biết ngay ai đang lo hay chưa có ai: CÓ (unassigned-360/1440 sáng tối, all-360/1440 sáng tối, assigned-to-me-360/1440 sáng tối).
+    2. Ba chỗ ở cột thứ hai (điện thoại: ngăn ☰), không số: CÓ (unassigned-1440, unassigned-1440-dark, all-1440, all-1440-dark, places-360, places-360-dark).
+    3. Người chưa nhận ra khác hẳn chủ nhà đã biết: CÓ (unassigned-*, all-*, unknown-sender-*: hình người và chữ "Người chưa nhận ra", không mã căn, so với chữ cái, tên, mã căn).
+    4. Ô người phụ trách và "Xong" không tranh với "Gửi": CÓ (unknown-sender-360/1440 sáng tối, both-open-360/1440 sáng tối).
+    5. Lời báo người cùng mở không che tin: CÓ (both-open-360, -360-dark, -1440, -1440-dark).
+    6. Không số điện thoại đầy đủ nào hiện: CÓ (cả 26 frame, gồm save-contact-* ô số để trống).
+    7. Chữ không bị cắt: CÓ (cả 26 frame; chỉ dòng xem trước tin trong danh sách rút gọn một dòng bằng "..." như ảnh mẫu, ví dụ all-1440, assigned-to-me-360).
   network_observed: n-a (driver)
   output: |
-    6. Khong so dien thoai day du nao hien: CO, khong co (step1-26).
-    7. Chu khong bi cat: CO (step1-26; chi dong xem truoc tin trong danh sach rut gon bang «…», vd step1, 7, 9, 21, 23; ten, ma can, nguoi phu trach, nut, hop thoai deu du).
-    Frame: E11U-step1..26.png trong /Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/zl3-dinh/_acceptance/hop-thu-giao-va-quyen/evidence/ theo thu tu: 1-4 unassigned (1440, 1440-dark, 360, 360-dark); 5-6 places-360 (sang, toi); 7-10 all; 11-14 unknown-sender; 15-18 save-contact; 19-22 assigned-to-me; 23-26 both-open (cung thu tu 1440, 1440-dark, 360, 360-dark). Kem E11U-run.log.
+    A3 7 điểm của câu hỏi đều "có" kèm tên frame (xem observed): PASS (chấm bằng mắt trên ảnh)
+    Ghi chú: lệnh eval tự dựng và tắt server của nó; không ghi gì dưới _acceptance/ ngoài frame. Network không đo (driver là spec Playwright).
 
 - eval: E13
-  run_id: minted-hop-thu-giao-va-quyen-E13-r2
+  run_id: bke9jcr75
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/hop-thu-giao-va-quyen/rang/chay.sh
-  verified_at: 2026-12-27T01:32:11Z
+  verified_at: 2026-12-27T04:02:56Z
   output: |
     __EXIT=0
 
 - eval: E14
-  run_id: minted-hop-thu-giao-va-quyen-E14-r2
+  run_id: minted-hop-thu-giao-va-quyen-E14-r3
   exit_code: 0
-  baseline: green
+  baseline: n-a
   verifier: config:executors.design.khuon
-  verified_at: 2026-12-27T01:32:11Z
+  verified_at: 2026-12-27T04:02:56Z
   output: |
     99 tệp giao diện ngoài bản đồ
     __EXIT=0
@@ -199,36 +221,21 @@ còn 2 mục trong hợp đồng chưa định đoạt — người quyết ở 
   note: carry-forward từ round 1 — delta không chạm paths của eval
 
 - eval: E16
-  run_id: minted-hop-thu-giao-va-quyen-E16-r2
+  run_id: minted-hop-thu-giao-va-quyen-E16-r3
   exit_code: 0
-  baseline: green
+  baseline: n-a
   verifier: config:executors.design.floor
-  verified_at: 2026-12-27T01:32:11Z
+  verified_at: 2026-12-27T04:02:56Z
   output: |
     __EXIT=0
-
-### Lệnh suite (hồi quy)
-
-- cmd: make check
-  run_id: minted-hop-thu-giao-va-quyen-SUITE-make_check-r2
-  exit_code: 0
-  verified_at: 2026-12-27T01:32:11Z
-
-- cmd: npm run build
-  run_id: minted-hop-thu-giao-va-quyen-SUITE-build-r2
-  exit_code: 0
-  verified_at: 2026-12-27T01:32:11Z
-
-- cmd: DATABASE_URL= make e2e
-  run_id: minted-hop-thu-giao-va-quyen-SUITE-DATABASE_URL_make_e2e-r2
-  exit_code: 0
-  verified_at: 2026-12-27T01:32:11Z
 
 ## Known limits
 
 ## Ngoài hợp đồng
 
 ## Analyst
+
+carried tu round 2 — baseline khong do lai round nay
 
 Eval không phân biệt (đạt cả trên nhánh lẫn trên baseline):
 
@@ -237,21 +244,6 @@ Eval không phân biệt (đạt cả trên nhánh lẫn trên baseline):
 
 Hai eval này là phép giữ chống lùi của giao diện, không chứng minh riêng tính năng.
 
-### Baseline khong do
-
-- bash _acceptance/hop-thu-giao-va-quyen/rang/chay.sh E1: bo qua baseline: tep _acceptance/hop-thu-giao-va-quyen/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 83be0241608e8841b6edbf02eb7aeb825c342a6d — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/hop-thu-giao-va-quyen/rang/chay.sh E2: bo qua baseline: tep _acceptance/hop-thu-giao-va-quyen/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 83be0241608e8841b6edbf02eb7aeb825c342a6d — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/hop-thu-giao-va-quyen/rang/chay.sh E3: bo qua baseline: tep _acceptance/hop-thu-giao-va-quyen/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 83be0241608e8841b6edbf02eb7aeb825c342a6d — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/hop-thu-giao-va-quyen/rang/chay.sh E4: bo qua baseline: tep _acceptance/hop-thu-giao-va-quyen/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 83be0241608e8841b6edbf02eb7aeb825c342a6d — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/hop-thu-giao-va-quyen/rang/chay.sh E5: bo qua baseline: tep _acceptance/hop-thu-giao-va-quyen/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 83be0241608e8841b6edbf02eb7aeb825c342a6d — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/hop-thu-giao-va-quyen/rang/chay.sh E6: bo qua baseline: tep _acceptance/hop-thu-giao-va-quyen/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 83be0241608e8841b6edbf02eb7aeb825c342a6d — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/hop-thu-giao-va-quyen/rang/chay.sh E7: bo qua baseline: tep _acceptance/hop-thu-giao-va-quyen/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 83be0241608e8841b6edbf02eb7aeb825c342a6d — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/hop-thu-giao-va-quyen/rang/chay.sh E8: bo qua baseline: tep _acceptance/hop-thu-giao-va-quyen/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 83be0241608e8841b6edbf02eb7aeb825c342a6d — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/hop-thu-giao-va-quyen/rang/chay.sh E9: bo qua baseline: tep _acceptance/hop-thu-giao-va-quyen/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 83be0241608e8841b6edbf02eb7aeb825c342a6d — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/hop-thu-giao-va-quyen/rang/chay.sh E10: bo qua baseline: tep _acceptance/hop-thu-giao-va-quyen/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 83be0241608e8841b6edbf02eb7aeb825c342a6d — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/hop-thu-giao-va-quyen/rang/chay.sh E11: bo qua baseline: tep _acceptance/hop-thu-giao-va-quyen/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 83be0241608e8841b6edbf02eb7aeb825c342a6d — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/hop-thu-giao-va-quyen/rang/chay.sh E13: bo qua baseline: tep _acceptance/hop-thu-giao-va-quyen/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 83be0241608e8841b6edbf02eb7aeb825c342a6d — eval moi, chay tren code cu khong phan biet gi
-
 ## Variance
 
 none — mọi eval chạy một lần, không có eval nhiều lượt nào cho kết quả lẫn.
@@ -259,4 +251,5 @@ none — mọi eval chạy một lần, không có eval nhiều lượt nào cho
 ## Iterations
 
 Round 1: mọi eval máy và ba lệnh suite đều đạt; vòng soát mã ghi một mục trong hợp đồng (AC-7). Trả lại cho phần làm mã.
-Round 2: các eval máy chạy lại đều đạt, riêng E15 mang kết quả round 1 sang; ba lệnh suite đều đạt. Vòng soát mã còn hai mục trong hợp đồng (AC-3, AC-12) chờ người định đoạt, ghi ở review-findings.md. Giờ verified_at của các eval chạy ở round này là giờ của vòng chấm, lấy theo mã run của vòng.
+Round 2: các eval máy chạy lại đều đạt, riêng E15 mang kết quả round 1 sang; ba lệnh suite đều đạt. Vòng soát mã còn hai mục trong hợp đồng (AC-3, AC-12).
+Round 3: E7 và E11 đỏ. E7: một phép phá còn gọi tên hàm mà tệp nguồn không còn import, nên đỏ không đúng câu ghim (56/57). E11: một ca axe ở khổ 1440 sáng quá hạn chờ trang gắn xong, nguyên nhân chưa chẩn đoán. Ba lệnh suite không chạy. Đây là vòng thứ 3, hết trần vòng chấm: chuyển người quyết. Giờ verified_at của các eval chạy ở round này là giờ của vòng chấm, lấy theo mã run của vòng.
