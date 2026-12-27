@@ -4,6 +4,7 @@
 // other failure on one line with «Thử lại»; every input keeps what was typed. On 201 the page reads its rows again and
 // the same panel opens the new listing's record.
 import { FRAME_COPY } from "@/components/templates/frame-copy";
+import { notifyResult } from "@/components/templates/notify";
 import { failureOfStatus } from "@/lib/write-failure";
 import { projectRefusal, projectToSend } from "@/modules/company-config/ui";
 
@@ -11,7 +12,9 @@ import type { AddListingBody } from "../../add-listing-body";
 import { openListingRefusal } from "../../messages";
 import { isWholeCode } from "../../unit-place";
 import type { UnitKeeper } from "../../unit-search-types";
+import { ADD_ROW_COPY } from "../add-row-copy";
 import { CELL_EDIT_COPY } from "../cell-edit-copy";
+import { RECORD_COPY } from "../record-copy";
 
 import { DRAFT_COPY } from "./draft-copy";
 import { PLACE_COPY } from "../place-copy";
@@ -26,7 +29,7 @@ import {
   type DraftState,
   type DraftTyped,
 } from "./draft-rules";
-import { readDraft, updateDraft } from "./draft-state";
+import { draftSent, readDraft, updateDraft } from "./draft-state";
 import type { TypedUnitAttributes } from "../../add-listing-attributes";
 import { draftUnitValues } from "../draft-unit-values";
 
@@ -179,14 +182,27 @@ export function outcomeOf(
 export interface SubmitDeps {
   fetch: typeof fetch;
   online: () => boolean;
-  /** Opens the new listing's record once it is saved (draft-state.ts, openSavedRecord). */
-  open: (id: string) => void;
+  /** Opens the new listing's record once it is saved (draft-state.ts, openSavedRecord); false when it could not. */
+  open: (id: string) => boolean | void;
+  /** The draft was left before its save answered: the page reads its rows again, and nothing opens. */
+  left?: () => void;
   /** The session adds for others and must choose the keeper (draft-keeper.ts, useKeeperRequired). */
   keeperRequired?: boolean;
 }
 
-/** Saves the draft once; a second press while it saves does nothing. */
-export async function submitDraft(deps: SubmitDeps): Promise<void> {
+/** What a refused save says once its draft is gone: the draft's own sentences speak of words and a button still there. */
+function toldLater(message: string): string {
+  if (message === DRAFT_COPY.saveFailed("offline")) return FRAME_COPY.saveFailedOffline.title;
+  if (message === DRAFT_COPY.saveFailed("expired")) return FRAME_COPY.sessionExpired.title;
+  if (message === DRAFT_COPY.saveFailed("fault")) return RECORD_COPY.detailsFailed("fault");
+  return message;
+}
+
+/**
+ * Saves the draft once; a second press while it saves does nothing. An answer that comes once the draft was left moves
+ * nothing and writes nowhere, it only says what became of the save; the answer is false then.
+ */
+export async function submitDraft(deps: SubmitDeps): Promise<boolean | void> {
   const s = readDraft();
   if (s.saving) return;
   // Offline, the line above the button already says so from the device's own state (draft-offer.tsx): nothing is
@@ -235,6 +251,7 @@ export async function submitDraft(deps: SubmitDeps): Promise<void> {
     return;
   }
   updateDraft((d) => ({ ...d, saving: true, submitError: null }));
+  const still = draftSent();
   let outcome: SubmitOutcome;
   try {
     const response = await deps.fetch("/api/v1/listings", {
@@ -248,9 +265,19 @@ export async function submitDraft(deps: SubmitDeps): Promise<void> {
     outcome = { kind: "failed", message: DRAFT_COPY.saveFailed("offline"), retry: true };
   }
   if (outcome.kind === "added") {
+    const added = () => notifyResult({ message: ADD_ROW_COPY.added(checked.value.code) });
+    if (!still()) {
+      deps.left?.();
+      added();
+      return false;
+    }
     updateDraft((d) => ({ ...d, saving: false }));
-    deps.open(outcome.id);
+    if (deps.open(outcome.id) === false) added();
     return;
+  }
+  if (!still()) {
+    notifyResult({ message: toldLater(outcome.message) });
+    return false;
   }
   const done = outcome;
   updateDraft((d) =>
