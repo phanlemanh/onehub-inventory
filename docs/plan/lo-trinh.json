@@ -183,10 +183,7 @@
         "NQ-B",
         "NQ-C",
         "DT-10",
-        "CM-1",
         "CM-2",
-        "CM-3",
-        "CM-4",
         "ZL-1",
         "ZL-2",
         "ZL-3",
@@ -3970,7 +3967,7 @@
         "_acceptance/config.yaml"
       ],
       "bat_khi": "Khối `feature_loop` của cấu hình nghiệm thu khai số phút chờ cho khoá `executors.script.e2e`; tệp đối số lượt chấm sinh cho một hồ sơ có trường bộ bài dài của khoá ấy; một lượt chấm thật có bộ bài chạy quá 30 phút vẫn ra phán quyết; một tuần sau, đếm lại sổ chạy không còn dòng bộ bài trình duyệt nào «không chạy được» vì đồng hồ",
-      "ghi_chu": "Cỡ dưới mục tiêu và không gộp với CM-3 dù cùng tệp cấu hình: lượt nào đổi tệp cấu hình nghiệm thu thì kit không mang kết quả bộ bài, nên mỗi khoá đi một PR riêng; và chủ kho xếp hàng này trước CM-2, CM-3"
+      "ghi_chu": "Cỡ dưới mục tiêu và không gộp với CM-3 dù cùng tệp cấu hình: lượt nào đổi tệp cấu hình nghiệm thu thì kit không mang kết quả bộ bài, nên mỗi khoá đi một PR riêng; và chủ kho xếp hàng này trước CM-2, CM-3. Làm sau mốc 31/12, chưa gắn mốc nào: chủ kho chưa nêu ngày. Chủ kho ngày 2026-12-26, trả lời câu hỏi dời ba việc CM-1, CM-3 và CM-4 sang sau 31/12: «Tôi nhầm dời sang sau 31/12», thay cho câu «Giữ mốc» gõ ngay trước đó"
     },
     {
       "ma": "CM-5",
@@ -4045,7 +4042,8 @@
         "tools/roadmap_row_states.py",
         "tools/repo_ontology.py"
       ],
-      "bat_khi": "Khoá bộ bài trình duyệt khai danh sách đường dẫn nó đọc; một bài gác đỏ khi một tệp bộ bài mở lúc chạy nằm ngoài danh sách, và có ca phá chứng minh nó đỏ được; phép kiểm «dòng lệch trỏ hàng đã xong hay mã không có» vẫn đỏ ở hai ca phá sau khi rời bài trình duyệt; hai bài trình duyệt của máy giữ nút chạy thật và xanh; một trang quyết định ghi danh sách và lý do của từng dòng; một lượt chấm thật có lần sửa chỉ đổi giấy tờ được mang kết quả bộ bài, và một lượt có lần sửa chạm `src/` vẫn chạy lại"
+      "bat_khi": "Khoá bộ bài trình duyệt khai danh sách đường dẫn nó đọc; một bài gác đỏ khi một tệp bộ bài mở lúc chạy nằm ngoài danh sách, và có ca phá chứng minh nó đỏ được; phép kiểm «dòng lệch trỏ hàng đã xong hay mã không có» vẫn đỏ ở hai ca phá sau khi rời bài trình duyệt; hai bài trình duyệt của máy giữ nút chạy thật và xanh; một trang quyết định ghi danh sách và lý do của từng dòng; một lượt chấm thật có lần sửa chỉ đổi giấy tờ được mang kết quả bộ bài, và một lượt có lần sửa chạm `src/` vẫn chạy lại",
+      "ghi_chu": "Làm sau mốc 31/12, chưa gắn mốc nào: chủ kho chưa nêu ngày. Chủ kho ngày 2026-12-26, trả lời câu hỏi dời ba việc CM-1, CM-3 và CM-4 sang sau 31/12: «Tôi nhầm dời sang sau 31/12», thay cho câu «Giữ mốc» gõ ngay trước đó"
     },
     {
       "ma": "CM-4",
@@ -4068,7 +4066,8 @@
         "mk/db.mk",
         "vitest.db.config.ts"
       ],
-      "bat_khi": "Trên cùng một commit, trên máy phụ: lượt chia phần từ 730 giây trở xuống, và từng bài cho cùng kết quả với lượt một tiến trình — tập bài bằng nhau, không bài nào mất; một bài gác đỏ khi tổng số bài của các phần khác số bài của lượt một tiến trình; bài đỏ ở lượt chia phần mà xanh ở lượt một tiến trình được chạy riêng trước khi kết luận; `make ci-db` và `.github/workflows/` không đổi; số giây của hai cách nằm trong hồ sơ"
+      "bat_khi": "Trên cùng một commit, trên máy phụ: lượt chia phần từ 730 giây trở xuống, và từng bài cho cùng kết quả với lượt một tiến trình — tập bài bằng nhau, không bài nào mất; một bài gác đỏ khi tổng số bài của các phần khác số bài của lượt một tiến trình; bài đỏ ở lượt chia phần mà xanh ở lượt một tiến trình được chạy riêng trước khi kết luận; `make ci-db` và `.github/workflows/` không đổi; số giây của hai cách nằm trong hồ sơ",
+      "ghi_chu": "Làm sau mốc 31/12, chưa gắn mốc nào: chủ kho chưa nêu ngày. Chủ kho ngày 2026-12-26, trả lời câu hỏi dời ba việc CM-1, CM-3 và CM-4 sang sau 31/12: «Tôi nhầm dời sang sau 31/12», thay cho câu «Giữ mốc» gõ ngay trước đó"
     },
     {
       "ma": "CM-6",
