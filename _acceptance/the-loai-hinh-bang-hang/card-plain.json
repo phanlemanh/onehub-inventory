@@ -1,5 +1,5 @@
 {
-  "feature_plain": "Bảng hàng có thêm bốn thẻ Tất cả, Căn hộ, Nhà phố, Biệt thự. Bấm thẻ nào thì bảng chỉ còn căn loại ấy, và cột không hợp với loại ấy tự ẩn đi. Ở màn 1440, các cột ấy vốn nằm ngoài khung nhìn đầu, nên việc bớt cột chỉ thấy khi cuộn ngang.",
+  "feature_plain": "Bảng hàng có thêm bốn thẻ Tất cả, Căn hộ, Nhà phố, Biệt thự. Bấm thẻ nào thì bảng chỉ còn căn loại ấy, và cột không hợp với loại ấy tự ẩn đi. Ở màn 1440, các cột ấy vốn nằm ngoài khung nhìn đầu, nên việc bớt cột chỉ thấy khi cuộn ngang. Trên điện thoại, bốn thẻ là một nút «Loại hình». Còn một lỗi biết trước: trên máy tính, bấm đúp một thẻ có thể chọn nhầm loại bên cạnh, bấm lại là đúng; bạn đã chọn sửa sau 31/12.",
   "will_do": [
     {
       "id": "AC-1",
@@ -76,7 +76,7 @@
       "p": "KHÔNG nhớ cột đã đổi sau khi tải lại trang, trừ khi bạn lưu thành góc nhìn."
     }
   ],
-  "scope_plain": "Hàng này chỉ thêm bốn thẻ và ẩn cột thừa. Ước 10 tới 20 giờ máy từ lúc duyệt tới vòng chấm đạt; tính từ lúc hàng khối dùng chung (NQ-B) vào nhánh chính thì khoảng 5 tới 13 giờ, số này là ước, không có số đo. Cả hai chưa gồm chờ ký, kiểm tự động và gộp. Những việc dưới đây để lại cho hàng khác.",
+  "scope_plain": "Hàng này chỉ thêm bốn thẻ và ẩn cột thừa. Tám việc dưới đây để lại cho hàng khác, đúng như bạn đã duyệt ở Cổng Phạm vi.",
   "coverage_plain": [
     {
       "i": 0,
@@ -128,5 +128,6 @@
       "i": 4,
       "p": "Cách soát bài kiểm cũ chỉ đếm số lượng, nên nới lỏng một câu vẫn lọt. Đã sửa: dòng nào được đổi đều ghi sẵn nguyên văn, đổi khác là báo lỗi."
     }
-  ]
+  ],
+  "analyst_plain": "Hai phép kiểm chung của kho (màu viết đúng cách, màn theo khuôn) đạt cả trước và sau hàng này. Chúng chỉ canh không làm hỏng thứ cũ, không chứng minh việc mới. Việc mới do 16 phép kia chứng minh."
 }
