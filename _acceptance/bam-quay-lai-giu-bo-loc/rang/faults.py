@@ -20,6 +20,7 @@ VISIT, GRID, WORDS, PLACE = L + "grid-visit.tsx", L + "addressed-grid.tsx", L + 
 PENDING = "src/modules/company-config/ui/addressed-layer-screen.tsx"
 SECOND = "src/components/candidate/second-press.ts"
 PAGE, UNIT = "tests/bam-quay-lai/page.test.tsx", "tests/bam-quay-lai/visit.test.tsx"
+TYPING = "tests/bam-quay-lai/typing.test.tsx"
 ADDRESS, MEMORY = "tests/don-mot-kieu/pending-address.test.ts", "tests/don-mot-kieu/call-memory.test.tsx"
 BACK, CALLS, SAVE = "tests/e2e-db/bam-quay-lai.spec.ts", "tests/e2e-db/don-mot-kieu.spec.ts", "tests/e2e/nut-luu-dung-cho.spec.ts"
 LOST = "Back: not what was left"
@@ -39,7 +40,7 @@ FAULTS = [
     ("the opening leaves out the search", [(WORDS, "      ...search.filters,\n", "")], PAGE, "a building, picked since", LOST),
     ("the opening leaves out the place", [(WORDS, "      ...geoFiltersFor(tree, params.getAll(GEO_PARAM)),\n", "")], PAGE, "a project, picked since", LOST),
     ("the opening leaves out the columns", [(WORDS, "params.getAll(QUERY_WORD.filter)", "[]")], PAGE, "a column of words, picked since", LOST),
-    ("only the page's filters open the grid anew, as before this row", [(VISIT, "  const moved = at !== now.at;", "  const moved = at !== now.at && read !== now.read;")],
+    ("only the page's filters open the grid anew, as before this row", [(VISIT, "  const moved = !late && at !== now.at;", "  const moved = !late && at !== now.at && read !== now.read;")],
      UNIT, "the page's filters the same", "list does not match the address"),
     ("the address is read again at every draw", [(GRID, "opened.reopened === reopened && filters ? opened.opening : undefined",
      "opened && filters ? inventoryOpening(params, grid.rows, grid.geoTree ?? []) : undefined")], PAGE, "the lit entry pressed again", "the lit entry did not open afresh"),
@@ -54,6 +55,18 @@ FAULTS = [
      PAGE, "«Ở lại» keeps the record", "&record="),
     ("Back that closes a record draws the grid anew", [(VISIT, "...(beside && now.seen.includes(at) ? { at } : {})", "...((false as boolean) && beside ? { at } : {})")],
      UNIT, "Back that only closes a record", "the filter picked beside the record went"),
+    ("the router draws before Back is heard, and nobody waits", [(VISIT, "    if (!beside) return ask();", "    if (!beside || at) return ask();")],
+     UNIT, "the router drawing before", "the filter picked beside the record went"),
+    ("the same, in the browser", [(VISIT, "    if (!beside) return ask();", "    if (!beside || at) return ask();")],
+     BACK, "closes a unit", "the filter picked beside the unit went"),
+    ("the filters of the page being left decide", [(VISIT, "  const late = params.has(QUERY_WORD.view) !== (read === NO_FILTERS);", "  const late = params.has(QUERY_WORD.view) !== (read === NO_FILTERS) && !read;")],
+     UNIT, "Back from a saved view", LOST),
+    ("the same, in the browser", [(VISIT, "  const late = params.has(QUERY_WORD.view) !== (read === NO_FILTERS);", "  const late = params.has(QUERY_WORD.view) !== (read === NO_FILTERS) && !read;")],
+     BACK, "same-screen · 1440: the filter picked, a saved view", LOST),
+    ("the next change is worked out from a drawing that was dropped", [(VISIT, "  useReducer,\n", "  useState,\n"), (VISIT, "useReducer(change, {", "useState<Visit>({")],
+     TYPING, "a key pressed while", "the box typed in was drawn anew at zz"),
+    ("the same, in the browser", [(VISIT, "  useReducer,\n", "  useState,\n"), (VISIT, "useReducer(change, {", "useState<Visit>({")],
+     BACK, "typed fast in the filter, unit in the sheet", "the box typed in was drawn anew"),
     ("the filters of a failed read are kept", [(VISIT, " && !(now.unread && !readFailed)", "")], PAGE, "the first that works", "place filter lost after the failed read"),
     ("Ngoài-4: the screen is not drawn anew", [(VISIT, "<Fragment key={visit}>", "<Fragment key={visit * 0}>")], MEMORY, "looks a unit up", "the screen was not drawn again"),
     ("Ngoài-4: one thing a person does is left out", [(MEMORY, '  "goes to Today": { places: GRID, steps: () => [{ place: "Today" }] },\n', "")], MEMORY,
@@ -111,6 +124,9 @@ def copy_of_tree() -> str:
                    input=names, check=True)
     subprocess.run(["cp", "-cR" if sys.platform == "darwin" else "-R", os.path.realpath("node_modules"), f"{folder}/node_modules"], check=True)
     shutil.rmtree(f"{folder}/node_modules/.cache", ignore_errors=True)
+    # The browser suites ask git what changed under _acceptance.
+    subprocess.run(["git", "init", "-q", folder], check=True)
+    subprocess.run(["git", "-C", folder, "add", "_acceptance"], check=True)
     return folder
 
 

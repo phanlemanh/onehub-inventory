@@ -3,7 +3,7 @@
 // that shows an address only when told to, since the real one shows it a beat after the window has it.
 import { act, cleanup, render } from "@testing-library/react";
 import { useEffect } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import type { ColumnFilters } from "@/components/candidate/grid-view";
 import { GridVisits, useGridAddress } from "@/modules/listings/ui/grid-visit";
@@ -13,7 +13,8 @@ const router = vi.hoisted(() => ({ search: "" }));
 /** The question of the open record: `typed` holds the way out until `answer`. */
 const record = vi.hoisted(() => ({ typed: false, asked: 0, go: null as (() => void) | null }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(router.search) }));
-vi.mock("@/components/candidate/data-region", () => ({
+vi.mock("@/components/candidate/data-region", async () => ({
+  onRecordAddress: (await import("@/components/candidate/record-panel")).onRecordAddress,
   leaveOpenRecord: (go: () => void) => {
     if (!record.typed) return go();
     record.asked++;
@@ -33,30 +34,52 @@ function Grid() {
 }
 
 /** The page at an address, its grid drawn once. */
-function open(search = "", read: ColumnFilters | undefined = {}) {
+function open(search = "") {
   window.history.replaceState(null, "", `/inventory${search}`);
   router.search = search;
-  let filters = read;
+  // The page of a saved view gives no filters.
+  let filters: ColumnFilters | undefined = search.includes("view=") ? undefined : {};
   let failed = false;
   const tree = () => (
     <GridVisits filters={filters} readFailed={failed}>
       <Grid />
     </GridVisits>
   );
+  // The real router listens before the page does, and draws what Back brought before the next listener is called.
+  let routerFirst = false;
+  const hears = () => {
+    if (!routerFirst) return;
+    router.search = window.location.search;
+    view.rerender(tree());
+  };
+  window.addEventListener("popstate", hears);
+  onTestFinished(() => window.removeEventListener("popstate", hears));
   const view = render(tree());
   /** The router shows what the window has, or `at`; the page may bring other filters with it. */
-  const show = (at = window.location.search, next: ColumnFilters | undefined = filters) =>
-    act(async () => {
+  const show = async (
+    at = window.location.search,
+    next: ColumnFilters | undefined = filters,
+  ): Promise<void> => {
+    await act(async () => {
       router.search = at;
       filters = next;
       view.rerender(tree());
     });
+    // The page waits out the task, to hear whether it was Back.
+    await act(() => new Promise<void>((ok) => setTimeout(ok)));
+  };
   return {
     show,
     read: (ok: boolean, next?: ColumnFilters) => {
       failed = !ok;
       return show(router.search, next ?? filters);
     },
+    /** The page of a saved view arrives: it gives no filters. */
+    gone: () =>
+      act(async () => {
+        filters = undefined;
+        view.rerender(tree());
+      }),
     /** The grid writes its filters: the window at once, the router when shown. */
     write: (to: string, step = false) =>
       act(async () => {
@@ -66,6 +89,13 @@ function open(search = "", read: ColumnFilters | undefined = {}) {
     go: async (to: string, next?: ColumnFilters) => {
       window.history.pushState(null, "", `/inventory${to}`);
       await show(to, next ?? filters);
+    },
+    backAtOnce: async (to: string) => {
+      window.history.replaceState(null, "", `/inventory${to}`);
+      routerFirst = true;
+      window.dispatchEvent(new PopStateEvent("popstate"));
+      routerFirst = false;
+      await show(to);
     },
     back: async (to: string, next?: ColumnFilters) => {
       window.history.replaceState(null, "", `/inventory${to}`);
@@ -120,6 +150,20 @@ describe("a grid drawn anew", () => {
     await page.back("?place=p");
     expect(drawn, "Back: not what was left").toBe(2);
   });
+  it("Back from a saved view, the address a beat before the page", async () => {
+    const page = open("?view=1");
+    await page.back(A);
+    expect(drawn, "drawn with what the view's page gave").toBe(1);
+    await page.show(A, {});
+    expect(drawn, "Back: not what was left").toBe(2);
+  });
+  it("a saved view opened, the address a beat before the page", async () => {
+    const page = open();
+    await page.go("?view=1");
+    expect(drawn, "drawn with what the page before gave").toBe(1);
+    await page.gone();
+    expect(drawn, "the view did not open").toBe(2);
+  });
   it("the first read that works, after one that failed", async () => {
     const page = open("?place=p");
     await page.read(false);
@@ -162,6 +206,14 @@ describe("the same grid", () => {
     await page.write(`${A}&record=1`);
     await page.show();
     await page.back("");
+    expect(drawn, "the filter picked beside the record went").toBe(1);
+  });
+  it("the same, the router drawing before the page hears of Back", async () => {
+    const page = open();
+    await openRecord();
+    await page.write(`${A}&record=1`);
+    await page.show();
+    await page.backAtOnce("");
     expect(drawn, "the filter picked beside the record went").toBe(1);
   });
   it("Back that closes a record, then Back to the address before a step the grid made", async () => {

@@ -28,7 +28,7 @@ case "${1:-}" in
     turn
     web "$SPEC" "$1 · "
     ;;
-  first-read) vt tests/bam-quay-lai/page.test.tsx tests/bam-quay-lai/visit.test.tsx ;;
+  first-read) vt tests/bam-quay-lai/page.test.tsx tests/bam-quay-lai/visit.test.tsx tests/bam-quay-lai/typing.test.tsx ;;
   tightened)
     vt tests/don-mot-kieu/call-memory.test.tsx tests/don-mot-kieu/pending-address.test.ts
     turn

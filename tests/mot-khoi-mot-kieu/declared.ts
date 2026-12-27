@@ -206,6 +206,19 @@ export const REASONS: readonly {
   },
   {
     check: "openers",
+    file: "src/modules/listings/ui/grid-visit.tsx",
+    what: 'window.history.replaceState(null, "", url)',
+    why: "puts back the address of the grid that stays while the question is asked, and the one chosen once it is let go",
+    proof: [
+      [
+        "tests/bam-quay-lai/visit.test.tsx",
+        "asks, the grid and the whole address kept until the answer",
+      ],
+      ["tests/bam-quay-lai/visit.test.tsx", "let go: the grid of the address"],
+    ],
+  },
+  {
+    check: "openers",
     file: "src/modules/company-config/ui/match-address.ts",
     what: 'window.history.replaceState(null, "", url)',
     why: "writes the filter only; no record opens on this screen",

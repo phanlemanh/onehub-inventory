@@ -13,14 +13,13 @@ import {
   useEffect,
   useLayoutEffect,
   useMemo,
+  useReducer,
   useRef,
-  useState,
   type ReactNode,
 } from "react";
 
-import { leaveOpenRecord } from "@/components/candidate/data-region";
+import { leaveOpenRecord, onRecordAddress } from "@/components/candidate/data-region";
 import type { ColumnFilters } from "@/components/candidate/grid-view";
-import { onRecordAddress } from "@/components/candidate/record-panel";
 
 import { QUERY_WORD } from "./query-words";
 
@@ -79,6 +78,15 @@ interface Visit {
 const FRESH = { own: [], popped: null, granted: null } as const;
 
 /**
+ * A reducer, not `useState`: the visit is worked out while the page is drawn, and React may draw the router's new address
+ * aside and drop it when a key is pressed. `useState` works the next change out at once, from the visit of the drawing
+ * that was dropped, so an address the grid wrote was taken for one the person went to, and the box typed in was lost. A
+ * reducer runs when the page is drawn, on the visit that drawing starts from.
+ */
+const change = (visit: Visit, to: Visit | ((visit: Visit) => Visit)): Visit =>
+  typeof to === "function" ? to(visit) : to;
+
+/**
  * `visit` goes up by one when the address was moved by anyone but the grid: the navigation, the second column, ⌘K, a
  * saved view, the browser's Back. The grid tells `wrote` each address it writes.
  *
@@ -98,7 +106,7 @@ function useGridVisit(
   const params = useSearchParams();
   const at = openingPart(params);
   const read = filters ? JSON.stringify(filters) : NO_FILTERS;
-  const [state, setState] = useState<Visit>({
+  const [state, setState] = useReducer(change, {
     visit: 0,
     read,
     at,
@@ -113,14 +121,19 @@ function useGridVisit(
     const { beside } = now.popped;
     now = { ...now, popped: null, ...(beside && now.seen.includes(at) ? { at } : {}) };
   }
+  // Going into a saved view or out of it, the router shows the address a beat before what its page gives: the filters are
+  // still those of the page being left, and nothing is decided on them.
+  const late = params.has(QUERY_WORD.view) !== (read === NO_FILTERS);
   // From one saved view to another the page gives no filters: the grid stays, and the region opens the view (row IA-3).
-  if (read === NO_FILTERS && now.read === NO_FILTERS) now = now.at === at ? now : { ...now, at };
-  const moved = at !== now.at;
+  if (!late && read === NO_FILTERS && now.read === NO_FILTERS)
+    now = now.at === at ? now : { ...now, at };
+  const moved = !late && at !== now.at;
   // Until row BL-1 the grid stayed at such an address, so nothing typed was lost there: the person is asked first. The
   // ways out of a saved view ask before they go.
   const asks =
     moved && now.granted !== at && (read === now.read || (at === PLAIN && now.read !== NO_FILTERS));
-  if (!asks && (moved || read !== now.read))
+  const had = now.seen.includes(at);
+  if (!late && !asks && (moved || read !== now.read))
     now =
       at === now.at && !(now.unread && !readFailed)
         ? { ...now, read }
@@ -134,23 +147,35 @@ function useGridVisit(
   const last = useRef(search);
   const left = useRef(false);
   useLayoutEffect(() => {
-    left.current = asks;
+    left.current = asks || late;
+    if (late) return;
     if (!asks) {
       last.current = window.location.search;
       return;
     }
-    let gone = false;
-    let asking = false;
-    leaveOpenRecord(() => {
-      gone = true;
-      setState((s) => ({ ...s, granted: at }));
-      if (asking) replaceSearch(search);
-    });
-    if (gone) return;
-    asking = true;
-    replaceSearch(last.current);
-    left.current = false;
-  }, [asks, at, search]);
+    const ask = () => {
+      let gone = false;
+      let asking = false;
+      leaveOpenRecord(() => {
+        gone = true;
+        setState((s) => ({ ...s, granted: at }));
+        if (asking) replaceSearch(search);
+      });
+      if (gone) return;
+      asking = true;
+      replaceSearch(last.current);
+      left.current = false;
+    };
+    // Back that only moves a record, or a way out? The browser tells the router first, and the router draws at once: that
+    // it was Back is heard later in the same task. The window has the new address by now, pushed or gone back to.
+    const beside =
+      had &&
+      otherPart(new URLSearchParams(window.location.search)) !==
+        otherPart(new URLSearchParams(last.current));
+    if (!beside) return ask();
+    const heard = setTimeout(ask);
+    return () => clearTimeout(heard);
+  }, [asks, at, had, late, search]);
 
   useEffect(() => {
     const popped = () => {

@@ -77,6 +77,10 @@ Core: AC-1 tới AC-10. Later: giữ sắp xếp, gom nhóm và chỗ đang cu�
 - Dữ liệu căn cũ đi vài giây khi quay lại: không đổi.
 - `src/modules/listings/ui/inventory-grid.tsx` và `src/components/candidate/data-region.tsx`: không chạm, hàng khác đang sửa.
 
+## Vai × Màn
+
+Không đổi quyền hay đường vào của vai nào.
+
 ## Notes
 
 - Giới hạn đã khai của đường đo: các ca trình duyệt chạy bằng Chromium trên dữ liệu mẫu; nút quay lại của Safari và Firefox không đo.

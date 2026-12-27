@@ -2904,6 +2904,7 @@ export {
   closeRecordAddress,
   openDraftAddress,
   leaveOpenRecord,
+  onRecordAddress,
   openRecordAddress,
   openSavedRecordAddress,
   openSeededDraftAddress,

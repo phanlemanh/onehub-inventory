@@ -27,8 +27,34 @@ Kho mẫu có 60 căn, 8 căn «Chưa đủ để rao». Lưới ở 1440 vẽ t
 
 Ca cuối chạy cả trên `main` `5ef09a580`, khổ 1440: cũng lỗi. Lỗi có từ trước PR 438; NQ-B đo sót đường này.
 
-Chưa bấm thử được: tìm một toà (ca đo viết sai chỗ bấm, không phải sản phẩm hỏng), và «Tất cả hàng» khi đang lọc theo nơi. Cả hai đi cùng
-đường mã với các dòng lỗi ở trên, sẽ đo trên mã cũ ở lúc viết bài. Bốn đường tìm căn và góc nhìn do phiên NQ-C chạy (8/8 ca đỏ).
+Tìm một toà, và «Tất cả hàng» khi đang lọc theo nơi: lúc viết thiết kế chưa bấm thử được, sau đo trên mã cũ thì cũng lỗi, xem bảng dưới.
+
+## Chiều đỏ trên mã trước hàng này
+
+Đo ngày 27/12/2026 lúc 07:08 tới 07:15, mã sản phẩm của `3da7535b7`, bài của hàng này, chạy trong một bản sao riêng của kho.
+
+| Tiêu chí | Số ca | Đỏ | Câu đỏ |
+| --- | --- | --- | --- |
+| AC-3, AC-4 | 8 | 8 | «Back: not what was left» |
+| AC-6 | 13 | 13 | «Back: not what was left» |
+| AC-10 | 6 | 6 | năm ca «list does not match the address», ca giữ chữ «typed note lost» |
+
+Sáu ca ban đầu đỏ vì bài viết sai, không phải vì lỗi sản phẩm: bốn ca ở 360 bấm vào nút không hiện, hai ca lọc bằng chữ khớp mọi căn. Đã sửa
+bài và chạy lại trước khi tính vào bảng. Nhóm Căn chờ khớp không chạy lại ở lượt này; chiều đỏ của nó nằm ở phép phá.
+
+Chiều đỏ của cách nhớ địa chỉ (`useReducer`): đổi về `useState` thì `tests/bam-quay-lai/typing.test.tsx` đỏ với câu «the box typed in was drawn anew
+at zz», đo ngày 27/12/2026. Cách sửa dựa vào việc React không tính sẵn lệnh của `useReducer`. Bài này ở lại trong bộ bài đơn vị để đỏ khi ai đổi
+về `useState`, hoặc khi một bản React mới đổi chi tiết ấy. Ca phá tương ứng có trong `rang/faults.py`, cả bản đơn vị lẫn bản trình duyệt.
+
+Bảy đường rời hồ sơ khi có chữ chưa lưu, đo trên mã cũ: chỉ mục «Bảng hàng» ở thanh điều hướng còn giữ chữ. Sáu đường kia đã mất chữ từ trước,
+là giới hạn đã ký ở `_acceptance/canh-mot-khoi-mot-kieu/`; hàng này không đổi chúng.
+
+## Chạy phép đo trên máy này
+
+- Bộ trình duyệt của hàng: một worker, không chạy cùng lúc với bộ khác. Trọn bộ 59 ca mất 6,6 phút (27/12/2026, 07:55 tới 08:02).
+- `make check` chạy với `VITEST_MAX_WORKERS=6` và một vòng nền chỉ đọc `_acceptance/`, 30 giây một lượt, có hạn giờ, tắt trước `make e2e`. Hai bài chép
+  hồ sơ trong `tools/proof_gate` quá hạn 20 giây khi hồ sơ không còn trong bộ đệm đĩa. Cách này không bỏ bài và không nới hạn. Phiên NQ-C đo
+  ngày 27/12/2026: hai bài còn khoảng 3 giây, hai lượt liền xanh.
 
 ## Gốc lỗi
 
@@ -73,11 +99,35 @@ Quét cả kho: mọi chỗ gọi `history.replaceState`, `history.pushState`, `
   địa chỉ được ghi lại theo bộ lọc đang có.
 - Quay lại chỉ để đóng một hồ sơ (hai địa chỉ khác nhau ở hồ sơ đang mở) thì không dựng lưới mới: bộ lọc vừa chọn không mất.
 - Đang mở góc nhìn đã lưu, hoặc góc nhìn không còn: khối không tính gì, như trang hôm nay.
+- Vào hoặc rời một góc nhìn đã lưu thì địa chỉ tới trước nội dung trang một nhịp. Trong nhịp ấy `GridVisits` chưa quyết gì; trang tới rồi mới
+  dựng lưới. Bài trình duyệt tìm ra chỗ này: không đợi thì quay lại từ góc nhìn vẫn thấy đủ căn dù địa chỉ có lọc.
+- Trình duyệt báo nút quay lại cho bộ định tuyến trước, và bộ định tuyến vẽ ngay. Vì vậy khi hồ sơ đang mở vừa đổi cùng địa chỉ, `GridVisits`
+  đợi hết lượt xử lý ấy rồi mới quyết: có tín hiệu quay lại thì giữ lưới, không có thì là người dùng sang địa chỉ khác.
+- `GridVisits` giữ trạng thái bằng `useReducer`, không bằng `useState`. React vẽ thử trang ở địa chỉ mới rồi có thể bỏ bản vẽ ấy khi người dùng bấm
+  phím kế tiếp; `useState` tính sẵn lần đổi kế từ bản vẽ đã bỏ, nên địa chỉ lưới tự ghi bị coi là người dùng sang nơi khác và ô đang gõ mất.
+  `make e2e` ngày 27/12/2026 tìm ra chỗ này ở `tests/e2e/sheet.spec.ts` (360, 414, 1024). `tests/bam-quay-lai/typing.test.tsx` tái hiện nó.
 
 Hai hướng đã bỏ:
 
 - Ghi địa chỉ qua máy chủ: mỗi phím gõ ở ô lọc là một lần đọc lại trang, chậm, và đảo quyết định đã có.
 - Đọc lại trang mỗi lần quay lại: màn hiện sai trước rồi mới đúng, và mất chữ đang gõ trong hồ sơ.
+
+## Chỗ nào đang gõ mà ô có thể bị dựng lại
+
+Quét ngày 27/12/2026. Trong `src/`, chỉ `GridVisits` dựng lại một phần màn khi địa chỉ đổi, và chỉ Bảng hàng dùng nó.
+
+| Đang gõ ở đâu | Có ghi địa chỉ khi gõ | Phép đo |
+| --- | --- | --- |
+| Ô lọc cột chữ, cột toà, cột giá ở lưới | có, từng phím | trình duyệt, 1440: bản sửa xanh; bản trước khi sửa: ô căn và ô toà đỏ 2/2 lượt, ô giá đỏ 1/2 lượt |
+| Ô lọc trong ngăn lọc ở 360 | có, từng phím | trình duyệt, 360: bản sửa xanh; bản trước khi sửa đỏ 2/2 lượt |
+| Ô tìm trên đầu, mở ngay sau khi gõ ô lọc | không, chỉ khi chọn | đọc mã; một ca trình duyệt xanh ở cả hai bản nên không tính là bằng chứng, đã bỏ |
+| Ô đang sửa trên lưới, mở ngay sau khi gõ ô lọc | không | đọc mã; một ca trình duyệt xanh ở cả hai bản nên không tính là bằng chứng, đã bỏ |
+| Căn chờ khớp | có, nhưng lọc bằng nút, không có ô gõ | đọc mã |
+| Danh bạ, Hộp thư | không dựng lại theo địa chỉ | đọc mã |
+
+Ca trình duyệt phụ thuộc nhịp gõ: chữ không khớp căn nào, mỗi phím 15 tới 40 ms, máy không bị làm chậm. Làm chậm máy bốn lần thì bản trước khi
+sửa cũng xanh, nên đừng thêm việc làm chậm vào ca này. Bằng chứng không phụ thuộc nhịp là `tests/bam-quay-lai/typing.test.tsx`. Trên bản sửa,
+ca `tests/e2e/sheet.spec.ts` từng đỏ chạy lặp 40/40 xanh (bốn khổ, mỗi khổ mười lượt) cùng lúc với bộ trình duyệt của hàng, 11:12 ngày 27/12/2026.
 
 ## Tệp chạm
 
@@ -87,6 +137,7 @@ Hai hướng đã bỏ:
 | một tệp mới trong `src/modules/listings/ui/`, và `index.tsx` | khối đọc địa chỉ |
 | `src/modules/listings/ui/grid-visit.tsx` | dựng lưới mới khi địa chỉ đổi mà không do lưới ghi |
 | `src/components/candidate/record-panel.tsx`, `src/modules/listings/ui/use-filter-address.ts` | báo địa chỉ hồ sơ; không ghi đè khi lưới sắp thay |
+| `src/components/candidate/data-region.tsx` | một dòng xuất tín hiệu ấy qua cửa chung, không đổi hành vi; giám sát cho phép ngày 27/12/2026 |
 | `src/modules/listings/ui/use-geo-place.ts` | báo địa chỉ của mục lọc tại chỗ |
 | `src/app/(app)/settings/company-layer/page.tsx` | dùng khối mới |
 | một tệp mới trong `src/modules/company-config/ui/`, và `index.ts` | khối đọc địa chỉ |

@@ -19,8 +19,14 @@ import { CALL_COPY } from "../../src/modules/listings/ui/record-parts/call-copy"
 import { seedSampleInventory } from "../db/can-mau";
 import { pickKeeper } from "../e2e/bang-hang-loc-nguoi-giu-buoc";
 import { pressAnswer } from "../e2e/dung-yen";
-import { closePhoneSheet, isPhone, phoneFilterBox, regionReady } from "../e2e/phone-list";
-import { chupAnh, pageReady } from "../e2e/sua-trang";
+import {
+  closePhoneSheet,
+  isPhone,
+  openerCode,
+  phoneFilterBox,
+  regionReady,
+} from "../e2e/phone-list";
+import { chupAnh, pageReady, suaTrang } from "../e2e/sua-trang";
 import { signInWithCode } from "./dang-nhap-vai";
 
 // eslint-disable-next-line no-empty-pattern -- Playwright needs a destructured first argument
@@ -245,7 +251,7 @@ async function typeFilter(page: Page, column: string, value: string): Promise<Se
   } else await page.getByLabel(GRID_COPY.sheet.filterLabel(column)).first().fill(value);
   return still(page);
 }
-const words = (page: Page) => typeFilter(page, label("Unit"), "1");
+const words = (page: Page) => typeFilter(page, label("Unit"), "S1.01");
 const number = (page: Page) => typeFilter(page, label("ListPrice"), "<=5");
 const keeper = async (page: Page) => {
   await pickKeeper(page, PERSON);
@@ -295,9 +301,10 @@ for (const [kind, { put, wide }] of Object.entries(KINDS))
 const SOME_BUILDING = "MAU";
 /** A search in the box at the head of the page: its first answer of `kind`. */
 async function search(page: Page, kind: "unit" | "building"): Promise<void> {
-  const place = page.locator('[data-slot="data-region"]:visible [data-row-id]').first();
-  const code = (await place.locator("[data-record-open]").first().innerText()).trim();
-  const text = kind === "unit" ? code.split("\n")[0]!.trim() : SOME_BUILDING;
+  const text =
+    kind === "building"
+      ? SOME_BUILDING
+      : await openerCode(page.locator("[data-record-open]:visible").first());
   await expect(page.locator('[data-slot="unit-jump"][data-ready]')).toHaveCount(1);
   await page.locator('[data-slot="unit-jump"] button:visible').first().click();
   const box = page.locator('[data-slot="unit-jump-palette"]');
@@ -508,19 +515,22 @@ test("ways-on · 1440: Back that closes a unit keeps the filter picked beside it
   const page = await open(browser, 1440, "/inventory");
   await page.locator("[data-record-open]:visible").first().click();
   await expect(record(page)).toBeVisible();
-  const picked = await incomplete(page);
+  // The first unit is being traded: with any other status it leaves the list, and its record closes with it.
+  const picked = await pick(page, statusLabel("Pending"));
+  expect(picked.units).toBeLessThan(ALL_UNITS);
+  await expect(record(page), "control: the unit left the list").toBeVisible();
   await page.goBack();
   await expect(record(page)).toHaveCount(0);
   const now = await still(page);
   expect([now.units, now.button], "the filter picked beside the unit went").toEqual([
-    INCOMPLETE,
+    picked.units,
     picked.button,
   ]);
 });
 test("ways-on · 1440: a filter typed and taken away fast keeps its box", async ({ browser }) => {
   const page = await open(browser, 1440, "/inventory");
   const box = page.getByLabel(GRID_COPY.sheet.filterLabel(label("Unit"))).first();
-  await box.evaluate((el) => el.setAttribute("data-mine", ""));
+  await suaTrang(box, (el: Element) => el.setAttribute("data-mine", ""));
   await box.focus();
   await page.keyboard.type("S1", { delay: 15 });
   await page.keyboard.press("Backspace");
@@ -531,43 +541,87 @@ test("ways-on · 1440: a filter typed and taken away fast keeps its box", async 
   await expect(page.locator("[data-mine]")).toHaveValue("1");
 });
 
-/** Every way out of an address with words typed in the open unit, and what the code before this row did with them. */
-const WAYS_OUT: Record<string, { go: (page: Page) => Promise<unknown>; before: string }> = {
-  "the entry of the inventory": { go: (page) => entry(page).click(), before: "?" },
-  "«Tất cả hàng», a status on": { go: (page) => everyUnit(page).click(), before: "?" },
-  "a project": { go: (page) => placeLinks(page).first().click(), before: "?" },
-  "another status": {
-    go: async (page) => {
-      await button(page).click();
-      await page
-        .getByRole("menuitemradio")
-        .filter({ hasText: statusLabel("Active") })
-        .click();
-    },
-    before: "?",
+/**
+ * The boxes that write the address at each key. No unit has the words and the browser is not slowed: that is the typing that
+ * lost the box while the grid kept its address with `useState`. Slowed four times, the same cases were green on that code.
+ */
+const BOXES: Record<
+  string,
+  { width: number; box: (page: Page) => Promise<Locator>; words: string }
+> = {
+  unit: { width: 1440, box: filterBox("Unit"), words: "zzz" },
+  building: { width: 1440, box: filterBox("Building"), words: "khong-co" },
+  price: { width: 1440, box: filterBox("ListPrice"), words: "<=0" },
+  "unit in the sheet": {
+    width: 360,
+    box: (page) => phoneFilterBox(page, label("Unit")),
+    words: "zzz",
   },
-  "a saved view": {
-    go: async (page) => {
-      await page.locator('[data-slot="views-button"]:visible').first().click();
-      await page.locator('[data-slot="views-list"]').getByRole("link", { name: VIEW }).click();
-    },
-    before: "?",
-  },
-  "a building searched for": {
-    go: async (page) => {
-      await page.locator('[data-slot="unit-jump"] button:visible').first().click();
-      const box = page.locator('[data-slot="unit-jump-palette"]');
-      await box.getByRole("combobox").fill(SOME_BUILDING);
-      await box
-        .getByRole("option")
-        .filter({ hasText: label("Building") })
-        .first()
-        .click();
-    },
-    before: "?",
-  },
-  "Back over the unit": { go: (page) => page.goBack(), before: "?" },
 };
+function filterBox(name: Parameters<typeof label>[0]) {
+  return async (page: Page) => page.getByLabel(GRID_COPY.sheet.filterLabel(label(name))).first();
+}
+for (const [name, { width, box, words }] of Object.entries(BOXES))
+  test(`ways-on · ${width}: words typed fast in the filter, ${name}, keep their box`, async ({
+    browser,
+  }) => {
+    test.setTimeout(120_000);
+    const page = await open(browser, width, "/inventory");
+    const typed = await box(page);
+    await suaTrang(typed, (el: Element) => el.setAttribute("data-mine", ""));
+    const mine = page.locator("[data-mine]");
+    for (const delay of [15, 30, 40]) {
+      await typed.focus();
+      await page.keyboard.press("ControlOrMeta+a");
+      await page.keyboard.press("Backspace");
+      await page.keyboard.type(words, { delay });
+      for (let n = 0; n < words.length; n++) await page.keyboard.press("Backspace", { delay: 5 });
+      await page.keyboard.type(words, { delay });
+      await page.waitForTimeout(500);
+      await expect(mine, `the box typed in was drawn anew, a key each ${delay} ms`).toBeFocused();
+      await expect(mine, `keys lost, a key each ${delay} ms`).toHaveValue(words);
+    }
+  });
+
+/** Every way out of an address with words typed in the open unit, and what the code before this row did with them,
+ * read on 27/12/2026 with BL1_WAYS. The ones that lost them are a known limit of canh-mot-khoi-mot-kieu. */
+const WAYS_OUT: Record<string, { go: (page: Page) => Promise<unknown>; before: "kept" | "lost" }> =
+  {
+    "the entry of the inventory": { go: (page) => entry(page).click(), before: "kept" },
+    "«Tất cả hàng», a status on": { go: (page) => everyUnit(page).click(), before: "lost" },
+    "a project": { go: (page) => placeLinks(page).first().click(), before: "lost" },
+    "another status": {
+      go: async (page) => {
+        await button(page).click();
+        await page
+          .getByRole("menuitemradio")
+          .filter({ hasText: statusLabel("Active") })
+          .click();
+      },
+      before: "lost",
+    },
+    "a saved view": {
+      go: async (page) => {
+        await page.locator('[data-slot="views-button"]:visible').first().click();
+        await page.locator('[data-slot="views-list"]').getByRole("link", { name: VIEW }).click();
+      },
+      before: "lost",
+    },
+    "a building searched for": {
+      go: async (page) => {
+        await page.locator('[data-slot="unit-jump"] button:visible').first().click();
+        const box = page.locator('[data-slot="unit-jump-palette"]');
+        await box.getByRole("combobox").fill(SOME_BUILDING);
+        await box
+          .getByRole("option")
+          .filter({ hasText: label("Building") })
+          .first()
+          .click();
+      },
+      before: "lost",
+    },
+    "Back over the unit": { go: (page) => page.goBack(), before: "lost" },
+  };
 test("ways-on · 1440: a way out that kept typed words before this row still does", async ({
   browser,
 }) => {
