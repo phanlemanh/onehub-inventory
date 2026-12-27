@@ -53,7 +53,8 @@ Từ 768, mọi thứ mở từ một dòng đứng trong **khung hồ sơ chung
 bên trái vẫn dùng được, mỗi lúc một thứ. Màn nối khung ấy bằng `ListRecord` (`src/components/candidate/list-record.tsx`); hồ sơ căn đã có sẵn ở
 `ListingListRecord` của mô-đun `listings`. Màn không dựng ngăn nào của riêng nó. Trên điện thoại, việc ghi và nhắn mở ngăn đáy (`BottomSheet`).
 
-Khung không che trang, nên thanh trái và mọi đường dẫn vẫn bấm được trong lúc đang gõ: đường dẫn sang trang khác hỏi «Bỏ thay đổi?» trước.
+Khung không che trang, nên thanh trái, thanh đầu trang và nút «Lùi» của trình duyệt vẫn bấm được trong lúc đang gõ: đường nào rời trang cũng hỏi
+«Bỏ thay đổi?» trước, ở mọi màn có khung này (`src/components/candidate/leave-page.ts`). Đóng thẻ hay tải lại trang thì trình duyệt không hỏi.
 Làm liền nhiều dòng thì «Lùi» của trình duyệt rời danh sách sau nhiều nhất một bước thừa, không phải mỗi dòng một bước.
 
 ## Danh sách việc ↔ chỉ số

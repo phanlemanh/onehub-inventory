@@ -126,7 +126,8 @@ function Rows({ onDraft, onOpen }: { onDraft?: () => void; onOpen?: (id: string)
         </button>
       ))}
       <To href="/inventory">Trang khác</To>
-      <To href="/?xem=1">Ngay trang này</To>
+      <To href="/?xem=1">Trang này, mở lại</To>
+      <To href="#duoi">Xuống dưới</To>
       <To href="tel:0900000001">Số máy</To>
     </ListRecord>
   );
@@ -275,36 +276,6 @@ describe("the record of a row, beside the list", () => {
     expect(window.history.length, "Lùi ra khỏi trang").toBe(entries + 1);
   });
 
-  it("asks before a link takes the page away with typed words, and goes there once the person agreed", async () => {
-    show();
-    await press("Mở a");
-    await act(async () => void fireEvent.click(screen.getByText("Trang khác")));
-    expect(went, "chưa gõ gì mà bị chặn").toEqual(["/inventory"]);
-    await press("Mở b");
-    await type("b", "[Tên] hẹn chiều");
-    await act(async () => void fireEvent.click(screen.getByText("Trang khác")));
-    expect(screen.getByRole("alertdialog", { name: "Bỏ chữ đang gõ?" })).toBeTruthy();
-    expect(went, "chữ đang gõ mất").toEqual(["/inventory"]);
-    await press("Ở lại");
-    expect(note("b").value, "chữ đang gõ mất").toBe("[Tên] hẹn chiều");
-    await act(async () => void fireEvent.click(screen.getByText("Trang khác")));
-    await press("Bỏ");
-    expect(went).toEqual(["/inventory", "/inventory"]);
-    expect(left).toContain("b");
-  });
-
-  it("lets a link go that keeps the page: a new tab, this very page, a phone number", async () => {
-    show();
-    await press("Mở a");
-    await type("a", "[Tên] hẹn chiều");
-    await act(async () => void fireEvent.click(screen.getByText("Trang khác"), { metaKey: true }));
-    await act(async () => void fireEvent.click(screen.getByText("Ngay trang này")));
-    await act(async () => void fireEvent.click(screen.getByText("Số máy")));
-    expect(screen.queryByRole("alertdialog")).toBeNull();
-    expect(went).toEqual(["/inventory", "/?xem=1", "tel:0900000001"]);
-    expect(note("a").value).toBe("[Tên] hẹn chiều");
-  });
-
   it("keeps the open record in the page address when the page is read again", async () => {
     const list = show();
     await press("Mở b");
@@ -329,6 +300,148 @@ describe("the record of a row, beside the list", () => {
     });
     expect(onDraft).toHaveBeenCalledTimes(1);
     expect(frame()).toBeNull();
+  });
+});
+
+describe("leaving the page with words typed in the frame", () => {
+  /** What the rest of the page hears of the browser's own moves, the router first of all. */
+  let heard: string[] = [];
+  const at = () => window.location.pathname + search();
+  const hear = () => void heard.push(at());
+  beforeEach(() => {
+    heard = [];
+    window.addEventListener("popstate", hear);
+  });
+  afterEach(() => {
+    window.removeEventListener("popstate", hear);
+    Reflect.deleteProperty(window, "navigation");
+  });
+
+  const settled = async () => {
+    for (let i = 0; i < 6; i++) await new Promise((done) => setTimeout(done, 0));
+  };
+  /** A move of the browser, until the address is at rest: a move that is asked about comes back by itself. */
+  const go = (step: number) =>
+    act(async () => {
+      window.history.go(step);
+      await settled();
+    });
+  const answer = (name: "Bỏ" | "Ở lại") =>
+    act(async () => {
+      fireEvent.click(screen.getByRole("button", { name }));
+      await settled();
+    });
+  const asks = () => screen.queryByRole("alertdialog", { name: "Bỏ chữ đang gõ?" });
+  const click = (text: string, how: MouseEventInit = {}) =>
+    act(async () => void fireEvent.click(screen.getByText(text), how));
+  const SAID = "[Tên] hẹn chiều";
+
+  it.each(["Trang khác", "Trang này, mở lại"])(
+    "«%s»: a link asks first, and goes there once the person agreed",
+    async (text) => {
+      show();
+      await press("Mở a");
+      await click(text);
+      expect(went, "chưa gõ gì mà bị chặn").toHaveLength(1);
+      await press("Mở b");
+      await type("b", SAID);
+      await click(text);
+      expect(asks(), "chữ đang gõ mất").not.toBeNull();
+      expect(went, "chữ đang gõ mất").toHaveLength(1);
+      await answer("Ở lại");
+      expect(note("b").value, "chữ đang gõ mất").toBe(SAID);
+      await click(text);
+      expect(asks(), "lần sau không hỏi nữa").not.toBeNull();
+      await answer("Bỏ");
+      expect(went).toHaveLength(2);
+      expect(left).toContain("b");
+    },
+  );
+
+  it("lets a link go that leaves the page as it is: a new tab, further down, a phone number", async () => {
+    show();
+    await press("Mở a");
+    await type("a", SAID);
+    await click("Trang khác", { metaKey: true });
+    await click("Xuống dưới");
+    await click("Số máy");
+    expect(asks()).toBeNull();
+    expect(went).toEqual(["/inventory", "#duoi", "tel:0900000001"]);
+    expect(note("a").value).toBe(SAID);
+  });
+
+  it("the browser's back asks first, and nobody hears of it until the person agreed", async () => {
+    show();
+    await press("Mở a");
+    await type("a", SAID);
+    await go(-1);
+    expect(asks(), "chữ đang gõ mất").not.toBeNull();
+    expect(at(), "địa chỉ rời căn đang mở").toBe("/?record=a");
+    await answer("Ở lại");
+    expect(note("a").value, "chữ đang gõ mất").toBe(SAID);
+    await go(-1);
+    expect(asks(), "lần sau không hỏi nữa").not.toBeNull();
+    expect(heard, "bộ dẫn trang đã nghe cú Lùi").toEqual([]);
+    await answer("Bỏ");
+    expect(heard).toEqual(["/"]);
+    expect(frame()).toBeNull();
+    expect(left).toEqual(["a"]);
+  });
+
+  it("back to the page before asks about what stands in place of a record, which no address names", async () => {
+    window.history.replaceState(null, "", "/contacts");
+    window.history.pushState(null, "", "/");
+    show();
+    await press("Hỏi về a");
+    await type("hỏi a", SAID);
+    await go(-1);
+    expect(asks(), "chữ đang gõ mất").not.toBeNull();
+    expect(at(), "trang đã bị rời").toBe("/");
+    await answer("Bỏ");
+    expect(at()).toBe("/contacts");
+    expect(heard).toEqual(["/contacts"]);
+  });
+
+  it("back once more while it asks goes: the person was told what is lost", async () => {
+    show();
+    await press("Mở a");
+    await type("a", SAID);
+    await go(-1);
+    expect(asks()).not.toBeNull();
+    await go(-1);
+    expect(frame()).toBeNull();
+    expect(asks(), "câu hỏi ở lại khi ngăn đã đóng").toBeNull();
+    // The next record asks for itself.
+    await press("Mở b");
+    await type("b", SAID);
+    await go(-1);
+    expect(asks(), "lần sau không hỏi nữa").not.toBeNull();
+  });
+
+  it("a move forward asks too, and comes back the other way, in a browser that says where it stands", async () => {
+    window.history.pushState(null, "", "/contacts");
+    await go(-1);
+    heard = [];
+    const entries = Object.assign(new EventTarget(), { currentEntry: { index: 0 } });
+    Object.defineProperty(window, "navigation", { configurable: true, value: entries });
+    show();
+    await press("Hỏi về a");
+    await type("hỏi a", SAID);
+    // The browser says it before it tells the page of its move.
+    const moved = (from: number, to: number) => {
+      entries.currentEntry = { index: to };
+      const event = new Event("currententrychange");
+      entries.dispatchEvent(
+        Object.assign(event, { navigationType: "traverse", from: { index: from } }),
+      );
+    };
+    window.addEventListener("popstate", () => moved(1, 0), { once: true, capture: true });
+    moved(0, 1);
+    await go(1);
+    expect(asks(), "chữ đang gõ mất").not.toBeNull();
+    expect(at(), "trang đã bị rời").toBe("/");
+    await answer("Bỏ");
+    expect(at()).toBe("/contacts");
   });
 });
 

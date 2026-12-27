@@ -15,7 +15,6 @@ import {
   type Ref,
 } from "react";
 
-import { useAskBeforeLinks } from "./leave-by-link";
 import {
   RecordPanel,
   recordHref,
@@ -158,7 +157,6 @@ export function ListRecord({
     if (guard.current) guard.current(go);
     else go();
   }, []);
-  useAskBeforeLinks(ask);
   const focus = useRef<ListRecordOpening["focus"]>(undefined);
   useImperativeHandle(
     door,
@@ -192,11 +190,8 @@ export function ListRecord({
   useEffect(() => {
     const { pathname, search, hash } = window.location;
     if (closed || recordIdIn(search) !== null) return;
-    window.history.replaceState(
-      window.history.state,
-      "",
-      `${recordHref(pathname, search, openId)}${hash}`,
-    );
+    const href = `${recordHref(pathname, search, openId)}${hash}`;
+    window.history.replaceState(window.history.state, "", href);
   });
   const about = insteadOpen ? instead.about : null;
   const wasAbout = useRef<string | null>(null);

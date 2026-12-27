@@ -20,6 +20,11 @@ const WHOLE_PAGE = "a whole page with no way to close it; leaving by the menu is
 
 const PANEL = "src/components/candidate/record-panel.tsx";
 const FRAME_TEST = "tests/mot-khoi-mot-kieu/frame.test.tsx";
+const LEAVE_PAGE = "src/components/candidate/leave-page.ts";
+const LIST_RECORD = "src/components/candidate/list-record.tsx";
+const UNIT_LIST = "src/modules/listings/ui/listing-list-record.tsx";
+const LIST_TEST = "tests/hom-nay-dung-khung-chung/list-record.test.tsx";
+const TODAY_TEST = "tests/hom-nay-dung-khung-chung/today-record.test.tsx";
 const INBOX = "src/modules/messaging/ui/inbox";
 const OTHER_CONVERSATION = "the address names a conversation, not a record; its draft is kept";
 
@@ -194,9 +199,58 @@ export const REASONS: readonly {
   },
   {
     check: "openers",
+    file: LEAVE_PAGE,
+    what: "window.history.go(by)",
+    why: "the browser's own move, made again once the person agreed to the panel's question",
+    proof: [[LIST_TEST, "the browser's back asks first, and nobody hears of it"]],
+  },
+  {
+    check: "openers",
+    file: LEAVE_PAGE,
+    what: "window.history.go(-by)",
+    why: "back to the entry the browser just left: the record stays open while the panel asks",
+    proof: [[LIST_TEST, "the browser's back asks first, and nobody hears of it"]],
+  },
+  {
+    check: "openers",
+    file: LIST_RECORD,
+    what: "useRecordAddress",
+    why: "the list that draws the panel: its rows open through the panel's question, and the screen closes it only once what was typed is saved",
+    proof: [
+      [LIST_TEST, "asks before typed words are dropped, whoever opens the next one"],
+      [TODAY_TEST, "a call saved there is a call of the unit; the record closes"],
+    ],
+  },
+  {
+    check: "openers",
+    file: LIST_RECORD,
+    what: 'window.history.replaceState(window.history.state, "", href)',
+    why: "the record open already goes back into the address a new reading of the page took it from",
+    proof: [[LIST_TEST, "keeps the open record in the page address when the page is read again"]],
+  },
+  {
+    check: "openers",
+    file: UNIT_LIST,
+    what: "enterCallMode",
+    why: "runs as the record opens, after the panel's question; a call already begun there keeps its words",
+    proof: [
+      [TODAY_TEST, "asks before typed words are dropped for another row's call"],
+      [TODAY_TEST, "keeps the words when the button of the same row is pressed again"],
+    ],
+  },
+  {
+    check: "openers",
+    file: UNIT_LIST,
+    what: "router.replace(ADD_AT)",
+    why: "the menu that adds another unit asked before it moved the address; the inventory drafts it",
+    proof: [[TODAY_TEST, "in its menu goes to the inventory, which drafts one"]],
+  },
+  {
+    check: "openers",
     file: "src/app/(app)/inventory/page.tsx",
     what: "next.set(QUERY_WORD.record, opening.recordId)",
-    why: "the search of the top bar found one unit and the page loads with it open: going elsewhere does not ask yet, left out of this row's scope",
+    why: "the search of the top bar found one unit and the page loads with it open: the search asked before it went",
+    proof: [["tests/hom-nay-dung-khung-chung/leave-page.test.tsx", "ô tìm trên thanh đầu"]],
   },
   {
     check: "openers",

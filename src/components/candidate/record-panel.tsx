@@ -37,9 +37,11 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { Dialog } from "@base-ui/react/dialog";
 
 import { GRID_COPY } from "./grid-copy";
+import { useAskBeforeLeavingPage, type PlaceOf } from "./leave-page";
 import { InDialog } from "./form-dialog";
 import { useOwnPress } from "./own-press";
 import { RECORD_FOOTER_VAR } from "./record-footer";
+import { askBeforeLeaving, askOpenRecord } from "./record-leave";
 import {
   PIN_DEFAULT_SHARE,
   PIN_MAX_SHARE,
@@ -201,23 +203,27 @@ export function useDraftSeed(): string {
   return useSyncExternalStore(subscribeAddress, readDraftSeed, () => "");
 }
 
-/** The question of the record panel on the page while something is open in it; null otherwise. */
-let panelAsk: ((go: () => void) => void) | null = null;
-
 /**
  * Runs `go` through the question of the record panel on the page (row NQ-B): what is typed in the open record, draft or
  * send panel is asked about first. At once when nothing is open there or nothing is typed. Whatever opens over the
  * record from outside it goes this way.
  */
 export function leaveOpenRecord(go: () => void): void {
-  if (panelAsk) panelAsk(go);
-  else go();
+  askOpenRecord(go);
 }
 
 /** Whether the draft of a new record is open now; the send panel stands in the same slot but is not that draft. */
 const draftOpenNow = (): boolean =>
   new URLSearchParams(window.location.search).get(DRAFT_PARAM) === "1" &&
   !sendOpenIn(window.location.search);
+
+/** What an address opens: its page, and the record, the draft or the send panel it names there. */
+const placeOf: PlaceOf = ({ pathname, search }) => {
+  const named = new URLSearchParams(search);
+  return [pathname, ...[RECORD_PARAM, DRAFT_PARAM, SEND_PARAM].map((it) => named.get(it))].join(
+    " ",
+  );
+};
 
 /** Moves the address in place with a new history entry, so the browser's back closes what it opens. */
 function pushAddress(href: string): void {
@@ -830,10 +836,7 @@ export function RecordPanel({
   );
   useEffect(() => {
     if (!isOpen) return;
-    panelAsk = tryLeave;
-    return () => {
-      if (panelAsk === tryLeave) panelAsk = null;
-    };
+    return askBeforeLeaving(tryLeave);
   }, [isOpen, tryLeave]);
   useEffect(() => {
     if (!guardRef) return;
@@ -842,6 +845,8 @@ export function RecordPanel({
       guardRef.current = null;
     };
   }, [guardRef, tryLeave]);
+  // The page itself is left by a link of the shell or the browser's back, which know nothing of the record.
+  useAskBeforeLeavingPage(isOpen && !leaveAsk.asking ? tryLeave : null, placeOf);
   const draftClose = draft?.onClose;
   const walk = useCallback((id: string) => tryLeave(() => onNavigate(id)), [tryLeave, onNavigate]);
   // The record as it was when it closed, drawn 150 ms more for its fade (VP11-2, AC-7).
