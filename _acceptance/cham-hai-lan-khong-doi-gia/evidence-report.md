@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: b4e30465c57206218a3a29c25e8df6f812311004
+verified_commit: f4865ef9059139a5ca4afd508e8924c4de45d66a
 human_signoff: Phan Le Manh 2026-12-27
 ---
 
@@ -175,3 +175,7 @@ Round 1: mọi eval máy và ba lệnh suite đạt; REJECT vì một lỗi tron
 Round 2: E1 đến E7 và ba lệnh suite đạt trên b4e30465c; không còn lỗi trong hợp đồng. Mốc verified_at lấy theo run_id của E2 và E4; các lệnh còn lại không mang giờ riêng.
 
 Phần máy của vòng 2: Studio, 20:30 tới 22:02 ngày 27/12, tải một phút khoảng 5 tới 11. Chạy cạnh E2 (21:38 tới 21:50) có một lệnh `git merge` dưới một phút lúc 21:38:58 và một lượt vitest một luồng khoảng 21:47 tới 21:49; E2 xanh. Buổi thử Zalo của chủ kho mở lần đầu từ 22:00:12 tới 22:01:27, cạnh phút cuối của E7 (xong 22:01:05); E7 xanh. Lần sau, từ 22:07:58, đã ngoài vòng. Không phép nào chạy lại.
+
+### Re-pin lần 1 — 2026-12-27, do ghép main b2fa5ee9c sau chữ ký
+run_id: repin-20261227T161546Z-23181
+sha: f4865ef9059139a5ca4afd508e8924c4de45d66a · suites: 3 lệnh exit 0 · evals: 6/6 eval máy đạt kỳ vọng · ngoài làn máy: E5 · AC không có chốt máy: AC-4 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · giữ theo phần đổi từ b4e3046 (paths không giao phần đổi, không chạy lại): E1←minted-cham-hai-lan-khong-doi-gia-E1-r2, E4←r2-l4-1-20261227131124 · chạy lại theo phần đổi: E2 (vùng bị chạm: src/components/candidate/form-dialog.tsx), E3 (vùng bị chạm: src/app/(app)/contacts/page.tsx), E6 (lệnh mang biến shell — không biết lệnh đọc tệp nào), E7 (vùng bị chạm: src/components/candidate/form-dialog.tsx)
