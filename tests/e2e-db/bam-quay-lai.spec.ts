@@ -11,6 +11,7 @@ import { expect, test, type Browser, type Locator, type Page } from "@playwright
 import pg from "pg";
 
 import { DB_URL } from "../../playwright.db.config";
+import { sampleInventoryData } from "../../src/app/(app)/inventory-sample-data";
 import { GRID_COPY } from "../../src/components/candidate/grid-copy";
 import { statusLabel } from "../../src/lib/format";
 import { LAYER_COPY } from "../../src/modules/company-config/ui/copy";
@@ -27,6 +28,13 @@ import {
   regionReady,
 } from "../e2e/phone-list";
 import { chupAnh, pageReady, suaTrang } from "../e2e/sua-trang";
+import {
+  TYPE_WORD,
+  columnsDrawn,
+  litTab,
+  typeButton,
+  typeTab,
+} from "../e2e/the-loai-hinh-bang-hang-buoc";
 import { signInWithCode } from "./dang-nhap-vai";
 
 // eslint-disable-next-line no-empty-pattern -- Playwright needs a destructured first argument
@@ -43,6 +51,9 @@ const STATE = join(tmpdir(), `onehub-e2e-db-bl1-${RUN}.json`);
 const ALL_UNITS = 60;
 const INCOMPLETE = 8;
 const LOST = "Back: not what was left";
+/** The sample has flats alone: some units are of another type, so a type tab keeps a part of the list (row BHH2). */
+const HOUSE = "Townhouse";
+const HOUSES = 5;
 
 test.beforeAll(async ({ browser }, info) => {
   if (info.project.name !== "1440") return;
@@ -62,7 +73,16 @@ test.beforeAll(async ({ browser }, info) => {
       "insert into company_members (company_id, user_id, name, roles) values ($1, $2, $3, $4)",
       [company, id, PERSON, ["CompanyAdmin", "ListAgent"]],
     );
-    await seedSampleInventory(db, company, { id, name: PERSON });
+    const { idOf } = await seedSampleInventory(db, company, { id, name: PERSON });
+    // Of the listings in use (the grid does not draw the earlier ones of a unit), and of no status whose units a case
+    // opens to type their floor: a townhouse has none.
+    const houses = sampleInventoryData()
+      .current.filter((l) => !["Active", "Incomplete"].includes(l.standardStatus))
+      .slice(0, HOUSES);
+    await db.query(
+      "update listings set property_sub_type = $2, property_sub_type_source = 'Typed' where id = any($1)",
+      [houses.map((l) => idOf(l.id)), HOUSE],
+    );
     await db.query(
       "insert into saved_view (company_id, user_id, screen, name, view) values ($1, $2, 'inventory', $3, $4)",
       [company, id, VIEW, '{"filters":{},"sort":[],"grouped":false,"hidden":[]}'],
@@ -258,14 +278,36 @@ const keeper = async (page: Page) => {
   return still(page);
 };
 const incomplete = (page: Page) => pick(page, statusLabel("Incomplete"));
+/** The tab of a type, or the button that stands for the tabs where there is no room for them. */
+const houses = async (page: Page) => {
+  if (await typeTab(page, HOUSE).isVisible()) await typeTab(page, HOUSE).click();
+  else {
+    await typeButton(page).click();
+    await page.getByRole("menuitemradio", { name: TYPE_WORD[HOUSE] }).click();
+    await expect(page.getByRole("menuitemradio")).toHaveCount(0);
+  }
+  const now = await still(page);
+  expect(now.units, "control: the tab keeps the units of its type").toBe(HOUSES);
+  return now;
+};
+/** What a type tab says beside its filter: the tab lit, the button's words and the columns it leaves on the grid. */
+const typeSaid = async (page: Page) => ({
+  tab: await litTab(page),
+  button: (await typeButton(page).count()) > 0 ? await typeButton(page).innerText() : null,
+  columns: await columnsDrawn(page),
+});
 /** Every kind of filter the inventory keeps in its address, and how a person puts it on. */
-const KINDS: Record<string, { put: (page: Page) => Promise<Seen>; wide?: true }> = {
+const KINDS: Record<
+  string,
+  { put: (page: Page) => Promise<Seen>; wide?: true; said?: (page: Page) => Promise<unknown> }
+> = {
   // A phone has no second column: there a place comes with a link and stays after the status that came with it is dropped.
   project: { put: (page) => pickPlace(page), wide: true },
   building: { put: (page) => pickPlace(page, true), wide: true },
   words: { put: words },
   number: { put: number },
   keeper: { put: keeper },
+  "a type tab": { put: houses, said: typeSaid },
   "three kinds": {
     put: async (page) => {
       await words(page);
@@ -274,7 +316,7 @@ const KINDS: Record<string, { put: (page: Page) => Promise<Seen>; wide?: true }>
     },
   },
 };
-for (const [kind, { put, wide }] of Object.entries(KINDS))
+for (const [kind, { put, wide, said }] of Object.entries(KINDS))
   for (const width of [1440, 360])
     test(`kinds · ${width}: ${kind}, another screen, Back`, async ({ browser }) => {
       const phone = width === 360;
@@ -290,8 +332,10 @@ for (const [kind, { put, wide }] of Object.entries(KINDS))
       expect(left.units, "the filter keeps every unit").toBeLessThan(ALL_UNITS);
       expect(left.units, "the filter keeps no unit").toBeGreaterThan(0);
       expect(left.address, "the filter is not in the address").not.toBe("");
+      const leftSaid = await said?.(page);
       const back = await awayAndBack(page);
       expect(back, LOST).toEqual(left);
+      expect(await said?.(page), LOST).toEqual(leftSaid);
       // Opened from its address alone, the page says the same.
       const read = await open(browser, width, `/inventory${left.address}`);
       expect(await still(read), "its address does not open it").toEqual(left);
@@ -356,7 +400,7 @@ const entry = (page: Page) =>
     .locator('a[href="/inventory"]:visible')
     .and(page.locator(`:not(${COLUMN} a)`))
     .first();
-const FILTERS = { "a status": incomplete, "a column": words };
+const FILTERS = { "a status": incomplete, "a column": words, "a type tab": houses };
 for (const [what, put] of Object.entries(FILTERS))
   for (const width of [1440, 360])
     test(`nav-entry · ${width}: ${what} on, the entry of the inventory pressed`, async ({
