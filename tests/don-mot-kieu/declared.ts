@@ -110,6 +110,11 @@ export const CHOICES: ChoiceNames = {
       what: "kind",
       why: "opens the filter by next task and says one is on, one button",
     },
+    {
+      file: "src/modules/listings/ui/type-tabs.tsx",
+      what: "lit !== null",
+      why: "opens the type filter and says one is on, one button; the shared state menu has the status button's name written in it",
+    },
     { file: "src/modules/listings/ui/views-button.tsx", what: "inToolbar", why: PLACE },
     {
       file: "src/modules/company-config/ui/layer-cell-edit.tsx",

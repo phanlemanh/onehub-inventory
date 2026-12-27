@@ -1,38 +1,49 @@
-# Review findings: hop-thu-giao-va-quyen — round 2
+# Review findings: hop-thu-giao-va-quyen (round 5)
 
 ## Trong hợp đồng
 
-- **Lời báo muộn của hộp «Mở khoá gửi» nêu tên người trong cuộc cả khi trang đã sang người khác hay sàn khác, bỏ qua chốt drafts.held mà ô soạn tin đang dùng** — `src/modules/messaging/ui/inbox/unlock.tsx:132` · medium · AC: AC-3
-  Mã mới của vòng này: khi hộp đã đóng hay đã rời trang mà lần ghi hỏng, confirm() gọi notifyResult({ message: inTalkWith(name, stoppedLater(end.why)) }), với name là tên người trong cuộc. Chỗ này không hỏi phiên còn là của người đã bấm hay không.  Module đã có mẫu cho đúng việc này. write-box.tsx dòng 96 chỉ báo khi `seen.current !== pane && drafts.held`. write-box.test.tsx khoá luật ấy bằng hai ca: «the page is another person's or another company's by then: the owner is not named» và «the server says the session is somebody else's: the owner is not named».  Kịch bản 1: Trưởng nhóm bấm «Đúng là họ nhắn», đóng hộp, rồi đổi sàn (company-switch.tsx dùng router.refresh) hay đăng xuất (account-menu.tsx dùng router.replace("/login")) trước khi có câu trả lời. Cả hai là chuyển trang mềm nên promise vẫn chạy, và Toaster nằm ở src/app/layout.tsx nên còn sống. Khi lần ghi hỏng, still() là false (useOpenings tự turn lúc unmount), nên góc màn của sàn mới hay trang đăng nhập hiện «Cuộc trò chuyện với <tên chủ nhà của sàn trước>: …». settle() còn thử lại hai lần khi mất mạng nên khoảng chờ dài thêm.  Kịch bản 2: máy chủ trả ANOTHER_OWNER. askFor gỡ hết dữ liệu khỏi trang và gọi drafts.clear(), nhưng settle trả why = "another-owner", stoppedLater rơi vào default, và tên vẫn được nêu cho tới khi trang tải lại.  Hậu quả: tên liên hệ của một sàn hiện ở phiên của sàn khác hay người khác, trái với điều module đang giữ (press.ts: `leave` gỡ khỏi trang mọi thứ đã đọc). unlock.test.tsx không có ca nào cho phiên đã đổi; ca «the page is left with the dialog open: told as well» còn đòi báo sau khi unmount mà không phân biệt vì sao trang bị rời.  Cách sửa: lấy useDrafts() và chỉ báo khi drafts.held, như write-box; thêm hai ca tương ứng.
-- **The unlock dialog asks about 1970 when the stranger's own messages have passed 30 days: a null wroteAt becomes the epoch** — `src/modules/messaging/unlock-store.ts:54` · medium · AC: AC-12
-  Found by reading the code; I did not run it against a database, because the lane Postgres containers were in use.  app.messaging_call_card (076) returns 'wroteAt' as `select max(e.wrote_at) ... where e.kind = 'in'`. That is null when the conversation has no 'in' line left. readCallCard types the field as a non-null string and runs `new Date(card.wroteAt).toISOString()`. `new Date(null)` does not throw; it gives 1970-01-01T00:00:00.000Z.  How to reach it: 1. A stranger X, not attached and not saved, writes on day 0. 2. The brokerage answers on day 10. 3. On day 12 somebody records the number X gave. It belongs to owner A and was in the book before day 0, so the conversation locks as `claimed-owner`. The lookup finds nobody. 4. On day 31 app.messaging_tidy deletes X's 'in' line, line by line on arrived_at. The 'out' line of day 10 stays, so the conversation still exists and is still listed. last_in_seq and started_at stay on the conversation row, so messaging_judge still says locked and messaging_callable still returns a sure number. 5. The team lead opens «Mở khoá gửi». askSentence then tells them to ask the owner «... có nhắn cho sàn qua Zalo lúc 08:00 1/1/1970 không?» (the epoch in Vietnam time).  AC-12 requires the hour of X's latest message in this question, and its coverage axis names «người lạ im quá 30 ngày». The owner can only answer no to this question, or the lead confirms on a false premise. The missing value is turned into a plausible-looking date with no error. The existing 30-day test in giao-xac-nhan.db.test.ts keeps one 'in' line and expects no-sure-number, so it does not reach this case.
+Không có mục nào ở vòng này.
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-- **077 viết lại tại chỗ luật «ai là chủ nhà, ai chỉ mua» thay vì dùng app.messaging_only_buys, và hai bản đã lệch nhau**
+- **Hình dạng 4 - Assertion âm tính một mình: ca «found by a lookup and never wrote» xanh vì hàm SQL từ chối trước, không chạm chốt mới `last_in_seq is not null` mà nó nói là đo (r3)**
+  Người dùng thấy gì: Hôm nay người dùng không gặp gì: với người chưa từng nhắn, hộp «Mở khoá gửi» vẫn từ chối. Nhưng lớp chặn thêm để hộp không nêu một giờ không ai nhắn chưa có bài kiểm nào giữ, nên sau này lỡ mất thì có thể không ai hay.
+  Căn cứ: Hậu quả hiện tại là không có, không mất hay lộ dữ liệu, chỉ thiếu một bài kiểm cho lớp chặn dự phòng và bổ sung sau được.
+  file: `tests/db/giao-xac-nhan.db.test.ts`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Hình dạng 5 - Tuyên quét lớp nhưng chỉ có điểm-case: «mọi lời báo của ba hộp» thôi hiện khi đổi người hay đổi sàn, mà hộp lưu người lạ chỉ đo hai câu trả lời thành công (r3)**
+  Người dùng thấy gì: Hôm nay người dùng không gặp gì. Nếu sau này lời báo lưu người lạ bị lỗi lại hiện cho người vừa đổi tài khoản hay đổi sàn, các bài kiểm hiện có sẽ không phát hiện.
+  Căn cứ: Mức nhẹ: các câu báo lỗi lưu hiện không nêu tên ai nên không lộ dữ liệu, và bổ sung bài kiểm sau thì rẻ.
+  file: `src/modules/messaging/ui/inbox/save-sender.test.tsx`
+  severity: low
+  Đề xuất: known-limits
+
+- **077 viết lại tại chỗ luật «ai là chủ nhà, ai chỉ mua» thay vì dùng app.messaging_only_buys, và hai bản đã lệch nhau (r2)**
   Người dùng thấy gì: Một khách mua từng được gộp với một liên hệ cũ chỉ đứng tên một căn đã gỡ có thể được màn nói là chủ nhà, trong khi tìm và mời trên Zalo lại từ chối vì coi là khách mua.
   Căn cứ: Chỉ xảy ra ở một ca gộp hiếm, hậu quả là hai chỗ nói khác nhau và phía tìm, mời vẫn nghiêng về an toàn, nên ghi lại là đủ cho bản này.
   file: `db/migrations/077_so_tu_khai_la_cua_ai.sql`
   severity: low
   Đề xuất: known-limits
 
-- **Saving a stranger answers {saved: true} and drops the typed name and contact type when the conversation was already saved with the same number**
+- **Saving a stranger answers {saved: true} and drops the typed name and contact type when the conversation was already saved with the same number (r2)**
   Người dùng thấy gì: Khi hai người cùng lưu một người lạ, hoặc bấm lưu lại sau khi sửa tên, màn có thể báo đã lưu tên vừa gõ trong khi Liên hệ vẫn giữ tên và loại của lần lưu đầu.
   Căn cứ: Khung thời gian hẹp và người dùng thấy, sửa được ở Liên hệ, không lộ dữ liệu; nhưng lời báo sai nên cần ghi rõ cho người ký biết.
   file: `src/modules/messaging/sender-store.ts`
   severity: low
   Đề xuất: known-limits
 
-- **Hình dạng 4 - Assertion âm tính một mình: ca cách ly của app.messaging_claimed_is trong cach-ly.sql luôn xanh, vì cuộc mẫu không có số tự khai**
+- **Hình dạng 4 - Assertion âm tính một mình: ca cách ly của app.messaging_claimed_is trong cach-ly.sql luôn xanh, vì cuộc mẫu không có số tự khai (r2)**
   Người dùng thấy gì: Người dùng hiện không gặp gì; một phép kiểm việc sàn này không hỏi được số của sàn khác không đo được điều nó nói, dù điều ấy còn được đo ở chỗ khác.
   Căn cứ: Không có dữ liệu nào lộ theo finding và còn lưới kiểm khác, nên ghi lại để làm chặt sau.
   file: `db/tests/cach-ly.sql`
   severity: medium
   Đề xuất: known-limits
 
-- **Hình dạng 4 - Assertion âm tính một mình: các phép đếm «0 lời gọi tới Zalo» của E5, E7, E9, E13 vẫn chốt sau asked(2), mốc chờ mà chính vòng này ghi là đếm sót**
+- **Hình dạng 4 - Assertion âm tính một mình: các phép đếm «0 lời gọi tới Zalo» của E5, E7, E9, E13 vẫn chốt sau asked(2), mốc chờ mà chính vòng này ghi là đếm sót (r2)**
   Người dùng thấy gì: Người dùng hiện không gặp gì; nếu sau này có một tin lọt đi muộn, vài phép kiểm có thể không phát hiện ra.
   Căn cứ: Đây là độ chặt của phép kiểm, chưa thấy lỗi nào ở sản phẩm, nên ghi lại và làm chặt khi đụng tới.
   file: `tests/e2e-db/giao-khong-gui.ts`
@@ -46,7 +57,7 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: medium
   Đề xuất: known-limits
 
-- **Cửa sửa số tự khai cho dò số trong sổ của sàn mà không có giới hạn lượt như cửa tra số của Liên hệ (r1 · tệp đã đổi)**
+- **Cửa sửa số tự khai cho dò số trong sổ của sàn mà không có giới hạn lượt như cửa tra số của Liên hệ (r1)**
   Người dùng thấy gì: Một người được giao cuộc của người lạ có thể thử hết số này tới số khác để biết số nào đang có trong sổ của sàn, là của chủ nhà hay khách mua, mà không bị chặn lượt.
   Căn cứ: Đây là rủi ro lộ thông tin trong sổ khách cho người trong sàn, người dùng không tự gỡ được, nên đáng làm thành một việc riêng thay vì chỉ ghi nhận.
   file: `src/modules/messaging/sender-store.ts`
@@ -74,7 +85,7 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: low
   Đề xuất: known-limits
 
-- **Đóng hộp «Mở khoá gửi» khi đang ghi mà lần ghi hỏng thì không báo gì (r1 · tệp đã đổi)**
+- **Đóng hộp «Mở khoá gửi» khi đang ghi mà lần ghi hỏng thì không báo gì (r1)**
   Người dùng thấy gì: Trưởng nhóm bấm «Đúng là họ nhắn» rồi đóng hộp ngay; nếu lần ghi hỏng thì không có lời báo nào, dấu hiệu duy nhất là cuộc vẫn đang khoá.
   Căn cứ: Chỉ xảy ra khi đóng hộp đúng lúc đang ghi mà lại gặp lỗi, cuộc vẫn khoá nên không có tin nào đi nhầm, và mở hộp bấm lại được.
   file: `src/modules/messaging/ui/inbox/unlock.tsx`

@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "slug": "hop-thu-giao-va-quyen",
-  "ghi_luc": "2026-12-27T03:58:55Z",
-  "vong_cham": 2,
+  "ghi_luc": "2026-12-27T10:52:05Z",
+  "vong_cham": 5,
   "luot": [
     {
       "vong": 1,
@@ -13,11 +13,39 @@
       "vong": 2,
       "verdict": "PENDING-JUDGMENT",
       "tang": []
+    },
+    {
+      "vong": 3,
+      "verdict": "REJECT",
+      "tang": [
+        "bai-kiem-ha-tang"
+      ]
+    },
+    {
+      "vong": 4,
+      "verdict": "REJECT",
+      "tang": [
+        "bai-kiem-ha-tang"
+      ]
+    },
+    {
+      "vong": 5,
+      "verdict": "PASS",
+      "tang": []
     }
   ],
-  "lam_lai": [],
+  "lam_lai": [
+    {
+      "nguon": "r3",
+      "tang": "bai-kiem-ha-tang"
+    },
+    {
+      "nguon": "r4",
+      "tang": "bai-kiem-ha-tang"
+    }
+  ],
   "theo_tang": {
-    "bai-kiem-ha-tang": 0,
+    "bai-kiem-ha-tang": 2,
     "trang-thai-hanh-vi": 0,
     "du-lieu-api": 0,
     "nghiep-vu": 0,
@@ -42,8 +70,8 @@
     "nhat": 3
   },
   "gio_may": {
-    "gio_may": 45.48,
+    "gio_may": 52.38,
     "gio_cho": 19.86,
-    "phan_tram_tuan": 47.82
+    "phan_tram_tuan": null
   }
 }

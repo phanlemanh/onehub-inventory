@@ -1276,7 +1276,7 @@ export const BREAKS = [
     of: "E7",
     name: "the error of a closed dialog waits in the next one",
     want: "an old error over empty fields",
-    edits: [[SAVE, "      return later ? tell({ message: later }) : setFailed(notSaved(answer));\n", "      if (later) notifyResult({ message: later });\n      return setFailed(notSaved(answer));\n"]],
+    edits: [[SAVE, "      return later ? tell({ message: later }) : setFailed(notSaved(answer));\n", "      if (later) tell({ message: later });\n      return setFailed(notSaved(answer));\n"]],
     check: [SAVE_TEST, "refused by a rule: told once"],
   },
   {
