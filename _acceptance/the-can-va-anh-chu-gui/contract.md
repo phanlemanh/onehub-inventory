@@ -123,4 +123,5 @@ Hộp thư, màn chưa có trong sổ màn hôm nay (xem Notes): Đầu chủ k�
 - Hạn chế đã biết, hộp «Xoá tên và số» dùng bằng bàn phím: rời trang rồi quay lại khi con trỏ đang ở nút xoá thì nút biến mất trong lúc đọc lại ảnh, và con trỏ mất chỗ đứng.
 - Hạn chế đã biết, hộp «Xoá tên và số» ở màn thấp: ở màn cao 554 điểm, hộp cao xấp xỉ bằng màn, mép hộp sát hoặc bị cắt vài điểm, mọi nút vẫn thấy và bấm được. Điện thoại xoay ngang trong lúc đang đọc ảnh thì chưa đo.
 - Hạn chế đã biết, chủ kho nhận ngày 27/12 («giữ»), cuộc đang bị khoá gửi: khi chưa chắc người đang nhắn là chủ nhà mà cuộc đã gắn với chủ nhà, tin và thẻ căn không đi được, nhưng Đầu chủ giữ căn vẫn bấm được «Thêm vào căn». Ảnh vào ngăn Nội bộ như mọi ảnh khác và gỡ được.
-- Hạn chế đã biết: 4 phép phá của hai hồ sơ trước không còn cắt trúng mã sau hàng này: 2 của ZL-4, 2 của ZL-5. Bài kiểm của hai hồ sơ ấy vẫn chạy; phép phá trỏ lại sau mốc.
+- Chưa đo, làm sau khi gộp (AC-10): mở lớn và thêm vào căn một ảnh trên 5 MB trên bản thử. Bản thử chưa nối Zalo; việc này chờ khoá dịch vụ Zalo được bật ở đó, sau ZL-9 và sau hàng chữa «Mở khoá gửi». Tới lúc ấy thẻ ghi «ảnh trên 5 MB trên bản thử: chưa đo».
+- Hạn chế đã biết: 5 phép phá của hai hồ sơ trước không còn cắt trúng mã sau hàng này: 2 của ZL-4, 3 của ZL-5. Bài kiểm của hai hồ sơ ấy vẫn chạy; phép phá trỏ lại sau mốc.
