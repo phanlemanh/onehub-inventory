@@ -1,14 +1,15 @@
 // @vitest-environment jsdom
 // Row hom-nay-dung-khung-chung (decision 0024, points 1 to 3): the one record frame of the app beside a list that is not a
 // grid. It opens, walks, asks and closes there as beside a grid, it holds one thing at a time, and it measures its width
-// against the list. Pinned red messages: «hai ngăn cùng mở», «chữ đang gõ mất», «khung không đo theo danh sách».
+// against the list. Pinned red messages: «hai ngăn cùng mở», «chữ đang gõ mất», «khung không đo theo danh sách»,
+// «đóng rồi còn thừa một bước Lùi».
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createRef, useState } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ListRecord, type ListRecordDoor } from "@/components/candidate/list-record";
 import { callAvailable, regionRoom } from "@/components/candidate/record-pin";
-import { useRecordLeave } from "@/components/candidate/record-panel";
+import { closeRecordAddress, useRecordLeave } from "@/components/candidate/record-panel";
 
 import { setWidth } from "../hom-nay-kho";
 
@@ -142,12 +143,17 @@ const type = (id: string, text: string) =>
   act(async () => void fireEvent.change(note(id), { target: { value: text } }));
 const search = () => window.location.search;
 
-const back = () =>
+/** A move of the browser, or of the page itself, comes in tasks of its own: until the address is at rest. */
+const settled = async () => {
+  for (let i = 0; i < 6; i++) await new Promise((done) => setTimeout(done, 0));
+};
+const rested = () => act(settled);
+const go = (step: number) =>
   act(async () => {
-    const moved = new Promise((done) => window.addEventListener("popstate", done, { once: true }));
-    window.history.back();
-    await moved;
+    window.history.go(step);
+    await settled();
   });
+const at = () => window.location.pathname + search();
 
 function show(more: { onDraft?: () => void; onOpen?: (id: string) => void } = {}) {
   left = [];
@@ -224,56 +230,16 @@ describe("the record of a row, beside the list", () => {
     expect(opened).toEqual(["a sau ", "b sau a"]);
   });
 
-  it("closes from the screen without a question, in the same address entry, and gives the focus to the row", async () => {
+  it("closes from the screen without a question, and gives the focus to the row", async () => {
     show();
     await press("Mở b");
     await type("b", "đã lưu rồi");
-    const entries = window.history.length;
     await act(async () => door.current!.close());
     expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(frame()).toBeNull();
-    expect(search()).toBe("");
-    expect(window.history.length).toBe(entries);
     expect((document.activeElement as HTMLElement).dataset["row"]).toBe("b");
-  });
-
-  it("leaves one step for the browser's back after a list is worked through, not one for every row", async () => {
-    show();
-    const entries = window.history.length;
-    for (const id of ["a", "b", "c"]) {
-      await press(`Mở ${id}`);
-      expect(search()).toBe(`?record=${id}`);
-      await act(async () => door.current!.close());
-      expect(search()).toBe("");
-    }
-    expect(window.history.length, "mỗi lần lưu để lại một bước Lùi").toBe(entries + 1);
-    // What is open again is closed by one step back, and the page is still this one.
-    await press("Mở a");
-    await back();
-    expect(frame()).toBeNull();
-    expect(window.location.pathname + search()).toBe("/");
-  });
-
-  it("never writes over an entry a record did not make", async () => {
-    show();
-    await press("Mở a");
-    await act(async () => door.current!.close());
-    await back();
-    // On the page's own entry again: the next record takes a new one, so back closes it and stays here.
-    await press("Mở b");
-    await back();
-    expect(frame()).toBeNull();
-    expect(window.location.pathname + search(), "Lùi ra khỏi trang").toBe("/");
-  });
-
-  it("nor the entry of a page that came with its record open", async () => {
-    window.history.pushState(null, "", "/?record=a");
-    show();
-    await waitFor(() => expect(title()).toBe("Căn a"));
-    const entries = window.history.length;
-    await act(async () => door.current!.close());
-    await press("Mở b");
-    expect(window.history.length, "Lùi ra khỏi trang").toBe(entries + 1);
+    await rested();
+    expect(at()).toBe("/");
   });
 
   it("keeps the open record in the page address when the page is read again", async () => {
@@ -285,8 +251,14 @@ describe("the record of a row, beside the list", () => {
     expect(title()).toBe("Căn b");
     expect(search(), "địa chỉ mất căn đang mở").toBe("?record=b");
     await press("Đóng");
+    await rested();
     await list.again();
     expect(search()).toBe("");
+    // Asked about the record while it was open, the router may write its address back once it is closed.
+    window.history.replaceState(window.history.state, "", "/?record=b");
+    await list.again();
+    expect(frame()).toBeNull();
+    expect(search(), "địa chỉ nói một căn đã đóng").toBe("");
   });
 
   it("tells the screen when the record's menu asks for a new record", async () => {
@@ -303,10 +275,151 @@ describe("the record of a row, beside the list", () => {
   });
 });
 
+describe("the browser's back, once a record is closed", () => {
+  const LEFT_OVER = "đóng rồi còn thừa một bước Lùi";
+  /** Back from the closed list leaves it, for the page the person came from. */
+  const backLeaves = async () => {
+    await rested();
+    expect(frame()).toBeNull();
+    expect(at()).toBe("/");
+    await go(-1);
+    expect(at(), LEFT_OVER).toBe("/contacts");
+  };
+  const close = () => act(async () => door.current!.close());
+  beforeEach(() => {
+    window.history.replaceState(null, "", "/contacts");
+    window.history.pushState(null, "", "/");
+  });
+
+  it("leaves the list at once, however many rows were worked through", async () => {
+    show();
+    for (const id of ["a", "b", "c"]) {
+      await press(`Mở ${id}`);
+      expect(search()).toBe(`?record=${id}`);
+      await close();
+      await rested();
+      expect(search()).toBe("");
+    }
+    await backLeaves();
+  });
+
+  it("nor does the rest of the page hear that the step was taken off", async () => {
+    const heard: string[] = [];
+    const hear = () => void heard.push(at());
+    window.addEventListener("popstate", hear);
+    show();
+    await press("Mở a");
+    await close();
+    await rested();
+    window.removeEventListener("popstate", hear);
+    expect(heard, "bộ dẫn trang nghe một bước không ai bấm").toEqual([]);
+  });
+
+  it("closes the record that is open, whichever row was walked to", async () => {
+    show();
+    await press("Mở a");
+    await press("Sau");
+    await press("Mở c");
+    expect(search()).toBe("?record=c");
+    await go(-1);
+    expect(frame()).toBeNull();
+    await backLeaves();
+  });
+
+  it.each([
+    [
+      "in the same breath",
+      () =>
+        act(() => {
+          door.current!.close();
+          door.current!.open("b");
+        }),
+    ],
+    [
+      "before the browser is back on the list",
+      () => {
+        act(() => door.current!.close());
+        act(() => door.current!.open("b"));
+      },
+    ],
+  ])("the next record opened %s has its own address, and one step", async (_, goOn) => {
+    show();
+    await press("Mở a");
+    goOn();
+    await rested();
+    expect(title()).toBe("Căn b");
+    expect(search()).toBe("?record=b");
+    await go(-1);
+    await backLeaves();
+  });
+
+  it.each<[string, (list: ReturnType<typeof show>) => Promise<unknown>]>([
+    [
+      "gone back from and come forward to",
+      async () => {
+        await go(-1);
+        expect(frame()).toBeNull();
+        await go(1);
+      },
+    ],
+    [
+      "on a page loaded again",
+      async () => {
+        cleanup();
+        show();
+        await waitFor(() => expect(title()).toBe("Căn a"));
+      },
+    ],
+    [
+      "over a new reading of the page, which writes an entry of its own",
+      async (list) => {
+        window.history.replaceState({ __NA: true }, "", "/");
+        await list.again();
+      },
+    ],
+  ])("a record %s: closed, it leaves no step", async (_, meanwhile) => {
+    const list = show();
+    await press("Mở a");
+    await meanwhile(list);
+    expect(title()).toBe("Căn a");
+    expect(search()).toBe("?record=a");
+    await close();
+    await backLeaves();
+  });
+
+  it("forward opens the record closed last again, to be closed as any other", async () => {
+    show();
+    await press("Mở a");
+    await close();
+    await rested();
+    await go(1);
+    expect(title()).toBe("Căn a");
+    expect(search()).toBe("?record=a");
+    await close();
+    await backLeaves();
+  });
+
+  it("a record that closed because its unit was removed leaves none either", async () => {
+    show();
+    await press("Mở a");
+    await act(async () => closeRecordAddress("a"));
+    await backLeaves();
+  });
+
+  it("the page the record came with in its address stays: nothing of this list is under it", async () => {
+    window.history.replaceState(null, "", "/?record=a");
+    show();
+    await waitFor(() => expect(title()).toBe("Căn a"));
+    await press("Mở b");
+    expect(search()).toBe("?record=b");
+    await close();
+    await backLeaves();
+  });
+});
+
 describe("leaving the page with words typed in the frame", () => {
   /** What the rest of the page hears of the browser's own moves, the router first of all. */
   let heard: string[] = [];
-  const at = () => window.location.pathname + search();
   const hear = () => void heard.push(at());
   beforeEach(() => {
     heard = [];
@@ -317,15 +430,6 @@ describe("leaving the page with words typed in the frame", () => {
     Reflect.deleteProperty(window, "navigation");
   });
 
-  const settled = async () => {
-    for (let i = 0; i < 6; i++) await new Promise((done) => setTimeout(done, 0));
-  };
-  /** A move of the browser, until the address is at rest: a move that is asked about comes back by itself. */
-  const go = (step: number) =>
-    act(async () => {
-      window.history.go(step);
-      await settled();
-    });
   const answer = (name: "Bỏ" | "Ở lại") =>
     act(async () => {
       fireEvent.click(screen.getByRole("button", { name }));
@@ -455,6 +559,7 @@ describe("something else of a row in the same frame", () => {
       "hai ngăn cùng mở",
     ).toHaveLength(1);
     expect(title()).toBe("Hỏi chủ a");
+    await rested();
     expect(search()).toBe("");
     expect(screen.queryByRole("button", { name: "Sau" })).toBeNull();
     await press("Đóng");

@@ -55,7 +55,8 @@ bên trái vẫn dùng được, mỗi lúc một thứ. Màn nối khung ấy b
 
 Khung không che trang, nên thanh trái, thanh đầu trang và nút «Lùi» của trình duyệt vẫn bấm được trong lúc đang gõ: đường nào rời trang cũng hỏi
 «Bỏ thay đổi?» trước, ở mọi màn có khung này (`src/components/candidate/leave-page.ts`). Đóng thẻ hay tải lại trang thì trình duyệt không hỏi.
-Làm liền nhiều dòng thì «Lùi» của trình duyệt rời danh sách sau nhiều nhất một bước thừa, không phải mỗi dòng một bước.
+Đóng khung thì lịch sử trình duyệt không còn bước nào của nó: khung đang mở thì «Lùi» đóng khung; khung đã đóng thì «Lùi» rời trang, dù vừa làm
+liền bao nhiêu dòng.
 
 ## Danh sách việc ↔ chỉ số
 

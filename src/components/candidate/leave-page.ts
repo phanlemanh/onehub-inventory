@@ -64,6 +64,21 @@ function askBeforeLinks(question: () => LeaveQuestion | null, placeOf: PlaceOf):
   return () => document.removeEventListener("click", onClick, true);
 }
 
+/** The page is taking a step back of its own. */
+let isOwnStep = false;
+
+/** Takes the page one step back in the browser's history: nobody is asked about it and nobody hears of it but `then`. */
+export function stepBackUnheard(then: () => void): void {
+  isOwnStep = true;
+  const arrive = (event: PopStateEvent) => {
+    isOwnStep = false;
+    event.stopImmediatePropagation();
+    then();
+  };
+  window.addEventListener("popstate", arrive, { capture: true, once: true });
+  window.history.back();
+}
+
 /**
  * The browser moves first and tells after. So the page goes back to its own entry at once, before the router or anyone else
  * hears that it was left, and the move is made again once the person agreed. A second press while the question is up
@@ -82,6 +97,7 @@ function askBeforeMoves(
     if (event.navigationType === "traverse" && now) step = now.index - event.from.index || -1;
   };
   const onMove = (event: PopStateEvent) => {
+    if (isOwnStep) return;
     const cameBack = isReturning.current;
     isReturning.current = false;
     if (isHere()) {

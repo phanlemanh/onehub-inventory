@@ -21,7 +21,7 @@ const WHOLE_PAGE = "a whole page with no way to close it; leaving by the menu is
 const PANEL = "src/components/candidate/record-panel.tsx";
 const FRAME_TEST = "tests/mot-khoi-mot-kieu/frame.test.tsx";
 const LEAVE_PAGE = "src/components/candidate/leave-page.ts";
-const LIST_RECORD = "src/components/candidate/list-record.tsx";
+const LIST_ADDRESS = "src/components/candidate/list-address.ts";
 const UNIT_LIST = "src/modules/listings/ui/listing-list-record.tsx";
 const LIST_TEST = "tests/hom-nay-dung-khung-chung/list-record.test.tsx";
 const TODAY_TEST = "tests/hom-nay-dung-khung-chung/today-record.test.tsx";
@@ -213,7 +213,14 @@ export const REASONS: readonly {
   },
   {
     check: "openers",
-    file: LIST_RECORD,
+    file: LEAVE_PAGE,
+    what: "window.history.back()",
+    why: "the record beside the list is closed already: the entry it made is stepped back from, so back leaves the list",
+    proof: [[LIST_TEST, "leaves the list at once, however many rows were worked through"]],
+  },
+  {
+    check: "openers",
+    file: LIST_ADDRESS,
     what: "useRecordAddress",
     why: "the list that draws the panel: its rows open through the panel's question, and the screen closes it only once what was typed is saved",
     proof: [
@@ -223,9 +230,30 @@ export const REASONS: readonly {
   },
   {
     check: "openers",
-    file: LIST_RECORD,
-    what: 'window.history.replaceState(window.history.state, "", href)',
+    file: LIST_ADDRESS,
+    what: 'window.history.pushState(stateOf(true), "", hrefOf(id))',
+    why: "a row opens over the list, through the panel's question: back closes it",
+    proof: [[LIST_TEST, "closes the record that is open, whichever row was walked to"]],
+  },
+  {
+    check: "openers",
+    file: LIST_ADDRESS,
+    what: 'window.history.replaceState(stateOf(true), "", hrefOf(was))',
+    why: "the record is closed already: the entry the page steps back from goes on naming it, for forward",
+    proof: [[LIST_TEST, "forward opens the record closed last again"]],
+  },
+  {
+    check: "openers",
+    file: LIST_ADDRESS,
+    what: 'window.history.replaceState(stateOf(isOver.current), "", hrefOf(id))',
     why: "the record open already goes back into the address a new reading of the page took it from",
+    proof: [[LIST_TEST, "keeps the open record in the page address when the page is read again"]],
+  },
+  {
+    check: "openers",
+    file: LIST_ADDRESS,
+    what: "rest.delete(RECORD_PARAM)",
+    why: "the record is closed already: a later reading of the page wrote its address back",
     proof: [[LIST_TEST, "keeps the open record in the page address when the page is read again"]],
   },
   {
