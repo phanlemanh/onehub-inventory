@@ -17,7 +17,7 @@ evals:
     executor: test
     cmd: bash _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh inventory
     long_running: 30
-    paths: ["src/app/(app)/inventory/**", "src/modules/listings/ui/**", src/components/candidate/state-menu.tsx, src/components/candidate/data-region.tsx, src/components/candidate/grid-view.ts, tests/e2e-db/bam-quay-lai.spec.ts]
+    paths: ["src/app/(app)/inventory/**", "src/modules/listings/ui/**", src/components/candidate/state-menu.tsx, src/components/candidate/data-region.tsx, src/components/candidate/grid-view.ts, tests/e2e-db/bam-quay-lai.spec.ts, src/components/candidate/record-panel.tsx]
     expected: "exit 0; như E1 trên Bảng hàng, bốn khổ × hai chiều = 8 ca. Kho mẫu có 60 căn, 8 căn «Chưa đủ để rao». Số căn đếm đủ sau khi cuộn hết, không đếm phần lưới vẽ trước (30 dòng ở 1440). Chiều đỏ, chạy trên bản sao có bỏ khối đọc địa chỉ: «Back: not what was left», số căn 60 thay vì 8 và 8 thay vì 60"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -26,7 +26,7 @@ evals:
     executor: test
     cmd: bash _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh kinds
     long_running: 30
-    paths: ["src/app/(app)/inventory/**", "src/modules/listings/ui/**", src/components/candidate/data-region.tsx, src/components/candidate/grid-view.ts, src/components/candidate/filter-words.ts, src/components/candidate/column-filter-cell.tsx, tests/e2e-db/bam-quay-lai.spec.ts]
+    paths: ["src/app/(app)/inventory/**", "src/modules/listings/ui/**", src/components/candidate/data-region.tsx, src/components/candidate/grid-view.ts, src/components/candidate/filter-words.ts, src/components/candidate/column-filter-cell.tsx, tests/e2e-db/bam-quay-lai.spec.ts, src/components/candidate/record-panel.tsx]
     expected: "exit 0; bảng ca viết trước, khổ 1440 và 360: dự án; toà; ô lọc của một cột chữ; ô lọc của một cột số; người giữ; ba loại cùng lúc. Bộ lọc nào không đặt được bằng tay ở 360 thì mở bằng địa chỉ rồi bỏ một phần, và tên ca nói rõ. Mỗi ca so tập mã căn, không chỉ số đếm, và địa chỉ với lúc rời; bài đếm đúng số ca của bảng. Chiều đỏ: bỏ từng vế khỏi hàm ghép bộ lọc (trạng thái, chữ ở ô tìm, nơi chốn, ô lọc của cột) thì đúng ca của vế ấy đỏ, ca khác xanh"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -35,7 +35,7 @@ evals:
     executor: test
     cmd: bash _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh same-screen
     long_running: 30
-    paths: ["src/app/(app)/inventory/**", "src/modules/listings/ui/**", src/components/templates/app-shell/place-change.tsx, src/components/candidate/data-region.tsx, tests/e2e-db/bam-quay-lai.spec.ts]
+    paths: ["src/app/(app)/inventory/**", "src/modules/listings/ui/**", src/components/templates/app-shell/place-change.tsx, src/components/candidate/data-region.tsx, tests/e2e-db/bam-quay-lai.spec.ts, src/components/candidate/record-panel.tsx]
     expected: "exit 0; không rời Bảng hàng, khổ 1440 và 360, mỗi đường hai chiều đã chọn và đã bỏ lọc: tìm một căn ở ô tìm trên đầu; tìm một toà; mở góc nhìn đã lưu; «Tất cả hàng» ở cột thứ hai khi đang lọc theo dự án (1440). Sau khi quay lại, ba thứ khớp và bằng lúc rời, hồ sơ mở theo ô tìm đã đóng. Chiều đỏ: trên mã trước hàng này đã đo ngày 27/12/2026, tìm căn và góc nhìn lỗi 8/8 ca; bản sao bỏ khối đọc địa chỉ cho «Back: not what was left»"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -52,7 +52,7 @@ evals:
     criterion: AC-8
     executor: test
     cmd: bash _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh first-read
-    paths: ["src/app/(app)/inventory/page.tsx", "src/modules/listings/ui/**", "tests/bam-quay-lai/**"]
+    paths: ["src/app/(app)/inventory/page.tsx", "src/modules/listings/ui/**", "tests/bam-quay-lai/**", src/components/candidate/record-panel.tsx]
     expected: "exit 0; dựng trang thật qua GridVisits thật: lần đọc đầu hỏng, cây dự án rỗng, địa chỉ có place= của một dự án; lần đọc sau được thì lưới lọc đúng dự án ấy và địa chỉ giữ place=. Kèm ca đơn vị của GridVisits: ghi A, B, A mà B tới muộn thì không dựng lưới mới. Đối chứng: cùng địa chỉ mà lần đầu đọc được cho cùng tập căn. Chiều đỏ: tính bộ lọc một lần duy nhất → «place filter lost after the failed read»"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -72,7 +72,7 @@ evals:
     cmd: bash _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh faults
     chay_rieng: true
     long_running: 60
-    paths: ["_acceptance/bam-quay-lai-giu-bo-loc/rang/**", "src/app/(app)/inventory/page.tsx", "src/app/(app)/settings/company-layer/page.tsx", "src/modules/listings/ui/**", "src/modules/company-config/ui/**", tests/e2e-db/bam-quay-lai.spec.ts, "tests/bam-quay-lai/**", tests/e2e/nut-luu-dung-cho.spec.ts, tests/don-mot-kieu/call-memory.test.tsx, tests/e2e-db/don-mot-kieu.spec.ts]
+    paths: ["_acceptance/bam-quay-lai-giu-bo-loc/rang/**", "src/app/(app)/inventory/page.tsx", "src/app/(app)/settings/company-layer/page.tsx", "src/modules/listings/ui/**", "src/modules/company-config/ui/**", tests/e2e-db/bam-quay-lai.spec.ts, "tests/bam-quay-lai/**", tests/e2e/nut-luu-dung-cho.spec.ts, tests/don-mot-kieu/call-memory.test.tsx, tests/e2e-db/don-mot-kieu.spec.ts, src/components/candidate/record-panel.tsx]
     expected: "exit 0; phép phá chạy trong một bản sao của cây, không chạm cây thật. Mỗi dòng của bảng phá: bài xanh trước khi phá, phá xong thì đúng bài ấy đỏ với thông điệp ghim. Bảng có ít nhất: bỏ khối của Căn chờ khớp; bỏ khối của Bảng hàng; bỏ từng vế trong bốn vế của hàm ghép; trả GridVisits về như cũ (đỏ đúng ca của AC-10); khối đọc lại ở mỗi lần vẽ; khối giữ mãi bản đầu; khối đọc window.location; mục lọc tại chỗ không báo địa chỉ; bỏ câu hỏi trước khi dựng lưới mới; tính bộ lọc một lần duy nhất; cho cú bấm đúp lưu được (Ngoài-3); để màn không dựng lại, bỏ một việc (Ngoài-4); phép canh lọc sai đường gọi (Ngoài-5). In số dòng đã phá; một dòng phá mà bài vẫn xanh, hoặc đỏ vì lý do khác, là exit 1"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -109,6 +109,6 @@ evals:
     executor: test
     cmd: bash _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh nav-entry
     long_running: 30
-    paths: ["src/app/(app)/inventory/**", "src/modules/listings/ui/**", src/components/templates/app-shell/place-change.tsx, src/components/candidate/data-region.tsx, tests/e2e-db/bam-quay-lai.spec.ts]
+    paths: ["src/app/(app)/inventory/**", "src/modules/listings/ui/**", src/components/templates/app-shell/place-change.tsx, src/components/candidate/data-region.tsx, tests/e2e-db/bam-quay-lai.spec.ts, src/components/candidate/record-panel.tsx]
     expected: "exit 0; khổ 1440 và 360, hai loại bộ lọc (trạng thái; ô lọc của một cột): đang lọc, bấm mục «Bảng hàng» ở thanh điều hướng thì đủ 60 căn, nút không chọn gì, địa chỉ không ghi lọc; chọn trạng thái khác ở đó rồi quay lại thì ba thứ bằng lúc trước khi bấm. Ca giữ chữ: hồ sơ mở có chữ gõ dở, bấm mục ấy thì câu hỏi của hồ sơ hiện; ở lại thì hồ sơ, chữ, bộ lọc và địa chỉ còn nguyên; bỏ thì đủ 60 căn. Không gõ gì thì không hỏi. Chiều đỏ: trên mã trước hàng này đã đo ngày 27/12/2026, danh sách còn 8 căn khi địa chỉ hết lọc, và 24 thay vì 8 sau khi quay lại, trên cả main 5ef09a580; bản sao trả GridVisits về như cũ cho «list does not match the address»"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]

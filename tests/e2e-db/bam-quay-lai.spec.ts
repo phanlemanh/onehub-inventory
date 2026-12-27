@@ -15,6 +15,7 @@ import { GRID_COPY } from "../../src/components/candidate/grid-copy";
 import { statusLabel } from "../../src/lib/format";
 import { LAYER_COPY } from "../../src/modules/company-config/ui/copy";
 import { label } from "../../src/modules/company-config";
+import { CALL_COPY } from "../../src/modules/listings/ui/record-parts/call-copy";
 import { seedSampleInventory } from "../db/can-mau";
 import { pickKeeper } from "../e2e/bang-hang-loc-nguoi-giu-buoc";
 import { pressAnswer } from "../e2e/dung-yen";
@@ -290,11 +291,13 @@ for (const [kind, { put, wide }] of Object.entries(KINDS))
       expect(await still(read), "its address does not open it").toEqual(left);
     });
 
+/** In the name of two buildings and in no unit code: the box lists units first, and only eight answers. */
+const SOME_BUILDING = "MAU";
 /** A search in the box at the head of the page: its first answer of `kind`. */
 async function search(page: Page, kind: "unit" | "building"): Promise<void> {
   const place = page.locator('[data-slot="data-region"]:visible [data-row-id]').first();
   const code = (await place.locator("[data-record-open]").first().innerText()).trim();
-  const text = kind === "unit" ? code.split("\n")[0]!.trim() : "S";
+  const text = kind === "unit" ? code.split("\n")[0]!.trim() : SOME_BUILDING;
   await expect(page.locator('[data-slot="unit-jump"][data-ready]')).toHaveCount(1);
   await page.locator('[data-slot="unit-jump"] button:visible').first().click();
   const box = page.locator('[data-slot="unit-jump-palette"]');
@@ -364,14 +367,17 @@ for (const [what, put] of Object.entries(FILTERS))
       await sameAsLeft(page, await goBack(page), left);
     });
 
+async function typeFloor(page: Page): Promise<Locator> {
+  const field = record(page).locator('[data-edit-field="floor"]:visible');
+  await field.fill("123");
+  return field;
+}
 /** Opens the first unit of the list and types in its edit; returns the field. */
 async function typeInRecord(page: Page): Promise<Locator> {
   await page.locator("[data-record-open]:visible").first().click();
   await expect(record(page)).toBeVisible();
   await record(page).locator('[data-slot="record-edit"]').click();
-  const field = record(page).locator('input[type="text"]:not([readonly]):visible').first();
-  await field.fill("123");
-  return field;
+  return typeFloor(page);
 }
 test("nav-entry · 1440: words typed in the open unit are asked about first", async ({
   browser,
@@ -424,6 +430,8 @@ for (const width of [1440, 360])
     browser,
   }) => {
     const page = await open(browser, width, "/inventory");
+    // Only the keeper of a unit logs its calls.
+    await keeper(page);
     const left = await pick(page, statusLabel("Active"));
     expect(await awayAndBack(page), LOST).toEqual(left);
     await page.locator("[data-record-open]:visible").first().click();
@@ -440,14 +448,14 @@ for (const width of [1440, 360])
     const saved = page.waitForResponse(
       (r) => r.request().method() !== "GET" && r.url().includes("/api/v1/listings/"),
     );
-    await page.locator('[data-call-choice="no-answer"]:visible').click();
-    const save = page.locator('[data-slot="call-save"]:visible');
-    if (await save.isVisible()) await save.click();
+    await page.locator('[data-call-choice="keep"]:visible').click();
+    // The call has the record's place on a wide screen, and a sheet of its own on a phone.
+    const save = page.getByRole("button", { name: CALL_COPY.save, exact: true });
+    await page.locator('[data-slot="call-save"]:visible').or(save).first().click();
     expect((await saved).ok(), "control: the call was not saved").toBe(true);
     await expect.poll(() => reads, { message: "the page was not read again" }).toBeGreaterThan(0);
     await record(page).locator('[data-slot="record-edit"]:visible').click();
-    const field = record(page).locator('input[type="text"]:not([readonly]):visible').first();
-    await field.fill("123");
+    const field = await typeFloor(page);
     const answered = page.waitForResponse(/_rsc=/);
     release();
     await answered;
@@ -549,7 +557,7 @@ const WAYS_OUT: Record<string, { go: (page: Page) => Promise<unknown>; before: s
     go: async (page) => {
       await page.locator('[data-slot="unit-jump"] button:visible').first().click();
       const box = page.locator('[data-slot="unit-jump-palette"]');
-      await box.getByRole("combobox").fill("S");
+      await box.getByRole("combobox").fill(SOME_BUILDING);
       await box
         .getByRole("option")
         .filter({ hasText: label("Building") })
