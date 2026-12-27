@@ -791,10 +791,14 @@ async function pointOf(button: Locator, edge = false) {
   const b = (await on.boundingBox())!;
   return { x: b.x + b.width / 2, y: edge ? b.y + 2 : b.y + b.height / 2 };
 }
-/** The clock of the page is held, and a press keeps its time: a slow machine changes nothing. */
+/**
+ * The clock of the page is held, and a press keeps its time: a slow machine changes nothing. Held, it starts at nought: the
+ * age of the page goes in, or what a slow page drew after five seconds lies ahead of every press, and each one is dropped.
+ */
 async function holdClock(page: Page) {
+  const age = Math.ceil(await page.evaluate(() => performance.now()));
   await page.clock.install();
-  await page.clock.pauseAt(Date.now() + 5_000);
+  await page.clock.pauseAt(Date.now() + age + 5_000);
   await suaTrang(page, () => {
     const made = new WeakMap<Event, number>();
     Object.defineProperty(Event.prototype, "timeStamp", {
@@ -1137,6 +1141,7 @@ test("«Gửi lại» pressed twice with another message that did not go: the ot
   const again = page.getByRole("button", { name: "Gửi lại", exact: true });
   await expect(again).toHaveCount(2);
   await dungYen(page);
+  await readFirst(page);
   await holdClock(page);
   await page.clock.runFor(OWN_PRESS_MS);
   const point = await pointOf(again.first());
