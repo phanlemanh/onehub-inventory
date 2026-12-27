@@ -58,7 +58,9 @@ properties:
     description: >-
       What the file is about, settled when the import was opened (row NT-D, migration 067): a list of import contexts
       (ImportContext of the glossary), each with how far it reaches, its group rows among them. Every batch reads its
-      rows by them. Empty when nothing was settled.
+      rows by them. Empty when nothing was settled. A context may also carry the price unit of the last import of the
+      same project beside the file's own (priceBefore, row gia-chua-ro-don-vi): no price is read by it, it only tells a
+      file that follows another from a first import, and it goes when the person leaves the unit empty.
 
 rules:
   - id: no-cell-lost
@@ -179,6 +181,8 @@ rules:
       by the first of them, and one answer settles them all for this file alone. A price answered by itself keeps its
       own answer. A cell with both marks, one in full, one of fewer digits and one more than five times from the middle
       of the group are asked apart, and so is every price per square metre or in another currency.
+      A price that took the answer stays in that question, whatever else is answered, picked or left out, so the answer
+      can always be changed; a price that asks for another reason never takes it.
     implemented_in: src/modules/imports/price-question.ts
   - id: price-unit-doubted-asks
     description: >-

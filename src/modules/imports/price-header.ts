@@ -432,6 +432,9 @@ export function namesOtherMoney(header: string): boolean {
   return OTHER_MONEY.test(text) || OTHER_MONEY_NAME.test(text);
 }
 
+/** Whether the header names the price of one square metre, whatever unit a person picks for the file. */
+export const namesPerSqm = (header: string): boolean => wordsOf(header).units.has("MillionPerSqm");
+
 export function readPriceHeader(header: string): PriceHeader {
   const said = wordsOf(header);
   const asked = { sure: false, unit: null };

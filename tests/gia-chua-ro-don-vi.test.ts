@@ -997,9 +997,47 @@ describe("one answer for a whole column of prices (AC-10)", () => {
       );
       expect(ask(cells, own, {}, "Giá/m2"), `${perSqm}: answered one by one`).toEqual([]);
     }
+    // Beside a price in full the small numbers of such a column do ask for their unit: the header still says what they are.
+    const mixed = ["4.650.000", "45,000", "52,000"];
+    const closed: Run = { target: CLOSE };
+    expect(mark("Giá/m2", mixed, closed).cells[1]![1]!.why).toBe("price-unread");
+    expect(ask(mixed, {}, closed, "Giá/m2"), `${perSqm}: beside a price in full`).toEqual([]);
     expect(ask(["45.000", "52.000"], {}, { past: "MillionPerSqm" }), `${perSqm}: before`).toEqual(
       [],
     );
+  });
+
+  it("is not asked under a header that says per square metre or dollars, whatever unit a person picked for the file", () => {
+    const perSqm = "a price per square metre was offered as the price of a home";
+    const runs: readonly Run[] = [
+      {},
+      { person: "Dong" },
+      { person: "Billion" },
+      { person: "Million" },
+      { past: "Dong" },
+    ];
+    let open = 0;
+    let columns = 0;
+    const DOLLARS = ["Giá (USD)", "Giá bán USD", "Giá đô", "Giá $"];
+    for (const header of ["Giá/m2", "Giá (triệu/m2)", "Giá m2 (đồng)", "Đơn giá/m²", ...DOLLARS])
+      for (const run of runs)
+        for (const target of TARGETS)
+          for (const cells of [
+            ["45,000", "52,000", "48,000"],
+            ["45.000", "52.000", "48.000"],
+            ["45000", "52000"],
+            ["4.650.000", "45,000", "52,000"],
+          ]) {
+            const where = [header, JSON.stringify(run), target, cells.join(" ; ")].join(" · ");
+            const refused = DOLLARS.includes(header) ? "dollars were counted in đồng" : perSqm;
+            columns += 1;
+            expect(ask(cells, {}, { ...run, target }, header), `${refused}: ${where}`).toEqual([]);
+            const marked = mark(header, cells, { ...run, target }).cells;
+            open += marked.filter((r) => r[1]!.why === "price-unread").length;
+          }
+    expect(columns).toBe(320);
+    // They are asked one by one there: without such cells this case would show nothing.
+    expect(open, "no small number asked for its unit").toBeGreaterThan(50);
   });
 
   it("is not asked of dollars, and is asked of a rent", () => {

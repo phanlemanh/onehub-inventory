@@ -619,16 +619,6 @@ describe("the net to seller of a call takes no price a person typed (AC-1)", () 
       sends: HAND_VALUE,
     },
     {
-      name: "the same, typed in the box of the result",
-      keys: [
-        ["price", HAND],
-        ["net", "4"],
-        ["net", ""],
-      ],
-      shows: HAND,
-      sends: HAND_VALUE,
-    },
-    {
       name: "a net read, then not read",
       keys: [
         ["gross", HAND],
@@ -772,8 +762,21 @@ describe("the net to seller of a call takes no price a person typed (AC-1)", () 
     },
   ];
   const LOST = "a price typed by hand was lost";
+  /** The asking price has two boxes, in the calculator and in the result: every order that types in one is typed in both. */
+  const BOTH_BOXES = CASES.flatMap((c) =>
+    c.keys.some(([box]) => box === "gross")
+      ? [
+          c,
+          {
+            ...c,
+            name: `${c.name} · the price typed in the box of the result`,
+            keys: c.keys.map(([box, text]) => [box === "gross" ? "price" : box, text] as const),
+          },
+        ]
+      : [c],
+  );
 
-  it.each(CASES)("$name", async ({ keys, shows, sends }) => {
+  it.each(BOTH_BOXES)("$name", async ({ keys, shows, sends }) => {
     const { saves } = await openCall("DetailsCompleted");
     for (const [box, text] of keys) await typeIn(callField(box), text);
     const gross = callField("gross").value;
@@ -902,6 +905,7 @@ describe("every caller of the price reader is listed (AC-1)", () => {
     "modules/listings/ui/record-parts/call-result.tsx · priceText": "call sheet, new price",
     "modules/listings/ui/record-parts/call-result.tsx · text": "call sheet, new price",
     "modules/listings/ui/record-parts/draft-rules.ts · price": "draft of a unit",
+    "modules/listings/ui/record-parts/draft-summary.ts · draft.price": "draft of a unit",
     "modules/listings/ui/record-parts/draft-summary.ts · typed": "draft of a unit",
     "modules/listings/ui/record-parts/floor-field.tsx · draft": "call mode, floor price",
     "modules/listings/ui/record-parts/quick-edit.tsx · text": "phone sheet",
@@ -909,29 +913,48 @@ describe("every caller of the price reader is listed (AC-1)", () => {
   /** The import reads through one reader of its own, which asks (tests/gia-chua-ro-don-vi.test.ts); nobody goes around it. */
   const IMPORTS = "modules/imports/";
   const IMPORT_READER = `${IMPORTS}cell-readers.ts`;
-  const CALL_RULES = "modules/listings/ui/record-parts/call-mode-rules.ts";
-  const TAKES_CALL_FLOOR = /import \{[^}]*\breadFloor\b[^}]*\} from "[^"]*call-mode-rules"/;
+  /** A function a file gives to others whose own words go straight to the reader: its callers read a price through it. */
+  const GIVEN = /^export (?:function (\w+)\(|const (\w+) = \()\s*(\w+)/gm;
+  const readersIn = (code: string): string[] =>
+    [...code.matchAll(GIVEN)].flatMap(({ 1: name, 2: arrow, 3: given, index }) => {
+      const end = code.slice(index).search(/\n(?:\}|\);|\n)/);
+      const body = code.slice(index, end < 0 ? undefined : index + end);
+      return new RegExp(`\\breadPrice\\(\\s*${given}\\s*[,)]`).test(body) ? [(name ?? arrow)!] : [];
+    });
+  const takes = (code: string, reader: string, file: string) => {
+    const from = file.replace(/^.*\//, "").replace(/\.tsx?$/, "");
+    return new RegExp(`import \\{[^}]*\\b${reader}\\b[^}]*\\} from "[^"]*/${from}"`).test(code);
+  };
   const TAKES_SHARED = /import \{[^}]*\breadPrice\b[^}]*\} from "@\/modules\/listings"/;
 
   it("by the words given to it, not by file", () => {
     const src = join(__dirname, "../src");
     const found = new Map<string, number>();
     const meet = (key: string) => void found.set(key, (found.get(key) ?? 0) + 1);
+    const files = new Map<string, string>();
     for (const entry of readdirSync(src, { recursive: true, withFileTypes: true })) {
       const path = join(entry.parentPath, entry.name);
       const name = relative(src, path);
       if (!entry.isFile() || !/\.tsx?$/.test(name) || /\.test\.tsx?$/.test(name)) continue;
       if (name.startsWith("app/(app)/proto/")) continue;
-      const code = readFileSync(path, "utf8").replace(/^\s*(?:\/\/|\*|\/\*).*$/gm, "");
+      files.set(name, readFileSync(path, "utf8").replace(/^\s*(?:\/\/|\*|\/\*).*$/gm, ""));
+    }
+    const readers = [...files].flatMap(([file, code]) =>
+      file.startsWith(IMPORTS) ? [] : readersIn(code).map((reader) => ({ file, reader })),
+    );
+    expect(
+      readers.map((r) => r.reader).toSorted(),
+      "a function that reads a price for others is not listed",
+    ).toEqual(["priceOf", "readFloor"]);
+    for (const [name, code] of files) {
       if (name.startsWith(IMPORTS)) {
         if (name !== IMPORT_READER && TAKES_SHARED.test(code)) meet(`${name} · around`);
         continue;
       }
-      // The floor of a call has a reader of its own over this one; the floor of a unit has the same name elsewhere.
-      const isOfCall = name === CALL_RULES || TAKES_CALL_FLOOR.test(code);
-      const calls = isOfCall
-        ? /(function )?\b(?:readPrice|readFloor)\(\s*([^)]*)\)/g
-        : /(function )?\breadPrice\(\s*([^)]*)\)/g;
+      // By where it is taken from: the floor of a unit has a reader of the same name as the floor of a call.
+      const mine = readers.filter((r) => r.file === name || takes(code, r.reader, r.file));
+      const names = ["readPrice", ...mine.map((r) => r.reader)].join("|");
+      const calls = new RegExp(`(function )?\\b(?:${names})\\(\\s*([^)]*)\\)`, "g");
       for (const [, before, given] of code.matchAll(calls))
         if (!before) meet(`${name} · ${given!.trim().replace(/,$/, "")}`);
     }
@@ -1014,8 +1037,8 @@ describe("the unit record reads the price back and asks (AC-3)", () => {
     },
   );
 
-  // «Đổi giá» stands where «Lưu» stood: the second half of a double press, a finger's, a mouse's or a key's, saved the price
-  // before anybody read the question.
+  // The second half of a double press, a finger's, a mouse's or a key's, saved the price before anybody read the question.
+  // Where the buttons stand is measured in a browser (tests/e2e/gia-chua-ro-don-vi.spec.ts); here is what a press is.
   describe("a double press on «Lưu»", () => {
     beforeEach(() => void vi.useFakeTimers());
     afterEach(() => void vi.useRealTimers());
@@ -1083,11 +1106,21 @@ describe("one question for a whole column of prices, on the import screen (AC-10
   let current: Choices = NO_CHOICES;
   let table: ReturnType<typeof markTable>;
   /** The questions of a file with one asking price column, marked again after every answer as the wizard does. */
-  function File({ cells, person }: { cells: readonly string[]; person?: PriceUnit }): ReactNode {
-    const [choices, setChoices] = useState<Choices>({
+  function File({
+    cells,
+    person,
+    without = [],
+  }: {
+    cells: readonly string[];
+    person?: PriceUnit;
+    /** The rows the person left out of the file. */
+    without?: readonly number[];
+  }): ReactNode {
+    const [answers, setChoices] = useState<Choices>({
       ...NO_CHOICES,
       columns: { 1: { target: { standard: "Listing.listPrice" } } },
     });
+    const choices: Choices = { ...answers, skipRows: [...without] };
     const headers = [HEADER_UNIT, "Giá"];
     const rows = cells.map((c, i) => [`A1-${String(i + 1).padStart(2, "0")}`, c]);
     const about = aboutOf(
@@ -1191,6 +1224,80 @@ describe("one question for a whole column of prices, on the import screen (AC-10
     expect(readings()).toBe("4.65ty 8ty 5.2ty");
     expect(box()).toBeNull();
     expect(screen.queryAllByRole("textbox", { hidden: true })).toHaveLength(0);
+  });
+
+  const NOTHING_MOVES = "a button of the question changes nothing";
+  const buttons = () => [...(box()?.querySelectorAll("button") ?? [])];
+
+  it.each([
+    ["3000 ; 3100 ; 3200 ; 25000 ; 26000", ["25000", "26000"], "25"],
+    ["8,000 ; 9,000 ; 12,000 ; 80,000 ; 85,000", ["80,000", "85,000"], "80"],
+  ])("never asks again about far prices answered one by one: %s", async (cells, far, first) => {
+    render(<File cells={cells.split(" ; ")} person="Million" />);
+    for (const raw of far) await answerOne(raw, `${Number(raw.replace(/\D/g, "")) / 1000} tỷ`);
+    expect(document.body.textContent, NOTHING_MOVES).not.toContain(`là ${first} triệu hay`);
+    // Whatever question is left, its two buttons say two things.
+    const said: string[] = [];
+    for (const n of buttons().keys()) {
+      await press(buttons()[n]!);
+      said.push(readings());
+    }
+    expect(new Set(said).size, NOTHING_MOVES).toBe(said.length);
+  });
+
+  it("takes back a wrong press after the far prices were answered one by one", async () => {
+    const plain = ["4650", "4660", "4670", "4680", "4690"];
+    render(
+      <File cells={[...plain, "4,650", "4,700", "40000", "41000", "42000"]} person="Million" />,
+    );
+    await pressUnit("4,65 triệu");
+    for (const n of ["40", "41", "42"]) await answerOne(`${n}000`, `${n} tỷ`);
+    const stuck = "a wrong press can no longer be taken back";
+    expect(box()?.textContent ?? "", stuck).toContain("«4,650» là 4,65 triệu hay 4,65 tỷ?");
+    await pressUnit("4,65 tỷ");
+    expect(readings(), stuck).toBe(
+      "4.65ty 4.66ty 4.67ty 4.68ty 4.69ty 4.65ty 4.7ty 40ty 41ty 42ty",
+    );
+  });
+
+  it("takes back a wrong press after another unit was picked and one price is left", async () => {
+    const cells = ["4,650", "4.700", "4.800"];
+    const view = render(<File cells={cells} />);
+    await pressUnit("4,65 triệu");
+    view.rerender(<File cells={cells} person="Million" />);
+    expect(readings()).toBe("4.65tr 4.7ty 4.8ty");
+    expect(box()?.textContent ?? "").toContain("áp cho 1 giá");
+    expect(box()?.textContent ?? "", "one price is named twice").not.toContain("từ 4,650 tới");
+    await pressUnit("4,65 tỷ");
+    expect(readings()).toBe("4.65ty 4.7ty 4.8ty");
+  });
+
+  it("asks a row again that was left out when the other button was pressed", async () => {
+    const cells = ["8,000", "9,000", "12,000"];
+    const view = render(<File cells={cells} />);
+    await pressUnit("8 triệu");
+    expect(readings()).toBe("8tr 9tr 12tr");
+    view.rerender(<File cells={cells} without={[2]} />);
+    await pressUnit("8 tỷ");
+    view.rerender(<File cells={cells} />);
+    expect(readings(), "a price kept the unit of an earlier press").toBe("8ty 9ty hỏi");
+    expect(box()?.textContent ?? "").toContain("áp cho 3 giá");
+    await pressUnit("8 tỷ");
+    expect(readings()).toBe("8ty 9ty 12ty");
+  });
+
+  it("shows no button once each price of the question has an answer of its own", async () => {
+    render(<File cells={["8,000", "9,000"]} />);
+    expect(buttons()).toHaveLength(2);
+    await answerOne("8,000", "8 triệu");
+    expect(buttons()).toHaveLength(2);
+    await answerOne("9,000", "9 triệu");
+    expect(readings()).toBe("8tr 9tr");
+    expect(buttons(), NOTHING_MOVES).toHaveLength(0);
+    // Each answer is still there to change, and taking one back brings the buttons with it.
+    await answerOne("9,000", "");
+    expect(readings()).toBe("8tr hỏi");
+    expect(buttons()).toHaveLength(2);
   });
 
   it("asks one price the old way", () => {

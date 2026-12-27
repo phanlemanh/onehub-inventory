@@ -176,7 +176,7 @@ export const IMPORT_COPY = {
   priceColumnAsk: (raw: string, readings: readonly string[]) =>
     `«${raw}» là ${readings.join(" hay ")}?`,
   priceColumnFor: (header: string, n: number, low: string, high: string) =>
-    `Cột ${header}: áp cho ${n} giá, từ ${low} tới ${high}`,
+    `Cột ${header}: áp cho ${n} giá${low === high ? "" : `, từ ${low} tới ${high}`}`,
   /** The answers price by price, closed under the one for the whole column. */
   priceByPrice: "Trả lời từng giá",
   /** One line of the preview's sum: how many cells ask for a reason, and the first rows that hold one. */

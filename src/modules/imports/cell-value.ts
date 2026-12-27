@@ -12,6 +12,7 @@ import {
   readFloor,
   readNumberText,
   readPriceUnder,
+  smallNumber,
 } from "./cell-readers";
 import {
   holds,
@@ -55,6 +56,8 @@ export interface CellMark {
   mark: Mark;
   value: string | number | boolean | null;
   why: string;
+  /** Why a price asked, once a person's answer stands in it: the question it belongs to, whatever was answered. */
+  asked?: string;
   /**
    * Row 3h: the catalog's value of a unit attribute when the row's catalog unit says otherwise than the file (set by the
    * server's preview); the file's value is still the one written.
@@ -339,6 +342,13 @@ export const readsAsValue = (
   );
 };
 
+/**
+ * Whether the answer of a price was given once for all the small numbers of its column (price-question.ts) and not typed
+ * for this one: a typed one carries the spelling.
+ */
+export const isColumnAnswer = (raw: string, answer: ValueChoice | undefined): boolean =>
+  answer !== undefined && answer.raw === undefined && smallNumber(raw) !== null;
+
 /** The mark of a cell read whole, as before row NT-C3: also the mark of a split cell whose note has no home. */
 export function markWhole(target: Target, raw: string, ctx: ValueContext): CellMark {
   const read = { ...ctx, today: ctx.facts?.readOn ?? ctx.today };
@@ -346,7 +356,10 @@ export function markWhole(target: Target, raw: string, ctx: ValueContext): CellM
   // An answer typed for the column's own question says what the cell should have held.
   const answer = read.choice?.value;
   if (written.mark !== "ask" || !answer) return written;
-  if (holds(target, ctx.layer) === "price" && hasMixedMarks(answer)) return written;
+  const isPrice = holds(target, ctx.layer) === "price";
+  if (isPrice && hasMixedMarks(answer)) return written;
+  // The answer for the whole column said what its numbers count, and says nothing to a price that asks something else.
+  if (isPrice && isColumnAnswer(raw, read.choice) && written.why !== "price-unread") return written;
   const answered = readFitting(target, answer, { ...read, facts: factsForAnswer(read, answer) });
   return answered.mark === "ask" || answered.value === null
     ? written
@@ -354,6 +367,7 @@ export function markWhole(target: Target, raw: string, ctx: ValueContext): CellM
         mark: "fixed",
         value: answered.value,
         why: "chosen",
+        ...(isPrice ? { asked: written.why } : {}),
         ...(written.names ? { names: written.names } : {}),
       };
 }

@@ -20,9 +20,9 @@ import {
   type ColumnMatch,
 } from "../mark";
 import {
-  answerAll,
   countedAs,
   COUNTED_UNITS,
+  pressAll,
   priceQuestionsOf,
   type PriceQuestion,
 } from "../price-question";
@@ -522,22 +522,20 @@ function PriceColumnBox({
       <p className="text-muted-foreground text-sm wrap-break-word">
         {C.priceColumnFor(q.header, q.cells, q.low, q.high)}
       </p>
-      <div className="flex flex-wrap gap-2">
-        {COUNTED_UNITS.map((unit) => (
-          <AnswerButton
-            key={unit}
-            pressed={q.chosen === unit}
-            onClick={() =>
-              choose({
-                ...choices,
-                values: { ...choices.values, ...answerAll(q, unit) },
-              })
-            }
-          >
-            {countedAs(q.first, unit)}
-          </AnswerButton>
-        ))}
-      </div>
+      {/* Every price has an answer of its own: a button for all of them would change none. */}
+      {q.texts.every((t) => t.isOwn) ? null : (
+        <div className="flex flex-wrap gap-2">
+          {COUNTED_UNITS.map((unit) => (
+            <AnswerButton
+              key={unit}
+              pressed={q.chosen === unit}
+              onClick={() => choose({ ...choices, values: pressAll(choices.values, q, unit) })}
+            >
+              {countedAs(q.first, unit)}
+            </AnswerButton>
+          ))}
+        </div>
+      )}
       <details className="text-sm" open={q.texts.length <= PRICES_OPEN}>
         <summary className="cursor-pointer">{C.priceByPrice}</summary>
         <div className="flex flex-col gap-3 pt-2">

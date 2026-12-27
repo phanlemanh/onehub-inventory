@@ -24,7 +24,7 @@ export interface RecordPriceAskProps {
 }
 
 export function RecordPriceAsk({ move, onCancel, onConfirm }: RecordPriceAskProps): ReactNode {
-  // «Đổi giá» stands where «Lưu» stood: the press that asked is not the answer.
+  // The press that asked is not the answer, nor is the Enter still held.
   const own = useOwnPress(`${move.from} ${move.to}`);
   return (
     <div
@@ -37,7 +37,9 @@ export function RecordPriceAsk({ move, onCancel, onConfirm }: RecordPriceAskProp
         {COPY.ask(Math.round(priceSwing(move.from, move.to) * 100))}
       </span>
       <span className="text-muted-foreground">{COPY.askFromTo(move.from, move.to)}</span>
-      <span className="flex justify-end gap-2 pt-2">
+      {/* At the start of the foot, and on a phone one above the other, where «Lưu» takes the rest of the last row: a second
+        press on it, however late, finds nothing. The way out is the lower one. */}
+      <span className="flex flex-col-reverse items-start gap-2 pt-2 md:flex-row [&>button]:min-h-11">
         <Button type="button" variant="outline" autoFocus onClick={onCancel}>
           {COPY.cancel}
         </Button>

@@ -1,4 +1,4 @@
-// Row gia-chua-ro-don-vi. First a double press on «Lưu» of the unit record, where the buttons really stand. Then E7: the
+// Row gia-chua-ro-don-vi. First two presses on «Lưu» of the unit record, where the buttons really stand. Then E7: the
 // pictures a person answers from, taken by `rang/chay.sh anh` (CHUA_RO_ANH=1). The unit
 // record in its edit state on the sample company of /inventory, and the import step with the one question of a price
 // column on /proto/nap-tep-chon-tep-ro, with the API answered here by the rules the server runs. No database, nothing sent.
@@ -101,35 +101,103 @@ async function take(page: Page, slot: string, file: string) {
   await chupAnh(page, { path: evidence(file) });
 }
 
-// «Đổi giá» stands where «Lưu» stood, by a part that hangs on the width: the whole of the button is pressed, left to right.
-test("a double press on «Lưu» of the unit record asks, and changes no price (AC-3)", async ({
-  page,
-}) => {
-  let landed = 0;
-  await openRecord(page);
-  for (const part of [0.15, 0.5, 0.85]) {
-    await price(page).fill("46,5 tỷ");
-    const box = (await save(page).boundingBox())!;
-    const at = [box.x + box.width * part, box.y + box.height / 2] as const;
-    await page.mouse.dblclick(...at, { delay: 40 });
-    const ask = page.locator('[data-slot="record-price-ask"]');
-    await expect(ask, "the second press of «Lưu» changed the price").toBeVisible();
-    const change = (await ask
-      .getByRole("button", { name: CELL_EDIT_COPY.changePrice })
-      .boundingBox())!;
-    if (
-      at[0] > change.x &&
-      at[0] < change.x + change.width &&
-      at[1] > change.y &&
-      at[1] < change.y + change.height
-    )
-      landed += 1;
-    await page.waitForTimeout(OWN_PRESS_MS + 50);
-    await expect(price(page), "the second press of «Lưu» changed the price").toHaveValue("46,5 tỷ");
-    await ask.getByRole("button", { name: CELL_EDIT_COPY.cancel }).click();
-    await expect(ask).toHaveCount(0);
-  }
-  expect(landed, "no second press fell on «Đổi giá»: nothing was measured").toBeGreaterThan(0);
+/** Every change the sample save door received (outside production the page logs them, row 4). */
+const writes = (page: Page) =>
+  page.evaluate(
+    () => ((window as unknown as { __sampleSaves?: unknown[] }).__sampleSaves ?? []).length,
+  );
+/** Time for a save to leave. */
+const SETTLE = 700;
+/** Between the two presses: a double tap, two slower ones, and two past the pause of `useOwnPress`, where only the place holds. */
+const GAPS = [100, 400, OWN_PRESS_MS + 100, 1200] as const;
+/** Along the whole of «Lưu», left to right: on a phone it takes the rest of its row. */
+const PARTS = [0.02, 0.25, 0.5, 0.75, 0.98] as const;
+const SIZES = [
+  { width: 360, height: 640 },
+  { width: 390, height: 844 },
+  { width: 414, height: 896 },
+  { width: 768, height: 1024 },
+  { width: 1024, height: 768 },
+  WIDE,
+] as const;
+
+test.describe("the unit record asks about a far price, and a second press on «Lưu» is no answer (AC-3)", () => {
+  test.setTimeout(120_000);
+  test.beforeEach(() => test.skip(test.info().project.name !== "1440", "sets its own widths"));
+  const ask = (page: Page) => page.locator('[data-slot="record-price-ask"]');
+  const change = (page: Page) =>
+    ask(page).getByRole("button", { name: CELL_EDIT_COPY.changePrice, exact: true });
+  const cancel = (page: Page) =>
+    ask(page).getByRole("button", { name: CELL_EDIT_COPY.cancel, exact: true });
+  const WROTE = "the second press of «Lưu» changed the price";
+  const FAR = "46,5 tỷ";
+
+  for (const size of SIZES)
+    test(`pressed twice at ${size.width}`, async ({ page }) => {
+      await page.setViewportSize(size);
+      await openRecord(page);
+      const twice = [
+        ...PARTS.map((part) => [part, OWN_PRESS_MS + 100] as const),
+        ...GAPS.map((gap) => [0.5, gap] as const),
+      ];
+      for (const [part, gap] of twice) {
+        const when = `${WROTE}: ${size.width}, at ${part}, after ${gap} ms`;
+        await price(page).fill(FAR);
+        await dungYen(page);
+        const box = (await save(page).boundingBox())!;
+        const at = [box.x + box.width * part, box.y + box.height / 2] as const;
+        await page.mouse.click(...at);
+        await page.waitForTimeout(gap);
+        await page.mouse.click(...at);
+        await page.waitForTimeout(SETTLE);
+        expect(await writes(page), when).toBe(0);
+        await expect(ask(page), `the question went away unread: ${when}`).toBeVisible();
+        await expect(price(page), when).toHaveValue(FAR);
+        // Soft: a button that stands in the way does not hide the press that lands on it.
+        for (const button of [change(page), cancel(page)]) {
+          const b = (await button.boundingBox())!;
+          const isClear =
+            b.x >= box.x + box.width ||
+            b.x + b.width <= box.x ||
+            b.y >= box.y + box.height ||
+            b.y + b.height <= box.y;
+          expect
+            .soft(isClear, `a button of the question stands on «Lưu»: ${size.width}`)
+            .toBe(true);
+          expect
+            .soft(b.height, `lower than a finger needs: ${size.width}`)
+            .toBeGreaterThanOrEqual(44);
+          expect.soft(b.x, `past the window: ${size.width}`).toBeGreaterThanOrEqual(0);
+          expect
+            .soft(b.x + b.width, `past the window: ${size.width}`)
+            .toBeLessThanOrEqual(size.width);
+        }
+        await cancel(page).click();
+        await expect(ask(page)).toHaveCount(0);
+      }
+      // The counter counts: the price is changed by the question's own button, once.
+      await save(page).click();
+      await expect(ask(page)).toBeVisible();
+      await page.waitForTimeout(OWN_PRESS_MS + 50);
+      await change(page).click();
+      await expect.poll(() => writes(page), { message: "no write was seen at all" }).toBe(1);
+      await page.waitForTimeout(SETTLE);
+      expect(await writes(page), "written more than once").toBe(1);
+    });
+
+  for (const gap of GAPS)
+    test(`Enter on «Lưu», then again after ${gap} ms`, async ({ page }) => {
+      await page.setViewportSize(WIDE);
+      await openRecord(page);
+      await price(page).fill(FAR);
+      await save(page).focus();
+      await page.keyboard.press("Enter");
+      await page.waitForTimeout(gap);
+      await page.keyboard.press("Enter");
+      await page.waitForTimeout(SETTLE);
+      expect(await writes(page), `${WROTE}: Enter after ${gap} ms`).toBe(0);
+      await expect(price(page), `${WROTE}: Enter after ${gap} ms`).toHaveValue(FAR);
+    });
 });
 
 test.describe("gia-chua-ro-don-vi", () => {

@@ -155,6 +155,13 @@ export function saysBillions(raw: string): boolean {
 /** One group of three behind a comma: «4,650» is 4650 to one person and 4.65 to another, as «4.650» is. */
 export const isCommaGroup = (raw: string): boolean => /^[1-9]\d{0,2},\d{3}$/.test(fold(raw));
 
+const SMALL = /^[1-9]\d{0,2}[.,]?\d{3}$/;
+/** A thousand and more, below a million, however its thousands are marked: 8000, 8.000 or 8,000; null for the rest. */
+export const smallNumber = (raw: string): number | null => {
+  const text = fold(raw);
+  return SMALL.test(text) ? Number(text.replace(/[.,]/g, "")) : null;
+};
+
 /** Whether every small number of a column is one comma group: none of them shows that the comma is a decimal mark. */
 function countsInCommaGroups(cells: readonly string[]): boolean {
   const small = cells.filter((raw) => {

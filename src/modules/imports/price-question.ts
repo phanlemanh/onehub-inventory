@@ -1,12 +1,13 @@
 // Row gia-chua-ro-don-vi (AC-10): the one question of a price column whose small numbers ask for their unit — is «8,000»
 // 8 million or 8 billion? — answered once for all of them. The answers go to `choices.values`, one for each text and in
 // words a person would type, so the server reads them as any typed answer. Pure and safe in the browser.
-import { fold } from "@/modules/company-config";
 import { readPrice } from "@/modules/listings";
 
+import { smallNumber } from "./cell-readers";
+import { isColumnAnswer } from "./cell-value";
 import { isFarPrice, medianOf } from "./column-facts";
 import { valueKey, type Choices, type ColumnMatch, type ValueChoice } from "./mark";
-import { namesOtherMoney } from "./price-header";
+import { namesOtherMoney, namesPerSqm } from "./price-header";
 import type { MarkedTable } from "./table";
 
 /** What a small number of a price column may count. */
@@ -38,13 +39,6 @@ export interface PriceQuestion {
   /** The answer every text without one of its own holds; null while nobody gave one. */
   chosen: CountedUnit | null;
 }
-
-/** A thousand and more, below a million, however its thousands are marked: 8000, 8.000 or 8,000. */
-const SMALL = /^[1-9]\d{0,2}[.,]?\d{3}$/;
-const smallNumber = (raw: string): number | null => {
-  const text = fold(raw);
-  return SMALL.test(text) ? Number(text.replace(/[.,]/g, "")) : null;
-};
 
 const COUNTED: Readonly<Record<CountedUnit, { word: string; times: number }>> = {
   Million: { word: "triệu", times: 1_000 },
@@ -85,6 +79,23 @@ export function answerAll(q: Pick<PriceQuestion, "texts">, unit: CountedUnit): C
   );
 }
 
+/**
+ * The answers after one press. What an earlier press said of the column goes: a price that was out of the question then,
+ * its row left out, asks again and never keeps the unit the person has since changed.
+ */
+export function pressAll(
+  values: Choices["values"],
+  q: Pick<PriceQuestion, "column" | "texts">,
+  unit: CountedUnit,
+): Choices["values"] {
+  const ofColumn = valueKey(q.column, "");
+  const others = Object.entries(values).filter(
+    ([key, answer]) =>
+      !(key.startsWith(ofColumn) && isColumnAnswer(key.slice(ofColumn.length), answer)),
+  );
+  return { ...Object.fromEntries(others), ...answerAll(q, unit) };
+}
+
 const isPrice = ({ target, mark }: ColumnMatch): boolean =>
   (mark === "keep" || mark === "fixed") &&
   target !== null &&
@@ -96,7 +107,7 @@ const isPrice = ({ target, mark }: ColumnMatch): boolean =>
  * of the home whatever it counts, and dollars are not đồng: each of those is asked by itself, as before.
  */
 const countsHomes = ({ header, facts }: ColumnMatch): boolean =>
-  facts?.priceAs !== "MillionPerSqm" && !facts?.priceDoubt?.perSqm && !namesOtherMoney(header);
+  facts?.priceAs !== "MillionPerSqm" && !namesPerSqm(header) && !namesOtherMoney(header);
 
 interface SmallPrice {
   raw: string;
@@ -104,13 +115,19 @@ interface SmallPrice {
   value: number;
   /** The cell took the answer it holds. */
   isTaken: boolean;
+  /** It took the answer for the column: it stays in the question whatever else changes, or nothing could change it. */
+  isHeld: boolean;
 }
 
-/** The small numbers of a column that ask for their unit, or asked and hold an answer, in the file's order. */
+/**
+ * The small numbers of a column that ask for their unit, answered or not, in the file's order. An answered one is known
+ * by what it asked: a far price a person answered never moves the middle of the others.
+ */
 function smallPrices(
   marked: Pick<MarkedTable, "columns" | "cells">,
   rows: readonly (readonly string[])[],
   column: number,
+  values: Choices["values"],
 ): SmallPrice[] {
   const unitAt = marked.columns.findIndex(
     (c) => c.target && "standard" in c.target && c.target.standard === "unitCode",
@@ -119,15 +136,21 @@ function smallPrices(
     const cell = cells[column];
     // A row the import leaves out for its repeated code asks nothing (questionsOf).
     if (!cell || cells[unitAt]?.why === "duplicate-unit") return [];
-    const isAsked = cell.mark === "ask" && cell.why === "price-unread";
-    if (!isAsked && cell.why !== "chosen") return [];
+    const isTaken = cell.mark !== "ask";
+    if ((isTaken ? cell.asked : cell.why) !== "price-unread") return [];
     const raw = (rows[r]?.[column] ?? "").trim();
     const value = smallNumber(raw);
-    return value === null ? [] : { raw, key: valueKey(column, raw), value, isTaken: !isAsked };
+    const key = valueKey(column, raw);
+    return value === null
+      ? []
+      : { raw, key, value, isTaken, isHeld: isTaken && isColumnAnswer(raw, values[key]) };
   });
 }
 
-/** The question of each price column that has one: two different texts at least, none far from the middle of them. */
+/**
+ * The question of each price column that has one: two different texts at least, none far from the middle of them. A price
+ * that holds the answer for the column keeps its question alone and far from the others too: there it is changed.
+ */
 export function priceQuestionsOf(
   marked: Pick<MarkedTable, "columns" | "cells">,
   rows: readonly (readonly string[])[],
@@ -136,10 +159,10 @@ export function priceQuestionsOf(
   return marked.columns
     .filter((c) => isPrice(c) && countsHomes(c))
     .flatMap((column) => {
-      const all = smallPrices(marked, rows, column.index);
+      const all = smallPrices(marked, rows, column.index, values);
       if (all.length === 0) return [];
       const middle = medianOf(all.map((p) => p.value));
-      const near = all.filter((p) => !isFarPrice(p.value, middle));
+      const near = all.filter((p) => p.isHeld || !isFarPrice(p.value, middle));
       const counts = new Map<string, PriceText>();
       for (const { raw, key, isTaken } of near)
         counts.set(key, {
@@ -149,7 +172,7 @@ export function priceQuestionsOf(
           isOwn: isOwnAnswer(values[key], isTaken),
         });
       const texts = [...counts.values()];
-      if (texts.length < 2) return [];
+      if (texts.length < 2 && !near.some((p) => p.isHeld)) return [];
       const shared = texts.filter((t) => !t.isOwn);
       const chosen =
         COUNTED_UNITS.find(

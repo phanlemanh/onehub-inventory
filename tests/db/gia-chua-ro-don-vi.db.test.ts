@@ -68,7 +68,9 @@ async function setUp() {
     req(`${ORIGIN}/api/v1/auth/session/company`, "PUT", { companyId: w.A }, cookie),
   );
   expect(chosen.status).toBe(200);
-  return { w, h, cookie };
+  /** What the server answered: the preview, and the two calls that write. */
+  const told = { preview: [] as string[], writing: [] as string[] };
+  return { w, h, cookie, told };
 }
 type Env = Awaited<ReturnType<typeof setUp>>;
 
@@ -106,6 +108,7 @@ async function applyFile(
       req(`${URL_}/preview`, "POST", { headers: HEADERS, choices, rows, about: said }, e.cookie),
     );
     expect(res.status, await errorOf(res)).toBe(200);
+    e.told.preview.push(await res.clone().text());
     return (await res.json()) as MarkedTable;
   };
   const lines = (await preview(about())).about!.lines!;
@@ -135,6 +138,7 @@ async function applyFile(
     ),
   );
   expect(opened.status, await errorOf(opened)).toBe(201);
+  e.told.writing.push(await opened.clone().text());
   const { id } = (await opened.json()) as { id: string };
   const res = await e.h.batch(
     req(
@@ -146,6 +150,7 @@ async function applyFile(
     id,
   );
   expect(res.status, await errorOf(res)).toBe(200);
+  e.told.writing.push(await res.clone().text());
   const listed = await e.w.db.owner.query<{ code: string; price: string | null }>(
     `select u.raw_code as code, l.list_price::text as price from listings l
        join listing_pending_units p on p.listing_id = l.id
@@ -196,6 +201,39 @@ describe("a price nobody answered (E5)", () => {
       null,
       null,
     ]);
+  });
+
+  it("why an answered price had asked is told to the screen, and written nowhere (AC-10)", async () => {
+    const e = await setUp();
+    const rows = ["8,000", "9,000", "12,000", "80,000"].map((c, i) => [`LY-${i + 1}`, c]);
+    await applyFile(e, rows, { "80,000": "80 tỷ" }, "Giá", { shared: "Billion" });
+    // The screen builds the column's question from it: a reason of a fixed list, never words of the file.
+    const last = JSON.parse(e.told.preview.at(-1)!) as MarkedTable;
+    expect(last.cells.map((row) => row.map((cell) => cell.asked ?? null))).toEqual(
+      rows.map(() => [null, "price-unread"]),
+    );
+    expect(e.told.writing.join("\n"), "the reason left with the answer of a write").not.toMatch(
+      /asked|price-unread|price-far/,
+    );
+    const { rows: tables } = await e.w.db.owner.query<{ name: string }>(
+      `select quote_ident(table_schema) || '.' || quote_ident(table_name) as name
+         from information_schema.tables
+        where table_type = 'BASE TABLE' and table_schema not in ('pg_catalog', 'information_schema')`,
+    );
+    const stored: string[] = [];
+    for (const { name } of tables) {
+      const all = await e.w.db.owner.query<{ text: string }>(
+        `select to_jsonb(t)::text as text from ${name} t`,
+      );
+      stored.push(...all.rows.map((r) => `${name} ${r.text}`));
+    }
+    // The import is among what was read, or the search below would find nothing anywhere.
+    expect(stored.some((r) => r.includes("import_runs") && r.includes(FILE))).toBe(true);
+    expect(stored.some((r) => r.includes("listings") && r.includes("80000000000"))).toBe(true);
+    expect(
+      stored.filter((r) => /"asked"|price-unread|price-far/.test(r)),
+      "why a price had asked was written down",
+    ).toEqual([]);
   });
 
   it("a unit left empty for one file is forgotten for it alone (AC-6)", async () => {

@@ -26,6 +26,8 @@ PRICE_ASK=src/modules/listings/ui/record-price-ask.tsx
 CALC=src/modules/listings/ui/record-parts/call-calc.tsx
 CALL=src/modules/listings/ui/record-parts/call-mode-rules.ts
 MODE=src/modules/listings/ui/record-parts/call-mode.tsx
+SUMMARY=src/modules/listings/ui/record-parts/draft-summary.ts
+BOX=src/modules/imports/ui/value-questions.tsx
 READ=src/modules/imports/cell-readers.ts
 VALUE=src/modules/imports/cell-value.ts
 FACT=src/modules/imports/column-facts.ts
@@ -101,6 +103,8 @@ red() {
 vt() { echo "npx vitest run $1 --coverage.enabled=false --maxWorkers=1${2:+ -t '$2'}"; }
 UNIT=tests/gia-chua-ro-don-vi.test.ts
 SCREEN=tests/gia-chua-ro-don-vi-man.test.tsx
+STATES=$(vt tests/gia-chua-ro-don-vi-cau-chung.test.ts)
+GRID=$(vt tests/gia-chua-ro-don-vi-quet-cau.test.ts)
 TYPED=$(vt "$UNIT" '\(AC-1, AC-2\)')
 PLACES=$(vt "$SCREEN" 'a price with two readings')
 NET=$(vt "$SCREEN" 'the net to seller|the other price boxes')
@@ -124,10 +128,10 @@ green() {
 case "$GROUP" in
   E1) of=("$TYPED" "$PLACES" "$NET" "$SCAN") ;;
   E2) of=("$ASKS") ;;
-  E3) of=("$COLUMNS_" "$SHARED" "$WIZARD") ;;
+  E3) of=("$COLUMNS_" "$SHARED" "$WIZARD" "$STATES" "$GRID") ;;
   E4) of=("$SWEEP") ;;
   E5) of=("$D") ;;
-  *) of=("$TYPED" "$PLACES" "$NET" "$SCAN" "$ASKS" "$COLUMNS_" "$SHARED" "$WIZARD" "$SWEEP") ;;
+  *) of=("$TYPED" "$PLACES" "$NET" "$SCAN" "$ASKS" "$COLUMNS_" "$SHARED" "$WIZARD" "$STATES" "$GRID" "$SWEEP") ;;
 esac
 for t in "${of[@]}"; do green "$t"; done
 echo "ban sao xanh truoc khi pha"
@@ -181,6 +185,13 @@ red "E1 · one more box in a file already listed, under a name already listed" "
   return <p>{String(readPrice(text).ok)}</p>;
 }
 function PriceRead({' 'a listed caller reads the words another time' "$SCAN"
+red "E1 · a price typed in the box of the result leaves the net in charge" "$MODE" \
+  'setCalc((c) => (c ? grossTyped(c) : c));' '' "$LOST" "$NET"
+red "E1 · one more price read through the summary of the draft" "$SUMMARY" 'price: priceOf(draft.price),' \
+  'price: priceOf(draft.price) ?? priceOf(draft.note),' 'a caller of the price reader is not listed' "$SCAN"
+red "E1 · one more function that reads a price for others" "$SUMMARY" 'export function priceOf(' \
+  'export const priceAgain = (typed: string) => readPrice(typed).ok;
+export function priceOf(' 'a function that reads a price for others is not listed' "$SCAN"
 red "E1 · one more floor read through its own reader" "$CALL" \
   'const floor = readFloor(draft.floor);' 'const floor = readFloor(draft.floor); void readFloor(draft.note);' \
   'a caller of the price reader is not listed' "$SCAN"
@@ -281,11 +292,13 @@ red "E3f · the answer reaches the first price alone" "$ASK" '    q.texts
       .filter((t) => !t.isOwn)' '    q.texts
       .slice(0, 1)
       .filter((t) => !t.isOwn)' 'a cell of the column still asks' "$WIZARD"
-red "E3f · an answer goes to the other price column too" "$ASK" 'key: valueKey(column, raw)' 'key: valueKey(3 - column, raw)' \
+red "E3f · an answer goes to the other price column too" "$ASK" 'const key = valueKey(column, raw);' \
+  'const key = valueKey(3 - column, raw);' \
   'an answer for one price column reached the other' "$SHARED"
-red "E3f · a cell with both marks joins the group" "$ASK" 'const SMALL = /^[1-9]\d{0,2}[.,]?\d{3}$/;' \
+red "E3f · a cell with both marks joins the group" "$READ" 'const SMALL = /^[1-9]\d{0,2}[.,]?\d{3}$/;' \
   'const SMALL = /^[1-9]\d{0,2}(?:[.,]?\d{3})+$/;' 'an answer reached a cell outside the group' "$SHARED"
-red "E3f · a far price joins the group" "$ASK" 'all.filter((p) => !isFarPrice(p.value, middle));' 'all.filter(() => middle > 0);' \
+red "E3f · a far price joins the group" "$ASK" 'all.filter((p) => p.isHeld || !isFarPrice(p.value, middle));' \
+  'all.filter(() => middle > 0);' \
   'an answer reached a cell outside the group' "$SHARED"
 red "E3f · the shared button covers an answer of its own" "$ASK" \
   '.filter((t) => !t.isOwn)
@@ -298,8 +311,11 @@ red "E3f · an answer in full doubted for the commas of the others" "$FACT" \
   'doubted?.bare === "to-100m" && isByCommas && !isCounted' 'doubted === undefined' \
   'an own answer was asked again' "$SHARED"
 red "E3f · prices per square metre join the question" "$ASK" \
-  'facts?.priceAs !== "MillionPerSqm" && !facts?.priceDoubt?.perSqm && !namesOtherMoney(header);' \
-  '!namesOtherMoney(header) || facts === null;' 'a price per square metre was offered as the price of a home' "$SHARED"
+  ' && !namesPerSqm(header) && ' ' && !facts?.priceDoubt?.perSqm && ' \
+  'a price per square metre was offered as the price of a home' "$SHARED"
+red "E3f · the walk meets a column of prices per square metre" "$ASK" \
+  ' && !namesPerSqm(header) && ' ' && !facts?.priceDoubt?.perSqm && ' \
+  'a price per square metre or in dollars was asked about as the price of a home' "$STATES"
 red "E3f · dollars join the question" "$ASK" ' && !namesOtherMoney(header);' ' && namesOtherMoney("") === false;' \
   'dollars were counted in đồng' "$SHARED"
 red "E3f · an answer nobody can read keeps its price asked" "$ASK" 'answer?.raw !== undefined && isTaken;' \
@@ -307,6 +323,41 @@ red "E3f · an answer nobody can read keeps its price asked" "$ASK" 'answer?.raw
   'a cell of the column still asks' "$SHARED"
 red "E3f · the answer kept for the next file" "$ASK" 'answerFor(t.raw, unit), remember: false }' \
   'answerFor(t.raw, unit), remember: true }' 'an answer was kept for the next file' "$WIZARD"
+
+GROUP_MOVED="an answer for one price changed what the column's question is about"
+NO_PLACE="a price of the column's answer has no question left"
+red "E3f · an answered far price joins the question" "$ASK" \
+  '(isTaken ? cell.asked : cell.why) !== "price-unread"' '(isTaken ? "price-unread" : cell.why) !== "price-unread"' \
+  "$GROUP_MOVED" "$STATES"
+red "E3f · a price that took the answer leaves the question for being far" "$ASK" \
+  'p.isHeld || !isFarPrice(p.value, middle)' '!isFarPrice(p.value, middle)' "$NO_PLACE" "$STATES"
+red "E3f · a price that took the answer and stands alone has no question" "$ASK" \
+  ' && !near.some((p) => p.isHeld)' '' "$NO_PLACE" "$STATES"
+red "E3f · the answer of the column settles a price per square metre" "$VALUE" \
+  'isColumnAnswer(raw, read.choice) && written.why !== "price-unread"' \
+  'isColumnAnswer(raw, read.choice) && written.why === "price-far"' \
+  "the column's answer settled a price that asks something else" "$STATES"
+red "E3f · the answer of the column settles a far price" "$VALUE" \
+  'isColumnAnswer(raw, read.choice) && written.why !== "price-unread"' \
+  'isColumnAnswer(raw, read.choice) && written.why === "price-per-sqm"' \
+  "the column's answer settled a price that asks something else" "$STATES"
+red "E3f · a press leaves the answers of an earlier one" "$ASK" '!(key.startsWith(ofColumn) &&' \
+  '!(key.startsWith("none") &&' 'a price kept the unit of an earlier press' "$STATES"
+red "E3f · the button on the screen leaves the answers of an earlier press" "$BOX" 'pressAll(choices.values, q, unit)' \
+  '{ ...choices.values, ...pressAll({}, q, unit) }' 'a price kept the unit of an earlier press' "$WIZARD"
+red "E3f · the grid meets an answered far price in the question" "$ASK" \
+  '(isTaken ? cell.asked : cell.why) !== "price-unread"' '(isTaken ? "price-unread" : cell.why) !== "price-unread"' \
+  "the column's question moved to other prices
+a price is not what was last said of it" "$GRID"
+red "E3f · the grid meets a price that leaves the question once it is answered" "$ASK" \
+  '(isTaken ? cell.asked : cell.why) !== "price-unread"' 'cell.why !== "price-unread"' "$NO_PLACE" "$GRID"
+red "E3f · both buttons say the same" "$ASK" '...Object.fromEntries(others), ...answerAll(q, unit)' \
+  '...Object.fromEntries(others), ...answerAll(q, unit && "Million")' 'a price does not follow the other button' "$STATES"
+red "E3f · the buttons stay when they change nothing" "$BOX" 'q.texts.every((t) => t.isOwn) ? null' \
+  'q.texts.length === 0 ? null' 'a button of the question changes nothing' "$WIZARD"
+red "E3f · a wrong press cannot be taken back on the screen" "$ASK" \
+  '(isTaken ? cell.asked : cell.why) !== "price-unread"' '(isTaken ? "price-unread" : cell.why) !== "price-unread"' \
+  'a wrong press can no longer be taken back' "$WIZARD"
 
 red "E4 · a cell with both marks written" "$VALUE" "$MIXED_ASKS" 'return out;' 'AC-4 owes a question: ' "$SWEEP"
 red "E4 · a column of commas written" "$READ" 'const isOpen = isUnitOpen && countsInCommaGroups(cells);' \
@@ -330,6 +381,9 @@ red "E5 · an answered column teaches its unit to the next file" "$STORE" \
   'const { priceUnit, propertySubType } = row.context!;' \
   'const { propertySubType } = row.context!; const priceUnit = "Million" as const;' \
   'the next file was not asked' "$D"
+red "E5 · why a price had asked is written with the import" "$STORE" \
+  '...(workAreas.length > 0 ? { workAreas } : {}),' \
+  '...(workAreas.length > 0 ? { workAreas } : {}), cells: marked.cells,' 'why a price had asked was written down' "$D"
 red "E5 · a unit left empty still writes the prices" "$CONTEXT" \
   'const reach: ImportContext[] =' 'const past = value === null ? l.contexts[0]?.priceBefore : undefined;
   if (field === "priceUnit" && past) return { ...l, ...said, contexts: [onlyBefore(past)], mark: "keep" };
