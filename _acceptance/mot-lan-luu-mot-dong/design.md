@@ -15,13 +15,22 @@ thêm. Hộp thư Zalo đã làm như vậy từ migration 072.
 | Cửa lưu | `save-door.ts`, `ui/http-save-door.ts`: mã lần bấm và dấu «hỏi nếu đã có» đi ở phần đầu của yêu cầu, không ở thân. Câu trả lời thêm: vừa ghi một cuộc như thế lúc mấy giờ |
 | Trí nhớ của trang | `call-lost.ts` nhớ thêm mã, nội dung và giờ gửi của lần chưa có câu trả lời; vẫn chỉ trong bộ nhớ, vẫn mất khi đổi người hay đổi sàn |
 | Màn | `call-mode.tsx`, `call-result.tsx`, `call-copy.ts` |
-| Đường lưu qua Bảng hàng | `listing-details-edit.tsx`, `use-listing-cell-edit.tsx`, và kiểu kết cục trong `components/candidate/use-change.tsx`: chuyển mã đi, chuyển giờ của cuộc trước về |
+| Trao mã cho cửa lưu | tệp mới `ui/record-parts/call-press-key.ts`. Không sửa `listing-details-edit.tsx`, `use-listing-cell-edit.tsx`, `use-change.tsx` |
 
 **Khoá lưu lại không phải mã trần.** Máy chủ băm mã cùng người, căn và toàn bộ nội dung. Dòng cuộc gọi không giữ giá hay chi tiết đã
 trả lời, nên so từng phần với dòng cũ là không đủ. Băm thì nội dung khác thành khoá khác, tức một cuộc khác. Mã trần không được lưu.
 
 **Mã đi ở phần đầu của yêu cầu.** Máy chủ bản trước từ chối trường lạ trong thân nhưng bỏ qua phần đầu lạ. Lùi bản thì trang đang mở
 vẫn lưu được cuộc gọi, chỉ mất phần chống trùng.
+
+**Vì sao không phải sửa đường lưu của Bảng hàng.** Trạng thái Gọi và ngăn kết quả đều được hỏi một câu ngay trước khi yêu cầu rời máy
+(`WriteTurn.leaves` và phần trước `door.save`), và cửa lưu chạy tiếp trong cùng một nhịp, không việc nào chen vào giữa. Mã được trao ở
+đúng lúc ấy, theo căn, và cửa lưu lấy ra dùng một lần. Các lần lưu của một căn đi lần lượt nên không lẫn mã. Câu trả lời «đã có cuộc như
+thế» về bằng kết cục xung đột có sẵn, còn giờ của cuộc ấy ghi vào chính mã đã trao, nên không thêm kiểu kết cục nào. Đã đối chiếu ở
+`db78ce412` (#460) và `d181b76b5` (#459): hai hàng ấy thêm một trường vào `WriteTurn`, không đổi điểm này.
+
+**Gửi lại mà căn đã ở bản mới hơn bản được gửi.** Cửa lưu báo Bảng hàng là căn đã đổi, kèm căn hiện tại, còn cuộc gọi thì báo đã lưu. Nhờ
+vậy Bảng hàng không coi thay đổi của người khác là của mình.
 
 **Thứ tự ở máy chủ.** Khoá căn; tìm khoá lưu. Thấy: kiểm vai và người giữ căn, rồi trả «đã lưu» hoặc «đã ghi lúc …», không ghi gì.
 Không thấy: đi đúng thứ tự hôm nay, không đổi bước nào; ngay trước khi ghi, có dấu hỏi thì tìm cuộc giống trong 10 phút. Cuộc giống là
@@ -46,8 +55,9 @@ Gửi lại mã cũ mà máy chủ báo căn đã bị đổi thì chắc cuộc
 
 ## Chỗ chồng với ZL-6
 
-ZL-6 chuyển phần lưu căn sang hàm `saveChange` và thêm trường tuỳ chọn `source` cho `recordOwnerCall` (migration 085). Hàng này cắt
-nhánh từ `main`, không xếp chồng lên ZL-6, và gộp sau ZL-6 nếu hàng ấy kịp mốc; ZL-6 bị dời thì vào thẳng.
+ZL-6 chuyển phần lưu căn sang hàm `saveChange` và thêm trường tuỳ chọn `source` cho `recordOwnerCall` (migration 085). Hàng này viết
+mã trên `main` sau khi #460 đã vào, không xếp chồng lên ZL-6. Trước khi chấm thì ghép bản ZL-6 đã đạt. Tới 12:00 ngày 30/12 mà ZL-6 chưa
+đạt thì chấm thẳng trên `main` và vào trước. Bộ chạy migration áp theo tên tệp còn thiếu, nên 089 vào trước 085 vẫn được.
 
 - **Mã là trường tuỳ chọn ở `recordOwnerCall`.** Không có mã thì ghi như hôm nay, cột `request_key` để trống. Cuộc gọi ghi từ gợi ý
   trả lời đã tự chống ghi hai lần theo gợi ý, nên không gửi mã và không phải đổi. Mã nằm ở phần đầu của yêu cầu, nên lối ấy cũng không
