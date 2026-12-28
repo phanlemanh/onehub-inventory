@@ -108,6 +108,15 @@ export const BREAKS = [
   },
   {
     of: "goi",
+    name: "the press that asked about a far price answers it the next time",
+    edits: [
+      [`${P}/call-mode.tsx`, "      !confirmed &&\n", "      !confirmed &&\n      !asking &&\n"],
+    ],
+    check: [`${T}/today-record.test.tsx`, "a far price is asked about"],
+    want: "một phím vừa hỏi giá đã tự trả lời",
+  },
+  {
+    of: "goi",
     name: "the close price is not asked for",
     edits: [
       [

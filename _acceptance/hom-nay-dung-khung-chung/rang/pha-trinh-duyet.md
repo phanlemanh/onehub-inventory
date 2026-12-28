@@ -8,9 +8,17 @@ Bản đã đo: `src/` của `062778b0d` (không đổi từ `b875892aa`), cộn
 
 | Phép | Phá gì, ở đâu | Bài phải đỏ | Câu đỏ thấy được | Chạy lúc nào, trên bản nào |
 | --- | --- | --- | --- | --- |
-| E2 | `call-mode-rules.ts`, `sheetCall`: gửi thay đổi giá thay vì cuộc gọi | `hom-nay-cuoc-goi`, ca «Active: every outcome» ở 360 | «owner_calls: 0 dòng, Active PriceLowered từ Hôm nay», cần 1, có 0. Ở 1440 ca ấy xanh: khung dựng cuộc gọi bằng `buildCall`, xem dòng dưới | 28/12 06:54 |
-| E2 | `call-mode-rules.ts`, `buildCall`: gửi thay đổi giá thay vì cuộc gọi | ca ấy ở 1440 | chờ chạy | chờ chạy |
+| E2 | `call-mode-rules.ts`, `sheetCall` (ngăn đáy): gửi thay đổi giá thay vì cuộc gọi | `hom-nay-cuoc-goi`, ca «Active: every outcome» ở 360 | «owner_calls: 0 dòng, Active PriceLowered từ Hôm nay», cần 1, có 0. Ở 1440 ca ấy xanh, xem dòng dưới | 28/12 06:54 |
+| E2 | `call-mode-rules.ts`, `buildCall` (khung): như trên | ca ấy ở 1440 | cùng câu, cần 1, có 0. Ở 360 ca ấy xanh | 28/12 07:07 |
+| E2 | `call-mode.tsx`: lần bấm lưu thứ hai không bị chặn | `hom-nay-cuoc-goi`, ca «two presses» ở 1440 | «the page sent more than one call», cần 1, có 2 | 28/12 06:52 |
+| E2 | `call-result.tsx`: như trên, ở ngăn đáy | ca ấy ở 360 | cùng câu, cần 1, có 2 | 28/12 07:08 |
 | E7 | `bottom-sheet.tsx`: bỏ trần cao `max-h-dvh` | `hom-nay-dung-khung-chung`, AC-7 ở 667×375, 844×390 và chữ 200 % | «lower: the sheet stands from -45 to 375», «from -30 to 390». Ca chữ 200 % đỏ vì hết 30 giây, không phải vì câu đo. Ca 360×640 xanh | 28/12 06:56 |
-| E7 | `record-pin.ts`: trả mốc 800 cho bề rộng vùng | `hom-nay-dung-khung-chung`, AC-8 ở Bảng hàng: vùng 656, 688, 700, 799 và hai ca cột thứ hai | «locator('[data-slot="call-mode"]') … element(s) not found», 6 trong 11 ca. Bốn ca Hôm nay xanh: Hôm nay không hỏi mốc này | 28/12 06:57 |
-| E7 | `call-result.tsx`: bỏ trống `ANSWERS_WRAP`, chữ dài không xuống dòng | `hom-nay-dung-khung-chung`, AC-8, tám ca khung 320 | «words, or a key's letter, out of their button», ví dụ chữ «K» của «Không nghe máy». Ca chữ 200 % xanh, xem dòng dưới | 28/12 06:58 |
-| E7 | `call-result.tsx`: `PAIRS` luôn hai cột **và** `ANSWERS_WRAP` bỏ trống | `hom-nay-dung-khung-chung`, AC-7, ca chữ 200 % | chờ chạy | chờ chạy |
+| E7 | `record-pin.ts`: trả mốc 800 cho bề rộng vùng | cùng bài, AC-8 ở Bảng hàng: vùng 656, 688, 700, 799 và hai ca cột thứ hai | «locator('[data-slot="call-mode"]') … element(s) not found», 6 trong 11 ca. Bốn ca Hôm nay xanh: Hôm nay không hỏi mốc này | 28/12 06:57 |
+| E7 | `call-result.tsx`: bỏ trống `ANSWERS_WRAP`, chữ dài không xuống dòng | cùng bài, AC-8, tám ca khung 320 của hai màn | «words, or a key's letter, out of their button», ví dụ chữ «K» của «Không nghe máy». Ca chữ 200 % xanh, xem dòng dưới | 28/12 06:58 |
+| E7 | `call-result.tsx`: `PAIRS` luôn hai cột **và** `ANSWERS_WRAP` bỏ trống | cùng bài, AC-7, ca chữ 200 % | chờ chạy | chờ chạy |
+| E7 | `focus-in-place.ts`: trả tiêu điểm mà để trình duyệt tự cuộn | cùng bài, ca «keeps its place … all but gone» ở 1440 | «the row is not just clear of the bar», cần 56, có 254. Hai ca dòng còn thấy vẫn xanh, nên có thêm ca này | 28/12 07:06 |
+| E7 | `ask-panel.tsx`: bỏ lề quanh ô viết | cùng bài, ca «the ring around the box one writes in is whole» ở 1024 và 1440 | «px left for a ring of 3», cần từ 3, có 0 | 28/12 06:53 |
+| E7 | `call-mode.tsx`: nút lưu cao 24 | `nut-luu-dung-cho`, ca «nút lưu ở Hôm nay cao bằng nút ấy ở Bảng hàng» ở 1024 và 1440 | «lower than the frame's buttons», cần từ 28, có 24 | 28/12 06:54 |
+| E9 | `page.tsx`: đọc hồ sơ theo địa chỉ cho người không có Hôm nay | `hom-nay-quyen`, cả ba vai không có Hôm nay | «sent with the page» | 28/12 06:49 |
+| E9 | `list-units.ts`: gửi hồ sơ của mọi căn | `hom-nay-quyen`, căn của chính môi giới | «sent with Today: a unit neither on the list nor in the address» | 28/12 06:49 |
+| E9 | `list-units.ts`: hồ sơ ở Hôm nay thiếu mục giấy tờ | `hom-nay-quyen`, căn của người khác | «parts, buttons and fields» | 28/12 06:50 |

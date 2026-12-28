@@ -3,7 +3,7 @@
 // record and the owner is written to in the same frame, one at a time and never over what a person typed; on a phone both
 // are a sheet from the bottom. Every call goes to the unit's history. Pinned red messages: «Hôm nay tự dựng ngăn riêng»,
 // «hai ngăn cùng mở», «chữ đang gõ mất», «cuộc gọi không vào lịch sử căn».
-import { act, cleanup, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -209,6 +209,27 @@ describe("a call from Today, beside the list", () => {
       T.buttonOf(T.TWO, RECORD),
     );
     expect(said()).toEqual([saved(T.ONE)]);
+  });
+
+  it("a far price is asked about: the press that asked, again and again, is no answer, and only the button that confirms saves", async () => {
+    await T.open();
+    await T.pressOn(T.ONE, RECORD);
+    await pick("lower");
+    const price = document.querySelector<HTMLInputElement>('[data-call-field="price"]')!;
+    await P.typeIn(price, "1 tỷ");
+    const byKeys = () =>
+      act(async () => void fireEvent.keyDown(price, { key: "Enter", ctrlKey: true }));
+    for (const press of [save, save, save, byKeys, byKeys, byKeys]) {
+      await press();
+      expect(T.sent, "một phím vừa hỏi giá đã tự trả lời").toEqual([]);
+      expect(P.slot("call-ask")).not.toBeNull();
+      expect(price.value).toBe("1 tỷ");
+    }
+    await P.press(P.slot("call-ask")!.querySelector("button"), "the button that confirms");
+    await waitFor(() => expect(T.sent).toHaveLength(1));
+    expect(T.sent[0]!.change).toMatchObject({
+      ...{ field: "call", outcome: "PriceLowered", listPrice: 1_000_000_000 },
+    });
   });
 
   it("after the last row's call the focus goes to the row now last, and after the only one's to the page", async () => {

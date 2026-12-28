@@ -35,7 +35,7 @@ Hợp đồng qua Cổng Phạm vi theo chính các lời ấy, mang ngày 27/12
 (28/12, 06:02). Người ghi `approved` là phiên soạn. Đây không phải chữ ký bằng chứng: Cổng Bằng chứng vẫn chờ chủ kho.
 
 Theo giám sát, lời ấy phủ bốn việc: «Ghi cuộc gọi» ở Hôm nay mở hồ sơ căn ở chế độ gọi, bỏ ngăn riêng; ô nhắn về khung chung; cuộc gọi vào
-lịch sử của căn, cả «Không nghe máy»; rào chặn ngăn riêng. Sáu chỗ dưới đây **không** nằm trong lời chủ kho. Phiên soạn và giám sát quyết
+lịch sử của căn, cả «Không nghe máy»; rào chặn ngăn riêng. Bảy chỗ dưới đây **không** nằm trong lời chủ kho. Phiên soạn và giám sát quyết
 lúc làm, và thẻ Cổng Bằng chứng nêu lại từng chỗ để chủ kho xét:
 
 - đang gõ mà rời trang (thanh bên, ô tìm, menu tài khoản, nút Lùi) thì hỏi trước, ở cả Hôm nay và Bảng hàng (AC-4);
@@ -43,7 +43,10 @@ lúc làm, và thẻ Cổng Bằng chứng nêu lại từng chỗ để chủ k
 - Bảng hàng ở vùng dưới 800 ghi cuộc gọi trong khung, hết ngăn phải thứ hai (AC-8);
 - từ Hôm nay nay xem được chủ nhà và ảnh của căn, đúng quyền của chính người ấy ở Bảng hàng (AC-9). Đây là quyền xem;
 - trang Hôm nay mang theo hồ sơ của các căn trong danh sách nên nặng thêm (con số ở mục Notes);
-- nút lưu ở máy tính đo từ 28 điểm ảnh, không còn đòi 44 ở cửa sổ 1024 (`bai-cu-phai-doi.md`).
+- nút lưu ở máy tính đo từ 28 điểm ảnh, không còn đòi 44 ở cửa sổ 1024 (`bai-cu-phai-doi.md`);
+- câu hỏi giá lệch xa, ở máy tính: tiêu điểm ở lại chỗ vừa bấm, không nhảy sang «Thôi». Chủ kho đã ký câu ngược lại cho ngăn cũ của Hôm nay
+  (hồ sơ `cham-hai-lan-khong-doi-gia`, AC-3, cỡ 1024 và 1440). Điều hồ sơ ấy bảo vệ vẫn đứng: phím vừa mở câu hỏi không bao giờ tự
+  trả lời nó, dù gõ lại lúc nào (E2A, E7). Giám sát gật ngày 28/12, thẻ ký phải nêu riêng chỗ này.
 
 Luật sản phẩm chạm: SP-1 (hồ sơ ở Hôm nay đọc qua đúng cửa của Bảng hàng), SP-3 (ô nhắn không gửi gì khi chưa bấm). Không bảng mới,
 không cửa máy chủ mới, không migration, không đổi mô hình nghiệp vụ.

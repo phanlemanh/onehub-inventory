@@ -405,6 +405,42 @@ test.describe("beside a list, 1024 and 1440 (AC-4, AC-6)", () => {
       else expect(await y(), "the row is not just clear of the bar").toBe(BAR);
     });
 
+  // A far price is asked about, and the keys stay where they were pressed. Nothing but the button that confirms answers the
+  // question, however late the next press comes: 700 ms is past the pause in which a press cannot be the person's own.
+  for (const [from, keys] of [
+    ["the button", ["Enter"]],
+    ["the price", ["Control+Enter", "Enter"]],
+  ] as const)
+    test(`a far price asked about: the keys pressed on from ${from} write nothing`, async ({
+      page,
+    }) => {
+      test.setTimeout(90_000);
+      const sent = await openToday(page);
+      await openCall(page);
+      await page.locator('[data-call-choice="lower"]').click();
+      const price = field(page, "price");
+      await price.fill("1 tỷ");
+      const at = from === "the button" ? page.locator('[data-slot="call-save"]') : price;
+      await at.focus();
+      await page.keyboard.press(keys[0]);
+      const question = page.locator('[data-slot="call-ask"]');
+      await expect(question).toBeVisible();
+      for (const gap of [700, 1000, 3000])
+        for (const key of keys)
+          for (const time of ["second", "third"]) {
+            await page.waitForTimeout(gap);
+            await page.keyboard.press(key);
+            const when = `${key}, the ${time} time, ${gap} ms later`;
+            await expect(question, `the question is gone: ${when}`).toBeVisible();
+            await expect(at, `the keys went elsewhere: ${when}`).toBeFocused();
+          }
+      await expect(price).toHaveValue("1 tỷ");
+      expect(sent.calls, "a key that asked has answered").toEqual([]);
+      // The same count sees a save when there is one.
+      await question.getByRole("button").click();
+      await expect.poll(() => sent.calls.length, "the count sees no save").toBe(1);
+    });
+
   test("the ring around the box one writes in is whole", async ({ page }) => {
     await openToday(page, "role=ListAgent&zalo=ready");
     await writers(page).first().click();
