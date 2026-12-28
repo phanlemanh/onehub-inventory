@@ -30,6 +30,7 @@ import {
   type Role,
   type World,
 } from "./zalo-san";
+import { pressAnswer } from "../e2e/dung-yen";
 
 export type Scene = {
   eval: "E1" | "E2" | "E3" | "E4" | "E5" | "E6" | "E7" | "E8";
@@ -550,10 +551,11 @@ export const SCENES = {
       expect(await standing(w)).toEqual(before);
 
       await button(page, "Ngắt").click();
-      await page
-        .locator('[data-slot="confirm-change"]')
-        .getByRole("button", { name: "Ngắt", exact: true })
-        .click();
+      await pressAnswer(
+        page
+          .locator('[data-slot="confirm-change"]')
+          .getByRole("button", { name: "Ngắt", exact: true }),
+      );
       await expect(settings(page)).toHaveAttribute("data-state", "disconnected");
       await expect(rowOf(page, "state")).toContainText(`${w.people.CompanyAdmin.name} ngắt lúc`);
       await until(() => w.keyHash() === null, "key file left", 10_000);
@@ -580,10 +582,11 @@ export const SCENES = {
       await w.kill(first);
       await openPage(page);
       await button(page, "Ngắt").click();
-      await page
-        .locator('[data-slot="confirm-change"]')
-        .getByRole("button", { name: "Ngắt", exact: true })
-        .click();
+      await pressAnswer(
+        page
+          .locator('[data-slot="confirm-change"]')
+          .getByRole("button", { name: "Ngắt", exact: true }),
+      );
       await expect(settings(page)).toHaveAttribute("data-state", "disconnected", {
         timeout: 5_000,
       });

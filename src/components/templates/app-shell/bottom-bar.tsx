@@ -7,6 +7,8 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { useActionPermission } from "@/components/candidate/action-permission";
+import { useHeightVar } from "@/components/candidate/height-var";
+import { BOTTOM_BAR_VAR } from "@/components/candidate/record-footer";
 import type { Role } from "@/generated/ontology";
 
 import { FILLED } from "../filled";
@@ -36,10 +38,12 @@ export function BottomBar({
 }) {
   const pathname = usePathname();
   const permitted = useActionPermission();
+  const measured = useHeightVar(BOTTOM_BAR_VAR);
   const entries = bottomBarItems(items, roles, permitted);
   if (entries.length === 0 && !account) return null;
   return (
     <nav
+      ref={measured}
       aria-label={FRAME_COPY.bottomBar}
       data-slot="app-shell-bottom-bar"
       className={cn(

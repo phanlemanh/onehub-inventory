@@ -27,7 +27,7 @@ vi.mock("../rules", async (importOriginal) => ({
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
 // The result line of an action is a toast (design/behaviors.md); the cases read what it was asked to say.
-const toast = vi.hoisted(() => vi.fn());
+const toast = vi.hoisted(() => Object.assign(vi.fn(), { dismiss: vi.fn() }));
 vi.mock("sonner", async (importOriginal) => ({
   ...(await importOriginal<typeof import("sonner")>()),
   toast,
@@ -732,7 +732,16 @@ describe("gan-du-an", () => {
     await act(async () =>
       answers[0]!(new Response(JSON.stringify({ assigned: 200, matched: 4, waiting: 196 }))),
     );
-    await waitFor(() => expect(toast).toHaveBeenCalledWith(C.assigned(4, 196)));
+    // Row hop-hoi-mot-cach-tra-loi: the notice also counts what was not sent, and leads back to it.
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith(
+        C.assignLeft(ASSIGN_AT_ONCE, 1, "căn"),
+        expect.objectContaining({
+          action: expect.objectContaining({ label: FRAME_COPY.reopen }) as unknown,
+        }),
+      ),
+    );
+    expect(toast).toHaveBeenCalledTimes(1);
     expect(answers, "a turn sent after closing").toHaveLength(1);
   });
 
