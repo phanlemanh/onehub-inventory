@@ -2591,6 +2591,38 @@
       ]
     },
     {
+      "ma": "V-3",
+      "cau_giao": "Ghim chung các hồ sơ đã ký: mọi hồ sơ mà mã của đợt 31/12 đã đổi được đo lại một lần trên nhánh chính, để PR sau không phải dừng vì bằng chứng cũ của hàng khác",
+      "vai": "nen",
+      "tieu_chi": 4,
+      "vi_sao": "Hồ sơ đã ký chỉ còn giá trị khi số đo khớp bản mã đang chạy. Nhiều hàng của mốc 31/12 chạm tệp mà hồ sơ trước theo dõi; đo lại trong từng PR thì mỗi PR trả giá một lần, đo gộp thì trả một lần. Giám sát đợt studio xếp việc này ngày 2026-12-26 và thêm hàng ngày 2026-12-28",
+      "hang": "T2",
+      "dung_tren": [
+        "14c",
+        "NQ-H"
+      ],
+      "slug": "ghim-chung-ho-so-da-ky",
+      "bat_khi": "Trên một bản nhánh chính đã có đủ các hàng của mốc 31/12: danh sách hồ sơ cũ do lệnh tìm ra, không gõ tay, và chứa mọi hồ sơ nêu trong ghi chú còn cũ lúc ấy; mỗi hồ sơ trong danh sách có số đo mới, mọi phép máy đạt; hồ sơ cham-hai-lan-khong-doi-gia được cập nhật phép đo trong rang/ trước, rồi đo E1 và E4; không tiêu chí nào bị bỏ hay nới; cổng trước gộp không còn nêu hồ sơ nào là cũ",
+      "nhom": "nen",
+      "dot": "phat-sinh-1612",
+      "vung": [
+        "_acceptance/doi-vai-khong-de-len-nhau/**",
+        "_acceptance/go-chu-khong-chon-nham/**",
+        "_acceptance/hop-thu-doc-va-tra-loi/**",
+        "_acceptance/hop-thu-giao-va-quyen/**",
+        "_acceptance/do-hoan-tac-lon-het-may-rui/**",
+        "_acceptance/cham-hai-lan-khong-doi-gia/**",
+        "_acceptance/hom-nay/**",
+        "_acceptance/hom-nay-nhac-coc-va-tam-ngung/**",
+        "_acceptance/don-mot-khoi-mot-kieu/**",
+        "_acceptance/khung-luoi-va-ngan-chi-tiet-3/**",
+        "_acceptance/bang-hang-mot-dong-cong-cu/**",
+        "_acceptance/canh-mot-khoi-mot-kieu/**",
+        "_acceptance/luoi-mot-kieu-dong-cong-cu/**"
+      ],
+      "ghi_chu": "Làm sau mốc 31/12, chưa gắn mốc nào. Người giữ: dãy C, dãy này cũng giữ bản cập nhật rang/ của cham-hai-lan-khong-doi-gia (E1, E4). Danh sách biết tới 2026-12-28, tính lại lúc làm: doi-vai-khong-de-len-nhau (E7); do-hoan-tac-lon-het-may-rui (7 phép); go-chu-khong-chon-nham, hop-thu-doc-va-tra-loi, hop-thu-giao-va-quyen; các hồ sơ giữ bốn bài hom-nay, khung-luoi-3, nhac-coc-tam-ngung, don-mot-kieu của tests/e2e-db: hom-nay, hom-nay-nhac-coc-va-tam-ngung, don-mot-khoi-mot-kieu, khung-luoi-va-ngan-chi-tiet-3, bang-hang-mot-dong-cong-cu, canh-mot-khoi-mot-kieu, luoi-mot-kieu-dong-cong-cu. Hạng và số tiêu chí là dự kiến"
+    },
+    {
       "ma": "ZL-1",
       "cau_giao": "Quản trị sàn nối Zalo của sàn bằng quét mã, thấy kết nối còn sống hay đã mất, và ngắt được",
       "vai": "Quản trị sàn",
