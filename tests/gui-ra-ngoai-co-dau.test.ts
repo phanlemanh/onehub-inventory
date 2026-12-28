@@ -11,6 +11,8 @@ import { describe, expect, it } from "vitest";
 const ROOT = join(import.meta.dirname, "..");
 const INBOX = "src/modules/messaging/ui/inbox/inbox-screen.tsx";
 const GREETING = "src/modules/messaging/ui/person/greeting-box.tsx";
+/** The drawer of Today (row ZL-5) has the box of the inbox, outside the inbox. */
+const ASK = "src/modules/messaging/ui/ask/ask-panel.tsx";
 const LAYOUT = "src/app/(app)/layout.tsx";
 /** The end of the address of a door that sends to somebody. */
 const DOOR = /(^|\/)(invitations|messages)$/;
@@ -172,6 +174,12 @@ describe("what sends to somebody outside is marked", () => {
       INBOX,
       (t: string) => t.replace(` ${MARK}`, ""),
       ["src/modules/messaging/ui/inbox/entry.tsx", "src/modules/messaging/ui/inbox/write-box.tsx"],
+    ],
+    [
+      "the drawer that asks an owner loses the mark",
+      ASK,
+      (t: string) => t.replace(/\s+data-sends-out\b/, ""),
+      ["src/modules/messaging/ui/inbox/write-box.tsx"],
     ],
     [
       "a new button invites",

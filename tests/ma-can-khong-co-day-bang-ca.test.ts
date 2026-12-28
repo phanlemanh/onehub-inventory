@@ -24,7 +24,7 @@ import {
 } from "@/modules/listings/ui/inventory-rows";
 import { suggestionText } from "@/modules/listings/ui/record-parts/draft-suggest";
 import { listingView } from "@/modules/listings/ui/listing-record";
-import { unitNameOf } from "@/modules/workspace/ui/today-screen";
+import { unitNameOf } from "@/modules/workspace/ui/today-row";
 
 const HEADERS = {
   ...Object.fromEntries(INVENTORY_FIELDS.map((f) => [f, f])),

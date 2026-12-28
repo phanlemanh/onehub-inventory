@@ -297,6 +297,12 @@ const API_DOORS = [
   "GET /api/v1/messaging/conversations/[id]/unlock",
   "POST /api/v1/messaging/conversations/[id]/unlock",
   "GET /api/v1/messaging/relations/[contact]",
+  // Row ZL-5: an owner asked from Today, the inbox's next tasks, and the way there from a record.
+  "GET /api/v1/messaging/asks",
+  "GET /api/v1/messaging/asks/[listing]",
+  "POST /api/v1/messaging/asks/[listing]",
+  "GET /api/v1/messaging/next-tasks",
+  "GET /api/v1/messaging/talks",
 ];
 const EXEMPT_API = [
   "POST /api/v1/auth/code",

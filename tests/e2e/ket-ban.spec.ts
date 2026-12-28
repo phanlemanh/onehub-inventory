@@ -77,7 +77,7 @@ async function answer(page: Page, doors: Doors = {}, inbox?: Said, zalo = ""): P
     const path = new URL(request.url()).pathname.replace("/api/v1/messaging", "");
     if (
       inbox &&
-      /^\/(inbox|find|tasks\/k$)/.test(path) &&
+      /^\/(inbox|find|next-tasks|tasks\/k$)/.test(path) &&
       !(`${request.method()} ${path}` in doors)
     )
       return route.fallback();

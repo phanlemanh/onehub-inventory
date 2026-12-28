@@ -73,6 +73,7 @@ function OwnerLine({
   words: w,
   mine,
   later,
+  typed,
   shown,
   onReveal,
   onEdit,
@@ -83,6 +84,8 @@ function OwnerLine({
   mine: boolean;
   /** Not the first owner of the unit. */
   later: boolean;
+  /** An owner is being written or edited here, with something typed. */
+  typed: boolean;
   shown: readonly string[] | undefined;
   onReveal: () => void;
   /** Row 18b: present only when this person may edit this owner's contact (updateContact, Hỏi-6). */
@@ -96,6 +99,7 @@ function OwnerLine({
     hasPhone: owner.phoneTail !== null,
     kept: mine,
     later,
+    ...(typed && { typed }),
   };
   const actions: RecordAction[] = [];
   if (!shown) actions.push({ action: "viewOwnerPhone", label: w.reveal, onSelect: onReveal });
@@ -848,6 +852,7 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
                 words={words}
                 mine={mine}
                 later={i > 0}
+                typed={bothLeave.dirty}
                 // Masked again once the owner is read at another version: the number revealed may be the one replaced.
                 shown={shown[o.id]?.of === versionOf(o) ? shown[o.id]!.phones : undefined}
                 onReveal={() => void reveal(o)}

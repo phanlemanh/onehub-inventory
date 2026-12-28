@@ -62,6 +62,8 @@ type Typed = { digits: string; looking?: true; end?: End };
 type State = {
   offer: ZaloPeople["offer"] | null;
   relations: ZaloPeople["relations"];
+  /** The conversation of each owner who has one with a message (row ZL-5). */
+  talks: Record<string, string>;
   spots: Record<string, Spot>;
   typed: Record<string, Typed>;
   boxes: Record<string, Box>;
@@ -139,12 +141,21 @@ export class People {
     private readonly drafts: Drafts,
   ) {
     this.ask = askFor(drafts, () => {
-      this.put({ offer: null, relations: null, spots: {}, typed: {}, boxes: {}, held: {} });
+      this.put({
+        offer: null,
+        relations: null,
+        talks: {},
+        spots: {},
+        typed: {},
+        boxes: {},
+        held: {},
+      });
       this.left = true;
     });
     this.state = {
       offer: given?.offer ?? null,
       relations: given?.relations ?? null,
+      talks: given?.talks ?? {},
       spots: {},
       typed: {},
       boxes: {},
@@ -175,10 +186,11 @@ export class People {
   /** Not theirs any more: nothing that was read stays. `box` stays only to say why the press did not go. */
   private bar(contactId: string, keep?: "box") {
     this.barred.add(contactId);
-    const { relations, spots, boxes } = this.state;
+    const { relations, talks, spots, boxes } = this.state;
     const { card: _card, ...spot } = spots[contactId] ?? {};
     this.put({
       relations: relations && without(relations, contactId),
+      talks: without(talks, contactId),
       spots: { ...spots, [contactId]: spot },
       ...(!keep && { boxes: without(boxes, contactId) }),
     });
@@ -212,7 +224,11 @@ export class People {
     );
     for (const id of edited) relations![id] = this.state.relations?.[id] ?? NEVER;
     const { relations: before, spots, boxes } = this.state;
-    this.put({ offer: people?.offer ?? null, relations: relations ?? null });
+    this.put({
+      offer: people?.offer ?? null,
+      relations: relations ?? null,
+      talks: people?.talks ?? {},
+    });
     // A name, a word of a lookup and a greeting are of the person they were said of.
     for (const id of new Set([...Object.keys(spots), ...Object.keys(boxes)]))
       if (isGone(before?.[id], relations?.[id])) this.leave(id);
@@ -300,16 +316,19 @@ export class People {
   read = async (contactId: string): Promise<boolean> => {
     const edits = this.edits.get(contactId);
     this.asking.set(contactId, (this.asking.get(contactId) ?? 0) + 1);
-    const answer = await this.ask<Omit<ZaloPeople, "relations"> & { relation: RelationView }>(
-      `/relations/${contactId}`,
-    );
+    const answer = await this.ask<{
+      offer: ZaloPeople["offer"];
+      relation: RelationView;
+      talk?: string;
+    }>(`/relations/${contactId}`);
     this.asking.set(contactId, this.asking.get(contactId)! - 1);
     // Asked before an edit: the read that the edit started speaks for the contact as it is now.
     if (edits !== this.edits.get(contactId)) return true;
     if (answer.ok) {
       this.out = false;
       this.barred.delete(contactId);
-      this.put({ offer: answer.body.offer });
+      const { offer, talk } = answer.body;
+      this.put({ offer, ...(talk && { talks: { ...this.state.talks, [contactId]: talk } }) });
       this.know(contactId, answer.body.relation);
     } else if (answer.why === "forbidden") this.bar(contactId);
     else if (answer.why === "signed-out") this.signedOut();

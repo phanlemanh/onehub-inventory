@@ -1794,6 +1794,17 @@ concepts:
     own: true
     pref: Tra số chủ nhà
     en: Look up an owner on Zalo
+  # Row ZL-5 (nhan-chu-nha-tu-hom-nay): a message sent from a row of Today, and the task of Today a conversation still waits for.
+  MessageOwner:
+    kind: action
+    own: true
+    pref: Nhắn
+    en: Message the owner of a unit
+  NextTask:
+    kind: field
+    own: true
+    pref: Việc kế
+    en: Next task
   # Row ZL-3 (hop-thu-giao-va-quyen): who looks after a conversation, and what a number proves.
   ContactNumber:
     kind: entity
