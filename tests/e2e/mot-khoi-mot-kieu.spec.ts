@@ -14,9 +14,11 @@ import { OWN_PRESS_MS } from "../../src/components/candidate/own-press";
 import { FRAME_COPY } from "../../src/components/templates/frame-copy";
 import { statusLabel } from "../../src/lib/format";
 import { label } from "../../src/modules/company-config";
+import { sampleUnits, subdivisionNameOf } from "../../src/modules/catalog/sample";
 import { defaultFeeSchedule } from "../../src/modules/company-config/fee-schedule";
 import { SAMPLE_NAME_PREFIX, SAMPLE_NAME_SUFFIX } from "../../src/modules/contacts/sample";
 import { OWNER_COPY } from "../../src/modules/contacts/ui/owner-copy";
+import { SAMPLE_COMPANY, buildSampleListings } from "../../src/modules/listings/sample";
 import { CALL_COPY } from "../../src/modules/listings/ui/record-parts/call-copy";
 import { COPY_COPY } from "../../src/modules/sharing/ui/copy-text";
 import { SEND_COPY } from "../../src/modules/sharing/ui/send-copy";
@@ -32,6 +34,10 @@ const OWNED = "4d415500-0001-4000-8000-000000000015";
 const ON_OFFER = "4d415500-0001-4000-8000-00000000001a";
 /** A sample unit that may be sent (chep-cho-khach.spec.ts). */
 const SENDABLE = "0703";
+const { listings: SAMPLE } = buildSampleListings({
+  companyId: SAMPLE_COMPANY.id,
+  units: sampleUnits().map((u) => ({ ...u, subdivisionName: subdivisionNameOf(u) })),
+});
 const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const NAME = "[Tên] vừa gõ";
 // A little over the sample price (3,83 tỷ): a change past 20 % is asked about again before it is saved.
@@ -324,9 +330,14 @@ test.describe("the page read again for the filter the grid wrote (NQ-B)", () => 
     const region = page.locator('[data-slot="data-region"]').filter({ visible: true });
     await suaTrang(region, (el) => el.setAttribute("data-same-list", ""));
 
-    // The phone's sheet saves at the real door, which has no database here: it is answered as saved.
+    // The phone's sheet saves at the real door, which has no database here: it is answered as saved, with the whole unit as
+    // the server answers a call, for the list and the record take it over.
+    const unit = SAMPLE.find((l) => l.id === ON_OFFER);
+    expect(unit, "the sample unit on offer").toBeDefined();
     await page.route(`**/api/v1/listings/${ON_OFFER}`, (route) =>
-      route.fulfill({ json: { listing: { id: ON_OFFER, version: 2 } } }),
+      route.fulfill({
+        json: { listing: { ...unit, lastConfirmedAt: new Date().toISOString(), version: 2 } },
+      }),
     );
     // The answer of the page read again waits until the words are typed: on a slow line it comes that late. It carries
     // another title, so the case sees when the page has taken it.

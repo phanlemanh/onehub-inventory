@@ -282,7 +282,12 @@ export function ListingListRecord({
     [api, readAgain],
   );
   const add = useCallback(() => router.replace(ADD_AT), [router]);
-  const rows = useMemo(() => new Map(edit.rows.map((row) => [row.id, row])), [edit.rows]);
+  // The edits hold the rows they began with on the sample company, which is never read again: a unit the page is given later
+  // is taken from that reading, and a row held here wins over it.
+  const rows = useMemo(
+    () => new Map([...(sample ? read.rows : []), ...edit.rows].map((row) => [row.id, row])),
+    [sample, read, edit.rows],
+  );
   const record = useMemo(
     () =>
       read &&

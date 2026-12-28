@@ -1017,7 +1017,16 @@ test.describe("E7 · on a phone the record is the whole screen", () => {
     await assertPhoneFullScreen(page);
     const shape = await panel(page).evaluate((el) => {
       const body = el.querySelector('[data-slot="record-panel-body"]')!;
-      const record = body.firstElementChild;
+      // The frame draws its body once and moves it between the phone and the column, so the record stands in layers
+      // that draw nothing. Only such a layer is walked through, and only when it holds one child: a layer with a box
+      // of its own, or anything drawn before the record, ends this walk short of it.
+      let record = body.firstElementChild;
+      while (
+        record &&
+        getComputedStyle(record).display === "contents" &&
+        record.childElementCount === 1
+      )
+        record = record.firstElementChild;
       const card = record?.firstElementChild;
       // Row 3h (A, owner «Duyệt cả bốn nhóm» 27/11): the body opens on status and price, then project · kind; the unit
       // code is the record's title only, and the three facts are gone: the unit's block says them once.
