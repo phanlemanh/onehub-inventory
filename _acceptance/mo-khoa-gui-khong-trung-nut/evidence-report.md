@@ -197,6 +197,10 @@ Round 1: BLOCKED — `DATABASE_URL= make e2e` vượt thời lượng khai trư�
 Ghi thêm sau vòng một, do phiên làm hàng này ghi, không phải bên chấm:
 
 - Trên Mini M6-01 không còn tiến trình của lượt bị cắt: kiểm lúc 16:32, chỉ có trình duyệt và máy chủ của E1.
-- Chạy lại riêng `DATABASE_URL= make e2e` một lần theo luật 48, cùng máy, cùng commit, không phép nào chạy cạnh: lại bị cắt ở hạn 60 phút, lúc 17:55:22 ngày 28/12. Xong 6.760 trên 6.776 ca, không ca nào đỏ; lượt trong vòng xong 6.724 ca, không ca nào đỏ. 16 ca không có kết quả ở cả hai lượt, đều ở khổ 1440, trong `sua-ca-ho-so`, `sua-tren-o` và `the-loai-hinh-bang-hang`. Kết luận của vòng vẫn là BLOCKED.
+- `DATABASE_URL= make e2e` đã chạy ba lượt, cùng commit, cùng hạn 60 phút. Bộ có 6.776 ca; «tự bỏ qua» là ca viết cho khổ màn khác.
+  - Lượt 1, trong vòng, Mini M6-01: bị cắt ở hạn. 3.273 đạt, 3.451 tự bỏ qua, 0 đỏ, 52 chưa có kết quả.
+  - Lượt 2, chạy riêng theo luật 48, Mini M6-01: bị cắt ở hạn lúc 17:55:22 ngày 28/12. 3.299 đạt, 3.461 tự bỏ qua, 0 đỏ, 16 chưa có kết quả.
+  - Lượt 3, chạy riêng, máy Studio: xong lúc 19:02:02 ngày 28/12, mã 0, 43,2 phút. 3.312 đạt, 3.464 tự bỏ qua, 0 đỏ, đủ 6.776 ca.
+  - Hai lượt đầu không có ca đỏ, chỉ thiếu giờ, nên lượt 3 đổi máy chứ không đổi mã hay hạn. Kết luận của vòng vẫn là BLOCKED tới khi lượt chấm chạy lại.
 - Đo thêm cho AC-3 ở 640, 768, 1024, 1280 và 1504 chữ thường, 320 và 360 ở chữ 125 % và 150 %, 1280 ở 150 %. Ở cả mười, «Đúng là họ nhắn» nằm hẳn bên phải chỗ «Đóng» vừa đứng. Từ 640 trở lên, chữ thường, nút đóng rộng từ 58 thành 94 điểm khi «Đóng» thành «Chưa chắc», nên vế «ở cỡ chữ thường nó giữ cả bề rộng» của AC-3 không đúng ở đó. Chủ kho quyết lúc 18:08 ngày 28/12: thêm chữ «trên điện thoại» vào vế ấy, không sửa mã.
 - Ca gieo số giả ở `hop-thu.spec.ts`: ở cả bốn khổ, phép đọc cũ không thấy số, phép đọc trọn khung tin thì thấy.
