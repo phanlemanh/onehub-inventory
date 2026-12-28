@@ -122,16 +122,12 @@ scene("E8 · mã của sàn khác: từ chối, không dòng nào đổi", 420_0
   }
   // The same address tells their own agent of the conversation, and nobody of another company.
   for (const [one, wanted] of [
-    [pages.D, [id]],
+    [pages.D, [{ contactId: a.contactId, conversationId: id }]],
     [next, []],
   ] as const) {
     const talks = await one.request.get(`/api/v1/messaging/talks?contact=${a.contactId}`);
     expect(talks.status(), "conversation of another company").toBe(200);
-    const told = (await talks.json()) as { talks: { id: string }[] };
-    expect(
-      told.talks.map((talk) => talk.id),
-      "conversation of another company",
-    ).toEqual(wanted);
+    expect(await talks.json(), "conversation of another company").toEqual({ talks: wanted });
   }
   await w.asked(2);
   expect(await written(w)).toEqual(before);

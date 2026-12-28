@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui, api]
 screens: [today, inventory, contacts, inbox]
-status: implemented
+status: signed-off
 approved_by: Phan Le Manh
 approved_at: 2026-12-24
 design_doc: _acceptance/nhan-chu-nha-tu-hom-nay/design.md
@@ -114,7 +114,9 @@ luật. Mọi trường hợp khác vẫn bị cơ sở dữ liệu từ chối.
   chữ, bấm «Gửi»; số kia trả lời · Then người cầm máy xác nhận trước đó chưa có tin nào, rồi nhận đúng một tin đúng chữ; dấu và câu trả lời hiện ở chính việc ấy trong 60 giây và trong Hộp thư. Nhật ký thử chỉ có tên bước, giờ,
   nguồn, commit. **Sửa ngày 27/12:** người dùng chấm lần thử 22:07 là đạt, dù lúc kết bạn hai số đã có lời chào hay nhãn dán. Chủ kho:
   «Tôi chấp nhận kết quả không test lại nữa», rồi «Nên ghi vào là người dùng chấm đạt». Vì vậy, cho riêng lần ấy, bỏ điều kiện «chưa từng nhắn
-  nhau» và lời xác nhận «trước đó chưa có tin nào». Các vế khác giữ nguyên.
+  nhau» và lời xác nhận «trước đó chưa có tin nào». Các vế khác giữ nguyên. **Sửa ngày 28/12:** sau lần thử, mã Hộp thư đổi ở ca căn đã xoá
+  khỏi kho. Chủ kho: «Giữ kết quả thử Zalo thật tối 27/12 cho bản đã sửa, đồng ý sửa phép E12 để nhận lời này». Lời ấy chỉ nhận sáu tệp, đúng
+  từng byte, ghi ở `evidence/thu-that-chap-nhan.jsonl`; tệp nào đổi thêm thì E12 đỏ lại. Chưa ai thử bản đã sửa với Zalo thật.
 
 ## Coverage
 
@@ -238,3 +240,7 @@ không có việc kế. Đây là lối chặt nhất khớp lời đã duyệt:
   - `expected` của E12 viết «tại đúng commit đang chấm»; bộ đọc nhận nhật ký của commit trước, miễn là không tệp nào trong danh sách của
     `rang/doc-thu-that.mjs` đổi từ đó tới bản đang chấm.
   - Trang riêng của khách chưa có trong kho: AC-9 đo link khách, danh sách link và chữ chép. Hàng làm trang ấy phải đo.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-28:
+  - Ngoài-1: nếu sau này một màn bị lỗi với người không được xem, thay vì từ chối đúng cách, bài kiểm trên trình duyệt có thể không báo. Hai
+    cửa của Hôm nay đã có bài kiểm khác giữ.
+  - Ngoài-3: căn đã xoá khỏi kho thì mã căn vẫn đọc được trong chữ của câu hỏi đã gửi, với người vốn được đọc cuộc trò chuyện ấy.
