@@ -95,5 +95,6 @@
       "i": 4,
       "p": "Chữ bị cắt từng chỉ được xem ở một khổ ảnh. Đã đo ở cả 63 trường hợp và thêm ảnh máy nhỏ."
     }
-  ]
+  ],
+  "analyst_plain": "Phép quét màu viết tay (E6) xanh cả trên mã cũ, nên chỉ giữ cho màn không tệ đi, không chứng minh hàng này làm được gì. Bảy phép riêng của hồ sơ không chạy được trên mã cũ vì bài đo chưa có ở đó; bằng chứng «trước thì hỏng» lấy từ các phép phá."
 }
