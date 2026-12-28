@@ -49,6 +49,28 @@ const picturesAreIn = (page: Page) =>
     }),
   );
 
+/** A slow machine may take this long to answer what a page asks; past it the picture is red, not taken. */
+const ANSWERED = { timeout: 60_000 };
+
+/** No part of the screen says that it is still loading: the calculator by its own mark, every other part as busy. */
+const nothingIsLoading = (page: Page) =>
+  expect(
+    page.locator('[data-call-calc="loading"]:visible, [aria-busy="true"]:visible'),
+    "a part of the screen is still loading",
+  ).toHaveCount(0, ANSWERED);
+
+/**
+ * The calculator of the call mode has its boxes, so the company's fees were read: neither on their way nor failed. A phone's sheet
+ * has no calculator.
+ */
+const feesAreIn = async (page: Page, width: Width) => {
+  if (width < 768) return;
+  await expect(
+    page.locator('[data-slot="call-calc"]:not([data-call-calc])'),
+    "the fees of the calculator were never read",
+  ).toBeVisible(ANSWERED);
+};
+
 /** One state, come to anew at each width: which frame opens depends on the width it was pressed at. */
 async function shots(
   page: Page,
@@ -60,6 +82,7 @@ async function shots(
     await page.setViewportSize({ width, height: HEIGHTS[width] });
     await come(width);
     await quiet(page);
+    await nothingIsLoading(page);
     await picturesAreIn(page);
     await page.mouse.move(0, 0);
     for (const colorScheme of ["light", "dark"] as const) {
@@ -105,11 +128,13 @@ test("the record: a call, reading it, a record not read, a unit that is gone", a
   await shots(page, "hom-nay-goi", EVERY, async (width) => {
     await openToday(page);
     await press(called(width));
+    await feesAreIn(page, width);
   });
   await shots(page, "bang-hang-goi", EVERY, async (width) => {
     await openInventory(page, `?record=${called(width)}`);
     await page.locator('[data-slot="record-call-open"]').click();
     await expect(results(page)).toBeVisible();
+    await feesAreIn(page, width);
   });
   await shots(page, "hom-nay-doc", EVERY, async () => {
     await openToday(page, `?record=${full}`);

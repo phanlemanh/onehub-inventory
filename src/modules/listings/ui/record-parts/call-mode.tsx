@@ -225,7 +225,15 @@ export function CallMode({
     return () => release();
   }, [hold, release]);
   const ready = fees.state === "ready" ? fees.items : null;
-  const calcNow = calc ?? (ready ? calcStart(listing.feeInclusion, ready) : null);
+  const calcFirst = ready ? calcStart(listing.feeInclusion, ready) : null;
+  const calcNow = calc ?? calcFirst;
+  // Two boxes of the calculator, which the draft knows nothing of: the net typed last while it gives no asking price, and a
+  // rate for this sum only. The person's words all the same.
+  const netAlone =
+    calcNow?.from === "net" && calcNow.net.trim() !== "" && !grossAfter(calcNow, ready ?? [])
+      ? calcNow.net
+      : null;
+  const typedBroker = calcNow && calcNow.broker !== calcFirst?.broker ? calcNow.broker : null;
 
   const status = listing.standardStatus ?? "Active";
   const tx = listing.transaction;
@@ -248,7 +256,8 @@ export function CallMode({
     draft.floor.trim() !== "" ||
     (draft.price !== null && draft.price !== startPrice) ||
     draft.closePrice.trim() !== "" ||
-    draft.closeDate !== startDate;
+    draft.closeDate !== startDate ||
+    typedBroker !== null;
 
   const back = () => {
     leaveCallMode();
@@ -266,7 +275,10 @@ export function CallMode({
     typed: () => {
       const result = pickedOutcome === null ? null : C.outcome(pickedOutcome, tx);
       const closeDate = draft.closeDate === startDate ? null : draft.closeDate;
-      return callInWords({ ...draft, result, closeDate }, w);
+      // The net took the place of the price before it: that one is no longer what the person means.
+      const said = netAlone === null ? draft.price : null;
+      const calculator = { price: said, net: netAlone, broker: typedBroker };
+      return callInWords({ ...draft, ...calculator, result, closeDate }, w);
     },
   };
   useRecordLeave(leaveWords);

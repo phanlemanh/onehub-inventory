@@ -6,6 +6,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { defaultFeeSchedule } from "../../src/modules/company-config/fee-schedule";
 import { sampleKeeperOf } from "../../src/modules/listings/sample";
+import { QUERY_WORD } from "../../src/modules/listings/ui/query-words";
 
 import { dungYen } from "./dung-yen";
 import { regionReady } from "./phone-list";
@@ -60,98 +61,123 @@ const SCREENS = {
   },
 } as const;
 
-/** Types a code that is not the open unit's in the search box, and takes the first suggestion. */
-async function seek(page: Page): Promise<void> {
+/** Types a code that is not the open unit's in the search box, and takes the first suggestion; the code. */
+async function seek(page: Page): Promise<string> {
   const box = page.locator('[data-slot="command-input"]');
   await expect(box).toBeVisible();
   const title = await page.locator('[data-slot="record-panel"] h2').first().innerText();
-  await box.fill(CODES.find((code) => !title.includes(code))!);
+  const code = CODES.find((one) => !title.includes(one))!;
+  await box.fill(code);
   await expect(page.getByRole("option").first()).toBeVisible();
   await page.keyboard.press("Enter");
+  return code;
 }
 
+/** Menus, lists and boxes that stand over the page, those a question hides from a screen reader too. */
+const layers = (page: Page) =>
+  page.locator(
+    '[data-base-ui-portal] :is([role="menu"], [role="listbox"], [role="dialog"], [role="alertdialog"])',
+  );
 const outside = (page: Page) =>
   page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
 
-/** Each way out: what the hand does, and whether the page is another one after it. */
-const WAYS: Record<string, { go: (page: Page, other: string) => Promise<unknown>; away: boolean }> =
-  {
-    "thanh trái": {
-      go: (page, other) => page.locator(`a[href="${other}"]:visible`).first().click(),
-      away: true,
-    },
-    "thanh trên, ô tìm": {
-      go: async (page) => {
-        await page
-          .locator("header")
-          .getByRole("button", { name: /Gõ mã căn/ })
-          .click();
-        await seek(page);
-      },
-      away: false,
-    },
-    "phím tắt Ctrl+K": {
-      go: async (page) => {
-        await page.keyboard.press("ControlOrMeta+k");
-        await seek(page);
-      },
-      away: false,
-    },
-    "phím tắt /": {
-      go: async (page) => {
-        await outside(page);
-        await page.keyboard.press("/");
-        await seek(page);
-      },
-      away: false,
-    },
-    "menu tài khoản, Đăng nhập": {
-      go: async (page) => {
-        await page.locator('[data-slot="account-sign-in"][data-ready]:visible').click();
-        await page.getByRole("menuitem", { name: "Đăng nhập" }).click();
-      },
-      away: true,
-    },
-    "Lùi của trình duyệt": { go: (page) => page.goBack(), away: false },
-  };
+/** Where a way out ends: the page, the code its list is narrowed to, and whether a record is named. */
+interface Place {
+  path: string;
+  code?: string;
+  record?: null;
+}
+const WRONG_PLACE = "it went, and not to the place it was sent to";
+async function arrivedAt(page: Page, { path, code, record }: Place): Promise<void> {
+  await expect.poll(() => pathOf(page), { message: WRONG_PLACE }).toBe(path);
+  const asked = (word: string) => new URL(page.url()).searchParams.get(word);
+  if (code)
+    await expect.poll(() => asked(QUERY_WORD.unit), { message: WRONG_PLACE }).toContain(code);
+  if (record === null) {
+    await expect.poll(() => asked(QUERY_WORD.record), { message: WRONG_PLACE }).toBeNull();
+    await expect(page.locator('[data-slot="record-panel"]'), WRONG_PLACE).toHaveCount(0);
+  }
+}
+
+/** The screen a way out starts from: its own address, and the other entry of the rail. */
+interface From {
+  at: string;
+  other: string;
+}
+
+/** Each way out: what the hand does, and the place it is sent to. */
+const WAYS: Record<string, (page: Page, from: From) => Promise<Place>> = {
+  "thanh trái": async (page, { other }) => {
+    await page.locator(`a[href="${other}"]:visible`).first().click();
+    return { path: other };
+  },
+  "thanh trên, ô tìm": async (page) => {
+    await page
+      .locator("header")
+      .getByRole("button", { name: /Gõ mã căn/ })
+      .click();
+    return { path: "/inventory", code: await seek(page) };
+  },
+  "phím tắt Ctrl+K": async (page) => {
+    await page.keyboard.press("ControlOrMeta+k");
+    return { path: "/inventory", code: await seek(page) };
+  },
+  "phím tắt /": async (page) => {
+    await outside(page);
+    await page.keyboard.press("/");
+    return { path: "/inventory", code: await seek(page) };
+  },
+  "menu tài khoản, Đăng nhập": async (page) => {
+    await page.locator('[data-slot="account-sign-in"][data-ready]:visible').click();
+    await page.getByRole("menuitem", { name: "Đăng nhập" }).click();
+    return { path: "/login" };
+  },
+  // One step: the record closes, and its page stays.
+  "Lùi của trình duyệt": async (page, { at }) => {
+    await page.goBack();
+    return { path: at, record: null };
+  },
+};
 
 test.describe("every way out of the page asks before typed words are dropped (AC-4)", () => {
   test.skip(({ viewport }) => viewport?.width !== 1440, "beside a list, one width");
 
   for (const [screen, { at, other, open }] of Object.entries(SCREENS))
-    for (const [way, { go, away }] of Object.entries(WAYS)) {
+    for (const [way, go] of Object.entries(WAYS)) {
       test(`${screen} × ${way}: hỏi, «Ở lại» giữ chữ, «Bỏ thay đổi» thì đi`, async ({ page }) => {
         await prepare(page);
         await open(page);
         const before = page.url();
         await note(page).fill(NOTE);
-        await go(page, other);
+        await go(page, { at, other });
         await expect(question(page), "no question came").toBeVisible();
         await dungYen(page);
         await page.locator('[data-slot="record-leave-stay"]').click();
         await expect(question(page)).toHaveCount(0);
+        await expect(layers(page), "something still stands over the page").toHaveCount(0);
+        await expect(page.locator("body"), "the keys go on from nowhere").not.toBeFocused();
         await expect(note(page)).toHaveValue(NOTE);
         expect(pathOf(page)).toBe(at);
         expect(new URL(page.url()).searchParams.get("record"), "the address lost the unit").toBe(
           new URL(before).searchParams.get("record"),
         );
 
-        await go(page, other);
+        const place = await go(page, { at, other });
         await expect(question(page), "it does not ask a second time").toBeVisible();
         await dungYen(page);
         await page.locator('[data-slot="record-leave-drop"]').click();
         await expect(question(page)).toHaveCount(0);
         await expect(note(page), "the words are still there").toHaveCount(0);
-        if (away) await expect.poll(() => pathOf(page)).not.toBe(at);
+        await arrivedAt(page, place);
       });
 
       test(`${screen} × ${way}: chưa gõ gì thì đi ngay, không hỏi`, async ({ page }) => {
         await prepare(page);
         await open(page);
-        await go(page, other);
+        const place = await go(page, { at, other });
         await expect(note(page), "the way out does not work").toHaveCount(0);
         await expect(question(page)).toHaveCount(0);
-        if (away) await expect.poll(() => pathOf(page)).not.toBe(at);
+        await arrivedAt(page, place);
       });
     }
 

@@ -300,7 +300,8 @@ describe("the inventory page · leaving it with words typed in the open record",
     await P.press(link);
     await P.frame();
     expect(P.questions(), LOST).toHaveLength(1);
-    expect(screen.queryByRole("menuitem"), "bảng chọn còn mở dưới câu hỏi").toBeNull();
+    // Not by its role: the question hides what is under it, and such a query passes it over.
+    expect(document.querySelector('[role="menu"]'), "bảng chọn còn mở dưới câu hỏi").toBeNull();
     expect(went, LOST).toEqual([]);
     await P.drop();
     expect(went, "đồng ý rồi mà không đi").toEqual(["/login"]);

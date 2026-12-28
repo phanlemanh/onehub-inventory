@@ -10,6 +10,7 @@ import { leaveCallMode } from "@/modules/listings/ui/record-parts/call-mode-stor
 import { TODAY_COPY } from "@/modules/workspace/ui/today-copy";
 
 import * as P from "../support/inventory-page";
+import { holdFade } from "./held-fade";
 import * as T from "./today-list";
 
 const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }));
@@ -172,6 +173,7 @@ describe("while the frame of a closed question fades", () => {
     let answer: (refused: Response) => void = () => {};
     T.talks.answer = () => new Promise((ok) => (answer = ok));
     await P.press(screen.getByRole("button", { name: "Gửi" }));
+    const fadeAway = holdFade();
     await P.closeRecord();
     expect(fading(), "khung không còn mờ dần").not.toBeNull();
     await act(async () =>
@@ -179,12 +181,14 @@ describe("while the frame of a closed question fades", () => {
     );
     expect(fading(), "câu trả lời tới sau khi khung đã mờ hết").not.toBeNull();
     await waitFor(() => expect(told()).toEqual([`Tin hỏi về căn ${T.codeOf(T.ONE)} chưa đi.`]));
+    await fadeAway();
   });
 
   it("with no unit left on Today the focus is on the first thing to press, then and once it is gone", async () => {
     const again = await T.open();
     await asked(T.ONE);
     await again({ queue: T.queueOf() });
+    const fadeAway = holdFade();
     await P.closeRecord();
     expect(fading(), "khung không còn mờ dần").not.toBeNull();
     // The frame on its way out still has a button, which goes with it.
@@ -193,7 +197,8 @@ describe("while the frame of a closed question fades", () => {
     );
     expect(first).toBeTruthy();
     expect(document.activeElement, "con trỏ rơi mất").toBe(first);
-    await waitFor(() => expect(fading()).toBeNull());
+    await fadeAway();
+    expect(fading()).toBeNull();
     expect(document.activeElement, "con trỏ rơi mất").toBe(first);
   });
 });
