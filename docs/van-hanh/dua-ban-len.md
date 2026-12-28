@@ -8,13 +8,19 @@
 > kiện rồi mới khoá bảng tin rao, còn ứng dụng đang chạy ghi theo thứ tự ngược lại, nên hai bên có thể chặn nhau. Khi ấy bước
 > `migration` đỏ với `deadlock detected`, và người đang lưu có thể thấy báo lỗi máy chủ.
 >
-> - **Trước khi lên:** chọn giờ vắng, nhắn các sàn ngừng nhập liệu cho tới khi bản mới lên xong. Chỉ xem thì không sao.
+> - **Trước khi lên:** chọn giờ vắng, nhắn các sàn ngừng nhập liệu và đóng trang cho tới khi bản mới lên xong. Trang mở để
+>   yên thì không sao. Ai còn chuyển màn trong lúc ấy có thể chờ hơn 10 giây, hoặc gặp một phần màn không đọc được dữ liệu; tải
+>   lại trang.
+> - **Bước `migration` kéo dài bao lâu:** khoảng 3 phút 6 giây cho 41 tệp, với độ trễ giả 200 ms. Khoảng nghỉ phải tính thêm
+>   các bước sau của lệnh.
 > - **Bước `migration` đỏ với `deadlock detected`:** tệp đang áp được huỷ trọn, bản cũ vẫn phục vụ. Chắc chắn không còn ai đang
 >   ghi rồi chạy lại từ bước 1; lần sau áp tiếp từ tệp ấy. Không chạy lại liên tục khi vẫn còn người ghi.
 > - **Đã thử tới đâu:** 29/12/2026, trên dữ liệu mẫu ở máy dev, có độ trễ giả 200 ms như khi lệnh chạy xa cơ sở dữ liệu: khoảng
 >   2 hay 8 lần ghi mỗi giây thì cả 10 lượt đều đỏ, mỗi lượt đã thử lại 8 lần; khoảng một lần ghi mỗi 2 giây thì 2 trên 3 lượt
->   xong ngay, lượt kia xong ở lần hai. Mọi lần ghi được báo đã lưu đều còn đúng một lần. Nâng từ `26e7b28ff` thì 17/17 lượt
->   xong ngay. Chưa đo trên Supabase thật.
+>   xong ngay, lượt kia xong ở lần hai. Mọi lần ghi được báo đã lưu đều còn đúng một lần. **Không ai
+>   lưu thì cả 20 lượt đều xong ngay,** kể cả 10 lượt có người chuyển màn liên tục; 10 lượt ấy có 7 lần đọc bị huỷ vì chặn
+>   nhau, cả 7 lần cơ sở dữ liệu huỷ bên đọc chứ không huỷ tệp đang áp. Nâng từ `26e7b28ff` thì 17/17 lượt xong ngay. Chưa đo
+>   trên Supabase thật.
 
 > **Người dùng đang mở sẵn trang từ trước khi lên bản mới?** Dặn các sàn **tải lại trang** khi bản mới đã lên, nhất là người đang
 > sửa bảng phí hay vai thành viên. Hai chỗ ấy ở trang cũ không lưu được nữa: màn báo «Chưa lưu được…» và bấm «Thử lại» vẫn vậy.
