@@ -49,15 +49,16 @@ trước vòng chấm. Sáu chỗ còn lại thì thẻ Cổng Bằng chứng n�
 - nút lưu ở máy tính đo từ 28 điểm ảnh, không còn đòi 44 ở cửa sổ 1024; nút của câu hỏi giá ở 1024 và 1440 cũng vậy (`bai-cu-phai-doi.md`);
 - câu hỏi giá lệch xa, ở máy tính: nút xác nhận đứng ở mép trái, ngay dưới câu hỏi, còn «Thôi» là nút có sẵn ở chân khung, bên phải, ngay
   trước nút lưu. Câu đã ký ở `cham-hai-lan-khong-doi-gia`, AC-4, là «hai nút của nó đứng ở mép trái». Vế sau của câu ấy vẫn giữ và có bài
-  đo: không nút nào nằm trên bề ngang nút lưu vừa bấm. Chân khung cũng có câu đã ký, từ trước (`ghi-cuoc-goi`, AC-1): «đáy có đúng hai nút
-  «Thôi» và «Lưu cuộc gọi»». Một khung thì chỉ theo được một trong hai câu;
-- ở máy tính, cuộc gọi đang lưu, hay máy chủ vừa từ chối vì vai không được sửa, mà rời đi thì khung còn hỏi «Bỏ thay đổi?». Ở ngăn cũ của Hôm
-  nay chủ kho đã ký là đóng ngay, không hỏi (`ngan-goi-hoi-truoc-khi-bo`, AC-3), vì lúc đang lưu thì câu «Chữ bạn vừa gõ chưa được lưu; bỏ
-  thì mất» là sai: bỏ rồi máy vẫn báo đã lưu. Khung ở Bảng hàng thì có câu ký sau (`don-mot-khoi-mot-kieu`, AC-6): đã gõ thì «vẫn hỏi»,
-  không trừ lúc đang lưu. Phiên soạn và giám sát nghiêng về câu trước, cho cả hai màn. Cái giá của câu ấy: rời lúc đang lưu mà lần lưu hỏng
-  thì máy báo lỗi, còn chữ thì mất;
-- cũng câu hỏi ấy, hai vế của AC-3 cùng hồ sơ, cỡ 1024 và 1440. Chủ kho đã ký câu khác cho ngăn cũ của Hôm nay, nên giám sát hỏi riêng, và
-  **chủ kho đồng ý lúc 09:48 ngày 28/12** (nguyên văn ở mục «Câu đã ký ở …» dưới đây). Ở chế độ gọi: tiêu điểm ở lại chỗ vừa bấm, không
+  đo: không nút nào nằm trên bề ngang nút lưu vừa bấm. «Thôi» giữ chỗ có sẵn ở chân khung (`ghi-cuoc-goi`, AC-1), để màn không có hai nút
+  «Thôi». Lúc đang hỏi, chân khung có thêm nút xác nhận, như chế độ gọi ở Bảng hàng từ trước;
+- ở máy tính, cuộc gọi đang lưu, hay máy chủ vừa từ chối vì vai không được sửa, mà rời đi thì khung còn hỏi «Bỏ thay đổi?». Các câu đã ký
+  trái nhau. Ngăn cũ, ở Hôm nay và ở đáy hồ sơ của Bảng hàng khi vùng làm việc hẹp hơn 800: đóng ngay, không hỏi
+  (`ngan-goi-hoi-truoc-khi-bo`, AC-3). Phần chủ nhà, ngăn gửi và «Đổi giá», trong cùng khung hồ sơ: cũng đóng ngay (`canh-mot-khoi-mot-kieu`,
+  AC-4). Chế độ gọi ở Bảng hàng, từ 800 trở lên: đã gõ thì «vẫn hỏi», không nhắc hai lúc này (`don-mot-khoi-mot-kieu`, AC-6). Lúc đang lưu thì
+  câu «Chữ bạn vừa gõ chưa được lưu; bỏ thì mất» là sai: bỏ rồi máy vẫn báo đã lưu. Phiên soạn và giám sát khuyên đóng ngay ở cả hai màn. Cái
+  giá, `ngan-goi-hoi-truoc-khi-bo` đã nhận ở mục ngoài phạm vi: rời lúc đang lưu mà lần lưu hỏng thì máy báo lỗi, đúng căn, còn chữ thì mất;
+- câu hỏi giá lệch xa, hai vế của AC-3 ở `cham-hai-lan-khong-doi-gia`, cỡ 1024 và 1440. Chủ kho đã ký câu khác cho ngăn cũ của Hôm
+  nay, nên giám sát hỏi riêng, và **chủ kho đồng ý lúc 09:48 ngày 28/12** (nguyên văn ở mục «Câu đã ký ở …» dưới đây). Ở chế độ gọi: tiêu điểm ở lại chỗ vừa bấm, không
   nhảy sang «Thôi»; từ ô giá thì lưu bằng Ctrl + Enter, Enter một mình không làm gì. Điều hồ sơ ấy bảo vệ vẫn đứng: phím vừa mở câu hỏi
   không bao giờ tự trả lời nó, dù gõ lại lúc nào (E2A, E7).
 
@@ -219,12 +220,12 @@ Câu của hồ sơ đã ký mà hàng này thay. Hồ sơ ấy không sửa; t�
 | `hom-nay`, AC-10 | khe bắt buộc «ngăn kết quả» của khuôn «trang-chu» | khe vẫn bắt buộc: từ 768 là hồ sơ trong khung chung, điện thoại là ngăn đáy (`design/patterns/trang-chu.md`) |
 | `ghi-cuoc-goi-moi-trang-thai`, AC-1 | ở 360, 414 **và 1024** ghi trong bảng kết quả, chỉ 1440 ở chế độ gọi | từ 768 đều ở chế độ gọi (AC-1, AC-8); 360, 414 giữ ngăn đáy |
 | `ngan-goi-hoi-truoc-khi-bo`, AC-1, AC-2, AC-7 | tả các lối đóng của ngăn ở Hôm nay trên máy tính; chọn «Bỏ thay đổi» thì «cả hộp và ngăn đóng» | hỏi như cũ, nay ở khung chung (AC-4). Bỏ từ «Thôi» hay Esc thì về xem hồ sơ, bỏ từ «Đóng» thì khung đóng (dòng 9); ngăn đáy của điện thoại giữ đủ |
-| `ngan-goi-hoi-truoc-khi-bo`, AC-3 | chưa gõ gì, «hoặc máy chủ vừa từ chối vì vai không được sửa, hoặc lần lưu đang chạy» thì đóng ngay, không hỏi | chưa gõ gì: như cũ. Hai trường hợp sau: **đang hỏi chủ kho**. Mã hôm nay còn hỏi, theo `don-mot-khoi-mot-kieu`, AC-6 («đã gõ … Then vẫn hỏi»). Hai câu đã ký trái nhau trên máy tính; ngăn đáy của điện thoại giữ đúng AC-3 |
+| `ngan-goi-hoi-truoc-khi-bo`, AC-3 | chưa gõ gì, «hoặc máy chủ vừa từ chối vì vai không được sửa, hoặc lần lưu đang chạy» thì đóng ngay, không hỏi | chưa gõ gì: như cũ. Hai trường hợp sau: **đang hỏi chủ kho**. Mã hôm nay còn hỏi, theo `don-mot-khoi-mot-kieu`, AC-6 («đã gõ … Then vẫn hỏi»), câu ký cho chế độ gọi ở Bảng hàng. Ngăn đáy của điện thoại giữ đúng AC-3 |
 | `ngan-goi-hoi-truoc-khi-bo`, AC-4 | chọn «Không nghe máy» khi đã gõ giá thì hỏi ngay, vì nút ấy đóng ngăn | chọn không còn là rời đi nên không hỏi; giá đã gõ không được ghi (AC-2, dòng 7) |
 | `ngan-goi-hoi-truoc-khi-bo`, AC-6 | thiếu gì thì con trỏ về đúng ô thiếu | trong khung: câu báo và viền đỏ (dòng 8); ngăn đáy của điện thoại giữ |
 | `ngan-goi-hoi-truoc-khi-bo`, phần ngoài phạm vi | «Tải lại trang hay bấm Lùi … không hỏi» | trong khung chung thì Lùi có hỏi (AC-4); tải lại trang vẫn không hỏi |
 | `cham-hai-lan-khong-doi-gia` (PR 462), AC-3, **chỉ 1024 và 1440** | câu hỏi giá vừa mở thì tiêu điểm ở «Thôi»; Enter trong ô giá là phím lưu | chế độ gọi trong khung (AC-1): tiêu điểm ở lại chỗ vừa bấm; phím lưu từ ô giá là Ctrl + Enter. **Chủ kho đồng ý 28/12**, mục dưới |
-| `cham-hai-lan-khong-doi-gia` (PR 462), AC-4, **chỉ 1024 và 1440** | câu hỏi giá đang mở thì «hai nút của nó đứng ở mép trái» | nút xác nhận ở mép trái, ngay dưới câu hỏi; «Thôi» ở chân khung, ngay trước nút lưu. Vế «không phần nào nằm trên bề ngang của nút «Lưu» vừa bấm» giữ nguyên. Chân khung có câu đã ký của nó: `ghi-cuoc-goi`, AC-1. **Đang hỏi chủ kho** |
+| `cham-hai-lan-khong-doi-gia` (PR 462), AC-4, **chỉ 1024 và 1440** | câu hỏi giá đang mở thì «hai nút của nó đứng ở mép trái» | nút xác nhận ở mép trái, ngay dưới câu hỏi; «Thôi» ở chân khung, ngay trước nút lưu. Vế «không phần nào nằm trên bề ngang của nút «Lưu» vừa bấm» giữ nguyên. «Thôi» giữ chỗ có sẵn ở chân khung, để không có hai nút «Thôi». **Đang hỏi chủ kho** |
 | `nhan-chu-nha-tu-hom-nay` (ZL-5), `design.md` mục Hành vi | «Ngăn mở bên phải từ 768 trở lên, từ đáy trên điện thoại, như ngăn kết quả cuộc gọi» | từ 768 ô nhắn đứng trong khung hồ sơ (AC-6); điện thoại giữ ngăn đáy |
 
 ### Câu đã ký ở `cham-hai-lan-khong-doi-gia`, chủ kho đồng ý đổi ngày 28/12
