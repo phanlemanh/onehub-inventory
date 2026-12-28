@@ -198,6 +198,26 @@ async function leftAndFailed(name: keyof typeof BOXES, give: () => unknown, kept
   await P.settle();
 }
 
+/** What each notice says of the save: a notice of any other outcome, a save that went through above all, is not taken for it. */
+const SAYS: Record<keyof typeof BOXES, Record<string, RegExp>> = {
+  "Đổi người giữ căn": {
+    "người nhận bị khoá": /\[Tên\] A vừa bị khoá — chọn người khác/,
+    "người khác vừa đổi": /vừa được đổi cho \[Tên\] B/,
+    "máy chủ lỗi": /Chưa đổi được người giữ/,
+    "mất mạng": /Chưa gửi được/,
+    "thiếu quyền": /Không đủ quyền làm việc này/,
+    "hết phiên": /Chưa đổi được người giữ/,
+  },
+  "Gắn sang căn khác": {
+    "căn đã có tin": /đã có tin đang mở/,
+    "người khác vừa đổi": /Chưa lưu .*vừa đổi từ chỗ khác/,
+    "máy chủ lỗi": /Chưa lưu được .*máy chủ báo lỗi/,
+    "mất mạng": /Chưa lưu được .*mất kết nối mạng/,
+    "thiếu quyền": /Không đủ quyền làm việc này/,
+    "hết phiên": /Chưa lưu được .*phiên đăng nhập đã hết/,
+  },
+};
+
 /** Words that say what was typed is still there, or that a button of the box can be pressed. */
 const PROMISES = /mở lại|còn nguyên|giữ lại|bấm «|bấm lại/i;
 
@@ -216,6 +236,7 @@ describe("a box left while it saves, on Today", () => {
     expect(screen.queryAllByRole("button", { name: FRAME_COPY.reopen })).toHaveLength(0);
     expect(said.querySelectorAll("button, a"), "a button in the notice").toHaveLength(0);
     if (why !== "thiếu quyền") expect(said.textContent).toContain(BOXES[name].about);
+    expect(said.textContent, "does not say why it was not saved").toMatch(SAYS[name][why]!);
   });
   it.each(ASKED)("%s, %s: no word of having the box again", async (name, _why, give) => {
     await leftAndFailed(name, give);
