@@ -28,4 +28,4 @@ Phần còn lại của cây thử là bản sửa; chỉ tệp `record-price-as
 
 **Vì sao đỏ:** lớp chặn cũ chỉ giữ 600 ms, mà «Đổi giá» đứng đúng chỗ «Lưu» vừa đứng. **Cách sửa:** hai nút đứng ở mép trái, trên điện thoại xếp chồng, nên chỗ «Lưu» không còn nút nào; lớp chặn 600 ms vẫn giữ. Đây là cách của hàng `cham-hai-lan-khong-doi-gia`.
 
-**Bấm bằng phím Enter:** bố cục cũ đã đúng ở cả bốn nhịp, vì con trỏ phím nằm sẵn ở «Thôi». Bốn ca ấy chỉ canh cho khỏi hỏng về sau.
+**Bấm bằng phím Enter:** bố cục cũ cũng lưu 0 lần ở cả bốn nhịp, vì con trỏ phím nằm sẵn ở «Thôi». Enter lần hai muộn hơn 600 ms là bấm «Thôi»: câu hỏi đóng, giá đã gõ còn nguyên. Bốn ca ấy chỉ canh cho khỏi hỏng về sau.
