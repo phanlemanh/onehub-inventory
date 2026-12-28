@@ -54,7 +54,8 @@ bên trái vẫn dùng được, mỗi lúc một thứ. Màn nối khung ấy b
 `ListingListRecord` của mô-đun `listings`. Màn không dựng ngăn nào của riêng nó. Trên điện thoại, việc ghi và nhắn mở ngăn đáy (`BottomSheet`).
 
 Khung không che trang, nên thanh trái, thanh đầu trang và nút «Lùi» của trình duyệt vẫn bấm được trong lúc đang gõ: đường nào rời trang cũng hỏi
-«Bỏ thay đổi?» trước, ở mọi màn có khung này (`src/components/candidate/leave-page.ts`). Đóng thẻ hay tải lại trang thì trình duyệt không hỏi.
+«Bỏ thay đổi?» trước, ở mọi màn có khung này (`src/components/candidate/leave-page.ts`). Trừ cuộc gọi đang lưu, hay vừa bị máy chủ từ chối vì
+vai: đi ngay, không hỏi, và kết quả của lần lưu vẫn được báo, đúng căn. Đóng thẻ hay tải lại trang thì trình duyệt không hỏi.
 Đóng khung thì lịch sử trình duyệt không còn bước nào của nó: khung đang mở thì «Lùi» đóng khung; khung đã đóng thì «Lùi» rời trang, dù vừa làm
 liền bao nhiêu dòng.
 

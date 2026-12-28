@@ -187,7 +187,7 @@ export function CallMode({
   const [failed, setFailed] = useState<Failed | null>(null);
   const [busy, setBusy] = useState(false);
   const sending = useRef(false);
-  // A pick alone leaves at once, even while it is being saved: the answer then finds another call open, or none.
+  // A call being saved is left at once, whatever was typed: the answer then finds another call open, or none.
   const openings = useOpenings();
   const lost = useLostCall();
   const press = useOwnPress(problem ?? asking ?? failed?.why);
@@ -237,6 +237,7 @@ export function CallMode({
   };
   const leaveWords = {
     dirty,
+    letGo: () => sending.current || failed?.why === "refused",
     question: FRAME_COPY.discard.title,
     why: FRAME_COPY.discard.why,
     confirm: FRAME_COPY.discard.discard,
@@ -335,7 +336,8 @@ export function CallMode({
           sent = kept === null && navigator.onLine ? at : null;
           return kept === null;
         },
-      });
+        // What sends it may not load, or break: a save that failed, never one that goes on for good.
+      }).catch(() => failedOf(navigator.onLine ? "fault" : "offline", null));
       sending.current = false;
       setBusy(false);
       if (kept !== null) {

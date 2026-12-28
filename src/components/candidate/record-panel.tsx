@@ -338,6 +338,12 @@ export const DRAFT_OPENER = "[data-record-new]";
  */
 export interface RecordLeave {
   dirty: boolean;
+  /**
+   * Nothing is asked though something is typed: it is on its way to the server, whose answer is told wherever the person
+   * is by then, or the server said this role may not save it (decision:leave-unsaved-asks). `typed` still gives the words.
+   * Asked at the press: an answer that failed may be in, and told only here, before this is drawn again.
+   */
+  letGo?: () => boolean;
   question: string;
   why: string;
   /** The words of the button that leaves and drops what was typed. */
@@ -430,7 +436,7 @@ export function useLeaveAsk(about: string | null, nested = false) {
   const askedAt = useRef<HTMLElement | null>(null);
   /** Leaves through `go`, asking first when `leave` is dirty; `onStay` runs when the person stays. */
   const ask = useCallback((go: () => void, leave?: RecordLeave | null, onStay?: () => void) => {
-    if (!leave?.dirty) {
+    if (!leave?.dirty || leave.letGo?.()) {
       leave?.onLeave?.();
       go();
       return;
@@ -839,7 +845,7 @@ export function RecordPanel({
         }
       };
       if (leave !== undefined) return ask(goOn, leave, onStay);
-      const typed = [...parts.current.values()].find((part) => part.dirty);
+      const typed = [...parts.current.values()].find((part) => part.dirty && !part.letGo?.());
       ask(goOn, typed ? { ...typed, onLeave: undefined } : null, onStay);
     },
     [ask],

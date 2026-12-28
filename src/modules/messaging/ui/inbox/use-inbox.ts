@@ -288,8 +288,10 @@ class InboxFeed {
     if (key === this.key) this.show({ conversation: view });
   }
 
-  /** With `instead`, a new message with the words of that one; only a press for that same one can repeat it. */
-  /** `instead`: the message this one stands for; `again`: that message asked about a unit, and so does this one (row ZL-5). */
+  /**
+   * With `instead`, a new message with the words of that one; only a press for that same one can repeat it. `again`: that message
+   * asked about a unit, and so does this one (row ZL-5).
+   */
   async write(pane: Pane, text: string, instead?: string, again = false): Promise<Done> {
     const { key, drafts } = this;
     const talk = this.shown.conversation;

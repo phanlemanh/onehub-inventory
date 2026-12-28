@@ -116,12 +116,19 @@ scene("E8 · mã của sàn khác: từ chối, không dòng nào đổi", 420_0
     const refused = await askDoor(one, listing, await oneAsk(w, contact, undefined, id));
     expect([refused.status, refused.body.why], "unit of another company").toEqual([409, why]);
     expect(
-      (await one.request.get(`${ASKS}/${listing}?owner=${contact}`)).ok(),
+      (await one.request.get(`${ASKS}/${listing}?owner=${contact}`)).status(),
       "unit of another company",
-    ).toBe(false);
+    ).toBe(why === "not-owner" ? 409 : 404);
   }
-  const talks = await next.request.get(`/api/v1/messaging/talks?contact=${a.contactId}`);
-  expect(await talks.text(), "conversation of another company").not.toContain(id);
+  // The same address tells their own agent of the conversation, and nobody of another company.
+  for (const [one, wanted] of [
+    [pages.D, [{ contactId: a.contactId, conversationId: id }]],
+    [next, []],
+  ] as const) {
+    const talks = await one.request.get(`/api/v1/messaging/talks?contact=${a.contactId}`);
+    expect(talks.status(), "conversation of another company").toBe(200);
+    expect(await talks.json(), "conversation of another company").toEqual({ talks: wanted });
+  }
   await w.asked(2);
   expect(await written(w)).toEqual(before);
   expect(w.zalo.calls).toHaveLength(calls);

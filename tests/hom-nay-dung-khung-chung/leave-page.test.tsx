@@ -2,6 +2,7 @@
 // Row hom-nay-dung-khung-chung, on the inventory page itself: the record frame asks before its page is left with words
 // typed in it, as on Today (list-record.test.tsx has every way out of a list). Pinned red message: «chữ đang gõ mất».
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -11,6 +12,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { UnitJump } from "@/modules/listings/ui";
+import { CALL_COPY, callNotSaved } from "@/modules/listings/ui/record-parts/call-copy";
+import { CALL_MODE_COPY } from "@/modules/listings/ui/record-parts/call-mode-copy";
 import { leaveCallMode } from "@/modules/listings/ui/record-parts/call-mode-store";
 
 import Page from "../../src/app/(app)/inventory/page";
@@ -57,6 +60,7 @@ withRouter(() => void heard.push(window.location.search));
 beforeEach(() => {
   went = [];
   heard = [];
+  vi.mocked(toast).mockClear();
   site.push = (to) => void went.push(to);
   P.pageBrowser();
 });
@@ -188,6 +192,92 @@ describe("the inventory page · leaving it with words typed in the open record",
       expect(P.questions()).toHaveLength(0);
       expect(gone("hồ sơ")).toBe(true);
     });
+
+  // The answer is told on whatever page the person is by then: «bỏ thì mất» would be said of words that are being saved.
+  /** A call with words in it, sent; the server answers when the test says so. */
+  const savingCall = async () => {
+    const answer = P.holdChanges();
+    await open();
+    await TYPED["ghi cuộc gọi"]!.type();
+    await P.press(document.querySelector('[data-call-choice="keep"]'), "«Giữ giá»");
+    await P.press(P.slot("call-save"), "«Lưu»");
+    return answer;
+  };
+  /** The server has said this role may not save it: the words still stand there, and no press can keep them. */
+  const refusedCall = async () => {
+    await (
+      await savingCall()
+    )(403);
+    expect(P.slot("call-failed")?.textContent).toBe(CALL_COPY.failed("refused", P.word));
+    expect(noteField()?.value).toBe(SAID);
+  };
+
+  /** «toà · mã căn», as what became of a call names it. */
+  const called = () => {
+    const { buildingName, unitNumber } = P.DATA.current.find((l) => l.id === P.HERE)!;
+    return [buildingName, unitNumber].filter(Boolean).join(" · ");
+  };
+  const told = () => vi.mocked(toast).mock.calls.map(([words]) => words);
+
+  for (const [way, { go, gone }] of Object.entries(WAYS)) {
+    it(`a call being saved · ${way}: goes at once, and the saved call is told`, async () => {
+      const answer = await savingCall();
+      await go();
+      expect(P.questions(), "hỏi bỏ chữ của cuộc gọi đang lưu").toHaveLength(0);
+      expect(gone("ghi cuộc gọi"), "đang lưu mà không đi được").toBe(true);
+      await answer();
+      expect(told()).toEqual([CALL_MODE_COPY.saved(called())]);
+    });
+
+    it(`a call being saved · ${way}: goes at once, and that it was not is told`, async () => {
+      const answer = await savingCall();
+      await go();
+      expect(P.questions(), "hỏi bỏ chữ của cuộc gọi đang lưu").toHaveLength(0);
+      await answer(500);
+      expect(told(), "lưu hỏng mà không ai nói").toEqual([
+        callNotSaved({ why: "fault" }, called(), P.word),
+      ]);
+    });
+
+    it(`a call this role may not save · ${way}: goes at once`, async () => {
+      await refusedCall();
+      await go();
+      expect(P.questions(), "hỏi dù vai này không lưu được").toHaveLength(0);
+      expect(gone("ghi cuộc gọi"), "bị từ chối vì vai mà không đi được").toBe(true);
+    });
+  }
+
+  /** The ways out of the record itself, and what is open then: the record, and whether a call is noted in it. */
+  const OUT: Record<string, { go: () => Promise<void>; at: [string | null, boolean] }> = {
+    "«Đóng»": { go: () => P.closeRecord(), at: [null, false] },
+    Esc: {
+      go: async () => {
+        await act(async () => void fireEvent.keyDown(noteField()!, { key: "Escape" }));
+        await P.settle();
+      },
+      at: [P.HERE, false],
+    },
+    "một căn khác của bảng": {
+      go: () => P.press(document.querySelector(`[data-record-open="${P.AFTER}"]`)),
+      at: [P.AFTER, false],
+    },
+  };
+  for (const [way, { go, at }] of Object.entries(OUT))
+    it(`a call being saved · ${way}: leaves at once, and the saved call is told`, async () => {
+      const answer = await savingCall();
+      await go();
+      expect(P.questions(), "hỏi bỏ chữ của cuộc gọi đang lưu").toHaveLength(0);
+      expect([P.recordShown(), P.slot("call-mode") !== null]).toEqual(at);
+      await answer();
+      expect(told()).toEqual([CALL_MODE_COPY.saved(called())]);
+    });
+
+  it("a call this role may not save: the record closes at once", async () => {
+    await refusedCall();
+    await P.closeRecord();
+    expect(P.questions(), "hỏi dù vai này không lưu được").toHaveLength(0);
+    expect(P.recordShown()).toBeNull();
+  });
 
   it("an item of a menu: the menu closes, the question stands alone, and the link is still followed", async () => {
     await open();

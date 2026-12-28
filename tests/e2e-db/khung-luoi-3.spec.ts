@@ -554,6 +554,7 @@ const CASES: readonly BusyCase[] = [
       }
       const dialog = page.locator('[data-slot="status-dialog"]');
       await expect(dialog).toBeVisible();
+      await answerable(dialog.locator('button[type="submit"]'));
       return dialog.locator('button[type="submit"]');
     },
   },
@@ -818,6 +819,45 @@ test.describe("AC-5 · busy save", () => {
     expect(wordsKept).toContain(`«${details.name}» is disabled but reads «Lưu», wanted «${BUSY}»`);
     expect(enabled).toContain(`«${details.name}» stays enabled while saving`);
     expect(() => assertCount(13, 14, "save buttons")).toThrow("measured 13 of 14 save buttons");
+  });
+});
+
+// ─── the button that answered a question (row cham-hai-lan-khong-doi-gia, E7) ───────────────────────────────────────
+
+test.describe("busy answer", () => {
+  // Quick edit is a phone's, and its question is not one of the fourteen buttons above: measured on its own.
+  test("busy answer · the price sheet keeps the button that answered, off, until its write returns", async ({
+    page,
+  }, info) => {
+    test.setTimeout(300_000);
+    const w = await world(info, "tra-loi");
+    const id = w.mine[0]!;
+    const half = Math.round((await priceOf(id)) / 2);
+    await hideDevBadge(page);
+    await size(page, 1440);
+    await signInWithCode(page, w.agent.email);
+    await size(page, 360);
+    const answer: BusyCase = {
+      name: "Đổi giá · sửa nhanh",
+      widths: [360],
+      who: "agent",
+      closes: true,
+      hold: listingWrites,
+      open: async (on) => {
+        await openRecord(on, id);
+        await visible(on.locator('[data-slot="quick-edit-price-tap"]')).click();
+        const input = on.locator('[data-slot="quick-edit-price-input"]');
+        await expect(input).toBeFocused();
+        // Half the price: more than 20 %, so the sheet asks once more before it writes.
+        await input.fill(money(half));
+        await on.locator('[data-slot="quick-edit-save"]').click();
+        const confirm = on.locator('[data-slot="quick-edit-ask-confirm"]');
+        await answerable(confirm);
+        return confirm;
+      },
+    };
+    expect(await busyProblems(page, answer, await answer.open(page, w, 360))).toEqual([]);
+    await expect.poll(() => priceOf(id)).toBe(half);
   });
 });
 

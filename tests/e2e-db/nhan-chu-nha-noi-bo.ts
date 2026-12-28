@@ -172,6 +172,16 @@ scene(
     await arrived(w, page, a);
     w.zalo.message({ from: a.user, text: REPLY });
     await expect(askedOn(page, a)).toContainText(REPLY, SOON);
+    // Both doors tell of them until they are erased.
+    const answered = async (path: string) => {
+      const answer = await page.request.get(path);
+      return { status: answer.status(), text: await answer.text() };
+    };
+    for (const path of [ASKS, `${ASKS}/${a.listing}`]) {
+      const { status, text } = await answered(path);
+      expect(status, path).toBe(200);
+      expect(text, `nothing of them before the erasure: ${path}`).toContain(REPLY);
+    }
     const [{ version }] = (await w.rows<{ version: number }>(
       "select version from contacts where id = $1",
       [a.contactId],
@@ -182,13 +192,14 @@ scene(
     expect(erased.status(), await erased.text()).toBe(200);
     await openToday(page);
     await expect(askedOn(page, a)).toHaveCount(0);
-    const told = await (await page.request.get(ASKS)).text();
+    const { status, text: told } = await answered(ASKS);
+    expect(status, "Today is not told").toBe(200);
     for (const marker of [ASK, REPLY, a.name]) {
       expect(told).not.toContain(marker);
       expect(await seenIn(w, marker), `erased person still in the inbox: ${marker}`).not.toContain(
         "database",
       );
     }
-    expect((await page.request.get(`${ASKS}/${a.listing}`)).ok()).toBe(false);
+    expect((await answered(`${ASKS}/${a.listing}`)).status, "the drawer still opens").toBe(409);
   },
 );

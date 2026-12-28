@@ -14,8 +14,12 @@ import type { NotDone } from "./service-protocol";
  */
 export type NotSentReason = NotDone | "number-changed" | "locked" | "unit-moved";
 
-/** The unit a message asks about, and who may send it again: only its keeper of now (row ZL-5). */
-export type AskOf = { unitCode: string } & ({ again: true } | { holder: string | null });
+/**
+ * The unit a message asks about, and who may send it again: only its keeper of now (row ZL-5). `gone`: the unit was removed from the
+ * inventory since, so nobody may, and nothing of it is told.
+ */
+export type AskOf =
+  ({ unitCode: string } & ({ again: true } | { holder: string | null })) | { gone: true };
 
 export type EntryView =
   | {

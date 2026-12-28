@@ -303,6 +303,78 @@ export const BREAKS = [
     check: [`${T}/list-record.test.tsx`, "asks before the router hears of it"],
     want: "chữ đang gõ mất: expected null not to be null",
   },
+  {
+    of: "roi",
+    name: "a call being saved is asked about",
+    edits: [
+      [`${P}/call-mode.tsx`, 'letGo: () => sending.current || failed?.why === "refused",', 'letGo: () => failed?.why === "refused",'],
+    ],
+    check: [`${T}/leave-saving.test.tsx`, "leaves at once, and the saved call is told"],
+    want: "hỏi bỏ chữ của cuộc gọi đang lưu",
+    all: true,
+  },
+  {
+    of: "roi",
+    name: "a call this role may not save is asked about",
+    edits: [[`${P}/call-mode.tsx`, 'letGo: () => sending.current || failed?.why === "refused",', "letGo: () => sending.current,"]],
+    check: [`${T}/leave-saving.test.tsx`, "after the server refused the role: leaves at once"],
+    want: "hỏi dù vai này không lưu được",
+    all: true,
+  },
+  {
+    of: "roi",
+    name: "a call that failed, and may be saved again, is let go",
+    edits: [
+      [`${P}/call-mode.tsx`, 'letGo: () => sending.current || failed?.why === "refused",', "letGo: () => sending.current || failed !== null,"],
+    ],
+    check: [`${T}/leave-saving.test.tsx`, "control: after a save that failed"],
+    want: "chữ đang gõ mất",
+    all: true,
+  },
+  {
+    of: "roi",
+    name: "the frame lets every part go with the one being saved",
+    edits: [[`${C}/record-panel.tsx`, "part.dirty && !part.letGo?.()", "part.dirty"]],
+    check: [`${T}/leave-saving.test.tsx`, "two parts of one record"],
+    want: "chữ đang gõ mất",
+  },
+  {
+    of: "roi",
+    name: "what is let go is what was last drawn, not what is so at the press",
+    edits: [
+      [
+        `${P}/call-mode.tsx`,
+        'letGo: () => sending.current || failed?.why === "refused",',
+        'letGo: () => busy || failed?.why === "refused",',
+      ],
+    ],
+    check: [`${T}/leave-saving.test.tsx`, "as the failure comes, before the frame draws it"],
+    want: "chữ đang gõ mất",
+    all: true,
+  },
+  {
+    of: "roi",
+    name: "the call's own ways out do not hear that it is let go",
+    edits: [
+      [`${C}/record-panel.tsx`, "if (!leave?.dirty || leave.letGo?.()) {", "if (!leave?.dirty) {"],
+    ],
+    check: [`${T}/leave-saving.test.tsx`, "«Thôi» > while the call is being saved"],
+    want: "hỏi bỏ chữ của cuộc gọi đang lưu",
+    all: true,
+  },
+  {
+    of: "roi",
+    name: "a save that breaks goes on for good",
+    edits: [
+      [
+        `${P}/call-mode.tsx`,
+        '}).catch(() => failedOf(navigator.onLine ? "fault" : "offline", null));',
+        "});",
+      ],
+    ],
+    check: [`${T}/leave-saving.test.tsx`, "a save that breaks before any answer"],
+    want: "lưu vỡ mà không ai nói",
+  },
   // AC-5, AC-7
   {
     of: "qua-768",
@@ -919,6 +991,29 @@ export const BREAKS = [
     want: "con trỏ rơi mất",
   },
   // The cases of signed rows that were changed (bai-cu-phai-doi.md): each of them is broken once, in every place it runs in.
+  ...["3600000000", "2400000000"].map((price) => ({
+    of: "bai-cu",
+    name: `cham-hai-lan-khong-doi-gia: ${price} in the sheet is sent as a price change, not as a call`,
+    edits: [
+      [
+        `${P}/call-mode-rules.ts`,
+        'return input.price === undefined ? null : { field: "call", outcome, listPrice: input.price };',
+        'return input.price === undefined ? null : ({ field: "listPrice", listPrice: input.price } as never);',
+      ],
+    ],
+    check: ["tests/cham-hai-lan-khong-doi-gia.test.tsx", `the call panel saves ${price} at once`],
+    want: "to match object { field: 'call'",
+  })),
+  {
+    of: "bai-cu",
+    name: "call: a note on its way is asked about",
+    edits: [
+      [`${P}/call-mode.tsx`, 'letGo: () => sending.current || failed?.why === "refused",', 'letGo: () => failed?.why === "refused",'],
+    ],
+    check: ["tests/don-mot-kieu/call.test.tsx", "a note on its way"],
+    want: "asked to drop a note that is being saved",
+    all: true,
+  },
   {
     of: "bai-cu",
     name: "hom-nay-man: a saved call leaves the list as it was",

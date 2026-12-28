@@ -14,6 +14,24 @@ khi lùi. Mục lục và bảng biến: [README.md](README.md).
 > sàn ấy tạm ngừng hai việc này; lên lại bản có DT-5 là hết, không phải làm lại gì. Lý do: quyết định
 > [0091](../../wiki/decisions/0091-du-an-cho-khop.md).
 
+> **Lùi về bản chưa có việc nhận căn và đổi người giữ (hàng 18d, migration 054)?** Bản thật `a668d8b89` lên ngày 18/12/2026
+> là một bản như thế. Bản cũ không vẽ được dòng «đổi người giữ» trong lịch sử của căn: căn nào từng có người nhận hay
+> được đổi người giữ trên bản mới thì mở hồ sơ ở bản cũ sẽ ra trang lỗi. Dữ liệu không mất.
+>
+> - **Đã thử tới đâu:** đêm 24/12/2026 mới chạy riêng phần lịch sử căn của `a668d8b89` với một dòng như thế, và nó báo
+>   `TypeError: DETAIL[e.kind] is not a function`. Trang lỗi là suy ra từ mã, vì không có chốt chặn nào gần hơn trang. Chưa
+>   mở cả ứng dụng cũ trên cơ sở dữ liệu mới; các màn khác chưa thử.
+> - **Nhận ra:** sau khi lùi, hồ sơ một căn hiện «Màn này chưa hiện được», bấm «Thử lại» vẫn vậy, còn căn chưa từng đổi
+>   người giữ mở bình thường. Sức khoẻ vẫn trả `"ok":true`, nên kiểm nhanh không thấy lỗi này.
+> - **Biết trước có mấy tin:** Supabase › dự án của môi trường › SQL Editor, câu chỉ đọc
+>   `select count(distinct listing_id) from listing_events where kind = 'KeeperChanged';`. Ra `0` thì ngoại lệ này không chạm
+>   ai. Lịch sử gộp mọi tin của cùng một căn, nên tin khác của căn ấy cũng vướng dù không được đếm.
+> - **Buộc phải lùi:** bản mới còn dùng được phần lớn thì sửa rồi đưa bản mới lên, đừng lùi. Bản mới hỏng nặng thì vẫn lùi
+>   theo các bước dưới, rồi dặn các sàn: căn nào ra trang lỗi thì chưa mở hồ sơ, chờ bản mới. Lên lại bản có hàng 18d là
+>   mở được, không phải làm lại gì. Không xoá hay sửa dòng nào trong `listing_events` để chữa.
+> - **Nhẹ hơn, cùng lần lùi:** cuộc gọi có kết quả mới thêm sau 18/12 (như «đã nói chuyện») vẫn còn trong lịch sử, nhưng bản
+>   cũ để trống phần kết quả.
+
 ## Khi nào dùng
 
 - Bản vừa lên chạy hỏng: trang lỗi, đăng nhập không được, sức khoẻ không trả `"ok":true`.

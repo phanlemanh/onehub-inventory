@@ -78,8 +78,16 @@ rules:
   - id: ask-about-ones-own-unit
     description: >-
       A message that asks about a unit is written, and leaves, only while the person who pressed keeps that unit and the receiver
-      is an owner of it (row ZL-5, decision 0104). Sent again, it asks about the same unit.
+      is an owner of it (row ZL-5, decision 0104). Sent again, it asks about the same unit; once the unit is removed from the
+      inventory, nobody sends it again.
     implemented_in: db/migrations/078_tin_hoi_ve_can.sql
+  - id: whoever-writes-first
+    description: >-
+      Somebody who never wrote to the brokerage gets a first message only when the last lookup said they are a friend of its
+      account, and only from a member who keeps a unit of theirs that is still in the inventory, in a role other than
+      BuyerAgent. A wider scope or a conversation given to them is not enough. Asked at the press and again when the message
+      leaves (row ZL-5, decision 0104).
+    implemented_in: db/migrations/079_nhan_chu_nha_dau_tien.sql
 
 vong_doi:
   them: { co: sendMessage }

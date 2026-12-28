@@ -5,12 +5,15 @@
 // Zalo asked to send once, the real library on every line, nothing beyond the listed fields and no long number in them, and no file of
 // PATHS changed since. tests/nhan-chu-nha-thu-that.test.ts holds the same rules on a made-up trial.
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const file = resolve(root, "_acceptance/nhan-chu-nha-tu-hom-nay/evidence/thu-that.jsonl");
+/** What the owner said of files changed after the trial: `{ at, by: "owner", word, trial, files: { path: sha256 } }`, one a line. */
+const word = resolve(root, "_acceptance/nhan-chu-nha-tu-hom-nay/evidence/thu-that-chap-nhan.jsonl");
 /**
  * The way of a question from Today to the library and of the answer back, and the trial itself with this row's own part of what it is
  * laid on. Of the listings module, the files that say whose unit it is and what waits today. Tests carry nothing of it. Later
@@ -127,8 +130,22 @@ export function breaks(lines) {
 /** Whether the problems hold this one, of a line or of the whole. */
 export const says = (found, want) => found.some((p) => p === want || p.endsWith(`: ${want}`));
 
-/** The files of PATHS that differ from `commit`, those git does not know yet among them. */
-export function changedSince(commit, tree = root) {
+const hashOf = (path) =>
+  existsSync(path) ? createHash("sha256").update(readFileSync(path)).digest("hex") : "no file";
+/**
+ * The files the owner said, after the trial, that it still counts for, each at the one content they were told of. A line without
+ * the owner's word, or about another trial, accepts nothing.
+ */
+export const accepted = (lines, commit) =>
+  Object.assign(
+    {},
+    ...lines
+      .filter((l) => l.by === "owner" && l.word?.trim() && l.trial === commit)
+      .map((l) => l.files),
+  );
+
+/** The files of PATHS that differ from `commit`, those git does not know yet among them, except the ones accepted as they are. */
+export function changedSince(commit, tree = root, taken = {}) {
   if (!COMMIT.test(String(commit))) return ["no commit"];
   const git = (...args) =>
     execFileSync("git", ["-C", tree, ...args, "--", ...PATHS], { encoding: "utf8" })
@@ -137,7 +154,7 @@ export function changedSince(commit, tree = root) {
   return [
     ...git("diff", "--name-only", commit),
     ...git("ls-files", "--others", "--exclude-standard"),
-  ];
+  ].filter((path) => !Object.hasOwn(taken, path) || taken[path] !== hashOf(resolve(tree, path)));
 }
 
 function main() {
@@ -149,7 +166,13 @@ function main() {
     .split("\n")
     .filter(Boolean)
     .map((l) => JSON.parse(l));
-  const found = problems(lines, changedSince);
+  const words = existsSync(word)
+    ? readFileSync(word, "utf8")
+        .split("\n")
+        .filter(Boolean)
+        .map((l) => JSON.parse(l))
+    : [];
+  const found = problems(lines, (commit) => changedSince(commit, root, accepted(words, commit)));
   if (found.length) {
     console.error(found.join("\n"));
     process.exit(1);
