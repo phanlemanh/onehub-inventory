@@ -472,7 +472,10 @@ describe("the command, cut off in the middle by the person who runs it", () => {
       const lines = join(out, "dang-do-whole.jsonl");
       const watch = setInterval(() => {
         if (cut === undefined || !existsSync(lines)) return;
-        if (readFileSync(lines, "utf8").split("\n").length > cut) child.kill("SIGINT");
+        if (readFileSync(lines, "utf8").split("\n").length <= cut) return;
+        // Once, as one Ctrl-C: a second one ends the process before it can give its code.
+        clearInterval(watch);
+        child.kill("SIGINT");
       }, 5);
       child.on("close", (code) => {
         clearInterval(watch);
