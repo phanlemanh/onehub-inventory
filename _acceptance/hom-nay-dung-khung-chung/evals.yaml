@@ -143,6 +143,7 @@ evals:
   - id: E12
     criterion: AC-12
     executor: ui-check
+    ref: config:executors.ui-check
     layer: ui-observed
     paths: [src/modules/workspace/ui/today-screen.tsx, src/components/candidate/record-panel.tsx, src/components/candidate/list-record.tsx, src/modules/listings/ui/record-parts/call-mode.tsx, src/modules/listings/ui/record-parts/record-unread.tsx, src/modules/listings/ui/record-parts/record-gone.tsx, src/modules/messaging/ui/ask/ask-panel.tsx, "_acceptance/hom-nay-dung-khung-chung/rang/**"]
     steps:
