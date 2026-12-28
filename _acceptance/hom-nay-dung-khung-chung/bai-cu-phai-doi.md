@@ -86,7 +86,7 @@ gặp hai lần ngày 28/12, đã tìm ra nguyên nhân, không phải lỗi c�
 ## Bài trình duyệt, công ty mẫu (`tests/e2e/`)
 
 15 ca đổi ở năm tệp, không ca nào bỏ. Tên hai ca đổi; hồ sơ đã ký gọi bài theo tệp và theo khổ, không theo tên hai ca ấy. Tệp thứ sáu,
-`cham-hai-lan-khong-doi-gia`, đến cùng ZL-5 và có ba dòng ở cuối bảng, mỗi vế một dòng: chỉ các ca «call · from Today» ở 1024 và 1440 đổi, 360 và
+`cham-hai-lan-khong-doi-gia`, đến cùng ZL-5 và có bốn dòng ở cuối bảng, mỗi vế một dòng: chỉ các ca «call · from Today» ở 1024 và 1440 đổi, 360 và
 414 không đổi vế nào.
 
 | Bài và ca | Câu cũ | Câu mới | Vì sao |
@@ -100,9 +100,10 @@ gặp hai lần ngày 28/12, đã tìm ra nguyên nhân, không phải lỗi c�
 | `nut-do-du-tuong-phan`, nút «Bỏ thay đổi», sáng và tối | Mở hộp hỏi từ ngăn | Mở hộp hỏi từ khung; mọi số đo tương phản giữ nguyên | AC-1 |
 | `ghi-cuoc-goi`, `vao-goi-theo-kho` | Vùng dưới 800 mở ngăn: 1024 có cột phụ mở (655), và 768 (431) | Hai cỡ ấy mở trong khung, không có ngăn thứ hai; **thêm** 767 mở ngăn đáy | AC-8 |
 | `nhan-chu-nha`, hai ca màn thấp (của ZL-5) | Ngăn đổi từ đáy sang phải khi rộng từ 768 | Mở ở điện thoại thì giữ ngăn đáy tới khi đóng; phần «với tới được» giữ nguyên | AC-5 |
-| `cham-hai-lan-khong-doi-gia` (của PR 462), «call · from Today», phím lưu ở ô giá | Enter trong ô giá của ngăn | Ctrl + Enter trong ô giá của khung; Enter một mình trong ô không làm gì | 1024 và 1440 không còn ngăn (AC-1); phím của chế độ gọi có sẵn ở Bảng hàng |
-| Cùng nhóm ca, tiêu điểm khi câu hỏi giá mở | Ở «Thôi», không ở nút xác nhận; Tab một lần thì tới nút xác nhận | Ở lại chỗ vừa bấm, không ở nút xác nhận; từ nút lưu, Shift + Tab hai lần thì tới. **Thêm** ở bài của hàng này: gõ lại phím ấy lần hai, lần ba, cách 0,7 · 1 · 3 giây, vẫn không ghi giá nào | Như trên. Hồ sơ PR 462 đã đo chế độ gọi và để ngoài phạm vi (OOS-1: «không ghi giá lần nào, nên không sửa»). Đây là câu chủ kho đã ký, thẻ ký hỏi riêng |
-| Cùng nhóm ca, cỡ hai nút của câu hỏi | Cao từ 44 | Cao từ 28 | Quyết định 0051 (dòng 53), `design/behaviors.md` (dòng 86); 44 chỉ dưới 768 |
+| `cham-hai-lan-khong-doi-gia` (của PR 462), «call · from Today», phím lưu ở ô giá | Enter trong ô giá của ngăn | Ctrl + Enter trong ô giá của khung; Enter một mình trong ô không làm gì | 1024 và 1440 không còn ngăn (AC-1); phím của chế độ gọi có sẵn ở Bảng hàng. Câu chủ kho đã ký; chủ kho đồng ý đổi lúc 09:48 ngày 28/12/2026 |
+| Cùng nhóm ca, tiêu điểm khi câu hỏi giá mở | Ở «Thôi», không ở nút xác nhận; Tab một lần thì tới nút xác nhận | Ở lại chỗ vừa bấm, không ở nút xác nhận; từ nút lưu, Shift + Tab hai lần thì tới. **Thêm** ở bài của hàng này: gõ lại phím ấy lần hai, lần ba, cách 0,7 · 1 · 3 giây, vẫn không ghi giá nào | Như trên. Hồ sơ PR 462 đã đo chế độ gọi và để ngoài phạm vi (OOS-1: «không ghi giá lần nào, nên không sửa»). Câu chủ kho đã ký; chủ kho đồng ý đổi lúc 09:48 ngày 28/12/2026 |
+| Cùng nhóm ca, cỡ hai nút của câu hỏi | Cao từ 44 | Cao từ 28 | Quyết định 0051 (dòng 53), `design/behaviors.md` (dòng 86); 44 chỉ dưới 768. Chưa có lời chủ kho: thẻ nêu để xét |
+| Cùng nhóm ca, chỗ đứng của «Thôi» khi câu hỏi giá mở | Hợp đồng đã ký (AC-4): «hai nút của nó đứng ở mép trái». Bài chưa bao giờ đo mép trái, chỉ đo không nút nào nằm trên bề ngang nút «Lưu» vừa bấm | Nút xác nhận ở mép trái, dưới câu hỏi; «Thôi» ở chân khung, ngay trước nút lưu. Vế của bài giữ nguyên, cho cả hai nút | Chế độ gọi có sẵn «Thôi» ở chân khung, câu hỏi không thêm một nút trùng việc. Chưa có lời chủ kho: thẻ nêu để xét |
 
 Ở `cham-hai-lan-khong-doi-gia`, mọi khổ, giữ nguyên: bấm, gõ Enter, giữ Enter, phím cách hai lần không ghi giá nào; câu hỏi còn mở; giá đã gõ còn
 nguyên; hai nút không nằm trên bề ngang nút «Lưu» vừa bấm; xác nhận thì ghi đúng một lần; lưu hỏng không để nút nào dưới ngón tay. Ở khung bài
