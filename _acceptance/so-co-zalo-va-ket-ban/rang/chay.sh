@@ -5,7 +5,27 @@
 # every screen an eval promises is opened; every case checks it first.
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
-export DB_LANE="${DB_LANE:-zl4}" DB_PORT="${DB_PORT:-5599}"
+# A grading round starts the measures side by side, and two runs of one database test file drop each other's scratch
+# database: so there are three Postgres, and the measures of one of them wait for each other. The kernel holds the lock on
+# descriptor 9 while this script or a child of it lives. A Postgres given in the environment is one for all: they all wait.
+postgres_of() {
+  case "$1" in
+    E5 | E3 | E8) echo "zl4b 5600" ;;
+    E10 | E12 | E11 | E9 | anh | dien-lai) echo "zl4c 5601" ;;
+    *) echo "zl4 5599" ;; # E4, E7, E1, E2, and E6, which runs alone after the others
+  esac
+}
+read -r lane port <<<"$(postgres_of "${1:-}")"
+export DB_LANE="${DB_LANE:-$lane}" DB_PORT="${DB_PORT:-$port}"
+case "${1:-}" in
+  # The frames run no file of tests/db and make a database of their own: whoever looks at them waits for nobody.
+  anh | danh-sach) ;;
+  *)
+    mkdir -p .acceptance-runs/so-co-zalo-va-ket-ban
+    exec 9>".acceptance-runs/so-co-zalo-va-ket-ban/csdl-$DB_PORT.lock"
+    python3 -c 'import fcntl; fcntl.flock(9, fcntl.LOCK_EX)'
+    ;;
+esac
 R=_acceptance/so-co-zalo-va-ket-ban/rang
 M=src/modules/messaging
 C=src/modules/contacts/ui
@@ -106,7 +126,8 @@ case "${1:-}" in
   # No database named, as in `make e2e`: with the address of a .env.local the sample company would open the sign-in.
   E10) chay E10 && DATABASE_URL= npx playwright test "$SAMPLE" && python3 tools/proof_gate/check.py --root . && make ontology && pha E10 ;;
   E12) chay E12 && DATABASE_URL= npx playwright test "$WALK" --project=1440 && pha E12 ;;
-  E11) chay E11 && node "$R/doc-thu-that.mjs" ;;
+  # The owner's trial, then the same steps with the fake Zalo on this very tree: what shows them may have changed since.
+  E11) chay E11 && node "$R/doc-thu-that.mjs" && node "$R/thu-that.mjs" dien-lai ;;
   danh-sach) danh_sach ;;
   # The frames E10U judges.
   anh) KET_BAN_ANH="$PWD/.acceptance-runs/so-co-zalo-va-ket-ban/e10u" ZALO_RANG=anh.pw.ts \

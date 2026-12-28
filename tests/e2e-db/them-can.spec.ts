@@ -23,7 +23,7 @@ import { RECORD_COPY } from "../../src/modules/listings/ui/record-copy";
 import { PLACE_COPY } from "../../src/modules/listings/ui/place-copy";
 import { DRAFT_COPY } from "../../src/modules/listings/ui/record-parts/draft-copy";
 
-import { dungYen } from "../e2e/dung-yen";
+import { dungYen, pressAnswer } from "../e2e/dung-yen";
 import { regionReady } from "../e2e/phone-list";
 import { chupAnh, pageReady } from "../e2e/sua-trang";
 import {
@@ -323,7 +323,7 @@ test("da co tin tren man", async ({ browser }, info) => {
   await openRecordLink(page).click();
   const ask = leaveDialog(page);
   await expect(ask.or(recordPanel(page, listed)).first()).toBeVisible();
-  if (await ask.isVisible()) await ask.locator('[data-slot="record-leave-drop"]').click();
+  if (await ask.isVisible()) await pressAnswer(ask.locator('[data-slot="record-leave-drop"]'));
   await expect(recordPanel(page, listed)).toBeVisible();
   expect(adds, "no POST on the refused unit").toHaveLength(0);
   await context.close();
@@ -817,7 +817,7 @@ test("ban phim", async ({ browser }, info) => {
   await page.keyboard.press("Escape");
   await expect(leaveDialog(page)).toBeVisible();
   await expect(leaveDialog(page)).toContainText(WORDS.discardQuestion);
-  await leaveDialog(page).getByRole("button", { name: WORDS.discard }).click();
+  await pressAnswer(leaveDialog(page).getByRole("button", { name: WORDS.discard }));
   await expect(panel(page)).toHaveCount(0);
   await expect(createButton(page)).toBeFocused();
   expect(focusProblems(await active())).toEqual([]);
@@ -1427,7 +1427,7 @@ test("chup them can", async ({ browser }, info) => {
   await expect(leaveDialog(page)).toContainText(WORDS.discardQuestion);
   await expect(leaveDialog(page).getByRole("button", { name: WORDS.discard })).toBeVisible();
   await at("bo-nhap");
-  await leaveDialog(page).getByRole("button", { name: WORDS.discard }).click();
+  await pressAnswer(leaveDialog(page).getByRole("button", { name: WORDS.discard }));
   await expect(panel(page)).toHaveCount(0);
   await dropDraft(page);
 

@@ -960,6 +960,9 @@ insert into ham_cho_phep values
   ('app.messaging_confirm', 'quy_hang_messaging', 'hop-thu-giao-va-quyen#d-20261224T142617Z-108'),
   -- The door to app.messaging_lock, which no person calls: another of the eleven.
   ('app.conversation_lock', 'quy_hang_messaging', 'hop-thu-giao-va-quyen#d-20261225T090354Z-208'),
+  -- 077_so_tu_khai_la_cua_ai.sql (hàng ZL-3): whether the number a stranger typed is an owner's, a buyer's or stands at two
+  -- contacts. One word back, no name and no id, and only to somebody who may save that stranger.
+  ('app.messaging_claimed_is', 'quy_hang_identity', 'hop-thu-giao-va-quyen#d-20261226T230257Z-235'),
   -- 085_tra_loi_thanh_ket_qua_goi.sql (hàng ZL-6): has an owner of a unit the caller keeps another unit the caller does not
   -- keep, yes or no; the owner said yes to it at Gate 1.5 (2026-12-25). The case goi-y-tra-loi-theo-san holds it.
   ('app.owner_has_unit_elsewhere', 'quy_hang_identity', 'tra-loi-thanh-ket-qua-goi#d-20261224T230822Z-42'),
@@ -3902,6 +3905,8 @@ insert into conversations (id, company_id, channel_id, account, zalo_user, conta
   ('00000000-0000-4000-8000-0000000000e1', '00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000f1', 'x', 'u', '00000000-0000-4000-8000-0000000000d1', 1, '00000000-0000-4000-8000-0000000000b2', '00000000-0000-4000-8000-0000000000a3', now(), gen_random_uuid());
 insert into number_lookups (company_id, number_id, account, conversation_id)
   select company_id, id, 'x', '00000000-0000-4000-8000-0000000000e1' from contact_numbers where contact_id = '00000000-0000-4000-8000-0000000000d1';
+-- A number they gave of themselves, the owner's own: without one, whose it is has no answer for anybody, and the question below would prove nothing.
+update conversations set claimed_phone = '0900000001' where id = '00000000-0000-4000-8000-0000000000e1';
 insert into conversation_viewers (company_id, conversation_id, user_id) values ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000e1', '00000000-0000-4000-8000-0000000000a3');
 insert into conversation_entries (company_id, conversation_id, kind, author_user_id, author_name, text, request_id) values
   ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000e1', 'note', '00000000-0000-4000-8000-0000000000a3', '[Tên]', 'x', gen_random_uuid());
@@ -3967,7 +3972,8 @@ begin
        or coalesce(app.messaging_call_card('00000000-0000-4000-8000-0000000000e1') ->> 'why', '') not in ('not-found', 'not-allowed')
        or coalesce(app.messaging_confirm('00000000-0000-4000-8000-0000000000e1', gen_random_uuid(), gen_random_uuid()) ->> 'why', '')
           not in ('not-found', 'not-allowed')
-       or app.messaging_claim('00000000-0000-4000-8000-0000000000e1', '0900000008') not in ('not-found', 'not-allowed') then
+       or app.messaging_claim('00000000-0000-4000-8000-0000000000e1', '0900000008') not in ('not-found', 'not-allowed')
+       or app.messaging_claimed_is('00000000-0000-4000-8000-0000000000e1') is not null then
       raise exception 'HỎNG giao-cuoc-theo-san: sàn B đọc, gỡ hay sửa được cái khoá của cuộc của A';
     end if;
   end loop;
@@ -4004,6 +4010,9 @@ begin
   if dong <> 1 then raise exception 'HỎNG giao-cuoc-theo-san: đối chứng — Trưởng nhóm sàn A thấy % dòng', dong; end if;
   if app.contact_number_side('00000000-0000-4000-8000-0000000000d1', '0900000001') is distinct from '00000000-0000-4000-8000-0000000000d1' then
     raise exception 'HỎNG giao-cuoc-theo-san: đối chứng — sàn A không đọc được nguồn số của mình';
+  end if;
+  if app.messaging_claimed_is('00000000-0000-4000-8000-0000000000e1') is distinct from 'owner' then
+    raise exception 'HỎNG giao-cuoc-theo-san: đối chứng — sàn A không biết số tự khai ở cuộc của mình là của ai';
   end if;
   if app.messaging_assign('00000000-0000-4000-8000-0000000000e1', '00000000-0000-4000-8000-0000000000b2',
                           (select assignment from conversations), gen_random_uuid()) ->> 'why' is distinct from 'not-a-member' then

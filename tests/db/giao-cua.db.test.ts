@@ -18,8 +18,12 @@ import {
   as,
   bring,
   carryOut,
+  connect,
   contact,
+  disconnect,
+  HASH_2,
   inbox,
+  mergeContacts,
   message,
   nobody,
   one,
@@ -245,6 +249,184 @@ describe("saving somebody unknown", () => {
   });
 });
 
+describe("whose the number is, whatever the conversation is closed for", () => {
+  const BUYER: Said = [200, { known: "buyer" }];
+  const OWNER: Said = [200, { known: "owner" }];
+  const NAMED: Said = [200, { known: "owner", name: "[Tên] Chủ" }];
+  const TWO: Said = [200, { known: "two" }];
+  const why = async (w: World, id: string) =>
+    (await ask<{ why: string }>(w, "TL", "select app.conversation_lock($1) ->> 'why' as why", [id]))
+      .why;
+  const buys = async (w: World, ...numbers: string[]) => {
+    const B = await contact(w, numbers);
+    await change(w, B, "contact_types = '{Buyer}'");
+    return B;
+  };
+  /** The brokerage goes over to another account: the conversation stays on the one before. */
+  const moved = async (suffix: string) => {
+    const made = await make(suffix);
+    await disconnect(made.w);
+    await connect(made.w, HASH_2);
+    return made;
+  };
+  /** Zalo showed this person for the number of an owner, and they stayed unknown. */
+  const shown = async (suffix: string) => {
+    const made = await make(suffix);
+    const A = await contact(made.w, ["0900000046"]);
+    await unit(made.w, "LA", A);
+    await made.w.db.owner.query(
+      `insert into number_lookups (company_id, number_id, account, conversation_id)
+       select n.company_id, n.id, v.account, v.id from contact_numbers n, conversations v where n.contact_id = $1 and v.id = $2`,
+      [A, made.id],
+    );
+    return made;
+  };
+  /** Saved as a contact with a number of its own, which owns a unit since, or does not. */
+  const saved = async (suffix: string, owns: boolean) => {
+    const made = await make(suffix);
+    expect(await save(made.w, made.F, made.id, "0900000048")).toEqual([200, { saved: true }]);
+    if (owns) await unit(made.w, "LA", (await kept(made.w, made.id)).saved_contact!);
+    return made;
+  };
+
+  it.each([
+    ["on the account before", "cu", moved, /^old-account$/],
+    ["shown for an owner's number", "ra", shown, /^claimed-(two|owner|other-person)$/],
+  ])("%s, a buyer: said, without a name to anybody", async (_, suffix, begin, closed) => {
+    const { w, F, id } = await begin(`khach_${suffix}`);
+    await buys(w, NEW);
+    for (const who of [F, "TL"] as const)
+      expect(await save(w, who, id), `a buyer was called an owner to ${who}`).toEqual(BUYER);
+    expect(await why(w, id)).toMatch(closed);
+    // Corrected to a number that is new, and back.
+    await correct(w, "TL", id, "0900000043");
+    for (const who of [F, "TL"] as const)
+      expect(await correct(w, who, id, NEW), `a buyer was called an owner to ${who}`).toEqual(
+        BUYER,
+      );
+  });
+
+  it.each([
+    ["somebody who owns a unit since", "co", true, /^claimed-(owner|other-person)$/],
+    ["somebody without a unit", "khong", false, /^claimed-two$/],
+  ])("saved as %s, and corrected to a buyer's number", async (_, suffix, owns, closed) => {
+    const { w, F, id } = await saved(`luu_${suffix}`, owns);
+    await buys(w, NEW);
+    for (const who of [F, "TL"] as const)
+      expect(await correct(w, who, id, NEW), `a buyer was called something else to ${who}`).toEqual(
+        BUYER,
+      );
+    expect(await why(w, id)).toMatch(closed);
+  });
+
+  it("where the number of who they stand at was changed: a buyer is a buyer", async () => {
+    const { w, id } = await make("doi_so");
+    await unit(w, "LA", await contact(w, [NEW]));
+    const S = await contact(w, ["0900000046"]);
+    await buys(w, "0900000047");
+    await w.db.owner.query(
+      "update conversations set contact_id = $2, saved_contact = $2, claimed_phone = $3, phone_changed_at = now() where id = $1",
+      [id, S, NEW],
+    );
+    expect(await correct(w, "TL", id, "0900000047"), "a buyer was called an owner to TL").toEqual(
+      BUYER,
+    );
+    expect(await why(w, id)).toBe("number-changed");
+  });
+
+  it.each([
+    ["an owner", "{Seller}"],
+    ["somebody who buys too", "{Buyer,Seller}"],
+    ["a buyer by kind who owns a unit", "{Buyer}"],
+  ])("on the account before, %s of a colleague's unit: an owner, to both", async (_, kinds) => {
+    const { w, F, id } = await moved(`chu_${kinds.length}`);
+    const A = await contact(w, [NEW]);
+    await change(w, A, "contact_types = $2", kinds);
+    await unit(w, "LA", A);
+    expect(await save(w, F, id), "an owner was called a buyer").toEqual(OWNER);
+    expect(await save(w, "TL", id), "an owner was called a buyer").toEqual(NAMED);
+    expect(await why(w, id)).toBe("old-account");
+  });
+
+  it("a buyer by kind whose unit came with a contact merged into theirs: an owner", async () => {
+    const { w, F, id } = await make("gop");
+    const B = await buys(w, NEW);
+    const A = await contact(w, ["0900000046"]);
+    await unit(w, "LA", A);
+    await mergeContacts(w, A, B);
+    expect(await save(w, F, id), "an owner was called a buyer").toEqual(OWNER);
+    expect((await save(w, "TL", id))[1], "an owner was called a buyer").toMatchObject({
+      known: "owner",
+    });
+  });
+
+  it("a number that went with a contact merged away, and that whoever is left has no more: named to nobody", async () => {
+    const { w, F, id } = await make("so_cu");
+    const A = await contact(w, [NEW]);
+    const B = await contact(w, ["0900000046"]);
+    await unit(w, "LA", B);
+    await mergeContacts(w, A, B);
+    await change(w, B, "phones = $2, phone_key = $2", "0900000047");
+    for (const who of [F, "TL"] as const) {
+      const [status, body] = await save(w, who, id);
+      expect(status).toBe(200);
+      expect(body).toHaveProperty("known");
+      expect(body, `whoever has it no more was named to ${who}`).not.toHaveProperty("name");
+    }
+  });
+
+  it("on the account before, a number that stands at two contacts: named to nobody", async () => {
+    const { w, F, id } = await moved("hai_cho");
+    await unit(w, "LA", await contact(w, [NEW]));
+    await contact(w, ["0900000042", NEW]);
+    for (const who of [F, "TL"] as const)
+      expect(await save(w, who, id), "one of two was picked").toEqual(TWO);
+    expect(await why(w, id)).toBe("old-account");
+  });
+
+  it("two contacts, each by a number of its own: the number they gave stands at one", async () => {
+    const { w, F, id } = await shown("hai_so");
+    const C = await contact(w, [NEW]);
+    await unit(w, "LA", C);
+    expect(await save(w, F, id), "said to stand at two").toEqual(OWNER);
+    expect(await save(w, "TL", id), "said to stand at two").toEqual(NAMED);
+    expect(await why(w, id)).toBe("claimed-two");
+  });
+
+  it("where they never wrote: nothing is written down, and nobody is told whose it is", async () => {
+    const { w, id } = await make("chua_nhan");
+    await buys(w, NEW);
+    await w.db.owner.query("update conversations set last_in_seq = null where id = $1", [id]);
+    expect(await save(w, "TL", id)).toEqual(CHANGED);
+  });
+
+  it("asked of the database itself: told to whoever may save them there, and to nobody else", async () => {
+    const { w, F, id } = await make("hoi_thang");
+    const kind = async (who: Person, company: "A" | "B" = "A") => {
+      const { rows: said } = await as(
+        w,
+        who,
+        (c) => c.query("select app.messaging_claimed_is($1) as kind", [id]),
+        company,
+      );
+      return (said as { kind: string | null }[])[0]!.kind;
+    };
+    expect(await kind("TL"), "no number is written there").toBeNull();
+    await unit(w, "LA", await contact(w, [NEW]));
+    await save(w, "TL", id);
+    expect([await kind(F), await kind("TL")]).toEqual(["owner", "owner"]);
+    // The admin reads the conversation and saves nobody; LA keeps the very unit, and the conversation was given to F.
+    expect(
+      (await as(w, "CA", (c) => readConversation(c, null, { conversation: id }))) as object,
+      "read",
+    ).toBeTypeOf("object");
+    for (const who of ["CA", "LA", "X", "BA"] as const)
+      expect(await kind(who), `whose the number is was told to ${who}`).toBeNull();
+    for (const who of ["X", "Y"] as const)
+      expect(await kind(who, "B"), `told to ${who} of another company`).toBeNull();
+  });
+});
+
 it("an admin who is a list agent too, where it is not theirs: refused, and not told whose the number is", async () => {
   const { w, F, id } = await make("hai_vai");
   const H = await invite(w, "H", "ListAgent", "CompanyAdmin");
@@ -407,11 +589,6 @@ describe("reading somebody unknown", () => {
     expect(came.map(([, line]) => [line["zalo_user"], line["contact_id"]])).toEqual([
       ["u-khac", contact],
     ]);
-    const isNew = came.map(([key]) => `${key} is new`);
-    expect(changed(before, after), "more changed than the line that says so").toEqual([
-      "conversations.claimed_result",
-      ...isNew,
-    ]);
     expect(
       await rows(
         w,
@@ -420,6 +597,11 @@ describe("reading somebody unknown", () => {
       ),
       "lookup deleted messages",
     ).not.toEqual([]);
+    const isNew = came.map(([key]) => `${key} is new`);
+    expect(changed(before, after), "more changed than the line that says so").toEqual([
+      "conversations.claimed_result",
+      ...isNew,
+    ]);
     expect(await read(w, F, id)).toMatchObject({
       name: "[Tên] Người lạ",
       sender: { saved: true, claim: "someone-else" },

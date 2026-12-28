@@ -33,6 +33,7 @@ import {
 } from "./khuon-do";
 import { regionReady } from "./phone-list";
 import { chupAnh, pageReady, suaTrang, themKieu } from "./sua-trang";
+import { pressAnswer } from "./dung-yen";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "../..");
 const SHOWCASE = "/proto/ho-so-can";
@@ -433,7 +434,7 @@ test.describe("đóng bản nháp", () => {
     await expect(code).toHaveValue("S1.05");
     await expect(code).toBeFocused();
     await page.locator('[data-slot="record-panel-close"]').click();
-    await page.locator('[data-slot="record-leave-drop"]').click();
+    await pressAnswer(page.locator('[data-slot="record-leave-drop"]'));
     await expect(draftPanel(page)).toBeHidden();
   });
 

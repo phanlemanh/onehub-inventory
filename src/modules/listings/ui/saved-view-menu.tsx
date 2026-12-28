@@ -3,6 +3,7 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
+import { leaveOpenRecord } from "@/components/candidate/data-region";
 import { RowActions } from "@/components/candidate/row-actions";
 import { PermittedAction } from "@/modules/identity/ui";
 
@@ -94,7 +95,9 @@ export function SavedViewMenu({
                 });
                 if (!res.ok && res.status !== 404)
                   throw new Error(`saved view delete: ${res.status}`);
-                if (pathname === "/inventory" && openId === id) router.push("/inventory");
+                // Leaving the view closes the open record: what is typed there is asked about first (row NQ-B).
+                if (pathname === "/inventory" && openId === id)
+                  leaveOpenRecord(() => router.push("/inventory"));
                 router.refresh();
               },
             },

@@ -8,6 +8,8 @@ import {
   useEffect,
   useMemo,
   useRef,
+  type FocusEvent,
+  type KeyboardEvent,
   type ReactNode,
 } from "react";
 
@@ -24,14 +26,72 @@ const SaveOnAwayContext = createContext<((save: (() => void) | null) => void) | 
 /**
  * Clicking away from the editor saves like Enter (VP11, owner 2026-11-27): an editor with typed words calls this with
  * its Enter, on each of its renders. A value not understood keeps the editor open, as Enter does. An editor that calls
- * nothing (a list of choices: nothing typed) is closed without a write, as before.
+ * nothing, or null (a list of choices: nothing typed), is closed without a write, as before.
  */
-export function useSaveOnAway(save: () => void): void {
+export function useSaveOnAway(save: (() => void) | null): void {
   const hand = useContext(SaveOnAwayContext);
   useEffect(() => {
     hand?.(save);
     return () => hand?.(null);
   });
+}
+
+/** What a letter typed through an input method, or a dead key, calls itself on the way down. */
+const LETTERS_IN_THE_MAKING = new Set(["Process", "Dead", "Unidentified"]);
+/** Enter, F2, ArrowUp: every other key is the text it types, one character or, with marks apart, several. */
+const NAMED_KEY = /^[A-Z][A-Za-z0-9]+$/;
+
+const rowsOf = (list: HTMLElement) => [...list.querySelectorAll("button")];
+
+/**
+ * The keys of a list of buttons, each saved as it is pressed: the list a cell opens, and the phone's status sheet (row
+ * go-chu-khong-chon-nham). Typing never chooses: after a letter Enter takes no row until somebody goes to one, by an arrow
+ * or by Tab, and Space takes one only if somebody went to it and typed nothing. The letter that opened the editor over its
+ * cell counts, and an Enter still held from opening the list does not choose. Text counts however it comes, pasted too: the
+ * list has no field that would show it. The pointer always chooses.
+ */
+export function useChoiceKeys({ initialText }: { initialText?: string } = {}) {
+  const typed = useRef(initialText !== undefined);
+  const letters = useRef(initialText !== undefined);
+  const went = useRef(false);
+  const goes = () => {
+    letters.current = false;
+    went.current = true;
+  };
+  const text = () => void (typed.current = letters.current = true);
+  const held = ({ key, repeat }: KeyboardEvent) =>
+    key === " " ? typed.current || !went.current : key === "Enter" && (letters.current || repeat);
+  return {
+    onPaste: text,
+    onDrop: text,
+    onInput: text,
+    onCompositionStart: text,
+    onFocus: ({ currentTarget, target, relatedTarget }: FocusEvent<HTMLElement>) => {
+      // The first row has the keyboard from the start, and a window that comes back gives it back: neither is a move.
+      const inside = currentTarget.contains(relatedTarget);
+      if (relatedTarget && (inside || target !== rowsOf(currentTarget)[0])) goes();
+    },
+    onKeyDown: (event: KeyboardEvent<HTMLElement>) => {
+      const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+      if (step) {
+        const rows = rowsOf(event.currentTarget);
+        const at = rows.findIndex((row) => row === event.target);
+        rows[Math.min(Math.max(at + step, 0), rows.length - 1)]?.focus();
+        goes();
+      }
+      if (step || held(event)) event.preventDefault();
+      else if (event.ctrlKey || event.metaKey || event.altKey) return;
+      else if (
+        event.key !== " " &&
+        (!NAMED_KEY.test(event.key) || LETTERS_IN_THE_MAKING.has(event.key))
+      )
+        text();
+    },
+    // Some browsers press a button when Space comes up, whatever became of it on the way down.
+    onKeyUp: (event: KeyboardEvent<HTMLElement>) => {
+      if (event.key === " " && held(event)) event.preventDefault();
+    },
+  };
 }
 
 /** The widest thing an editor hangs below its cell (20rem), in px. */

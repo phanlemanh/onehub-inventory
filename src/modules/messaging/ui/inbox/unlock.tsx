@@ -5,13 +5,15 @@
 import { useRef, useState, type SyntheticEvent } from "react";
 
 import { FormDialog } from "@/components/candidate/form-dialog";
+import { useOpenings } from "@/components/candidate/late-answer";
 import { useOwnPress } from "@/components/candidate/own-press";
 import { Working } from "@/components/candidate/pane-state";
 import { TouchTarget } from "@/components/candidate/touch-target";
-import { notifyResult } from "@/components/templates/notify";
 import { Button } from "@/components/ui/button";
 import { PermittedAction } from "@/modules/identity/ui";
 
+import { inTalkWith } from "./copy";
+import { useTell } from "./drafts";
 import type { Answer } from "./inbox-api";
 import { askSentence, callSentence, UNLOCK_COPY } from "./lock-copy";
 import { settle, type Ask } from "./press";
@@ -42,6 +44,24 @@ function stopped(why: string, lost: string): Step {
       return over(lost);
   }
 }
+/** The same of a press whose dialog was closed meanwhile: there is nothing left to close, and nobody sees the step. */
+function stoppedLater(why: string): string {
+  switch (why) {
+    case "no-sure-number":
+      return UNLOCK_COPY.noSureNumber;
+    case "forbidden":
+    case "not-found":
+      return UNLOCK_COPY.notAllowed;
+    case "signed-out":
+      return UNLOCK_COPY.signedOut;
+    case "changed":
+    case "look-first":
+    case "another-person":
+      return UNLOCK_COPY.notStoredLater;
+    default:
+      return UNLOCK_COPY.unsureLater;
+  }
+}
 const cardStep = (answer: Answer<Card>): Step =>
   answer.ok
     ? { is: "call", card: answer.body }
@@ -49,6 +69,8 @@ const cardStep = (answer: Answer<Card>): Step =>
 
 type Props = {
   conversationId: string;
+  /** Whose conversation it is, as the screen calls them. */
+  name: string;
   ask: Ask;
   now: Date;
   /** A call would still open it: a colleague may have done so while the dialog is up. */
@@ -74,17 +96,19 @@ const ofYes =
     if (event.target instanceof Element && event.target.closest("[type=submit]")) held(event);
   };
 
-function UnlockDialog({ conversationId, ask, now, offered, onOpen, onChanged }: Props) {
+function UnlockDialog({ conversationId, name, ask, now, offered, onOpen, onChanged }: Props) {
   const [open, setOpen] = useState(false);
   const [read, setStep] = useState<Step>({ is: "reading" });
   const [busy, setBusy] = useState(false);
-  // An answer about an opening of the dialog that is over is of no use to the next one.
-  const opening = useRef(0);
+  // An answer about an opening of the dialog that is over is of no use to the next one. It is over too when the page is left.
+  const openings = useOpenings();
+  const tell = useTell();
   const pressed = useRef(false);
   const path = `/conversations/${conversationId}/unlock`;
 
   const changeOpen = async (next: boolean) => {
-    const mine = (opening.current += 1);
+    openings.turn();
+    const still = openings.sent();
     setOpen(next);
     onOpen(next);
     if (!next) {
@@ -95,17 +119,20 @@ function UnlockDialog({ conversationId, ask, now, offered, onOpen, onChanged }: 
     }
     setStep({ is: "reading" });
     const answer = await ask<Card>(path);
-    if (mine === opening.current) setStep(cardStep(answer));
+    if (still()) setStep(cardStep(answer));
   };
 
   const confirm = async (number: string) => {
-    const mine = opening.current;
+    const still = openings.sent();
     const body = { requestId: crypto.randomUUID(), number };
     pressed.current = true;
     setBusy(true);
     const end = await settle({ again: false, over: () => {} }, () => ask(path, "POST", body));
-    if (end.ok) notifyResult({ message: UNLOCK_COPY.unlocked });
-    if (mine !== opening.current) return onChanged();
+    if (end.ok) tell({ message: UNLOCK_COPY.unlocked });
+    if (!still()) {
+      if (!end.ok) tell({ message: inTalkWith(name, stoppedLater(end.why)) });
+      return onChanged();
+    }
     setBusy(false);
     if (end.ok) return void changeOpen(false);
     setStep(stopped(end.why, UNLOCK_COPY.unsureStored));

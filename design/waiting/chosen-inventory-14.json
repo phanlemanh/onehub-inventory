@@ -1,0 +1,27 @@
+{
+  "id": "chosen-inventory-14",
+  "kind": "chosen",
+  "item": "chosen:inventory",
+  "choices": [
+    {
+      "kind": "actions",
+      "what": "Lưu góc nhìn mới xong mà hồ sơ căn có chữ đang gõ thì hỏi «Bỏ thay đổi?» trước khi chuyển sang góc nhìn ấy; đã đóng hộp trước khi lưu xong thì trang ở lại, chỉ báo đã lưu. Xoá góc nhìn đang mở cũng hỏi trước.",
+      "where": "src/modules/listings/ui/save-view-buttons.tsx:123",
+      "basis": "AC-2 của NQ-B: rời hồ sơ có chữ thì hỏi; sổ quyết định của NQ-B, dòng 100"
+    },
+    {
+      "kind": "actions",
+      "what": "Đổi người giữ căn mà đóng hộp trước khi có câu trả lời: hộp của căn khác mở sau ở lại; việc hỏng thì báo ở góc màn, kèm tên căn.",
+      "where": "src/modules/listings/ui/record-parts/keeper-change.tsx:313",
+      "basis": "AC-11 của NQ-B, dòng 3; sổ quyết định của NQ-B, dòng 101"
+    },
+    {
+      "kind": "rules",
+      "what": "Không viết câu chữ mới nào ở lần đổi này: các câu báo và câu hỏi đều là câu có sẵn, chỉ hiện ở thêm một lúc. Vì vậy không dùng ux-copy; chưa ai soi ảnh, máy này không chạy máy chủ thử.",
+      "where": "src/modules/listings/ui/save-view-buttons.tsx:123",
+      "basis": "decision:plug-content"
+    }
+  ],
+  "chosen_on": "2026-12-26",
+  "filed": "1479dac8113a7b38"
+}

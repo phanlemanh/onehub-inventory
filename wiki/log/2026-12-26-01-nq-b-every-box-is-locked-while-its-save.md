@@ -1,0 +1,1 @@
+NQ-B: every box is locked while its save is on its way, in the five places this row touched; the opener scan reads the record panel's own file — https://github.com/phanlemanh/onehub-inventory/pull/438

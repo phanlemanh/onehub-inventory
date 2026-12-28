@@ -82,7 +82,7 @@ test.describe("So gia tab of the call mode (row 14b)", () => {
 
   test("hang-tab-va-khoi", async ({ page }) => {
     await enterCall(page);
-    const tabs = page.getByRole("tab");
+    const tabs = page.locator('[data-slot="record-panel"]').getByRole("tab");
     await expect(tabs).toHaveCount(4);
     expect((await tabs.allTextContents()).map((t) => t.replace(/\d+$/, "").trim())).toEqual([
       "Tính giá",

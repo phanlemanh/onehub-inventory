@@ -4,12 +4,13 @@
 import { expect, type Page } from "@playwright/test";
 
 import { FRAME_COPY } from "../../src/components/templates/frame-copy";
+import { pressAnswer } from "../e2e/dung-yen";
 
 /** Esc on a dialog with typed input, then «Bỏ thay đổi»: the ask must show, and both dialogs close. */
 export async function escapeAndDiscard(page: Page): Promise<void> {
   await page.keyboard.press("Escape");
   const ask = page.getByRole("alertdialog", { name: FRAME_COPY.discard.title });
   await expect(ask, "typed input closed without «Bỏ thay đổi?»").toBeVisible();
-  await ask.getByRole("button", { name: FRAME_COPY.discard.discard }).click();
+  await pressAnswer(ask.getByRole("button", { name: FRAME_COPY.discard.discard }));
   await expect(ask).toBeHidden();
 }

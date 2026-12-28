@@ -1,0 +1,10 @@
+sha 4477a819dede741de9898bd1f06b3c45cae5c3f1 | node v24.16.0 | bat dau 26/12/2026 03:21:39 | status truoc: []
+E2 bo chot phim Alt+2 | page.test.tsx | rc=1 | do 3 | dung cau 1 | vd AssertionError: the fees change under a price that was sent: expected 'Excluded' to be 'Included' // Object.is equality
+    cau khac: ["AssertionError: takes keys while it saves: what is typed there now is lost when it is answered: expected [ [ 'Hạ giáH: f", "AssertionError: takes keys while it saves: what is typed there now is lost when it is answered: expected [ [ 'Hạ giáH: t"]
+E2 bo khoa o cuoc goi | page.test.tsx | rc=1 | do 3 | dung cau 3 | vd AssertionError: takes keys while it saves: what is typed there now is lost when it is answered: expected [ 'price', 'note' ] to deeply equal []
+E2 bo moc moi o sua lien he | contacts.test.tsx | rc=1 | do 4 | dung cau 1 | vd AssertionError: the old name was written back over the new one: expected { …(6) } to match object { fullName: '[Tên] Sửa một', …(1) }
+    cau khac: ["AssertionError: a word lost when the save it was in failed: expected '[Tên] Chủ bán 01 · MAU' to be '[Tên] Sửa một' // O", 'AssertionError: expected [ <div data-open …(10)>…(2)</div> ] to have a length of +0 but got 1', "AssertionError: the edit shows a name that is being replaced: expected '[Tên] Chủ bán 01 · MAU' to be '[Tên] Sửa một' //"]
+E2 bo so ban ghi moi o sua lien he | contacts.test.tsx | rc=1 | do 1 | dung cau 1 | vd AssertionError: refused as someone else's change: expected <div …(3)><p></p>
+E2 bo so ban ghi moi o sua chu nha | owner.test.tsx | rc=1 | do 1 | dung cau 0 | vd AssertionError: expected [ 3, 3 ] to deeply equal [ 3, 4 ]
+    cau khac: ['AssertionError: expected [ 3, 3 ] to deeply equal [ 3, 4 ]']
+status sau: [] | xong 26/12/2026 03:23:31

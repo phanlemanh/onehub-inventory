@@ -5,9 +5,9 @@
 import { useRef, useState } from "react";
 
 import { FormDialog, useFieldMissing, type Missing } from "@/components/candidate/form-dialog";
+import { useOpenings } from "@/components/candidate/late-answer";
 import { RecordField } from "@/components/candidate/record-field";
 import { TouchTarget } from "@/components/candidate/touch-target";
-import { notifyResult } from "@/components/templates/notify";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -24,7 +24,7 @@ import { PermittedAction, usePermitted } from "@/modules/identity/ui";
 
 import { knownSentence, SENDER_COPY, type Known } from "./assign-copy";
 import { INBOX_COPY } from "./copy";
-import { useDraft } from "./drafts";
+import { useDraft, useTell } from "./drafts";
 import type { Answer } from "./inbox-api";
 import type { Ask } from "./press";
 
@@ -85,6 +85,12 @@ function notSaved(answer: Exclude<Answer<Saved>, { ok: true }>): {
   return { message: answer.rule ? INBOX_COPY.notStored : INBOX_COPY.unsure, refused: false };
 }
 
+/** The same of a dialog that was closed meanwhile: nothing typed is left in it, so no sentence says that it is. */
+function notSavedLater(answer: Exclude<Answer<Saved>, { ok: true }>, notDone: string): string {
+  if (answer.why === "forbidden" || answer.why === "not-found") return SENDER_COPY.gone;
+  return answer.why === "signed-out" || answer.rule ? notDone : SENDER_COPY.unsureLater;
+}
+
 export function SaveSender({
   hasNumber = false,
   ...props
@@ -107,6 +113,7 @@ export function SaveSender({
         })
       }
       done={({ fullName }) => SENDER_COPY.saved(fullName.trim())}
+      notDone={SENDER_COPY.notSavedLater}
     />
   );
 }
@@ -120,6 +127,7 @@ export function CorrectNumber(props: Props) {
       asks={["phones"]}
       send={(path, _, { phone }) => props.ask<Saved>(path, "PATCH", { phone })}
       done={() => SENDER_COPY.corrected}
+      notDone={SENDER_COPY.notCorrectedLater}
     />
   );
 }
@@ -135,6 +143,7 @@ function SenderDialog({
   asks: asksNow,
   send,
   done,
+  notDone,
 }: Omit<Props, "ask"> & {
   title: string;
   why: string;
@@ -146,6 +155,8 @@ function SenderDialog({
     asked: readonly Asked[],
   ) => Promise<Answer<Saved>>;
   done: (typed: Typed) => string;
+  /** Said once the dialog is closed: it was not stored, and has to be written again. */
+  notDone: string;
 }) {
   const [open, setOpen] = useState(false);
   const permitted = usePermitted()("saveSenderAsContact", mine);
@@ -161,6 +172,9 @@ function SenderDialog({
   const [failed, setFailed] = useState<{ message: string; refused: boolean } | null>(null);
   // The same words pressed again after an answer got lost are the same save; other words are another one.
   const last = useRef<{ words: string; id: string } | null>(null);
+  // Closed while it is being saved, and opened again perhaps: the answer is told, and touches that opening alone.
+  const openings = useOpenings();
+  const tell = useTell();
 
   const change = (next: Partial<Typed>) => {
     if (next.fullName !== undefined) setFullName(next.fullName);
@@ -169,6 +183,8 @@ function SenderDialog({
     setFailed(null);
   };
   const changeOpen = (next: boolean) => {
+    openings.turn();
+    setBusy(false);
     setOpen(next);
     onOpen(next);
     if (next) return setAsked(asksNow);
@@ -182,22 +198,25 @@ function SenderDialog({
     const words = JSON.stringify(typed);
     if (last.current?.words !== words) last.current = { words, id: crypto.randomUUID() };
     setBusy(true);
+    const still = openings.sent();
     const answer = await send(
       `/conversations/${conversationId}/contact`,
       last.current.id,
       typed,
       asks,
     );
-    setBusy(false);
+    const here = still();
+    if (here) setBusy(false);
     if (!answer.ok) {
-      // The inbox itself says that the session ended, and shows what was typed.
-      if (answer.why === "signed-out") onSaved();
-      return setFailed(notSaved(answer));
+      const later = here ? null : notSavedLater(answer, notDone);
+      // The inbox itself says that the session ended, and shows what was typed. What nobody knows, it reads again.
+      if (answer.why === "signed-out" || later === SENDER_COPY.unsureLater) onSaved();
+      return later ? tell({ message: later }) : setFailed(notSaved(answer));
     }
-    notifyResult({
+    tell({
       message: "known" in answer.body ? knownSentence(answer.body) : done(typed),
     });
-    changeOpen(false);
+    if (here) changeOpen(false);
     onSaved();
   };
 
@@ -228,6 +247,7 @@ function SenderDialog({
             label={LABELS.ContactFullName.pref}
             value={typed.fullName}
             maxLength={120}
+            readOnly={busy}
             onChange={(fullName) => change({ fullName })}
           />
         ) : null}
@@ -237,11 +257,12 @@ function SenderDialog({
             label={LABELS.ContactPhones.pref}
             value={typed.phone}
             inputMode="tel"
+            readOnly={busy}
             onChange={(phone) => change({ phone })}
           />
         ) : null}
         {asks.includes("contactTypes") ? (
-          <Kind value={typed.kind} onChange={(kind) => change({ kind })} />
+          <Kind value={typed.kind} readOnly={busy} onChange={(kind) => change({ kind })} />
         ) : null}
       </div>
     </FormDialog>
@@ -256,6 +277,7 @@ function SenderDialog({
 function Words({
   of,
   label,
+  readOnly,
   onChange,
   ...input
 }: {
@@ -264,6 +286,8 @@ function Words({
   value: string;
   maxLength?: number;
   inputMode?: "tel";
+  /** While it is being saved: what is said to be saved is what stands here. */
+  readOnly: boolean;
   onChange: (value: string) => void;
 }) {
   const id = FIELD[of];
@@ -280,6 +304,7 @@ function Words({
         id={id}
         autoComplete="off"
         aria-invalid={missing ? true : undefined}
+        readOnly={readOnly}
         onChange={(event) => onChange(event.target.value)}
         {...input}
       />
@@ -288,7 +313,15 @@ function Words({
 }
 
 /** Nothing chosen beforehand (the owner's answer of 24/12): a wrong kind is worse than one more press. */
-function Kind({ value, onChange }: { value: string | null; onChange: (kind: string) => void }) {
+function Kind({
+  value,
+  readOnly,
+  onChange,
+}: {
+  value: string | null;
+  readOnly: boolean;
+  onChange: (kind: string) => void;
+}) {
   const id = FIELD.contactTypes;
   const missing = useFieldMissing(id);
   return (
@@ -299,7 +332,12 @@ function Kind({ value, onChange }: { value: string | null; onChange: (kind: stri
       htmlFor={id}
       error={missing ?? null}
     >
-      <Select value={value} items={KINDS} onValueChange={(next) => next && onChange(next)}>
+      <Select
+        value={value}
+        items={KINDS}
+        readOnly={readOnly}
+        onValueChange={(next) => next && onChange(next)}
+      >
         <SelectTrigger
           id={id}
           aria-label={LABELS.ContactTypes.pref}

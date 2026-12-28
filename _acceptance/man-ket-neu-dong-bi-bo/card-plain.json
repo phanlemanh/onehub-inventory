@@ -1,0 +1,45 @@
+{
+ "feature_plain":"Nạp tệp hay dán hàng xong, người nạp thấy ngay dòng nào máy đã hứa thêm mà chưa thêm được: dòng số mấy, mã gì, vì sao.",
+ "will_do":[
+  {"id":"AC-1","p":"Sẽ nêu số dòng, mã và câu «Căn này đã có tin rao đang mở.» khi người khác vừa đăng căn ấy trong lúc tệp đang ghi."},
+  {"id":"AC-3","p":"Sẽ có một câu riêng cho mỗi lý do; lý do máy không gọi tên được thì nói thẳng là chưa rõ và bảo nạp lại riêng dòng ấy."},
+  {"id":"AC-5","p":"Sẽ vẫn nêu đủ dòng, mỗi dòng một lần, khi mạng đứt giữa chừng rồi người nạp bấm «Thử lại»."},
+  {"id":"AC-6","p":"Sẽ giữ màn y như hôm nay khi mọi dòng đã hứa đều được thêm; các tin được ghi không khác gì hôm nay, kể cả khi máy không đọc được danh sách."},
+  {"id":"AC-7","p":"Sẽ giữ hộp dán ở lại để nêu các dòng chưa thêm; bấm «Đóng» rồi mới hiện thông báo kèm «Hoàn tác»."},
+  {"id":"AC-8","p":"Sẽ liệt kê hết, dù hàng trăm dòng, trong một khung cuộn được; tệp không có dòng nào bị bỏ thì gần như không chậm thêm."}
+ ],
+ "wont_do":[
+  {"id":"AC-2","p":"Sẽ KHÔNG đổ cho người khác khi căn do chính tệp lấy: màn gọi đúng dòng, ví dụ «Căn này đã lấy ở dòng 1 của tệp.»"},
+  {"id":"AC-4","p":"Sẽ KHÔNG nói tin đang có là của ai, từ tệp nào hay giá bao nhiêu, kể cả với người mở xem dữ liệu máy chủ gửi về."},
+  {"id":"OOS-1","p":"Không đổi dòng nào được ghi và không tự cứu dòng bị bỏ; hàng này chỉ nói ra."},
+  {"id":"OOS-2","p":"Không nêu lại danh sách sau khi đã đóng màn kết, kể cả ở «Lần nạp gần đây»."},
+  {"id":"OOS-3","p":"Không nêu dòng ngược lại: lúc xem trước báo không thêm mà cuối cùng thêm được."},
+  {"id":"OOS-4","p":"Không có danh sách cho lần nạp bỏ dở, chưa tới màn kết."},
+  {"id":"OOS-5","p":"Không bấm được từ một dòng trong danh sách sang hồ sơ căn."},
+  {"id":"OOS-6","p":"Không bảo đảm số dòng trùng số của Excel khi tệp có dòng trống hay gộp nhiều trang; mã đứng cạnh để tìm."}
+ ],
+ "coverage_plain":[
+  {"i":0,"p":"Lý do bị bỏ: bốn lý do gọi tên được và một câu cho mọi lý do khác, đối chiếu với mọi nhánh trong mã (AC-1, AC-2, AC-3)."},
+  {"i":1,"p":"Tin đang giữ căn là của ai: người khác, chính người nạp ở lần trước, hay chính lần nạp này (AC-2, AC-4)."},
+  {"i":2,"p":"Câu trả lời của máy chủ: lần đầu, gửi lại sau khi đứt mạng, và khi phần đọc danh sách lỗi (AC-5, AC-6)."},
+  {"i":3,"p":"Lúc dữ liệu của sàn đổi: trước khi bấm Áp, trong lúc ghi, và trước lần gửi lại (AC-1, AC-5, AC-6)."},
+  {"i":4,"p":"Cỡ tệp: một lô, nhiều lô, và 5.000 dòng (AC-2, AC-8)."},
+  {"i":5,"p":"Hai cửa vào: Nạp tệp và dán vào Bảng hàng (AC-1, AC-7)."},
+  {"i":6,"p":"Hình của dòng: có cột mã căn, ghép mã từ Toà, Tầng, Căn, hay chỉ có mã căn (AC-3)."},
+  {"i":7,"p":"Hai khổ máy tính 1024 và 1440, nền sáng và nền tối (AC-8)."}
+ ],
+ "gap_probe_plain":[
+  {"i":0,"p":"Bản nháp sai lúc: người khác đăng tin trước khi bấm Áp thì máy đã dừng và cho xem trước lại. Đã sửa về đúng khoảng tệp đang ghi."},
+  {"i":1,"p":"Bản nháp hứa tốc độ không làm được. Đã sửa: máy chủ chỉ xét các dòng đã hứa, và mức chậm thêm có trần đo được."},
+  {"i":2,"p":"Có thể lấy nhầm lý do của ô diện tích làm lý do của dòng. Đã sửa: chỉ đọc lý do của ô mã căn."},
+  {"i":3,"p":"Dữ liệu đổi trước khi bấm «Thử lại» thì màn có thể nói sai là căn đang có tin. Đã sửa và có ca thử."},
+  {"i":4,"p":"Dòng 1 của tệp đã đóng tin mà màn vẫn đổ cho dòng 1. Đã sửa: xét tin còn mở hay không."},
+  {"i":5,"p":"Ví dụ cũ không còn xảy ra. Đã thay bằng cảnh có thật: Quản trị sàn đặt dự án khi tệp đang ghi."},
+  {"i":6,"p":"Thông báo kèm «Hoàn tác» tắt trong lúc người ta đọc danh sách. Đã sửa: đóng hộp rồi thông báo mới hiện."},
+  {"i":7,"p":"Đọc danh sách lỗi thì mất cả các tin vừa ghi. Đã sửa: tin vẫn giữ, màn nói chưa đọc được đủ."},
+  {"i":8,"p":"Còn một lý do hiếm: mã dạng ngày. Đã có câu chung cho lý do máy không gọi tên được."},
+  {"i":9,"p":"Số dòng có thể lệch Excel khi có dòng trống. Màn nói rõ cách đếm; phần khớp số Excel để ngoài phạm vi."},
+  {"i":10,"p":"Bài thử màn có thể dùng dữ liệu giả khác dữ liệu thật. Đã buộc hai bên dùng chung một khuôn."},
+  {"i":11,"p":"Bấm thêm nút khi tệp đang ghi có thể làm sót dòng. Đã sửa: danh sách đã hứa chụp ngay lúc bấm Áp."}
+ ]
+}

@@ -30,6 +30,12 @@ rules:
   - id: custom-value-fits-kind
     description: A value fits its field's kind; a retired field takes no new value.
     implemented_in: src/modules/company-config/rules.ts
+  - id: custom-field-options-from-seen
+    description: >-
+      A change of a single choice field's options names the options it was made from. When the field has others by then,
+      the change is refused with the field as it is and nothing is written, the name neither; a change that asks for the
+      options the field already has is done. A change of the name alone never touches the options.
+    implemented_in: src/modules/company-config/store.ts
 
 code:
   model: src/modules/company-config/

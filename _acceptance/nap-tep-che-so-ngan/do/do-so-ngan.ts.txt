@@ -1,0 +1,97 @@
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join, relative } from "node:path";
+import { it, vi } from "vitest";
+vi.mock("server-only", () => ({}));
+import { headerToSend, valuesToSend, TEXT_MARK } from "@/modules/imports/send-rule";
+import { isPersonHeader } from "@/modules/imports/redact";
+import { readTable } from "@/modules/imports";
+import { callsFor } from "./support/ask-call";
+import { asPersonMeetsIt, type FileKey } from "../evals/nap-tep-ai/ban-lam";
+
+// The draft rule: a cell of 7-8 digits goes out only in one of the named shapes.
+const UNIT = "tỷ|ty|triệu|trieu|tr|k|đ|d|usd|vnd";
+const NUM = "\\d+(?:[.,]\\d+)*";
+const GROUPED = "(?:\\d+|\\d{1,3}(?:[., ]\\d{3})+)(?:[.,]\\d{1,2})?";
+const FIELD = "(?:giá chào|giá bán|giá thuê|giá chốt|giá|list price|close price)\\s*:?\\s*";
+const MONEY = new RegExp(`^(?:${FIELD})?(?:(?:usd|vnd)\\s*${GROUPED}|${GROUPED}\\s*(?:${UNIT}))$`, "u");
+const PARTS = new RegExp(`^(?:${NUM}\\s*(?:m2|m²|%|tháng|${UNIT})\\s*)+$`, "u");
+const PLAIN = new RegExp(`^${GROUPED}$`, "u");
+const real = (y: string, m: string, d: string) => /^(19|20)\d\d$/.test(y) && +m >= 1 && +m <= 12 && +d >= 1 && +d <= 31;
+const okDate = (t: string) => {
+  const a = /^(\d{4})([-/.])(\d{1,2})\2(\d{1,2})$/.exec(t); if (a) return real(a[1]!, a[3]!, a[4]!);
+  const b = /^(\d{1,2})([-/.])(\d{1,2})\2(\d{4})$/.exec(t); if (b) return real(b[4]!, b[3]!, b[1]!) || real(b[4]!, b[1]!, b[3]!);
+  const c = /^((?:19|20)\d\d)\s*[-/]\s*((?:19|20)\d\d)$/.exec(t); return !!c && +c[2]! === +c[1]! + 1;
+};
+// building, floor, unit: letters first, then groups of at most two digits, the last of at most four
+const UNIT_CODE = /^[A-ZĐ]{1,2}(?:[-.]?[A-ZĐ]{0,2}\d{1,2}[A-ZĐ]{0,2})(?:[-./][A-ZĐ]{0,2}\d{1,2}[A-ZĐ]{0,2})*[-./][A-ZĐ]{0,2}\d{2,4}[A-ZĐ]{0,2}$/;
+const lookalikes = (t: string) => t.replace(/[OoIi0-9]*[0-9][OoIi0-9]*/g, (r) => r.replace(/[Oo]/g, "0").replace(/[Ii]/g, "1"));
+const digitsOf = (t: string) => lookalikes(t).replace(/m2(?![0-9])/gi, "m").replace(/\D/g, "");
+export function held(cells: string[], mode: "round" | "all" | number = "round") {
+  const info = cells.map((raw) => {
+    const t = raw.normalize("NFKC").trim(); const low = t.toLocaleLowerCase("vi");
+    const d = digitsOf(t); const v = valuesToSend(0, [[raw]])[0]!;
+    const goes = v !== TEXT_MARK && !/^\[/.test(v);
+
+    const parts = PARTS.test(low) && low.split(/\s*(?:m2|m²|%|tháng|tỷ|ty|triệu|trieu|tr|usd|vnd|k|đ|d)\s*/u).every((x) => x.replace(/\D/g, "").length < 7);
+    const shaped = okDate(t) || MONEY.test(low) || parts || (UNIT_CODE.test(t) && !/[OI]\d|\d[OI]/.test(t));
+    return { raw, d, plain: PLAIN.test(t) && !/^0/.test(t), votes: d.length >= 7 && !shaped, hold: goes && d.length >= 7 && !shaped };
+  });
+  // Every long cell without a shape of its own votes, the ones already masked too.
+  const long = info.filter((x) => x.votes);
+  const need = typeof mode === "number" ? mode : 3;
+  const round = mode !== "all" && long.every((x) => x.plain && x.d.endsWith("000")) && new Set(long.map((x) => x.d)).size >= need;
+  return new Set(info.filter((x) => x.hold && !(x.plain && round)).map((x) => x.raw));
+}
+/** A column name: a run of seven digits or more, O and I read as digits, that is no date and no pair of years. */
+const RUN = /[OoIi0-9]*[0-9][OoIi0-9]*(?:[^\p{L}0-9]*[OoIi0-9]*[0-9][OoIi0-9]*)*/gu;
+export const headerHeld = (h: string) => [...h.normalize("NFKC").matchAll(RUN)].map((m) => m[0]).filter((run) => digitsOf(run).length >= 7 && !okDate(run.trim().replace(/^[^0-9]+|[^0-9]+$/g, "")));
+const ROOT = process.cwd();
+/** The answer key of a file: which column holds the unit code, when a key says so. */
+function keyOf(file: string): FileKey | undefined {
+  const dir = join(ROOT, file, "..");
+  const name = relative(dir, join(ROOT, file));
+  let keys: Record<string, unknown>;
+  try {
+    keys = JSON.parse(readFileSync(join(dir, "dap-an.json"), "utf8")) as Record<string, unknown>;
+  } catch {
+    return undefined;
+  }
+  const entry = keys[name];
+  if (!entry || typeof entry !== "object") return undefined;
+  if ("unitCode" in entry && typeof entry.unitCode === "number")
+    return { [String(entry.unitCode)]: "unitCode" };
+  return entry as FileKey;
+}
+
+
+it("probe", async () => {
+  const out: string[] = [];
+  const one = (c: string) => out.push(`${c} → ${held([c]).has(c) ? "che" : "như cũ"}`);
+  ["38250012","3825 0012","38.25.0012","3825-00-12","28.12.3825","DT 38250012","B1234567","O243825OO12","O9I2345678","38250OO","82500OI","12345678","3825-0000","1500-2000","T38.25.0012","1900-12-12","20.10.2012","3B25S012"].forEach(one); out.push("— phải đi");
+  ["S1.02.1205","SA5-12.08","S1.01-0905","SH-S2.05-1208","S2.05-12.08","22.000.000 đ","Giá chào 22.000.000 đ","USD 1,250,000","09/10/2026","12/28/2026","2026-10-09","2026/10/09","2026.10.09","10/2026","2025-2026","100.000 m2","12500,5 m2","120,5 m2 4,65 tỷ","4500 usd 5000 usd","1.12.0905","S101-1205","S101.1205"].forEach(one); out.push("— còn hở"); ["3825k 0012k","3825% 0012%","38250012 VND","VND 38250012"].forEach(one);
+  const col = (n: string, c: string[]) => out.push(`${n}: che ${[...held(c)].join(" | ") || "—"}`);
+  col("giá tròn 3", ["22000000","25.000.000","28 000 000"]); col("ba số 4-4 tròn nghìn", ["3825 0000","3826 0000","3827 0000"]); col("ba số 4-4 gạch", ["3825-0000","3826-0000","3827-0000"]);
+  col("giá tròn lẫn 3825 0000", ["22000000","25.000.000","28 000 000","3825 0000"]); col("ba số viết liền tròn nghìn", ["38250000","38260000","38270000"]);
+  col("cùng giá ba cách viết", ["22000000","22.000.000","22 000 000"]); col("giá trên tỷ + 2 giá triệu", ["3.200.000.000","950.000.000","22.000.000","25.000.000"]); col("giá + di động", ["22000000","25.000.000","28 000 000","0900 000 012"]);
+  for (const x of ["0900-000-012","(090) 000 0012","Mẫu 0900 000 012","LH 38250012","O9I2345678","38250500"]) col(`ba giá tròn + ${x}`, ["22000000","25.000.000","28 000 000",x]);
+  for (const x of ["22.000.000 đ","09/10/2026","2025-2026"]) col(`ba giá tròn + ${x}`, ["22000000","25.000.000","28 000 000",x]);
+  col("bắt đầu bằng 0", ["0825000","0826000","0827000"]);
+  out.push("— tên cột"); for (const h of ["Sđt 38250012","LH 3825 0012","Sđt O9I2345678","Sđt 090O00O012","Sđt O243825OO12","LH 3825OO12","Sđt 3825oo12","Sđt 3825 / 0012","Hộ chiếu B1234567","Cập nhật 09/10/2026","Tháng 10/2026","2027-01-10","Phí QL 2025-2026","Giá T1 10/2026","Tầng 1-5 2026"]) out.push(`${h} → ${headerHeld(h).join(" | ") || "giữ"}`);
+  let heads = 0; const hc: string[] = [];
+  let asked = 0, digits = 0, files = 0;
+  for (const key of [true, false]) for (const mode of ["round","all",2,7] as const) { asked = digits = files = 0; const ch: string[] = [];
+  for (const dir of ["tests/fixtures/nhap-excel","evals/nap-tep-ai"]) for (const f of (readdirSync(dir,{recursive:true,encoding:"utf8"})).filter((x)=>/\.(csv|xlsx)$/.test(x)).sort()) {
+    const file = join(dir,f); const t = await readTable(new File([readFileSync(file)], file), file); if (!t.ok) continue; files++;
+    if (key && mode === "round") for (const h of t.headers) { heads++; if (headerHeld(h).length && headerToSend(h) === h) hc.push(`  ${f} · «${h}» → ${headerHeld(h)}`); }
+    const calls = await callsFor(asPersonMeetsIt(t.headers, t.rows, key ? keyOf(file) : undefined).columns, t.rows);
+    for (const c of calls.flatMap((x) => x.columns)) { asked++;
+      if (isPersonHeader(t.headers[c.index]!)) continue;
+      const i = c.index; const before = valuesToSend(i, t.rows); if (before.some((v) => /\d/.test(v))) digits++;
+      const m = held(t.rows.map((r) => (r[i] ?? "").trim()).filter(Boolean), mode);
+      const after = valuesToSend(i, t.rows.map((r) => r.map((x, j) => (j === i && m.has((x ?? "").trim()) ? "xx mẫu" : x))));
+      if (JSON.stringify(before) !== JSON.stringify(after)) ch.push(`  ${f} · «${t.headers[i]}» | ${before.join(" | ").slice(0,120)} ⇒ ${after.join(" | ").slice(0,120)}`);
+    } }
+  out.push(`đáp án ${key} · ${mode}: tệp ${files}, cột hỏi ${asked}, có chữ số ${digits}, đổi ${ch.length}`, ...ch); }
+  out.push(`tên cột ${heads}, đổi ${hc.length}`, ...hc.slice(0, 20));
+  writeFileSync("/private/tmp/claude-501/s/805611330614/scratchpad/do-so-ngan-4.txt", out.join("\n"));
+}, 60000);

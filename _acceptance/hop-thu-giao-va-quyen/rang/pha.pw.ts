@@ -9,6 +9,7 @@ import { expect, test, type BrowserContext } from "@playwright/test";
 import pg from "pg";
 
 import { DB_URL } from "../../../playwright.db.config";
+import { SCENES as FOUR } from "../../../tests/e2e-db/giao-bon-noi";
 import { SCENES as PLACES } from "../../../tests/e2e-db/giao-cho";
 import { SCENES as OPEN_TOO } from "../../../tests/e2e-db/giao-cung-mo";
 import { SCENES as HANDS } from "../../../tests/e2e-db/giao-doi-tay";
@@ -27,6 +28,7 @@ import { BROWSER_BREAKS } from "./pha-bang-trinh-duyet.ts";
 import { assertionsWith, fellOver } from "./sap.ts";
 
 const SCENES: Record<string, Scenes> = {
+  "bon-noi": FOUR,
   "cho": PLACES,
   "cung-mo": OPEN_TOO,
   "doi-tay": HANDS,
@@ -82,6 +84,7 @@ for (const [name, { of, scene: start, want, files = [], functions = [], sql }] o
     for (const [fn, from, to] of functions)
       changed.set(fn, replaceOnce(changed.get(fn) ?? functionOf(process.cwd(), fn), from, to, fn));
     let failure: unknown;
+    let fellInScene: string[] = [];
     let end = async (): Promise<void> => {};
     // A page may only show nothing where a door fell over: what the server answered is asked for as well, to the page and to a scene
     // that asks the door itself, which the browser says nothing of.
@@ -111,10 +114,14 @@ for (const [name, { of, scene: start, want, files = [], functions = [], sql }] o
       if (sql) await owner.query(sql[0]);
       if (files.length > 0) await served(baseURL!);
       ({ end, failed: failure } = await play(scene, owner, baseURL!, page, browser));
+      // Not what falls while the brokerage is cleared away: a page still open says every ten seconds that it is there.
+      fellInScene = [...fell];
     } finally {
       browser.newContext = newContext;
       // Clearing up after a red scene may fail as well; the product is put back all the same.
       await end().catch((error: unknown) => console.log(`${name}: clearing up: ${String(error)}`));
+      const later = fell.slice(fellInScene.length);
+      if (later.length > 0) console.log(`${name}: fell over while clearing up: ${later.join(", ")}`);
       for (const [file, text] of before) writeFileSync(file, text);
       for (const fn of changed.keys()) await owner.query(functionOf(process.cwd(), fn));
       if (sql) await owner.query(sql[1]);
@@ -130,6 +137,6 @@ for (const [name, { of, scene: start, want, files = [], functions = [], sql }] o
     const [carrying] = assertionsWith(said, want);
     expect(carrying, `red without «${want}»: ${said}`).toBeDefined();
     expect(fellOver(carrying!), "the product fell over: this break proves nothing").toBeNull();
-    expect(fell, "a door fell over: this break proves nothing").toEqual([]);
+    expect(fellInScene, "a door fell over: this break proves nothing").toEqual([]);
   });
 }

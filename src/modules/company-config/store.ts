@@ -257,21 +257,44 @@ export async function addField(
   });
 }
 
-/** Changes a field's name or options; its kind never changes. */
+/** A new list of options made from one that is no longer the field's: the field as it is now, for the screen to show. */
+export type OptionsChanged = {
+  ok: false;
+  problem: "options-changed";
+  field: { name: string; options: string[] };
+};
+
+const sameList = (a: readonly string[], b: readonly string[] | undefined): boolean =>
+  b !== undefined && a.length === b.length && a.every((v, i) => v === b[i]);
+
+/**
+ * Changes a field's name or options; its kind never changes. What is left out stays as it is. New options say which list
+ * they were made from (`seenOptions`): when the field has another one by now, nothing is written, the name neither. The
+ * row is locked as it is read, so of two saves at once the second reads what the first one wrote.
+ */
 export async function editField(
   run: RunAs,
   code: string,
-  input: { name?: string; options?: readonly string[]; kind?: FieldKind },
+  input: {
+    name?: string;
+    options?: readonly string[];
+    seenOptions?: readonly string[];
+    kind?: FieldKind;
+  },
   standardHeaders: readonly string[],
-): Promise<Write> {
+): Promise<Write | OptionsChanged> {
   return run(async (c) => {
     const { rows } = await c.query(
-      "select name, kind, options from company_fields where code = $1 and retired_at is null",
+      "select name, kind, options from company_fields where code = $1 and retired_at is null for update",
       [code],
     );
     const current = rows[0] as { name: string; kind: FieldKind; options: string[] } | undefined;
     if (!current) return fail("not-found");
     if (input.kind !== undefined && input.kind !== current.kind) return fail("kind-fixed");
+    const now = current.options ?? [];
+    if (input.options && !sameList(now, input.options) && !sameList(now, input.seenOptions)) {
+      return { ok: false, problem: "options-changed", field: { name: current.name, options: now } };
+    }
     const draft: FieldDraft = {
       name: input.name ?? current.name,
       kind: current.kind,

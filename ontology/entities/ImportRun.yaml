@@ -198,6 +198,12 @@ rules:
       8 distinct values, each cut to 60 characters, and a column whose name is about a person sends no value. A column
       name goes out through the name rule (a person, a phone, an account or a mail in it is masked); one plain header
       word after an honorific stays as typed in a column name, never in a cell («Ghi chú / Note», Hỏi-3 of row NT-K2).
+      A cell of 7 digits or more (O in a number read as 0, I and l as 1, the 2 of m2 aside) goes out only in one of six
+      shapes: (D1) a date of the years 1900 to 2099; (D2) two years in a row; (D3) one amount with its currency; (D4)
+      numbers of fewer than 7 digits, each with its unit; (D5) a unit code of one or two letters, not the ĐT, DT,
+      DĐ or LH of a phone, and groups of at most two digits, the last of at most four; (D6) a round price ending in 000 without a unit, when every long number of
+      the column that has none of the shapes above is one too and the column holds at least three different ones. A run
+      of 7 digits or more in a column name is masked unless it is D1 or D2.
       No call is made unless the header row is sure.
     implemented_in: src/modules/imports/send-rule.ts
     functions:
@@ -205,6 +211,23 @@ rules:
       - src/modules/imports/send-rule.ts#headerToSend
       - src/modules/imports/send-rule.ts#isHeaderRowSure
       - src/modules/imports/redact.ts#redactCell
+      - src/modules/imports/redact.ts#isPersonHeader
+  - id: owner-column-never-imported
+    description: >-
+      A column whose name says the owner of the unit or a way to reach them is never imported: none of its cells reaches
+      the company's data, not even on a row that is left out, no field is made of it, and a request that sends it to a
+      field is refused. Its name alone stays in the record of the import and in the import template, so that the next
+      file with the same columns is recognised. The name is read as a person reads it, however its words are typed, and
+      under a merged heading that names the owner. A name that can be read both ways is the owner's, because a column
+      left out is named on the screen and a stored cell is hard to take back; three closed lists are the
+      exception and go in: ordinary phrases typed without marks and with their spaces («Ten chuong trinh», «So chua
+      ban», «Ghi chu nhap lieu»), and ordinary words that hold the letters of a phone («Officetel», «Stella», «USDT»,
+      «HSĐT»), unless the name also says the owner anywhere, or another person beside the word, and ordinary column names
+      typed with their marks under a merged heading («Montela · Giá bán (tỷ)»), which are read by the first rule only. The owner's name and phone are written on the unit's record instead.
+    implemented_in: src/modules/imports/targets.ts
+    functions:
+      - src/modules/imports/targets.ts#isOwnerHeader
+      - src/modules/imports/standard-columns.ts#isStandardColumnName
       - src/modules/imports/redact.ts#isPersonHeader
   - id: named-number-column-measure
     description: >-

@@ -63,7 +63,7 @@ const status = (code: CompanyLayerErrorCode): number =>
           ? 500
           : code === "matches-busy"
             ? 503
-            : code === "linked" || code === "not-linked"
+            : code === "linked" || code === "not-linked" || code === "options-changed"
               ? 409
               : PROJECT_PROBLEMS.has(code)
                 ? 422
@@ -113,9 +113,12 @@ const EDIT = {
     .object({
       name: z.string().optional(),
       options: z.array(z.string()).max(100).optional(),
+      /** The list the new options were made from; new options without it are refused. */
+      seenOptions: z.array(z.string()).max(100).optional(),
       kind: Kind.optional(),
     })
-    .strict(),
+    .strict()
+    .refine((b) => b.options === undefined || b.seenOptions !== undefined),
   aliases: z.object({ value: z.string() }).strict(),
   templates: z.object({ name: z.string() }).strict(),
 } as const;
@@ -246,18 +249,18 @@ export function createCompanyLayerHandlers(deps: CompanyLayerDeps): CompanyLayer
           case "fields": {
             const b = await body(req, EDIT.fields);
             if (!b) return error("bad-request");
-            return written(
-              await editField(
-                run,
-                id,
-                {
-                  ...(b.name !== undefined ? { name: b.name } : {}),
-                  ...(b.options !== undefined ? { options: b.options } : {}),
-                  ...(b.kind !== undefined ? { kind: b.kind } : {}),
-                },
-                STANDARD_HEADERS(),
-              ),
+            const r = await editField(
+              run,
+              id,
+              {
+                ...(b.name !== undefined ? { name: b.name } : {}),
+                ...(b.options !== undefined ? { options: b.options } : {}),
+                ...(b.seenOptions !== undefined ? { seenOptions: b.seenOptions } : {}),
+                ...(b.kind !== undefined ? { kind: b.kind } : {}),
+              },
+              STANDARD_HEADERS(),
             );
+            return "field" in r ? error(r.problem, { field: r.field }) : written(r);
           }
           case "aliases": {
             const b = await body(req, EDIT.aliases);

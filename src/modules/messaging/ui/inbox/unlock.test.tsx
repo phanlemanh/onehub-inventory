@@ -9,7 +9,7 @@ import { LABELS } from "@/generated/labels";
 import type { Role } from "@/generated/ontology";
 import { SessionRoles } from "@/modules/identity/ui";
 
-import { Drafts } from "./drafts";
+import { Drafts, InboxDrafts } from "./drafts";
 import { askSentence, callSentence, UNLOCK_COPY } from "./lock-copy";
 import { askFor } from "./press";
 import { Unlock } from "./unlock";
@@ -67,16 +67,22 @@ afterEach(() => {
 });
 
 const onOpen = vi.fn();
-const drawn = (role: Role = "TeamLead", offered = true) => (
+/** `owner`: the person and the company the page is drawn for; without `dialog` they are on another screen of theirs. */
+const drawn = (role: Role = "TeamLead", offered = true, { owner = "g A", dialog = true } = {}) => (
   <SessionRoles roles={[role]}>
-    <Unlock
-      conversationId="t"
-      ask={ASK}
-      now={NOW}
-      offered={offered}
-      onOpen={onOpen}
-      onChanged={onChanged}
-    />
+    <InboxDrafts owner={owner}>
+      {dialog ? (
+        <Unlock
+          conversationId="t"
+          name="[Tên] A"
+          ask={ASK}
+          now={NOW}
+          offered={offered}
+          onOpen={onOpen}
+          onChanged={onChanged}
+        />
+      ) : null}
+    </InboxDrafts>
   </SessionRoles>
 );
 const show = (role?: Role) => render(drawn(role));
@@ -327,6 +333,83 @@ describe("a colleague opens the conversation while the dialog is up", () => {
     await pass();
     expect(notifyResult).toHaveBeenCalledWith({ message: UNLOCK_COPY.unlocked });
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
+
+describe("closed while the press is on its way", () => {
+  const LATER = "Vừa có thay đổi nên lần gọi của bạn chưa được ghi. Mở lại để xem.";
+  const UNSURE = "Chưa rõ đã mở khoá chưa. Mở lại để xem.";
+  /** They may look at another conversation by now: it says which one it is about. */
+  const about = (said: string) => `${LABELS.Conversation.pref} với [Tên] A: ${said}`;
+  /** Pressed, closed or left some other way, and the answer still to come. */
+  const leave = async (go?: (page: ReturnType<typeof show>) => void) => {
+    const page = await open();
+    let come = () => {};
+    let answer: Said = lost;
+    confirm = () => new Promise((done, no) => (come = () => void answer().then(done, no)));
+    await press();
+    if (go) go(page);
+    else await click(UNLOCK_COPY.unsure);
+    expect(screen.queryByRole("dialog"), "it does not close").toBeNull();
+    onChanged.mockReset();
+    return async (said: Said) => {
+      answer = said;
+      confirm = said;
+      come();
+      await pass(3_000);
+    };
+  };
+  const told = () => notifyResult.mock.calls.map(([said]) => said.message);
+
+  it.each<[string, Said, string]>([
+    ["changed", refuses("changed"), LATER],
+    ["look-first", refuses("look-first"), LATER],
+    ["another-person", refuses("another-person"), LATER],
+    ["no-sure-number", refuses("no-sure-number"), UNLOCK_COPY.noSureNumber],
+    ["403", says({ error: "forbidden" }, 403), UNLOCK_COPY.notAllowed],
+    ["401", says({ error: "signed-out" }, 401), UNLOCK_COPY.signedOut],
+    ["500", says({ error: "server-error" }, 500), UNSURE],
+    ["no line", lost, UNSURE],
+  ])("%s: told once, and the conversation is read again", async (_, said, sentence) => {
+    const come = await leave();
+    await come(said);
+    expect(told(), "failed without a word").toEqual([about(sentence)]);
+    expect(onChanged).toHaveBeenCalledOnce();
+  });
+
+  it("the page is left with the dialog open: told as well", async () => {
+    const come = await leave((page) => page.rerender(drawn("TeamLead", true, { dialog: false })));
+    await come(refuses("changed"));
+    expect(told(), "failed without a word").toEqual([about(LATER)]);
+  });
+
+  it.each<[string, (page: ReturnType<typeof show>) => void]>([
+    [
+      "another company's",
+      (page) => page.rerender(drawn("TeamLead", true, { owner: "g B", dialog: false })),
+    ],
+    [
+      "another person's",
+      (page) => page.rerender(drawn("TeamLead", true, { owner: "h A", dialog: false })),
+    ],
+    ["the sign-in page", (page) => page.unmount()],
+  ])("the page is %s by then: nothing is told, and nobody is named", async (_, go) => {
+    for (const said of [refuses("changed"), lost, says({ confirmed: true })]) {
+      const come = await leave(go);
+      await come(said);
+      expect(told(), "the owner of the company before is named").toEqual([]);
+      cleanup();
+    }
+  });
+
+  it("opened again before it is refused: the question there stays, and can be answered", async () => {
+    const come = await leave();
+    await click(UNLOCK_COPY.open);
+    await pass(OWN_PRESS_MS + FRAME_MS);
+    await come(refuses("changed"));
+    expect(told()).toEqual([about(LATER)]);
+    expect(text(), "the answer to another opening").toContain(callSentence("[Tên] A", "001"));
+    expect(buttons()).toContain(UNLOCK_COPY.yes);
   });
 });
 

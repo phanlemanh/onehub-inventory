@@ -135,7 +135,7 @@ describe("the sentences of the state table, word for word", () => {
       false,
     ],
   ] as const)("cannot send: %s, «%s»", (block, says, mayFind) => {
-    const who = mayFind ? { find: { phones: 1 } } : {};
+    const who = mayFind ? { find: { phones: 1, version: 1 } } : {};
     expect(blockSentence(block, { state: "connected" }, NOW, who)).toBe(says);
     expect(LOCKED).toContain(`«${says}»`);
   });

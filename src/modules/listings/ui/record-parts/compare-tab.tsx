@@ -256,11 +256,20 @@ export interface CompareTabProps {
   onFloorDraft: (text: string) => void;
   /** NoAnswer is chosen: the floor field is locked. */
   locked: boolean;
+  /** The call is on its way: a word typed now would go with its answer. */
+  saving?: boolean;
   w: Word;
 }
 
 /** The whole tab: three numbers, the floor field, then the list. */
-export function CompareTab({ reads, floorDraft, onFloorDraft, locked, w }: CompareTabProps) {
+export function CompareTab({
+  reads,
+  floorDraft,
+  onFloorDraft,
+  locked,
+  saving,
+  w,
+}: CompareTabProps) {
   return (
     <div data-slot="call-so-gia" className="flex flex-col gap-5">
       <Summary reads={reads} w={w} />
@@ -269,6 +278,7 @@ export function CompareTab({ reads, floorDraft, onFloorDraft, locked, w }: Compa
         draft={floorDraft}
         onDraft={onFloorDraft}
         locked={locked}
+        saving={saving}
         subjectNet={subjectNetOf(reads.comparables)}
         w={w}
       />

@@ -223,6 +223,15 @@ function Said({ view, now, actions }: { view: ConversationView; now: Date; actio
       "\n",
     ),
   );
+  // So it does as a line comes or goes under the list («… cũng đang mở cuộc trò chuyện này»): the list is lower, and moves up.
+  const box = useRef<HTMLDivElement>(null);
+  const { shown } = own;
+  useEffect(() => {
+    if (!box.current || typeof ResizeObserver === "undefined") return;
+    const sizes = new ResizeObserver(() => shown());
+    sizes.observe(box.current);
+    return () => sizes.disconnect();
+  }, [shown]);
   const resend = async (entry: EntryView, text: string) => {
     own.shown();
     const end = await actions.resend(entry.id, text);
@@ -240,7 +249,7 @@ function Said({ view, now, actions }: { view: ConversationView; now: Date; actio
   const last = new Map(view.entries.map((entry) => [entry.kind === "out" && entry.text, entry.id]));
   const days = view.entries.map((entry) => dayName(writtenAt(entry), now));
   return (
-    <div className="min-h-0 flex-1 bg-muted">
+    <div ref={box} className="min-h-0 flex-1 bg-muted">
       <MessageScroller>
         <MessageScrollerViewport aria-label={talkWith(personName(view))}>
           <MessageScrollerContent aria-relevant="additions text">
@@ -348,7 +357,8 @@ function Foot({
   const phones = lock ? 1 : (view.find?.phones ?? 0);
   const numbers = inbox?.owners.find((o) => o.contactId === view.contactId)?.phones ?? 0;
   const noFind = findable ? noFindSentence(channel, inbox?.dayHasRoom ?? true) : null;
-  const search = lookups.of(lock ? view.id : (view.contactId ?? view.id));
+  const search =
+    lock || !view.contactId ? lookups.of(view.id) : lookups.of(view.contactId, view.find?.version);
   const offered = findable && !noFind && phones > 0;
   /** The person's own words are the last ones: show them. */
   const thenShow = (act: (text: string) => Promise<Done>) => async (text: string) => {
@@ -366,14 +376,15 @@ function Foot({
               <FindButton
                 search={search}
                 onFind={() =>
-                  void (lock || !view.contactId
+                  void (lock || !view.contactId || !view.find
                     ? lookups.lookUpHere(view.id)
-                    : lookups.lookUp(view.contactId, phones))
+                    : lookups.lookUp(view.contactId, phones, view.find.version))
                 }
               />
             ) : lock?.call === "mine" ? (
               <Unlock
                 conversationId={view.id}
+                name={personName(view)}
                 ask={actions.ask}
                 now={now}
                 offered={view.lock?.call === "mine"}

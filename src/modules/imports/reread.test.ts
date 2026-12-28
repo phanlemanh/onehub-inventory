@@ -27,6 +27,7 @@ import {
   type RunAsImporter,
 } from "./reread";
 import { listingIdOf } from "./store";
+import { TEMPLATE_FIELD } from "./targets";
 
 const RUN = {
   id: "00000000-0000-4000-8000-0000000c0001",
@@ -46,7 +47,10 @@ type Asked = { text: string; params: unknown[] };
 function world(
   kept: unknown,
   sources: Record<string, Record<string, unknown>> = {},
-  { visible = true } = {},
+  {
+    visible = true,
+    template,
+  }: { visible?: boolean; template?: { signature: string[]; standard: string[] } } = {},
 ) {
   const listed: Asked[] = [];
   const asked: Asked[] = [];
@@ -64,8 +68,13 @@ function world(
       asked.push({ text, params });
       if (text.includes("from import_runs"))
         return visible
-          ? { rows: [{ signature: RUN.signature, kept }], rowCount: 1 }
+          ? { rows: [{ signature: template?.signature ?? RUN.signature, kept }], rowCount: 1 }
           : { rows: [], rowCount: 0 };
+      if (template && text.includes("from company_import_templates")) {
+        const columns = template.standard.map((standard) => ({ standard }));
+        const row = { id: "t1", name: "t1", signature: template.signature, columns };
+        return { rows: [row], rowCount: 1 };
+      }
       if (text.includes("from listings") && text.includes("for update")) {
         const row = {
           standard_status: "Incomplete",
@@ -164,6 +173,32 @@ describe("rereadImportValues", () => {
       asked.find((q) => q.text.includes("from import_runs"))!.text,
       "the import is read again under its lock, only if not read yet",
     ).toMatch(/file_values_read_at is null for update/);
+  });
+
+  it("reads a header by its marks, not by the signature that lost them: «DT chuẩn» is an area, not «ĐT chủ An»", async () => {
+    const headers = ["DT chuẩn (m2)", `${label("DirectionFaces")} liền hẻm`];
+    const { list, runAs, asked } = world(
+      [
+        { ...cell(0, headers[0]!, "72,5"), value: 72.5 },
+        { ...cell(0, headers[1]!, "Đông Nam"), value: "Đông Nam" },
+      ],
+      {},
+      {
+        template: {
+          signature: headers.map(fold),
+          standard: [TEMPLATE_FIELD["Unit.livingArea"], TEMPLATE_FIELD["Unit.directionFaces"]],
+        },
+      },
+    );
+    expect(await rereadImportValues(list, runAs)).toMatchObject({
+      listingsSet: 1,
+      cellsRead: 2,
+      cellsUnread: 0,
+    });
+    const fills = asked.filter((q) => q.text.includes("update listings"));
+    expect(fills.map((q) => q.params)).toEqual([
+      [listingIdOf(RUN.id, 0), 72.5, null, null, "Đông Nam", null],
+    ]);
   });
 
   it("counts a typed and a locked listing apart and changes neither", async () => {

@@ -10,6 +10,8 @@ const db = (name) => `tests/db/${name}.db.test.ts`;
 const UI = "src/modules/messaging/ui/inbox";
 const BOX = `${UI}/in-charge.tsx`;
 const BOX_TEST = `${UI}/in-charge.test.tsx`;
+const SAVE = `${UI}/save-sender.tsx`;
+const SAVE_TEST = `${UI}/save-sender.test.tsx`;
 
 const WHO = db("giao-ai-thay");
 const GIVE = db("giao-cho-ai");
@@ -32,6 +34,7 @@ const OLDLINE = db("giao-dong-da-don");
 const STATES = db("giao-su-kien");
 const ANSWERED = db("giao-cua-tra-loi");
 const SURE = db("giao-so-chac");
+const OTHERS = db("giao-san-khac");
 const RULE = "tests/giao-luat-khoa.test.ts";
 const KHOA = "_acceptance/hop-thu-giao-va-quyen/rang/khoa";
 const UNTOLD = "the owner holds their messages, and nobody is told";
@@ -63,6 +66,34 @@ export const BREAKS = [
     want: "conversation in no place",
     edits: [[fn("messaging_in_charge"), WORKING, WORKING.replace("m.locked_at is null and ", "")]],
     check: [WHO, "the keeper is locked, handed over"],
+  },
+  {
+    of: "E1",
+    name: "what a lookup came to outlives an edit of the owner",
+    want: "what an old number came to stands under a new one",
+    edits: [[`${UI}/lookup.tsx`, "if (version === undefined || kept.version", "if (true || kept.version"]],
+    check: [`${UI}/conversation-list.test.tsx`, "the second number of somebody found already"],
+  },
+  {
+    of: "E1",
+    name: "what a lookup came to outlives the account it was made on",
+    want: "the answer of another account stands",
+    edits: [[`${UI}/lookup.tsx`, "isGone(was.get(contactId), relation) && ", "false && "]],
+    check: [`${UI}/conversation-list.test.tsx`, "the brokerage connects another account"],
+  },
+  {
+    of: "E1",
+    name: "the list tells an edit to somebody who may not look the owner up",
+    want: "told of an edit without the right to look up",
+    edits: [["src/modules/messaging/conversation-store.ts", "...(state.lookup && { version }),", "version,"]],
+    check: ["tests/db/giao-man.db.test.ts", "gives no lookup: the owner is listed"],
+  },
+  {
+    of: "E1",
+    name: "the conversation tells an edit to somebody who may not look the owner up",
+    want: "learns that the owner was edited",
+    edits: [["src/modules/messaging/conversation-store.ts", "  if (!(await mayLookUp(client, contactId))) return null;\n  const [owner]", "  const [owner]"]],
+    check: ["tests/db/giao-man.db.test.ts", "another version after every edit of the owner"],
   },
   {
     of: "E1",
@@ -402,6 +433,13 @@ export const BREAKS = [
   },
   {
     of: "E3",
+    name: "whose the number of a stranger is, is told to another brokerage",
+    want: "messaging_claimed_is answered",
+    edits: [[fn("messaging_claimed_is"), "where v.id = p_conversation and v.company_id = app.current_company_id()", "where v.id = p_conversation"]],
+    check: [OTHERS, /messaging_claimed_is/],
+  },
+  {
+    of: "E3",
     name: "who a contact was merged into is told to every brokerage",
     want: "a contact of another brokerage was answered",
     edits: [[fn("messaging_kept"), "0 as depth from public.contacts c where c.id = p_contact and c.company_id = p_company", "0 as depth from public.contacts c where c.id = p_contact"]],
@@ -588,6 +626,13 @@ export const BREAKS = [
     want: "the light stays on a name that is wheeled away",
     edits: [[BOX, "if (isStill && !rolled.current)", "if (isStill)"]],
     check: [BOX_TEST, "the names are wheeled away under a mouse"],
+  },
+  {
+    of: "E4",
+    name: "a browser that says only which name the mouse came over leaves the light behind",
+    want: "the light stays on a name that is wheeled away",
+    edits: [[BOX, "                if (rolled.current)\n                  currentTarget", "                if (false)\n                  currentTarget"]],
+    check: [BOX_TEST, "the browser says only that the mouse is on another"],
   },
   {
     of: "E4",
@@ -1159,10 +1204,31 @@ export const BREAKS = [
   },
   {
     of: "E11",
+    name: "the button stays bright while it looks",
+    want: "can be pressed while it looks",
+    edits: [[`${UI}/lookup.tsx`, "disabled={search.busy}", "disabled={false}"]],
+    check: [`${UI}/inbox-screen.test.tsx`, /approved table.*finding$/],
+  },
+  {
+    of: "E11",
+    name: "the button stays off when the lookup has ended",
+    want: "not-found: a dimmed button",
+    edits: [[`${UI}/lookup.tsx`, "disabled={search.busy}", "disabled={search.busy || search.end !== undefined}"]],
+    check: [`${UI}/inbox-screen.test.tsx`, /approved table.*not-found$/],
+  },
+  {
+    of: "E11",
     name: "a message sent again by a press meant for another one",
     want: "sent again by a press meant for another message",
     edits: [[`${UI}/conversation-pane.tsx`, "own={own.guard}", "own={{} as typeof own.guard}"]],
     check: [`${UI}/inbox-screen.test.tsx`, "moved by a message that comes in"],
+  },
+  {
+    of: "E11",
+    name: "a line under the list moves «Gửi lại» and starts no time",
+    want: "sent again by a press on its way to another message",
+    edits: [[`${UI}/conversation-pane.tsx`, "new ResizeObserver(() => shown())", "new ResizeObserver(() => {})"]],
+    check: [`${UI}/inbox-screen.test.tsx`, "moved by the line of who else is here"],
   },
   {
     of: "E13",
@@ -1177,6 +1243,55 @@ export const BREAKS = [
     want: "gone without a word",
     edits: [[`${UI}/save-sender.tsx`, "if (!offered && !open) return null;", "if (!offered) return null;"]],
     check: [`${UI}/assign-screen.test.tsx`, "a colleague saves them first"],
+  },
+  {
+    of: "E7",
+    name: "the name can be changed while it is saved",
+    want: "a field can be changed while it is saved",
+    edits: [[SAVE, "            maxLength={120}\n            readOnly={busy}\n", "            maxLength={120}\n            readOnly={false}\n"]],
+    check: [SAVE_TEST, "on its way: nothing in it can be changed"],
+  },
+  {
+    of: "E7",
+    name: "the number can be changed while it is saved",
+    want: "a field can be changed while it is saved",
+    edits: [[SAVE, "            inputMode=\"tel\"\n            readOnly={busy}\n", "            inputMode=\"tel\"\n            readOnly={false}\n"]],
+    check: [SAVE_TEST, "on its way: nothing in it can be changed"],
+  },
+  {
+    of: "E7",
+    name: "the kind can be changed while it is saved",
+    want: "a field can be changed while it is saved",
+    edits: [[SAVE, "<Kind value={typed.kind} readOnly={busy}", "<Kind value={typed.kind} readOnly={false}"]],
+    check: [SAVE_TEST, "on its way: nothing in it can be changed"],
+  },
+  {
+    of: "E7",
+    name: "closed while it is saved, and it fails without a word",
+    want: "failed without a word",
+    edits: [[SAVE, "    const here = still();\n", "    const here = true;\n"]],
+    check: [SAVE_TEST, "refused by a rule: told once"],
+  },
+  {
+    of: "E7",
+    name: "the error of a closed dialog waits in the next one",
+    want: "an old error over empty fields",
+    edits: [[SAVE, "      return later ? tell({ message: later }) : setFailed(notSaved(answer));\n", "      if (later) tell({ message: later });\n      return setFailed(notSaved(answer));\n"]],
+    check: [SAVE_TEST, "refused by a rule: told once"],
+  },
+  {
+    of: "E7",
+    name: "an answer closes the dialog that was opened after it",
+    want: "closed by the answer to another",
+    edits: [[SAVE, "    if (here) changeOpen(false);\n", "    changeOpen(false);\n"]],
+    check: [SAVE_TEST, "opened again before it is saved"],
+  },
+  {
+    of: "E7",
+    name: "the dialog opened again is held by the save before it",
+    want: "held by a save that is not its own",
+    edits: [[SAVE, "    openings.turn();\n    setBusy(false);\n", "    openings.turn();\n"]],
+    check: [SAVE_TEST, "opened again before it is saved"],
   },
   {
     of: "E7",
@@ -1398,5 +1513,101 @@ export const BREAKS = [
       ],
     ],
     check: [CALL, "the number is changed, or the owner is merged with one more"],
+  },
+  {
+    of: "E7",
+    name: "a buyer is told as an owner",
+    want: "a buyer was called an owner",
+    edits: [[fn("messaging_claimed_is"), "when count(*) = 1 then 'buyer' end", "when count(*) = 1 then 'owner' end"]],
+    check: [DOORS, "on the account before, a buyer: said"],
+  },
+  {
+    of: "E7",
+    name: "only the kind of a contact makes an owner",
+    want: "an owner was called a buyer",
+    edits: [[fn("messaging_claimed_is"), "bool_or(p.is_owner or c.contact_types", "bool_or(c.contact_types"]],
+    check: [DOORS, "a buyer by kind who owns a unit"],
+  },
+  {
+    of: "E7",
+    name: "one of two contacts is picked",
+    want: "one of two was picked",
+    edits: [[fn("messaging_claimed_is"), "when count(*) > 1 then 'two'", "when false then 'two'"]],
+    check: [DOORS, "on the account before, a number that stands at two contacts"],
+  },
+  {
+    of: "E7",
+    name: "whoever they were saved as counts as having the number",
+    want: "a buyer was called something else",
+    edits: [[fn("messaging_claimed_is"), "     and cardinality(p.claimed) > 0\n", ""]],
+    check: [DOORS, "saved as somebody without a unit"],
+  },
+  {
+    of: "E7",
+    name: "whoever reads a conversation is told whose the number is",
+    want: "whose the number is was told to CA",
+    edits: [[fn("messaging_claimed_is"), "'saveSenderAsContact', p_conversation", "'viewConversations', p_conversation"]],
+    check: [DOORS, "asked of the database itself"],
+  },
+  {
+    of: "E7",
+    name: "a unit that came with a merged contact is not theirs",
+    want: "an owner was called a buyer",
+    edits: [[fn("messaging_claimed_is"), "bool_or(p.is_owner or", "bool_or(exists (select from public.listing_owners o where o.contact_id = c.id) or"]],
+    check: [DOORS, "a buyer by kind whose unit came with a contact merged into theirs"],
+  },
+  {
+    of: "E7",
+    name: "whoever has the number no more is named",
+    want: "whoever has it no more was named to TL",
+    edits: [["src/modules/messaging/sender-store.ts", '    kind === "owner" &&\n', ""]],
+    check: [DOORS, "a number that went with a contact merged away"],
+  },
+  {
+    of: "E13",
+    name: "a press whose dialog was closed fails without a word",
+    want: "failed without a word",
+    edits: [[`${UI}/unlock.tsx`, "      if (!end.ok) tell({ message: inTalkWith(name, stoppedLater(end.why)) });\n", ""]],
+    check: [`${UI}/unlock.test.tsx`, "look-first: told once"],
+  },
+  {
+    of: "E13",
+    name: "a dialog that leaves with its page still takes its answer",
+    want: "failed without a word",
+    edits: [["src/components/candidate/late-answer.ts", "  useEffect(() => turn, [turn]);\n", ""]],
+    check: [`${UI}/unlock.test.tsx`, "the page is left with the dialog open"],
+  },
+  // An answer that comes late is told to whoever pressed, and to nobody who is in front of the page by then.
+  ...[
+    ["E13", `${UI}/unlock.test.tsx`, "the page is another person's by then", "the owner of the company before is named"],
+    ["E6", SAVE_TEST, "the number is an owner's: nothing is told", "somebody of the company before is named"],
+    ["E4", BOX_TEST, "given when the page is another company's by then", "a colleague of the company before is named"],
+  ].map(([of, file, test, want]) => ({
+    of,
+    name: `an answer that comes late is told whoever is in front of the page: ${want}`,
+    want,
+    edits: [[`${UI}/drafts.tsx`, "if (drafts.held) notifyResult(said);", "notifyResult(said);"]],
+    check: [file, test],
+  })),
+  {
+    of: "E13",
+    name: "an answer that comes late is told to nobody, whoever pressed either",
+    want: "failed without a word",
+    edits: [[`${UI}/drafts.tsx`, "if (drafts.held) notifyResult(said);", "if (!drafts.held) notifyResult(said);"]],
+    check: [`${UI}/unlock.test.tsx`, "the page is left with the dialog open"],
+  },
+  {
+    of: "E2",
+    name: "an invitation that went is told whoever is in front of the page",
+    want: "the owner is named to somebody else",
+    edits: [["src/modules/messaging/ui/person/use-people.ts", "if (this.drafts.held) notifyResult(", "notifyResult("]],
+    check: ["src/modules/messaging/ui/person/use-people.test.tsx", "sent, and the page is another person's or another company's by then"],
+  },
+  {
+    of: "E13",
+    name: "an hour that is gone with their messages is read as 1970",
+    want: "asks about an hour nobody wrote at",
+    edits: [["src/modules/messaging/unlock-store.ts", "card.wroteAt ?? (await firstWroteAt(client, conversationId))", "card.wroteAt ?? new Date(0)"]],
+    check: [CALL, "all they wrote is deleted after 30 days"],
   },
 ];

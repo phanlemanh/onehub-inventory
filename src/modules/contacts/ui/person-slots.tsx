@@ -3,7 +3,7 @@
 // What another module may place at a person of the contacts (row ZL-4): in the table, in the contact's record and at an owner
 // of a unit. The page lends the slots; this module draws them where the design puts them and knows nothing of what is in
 // them. Without a provider every screen is as it was.
-import { createContext, use, type ReactNode } from "react";
+import { createContext, use, useLayoutEffect, type ReactNode } from "react";
 
 import type { TypedColumn } from "@/components/candidate/column-kind";
 import type { RecordAction } from "@/components/candidate/row-actions";
@@ -33,9 +33,12 @@ export interface PersonSlots {
   onSaved: (listingId: string, contactId: string) => void;
   /** The list was read again, with what the page reads beside it. */
   onList: (beside: unknown) => void;
-  /** What the page draws of this contact is newer than before; `renumbered` when the number itself is seen to be another. */
-  onEdited: (contactId: string, renumbered: boolean) => void;
+  /** The page draws these contacts now; `withPage` when it read them together with what the lender knows of them. */
+  onDrawn: (contacts: readonly DrawnPerson[], withPage: boolean) => void;
 }
+
+/** One contact as a page draws it: enough to see that it was edited, never the number. */
+export type DrawnPerson = { id: string; version: number | undefined; number: string };
 
 const SlotsContext = createContext<PersonSlots | null>(null);
 
@@ -49,24 +52,19 @@ export function PersonSlotsProvider({
   return <SlotsContext value={slots}>{children}</SlotsContext>;
 }
 
-/** One contact as a page draws it: enough to see that it was edited, never the number. */
-type Drawn = { id: string; version: number | undefined; number: string };
+export const usePersonSlots = (): PersonSlots | null => use(SlotsContext);
 
 /**
- * Tells the lender of the slots about every contact that is drawn anew after an edit, whoever made it and wherever: what was
- * known of the person behind the old number is not known of the new one.
+ * Tells the lender of the slots who is drawn, each time that changes and before the browser shows it. The lender remembers how
+ * each was drawn last, wherever that was: a place that draws people keeps nothing and has no moment to forget (row ZL-4, AC-2).
  */
-export function tellEdited(
-  slots: PersonSlots | null,
-  before: readonly Drawn[],
-  after: readonly Drawn[],
+export function useTellDrawn<T>(
+  rows: readonly T[] | null,
+  drawnOf: (row: T) => DrawnPerson,
+  withPage: boolean,
 ): void {
-  if (!slots) return;
-  const was = new Map(before.map((d) => [d.id, d]));
-  for (const now of new Map(after.map((d) => [d.id, d])).values()) {
-    const old = was.get(now.id);
-    if (old && old.version !== now.version) slots.onEdited(now.id, old.number !== now.number);
-  }
+  const tell = usePersonSlots()?.onDrawn;
+  useLayoutEffect(() => {
+    if (tell && rows) tell(rows.map(drawnOf), withPage);
+  }, [tell, rows, drawnOf, withPage]);
 }
-
-export const usePersonSlots = (): PersonSlots | null => use(SlotsContext);

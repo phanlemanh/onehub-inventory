@@ -12,6 +12,7 @@ import type { ActionName } from "@/modules/identity/permissions";
 import { captureSender } from "@/modules/identity/sender";
 import { withCompany } from "@/modules/identity/with-company";
 
+import { savingFromNow } from "./fee-seen";
 import { asPerson, dropWorld, world, type Person, type World } from "./bang-quyen-world";
 
 // The fee store reads the editor's name through identity's server door; outside Next.js its "server-only" guard has
@@ -40,7 +41,7 @@ async function apiWorld(suffix: string) {
   const deps: LoginDeps = { pool: w.pool, secret: "test-secret-thue-phi", sender: code.sender };
   const auth = createAuthHandlers(() => deps);
   const door = (r: Request, action: ActionName) => openDoor(() => w.pool, tokenFrom(r), action);
-  const h = createFeeScheduleHandlers({ door, withCompany });
+  const h = savingFromNow(createFeeScheduleHandlers({ door, withCompany }));
   const cookies = new Map<string, string>();
   const cookie = async (who: Person, company = w.A): Promise<string> => {
     const key = who + company;

@@ -67,7 +67,7 @@ async function reach(page: Page, name: string, state: State) {
   await expect(
     page.locator('[data-slot="fill-frame"]').locator("button:disabled, [aria-disabled=true]"),
     `${name}: a dimmed button`,
-  ).toHaveCount(0);
+  ).toHaveText(state.off ?? []);
 }
 
 /** The page as a frame: it scrolls neither way, and nothing on it reaches past the window. */

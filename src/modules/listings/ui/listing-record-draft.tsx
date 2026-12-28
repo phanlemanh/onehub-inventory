@@ -5,7 +5,7 @@
 // slots give the rows: the unit, the open listing, taking back the last listing, and the one save button at the foot.
 // Every slot is a file of row 12 under record-parts/, read through record-parts/order.ts; a part whose slot gives
 // nothing leaves no trace. Until row 12 fills the save slot no draft opens (the head keeps the import button).
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 
 import { useActionPermission } from "@/components/candidate/action-permission";
 import { useRecordLeave, type RecordView } from "@/components/candidate/data-region";
@@ -19,6 +19,10 @@ import {
   RECORD_DRAFT_PARTS,
   RECORD_DRAFT_SAVE,
   RECORD_DRAFT_SUMMARY,
+  draftTyped,
+  resetDraft,
+  useDraft,
+  useDraftStart,
   type DraftSlot,
 } from "./record-parts/order";
 import { useRecordStandIns } from "./record-parts/stand-ins";
@@ -65,26 +69,23 @@ export function ListingRecordDraft({ labels, words }: { labels: RecordLabels; wo
   const props: DraftPartProps = { labels };
   // The summary's values from row 12's slot: the chosen unit's place line and the typed price (AC-1).
   const summary = RECORD_DRAFT_SUMMARY.use(props);
-  // Something typed in any slot's field: closing then asks before the draft is dropped (AC-4).
-  const [typed, setTyped] = useState(false);
-  useRecordLeave(
-    typed
-      ? {
-          dirty: true,
-          question: words.question,
-          why: FRAME_COPY.discard.why,
-          confirm: words.discard,
-          stay: FRAME_COPY.discard.stay,
-        }
-      : null,
-  );
+  // Closing asks before the draft is dropped (AC-4) while a field holds something the person put there; emptied again, or
+  // filled by the add row alone, there is nothing to lose (row NQ-C, AC-7).
+  const draft = useDraft();
+  const start = useDraftStart();
+  useRecordLeave({
+    dirty: draftTyped(draft, start),
+    question: words.question,
+    why: FRAME_COPY.discard.why,
+    confirm: words.discard,
+    stay: FRAME_COPY.discard.stay,
+    settle: true,
+    // The draft ends as it is left, not once its fade is over: a save still on the way no longer finds it, and one
+    // opened again at once starts empty.
+    onLeave: resetDraft,
+  });
   return (
-    <div
-      data-slot="listing-record"
-      data-record-mode="draft"
-      className="flex flex-col gap-4"
-      onInput={() => setTyped(true)}
-    >
+    <div data-slot="listing-record" data-record-mode="draft" className="flex flex-col gap-4">
       <div data-slot="record-summary" className="flex flex-col gap-1">
         <div className="flex items-center justify-between gap-3">
           <span data-slot="record-status">

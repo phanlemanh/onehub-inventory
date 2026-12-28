@@ -5,6 +5,8 @@ import { randomUUID } from "node:crypto";
 
 import { expect, type Locator, type Page } from "@playwright/test";
 
+import { LABELS } from "../../src/generated/labels";
+import { pressAnswer } from "../e2e/dung-yen";
 import { pageReady } from "../e2e/sua-trang";
 import { signInWithCode } from "./dang-nhap-vai";
 import {
@@ -126,7 +128,13 @@ scene(
       const words = at(lead).getByRole("textbox", { name: "Lời chào" });
       await words.fill(`${GREETING} ${i}`);
       expect(asked("ask-friend"), `${cell}: invited while writing`).toHaveLength(i);
-      await at(lead).getByRole("button", { name: "Gửi lời mời", exact: true }).click();
+      // It may come up under the press on «Kết bạn»: any sooner is still that press.
+      await pressAnswer(at(lead).getByRole("button", { name: "Gửi lời mời", exact: true }));
+      // Told to whoever pressed, on whichever screen: the page is still theirs.
+      await expect(
+        lead.getByText(`${LABELS.Sent.pref} lời mời kết bạn tới ${of.name}.`),
+        `${cell}: sent without a word`,
+      ).toBeVisible({ timeout: SEEN_MS });
       await expect(
         at(lead)
           .getByText(/^Đã mời kết bạn/)
@@ -229,22 +237,43 @@ scene(
       Q: await another(browser, page, w.Q.email),
       G: await another(browser, page, w.G.email),
     };
-    const treesOf = async (of: Page) => {
+    /** What each of the two screens says last: without it, two pages read too early are the same and nothing was compared. */
+    const hasCome = async (main: Locator, path: string, who: "K" | "Q") => {
+      // A company admin may not open the contacts: the screen says so, and has nothing else to say.
+      if (!path.startsWith("/inventory")) {
+        // The name also stands in the list: an address that opens the record waits for the record itself.
+        const place =
+          who === "K" && path.includes("record=")
+            ? main.locator('[data-slot="record-panel"]')
+            : main;
+        return expect(place).toContainText(who === "K" ? a.name : "Không đủ quyền");
+      }
+      await expect(main.getByRole("tab", { name: /^Gửi được \d+$/ })).toBeVisible();
+      await expect(main.locator('[data-slot="listing-history"]')).toContainText(
+        "Chưa có việc nào được ghi cho căn này.",
+      );
+    };
+    const treesOf = async (who: "K" | "Q") => {
+      const of = pages[who];
       const trees: string[] = [];
       for (const path of paths) {
         await visit(of, path);
-        // The photos and the history of a record come after the page: what is compared is a page that has come to rest.
+        // The photos and the history of a record come after the page: what is compared is a page that has them, waits for
+        // nothing more and has come to rest. On a cold server a page also stands still while it waits.
+        const main = of.locator("main").first();
         let tree = "";
         await expect(async () => {
           const seen = tree;
-          tree = await of.locator("main").first().ariaSnapshot();
+          await hasCome(main, path, who);
+          await expect(main.locator('[aria-busy="true"]')).toHaveCount(0);
+          tree = await main.ariaSnapshot();
           expect(tree).toBe(seen);
         }).toPass({ intervals: [500], timeout: SEEN_MS });
         trees.push(tree);
       }
       return trees;
     };
-    const before = { K: await treesOf(pages.K), Q: await treesOf(pages.Q) };
+    const before = { K: await treesOf("K"), Q: await treesOf("Q") };
     w.startService();
     await w.connect();
     // Somebody was found, so that there is something to show.
@@ -254,7 +283,7 @@ scene(
       timeout: SEEN_MS,
     });
     for (const who of ["K", "Q"] as const) {
-      const now = await treesOf(pages[who]);
+      const now = await treesOf(who);
       for (const [i, path] of paths.entries()) {
         expect(now[i], `${who} ${path}: not what it was before`).toBe(before[who][i]);
         await visit(pages[who], path);

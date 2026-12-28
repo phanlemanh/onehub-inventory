@@ -3,6 +3,8 @@
 // the row, which writes the pictures, then on today's, which must match them dot for dot. So it uses only what both trees
 // have, and the data is written by hand: the same names, codes and days in both.
 import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import pg from "pg";
@@ -111,6 +113,10 @@ async function same(page: Page, place: Locator, name: string) {
   expect
     .soft(picture, `owner part moved: ${name}`)
     .toMatchSnapshot(`${name}.png`, { maxDiffPixels: 0, threshold: 0 });
+  // That comparison leaves out what it takes for the soft edge of a shape. The files are the same to the last byte too.
+  if (test.info().config.updateSnapshots === "all") return;
+  const held = readFileSync(join(process.env["HINH_DIR"]!, `${name}.png`));
+  expect.soft(picture.equals(held), `owner part moved: ${name}, by an edge`).toBe(true);
 }
 
 for (const channel of ["never", "off"] as const)

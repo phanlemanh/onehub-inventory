@@ -176,3 +176,9 @@ Từ cùng hàng ấy, mỗi dòng của Bảng hàng vẽ từ giá trị căn 
 «Hoàn tác» về giá trị căn đang giữ khi tới lượt lần sửa ấy được gửi, và «Xác nhận lúc» là giờ của máy chủ, kể cả sau Hoàn tác.
 Mọi lần ghi từ Bảng hàng nhớ phiên bản căn lúc người dùng bấm, hay lúc mở ô sửa, hộp xem trước, hộp hỏi; người khác đổi căn từ lúc ấy
 thì lần ghi là xung đột và không gửi (`src/modules/listings/ui/use-listing-cell-edit.tsx`).
+
+Hàng NQ-C, 25/12/2026 (`_acceptance/don-mot-khoi-mot-kieu/`): rời trạng thái Gọi khi mới chọn một kết quả hay một nhánh cọc thì đi
+ngay, vì chọn lại chỉ mất một lần bấm; đã gõ hay đã trả lời một chi tiết còn thiếu thì vẫn hỏi. Bản nháp căn mới hỏi theo thứ còn
+trong bản nháp, không theo việc đã từng gõ: xoá hết thì đóng ngay. «Mở hồ sơ» của căn đã có đi thẳng khi bản nháp chỉ mang tên căn
+(mã, hay dự án, toà, số căn), có thứ khác thì hỏi trước. Luật ở `src/modules/listings/ui/record-parts/draft-rules.ts`: thêm một ô vào
+bản nháp thì phải khai ô ấy là tên căn, là chữ người gõ hay là của màn, không khai thì mã không biên dịch được.

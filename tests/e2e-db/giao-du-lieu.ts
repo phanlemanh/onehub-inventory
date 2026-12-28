@@ -53,6 +53,11 @@ scene("E10 · không gì nội bộ ra khách, ra Zalo, ra nhật ký", 420_000,
   );
   expect(logged, "the assignment left no line").toHaveLength(1);
 
+  // Its text for a customer has two lines: the bedrooms, then the price.
+  await w.rows(
+    "update listings set bedrooms_total = 2, bedrooms_total_source = 'Typed' where id = $1 returning id",
+    [a.listing],
+  );
   const request = pages.D.request;
   const link = await request.post("/api/v1/share-links", {
     data: { listingIds: [a.listing], recipientName: "[Tên]" },
@@ -61,7 +66,7 @@ scene("E10 · không gì nội bộ ra khách, ra Zalo, ra nhật ký", 420_000,
   const links = await request.get("/api/v1/share-links");
   expect(await links.text(), "the link is not in the list").toContain(a.listing);
   const units = await request.get("/inventory");
-  const copied = /copyText\\*":\\*"(.*?)\\*",\\*"/.exec(await units.text())?.[1] ?? "";
+  const copied = /copyText\\*":\\*"((?:(?!\\*").)*)/.exec(await units.text())?.[1] ?? "";
   expect(copied, "no text for a customer").toContain("3,25 tỷ");
   // Written as data in the page, its line ends are signs: with none, only the first line was read.
   expect(copied, "the text was cut at its first line").toMatch(/\\n/);

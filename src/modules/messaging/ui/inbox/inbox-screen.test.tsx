@@ -122,6 +122,7 @@ const owner = (contact: string, more: Partial<InboxView["owners"][number]> = {})
   name: `[Tên] ${contact}`,
   units: ["S2 03.11"],
   phones: 1,
+  version: 1,
   found: false,
   ...more,
 });
@@ -344,11 +345,13 @@ const STATES: Record<string, () => Promise<(string | null)[]>> = {
     return [INBOX_COPY.held];
   },
   "old-account": async () => {
-    answers["GET /inbox/a"] = talk("a", { block: "old-account", find: { phones: 1 } });
+    answers["GET /inbox/a"] = talk("a", { block: "old-account", find: { phones: 1, version: 1 } });
     await open("/inbox/a");
     expect(screen.getByRole("button", { name: INBOX_COPY.find })).toBeTruthy();
     return [
-      blockSentence("old-account", { state: "connected" }, NOW, { find: { phones: 1 } }),
+      blockSentence("old-account", { state: "connected" }, NOW, {
+        find: { phones: 1, version: 1 },
+      }),
       "tin 1",
     ];
   },
@@ -356,7 +359,7 @@ const STATES: Record<string, () => Promise<(string | null)[]>> = {
   finding: async () => {
     await find({ state: "going" });
     const button = screen.getByRole("button", { name: INBOX_COPY.find });
-    expect(button.getAttribute("aria-disabled")).toBe("true");
+    expect(button.getAttribute("aria-disabled"), "can be pressed while it looks").toBe("true");
     return [INBOX_COPY.others, INBOX_COPY.finding];
   },
   "found-silent": async () => {
@@ -384,17 +387,25 @@ const STATES: Record<string, () => Promise<(string | null)[]>> = {
     expect(text()).toContain(INBOX_COPY.dayFull);
     expect(screen.queryByRole("button", { name: INBOX_COPY.find })).toBeNull();
     cleanup();
-    answers["GET /inbox/a"] = talk("a", { block: "number-changed", find: { phones: 1 } });
+    answers["GET /inbox/a"] = talk("a", {
+      block: "number-changed",
+      find: { phones: 1, version: 1 },
+    });
     await open("/inbox/a");
     expect(screen.queryByRole("button", { name: INBOX_COPY.find })).toBeNull();
     return [INBOX_COPY.dayFull, INBOX_COPY.dayFullTomorrow];
   },
   "number-changed": async () => {
-    answers["GET /inbox/a"] = talk("a", { block: "number-changed", find: { phones: 1 } });
+    answers["GET /inbox/a"] = talk("a", {
+      block: "number-changed",
+      find: { phones: 1, version: 1 },
+    });
     await open("/inbox/a");
     expect(screen.getByRole("button", { name: INBOX_COPY.find })).toBeTruthy();
     return [
-      blockSentence("number-changed", { state: "connected" }, NOW, { find: { phones: 1 } }),
+      blockSentence("number-changed", { state: "connected" }, NOW, {
+        find: { phones: 1, version: 1 },
+      }),
       "tin 1",
     ];
   },
@@ -533,9 +544,10 @@ describe("every state of the approved table", () => {
     }
     // Off only while it does what it was pressed for (row ZL-3): it keeps its place then.
     const off = [...document.querySelectorAll("button:disabled, [aria-disabled=true]")];
-    expect(off.map((button) => button.textContent)).toEqual(
-      id === "finding" ? [INBOX_COPY.find] : [],
-    );
+    expect(
+      off.map((button) => button.textContent),
+      `${id}: a dimmed button`,
+    ).toEqual(id === "finding" ? [INBOX_COPY.find] : []);
   });
 });
 
@@ -1012,6 +1024,53 @@ describe("one conversation, then another", () => {
     await pass(OWN_PRESS_MS + FRAME_MS);
     finger(lower());
     await pass();
+    expect(sent()).toHaveLength(1);
+  });
+
+  it("«Gửi lại» moved by the line of who else is here: a press on its way there sends nothing", async () => {
+    // jsdom lays nothing out: the test says when the list got another height, as the browser does.
+    const watched = new Map<Element, () => void>();
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        private readonly mine = new Set<Element>();
+        constructor(private readonly tell: (sizes: unknown[], self: unknown) => void) {}
+        observe(el: Element) {
+          this.mine.add(el);
+          watched.set(el, () => this.tell([{ target: el }], this));
+        }
+        unobserve(el: Element) {
+          this.mine.delete(el);
+          watched.delete(el);
+        }
+        disconnect() {
+          for (const el of this.mine) this.unobserve(el);
+        }
+      },
+    );
+    const lost = (seq: number, words: string) =>
+      went(seq, "not-sent", { why: "offline", text: words });
+    answers["GET /inbox/a"] = talk("a", { entries: [lost(1, "Tin một"), lost(2, "Tin hai")] });
+    await open("/inbox/a");
+    const messages = document.querySelector("[data-slot=message-scroller-viewport]")!;
+    const lower = () => screen.getAllByRole("button", { name: INBOX_COPY.resend }).at(-1)!;
+    const finger = async () => {
+      fireEvent.pointerDown(lower());
+      fireEvent.click(lower(), { detail: 1 });
+      await pass();
+    };
+    const sent = () => asked("POST", "/conversations/t-a/messages");
+    await pass(1_000);
+    answers["POST /conversations/t-a/here"] = { others: ["[Tên] LB"] };
+    // Told every ten seconds: the answer came a moment ago.
+    await pass(9_100);
+    expect(text(), "the scene: nobody else is here").toContain("cũng đang mở");
+    const around = [...watched].filter(([el]) => el !== messages && el.contains(messages));
+    act(() => around.forEach(([, tell]) => tell()));
+    await finger();
+    expect(sent(), "sent again by a press on its way to another message").toEqual([]);
+    await pass(OWN_PRESS_MS + FRAME_MS);
+    await finger();
     expect(sent()).toHaveLength(1);
   });
 

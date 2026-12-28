@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // E6, dot for dot: hinh.pw.ts takes its pictures on the tree of the commit this row starts from (the merge base with the
 // main branch, or HINH_GOC), then looks for the same pictures on today's tree, then on today's tree with 8 px added under
-// an owner's line, which must be red. Three runs of the browser suite, one after the other, in copies of the trees.
-import { readdirSync } from "node:fs";
+// an owner's line, and with «Lưu» one shade lighter, which must each be red. Four runs of the browser suite, one after the
+// other, in copies of the trees.
+import { cpSync, existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
 import { copyOf, drop, edit, must, overlay, ROOT, sh } from "./cay.mjs";
@@ -28,6 +29,13 @@ const run = (dir, pictures, ...more) =>
       NO_COLOR: "1",
     },
   });
+/** A red comparison leaves its pictures behind: the copies of the trees are gone by the time anybody looks. */
+const keep = (dir) => {
+  const from = join(dir, "node_modules/.cache/onehub-ket-qua");
+  const to = join(ROOT, ".acceptance-runs/so-co-zalo-va-ket-ban/e6-do", String(Date.now()));
+  if (existsSync(from)) cpSync(from, to, { recursive: true });
+  console.error(`the pictures of the red comparison: ${to}`);
+};
 const tail = (r) => r.out.split("\n").slice(-80).join("\n");
 try {
   before = copyOf(base);
@@ -39,18 +47,37 @@ try {
   console.log(`${count} pictures of ${base.slice(0, 9)}`);
   today = copyOf();
   const now = run(today, pictures, "--update-snapshots=none");
-  if (now.status !== 0) throw new Error(tail(now));
+  if (now.status !== 0) {
+    keep(today);
+    throw new Error(tail(now));
+  }
   console.log(`today: ${count} pictures, 0 dots apart`);
-  edit(
-    today,
-    "src/modules/contacts/ui/owner-part.tsx",
-    '<li data-slot="owner-line" data-owner={owner.id} className={row}>',
-    '<li data-slot="owner-line" data-owner={owner.id} className={`${row} mb-2`}>',
-  );
-  const moved = run(today, pictures, "--update-snapshots=none", "--grep", "off 1440");
-  ok = moved.status !== 0 && moved.out.includes("owner part moved: off-owners-1440");
-  if (ok) console.log("8 px under an owner's line: red with «owner part moved»");
-  else console.error(`8 px under an owner's line: not red with its message\n${tail(moved)}`);
+  // Each break alone: the first is seen by anybody, the second by nobody. Both must be red with the name of the picture.
+  const OWNER = "src/modules/contacts/ui/owner-part.tsx";
+  const breaks = [
+    [
+      "8 px under an owner's line",
+      "off-owners-1440",
+      '<li data-slot="owner-line" data-owner={owner.id} className={row}>',
+      '<li data-slot="owner-line" data-owner={owner.id} className={`${row} mb-2`}>',
+    ],
+    [
+      "«Lưu» one shade lighter",
+      "off-adding-1440",
+      "onClick={() => void save()}",
+      "style={{ opacity: 0.99 }} onClick={() => void save()}",
+    ],
+  ];
+  ok = true;
+  for (const [what, picture, from, to] of breaks) {
+    edit(today, OWNER, from, to);
+    const moved = run(today, pictures, "--update-snapshots=none", "--grep", "off 1440");
+    edit(today, OWNER, to, from);
+    const red = moved.status !== 0 && moved.out.includes(`owner part moved: ${picture}`);
+    ok &&= red;
+    if (red) console.log(`${what}: red with «owner part moved: ${picture}»`);
+    else console.error(`${what}: not red with its message\n${tail(moved)}`);
+  }
 } catch (error) {
   console.error(String(error instanceof Error ? error.message : error));
 } finally {

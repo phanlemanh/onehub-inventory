@@ -3410,7 +3410,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     states: [],
     doors: {
       api: ["POST /api/v1/messaging/conversations/[id]/contact", "PATCH /api/v1/messaging/conversations/[id]/contact"],
-      db: ["function app.messaging_claim(uuid, text, uuid)"],
+      db: ["function app.messaging_claim(uuid, text, uuid)", "function app.messaging_claimed_is(uuid)"],
     },
   },
   {

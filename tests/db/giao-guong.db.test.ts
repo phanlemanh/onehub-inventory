@@ -238,6 +238,7 @@ const BESIDE_AN_ID: Record<string, string> = {
   "messaging_assign #3": "e.id = v_talk.assignment",
   "messaging_calls #1":
     "e.owner_contact_id in (select s.side from app.messaging_sides(p_company, p_contact) s)",
+  "messaging_claimed_is #1": "v.id = p_conversation",
   "messaging_confirm #4": "j.contact_id = v_call.contact_id",
   "messaging_follow_contact #2": "m.contact_id = new.id",
   "messaging_follow_contact #4": "v.contact_id = new.id",

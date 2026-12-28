@@ -26,6 +26,60 @@ What changed in this repository's design system, newest first.
 - why: «/acceptance-gate:approve tra-loi-thanh-ket-qua-goi duyệt; Hỏi-1: A»
 - screens to bring over: inbox
 
+## 2026-12-24: rule written: `structure:Conversation/unlockConversation`
+
+<!-- design-assembly: rule -->
+
+- changed: `structure:Conversation/unlockConversation` written: surface dialog, mode edit
+- why: «ZL-3 và ZL-5: có làm, duyệt phạm vi, không đổi câu nào» — Cổng Phạm vi hàng ZL-3, bảng trạng thái của design.md: nút đứng ở chỗ nút gửi mở hộp gọi xác nhận
+- screens to bring over: inbox
+
+## 2026-12-24: rule written: `structure:Conversation/saveSenderAsContact`
+
+<!-- design-assembly: rule -->
+
+- changed: `structure:Conversation/saveSenderAsContact` written: surface dialog, mode edit
+- why: «ZL-3 và ZL-5: có làm, duyệt phạm vi, không đổi câu nào» — Cổng Phạm vi hàng ZL-3, bảng trạng thái của design.md: hộp hai ô tên và số ở cuộc của người lạ
+- screens to bring over: inbox
+
+## 2026-12-24: rule written: `structure:Conversation/assignConversation`
+
+<!-- design-assembly: rule -->
+
+- changed: `structure:Conversation/assignConversation` written: surface page, mode edit
+- why: «ZL-3 và ZL-5: có làm, duyệt phạm vi, không đổi câu nào» — Cổng Phạm vi hàng ZL-3, bảng trạng thái của design.md: ô người phụ trách ở đầu cuộc trò chuyện
+- screens to bring over: inbox
+
+## 2026-12-25: rule written: `decision:type-tabs-are-the-type-filter`
+
+<!-- design-assembly: rule -->
+
+- changed: `decision:type-tabs-are-the-type-filter` written: the type tabs of the inventory are the filter of its type column seen another way; a tab only takes columns away, a saved view keeps its own, and a narrow line turns the tabs into one button, then gives the room to the status button
+- why: row BHH2 (the-loai-hinh-bang-hang), after the owner's picture and words of 2026-12-25
+- answered by: Manh Phan approved the scope at the scope gate of BHH2 on 2026-12-25; the wording of the row is a machine's and no person has confirmed it
+- screens to bring over: none
+- files: design/decisions.yaml, design/behaviors.md, design/screens/inventory.yaml
+
+## 2026-12-24: rule written: `decision:one-answer-one-look`
+
+<!-- design-assembly: rule -->
+
+- changed: `decision:one-answer-one-look` written: the chosen answer of every «choose one» group has a soft fill and a ✓, never the look of the button that saves; one block draws it, src/components/candidate/choice-button.tsx
+- why: row NQ-C of docs/plan/lo-trinh.json, the scope gate of 2026-12-24
+- answered by: approved by Manh Phan at the scope gate of don-mot-khoi-mot-kieu on 2026-12-24
+- screens to bring over: none
+- files: design/decisions.yaml
+
+## 2026-12-24: rule written: `decision:one-block-one-look`
+
+<!-- design-assembly: rule -->
+
+- changed: `decision:one-block-one-look` written: a shared block looks and behaves the same on every screen; a screen that needs it otherwise is declared with its reason, or is a debt with the row that repays it; five tests read the whole product instead of a list of screens kept by hand
+- why: row NQ-B (canh-mot-khoi-mot-kieu), after the consistency report of 2026-12-19; the checks read a hand-written list of buttons, so a new screen that differed left them green
+- answered by: Manh Phan approved the scope at the scope gate of NQ-B on 2026-12-24; the wording of the row is a machine's and no person has confirmed it
+- screens to bring over: members, fee schedule, admin log, contacts, import and the unit record of the inventory, by row NQ-C
+- files: design/decisions.yaml, design/behaviors.md
+
 ## 2026-12-24: rule written: `structure:MessagingRelation/sendFriendInvitation`
 
 <!-- design-assembly: rule -->

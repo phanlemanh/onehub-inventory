@@ -80,7 +80,7 @@ async function readLine(page: Page): Promise<LineRead> {
   return page.evaluate((net) => {
     const drawn = (e: Element) => e.getBoundingClientRect().width > 0;
     const bar = [...document.querySelectorAll('[data-slot="region-toolbar"]')].find(drawn)!;
-    const buttons = [...bar.querySelectorAll<HTMLElement>("button")]
+    const buttons = [...bar.querySelectorAll<HTMLElement>('button:not([data-slot="type-scope"] *)')]
       .filter(drawn)
       .sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left);
     const views = bar.querySelector('[data-slot="views-button"]');

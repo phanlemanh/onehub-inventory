@@ -4,8 +4,9 @@ import { randomUUID } from "node:crypto";
 
 import { expect, type Page } from "@playwright/test";
 
-import { OWN_PRESS_MS } from "../../src/components/candidate/own-press";
+import { pressAnswer } from "../e2e/dung-yen";
 import {
+  allOver,
   type Crew,
   hidden,
   into,
@@ -24,8 +25,7 @@ const YES = "Đúng là họ nhắn";
 /** As somebody who has read the question: a press that began with it, or before it, is no answer. */
 const answerYes = async (page: Page) => {
   await expect(button(page, YES)).toBeVisible();
-  await page.waitForTimeout(OWN_PRESS_MS + 50);
-  await button(page, YES).click();
+  await pressAnswer(button(page, YES));
 };
 export const SCENES: Scenes = {};
 const scene = into(SCENES);
@@ -108,7 +108,7 @@ scene(
     await button(page, UNLOCK).click();
     await answerYes(page);
     await expect(page.getByText("Đã mở khoá gửi.").first()).toBeVisible();
-    await w.asked(2);
+    await allOver(w);
     expect(w.zalo.calls, "the press itself did something on Zalo").toHaveLength(calls);
     const trace = `${G.name} đã gọi, chủ nhà nhận là họ nhắn`;
     for (const theirs of [page, pages.D, pages.Q]) {
@@ -181,7 +181,7 @@ scene(
       expect([403, 404, 409]).toContain(
         (await door(theirs, "POST", `${at}/messages`, body)).status,
       );
-    await w.asked(2);
+    await allOver(w);
     expect(w.calls("send-text")).toHaveLength(0);
   },
 );
@@ -286,7 +286,7 @@ for (const [name, build] of Object.entries({ ...LOCKS, ...LOCKS_OF_UNKNOWN }))
           (await door(theirs, "POST", `${at}/messages`, body)).status,
         );
       }
-      await w.asked(2);
+      await allOver(w);
       expect(w.calls("send-text"), "a message reached them before the call").toHaveLength(0);
 
       const calls = w.zalo.calls.length;
@@ -297,7 +297,7 @@ for (const [name, build] of Object.entries({ ...LOCKS, ...LOCKS_OF_UNKNOWN }))
       );
       await answerYes(page);
       await expect(page.getByText("Đã mở khoá gửi.").first()).toBeVisible();
-      await w.asked(2);
+      await allOver(w);
       expect(w.zalo.calls, "the press itself did something on Zalo").toHaveLength(calls);
 
       const trace = `${G.name} đã gọi, chủ nhà nhận là họ nhắn`;

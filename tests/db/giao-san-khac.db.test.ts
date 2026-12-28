@@ -287,6 +287,11 @@ describe("tung ham", () => {
       () => [ids.unknown],
       "refused",
     ],
+    messaging_claimed_is: [
+      "select app.messaging_claimed_is($1) as r",
+      () => [ids.unknown],
+      [{ r: null }],
+    ],
     messaging_call_card: [
       "select app.messaging_call_card($1) as r",
       () => [ids.conversation],
@@ -358,7 +363,8 @@ describe("tung ham", () => {
         const text = JSON.stringify(said) ?? "";
         for (const secret of secrets)
           expect(text, `${f} tells ${what} of another company something`).not.toContain(secret);
-        if (Array.isArray(want)) expect([want, "42501"]).toContainEqual(said);
+        if (Array.isArray(want))
+          expect([want, "42501"], `${f} answered ${what} of another company`).toContainEqual(said);
         else if (want === "refused")
           expect(
             said === "42501" ||

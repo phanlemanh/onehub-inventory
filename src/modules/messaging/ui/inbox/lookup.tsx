@@ -10,11 +10,19 @@ import { TouchTarget } from "@/components/candidate/touch-target";
 import { Button } from "@/components/ui/button";
 import { usePermitted } from "@/modules/identity/ui";
 
+import type { InboxView } from "../../conversation";
+import { isGone } from "../person/use-people";
 import { INBOX_COPY, lookupSentence, phoneTurn } from "./copy";
 import type { Lookup } from "./use-inbox";
 
 /** Where the lookups of one owner have come to: which of their numbers is next, and how the last one ended. */
-export type Search = { phone: number; busy: boolean; end?: Lookup };
+export type Search = {
+  phone: number;
+  busy: boolean;
+  end?: Lookup;
+  /** The version of the owner whose number it was. */
+  version?: number;
+};
 /** The number answered, and not with somebody to write to. */
 const isSpoken = (end: Lookup) => end === "not-found" || end === "attached" || end === "held";
 const NOT_ASKED: Search = { phone: 0, busy: false };
@@ -25,19 +33,41 @@ export function useLookups(
   find: (contactId: string, phone: number) => Promise<Lookup>,
   /** The one number a locked conversation still has to be checked by (row ZL-3); its place is under the conversation's id. */
   findHere: (conversationId: string) => Promise<Lookup>,
+  owners?: InboxView["owners"],
 ) {
   const [searches, setSearches] = useState<Record<string, Search>>({});
-  const of = (contactId: string) => searches[contactId] ?? NOT_ASKED;
-  const lookUp = async (contactId: string, phones: number) => {
+  // What a lookup came to is of the number it asked about. Our own server knew an answer and knows none now: that number is
+  // gone, and its sentence with it (row ZL-4, AC-2). The version below catches every edit, also of an owner no list spoke of;
+  // this catches the brokerage connecting another account, where nobody edited anything (row ZL-3).
+  const [read, setRead] = useState(owners);
+  if (owners && owners !== read) {
+    setRead(owners);
+    const was = new Map(read?.map((o) => [o.contactId, o.relation]));
+    const gone = owners.filter(
+      ({ contactId, relation }) =>
+        isGone(was.get(contactId), relation) && !searches[contactId]?.busy,
+    );
+    if (gone.some((o) => searches[o.contactId])) {
+      const ids = new Set(gone.map((o) => o.contactId));
+      setSearches(Object.fromEntries(Object.entries(searches).filter(([id]) => !ids.has(id))));
+    }
+  }
+  /** With the version the owner has now: of an earlier one nothing is said, however it ended. */
+  const of = (key: string, version?: number): Search => {
+    const kept = searches[key] ?? NOT_ASKED;
+    if (version === undefined || kept.version === version || kept.busy) return kept;
+    return { phone: kept.phone, busy: false };
+  };
+  const lookUp = async (contactId: string, phones: number, version: number | undefined) => {
     const { phone: next, busy } = of(contactId);
     if (busy) return;
     const phone = placeOf(next, phones);
     const put = (search: Search) => setSearches((all) => ({ ...all, [contactId]: search }));
-    put({ phone, busy: true });
+    put({ phone, busy: true, version });
     const end = await find(contactId, phone);
     // This number has nothing more to say: the next press tries the next one.
     const told = end === "found" || isSpoken(end);
-    put({ phone: told ? (phone + 1) % phones : phone, busy: false, end });
+    put({ phone: told ? (phone + 1) % phones : phone, busy: false, end, version });
   };
   const lookUpHere = async (conversationId: string) => {
     if (of(conversationId).busy) return;

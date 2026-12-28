@@ -64,7 +64,7 @@ function slotsOf(people: People, state: State, everyOwner: boolean): PersonSlots
     underDraft: (draft) => <TypedNumber {...draft} />,
     onSaved: people.saved,
     onList: (beside) => people.list((beside ?? null) as Read | null),
-    onEdited: people.edited,
+    onDrawn: people.drawn,
   };
 }
 

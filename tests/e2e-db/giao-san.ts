@@ -157,6 +157,24 @@ export async function give(page: Page, w: Inbox, id: string, to: string | null):
   expect(said.status, `not given: ${said.text}`).toBe(200);
 }
 
+/**
+ * Whatever was asked of Zalo by now has come to its end, so that what is counted next is all there is. The service is offered a task,
+ * asks for it, and only then calls: it may have asked twice before the call is made, and a count made then misses the call.
+ */
+export async function allOver(w: Inbox): Promise<void> {
+  await w.asked(2);
+  await until(
+    async () =>
+      (
+        await w.rows("select 1 from messaging_tasks where company_id = $1 and ended_at is null", [
+          w.companyId,
+        ])
+      ).length === 0,
+    "a task that never ended",
+    90_000,
+  );
+}
+
 /** What a refused call must leave as it was: a digest of each table the inbox writes. */
 export const written = (w: Inbox) =>
   Promise.all(

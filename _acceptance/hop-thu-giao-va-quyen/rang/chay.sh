@@ -3,7 +3,24 @@
 # the red side: pha.mjs changes the product in a copy of the tree and asks for the pinned message.
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
-export DB_LANE="${DB_LANE:-zl3}" DB_PORT="${DB_PORT:-5598}"
+# A grading round starts the measures side by side, and two runs of one test file drop each other's scratch database: so
+# there are five Postgres, and the measures of one of them wait for each other. The kernel holds the lock on descriptor 9
+# while this script or a child of it lives. A database given in the environment is one for all: then they all wait.
+postgres_of() {
+  case "$1" in
+    E2 | E13 | E9) echo "zl3b 5721" ;;
+    E10 | E6 | E4) echo "zl3c 5722" ;;
+    E3 | E5 | E11 | E1) echo "zl3d 5723" ;;
+    # The frames of E11U: whoever looks at them does so while the measures run, and may not wait out E7.
+    anh | anh-mau) echo "zl3e 5724" ;;
+    *) echo "zl3 5598" ;; # E7, the longest, and E8, which runs after every other one
+  esac
+}
+read -r lane port <<<"$(postgres_of "${1:-}")"
+export DB_LANE="${DB_LANE:-$lane}" DB_PORT="${DB_PORT:-$port}"
+mkdir -p .acceptance-runs/hop-thu-giao-va-quyen
+exec 9>".acceptance-runs/hop-thu-giao-va-quyen/csdl-$DB_PORT.lock"
+python3 -c 'import fcntl; fcntl.flock(9, fcntl.LOCK_EX)'
 # How far the walk of the lock goes is written in duyet.mjs, not taken from whoever grades.
 unset DEPTH LOTS SEED
 R=_acceptance/hop-thu-giao-va-quyen/rang
@@ -61,7 +78,7 @@ case "${1:-}" in anh | anh-mau) ;; *) pha vua ;; esac
 case "${1:-}" in
   E1) don_vi $M/places.test.ts $M/conversation.test.ts $I/places.test.ts $I/conversation-list.test.tsx \
       && db giao-man && man cho && pha E1 && pha trinh-duyet E1 ;;
-  E2) don_vi $M/people-http.test.ts $M/inbox-http.test.ts $M/assign-http.test.ts $M/relation-store.test.ts $M/ui/person/people.test.tsx \
+  E2) don_vi $M/people-http.test.ts $M/inbox-http.test.ts $M/assign-http.test.ts $M/relation-store.test.ts $M/ui/person/people.test.tsx $M/ui/person/use-people.test.tsx \
       src/modules/identity/permissions.test.ts src/modules/identity/permission-table.test.ts tests/giao-trang-quyen.test.tsx \
       && db giao-ma-tran giao-doc-mot-lan giao-ai-thay giao-khoa giao-quyen-tim-moi bang-quyen bang-quyen-api && man quyen && man bon-noi && pha E2 && pha trinh-duyet E2 ;;
   E3) db giao-san-khac giao-ai-thay giao-cho-ai giao-guong giao-bon-ham && bash db/scripts/cach-ly.sh && man san-khac && pha E3 && pha trinh-duyet E3 ;;

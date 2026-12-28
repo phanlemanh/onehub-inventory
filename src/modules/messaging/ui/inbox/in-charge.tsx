@@ -6,7 +6,6 @@ import { CheckIcon, UserPlusIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { foldText } from "@/components/candidate/grid-view";
-import { notifyResult } from "@/components/templates/notify";
 import { Button } from "@/components/ui/button";
 import {
   Combobox,
@@ -21,6 +20,7 @@ import { PermittedAction, usePermitted } from "@/modules/identity/ui";
 
 import type { InCharge } from "../../places";
 import { ASSIGN_COPY, changedSentence } from "./assign-copy";
+import { useTell } from "./drafts";
 import type { Answer } from "./inbox-api";
 import type { Ask } from "./press";
 
@@ -148,6 +148,7 @@ function Chooser({
   /** The names went under the mouse because somebody turned its wheel, and not because there are fewer of them. */
   const rolled = useRef(false);
   const mounted = useRef(true);
+  const tell = useTell();
   useEffect(() => {
     mounted.current = true;
     return () => void (mounted.current = false);
@@ -181,13 +182,13 @@ function Chooser({
     const answer = await give(ask, talk.id, to?.userId ?? null, seen);
     if (answer.ok) {
       const { assignment: given } = answer.body;
-      notifyResult({
+      tell({
         message: ASSIGN_COPY.given(to?.name ?? null),
         // An undo is one more assignment, over this one only; it carries no undo of its own.
         ...(back !== undefined && { undo: () => void assign(back, given, undefined) }),
       });
     } else {
-      notifyResult({ message: notGiven(answer, to) });
+      tell({ message: notGiven(answer, to) });
       if (answer.rule === "not-a-member" && mounted.current) {
         latest.current = null;
         setPeople("not-yet");
@@ -280,6 +281,11 @@ function Chooser({
               aria-selected={id === before?.userId}
               // The mouse let go here after it was pressed elsewhere, as when letters are marked: the kit would take the row.
               onMouseUp={(event) => event.preventBaseUIHandler()}
+              // The wheel went and not the mouse: some browsers then say only that it came over a name, and the kit lights one for a move.
+              onMouseEnter={({ currentTarget }) => {
+                if (rolled.current)
+                  currentTarget.dispatchEvent(new MouseEvent("mousemove", { bubbles: true }));
+              }}
               // Names that are fewer move under a mouse lying still, and that is no going there: the kit knows it of Safari alone.
               onMouseMove={(event) => {
                 const isStill = event.movementX === 0 && event.movementY === 0;

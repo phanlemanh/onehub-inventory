@@ -18,6 +18,8 @@ export type State = {
   /** The words of a message, and what stands under that message alone: read by scrolling to it, however long the conversation is. */
   under?: Record<string, string>;
   hides?: string[];
+  /** The buttons that keep their place and are off; every other one can be pressed. */
+  off?: string[];
   /** The state is a whole page of the App Shell, or one still waiting: there are no regions yet. */
   bare?: true;
   /** Looks like the state before it and only says something else: read, not measured again. */
@@ -57,7 +59,7 @@ const block =
     all.talks["c0"]!.block = why;
     if (why !== "number-changed" && why !== "old-account") return;
     all.talks["c0"]!.closed = why;
-    all.talks["c0"]!.find = { phones: 1 };
+    all.talks["c0"]!.find = { phones: 1, version: 1 };
     all.inbox.owners.find((owner) => owner.contactId === "c0")!.found = false;
   };
 /** The conversation is gone while they write. The screen asks again every three seconds. */
@@ -235,6 +237,8 @@ export const STATES: Record<string, State> = {
   finding: {
     then: find,
     says: ["Chủ nhà chưa có cuộc trò chuyện", "[Tên] Vân", FIND, "Đang tìm…"],
+    // It stands still while it looks (design.md of row ZL-3, «Nút hiện ra, biến mất hay dời chỗ»).
+    off: [FIND],
   },
   "found-silent": {
     change: (all) => {

@@ -977,16 +977,16 @@ describe("what was written in the panel, when the conversation closes or moves u
     ]);
   });
 
-  it("written on while it is saved: the answer takes only what was sent", async () => {
+  it("written on while it is saved: the box takes nothing, so the answer loses nothing", async () => {
     let come = (_: Pressed) => {};
     records = new Promise<Pressed>((done) => (come = done));
     await write();
     await save();
     fireEvent.change(priceBox(), { target: { value: "3,9 tỷ" } });
+    expect(priceBox().value, "the box took what no answer would keep").toBe(PRICE);
+    expect(priceBox().readOnly, "the box looks open while it is saved").toBe(true);
     await act(async () => come({ recorded: line({ outcome: "PriceLowered", price: 4.15 * TY }) }));
-    expect(left(), "a late answer took what was written since").toEqual([
-      ["result-price", "3,9 tỷ", false],
-    ]);
+    expect(left(), "what was recorded stands there as unsaved").toEqual([]);
   });
 
   it("the browser is asked to remember nothing of it", async () => {

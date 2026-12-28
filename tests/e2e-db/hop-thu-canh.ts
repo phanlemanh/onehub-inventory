@@ -67,6 +67,32 @@ const find = async (page: Page, code: string) => {
   await search(page).fill(code);
   await button(page, "Tìm trên Zalo").click();
 };
+/**
+ * Keeps back what the page tells of who has a conversation open (row ZL-3) until the function it gives back is called. The
+ * answer to it alone makes a tab of another session load itself again, at a moment no scene chooses.
+ */
+const holdHere = async (page: Page) => {
+  const held: (() => Promise<void>)[] = [];
+  let hold = true;
+  await page.route(`**${API}/conversations/*/here`, async (route) => {
+    if (!hold) return route.fallback();
+    held.push(() => route.fallback());
+  });
+  return () => {
+    hold = false;
+    // Not waited for: the first answer makes the tab load itself again, and the others then end nowhere.
+    for (const answer of held) void answer().catch(() => {});
+  };
+};
+/** The press «Gửi» that asks: a press on an emptied box asks nothing, and a scene of it would measure nothing. */
+const pressSend = async (page: Page, words: string) => {
+  await expect(box(page), "the words were gone before the press").toHaveValue(words);
+  const asked = page.waitForRequest(
+    (one) => one.method() === "POST" && new URL(one.url()).pathname.endsWith("/messages"),
+  );
+  await button(page, "Gửi").click();
+  await asked;
+};
 const texts = async (w: Inbox, { contactId }: Owner) =>
   (await w.entries(contactId)).map((e) => e.text);
 const arrived = (w: Inbox, owner: Owner, n: number, message = "message lost") =>
@@ -489,6 +515,7 @@ export const SCENES = {
       // It comes back in the place of «Tìm trên Zalo»: a press in that very moment was not meant for it (SP-3).
       await box(page).fill("Dạ còn ạ");
       await pressOnceRead(button(page, "Gửi"));
+      await expect(entryOf(page, "Dạ còn ạ")).toBeVisible();
       await settled(w, a, 1);
       expect(w.calls("send-text")).toHaveLength(1);
     },
@@ -1561,11 +1588,13 @@ export const SCENES = {
         if (!hold) return route.fallback();
         held.add(new URL(route.request().url()).pathname);
       });
+      // Kept back to the end: its answer alone would bring the tab to the new person, and the press would show nothing.
+      await holdHere(page);
       await until(() => held.size === 2, "the first tab never asked", SEEN_MS);
       await page.context().clearCookies();
       await signInWithCode(second, w.D.email);
       hold = false;
-      await button(page, "Gửi").click();
+      await pressSend(page, "chữ của E");
       await expect(unitsOf(page), "sent as another person").toContainText("SA5 12.08", {
         timeout: SEEN_MS,
       });
@@ -1622,11 +1651,13 @@ export const SCENES = {
           if (!hold) return route.fallback();
           held.set(new URL(route.request().url()).pathname, () => route.fallback());
         });
+        const tell = await holdHere(page);
         await until(() => held.size === 2, "the first tab never asked", SEEN_MS);
         return () => {
           hold = false;
           // Not waited for: the first answer makes the tab load itself again, and the other then ends nowhere.
           for (const answer of held.values()) void answer().catch(() => {});
+          tell();
         };
       };
       const main = page.locator("main");
@@ -1650,8 +1681,10 @@ export const SCENES = {
 
       // Again without a word to the first tab, and D presses «Gửi» there before that tab asked anything.
       await moveTo(here);
-      await openInbox(page, a);
-      await expect(unitsOf(page)).toContainText("SA5 12.08");
+      // By itself again: opening it here would run into the page that loads itself.
+      await expect(unitsOf(page), "the tab of the company before").toContainText("SA5 12.08", {
+        timeout: SEEN_MS,
+      });
       await box(page).fill("chữ viết ở sàn trước");
       speak = await silence();
       const moved = await page
@@ -1660,7 +1693,7 @@ export const SCENES = {
           data: { companyId: next.companyId },
         });
       expect(moved.ok()).toBe(true);
-      await button(page, "Gửi").click();
+      await pressSend(page, "chữ viết ở sàn trước");
       speak();
       await isThere();
       expect(w.calls("send-text"), "sent from the company before").toHaveLength(0);
@@ -1692,6 +1725,8 @@ export const SCENES = {
       // From here the inbox answers nothing: what leaves the screen leaves by itself.
       let hold = true;
       await page.route(`**${API}/inbox**`, (route) => (hold ? undefined : route.fallback()));
+      // Never let through: the page loading itself again would cut off the opening below.
+      await holdHere(page);
       const company = page.locator('[data-slot="app-shell-top-bar"] [data-slot="company-name"]');
       await company.click();
       await page.getByRole("menuitemradio", { name }).click();

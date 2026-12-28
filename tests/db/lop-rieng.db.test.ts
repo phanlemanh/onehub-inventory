@@ -280,7 +280,9 @@ describe("value spellings (E4, Review Focus 3)", () => {
       problem: "taken",
     });
     // An option removed from the field: its spelling stops resolving. The field retired: same.
-    expect((await editField(a, view.id, { options: ["Hồ"] }, HEADERS)).ok).toBe(true);
+    expect(
+      (await editField(a, view.id, { options: ["Hồ"], seenOptions: ["Biển", "Hồ"] }, HEADERS)).ok,
+    ).toBe(true);
     expect(await resolveSpelling(a, view.id, "biển")).toBeNull();
     expect((await retireItem(a, "fields", view.id)).ok).toBe(true);
     expect(await resolveSpelling(a, view.id, "hồ")).toBeNull();
