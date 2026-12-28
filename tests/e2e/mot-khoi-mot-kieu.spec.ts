@@ -433,6 +433,23 @@ test.describe("a double press on the question presses nothing under it (NQ-B)", 
     await page.waitForTimeout(OWN_PRESS_MS + 100);
   };
   /**
+   * The time between the next two presses, from one going down to the other going down, by the clock of the press itself, as the
+   * product reads it (`pressTime`). A click of the test comes back only once the page has drawn what it opened: a clock of the
+   * test counts that too.
+   */
+  const nextTwo = async (page: Page): Promise<() => Promise<number>> => {
+    const downs = await page.evaluateHandle(() => {
+      const at: number[] = [];
+      window.addEventListener("pointerdown", (e) => void at.push(e.timeStamp), { capture: true });
+      return at;
+    });
+    return async () => {
+      const at = await downs.jsonValue();
+      expect(at, "the page did not hear two presses").toHaveLength(2);
+      return at[1]! - at[0]!;
+    };
+  };
+  /**
    * Two presses that only say something when they come within the pause: `pair` makes them and gives the time between them. Too
    * slow, they are made once more; slow again, the case is red, for it has measured nothing.
    */
@@ -578,14 +595,13 @@ test.describe("a double press on the question presses nothing under it (NQ-B)", 
     const close = await middle(slot(page, "record-panel-close"));
     expect(await putsAway(page, { x, y }), "the first press closes nothing").toBe(true);
     await atOnce(async () => {
+      const apart = await nextTwo(page);
       await page.mouse.click(x, y);
-      const first = Date.now();
       await page.waitForTimeout(150);
       await page.mouse.click(close.x, close.y);
-      const took = Date.now() - first;
       await expect(question(page), "a press of its own is lost").toBeVisible();
       await dungYen(page);
-      return took;
+      return apart();
     });
   });
 
@@ -640,33 +656,32 @@ test.describe("a double press on the question presses nothing under it (NQ-B)", 
         return null;
       }, near);
       expect(spot, "no empty place beside the menu").not.toBeNull();
+      const apart = await nextTwo(page);
       await page.mouse.click(spot!.x, spot!.y);
-      const pressed = Date.now();
       const left = await page.evaluate(() => ({
         menu: !!document.querySelector('[role="menu"]:not([data-closed])'),
         record: !!document.querySelector('[data-slot="record-panel"]'),
       }));
       expect(left, "the press did not close the menu alone").toEqual({ menu: false, record: true });
-      return { spot: spot!, pressed };
+      return { spot: spot!, apart };
     };
-    const next = async (at: Spot, pressed: number) => {
+    const next = async (at: Spot) => {
       await page.waitForTimeout(90);
       await page.mouse.click(at.x, at.y);
-      return Date.now() - pressed;
     };
 
     await atOnce(async () => {
-      const { pressed } = await closeMenu(false);
-      const took = await next(await middle(call), pressed);
+      const { apart } = await closeMenu(false);
+      await next(await middle(call));
       await expect(started, "a press at once at another place is lost").toBeVisible();
-      return took;
+      return apart();
     });
     // The button was in sight all along: the first press only closed the menu, the second is meant for it.
     await atOnce(async () => {
-      const { spot, pressed } = await closeMenu(true);
-      const took = await next({ x: spot.x, y: spot.y + 12 }, pressed);
+      const { spot, apart } = await closeMenu(true);
+      await next({ x: spot.x, y: spot.y + 12 });
       await expect(started, "a press on a button in sight is lost").toBeVisible();
-      return took;
+      return apart();
     });
   });
 
@@ -682,17 +697,16 @@ test.describe("a double press on the question presses nothing under it (NQ-B)", 
     const was = await item.getAttribute("aria-checked");
     const spot = await middle(item);
     await atOnce(async () => {
+      const apart = await nextTwo(page);
       await page.mouse.click(spot.x, spot.y);
-      const first = Date.now();
       await page.waitForTimeout(90);
       expect(await item.getAttribute("aria-checked"), "the first press did nothing").not.toBe(was);
       await page.mouse.click(spot.x, spot.y);
-      const took = Date.now() - first;
       await expect(item, "the second press in an open menu is lost").toHaveAttribute(
         "aria-checked",
         was!,
       );
-      return took;
+      return apart();
     });
   });
 
