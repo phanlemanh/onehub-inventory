@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers as requestHeaders } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { PageHeader } from "@/components/templates/page-header";
@@ -12,6 +13,7 @@ import { SessionRoles } from "@/modules/identity/ui";
 import { OwnerDoorProvider, type OwnerWords } from "@/modules/contacts/ui";
 import { PasteAddProvider } from "@/modules/imports/ui";
 import { ZaloPeople } from "@/modules/messaging/ui";
+import { HELD_HEADER, wholeQuery } from "@/modules/listings";
 import { mySavedView, mySavedViews } from "@/modules/listings/server";
 import { sentListingIds } from "@/modules/sharing/server";
 import { InventorySend } from "@/modules/sharing/ui";
@@ -170,7 +172,8 @@ const first = (value: string | string[] | undefined): string | undefined =>
 
 /** Inventory: the signed-in company's listings (row 10), or the sample company where no database is configured. */
 export default async function Page({ searchParams }: Props) {
-  const query = await searchParams;
+  // The address as the person opened it: the proxy holds some of its words back from Next (row BL-1).
+  const query = wholeQuery(await searchParams, (await requestHeaders()).get(HELD_HEADER));
   // An older link carries the Vietnamese words (row 1v, Hỏi-1): one redirect to the same address in English, before
   // the sign-in step, so the sign-in page brings the person back to the English address.
   const english = englishQuery(query);
@@ -287,6 +290,7 @@ export default async function Page({ searchParams }: Props) {
       <MissingViewNote openId={openView?.id ?? null} askedId={viewId ?? null} labels={viewLabels} />
       <GridVisits filters={filters} readFailed={source.kind === "unreadable"}>
         <AddressedInventoryGrid
+          address={inventoryParams(query).toString()}
           headAction={headAction}
           savedViews={savedViews}
           openView={openView}

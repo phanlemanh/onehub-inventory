@@ -42,9 +42,9 @@ Tìm một toà, và «Tất cả hàng» khi đang lọc theo nơi: lúc viết
 Sáu ca ban đầu đỏ vì bài viết sai, không phải vì lỗi sản phẩm: bốn ca ở 360 bấm vào nút không hiện, hai ca lọc bằng chữ khớp mọi căn. Đã sửa
 bài và chạy lại trước khi tính vào bảng. Nhóm Căn chờ khớp không chạy lại ở lượt này; chiều đỏ của nó nằm ở phép phá.
 
-Chiều đỏ của cách nhớ địa chỉ (`useReducer`): đổi về `useState` thì `tests/bam-quay-lai/typing.test.tsx` đỏ với câu «the box typed in was drawn anew
-at zz», đo ngày 27/12/2026. Cách sửa dựa vào việc React không tính sẵn lệnh của `useReducer`. Bài này ở lại trong bộ bài đơn vị để đỏ khi ai đổi
-về `useState`, hoặc khi một bản React mới đổi chi tiết ấy. Ca phá tương ứng có trong `rang/faults.py`, cả bản đơn vị lẫn bản trình duyệt.
+Chiều đỏ của cách nhớ địa chỉ: đếm lần ghi lệch nhịp với bộ định tuyến thì `tests/bam-quay-lai/typing.test.tsx` đỏ với câu «the box typed in was
+drawn anew at z». Ca phá tương ứng có trong `rang/faults.py`, cả bản đơn vị lẫn bản trình duyệt. `useReducer` không còn là chỗ bài này canh: từ lúc
+lần ghi cuối được nhớ cạnh lưới, không thứ tự nào ta biết phân biệt được nó với `useState`; nó ở lại vì là lối an toàn hơn.
 
 Bảy đường rời hồ sơ khi có chữ chưa lưu, đo trên mã cũ: chỉ mục «Bảng hàng» ở thanh điều hướng còn giữ chữ. Sáu đường kia đã mất chữ từ trước,
 là giới hạn đã ký ở `_acceptance/canh-mot-khoi-mot-kieu/`; hàng này không đổi chúng.
@@ -84,8 +84,17 @@ Quét cả kho: mọi chỗ gọi `history.replaceState`, `history.pushState`, `
   một hàm ghép, nên chỉ có một luật lọc.
 - `GridVisits` vẫn nhận bộ lọc của máy chủ để quyết khi nào dựng lưới mới. Lần đọc đầu hỏng rồi đọc được thì `GridVisits` dựng lưới mới,
   nên khối đọc lại địa chỉ với cây dự án đã có (AC-8).
-- Bấm lại mục đang sáng: lưới mở lại theo bộ lọc máy chủ vừa đưa. Khối nhớ bản máy chủ lúc dựng; bản ấy đổi, hoặc có
-  tín hiệu bấm lại mục đang sáng, thì khối đưa bản máy chủ (AC-7).
+- Bấm lại mục đang sáng: lưới mở lại theo địa chỉ của chính mục ấy, tức nơi đang chọn hoặc đủ căn (AC-7). Không lấy bộ lọc máy chủ đưa: đổi hay
+  bỏ lọc tại chỗ không đọc lại trang, nên bản ấy có thể là bộ lọc người dùng đã bỏ. Người soát bản cuối tìm ra chỗ này ngày 27/12/2026.
+  Khi chưa đổi lọc gì từ lúc lưới mở, hay từ lần đọc trang sau đó, lưới giữ nguyên cho tới lúc liên kết của mục ấy đưa địa chỉ mới tới. Nếu lưới ghi trước thì bước đang đứng
+  mất bộ lọc, và Quay lại nhảy qua nó. Riêng mục dự án mang theo trạng thái trong liên kết, nên có lúc liên kết trỏ đúng địa chỉ đang đứng và không
+  đưa gì mới tới: lưới mở dự án ấy ngay, trừ khi trang được đọc cho đúng địa chỉ này. Lượt đo trên trình duyệt ngày 28/12/2026 tìm ra chỗ này. Địa chỉ còn chữ gõ ở ô lọc cột cũng vậy: lưới mở mục ấy ngay, vì lúc mở lại nó không giữ chữ đã gõ và sẽ
+  ghi địa chỉ còn sót trạng thái. Lượt rà mọi lối vào cùng ngày tìm ra chỗ này; trước hàng này nó đã có ở địa chỉ mở thẳng. Ở hai trường hợp mở ngay ấy, khối tự thêm
+  bước lịch sử cho mục được bấm, nên Quay lại lần nữa vẫn về danh sách đang lọc như mã cũ. Bảng so ngày 28/12/2026 thấy bản trước làm mất bước này; bài
+  trình duyệt không thấy vì nó đếm độ dài lịch sử, mà sau Quay lại thì bước mới thế chỗ bước tiến nên độ dài không đổi. Trang đọc cho đúng địa chỉ đang
+  đứng thì không thêm bước, cũng như mã cũ.
+- Câu báo căn không còn trên Bảng hàng chỉ hiện khi địa chỉ đang hiện ghi đúng căn ấy, cùng lý do. Lưới sắp nhường chỗ cho địa chỉ khác thì không
+  nói, để mỗi lần tới chỉ báo một lần.
 - Khối vẽ `InventoryGrid` với đúng các giá trị trang đưa, chỉ thay bộ lọc. Lúc dựng tôi bỏ cách «nhận lưới làm phần tử con»: trang chạy ở máy
   chủ, nên trình duyệt không chắc đọc được phần tử con để đưa bộ lọc vào. `tests/inventory-page.test.tsx` vì vậy tìm khối mới thay cho lưới; lời đòi
   của bài không đổi.
@@ -97,12 +106,27 @@ Quét cả kho: mọi chỗ gọi `history.replaceState`, `history.pushState`, `
   ghi, nên cách sắp xếp không mất.
 - Đang gõ dở trong hồ sơ thì việc dựng lưới mới ở AC-10 đi qua `leaveOpenRecord`, câu hỏi có sẵn của hồ sơ. Chọn ở lại thì lưới giữ nguyên và
   địa chỉ được ghi lại theo bộ lọc đang có.
-- Quay lại chỉ để đóng một hồ sơ (hai địa chỉ khác nhau ở hồ sơ đang mở) thì không dựng lưới mới: bộ lọc vừa chọn không mất.
+- Quay lại chỉ để đóng một hồ sơ thì không dựng lưới mới: bộ lọc vừa chọn không mất. Bước vừa tới được ghi bộ lọc đang có vào địa chỉ, nên
+  danh sách và địa chỉ luôn là một.
+- Bước nào «chỉ khác nhau ở hồ sơ đang mở» thì đọc từ dấu trên chính bước ấy (`gridStretch` trong trạng thái của bước lịch sử), không so chữ địa chỉ:
+  hai bước khác nhau có thể cùng địa chỉ. Hồ sơ mở, đóng, hay sang căn khác thì chép dấu sang bước mới. Bước do bộ định tuyến tạo không có dấu nên mở
+  đoạn mới. Ai tới một bước đã có dấu thì nhận dấu ấy, nên tải lại trang hay từ màn khác về vẫn đúng.
+- Trang đọc lại sau khi lưu thì bộ định tuyến xoá dấu của bước đang đứng. Khối nhận ra vẫn là bước ấy nhờ khoá của bước (`navigation.currentEntry.key`);
+  trình duyệt cũ không có khoá này thì khối tự đếm số lần cửa sổ sang bước khác.
+- Mọi bộ lọc của Bảng hàng là một trang với Next. Proxy cất sáu chữ mà lưới tự đọc ra khỏi địa chỉ Next thấy, và đưa cho trang trong một tiêu đề của yêu
+  cầu, nên lần đọc lại sau khi đổi lọc tại chỗ không làm Next có hai trang khác nhau. Địa chỉ tìm một căn (`unit`) đi nguyên vẹn,
+  vì máy chủ phải mở hồ sơ của căn ấy mỗi lần được hỏi. Lỗi ấy có trên `main` từ trước hàng này. Lý do, các lối đã bỏ
+  và giá ở `wiki/decisions/0108-bang-hang-di-qua-proxy.md`; chủ kho chọn lối này ngày 27/12/2026.
+- Trang đưa địa chỉ đầy đủ thẳng cho lưới (`address`), nên lần vẽ đầu ở máy chủ đã lọc đúng.
+- Bước do liên kết trong trang tạo (nhảy tới nội dung) không có trạng thái. Khi quay về bước ấy, khối cho nó trạng thái của bước đang đứng, vì với
+  bộ định tuyến nó vẫn là một trang.
 - Đang mở góc nhìn đã lưu, hoặc góc nhìn không còn: khối không tính gì, như trang hôm nay.
 - Vào hoặc rời một góc nhìn đã lưu thì địa chỉ tới trước nội dung trang một nhịp. Trong nhịp ấy `GridVisits` chưa quyết gì; trang tới rồi mới
   dựng lưới. Bài trình duyệt tìm ra chỗ này: không đợi thì quay lại từ góc nhìn vẫn thấy đủ căn dù địa chỉ có lọc.
-- Trình duyệt báo nút quay lại cho bộ định tuyến trước, và bộ định tuyến vẽ ngay. Vì vậy khi hồ sơ đang mở vừa đổi cùng địa chỉ, `GridVisits`
-  đợi hết lượt xử lý ấy rồi mới quyết: có tín hiệu quay lại thì giữ lưới, không có thì là người dùng sang địa chỉ khác.
+- Bộ định tuyến nghe `popstate` trước mọi mã của trang rồi vẽ ngay, kể cả khi trang đăng ký `capture` (đo trên Chromium 158, 27/12). Vì vậy
+  `GridVisits` nghe tín hiệu trình duyệt phát trước đó (`navigation` `currententrychange`) và sửa địa chỉ của bước trước khi bộ định tuyến đọc.
+- Trình duyệt không có tín hiệu ấy (Safari trước 26.2) thì bộ định tuyến vẽ xong khối mới sửa được. Lưới chờ khối xem bước ấy có cùng đoạn không rồi mới
+  dựng mới, nên bộ lọc vừa chọn vẫn còn. Đo bằng Chrome tắt tín hiệu; chưa đo trên Safari thật.
 - `GridVisits` giữ trạng thái bằng `useReducer`, không bằng `useState`. React vẽ thử trang ở địa chỉ mới rồi có thể bỏ bản vẽ ấy khi người dùng bấm
   phím kế tiếp; `useState` tính sẵn lần đổi kế từ bản vẽ đã bỏ, nên địa chỉ lưới tự ghi bị coi là người dùng sang nơi khác và ô đang gõ mất.
   `make e2e` ngày 27/12/2026 tìm ra chỗ này ở `tests/e2e/sheet.spec.ts` (360, 414, 1024). `tests/bam-quay-lai/typing.test.tsx` tái hiện nó.
@@ -137,12 +161,14 @@ ca `tests/e2e/sheet.spec.ts` từng đỏ chạy lặp 40/40 xanh (bốn khổ, 
 | --- | --- |
 | `src/app/(app)/inventory/page.tsx` | bọc lưới bằng khối mới |
 | một tệp mới trong `src/modules/listings/ui/`, và `index.tsx` | khối đọc địa chỉ |
-| `src/modules/listings/ui/grid-visit.tsx` | dựng lưới mới khi địa chỉ đổi mà không do lưới ghi |
+| `src/modules/listings/ui/grid-visit.tsx` | dựng lưới mới khi địa chỉ đổi mà không do lưới ghi; dấu của từng bước lịch sử |
+| `src/proxy.ts`, `src/modules/listings/inventory-address.ts` (mới) | cất sáu chữ khỏi địa chỉ Next thấy, đưa cho trang |
 | `src/components/candidate/record-panel.tsx`, `src/modules/listings/ui/use-filter-address.ts` | báo địa chỉ hồ sơ; không ghi đè khi lưới sắp thay |
 | `src/components/candidate/data-region.tsx` | một dòng xuất tín hiệu ấy qua cửa chung, không đổi hành vi; giám sát cho phép ngày 27/12/2026 |
-| `src/modules/listings/ui/use-geo-place.ts` | báo địa chỉ của mục lọc tại chỗ |
+| `src/modules/listings/ui/use-geo-place.ts` | báo địa chỉ của mục lọc tại chỗ; sau khi bấm một mục khác, được ghi địa chỉ lại ngay khi trang rời địa chỉ lúc bấm |
 | `src/app/(app)/settings/company-layer/page.tsx` | dùng khối mới |
 | một tệp mới trong `src/modules/company-config/ui/`, và `index.ts` | khối đọc địa chỉ |
+| mười một bài cũ có dựng trang Bảng hàng | thêm bản giả của `next/headers`; lời đòi giữ nguyên |
 | `tests/e2e-db/bam-quay-lai.spec.ts` (mới), `tests/bam-quay-lai/**` (mới) | bài của AC-1 tới AC-8 và AC-10 |
 | `tests/e2e-db/don-mot-kieu.spec.ts`, `tests/e2e/nut-luu-dung-cho.spec.ts`, `tests/don-mot-kieu/call-memory.test.tsx`, `tests/don-mot-kieu/pending-address.test.ts`, `tests/company-layer-route.test.ts` | ba bài siết, và hai bài cũ theo tên khối mới |
 

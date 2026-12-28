@@ -70,7 +70,10 @@ const SCREENS = {
     draw: () => (
       <SampleContactsScreen
         seed={sampleContactRows({
-          data: buildSampleContacts({ companyId: "company-a", listingIds: LISTINGS }),
+          data: buildSampleContacts({
+            companyId: "company-a",
+            listingIds: LISTINGS,
+          }),
           unitOf: (id) => id,
           scope: "own",
           seesOwnerPhones: false,

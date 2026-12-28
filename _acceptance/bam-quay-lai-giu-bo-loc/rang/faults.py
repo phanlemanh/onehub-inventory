@@ -21,18 +21,34 @@ PENDING = "src/modules/company-config/ui/addressed-layer-screen.tsx"
 SECOND = "src/components/candidate/second-press.ts"
 CALL = L + "record-parts/call-mode.tsx"
 PAGE, UNIT = "tests/bam-quay-lai/page.test.tsx", "tests/bam-quay-lai/visit.test.tsx"
-TYPING, LINK, ORDERS = (f"tests/bam-quay-lai/{name}.test.tsx" for name in ("typing", "draft-link", "orders"))
+TYPING, LINK, ORDERS, HISTORY, WALKS = (f"tests/bam-quay-lai/{name}.test.tsx" for name in ("typing", "draft-link", "orders", "history", "long-walks"))
 RECORD = "src/components/candidate/record-panel.tsx"
+PROXY, HELD = "src/proxy.ts", "src/modules/listings/inventory-address.ts"
+HELD_CASES, DRAW = "tests/bam-quay-lai/held.test.ts", "tests/bam-quay-lai/first-draw.test.tsx"
 ADDRESS, MEMORY = "tests/don-mot-kieu/pending-address.test.ts", "tests/don-mot-kieu/call-memory.test.tsx"
 BACK, CALLS, SAVE = "tests/e2e-db/bam-quay-lai.spec.ts", "tests/e2e-db/don-mot-kieu.spec.ts", "tests/e2e/nut-luu-dung-cho.spec.ts"
 LOST = "Back: not what was left"
 TYPED_FAST = "words typed fast in the filter"
 
+WRITER = L + "use-filter-address.ts"
+BESIDE_ALL, BESIDE_READ = "beside an open unit, «Tất cả hàng»", "beside an open unit, the page read again"
+OWN_LINE = "  const own = filters ? opened.opening : undefined;\n"
+
 # The write counted at once, the address on show only when the router has it.
 APART = [(VISIT, "startTransition(() => setWritten({ nth, at: next, visit }));", "void startTransition;\n      setWritten({ nth, at: next, visit });")]
 
+OWN = [(VISIT, "if (!stretch.current || stretchHere()", "if ((true as boolean) || !stretch.current || stretchHere()")]
+KEPT = [(VISIT, "    replaceSearch(kept, state());\n    come();\n    wrote(kept);\n", "    void kept;\n")]
+MADE = [(VISIT, "(known ? stretchIn(seen!.state) : null) ??", "(void known, was?.name) ??")]
+
 # name, edits (file, old, new), test file, cases, a piece of the red sentence
 FAULTS = [
+    ("a header from outside is let through", [(PROXY, "  headers.delete(HELD_HEADER);\n", "")],
+     HELD_CASES, "is dropped at", "the header from outside was read"),
+    ("a filter picked in place is another page to Next", [(HELD, "  QUERY_WORD.status,\n", "")],
+     HELD_CASES, "is one page to Next", "to deeply equal Set{ '' }"),
+    ("the first draw takes the address of the router", [(GRID, 'typeof window === "undefined"', "(false as boolean)")],
+     DRAW, "status=Hold", "the first draw shows every unit"),
     ("the units waiting for a match do not read the address", [(PENDING, 'useSearchParams().get("match")', 'new URLSearchParams().get("match")')],
      ADDRESS, "the address on show", "expected null to be 'waiting'"),
     ("the same, in the browser", [(PENDING, 'useSearchParams().get("match")', 'new URLSearchParams().get("match")')],
@@ -49,23 +65,101 @@ FAULTS = [
     ("only the page's filters open the grid anew, as before this row", [(VISIT, "  const moved = !late && at !== (isNew(now) ? written.at : now.at);",
       "  const moved = !late && at !== (isNew(now) ? written.at : now.at) && read !== now.read;")],
      UNIT, "the page's filters the same", "list does not match the address"),
-    ("the address is read again at every draw", [(GRID, "opened.reopened === reopened && filters ? opened.opening : undefined",
-     "opened && filters ? inventoryOpening(params, grid.rows, grid.geoTree ?? []) : undefined")], PAGE, "the lit entry pressed again", "the lit entry did not open afresh"),
-    ("the first reading is kept for good", [(GRID, "opened.reopened === reopened && filters", "filters")], PAGE, "the lit entry pressed again",
-     "the lit entry did not open afresh"),
-    ("the window is read, not the router", [(GRID, "  const params = useSearchParams();", "  void useSearchParams;\n  const params = new URLSearchParams(window.location.search);")],
+    ("the address is read again at every draw", [(GRID, "const own = filters ? opened.opening : undefined;", "const own = filters && opened ? inventoryOpening(asked, grid.rows, grid.geoTree ?? []) : undefined;")],
+     PAGE, "a building searched for", "the step the person was on lost its filter"),
+    ("the lit entry opens what the page gave", [(GRID, "opening: kept ?? openingAt(lit)", "opening: openingAt(new URLSearchParams(address))")],
+     PAGE, "pressed where nothing was picked", "the step the person was on lost its filter"),
+    ("the lit entry writes before its link has come", [(GRID, "opening: kept ?? openingAt(lit)", "opening: openingAt(lit)")],
+     PAGE, "pressed where nothing was picked", "the step the person was on lost its filter"),
+    ("only the page tells that nothing was picked", [(GRID, ": [opened.opening, read]", ": [read]")],
+     PAGE, "pressed where nothing was picked", "the step the person was on lost its filter"),
+    ("only what the grid opened with tells that nothing was picked", [(GRID, ": [opened.opening, read]", ": [opened.opening]")],
+     PAGE, "the page read again in between", "the step the person was on lost its filter"),
+    ("the lit entry keeps a status beside a word typed", [(GRID, "[opened.opening, read].filter(whole)", "[opened.opening, read]")],
+     PAGE, "a word typed in a column beside a status", "the lit entry left the status on"),
+    ("the same, in the browser", [(GRID, "[opened.opening, read].filter(whole)", "[opened.opening, read]")],
+     BACK, "a word typed beside a status, Back, «Tất cả hàng» leaves both", "left a filter on"),
+    ("a lit place waits for a link that brings nothing", [(GRID, "placeLinkStays(asked) ? [read]", "placeLinkStays(asked) && (false as boolean) ? [read]")],
+     PAGE, "a status picked in it before", "the lit entry did not open afresh"),
+    ("the same, in the browser", [(GRID, "placeLinkStays(asked) ? [read]", "placeLinkStays(asked) && (false as boolean) ? [read]")],
+     BACK, "the lit entry of the second column pressed again after Back", "the lit entry did not open afresh"),
+    ("a lit place forgets what the page was read for", [(GRID, "placeLinkStays(asked) ? [read]", "placeLinkStays(asked) ? []")],
+     PAGE, "the page read for it: the status stays", "the step lost its filter"),
+    ("the lit entry opened at once leaves no step", [(GRID, "step: steps ? entryAddress(lit) : null", "step: steps ? null : null")],
+     PAGE, "then Back once more", "Back once more: not what was left"),
+    ("the same, in the browser", [(GRID, "step: steps ? entryAddress(lit) : null", "step: steps ? null : null")],
+     BACK, "the lit entry of the second column pressed again after Back", "Back once more: not what was left"),
+    ("the same, a type tab", [(GRID, "step: steps ? entryAddress(lit) : null", "step: steps ? null : null")],
+     BACK, "a type tab on, Back, the lit entry", "Back once more: not what was left"),
+    ("a step where the link brought none", [(GRID, "![read, openingAt(lit)].some(onShow)", "!onShow(openingAt(lit))")],
+     PAGE, "then Back once more", "a step the link did not bring"),
+    ("a step to the very list on show", [(GRID, "![read, openingAt(lit)].some(onShow)", "!onShow(read)")],
+     PAGE, "a project picked in place, then pressed again", "a step to the same list"),
+    ("a status picked in place and left by the lit entry makes a step", [(GRID, "const steps = !kept && onShow(opened.opening) && ![read, openingAt(lit)].some(onShow);", "const steps = !kept;")],
+     BACK, "keeps the sort", "a step of Back more"),
+    ("the place the grid added is taken for a pick", [(GRID, "searched.delete(GEO_PARAM)", "void searched")],
+     PAGE, "a building searched for", "the step the person was on lost its filter"),
+    ("the first reading is kept for good", [(GRID, "if (opened.reopened !== reopened) {", "if ((false as boolean) && opened.reopened !== reopened) {")], PAGE,
+     "a status left", "the lit entry opened a filter left before"),
+    ("the lit entry leaves its place", [(GRID, "asked.getAll(GEO_PARAM)", "asked.getAll(GEO_PARAM).slice(0, 0)")], PAGE,
+     "a place or a status changed in place", "not the list of the entry"),
+    ("a unit asked for is one page to Next too", [(HELD, "  if (search.has(QUERY_WORD.unit)) return null;\n", "")],
+     HELD_CASES, "goes to Next as it is", "to match object"),
+    ("a unit that is gone is told of at every address", [(GRID, "gone ? staleLinkNote : undefined", "staleLinkNote")],
+     PAGE, "at an address with no unit", "told of a unit the address does not name"),
+    ("a unit that goes while its record is open is not told of", [(GRID, "const gone = !going && unit !== null && !grid.rows.some((row) => row.id === unit);", "const [gone] = useState(!going && unit !== null && !grid.rows.some((row) => row.id === unit));")],
+     PAGE, "while its record is open", "the unit went and nobody says so"),
+    ("the grid that goes says it too", [(GRID, "const gone = !going && unit", "void going;\n  const gone = unit")],
+     PAGE, "once each time it is come to", "Back says it twice"),
+    ("a project picked is taken for one the grid added", [(GRID, "if (SEARCHED.some((word) => asked.has(word))) searched.delete", "void SEARCHED;\n    searched.delete")],
+     PAGE, "a project picked from", "the project went"),
+    ("the window is read, not the router", [(GRID, "  const shown = useSearchParams();", "  void useSearchParams;\n  const shown = new URLSearchParams(globalThis.window?.location.search);")],
      PAGE, "the window still at the address left", LOST),
-    ("«Tất cả hàng» does not tell its address", [(PLACE, "page?.wrote(url.search, true)", "void url.search")], BACK, "keeps the sort", "the sort went"),
+    ("«Tất cả hàng» does not tell its address", [(PLACE, "page?.wrote(url.search)", "void url.search")], BACK, "keeps the sort", "the sort went"),
+    ("only the entry's own address ends the waiting for it", [
+        (PLACE, "if (here() !== url.pathname + url.search) leaving.current = here();", "leaving.current = url.pathname + url.search;"),
+        (PLACE, "if (leaving.current !== here()) leaving.current = null;", "if (leaving.current === here()) leaving.current = null;")],
+     PAGE, "a project left by", "the address does not tell the status"),
     ("nobody is asked before the grid goes", [(VISIT, "    leaveOpenRecord(() => {", "    (void leaveOpenRecord, (go: () => void) => go())(() => {")],
      PAGE, "«Ở lại» keeps the record", "the words went without a question"),
-    ("the router alone tells the address left", [(VISIT, "    const stop = onRecordAddress(moved);", "    void moved;\n    const stop = onRecordAddress(() => {});")],
+    ("the router alone tells the address left", [(VISIT, "if (name === null || name === stretch.current?.name) come();", "void name;")],
      PAGE, "«Ở lại» keeps the record", "&record="),
-    ("Back that closes a record draws the grid anew", [(VISIT, "...(beside && now.seen.includes(at) ? { at, nth } : {})", "...((false as boolean) && beside ? { at, nth } : {})")],
-     UNIT, "Back that only closes a record", "the filter picked beside the record went"),
-    ("the router draws before Back is heard, and nobody waits", [(VISIT, "    if (!beside) return ask();", "    if (!beside || at) return ask();")],
+    ("no step is known for this visit's own", OWN, UNIT, "Back that only closes a record", "the filter picked beside the record went"),
+    ("the same, in the browser", OWN, BACK, "closes a unit", "the filter picked beside the unit went"),
+    ("the step come back to keeps its old filter", KEPT, HISTORY, "Back that closes a unit", "the address and the list apart"),
+    ("the same, in the browser", KEPT, BACK, "the unit closed with Back, then the entry", "list does not match the address"),
+    ("a step the entry made is taken for the record's", MADE, HISTORY, "first: opens a unit", "walks wrong"),
+    ("the same, in the browser", MADE, BACK, "a unit open, the entry, a filter, Back", "list does not match the address"),
+    ("a list that goes takes the step come to", [(VISIT, "if (name === null || name === stretch.current?.name) come();", "void name;\n      come();")],
+     HISTORY, "moves while the list goes", "the list left stayed at the step come to"),
+    ("the name a step has is not taken", [(VISIT, "if (here !== null) return { visit, name: here };", "void here;")],
+     HISTORY, "the steps of the tab", "after «goes Back»"),
+    ("the router hears of Back before the page", [(VISIT, "const steps = (window as Partial<Window>).navigation;", "const steps = undefined as Navigation | undefined;")],
+     HISTORY, "heard before the router draws", "after «goes Back»: «filter=Unit"),
+    ("Back to another screen writes on its step", [(VISIT, "if (window.location.pathname !== path.current) return;", "void path;")],
+     UNIT, "Back to another screen", "the step of another screen was named"),
+    ("what an older browser's router drew is left at that", [(VISIT, " === at && keeps()) {", " === at && (false as boolean) && keeps()) {")],
      UNIT, "the router drawing before", "the filter picked beside the record went"),
-    ("the same, in the browser", [(VISIT, "    if (!beside) return ask();", "    if (!beside || at) return ask();")],
-     BACK, "closes a unit", "the filter picked beside the unit went"),
+    ("a step with its page read again is a new one", [(VISIT, "(known ? stretchIn(seen!.state) : null) ??", "(void known, stretchIn(null)) ??")],
+     HISTORY, "first: opens a unit", "walks wrong"),
+    ("nobody notes the step a unit opens", [(VISIT, "if (stretch.current) stand(stretch.current.visit);", "if ((false as boolean) && stretch.current) stand(stretch.current.visit);")],
+     HISTORY, "first: opens a unit", "walks wrong"),
+    ("the step gone to after the question lost its name", [(VISIT, "came === null ? null : { [STRETCH]: came }", "null")],
+     HISTORY, "a question on the way", "after «goes Back»"),
+    ("an older browser does not count its steps", [(VISIT, "    moves++;\n    put.apply", "    put.apply")],
+     WALKS, "an older browser", "walks wrong"),
+    ("an older browser opens the grid anew where the page's own filters changed", [(VISIT, "(!sudden || tellsLate())", "(void tellsLate, !sudden)")],
+     HISTORY, "Back keeps it, an older browser", "after «goes Back»: «status=Active»"),
+    ("the step of the question is not looked at", [(VISIT, "from now on.\n    look();", "from now on.")],
+     HISTORY, "a question answered with staying", "after «"),
+    ("the steps are not followed from another screen", [(VISIT, "} else if (seen?.step !== stepHere())", "} else if ((false as boolean) && seen?.step !== stepHere())")],
+     HISTORY, "from another screen", "after «goes Back»: «», left with"),
+    ("a step come back to from another screen is of no list", [(VISIT, "(!was || was.visit === visit) &&", "was?.visit === visit &&")],
+     HISTORY, "from another screen", "left with"),
+    ("a step with no state is given one", [(VISIT, "  if (window.history.state !== null)\n    window", "  window")],
+     HISTORY, "a step with no state", "the router loads the page again"),
+    ("a link inside the page leaves a step of nobody", [(VISIT, "if (state === null && seen?.state && seen.at === addressHere()) {", "if ((false as boolean) && seen?.state && seen.at === addressHere()) {")],
+     HISTORY, "a link inside the page", "after «goes Back»"),
     ("the filters of the page being left decide", [(VISIT, "  const late = params.has(QUERY_WORD.view) !== (read === NO_FILTERS);", "  const late = params.has(QUERY_WORD.view) !== (read === NO_FILTERS) && !read;")],
      UNIT, "Back from a saved view", LOST),
     ("the same, in the browser", [(VISIT, "  const late = params.has(QUERY_WORD.view) !== (read === NO_FILTERS);", "  const late = params.has(QUERY_WORD.view) !== (read === NO_FILTERS) && !read;")],
@@ -80,6 +174,14 @@ FAULTS = [
     ("Ngoài-4: the screen is not drawn anew", [(VISIT, "<Fragment key={visit}>", "<Fragment key={visit * 0}>")], MEMORY, "looks a unit up", "the screen was not drawn again"),
     ("Ngoài-4: one thing a person does is left out", [(MEMORY, '  "goes to Today": { places: GRID, steps: () => [{ place: "Today" }] },\n', "")], MEMORY,
      "every place and everything", "to have a length of 16"),
+    ("«Tất cả hàng» beside an open unit leaves the filter", [(GRID, "kept ?? openingAt(lit)", "kept ?? openingAt(asked)")],
+     BACK, BESIDE_ALL, "the address keeps something"),
+    ("«Tất cả hàng» beside an open unit tells of another unit", [(WRITER, "    url.search = next;\n", "    url.search = next;\n    if (url.searchParams.has(\"record\")) url.searchParams.set(\"record\", \"0\");\n")],
+     BACK, BESIDE_ALL, "the address keeps something"),
+    ("the page read again closes the open unit", [(GRID, OWN_LINE, "  const [reads, setReads] = useState({ rows: grid.rows, times: 0 });\n  if (reads.rows !== grid.rows) setReads({ rows: grid.rows, times: reads.times + 1 });\n" + OWN_LINE),
+     (GRID, "      {...grid}\n", "      {...grid}\n      key={reads.times}\n")], BACK, BESIDE_READ, "the open unit closed"),
+    ("the page read again makes a step", [(GRID, "import { useLayoutEffect, useState,", "import { useEffect, useLayoutEffect, useState,"),
+     (GRID, OWN_LINE, "  useEffect(() => window.history.pushState(window.history.state, \"\"), [grid.rows]);\n" + OWN_LINE)], BACK, BESIDE_READ, "step 2 for 1"),
     # The far-off price is asked about and its press is counted: with both out of the way the second press saves for good.
     ("Ngoài-3: a double press saves the call", [(SECOND, "    const uncovered = isSecond && last!.layer !== null && isGone(last!.layer);", "    const uncovered = (false as boolean) && isSecond;"),
      (SAVE, "          expect(await pressed(), `«Lưu» pressed: on ${on}, ${gap} ms apart`).toBe(0);\n", ""),
@@ -131,10 +233,15 @@ def copy_of_tree() -> str:
     """A copy with what git knows and the files not added yet; the packages are cloned, so a server finds them inside."""
     folder = tempfile.mkdtemp(prefix="bl1-faults-")
     names = subprocess.run(["git", "ls-files", "-co", "--exclude-standard", "-z"], capture_output=True, check=True).stdout
+    # A link to the packages is not one git ignores: copied, it would put the copy of the packages inside the packages.
+    names = b"\0".join(n for n in names.split(b"\0") if n != b"node_modules")
     subprocess.run(["rsync", "-a", "--from0", "--files-from=-", "--ignore-missing-args" if sys.platform != "darwin" else "-q", ".", folder],
                    input=names, check=True)
     subprocess.run(["cp", "-cR" if sys.platform == "darwin" else "-R", os.path.realpath("node_modules"), f"{folder}/node_modules"], check=True)
     shutil.rmtree(f"{folder}/node_modules/.cache", ignore_errors=True)
+    # A link to the packages left inside them would give the copy a second React, the original's.
+    if os.path.islink(inside := f"{folder}/node_modules/node_modules"):
+        os.unlink(inside)
     # The browser suites ask git what changed under _acceptance.
     subprocess.run(["git", "init", "-q", folder], check=True)
     subprocess.run(["git", "-C", folder, "add", "_acceptance"], check=True)
@@ -172,6 +279,9 @@ def in_a_copy(faults: list) -> int:
 
 def main() -> int:
     flags = {a for a in sys.argv[1:] if a.startswith("--")}
+    if unknown := flags - {"--unit", "--fit"}:
+        print(f"NOFIT | no such flag: {' '.join(sorted(unknown))}; there are --unit and --fit", flush=True)
+        return 2
     wanted = next((a for a in sys.argv[1:] if not a.startswith("--")), "")
     faults = [f for f in FAULTS if wanted in f[0] and not ("--unit" in flags and f[2] in BROWSER)]
     wrong = [] if faults else [f"NOFIT | no fault is named «{wanted}»"]

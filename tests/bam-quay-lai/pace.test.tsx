@@ -16,7 +16,9 @@ import { GridVisits, useGridAddress } from "@/modules/listings/ui/grid-visit";
 
 const Shown = createContext({ search: "", nth: 0 });
 const useShown = () => new URLSearchParams(useContext(Shown).search);
-vi.mock("next/navigation", () => ({ useSearchParams: () => useShown() }));
+vi.mock("next/navigation", () => ({
+  useSearchParams: () => useShown(),
+}));
 
 const FILTERS = {};
 const WORDS = ["", "?status=Active", "?status=Incomplete"];

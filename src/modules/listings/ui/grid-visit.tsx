@@ -47,14 +47,75 @@ const PLAIN = openingPart(new URLSearchParams());
 /** What the page gives while a saved view is open, or gone: no filters at all. */
 const NO_FILTERS = JSON.stringify(null);
 
-/** The rest of the address: the open record, the draft, the send panel. */
-const otherPart = (params: URLSearchParams): string =>
-  JSON.stringify([...params].filter(([word]) => !OPENING_WORDS.includes(word)));
+/**
+ * The word of a history step's state that says which stretch of the history it is in (`useGridVisit`): the steps that
+ * differ by the open record alone. The record panel hands the state on to the step it makes, so a step that has the word
+ * has the right one, whoever comes to it: after a reload, or from another screen. A step the router makes has none, and
+ * the router takes it off the step it reads the page again for.
+ */
+const STRETCH = "gridStretch";
+type StepState = Record<string, unknown> | null;
+function stretchIn(state: StepState): string | null {
+  const name = state?.[STRETCH];
+  return typeof name === "string" ? name : null;
+}
+const stretchHere = () => stretchIn(window.history.state as StepState);
+/** Which step of the history the window is at: it stays when the address of the step is replaced. */
+const stepHere = (): string =>
+  (window as Partial<Window>).navigation?.currentEntry?.key ?? `${moves}`;
+/** How often the window went to another step, counted for the browsers that do not name their steps (`watchSteps`). */
+let moves = 0;
+/** The step the window is at and its state, as last seen: from another screen too, where there is no grid to look. */
+let seen: { step: string; state: StepState; at: string } | null = null;
+const addressHere = () => window.location.pathname + window.location.search;
+const look = () => {
+  seen = { step: stepHere(), state: window.history.state as StepState, at: addressHere() };
+};
+let watched = false;
+/** Follows the steps of the window from the first grid on. Next's own `pushState` ends in this one. */
+function watchSteps(): void {
+  if (watched) return;
+  watched = true;
+  const { history } = window;
+  const put = history.pushState;
+  history.pushState = (...step) => {
+    moves++;
+    put.apply(history, step);
+  };
+  // The state of the event is the one the step was left with, whatever the router has put on it by now.
+  window.addEventListener("popstate", ({ state }) => {
+    moves++;
+    // A link inside the page (the skip link) leaves the window at a step with no state, and the router does nothing when
+    // the person comes back to such a step. It is a step of the same page, so it gets the state of the one the person was
+    // at, as the record panel's steps do.
+    if (state === null && seen?.state && seen.at === addressHere()) {
+      history.replaceState(seen.state, "");
+      seen.step = stepHere();
+    } else if (seen?.step !== stepHere())
+      seen = { step: stepHere(), state: state as StepState, at: addressHere() };
+  });
+}
+/** An older browser does not tell of a step gone back to before the router draws it. */
+const tellsLate = () => (window as Partial<Window>).navigation === undefined;
+let stretches = 0;
+/** A name no step has yet: a reload finds the steps of before it in the same history. */
+const newStretch = () => `${performance.timeOrigin}-${++stretches}`;
+
+/** An address with the open record of one and the filters of another. */
+function filteredAs(address: string, filters: string): string {
+  const next = new URLSearchParams(address);
+  for (const word of OPENING_WORDS) next.delete(word);
+  for (const [word, value] of new URLSearchParams(filters))
+    if (OPENING_WORDS.includes(word)) next.append(word, value);
+  return next.size === 0 ? "" : `?${next}`;
+}
 
 /** How the grid and the page share the address. */
 interface GridAddress {
-  /** Tells the page an address the grid writes. `step`: the address is a new step of the browser's history. */
-  wrote: (search: string, step?: boolean) => void;
+  /** Tells the page an address the grid writes. */
+  wrote: (search: string) => void;
+  /** The state the grid gives a step of the history whose address it replaces: the step stays this grid's. */
+  state: () => Record<string, unknown> | null;
   /** True while the address is already another visit's: the grid being left must not write its filters over it. */
   leaving: () => boolean;
 }
@@ -73,18 +134,11 @@ interface Visit {
   at: string;
   /** The last write counted in this visit: `at` is its address, or one that came after it. */
   nth: number;
-  /** The addresses this visit had since the last step it made itself. */
-  seen: readonly string[];
   /** No read has worked in this visit so far. */
   unread: boolean;
-  /** The address the browser's Back or Forward brought, until the router shows it; `beside`: only a record moved. */
-  popped: { at: string; beside: boolean; nth: number } | null;
   /** The address the person agreed to go to after the question about what is typed. */
   granted: string | null;
 }
-
-/** What a visit starts without. */
-const FRESH = { popped: null, granted: null } as const;
 
 /**
  * A reducer, not `useState`: the visit is worked out while the page is drawn, and React may draw the router's new address
@@ -105,24 +159,26 @@ const change = (visit: Visit, to: Visit | ((visit: Visit) => Visit)): Visit =>
  *
  * Row BL-1: an address can move while the page's filters stay the same — the grid's own writes never reach the server —
  * so the address alone is enough. Where the grid stayed until then, what is typed in the open record is asked about
- * first (`leaveOpenRecord`); until the answer the address is the one the person was on. Back that only closes or opens a
- * record keeps the grid, and a filter picked beside that record with it.
+ * first (`leaveOpenRecord`); until the answer the address is the one the person was on.
+ *
+ * Back that only closes or opens a record keeps the grid, and a filter picked beside that record with it; the step it
+ * comes to is given that filter too, so the address always tells what the list shows. Which steps those are is written on
+ * the steps themselves (`STRETCH`), not read from their addresses: two steps can have the same one.
  */
 function useGridVisit(
   filters: ColumnFilters | undefined,
   readFailed: boolean,
-): { visit: number; address: GridAddress } {
+): { visit: number; address: GridAddress; going: boolean } {
   const params = useSearchParams();
   const at = openingPart(params);
   const read = filters ? JSON.stringify(filters) : NO_FILTERS;
-  const [state, setState] = useReducer(change, {
+  const [drawn, setVisit] = useReducer(change, {
     visit: 0,
     read,
     at,
     nth: 0,
-    ...FRESH,
-    seen: [at],
     unread: readFailed,
+    granted: null,
   });
   // The last write the router has taken. The router takes an address in a transition of the moment it was written, and so
   // does this: the two are on show together. So the address on show is the grid's own when it is this write's, and one
@@ -130,13 +186,9 @@ function useGridVisit(
   // back to the address the visit had before the write.
   const [written, setWritten] = useState<Written>({ nth: 0, at, visit: 0 });
   const writes = useRef(0);
-  let now = state;
+  let now = drawn;
   const isNew = (visit: Visit) => written.visit === visit.visit && written.nth > visit.nth;
   if (isNew(now) && at === written.at) now = { ...now, at, nth: written.nth };
-  if (now.popped?.at === at) {
-    const { beside, nth } = now.popped;
-    now = { ...now, popped: null, ...(beside && now.seen.includes(at) ? { at, nth } : {}) };
-  }
   // Going into a saved view or out of it, the router shows the address a beat before what its page gives: the filters are
   // still those of the page being left, and nothing is decided on them.
   const late = params.has(QUERY_WORD.view) !== (read === NO_FILTERS);
@@ -144,113 +196,178 @@ function useGridVisit(
   if (!late && read === NO_FILTERS && now.read === NO_FILTERS)
     now = now.at === at && !isNew(now) ? now : { ...now, at, nth: written.nth };
   const moved = !late && at !== (isNew(now) ? written.at : now.at);
-  // Until row BL-1 the grid stayed at such an address, so nothing typed was lost there: the person is asked first. The
-  // ways out of a saved view ask before they go.
-  const asks =
-    moved && now.granted !== at && (read === now.read || (at === PLAIN && now.read !== NO_FILTERS));
-  const had = now.seen.includes(at);
+  // Until row BL-1 the grid stayed at such an address, so nothing typed was lost there: the person is asked first. A
+  // link out of a saved view asks nothing, as before; deleting the view and saving one do, where they are pressed.
+  const sudden = read !== now.read && !(at === PLAIN && now.read !== NO_FILTERS);
+  // Where the page's own filters changed on the way the grid goes without a question. An older browser may have come to
+  // a step of the same stretch there: that is seen to first (`keeps`).
+  const asks = moved && now.granted !== at && (!sudden || tellsLate());
   if (!late && !asks && (moved || read !== now.read))
     now =
       !moved && !(now.unread && !readFailed)
         ? { ...now, read }
         : {
-            ...FRESH,
             visit: now.visit + 1,
             read,
             at,
             nth: written.nth,
-            seen: [at],
             unread: readFailed,
+            granted: null,
           };
   if (!asks && now.unread && !readFailed) now = { ...now, unread: false };
-  if (now !== state) setState(now);
+  if (now !== drawn) setVisit(now);
 
+  const { visit } = now;
   // The whole address of this visit, to go back to while the question is open. Read from the window: the router does not
   // know the open record (`onRecordAddress`).
   const search = params.toString();
   const last = useRef(search);
   const left = useRef(false);
+  const stretch = useRef<Stretch | null>(null);
+  const path = useRef<string | null>(null);
   useLayoutEffect(() => {
-    left.current = asks || late;
-    if (late) return;
-    if (!asks) {
-      last.current = window.location.search;
-      return;
-    }
-    const ask = () => {
-      let gone = false;
-      let asking = false;
-      leaveOpenRecord(() => {
-        gone = true;
-        setState((s) => ({ ...s, granted: at }));
-        if (asking) replaceSearch(search);
-      });
-      if (gone) return;
-      asking = true;
-      replaceSearch(last.current);
-      left.current = false;
-    };
-    // Back that only moves a record, or a way out? The browser tells the router first, and the router draws at once: that
-    // it was Back is heard later in the same task. The window has the new address by now, pushed or gone back to.
-    const beside =
-      had &&
-      otherPart(new URLSearchParams(window.location.search)) !==
-        otherPart(new URLSearchParams(last.current));
-    if (!beside) return ask();
-    const heard = setTimeout(ask);
-    return () => clearTimeout(heard);
-  }, [asks, at, had, late, search]);
-
-  useEffect(() => {
-    const popped = () => {
-      const arrived = new URLSearchParams(window.location.search);
-      const from = new URLSearchParams(last.current);
-      const beside = otherPart(arrived) !== otherPart(from);
-      const to = openingPart(arrived);
-      // The router shows no change then, so nothing else notes the address.
-      if (to === openingPart(from)) last.current = window.location.search;
-      setState((s) => ({ ...s, popped: { at: to, beside, nth: writes.current } }));
-    };
-    const moved = () => {
-      last.current = window.location.search;
-    };
-    const stop = onRecordAddress(moved);
-    window.addEventListener("popstate", popped);
-    return () => {
-      stop();
-      window.removeEventListener("popstate", popped);
-    };
+    watchSteps();
+    path.current ??= window.location.pathname;
   }, []);
-
-  const { visit } = now;
+  const state = useCallback(
+    () => (stretch.current ? { [STRETCH]: stretch.current.name } : null),
+    [],
+  );
   const wrote = useCallback<GridAddress["wrote"]>(
-    (search, step = false) => {
+    (search) => {
       last.current = search;
       const next = openingPart(new URLSearchParams(search));
       const nth = ++writes.current;
       startTransition(() => setWritten({ nth, at: next, visit }));
-      setState((s) => {
-        if (step) return { ...s, seen: [next] };
-        return s.seen.includes(next) ? s : { ...s, seen: [...s.seen, next] };
-      });
     },
-    [visit, setState, setWritten],
+    [visit],
   );
-  const address = useMemo(() => ({ wrote, leaving: () => left.current }), [wrote]);
-  return { visit, address };
+  /** Notes which stretch the step the window is at is in. */
+  const stand = useCallback((visit: number) => {
+    stretch.current = stretchOf(visit, stretch.current);
+    last.current = window.location.search;
+    look();
+  }, []);
+  /** The window came to another step: notes which, where the router shows nothing new and no draw reads it. */
+  const come = useCallback(() => {
+    if (stretch.current) stand(stretch.current.visit);
+    else last.current = window.location.search;
+  }, [stand]);
+  /** At a step of this stretch with other filters, gives it the ones the list has; false at any other step. */
+  const keeps = useCallback((): boolean => {
+    if (!stretch.current || stretchHere() !== stretch.current.name) return false;
+    const kept = filteredAs(window.location.search, last.current);
+    replaceSearch(kept, state());
+    come();
+    wrote(kept);
+    return true;
+  }, [come, state, wrote]);
+  // At every draw: the router gives the step a new state when the page is read again.
+  useLayoutEffect(() => {
+    // The window can be at a step the router does not show yet, and that one may not be this visit's.
+    if (asks || late || written.nth !== writes.current) return;
+    if (openingPart(new URLSearchParams(window.location.search)) !== at) return;
+    stand(visit);
+  });
+  useLayoutEffect(() => {
+    left.current = asks || late;
+    if (!asks) return;
+    // A browser that does not tell of the step before the router draws it.
+    if (openingPart(new URLSearchParams(window.location.search)) === at && keeps()) {
+      left.current = false;
+      return;
+    }
+    if (sudden) {
+      setVisit((s) => ({ ...s, granted: at }));
+      return;
+    }
+    const came = stretchHere();
+    let gone = false;
+    let asking = false;
+    leaveOpenRecord(() => {
+      gone = true;
+      setVisit((s) => ({ ...s, granted: at }));
+      if (!asking) return;
+      // The step the person goes to after all is again the one it was.
+      replaceSearch(search, came === null ? null : { [STRETCH]: came });
+    });
+    if (gone) return;
+    asking = true;
+    replaceSearch(last.current, state());
+    // The person stays at the step of the question, and it is this stretch's from now on.
+    look();
+    left.current = false;
+  }, [asks, at, keeps, late, search, state, sudden]);
+
+  useEffect(() => {
+    const popped = () => {
+      // Back to another screen: its step is not the grid's to write on.
+      if (window.location.pathname !== path.current) return;
+      const [arrived, was] = [window.location.search, last.current].map((search) =>
+        openingPart(new URLSearchParams(search)),
+      );
+      if (arrived === was) come();
+      else keeps();
+    };
+    // The panel of a list that goes can still write its record at the step the person came to: that one is another visit's.
+    const stop = onRecordAddress(() => {
+      const name = stretchHere();
+      if (name === null || name === stretch.current?.name) come();
+    });
+    // Before the router, which draws the page for the step at once: it then finds the address the grid gives the step.
+    // Of `popstate` the router hears first where it was at the window first, whatever is asked of it. The browser tells of
+    // the change of the step before that; older ones do not, and what the router drew is seen to above.
+    const steps = (window as Partial<Window>).navigation;
+    const changed = ({ navigationType }: NavigationCurrentEntryChangeEvent) => {
+      if (navigationType === "traverse") popped();
+    };
+    steps?.addEventListener("currententrychange", changed);
+    if (!steps) window.addEventListener("popstate", popped);
+    return () => {
+      stop();
+      steps?.removeEventListener("currententrychange", changed);
+      window.removeEventListener("popstate", popped);
+    };
+  }, [come, keeps]);
+  const address = useMemo(() => ({ wrote, state, leaving: () => left.current }), [state, wrote]);
+  return { visit, address, going: asks || late };
 }
 
 /** Puts a search part in the address without a new step of the history. */
-function replaceSearch(search: string): void {
+function replaceSearch(search: string, state: Record<string, unknown> | null): void {
   const url = new URL(window.location.href);
   url.search = search;
-  window.history.replaceState(null, "", url);
+  window.history.replaceState(state, "", url);
+}
+
+/** The stretch a visit is in. */
+interface Stretch {
+  visit: number;
+  name: string;
+}
+
+/** The stretch of the step the window is at, written on it where it says none; `was` is the one noted before. */
+function stretchOf(visit: number, was: Stretch | null): Stretch {
+  const here = stretchHere();
+  if (here !== null) return { visit, name: here };
+  // No name: a new step, or one seen before whose page was read again.
+  const known = (!was || was.visit === visit) && seen?.step === stepHere();
+  const name = (known ? stretchIn(seen!.state) : null) ?? newStretch();
+  // The router loads the page again at a step whose state is not its own: one with no state at all keeps having none.
+  if (window.history.state !== null)
+    window.history.replaceState({ ...window.history.state, [STRETCH]: name }, "");
+  return { visit, name };
 }
 
 const AddressContext = createContext<GridAddress | undefined>(undefined);
 
 /** The address the grid shares with its page; nothing outside a page. */
 export const useGridAddress = () => useContext(AddressContext);
+
+const GoingContext = createContext(false);
+
+/** Whether the address on show is one the grid is not for: it is drawn there once more before the next one takes over. */
+export const useGridGoing = () => useContext(GoingContext);
 
 /**
  * Holds the grid of the inventory page: a new one when the person goes to another address, the same one when the page is
@@ -265,10 +382,12 @@ export function GridVisits({
   readFailed?: boolean;
   children: ReactNode;
 }) {
-  const { visit, address } = useGridVisit(filters, readFailed);
+  const { visit, address, going } = useGridVisit(filters, readFailed);
   return (
     <AddressContext value={address}>
-      <Fragment key={visit}>{children}</Fragment>
+      <GoingContext value={going}>
+        <Fragment key={visit}>{children}</Fragment>
+      </GoingContext>
     </AddressContext>
   );
 }

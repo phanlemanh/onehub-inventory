@@ -111,7 +111,7 @@ export function useFilterAddress({
     if (next === url.searchParams.toString()) return;
     url.search = next;
     // Replacing the address keeps the page as it is; the second column reads it and lights the place.
-    window.history.replaceState(null, "", url);
+    window.history.replaceState(page?.state() ?? null, "", url);
     page?.wrote(url.search);
   }, [active, columns, held, page]);
 

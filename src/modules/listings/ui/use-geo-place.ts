@@ -50,6 +50,9 @@ function hasStatus(filters: ColumnFilters): boolean {
   return status !== undefined && !filterIsEmpty(status);
 }
 
+/** The address the window is at. */
+const here = () => window.location.pathname + window.location.search;
+
 export function useGeoPlace({
   tree,
   rows,
@@ -85,8 +88,9 @@ export function useGeoPlace({
   });
   const openNow = useRef(openId);
   const latest = useRef(view);
-  // The address another entry of the screen is opening: the place is not written back until it has arrived, or the
-  // write would cut that navigation short.
+  // The address a press on another entry of the screen was made at: nothing is written back until the entry's own has
+  // arrived, or the write would cut that navigation short. It has arrived once the window is anywhere else: a unit
+  // opened there has moved the address on already.
   const leaving = useRef<string | null>(null);
   const reopenedNow = useRef(reopened);
   // A chip pressed before the region reported its arrangement (just after the page opened): kept, and taken as soon
@@ -142,10 +146,10 @@ export function useGeoPlace({
         const placed =
           Object.keys(withoutPlace(current.filters)).length !== Object.keys(current.filters).length;
         if (placed || hasStatus(current.filters)) {
-          leaving.current = url.pathname + url.search;
+          if (here() !== url.pathname + url.search) leaving.current = here();
           // «Tất cả hàng» is taken here too, the sort kept: the page hears its address as the grid's own (row BL-1). A
           // saved view is not: the grid opens anew for it.
-          if (!url.searchParams.has(QUERY_WORD.view)) page?.wrote(url.search, true);
+          if (!url.searchParams.has(QUERY_WORD.view)) page?.wrote(url.search);
           setState((s) => ({
             picked: s.picked + 1,
             view: { ...current, filters: {} },
@@ -174,10 +178,7 @@ export function useGeoPlace({
     tree && view ? (placeFor(tree, rows, columns, view.filters)?.key ?? null) : undefined;
 
   const held = useCallback(() => {
-    if (leaving.current === null) return false;
-    // The entry's address has arrived: the address is the grid's to write again.
-    if (window.location.pathname + window.location.search === leaving.current)
-      leaving.current = null;
+    if (leaving.current !== here()) leaving.current = null;
     return leaving.current !== null;
   }, []);
 

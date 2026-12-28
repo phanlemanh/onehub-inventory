@@ -1,13 +1,15 @@
 // @vitest-environment jsdom
 // Record bam-quay-lai-giu-bo-loc (row BL-1), E6 and the parts of E3, E5 and E12 the browser is slow to walk: the
 // inventory page itself, given by the server with the filters it was first read with while the address tells others.
-import { act, cleanup, render } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useEffect } from "react";
+import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PlaceChangeProvider, usePlaceChange } from "@/components/templates/app-shell/place-change";
 import { SessionRoles } from "@/modules/identity/ui";
-import { geoHref } from "@/modules/listings/ui/geo-tree";
+import { linkHref } from "@/components/templates/nav-items";
+import { geoHref, geoSections } from "@/modules/listings/ui/geo-tree";
 
 import Page from "../../src/app/(app)/inventory/page";
 import * as P from "../support/inventory-page";
@@ -22,13 +24,30 @@ const site = vi.hoisted(() => ({
   unreadable: false,
   /** What the router shows when that is not the window's address yet. */
   shows: null as string | null,
+  /** Who draws again when the router has another address and the page stays the one it was. */
+  heard: new Set<() => void>(),
 }));
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: (to: string) => site.push(to), refresh, replace: () => {} }),
-  usePathname: () => "/inventory",
-  useSearchParams: () => new URLSearchParams(site.shows ?? window.location.search),
-  redirect: () => {},
-}));
+vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("next/navigation", async () => {
+  const { useEffect, useReducer } = await import("react");
+  return {
+    useRouter: () => ({
+      push: (to: string) => site.push(to),
+      refresh,
+      replace: () => {},
+    }),
+    usePathname: () => "/inventory",
+    useSearchParams: () => {
+      const [, again] = useReducer((n: number) => n + 1, 0);
+      useEffect(() => {
+        site.heard.add(again);
+        return () => void site.heard.delete(again);
+      }, []);
+      return new URLSearchParams(site.shows ?? window.location.search);
+    },
+    redirect: () => {},
+  };
+});
 vi.mock("sonner", () => ({
   toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn() }),
 }));
@@ -53,7 +72,9 @@ vi.mock("../../src/modules/identity/server", () => ({
   // Nobody to look up on the network: the page opens without that part (row ZL-4).
   sessionDoor: async () => "forbidden",
 }));
-vi.mock("../../src/modules/sharing/server", () => ({ sentListingIds: async () => [] }));
+vi.mock("../../src/modules/sharing/server", () => ({
+  sentListingIds: async () => [],
+}));
 
 beforeEach(() => {
   P.pageBrowser();
@@ -76,16 +97,25 @@ const AS_READ = P.DATA.current;
 beforeEach(() => {
   P.DATA.current = [
     { ...ONE, subdivisionName: "[Dự án] A", buildingName: "[Toà] A1" },
-    { ...TWO, subdivisionName: "[Dự án] A", buildingName: "[Toà] A2", standardStatus: "Hold" },
+    {
+      ...TWO,
+      subdivisionName: "[Dự án] A",
+      buildingName: "[Toà] A2",
+      standardStatus: "Hold",
+    },
     { ...THREE, subdivisionName: "[Dự án] B", buildingName: "[Toà] B1" },
   ] as typeof P.DATA.current;
 });
 afterEach(() => void (P.DATA.current = AS_READ));
 
 let reopen = () => {};
+let take = (_: string) => false;
 function Column() {
   const place = usePlaceChange();
-  useEffect(() => void (reopen = place.reopen));
+  useEffect(() => {
+    reopen = place.reopen;
+    take = place.pick;
+  });
   return null;
 }
 const framed = (tree: unknown) => (
@@ -99,7 +129,9 @@ const asked = (query: string) => {
   return Object.fromEntries([...new Set(at.keys())].map((word) => [word, at.getAll(word)]));
 };
 const drawn = (query: string) =>
-  Page({ searchParams: Promise.resolve(asked(query)) } as never) as Promise<unknown>;
+  Page({
+    searchParams: Promise.resolve(asked(query)),
+  } as never) as Promise<unknown>;
 const at = (query: string) => `/inventory${query ? `?${query}` : ""}`;
 /** The page as the browser's Back brings it: read once for `first`, the address now telling `now`. */
 async function back(first: string, now: string) {
@@ -116,6 +148,65 @@ async function back(first: string, now: string) {
     },
   };
 }
+/**
+ * The address the link of an entry has: the one of a place carries over what else the open address says, a status with
+ * it, so it can be the very address the person is at.
+ */
+function litAddress(own: string): string {
+  const place = new URLSearchParams(own).get("place");
+  if (place === null) return at(own);
+  const project = { kind: "Subdivision", key: place, name: place, count: 0, children: [] } as const;
+  const [group] = geoSections([{ ...project, children: [] }] as never, {
+    all: "",
+    emptyTitle: "",
+    empty: "",
+  });
+  return linkHref(group!.items[0]!, "/inventory", window.location.search.slice(1));
+}
+/**
+ * The lit entry pressed. Its link makes a step of its own, unless the grid writes the address before that step has come:
+ * the router then drops it, and the step the person was on is written over. A link to the address on show makes none.
+ */
+async function pressLit(page: Awaited<ReturnType<typeof back>>, read: string, link: string) {
+  const was = window.location.search;
+  const to = new URL(litAddress(link), window.location.href);
+  await act(async () => reopen());
+  await P.settle();
+  await P.frame();
+  const kept = window.location.search === was;
+  if (kept && openedBy(to.search) !== openedBy(was)) window.history.pushState(null, "", to);
+  await page.take(read);
+  return kept;
+}
+/** The browser's Back, from a step this page made: the router then shows the address of the step before. */
+async function stepBack() {
+  await act(async () => {
+    const come = new Promise((done) => window.addEventListener("popstate", done, { once: true }));
+    window.history.back();
+    // With no step behind there is nothing to come: the case then says what is lost.
+    await Promise.race([come, new Promise((done) => setTimeout(done, 1_000))]);
+    site.heard.forEach((again) => again());
+  });
+  await P.settle();
+  await P.frame();
+}
+/** Picks a status in the menu above the list: in place, nothing is read. */
+async function pick(status: string) {
+  const button = P.slot("status-menu")!;
+  await act(async () => {
+    fireEvent.pointerDown(button, { button: 0, pointerType: "mouse" });
+    fireEvent.mouseDown(button, { button: 0 });
+    fireEvent.click(button);
+  });
+  await P.press(
+    (await screen.findAllByRole("menuitemradio")).find((el) => el.dataset.status === status),
+    status,
+  );
+  await P.settle();
+  await P.frame();
+}
+/** What an address says, whatever the order and the writing. */
+const openedBy = (search: string) => [...new URLSearchParams(search)].map(String).sort().join("&");
 const shown = () =>
   [...document.querySelectorAll<HTMLElement>("[data-record-open]")]
     .map((el) => el.dataset.recordOpen!)
@@ -138,7 +229,10 @@ const KINDS: Record<string, { query: string; keeps: () => string[] }> = {
     query: `filter=Listing.listAgentId:khong-co`,
     keeps: () => ids(ONE, TWO, THREE),
   },
-  "a status and a project": { query: `status=Active&${PLACE_A}`, keeps: () => ids(ONE) },
+  "a status and a project": {
+    query: `status=Active&${PLACE_A}`,
+    keeps: () => ids(ONE),
+  },
 };
 describe("Back · the page of the first read, the address of the last", () => {
   for (const [kind, { query, keeps }] of Object.entries(KINDS)) {
@@ -161,13 +255,268 @@ describe("Back · the page of the first read, the address of the last", () => {
     expect(shown(), "Back: not what was left").toEqual(ids(TWO));
   });
   it("the lit entry pressed again opens what the page gave", async () => {
-    await back("", "status=Hold");
+    const page = await back("", "status=Hold");
     expect(lit()).toBe("Hold");
+    await pressLit(page, "", "");
+    expect(lit(), "the lit entry did not open afresh").toBe("all");
+    expect(shown()).toEqual(ids(ONE, TWO, THREE));
+  });
+  // The page may have been read last while a filter was on: nothing reads it again when that filter is left.
+  it.each([
+    ["every unit", "", () => ids(ONE, TWO, THREE)],
+    ["a project", PLACE_A, () => ids(ONE, TWO)],
+    ["a project, a status picked in it", `${PLACE_A}&status=Hold`, () => ids(ONE, TWO)],
+  ])(
+    "the lit entry pressed again, the page read for a filter left since: %s",
+    async (_, now, keeps) => {
+      const page = await back("status=Active", now);
+      await pressLit(page, "status=Active", now.includes("place") ? PLACE_A : "");
+      expect(shown(), "the lit entry opened a filter left before").toEqual(keeps());
+      expect(lit()).toBe("all");
+      expect(new URLSearchParams(window.location.search).has("status")).toBe(false);
+    },
+  );
+});
+
+describe("the lit entry pressed again after Back, a word typed in a column beside a status", () => {
+  const typed = `filter=Listing.unitNumber:${ONE.unitNumber}&status=Active`;
+  it.each([
+    ["every unit, the page read for every unit", "", typed, "", () => ids(ONE, TWO, THREE)],
+    ["every unit, the page read for both", typed, typed, "", () => ids(ONE, TWO, THREE)],
+    ["a project", "", `${PLACE_A}&${typed}`, PLACE_A, () => ids(ONE, TWO)],
+  ])("%s: the entry's own list", async (_, read, now, link, keeps) => {
+    const page = await back(read, now);
+    expect(shown(), "control: both filters are on").toEqual(ids(ONE));
+    await pressLit(page, read, link);
+    expect(shown(), "the lit entry left the status on").toEqual(keeps());
+    expect(new URLSearchParams(window.location.search).has("status")).toBe(false);
+  });
+});
+
+describe("the lit project pressed again after Back, a status picked in it before", () => {
+  it.each([
+    ["the page read for the project", PLACE_A],
+    ["the page read for every unit", ""],
+  ])("%s: the project's own list, at once", async (_, read) => {
+    const page = await back(read, `${PLACE_A}&status=Hold`);
+    expect(shown(), "control: the status is on").toEqual(ids(TWO));
+    await pressLit(page, read, PLACE_A);
+    expect(shown(), "the lit entry did not open afresh").toEqual(ids(ONE, TWO));
+    expect(openedBy(window.location.search), "the lit entry did not open afresh").toBe(
+      openedBy(PLACE_A),
+    );
+  });
+});
+
+describe("the lit entry pressed again after Back, then Back once more: the list that was left", () => {
+  const typed = `filter=Listing.unitNumber:${ONE.unitNumber}`;
+  it.each([
+    ["a status in a project", PLACE_A, `${PLACE_A}&status=Hold`, PLACE_A, () => ids(TWO)],
+    ["a status in a project, read for all", "", `${PLACE_A}&status=Hold`, PLACE_A, () => ids(TWO)],
+    ["a word typed in a column", "", typed, "", () => ids(ONE)],
+    ["a word typed in a project", "", `${PLACE_A}&${typed}`, PLACE_A, () => ids(ONE)],
+  ])("%s", async (_, read, now, link, left) => {
+    const page = await back(read, now);
+    expect(shown(), "control: the filter is on").toEqual(left());
+    await pressLit(page, read, link);
+    expect(shown(), "control: the entry's own list").not.toEqual(left());
+    await stepBack();
+    expect(openedBy(window.location.search), "Back once more: not what was left").toBe(
+      openedBy(`?${now}`),
+    );
+    expect(shown(), "Back once more: not what was left").toEqual(left());
+  });
+  it("the page read for the address on show: no step, as before this row", async () => {
+    const page = await back(`${typed}&status=Active`, `${typed}&status=Active`);
+    // How long the history is does not tell: a step made after a Back takes the place of the one ahead.
+    const made = vi.spyOn(window.history, "pushState");
     await act(async () => reopen());
     await P.settle();
     await P.frame();
-    expect(lit(), "the lit entry did not open afresh").toBe("all");
-    expect(shown()).toEqual(ids(ONE, TWO, THREE));
+    expect(shown(), "control: the entry opened").toEqual(ids(ONE, TWO, THREE));
+    expect(made, "a step the link did not bring").not.toHaveBeenCalled();
+    made.mockRestore();
+    await page.take("");
+  });
+});
+
+describe("a project picked in place, then pressed again", () => {
+  it.each([
+    ["every unit", "", () => ids(ONE, TWO)],
+    ["a status", "status=Hold", () => ids(ONE, TWO)],
+  ])("the page read for %s: the project stays", async (_, read, keeps) => {
+    const page = await back(read, [PLACE_A, read].filter(Boolean).join("&"));
+    const made = vi.spyOn(window.history, "pushState");
+    await pressLit(page, read, PLACE_A);
+    // Its own list was on show already: Back would seem to do nothing.
+    if (!read) expect(made, "a step to the same list").not.toHaveBeenCalled();
+    made.mockRestore();
+    expect(new URLSearchParams(window.location.search).getAll("place"), "the project went").toEqual(
+      new URLSearchParams(PLACE_A).getAll("place"),
+    );
+    expect(shown()).toEqual(keeps());
+  });
+});
+
+describe("a place or a status changed in place, then the lit entry", () => {
+  it.each([
+    ["every unit", ""],
+    ["a status", "status=Hold"],
+  ])("a project picked from %s, then pressed again: it stays", async (_, query) => {
+    const page = await back(query, query);
+    await act(async () => void expect(take(geoHref("[Dự án] A")), "taken in place").toBe(true));
+    await P.settle();
+    await P.frame();
+    expect(words(), "control: the project is on").toContain("[Dự án] A");
+    await pressLit(page, query, PLACE_A);
+    expect(shown(), "the project went").toEqual(ids(ONE, TWO));
+    expect(new URLSearchParams(window.location.search).getAll("place"), "the project went").toEqual(
+      new URLSearchParams(PLACE_A).getAll("place"),
+    );
+  });
+  it("a status left: it does not come back", async () => {
+    const page = await back("status=Hold", "status=Hold");
+    await pick("all");
+    expect(shown(), "control: the status is off").toEqual(ids(ONE, TWO, THREE));
+    await pressLit(page, "status=Hold", "");
+    expect(shown(), "the lit entry opened a filter left before").toEqual(ids(ONE, TWO, THREE));
+    expect(words()).toBe("");
+  });
+  it.each([
+    ["every unit", "", ""],
+    ["a project", PLACE_A, PLACE_A],
+  ])("%s: the entry's own list, not what was picked", async (_, query, link) => {
+    const page = await back(query, query);
+    await pick("Hold");
+    expect(shown(), "control: the status is on").toEqual(ids(TWO));
+    await pressLit(page, query, link);
+    expect(shown(), "not the list of the entry").toEqual(
+      link ? ids(ONE, TWO) : ids(ONE, TWO, THREE),
+    );
+    expect(new URLSearchParams(window.location.search).getAll("place"), "the project went").toEqual(
+      new URLSearchParams(link).getAll("place"),
+    );
+  });
+  it("the page read again in between: the step keeps its filter, as before this row", async () => {
+    const page = await back("", "");
+    await pick("Hold");
+    await page.take("status=Hold");
+    expect(
+      await pressLit(page, "status=Hold", ""),
+      "the step the person was on lost its filter",
+    ).toBe(true);
+    expect(shown(), "not the list of the entry").toEqual(ids(ONE, TWO, THREE));
+  });
+});
+
+describe("the lit entry pressed where nothing was picked since the grid opened", () => {
+  // Also at a step come back to, which the page was not read for.
+  it.each([
+    ["a status", "status=Hold", ""],
+    ["a building searched for", "building=[Toà] B1", ""],
+  ])("%s: the step the person was on keeps its address", async (_, query, link) => {
+    const all = ids(ONE, TWO, THREE);
+    for (const read of [query, "", "status=Active"]) {
+      const page = await back(read, query);
+      expect(shown(), "control: the filter is on").not.toEqual(all);
+      expect(
+        await pressLit(page, read, link),
+        `read for «${read}»: the step the person was on lost its filter`,
+      ).toBe(true);
+      expect(shown(), `read for «${read}»: not the list of the entry`).toEqual(all);
+      cleanup();
+    }
+  });
+  // The link of a place carries the status over, so the page read for that address stays as it is, as before this row.
+  it.each([
+    ["a project with a status", `${PLACE_A}&status=Hold`],
+    ["two projects with a status", `${PLACE_A}&place=x&status=Hold`],
+  ])("%s, the page read for it: the status stays", async (_, query) => {
+    const page = await back(query, query);
+    expect(shown(), "control: the status is on").toEqual(ids(TWO));
+    expect(await pressLit(page, query, PLACE_A), "the step lost its filter").toBe(true);
+    expect(shown(), "the status went").toEqual(ids(TWO));
+    expect(new URLSearchParams(window.location.search).get("status")).toBe("Hold");
+  });
+  it("a building searched for, come back to with its project in the address", async () => {
+    const there = `building=[Toà] B1&${decodeURIComponent(geoHref("[Dự án] B").split("?")[1]!)}`;
+    const page = await back("building=[Toà] B1", there);
+    expect(shown(), "control: the building is on").toEqual(ids(THREE));
+    expect(
+      await pressLit(page, "building=[Toà] B1", ""),
+      "the step the person was on lost its filter",
+    ).toBe(true);
+    expect(shown(), "not the list of the entry").toEqual(ids(ONE, TWO, THREE));
+  });
+});
+
+describe("a project left by «Tất cả hàng», a unit opened, then a status picked", () => {
+  /** The link of an entry as the router follows it: the filters are one page to it, so nothing is read. */
+  const press = async (href: string) => {
+    let taken = false;
+    await act(async () => void (taken = take(href)));
+    // The router's push lands a beat later, once the grid has drawn what the press took.
+    await P.settle();
+    await act(async () => {
+      if (taken) return;
+      window.history.pushState(null, "", href);
+      site.heard.forEach((again) => again());
+    });
+    await P.settle();
+    await P.frame();
+  };
+  it("the address tells the status", async () => {
+    await back("", "");
+    await press(geoHref("[Dự án] A"));
+    expect(words(), "control: the project is on").toContain("[Dự án] A");
+    await press("/inventory");
+    expect(shown(), "control: every unit").toEqual(ids(ONE, TWO, THREE));
+    await P.press(document.querySelector(`[data-record-open="${ONE.id}"]`), "a unit");
+    expect(P.address().get("record"), "control: the unit is open").toBe(ONE.id);
+    await pick("Hold");
+    expect(shown()).toEqual(ids(TWO));
+    expect(P.address().get("status"), "the address does not tell the status").toBe("Hold");
+  });
+});
+
+describe("a link to a unit that left the inventory", () => {
+  const GONE = "record=khong-con";
+  const said = () => vi.mocked(toast).mock.calls.length;
+  beforeEach(() => void vi.mocked(toast).mockClear());
+  it("is told where it is opened", async () => {
+    await back(GONE, GONE);
+    expect(said()).toBe(1);
+  });
+  it("is told when it leaves while its record is open", async () => {
+    const page = await back(`record=${TWO.id}`, `record=${TWO.id}`);
+    expect(said(), "control: the unit is there").toBe(0);
+    P.DATA.current = P.DATA.current.filter((unit) => unit.id !== TWO.id);
+    await page.take(`record=${TWO.id}`);
+    expect(said(), "the unit went and nobody says so").toBe(1);
+  });
+  it("is told where a link of the list itself asks for it", async () => {
+    const page = await back("", "");
+    window.history.pushState(null, "", at(GONE));
+    await page.take(GONE);
+    expect(said(), "the link opened nothing and nobody says so").toBe(1);
+  });
+  it("is told once each time it is come to", async () => {
+    const there = `status=Active&${GONE}`;
+    const page = await back(there, there);
+    window.history.pushState(null, "", "/inventory");
+    await page.take("");
+    expect(said(), "control: once where it was opened").toBe(1);
+    await act(async () => {
+      const back = new Promise((come) => window.addEventListener("popstate", come, { once: true }));
+      window.history.back();
+      await back;
+    });
+    await page.take(there);
+    expect(said(), "Back says it twice").toBe(2);
+  });
+  it("is not told at an address with no unit", async () => {
+    await back(GONE, "");
+    expect(said(), "told of a unit the address does not name").toBe(0);
   });
 });
 

@@ -23,7 +23,9 @@ interface Taken {
 }
 const Shown = createContext<Taken>({ search: "", until: null });
 const useShown = () => new URLSearchParams(useContext(Shown).search);
-vi.mock("next/navigation", () => ({ useSearchParams: () => useShown() }));
+vi.mock("next/navigation", () => ({
+  useSearchParams: () => useShown(),
+}));
 
 const NONE = "";
 const A = "?status=Active";

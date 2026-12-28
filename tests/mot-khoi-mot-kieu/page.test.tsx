@@ -46,6 +46,7 @@ const site = vi.hoisted(() => ({
   view: null as unknown,
   unreadable: false,
 }));
+vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: (to: string) => site.push(to), refresh, replace: () => {} }),
   usePathname: () => "/inventory",

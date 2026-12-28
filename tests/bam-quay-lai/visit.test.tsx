@@ -26,11 +26,22 @@ interface Shown {
   /** Not on show before it. */
   until: Promise<void> | null;
 }
-const Router = createContext<Shown>({ search: "", filters: {}, failed: false, until: null });
+const Router = createContext<Shown>({
+  search: "",
+  filters: {},
+  failed: false,
+  until: null,
+});
 const useShown = () => new URLSearchParams(useContext(Router).search);
 /** The question of the open record: `typed` holds the way out until `answer`. */
-const record = vi.hoisted(() => ({ typed: false, asked: 0, go: null as (() => void) | null }));
-vi.mock("next/navigation", () => ({ useSearchParams: () => useShown() }));
+const record = vi.hoisted(() => ({
+  typed: false,
+  asked: 0,
+  go: null as (() => void) | null,
+}));
+vi.mock("next/navigation", () => ({
+  useSearchParams: () => useShown(),
+}));
 vi.mock("@/components/candidate/data-region", async () => ({
   onRecordAddress: (await import("@/components/candidate/record-panel")).onRecordAddress,
   leaveOpenRecord: (go: () => void) => {
@@ -41,7 +52,7 @@ vi.mock("@/components/candidate/data-region", async () => ({
 }));
 
 let drawn = 0;
-let wrote: (search: string, step?: boolean) => void = () => {};
+let wrote: (search: string) => void = () => {};
 function Grid() {
   const page = useGridAddress();
   useEffect(() => {
@@ -79,7 +90,8 @@ function Page({ start }: { start: Shown }) {
 
 /** The page at an address, its grid drawn once. */
 function open(search = "") {
-  window.history.replaceState(null, "", `/inventory${search}`);
+  // The router gives the step a state before the page is on show; steps with none are in history.test.tsx.
+  window.history.replaceState({}, "", `/inventory${search}`);
   // The page of a saved view gives no filters.
   let filters: ColumnFilters | undefined = search.includes("view=") ? undefined : {};
   let taken = () => {};
@@ -117,26 +129,30 @@ function open(search = "") {
         change({ filters });
       }),
     /** The grid writes its filters: the window at once, the router when shown. */
-    write: (to: string, step = false) =>
+    write: (to: string) =>
       act(async () => {
         const until = new Promise<void>((ok) => (taken = ok));
-        window.history.replaceState(null, "", `/inventory${to}`);
+        window.history.replaceState({}, "", `/inventory${to}`);
         startTransition(() => change({ search: to, until }));
-        wrote(to, step);
+        wrote(to);
       }),
     go: async (to: string, next?: ColumnFilters) => {
-      window.history.pushState(null, "", `/inventory${to}`);
+      window.history.pushState({}, "", `/inventory${to}`);
       await show(to, next ?? filters);
     },
-    backAtOnce: async (to: string) => {
-      window.history.replaceState(null, "", `/inventory${to}`);
-      routerFirst = true;
-      window.dispatchEvent(new PopStateEvent("popstate"));
+    /** Back over the step the record made: the browser's own, so the step has the state it was left with. */
+    closeRecord: async (atOnce = false) => {
+      routerFirst = atOnce;
+      const heard = new Promise((ok) => window.addEventListener("popstate", ok, { once: true }));
+      await act(async () => {
+        window.history.back();
+        await heard;
+      });
       routerFirst = false;
-      await show(to);
+      await show();
     },
     back: async (to: string, next?: ColumnFilters) => {
-      window.history.replaceState(null, "", `/inventory${to}`);
+      window.history.replaceState({}, "", `/inventory${to}`);
       await act(async () => void window.dispatchEvent(new PopStateEvent("popstate")));
       await show(to, next ?? filters);
     },
@@ -169,7 +185,10 @@ describe("a grid drawn anew", () => {
     expect(drawn, "list does not match the address").toBe(2);
   });
   // The router took both writes at once and never showed the first: that one is over, and is not the grid's any more.
-  for (const [first, via] of Object.entries({ "": "the entry of the screen", [B]: "an address" }))
+  for (const [first, via] of Object.entries({
+    "": "the entry of the screen",
+    [B]: "an address",
+  }))
     it(`a filter changed and put back at once, then ${via} the grid had in between`, async () => {
       const page = open(A);
       await page.write(first);
@@ -210,7 +229,7 @@ describe("a grid drawn anew", () => {
     const page = open();
     await page.write("?place=p");
     await page.show();
-    await page.write("", true);
+    await page.write("");
     await page.show();
     expect(drawn, "the sort went with the grid").toBe(1);
     await page.back("?place=p");
@@ -262,36 +281,47 @@ describe("the same grid", () => {
     act(async () => {
       const search = new URLSearchParams(window.location.search);
       search.set("record", "1");
-      window.history.pushState(null, "", `/inventory?${search}`);
-      window.dispatchEvent(new Event("record-move"));
+      window.history.pushState(window.history.state, "", `/inventory?${search}`);
+      window.dispatchEvent(new Event("record-address"));
     });
   it("Back that only closes a record, a filter picked beside it", async () => {
     const page = open();
     await openRecord();
     await page.write(`${A}&record=1`);
     await page.show();
-    await page.back("");
+    await page.closeRecord();
     expect(drawn, "the filter picked beside the record went").toBe(1);
+    expect(window.location.search, "address and list apart").toBe(A);
   });
   it("the same, the router drawing before the page hears of Back", async () => {
     const page = open();
     await openRecord();
     await page.write(`${A}&record=1`);
     await page.show();
-    await page.backAtOnce("");
+    await page.closeRecord(true);
     expect(drawn, "the filter picked beside the record went").toBe(1);
+    expect(window.location.search, "address and list apart").toBe(A);
   });
   it("Back that closes a record, then Back to the address before a step the grid made", async () => {
     const page = open();
     await page.write(A);
     await page.show();
-    await page.write("", true);
+    await page.write("");
     await page.show();
     await openRecord();
-    await page.back("");
+    await page.closeRecord();
     expect(drawn).toBe(1);
     await page.back(A);
     expect(drawn, "Back: not what was left").toBe(2);
+  });
+  it("Back to another screen: its step gets nothing of the grid's", async () => {
+    const page = open();
+    await openRecord();
+    await page.closeRecord();
+    expect(window.history.state, "control: the grid's own step").toHaveProperty("gridStretch");
+    window.history.replaceState({}, "", "/");
+    await act(async () => void window.dispatchEvent(new PopStateEvent("popstate")));
+    expect(window.history.state, "the step of another screen was named").toEqual({});
   });
   it("from one saved view to another", async () => {
     const page = open("?view=1");

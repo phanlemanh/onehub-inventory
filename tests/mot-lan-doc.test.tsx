@@ -24,7 +24,10 @@ vi.mock("react", async (importOriginal) => {
       },
   };
 });
-vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
+vi.mock("next/headers", () => ({
+  cookies: async () => ({ get: () => undefined }),
+  headers: async () => new Headers(),
+}));
 vi.mock("next/navigation", () => ({
   redirect: () => {
     throw new Error("redirect");

@@ -18,7 +18,9 @@ import { GridVisits, useGridAddress } from "@/modules/listings/ui/grid-visit";
 
 const Shown = createContext("");
 const useShown = () => new URLSearchParams(useContext(Shown));
-vi.mock("next/navigation", () => ({ useSearchParams: () => useShown() }));
+vi.mock("next/navigation", () => ({
+  useSearchParams: () => useShown(),
+}));
 
 let drawn = 0;
 let write: (search: string) => void = () => {};
@@ -83,6 +85,9 @@ it("a key pressed while the address of the key before is drawn aside keeps the g
   await act(async () => ready());
   expect(drawn, "the box typed in was drawn anew").toBe(1);
   // Control: an address the grid did not write still draws it anew.
-  await act(async () => show("?status=Active"));
+  await act(async () => {
+    window.history.pushState(null, "", "/inventory?status=Active");
+    show("?status=Active");
+  });
   expect(drawn, "list does not match the address").toBe(2);
 });

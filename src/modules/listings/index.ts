@@ -32,6 +32,8 @@ export {
   type SavedViewNameError,
   type SavedViewScreen,
 } from "./saved-view";
+// Row BL-1: the words of the inventory's address the proxy holds back from Next and hands to the page.
+export { HELD_HEADER, HELD_WORDS, holdBack, wholeQuery } from "./inventory-address";
 // Asking the listing agent and reporting wrong unit details (row 3e): the two internal messages, pure.
 export {
   askListAgentMessage,
