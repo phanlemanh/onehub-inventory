@@ -226,7 +226,7 @@ Giám sát ghim lại hồ sơ ấy (E1, E3, E4, E7) trong một PR chung đầu
 
 Giám sát trình: «ghi cuộc gọi từ Hôm nay sẽ giống Bảng hàng: lưu ô giá bằng Ctrl + Enter thay cho Enter, và con trỏ không nhảy sang «Thôi».
 Điện thoại giữ nguyên.» và «chúng còn đo theo cách cũ trên máy tính, nên phải chỉnh sau khi khung chung vào nhánh chính.» Lời chủ kho,
-nguyên văn, gửi ở phiên giám sát lúc 09:48:09 ngày 28/12/2026:
+nguyên văn, gửi ở phiên giám sát lúc 09:48:09 ngày 28/12/2026 (giám sát điền sẵn khối trả lời, chủ kho gửi lại nguyên khối):
 
 - «Khung chung trên máy tính (Ctrl + Enter, con trỏ ở chỗ vừa bấm): đồng ý»
 - «Bốn phép đo của «Bấm hai lần» xác nhận lại đầu tháng 1, hai phép trong đó đỏ tới lúc ấy: nhận»
