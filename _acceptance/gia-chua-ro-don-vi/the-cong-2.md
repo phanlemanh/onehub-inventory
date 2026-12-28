@@ -48,8 +48,8 @@ Máy đề nghị ghi giới hạn cho cả bốn mục: không mục nào làm 
 
 | Mục | Người dùng gặp gì | Máy đề nghị | Anh chọn |
 | --- | --- | --- | --- |
-| **Ngoài-1**, mức thấp | Đã trả lời câu chung mà câu riêng của một giá vẫn ghi «Chưa đọc ra số tiền», khi dòng đầu mang giá ấy bị bỏ ra hoặc là căn đã có tin. Giá ghi vào vẫn đúng; người nạp có thể gõ lại thừa. Ca căn đã có tin mới suy từ mã | ghi giới hạn | `___` |
-| **Ngoài-2**, mức vừa | Hôm nay không gặp gì. Bài kiểm thiếu ca phí môi giới ngoài khoảng khi chưa gõ giá chào, và ở bốn kết quả cuộc gọi khác. Sau này luật chặn hỏng ở đó thì bài không báo, và giá thực nhận vừa gõ có thể mất | ghi giới hạn | `___` |
+| **Ngoài-1**, mức thấp | Đã trả lời câu chung mà câu riêng của một giá vẫn ghi «Chưa đọc ra số tiền», khi dòng đầu mang giá ấy bị bỏ ra hoặc là căn đã có tin. Giá ghi vào vẫn đúng; người nạp có thể gõ lại thừa. Ca bỏ dòng: người chấm đã chạy lại và thấy đúng vậy. Ca căn đã có tin: mới suy từ mã, chưa chạy | ghi giới hạn | `___` |
+| **Ngoài-2**, mức vừa | Hôm nay không gặp gì: đây là lỗ của bài kiểm, mã đang chặn đúng ở ca người chấm đã thử. Bài thiếu ca phí môi giới ngoài khoảng khi chưa gõ giá chào, và ở bốn kết quả cuộc gọi khác. Sau này luật chặn hỏng ở đó thì bài không báo, và giá thực nhận vừa gõ có thể mất | ghi giới hạn | `___` |
 | **Thêm-1**, từ vòng một, mức thấp | Người dùng trình đọc màn hình không nghe được dòng «Hiểu là: …» ở hồ sơ căn | ghi giới hạn | `___` |
 | **Thêm-2**, từ vòng ba, mức thấp | Người dùng không gặp gì. Tài liệu khuôn của hồ sơ căn chưa tả câu hỏi giá mới; giám sát đã xếp vào lượt tài liệu cuối đợt | ghi giới hạn | `___` |
 
@@ -77,7 +77,7 @@ Mười chín phát hiện của cả bốn vòng, và mục nào đã sửa, �
 - **Lời đo của E2b đã đổi sau khi thấy đỏ,** trước vòng bốn. Bài từng đòi câu hỏi còn đó ở mọi nhịp Enter; Enter muộn là bấm «Thôi» nên bài đỏ. Đã sửa bài, không sửa mã. AC-3 (hồ sơ căn hỏi lại giá) chỉ hứa không lưu, và cả bốn nhịp vẫn đòi không lần lưu nào.
 - **Bảy ca kiểm cũ bấm thêm «Đổi giá» sau «Lưu»,** vì hồ sơ căn nay hỏi khi giá đổi quá 20%. Không điều kiện nào bị bớt.
 - **Số «15 trong 6.000 cột, 23 ô» ở Treo-10 đo ngày 26/12** trên bản cũ, chưa đo lại. Đừng dựa vào nó để quyết.
-- **Người chấm chụp lại chín ảnh màn ở Mac Studio,** ảnh nào cũng lệch 171 tới 3.088 điểm so với ảnh hồ sơ, rải ở viền chữ. Có lẽ vì ảnh hồ sơ chụp ở máy khác, vẽ chữ hơi khác; chưa chứng minh. Ảnh được chấm là ảnh hồ sơ.
+- **Người chấm chụp lại chín ảnh màn ở Mac Studio,** ảnh nào cũng lệch 171 tới 3.088 điểm so với ảnh hồ sơ, rải ở viền chữ. Vòng ba cũng lệch như vậy. Nguyên nhân là hai máy vẽ chữ khác nhau: điều này mới suy ra, chưa đo. Ảnh được chấm là ảnh hồ sơ.
 
 ## Sau khi anh ký
 
