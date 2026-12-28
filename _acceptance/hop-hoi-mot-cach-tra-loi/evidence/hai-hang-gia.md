@@ -18,6 +18,7 @@ chấm lại chúng ở lượt này.
   `src/modules/imports/ui/paste-add-dialog.tsx`.
 - Tệp hàng này sửa trong vùng E7: `src/modules/imports/ui/paste-add-dialog.tsx`, 13 tệp dưới `src/modules/listings/ui/`, và
   bài trình duyệt `tests/e2e/gia-chua-ro-don-vi.spec.ts` (hai cú bấm giữ đúng nhịp đã đo).
+- Bản #464 cuối (`0af677a0b`) chỉ khác bản đã chụp ở hồ sơ, không khác tệp mã nào, nên ảnh vẫn dùng được.
 - Chiều đỏ: đổi một chữ trên màn thì ảnh mang chữ ấy khác đi. Hai lần đổi phủ đủ 11 ảnh.
 
 | Ảnh | Mã ảnh trước | Mã ảnh sau | Kết quả |
