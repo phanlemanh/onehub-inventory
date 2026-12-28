@@ -83,6 +83,7 @@ describe("the sentences of the state table, word for word", () => {
     unsupported: true,
     "number-changed": true,
     locked: true,
+    "unit-moved": true,
   };
   it("every reason the database writes on a message that did not go has its words", () => {
     // The last body of a function in the migrations is the one that runs.
@@ -112,6 +113,11 @@ describe("the sentences of the state table, word for word", () => {
         "Chưa đi: Người gửi không còn quyền nhắn ở cuộc này.",
       );
     if (why === "locked") return expect(notSentSentence(why)).toBe("Chưa đi.");
+    // Row ZL-5: a question about a unit that had another keeper or another owner when it was about to go.
+    if (why === "unit-moved")
+      return expect(notSentSentence(why)).toBe(
+        `Chưa đi: ${LABELS.Unit.pref} này đã đổi người giữ hoặc đổi chủ nhà.`,
+      );
     const [head, reason] = notSentSentence(why).split(": ");
     inTable(`«${head}:»`);
     if (why === "unsupported") expect(ofPeople).toContain(`«${reason}»`);

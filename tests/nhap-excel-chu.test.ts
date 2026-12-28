@@ -20,9 +20,9 @@ describe("chu-man-nap-tep", () => {
     expect(C.apply(5, 2)).toBe("Áp 5 dòng · 2 ô giữ chữ gốc");
   });
 
-  it("an undo that kept edited units names each of them", () => {
+  it("an undo that kept units says why it may and names each of them", () => {
     expect(C.undoneKept(["S1 01-0905", "S2 02-1101"])).toBe(
-      "Đã hoàn tác lần nạp tệp. Còn 2 căn chưa gỡ vì đã có người sửa sau lần nạp tệp: S1 01-0905, S2 02-1101.",
+      "Đã hoàn tác lần nạp tệp. Còn 2 căn chưa gỡ vì đã có người sửa, liên hệ chủ nhà của căn, thêm ảnh hoặc gửi khách sau lần nạp tệp: S1 01-0905, S2 02-1101.",
     );
   });
 });

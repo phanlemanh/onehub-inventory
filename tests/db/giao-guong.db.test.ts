@@ -1,4 +1,4 @@
-// Row ZL-3 (hop-thu-giao-va-quyen, E3): no brokerage condition of migrations 074 to 077 is there for nothing. Company B is a mirror of
+// Row ZL-3 (hop-thu-giao-va-quyen, E3): no brokerage condition of migrations 074 to 079 is there for nothing. Company B is a mirror of
 // company A (giao-guong-world.ts); A is asked everything before the mirror is there and after, and then once more without each of the
 // conditions, one at a time.
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -9,6 +9,7 @@ import {
   fillMirror,
   listener,
   probesOf,
+  twin,
   undone,
   undoneInside,
   without,
@@ -38,6 +39,7 @@ import {
   poll,
   rows,
   saw,
+  send,
   talk,
   unit,
 } from "./hop-thu-world";
@@ -57,6 +59,7 @@ const [N1, N2, N3, N4, N5, N6, N7, N8] = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `09
 let w: World;
 let probes: Probe[];
 let moved: string;
+let owned: string;
 
 /** Everything this row knows of, once: whatever is not in the scene cannot turn a measure red. */
 async function scene() {
@@ -122,16 +125,21 @@ async function scene() {
   const moved = await contact(w, ["0900000010"]);
   const says = await stranger(w, "u-says");
   await ask(w, "TL", "select app.messaging_claim($1, $2)", [says, "0900000010"]);
-  // Locked here, with a unit and a conversation that were theirs.
   const L = await invite(w, "L", "ListAgent");
   await unit(w, L, owner);
   await assign(w, claims, L);
-  expect(await lock(w, L)).toBe("ok");
   await age(w, 60);
   await poll(w, ABLE);
   const asked = await askFriend(w, "TL", conversation);
   expect(asked).toEqual({ taskId: expect.any(String) });
   const waits = await lookUp(w, "TL", N1);
+  // LA asked about the unit (row ZL-5).
+  const about = await send(w, "LA", conversation, "x", { listingId: listing });
+  expect(about.entryId).toBeDefined();
+  // Locked here, with a unit and a conversation that were theirs, and with a message that still waits to be taken: only the service
+  // asks about them now, and a member of B by the same name must not answer for them.
+  expect((await send(w, L, conversation, "x")).entryId).toBeDefined();
+  expect(await lock(w, L)).toBe("ok");
   // Two look at it now, one looked long ago; the old stranger's line is past its days.
   for (const who of ["TL", "LA", "X"] as const)
     await ask(w, who, "select app.messaging_here($1)", [conversation]);
@@ -182,6 +190,11 @@ async function scene() {
     "select request_id as request from messaging_tasks where id = $1",
     [waits.taskId],
   );
+  const { press } = await one<{ press: string }>(
+    w,
+    "select request_id as press from messaging_tasks where id = $1",
+    [about.taskId],
+  );
   return {
     requests: { ...Object.fromEntries(requests.map((r) => [r.kind, r.id])), task: request },
     talks: {
@@ -207,6 +220,8 @@ async function scene() {
       own: own.id,
     },
     listings: { listing, free },
+    questions: { about: about.entryId! },
+    presses: { about: press },
   };
 }
 
@@ -214,6 +229,7 @@ beforeAll(async () => {
   w = await inbox("guong");
   const has = await scene();
   moved = has.contacts.moved;
+  owned = has.talks.owned;
   probes = probesOf(w, has);
 }, 60_000);
 afterAll(() => dropWorld(w));
@@ -235,6 +251,7 @@ const BESIDE_AN_ID: Record<string, string> = {
   "mark_same_number_for_erase #7": "c.id = coalesce(v.contact_id, v.saved_contact)",
   "mark_same_number_for_erase #8": "v.earlier_contact_ids && v_chain",
   "mark_same_number_for_erase #9": "x.id = any (v_marked)",
+  "messaging_ask_refusal #1": "o.listing_id = l.id",
   "messaging_assign #3": "e.id = v_talk.assignment",
   "messaging_calls #1":
     "e.owner_contact_id in (select s.side from app.messaging_sides(p_company, p_contact) s)",
@@ -256,10 +273,17 @@ const BESIDE_AN_ID: Record<string, string> = {
   "messaging_follow_contact #20": "t.contact_id = new.id",
   "messaging_judge #1": "j.contact_id = about",
   "messaging_number_withheld #1": "o.contact_id = n.contact_id",
+  "messaging_may_go_first #1": "o.contact_id = v.contact_id",
+  "messaging_may_go_first #2": "l.id = o.listing_id",
+  // The message of the task; that it stands in this very conversation is asked a few words further on.
+  "messaging_may_go_first #5": "e.id = t.entry_id",
+  // The conversation only names the contact here, and messaging_ask_refusal and messaging_refusal both ask for the brokerage again.
+  "messaging_may_send #2": "v.id = p_conversation",
   "messaging_one_assignment #1": "v.contact_id = p_contact",
   "messaging_one_assignment #2": "e.id = v_last.assignment",
   "messaging_one_assignment #3": "v.contact_id = p_contact",
   "messaging_pointed #3": "c.id = app.messaging_kept(t.company_id, t.saved_contact)",
+  "messaging_place_task #5": "e.conversation_id = v_talk.id",
   "messaging_proven_sides #1": "j.contact_id = v_here",
   "messaging_refusal #1": "v.id = p_conversation",
   "messaging_right_holds #2": "v.id = p_conversation",
@@ -309,6 +333,8 @@ async function heldBelow(): Promise<string[]> {
     ...tables.filter((t) => !t.own).map(({ t }) => `${t}: no rule leaves the other brokerage out`),
   ];
 }
+/** The scene has nobody these decide about. Each is seen gone in a case of its own: "casts no doubt on whoever stands here". */
+const SEEN_APART = ["messaging_unsure #1"];
 /** Policies of tables the API role may not read at all: there is nobody to see them gone. */
 const NOBODY_READS = ["contact_numbers", "conversation_viewers", "number_lookups"];
 
@@ -343,12 +369,13 @@ describe("san kia la mot ban y het", () => {
   });
 
   it("nothing of it is told to A or changed by A, and without any one condition something is", async () => {
-    const all = await conditions(w, /^07[4-7]_/);
+    const all = await conditions(w, /^07[4-9]_/);
     const names = all.map((c) => c.name);
     const known = [
       ...Object.keys(BESIDE_AN_ID),
       ...TOGETHER.flat(),
       ...Object.keys(HELD_BELOW),
+      ...SEEN_APART,
       ...NOBODY_READS.map((t) => `${t}_read #1`),
     ];
     expect(
@@ -405,4 +432,119 @@ describe("san kia la mot ban y het", () => {
       ).toEqual([]);
     });
   }, 600_000);
+
+  // No key ties the contact of a conversation to its brokerage: one of B that names a contact of A is what the condition is for.
+  it("somebody at this very owner in the other brokerage casts no doubt on whoever stands here", async () => {
+    await undone(w, async () => {
+      await fillMirror(w, OFFSETS[0]!, moved);
+      const { id: contact } = await one<{ id: string }>(
+        w,
+        "insert into contacts (company_id, full_name, contact_types, phones, phone_key, created_by) values ($1, '[Tên] Một mình', '{Seller}', '0900000098', '0900000098', $2) returning id",
+        [w.A, w.id.LA],
+      );
+      /** In the channel of that conversation, on the account of A. */
+      const stands = (beside: string, user: string) =>
+        one<{ id: string }>(
+          w,
+          `insert into conversations (company_id, channel_id, account, zalo_user, contact_id)
+           select b.company_id, b.channel_id, a.account, $3, $4 from conversations b, conversations a
+            where b.id = $1 and a.id = $2 returning id`,
+          [beside, owned, user, contact],
+        );
+      const { id } = await stands(owned, "mot-minh");
+      const why = async () =>
+        (await one<{ why: string }>(w, "select app.messaging_unsure($1) as why", [id])).why;
+      expect(await why(), "nobody else stands at this owner").toBe("claimed-owner");
+      await stands(twin(owned), "san-kia");
+      expect(await why(), "somebody of B casts doubt here").toBe("claimed-owner");
+      const all = await conditions(w, /^079_/);
+      await w.db.owner.query(without(all.find((c) => c.name === SEEN_APART[0])!));
+      expect(await why(), "nobody misses the brokerage").toBe("claimed-other-person");
+    });
+  });
+
+  it("whoever pressed in the other brokerage is judged by what they are there, and by nothing they are here", async () => {
+    await undone(w, async () => {
+      await fillMirror(w, OFFSETS[0]!, moved);
+      const { owner } = w.db;
+      const ask = async (company: string | null) => {
+        await owner.query(
+          "select set_config('app.user_id', $1, true), set_config('app.company_id', $2, true)",
+          [company ? w.id.LA : "", company ?? ""],
+        );
+        // LA has a message waiting in this conversation of B, keeps the unit there, and has every role there.
+        const { r } = await one<{ r: boolean }>(
+          w,
+          "select app.messaging_may_go_first($1, $2) as r",
+          [twin(owned), w.id.LA],
+        );
+        return r;
+      };
+      const once = async (change: string) => {
+        let told: boolean | undefined;
+        await undoneInside(w, async () => {
+          await owner.query("set local session_replication_role = replica");
+          const { rowCount } = await owner.query(
+            `${change} where company_id = $1 and user_id = $2`,
+            [w.B, w.id.LA],
+          );
+          expect(rowCount, change).toBe(1);
+          told = await ask(null);
+        });
+        return told;
+      };
+      // The other way round: L is locked at A and at work in B, and a message of theirs still waits here.
+      const L = w.id["L" as "X"];
+      const lockedHere = async () => {
+        await owner.query(
+          "select set_config('app.user_id', '', true), set_config('app.company_id', '', true)",
+        );
+        const { r } = await one<{ r: boolean }>(
+          w,
+          "select app.messaging_may_go_first($1, $2) as r",
+          [owned, L],
+        );
+        return r;
+      };
+      const answers = async () => ({
+        "in a session of A": await ask(w.A),
+        "outside one": await ask(null),
+        "outside one, a member of A alone": await once("delete from company_members"),
+        "outside one, with no role there that writes to an owner": await once(
+          "update company_members set roles = '{BuyerAgent}'",
+        ),
+        "in A, of somebody locked there": await lockedHere(),
+      });
+      const right = {
+        "in a session of A": false,
+        "outside one": true,
+        "outside one, a member of A alone": false,
+        "outside one, with no role there that writes to an owner": false,
+        "in A, of somebody locked there": false,
+      };
+      // Without a message that waits the answer below would be no whatever the rule says.
+      const waiting = await rows(
+        w,
+        "select 1 from messaging_tasks where requested_by = $1 and company_id = $2 and state = 'waiting'",
+        [L, w.A],
+      );
+      expect(waiting, "no message of L waits in A").toHaveLength(1);
+      expect(await answers(), "a right of one brokerage counts in the other").toEqual(right);
+      // By what they compare and not by their number: a later migration may write the function anew with more in it.
+      const mine = (await conditions(w, /^079_/)).filter((c) =>
+        c.name.startsWith("messaging_may_go_first "),
+      );
+      for (const [what, compared] of [
+        ["the membership of whoever presses", /^m\.company_id/],
+        ["the brokerage of the session", /current_company_id\(\)$/],
+      ] as const) {
+        const those = mine.filter((c) => compared.test(c.text));
+        expect(those, what).not.toEqual([]);
+        await undoneInside(w, async () => {
+          await owner.query(without(...those));
+          expect(await answers(), `nobody misses ${what}`).not.toEqual(right);
+        });
+      }
+    });
+  }, 60_000);
 });

@@ -5,6 +5,7 @@ import { readInventory } from "./inventory-read";
 import type { TodayData } from "./today-data";
 import {
   reminderMarksOf,
+  roundStart,
   todayQueue,
   vnDay,
   type CallMark,
@@ -82,6 +83,38 @@ export async function readReminderMarks(
       reminderMarksOf(l, eventsOf.get(l.id) ?? [], callsOf.get(l.id) ?? []),
     ]),
   );
+}
+
+const ROUND = `
+  select id::text as id, standard_status as status, price_set_at as price, last_confirmed_at as confirmed,
+         original_entry_timestamp as entered
+    from listings where id = any($1::uuid[])`;
+
+/** Row ZL-5: when the present round of asking about each of these units began (roundStart), on a client inside withCompany. */
+export async function readRoundStarts(
+  c: DbClient,
+  ids: readonly string[],
+): Promise<ReadonlyMap<string, string | null>> {
+  if (ids.length === 0) return new Map();
+  const rows = (await c.query(ROUND, [ids])).rows as {
+    id: string;
+    status: ListingStandardStatus;
+    price: unknown;
+    confirmed: unknown;
+    entered: unknown;
+  }[];
+  const listings = rows.map(
+    (row) =>
+      ({
+        id: row.id,
+        standardStatus: row.status,
+        ...(row.price ? { priceSetAt: iso(row.price) } : {}),
+        ...(row.confirmed ? { lastConfirmedAt: iso(row.confirmed) } : {}),
+        ...(row.entered ? { originalEntryTimestamp: iso(row.entered) } : {}),
+      }) as Listing,
+  );
+  const marks = await readReminderMarks(c, listings);
+  return new Map(listings.map((l) => [l.id, roundStart(l, marks.get(l.id))]));
 }
 
 /** The viewer's Today on a client inside withCompany, as of `now`. */

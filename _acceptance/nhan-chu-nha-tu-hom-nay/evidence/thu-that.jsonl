@@ -1,0 +1,9 @@
+{"step":"never-wrote-before","at":"2026-12-27T15:08:28.813Z","source":"person","adapter":"zca-js@2.4.0","env":"trial","commit":"1cbb1ccd45ca73d06b20e637f6c8aabcac51af8e"}
+{"step":"box-opened","at":"2026-12-27T15:11:32.538Z","source":"screen","adapter":"zca-js@2.4.0","env":"trial","commit":"1cbb1ccd45ca73d06b20e637f6c8aabcac51af8e"}
+{"step":"send-pressed","at":"2026-12-27T15:12:15.299Z","source":"screen","adapter":"zca-js@2.4.0","env":"trial","commit":"1cbb1ccd45ca73d06b20e637f6c8aabcac51af8e"}
+{"step":"send-called","at":"2026-12-27T15:12:15.628Z","source":"service","adapter":"zca-js@2.4.0","env":"trial","commit":"1cbb1ccd45ca73d06b20e637f6c8aabcac51af8e"}
+{"step":"waiting-shown","at":"2026-12-27T15:12:18.575Z","source":"screen","adapter":"zca-js@2.4.0","env":"trial","commit":"1cbb1ccd45ca73d06b20e637f6c8aabcac51af8e"}
+{"step":"received-once","at":"2026-12-27T15:12:35.429Z","source":"person","adapter":"zca-js@2.4.0","env":"trial","commit":"1cbb1ccd45ca73d06b20e637f6c8aabcac51af8e"}
+{"step":"answer-sent","at":"2026-12-27T15:12:46.877Z","source":"person","adapter":"zca-js@2.4.0","env":"trial","commit":"1cbb1ccd45ca73d06b20e637f6c8aabcac51af8e"}
+{"step":"answer-on-the-row","at":"2026-12-27T15:13:03.688Z","source":"screen","adapter":"zca-js@2.4.0","env":"trial","commit":"1cbb1ccd45ca73d06b20e637f6c8aabcac51af8e"}
+{"step":"answer-in-the-inbox","at":"2026-12-27T15:13:05.815Z","source":"screen","adapter":"zca-js@2.4.0","env":"trial","commit":"1cbb1ccd45ca73d06b20e637f6c8aabcac51af8e"}

@@ -111,8 +111,8 @@ describe("removeImportListings", () => {
             { id: "a", version: 1 },
             { id: "b", version: 2 },
           ]
-        : text.startsWith("delete")
-          ? [{ id: "a" }]
+        : text.startsWith("select id from listings")
+          ? [{ id: "b" }]
           : [{ code: "[MAU] B1 A-02" }],
     );
     expect(await removeImportListings(f.c, "run")).toEqual({
@@ -120,5 +120,14 @@ describe("removeImportListings", () => {
       kept: ["b"],
       keptCodes: ["[MAU] B1 A-02"],
     });
+  });
+
+  it("a refusal that is not about a question to an owner stops the undo", async () => {
+    const refused = { code: "23503", constraint: "another_table_listing" };
+    const f = fake((text) => {
+      if (text.startsWith("do ")) throw refused;
+      return text.startsWith("select id, version") ? [{ id: "a", version: 1 }] : [];
+    });
+    await expect(removeImportListings(f.c, "run")).rejects.toBe(refused);
   });
 });

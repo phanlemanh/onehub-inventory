@@ -429,6 +429,22 @@ const nothingRead = () => {
   for (const read of ["Chào em", "SA5 12.08", "0xx"]) expect(text()).not.toContain(read);
 };
 
+it("a colleague called meanwhile and the number changed: the card stays until it is closed, then the lookup is offered", async () => {
+  await leadAtTheCard();
+  answers["GET /inbox/a"] = talk("a", [D], {
+    block: "number-changed",
+    find: { phones: 1, version: 1 },
+  });
+  await pass(15_000);
+  expect(screen.queryByRole("dialog"), "gone without a word").not.toBeNull();
+  expect(text()).toContain(UNLOCK_COPY.changed);
+  // The cross of the dialog has the same name.
+  fireEvent.click(screen.getAllByRole("button", { name: UNLOCK_COPY.close })[0]!);
+  await pass(400);
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(screen.queryByRole("button", { name: FINDS })).not.toBeNull();
+});
+
 it("a team lead who becomes a list agent meanwhile: the conversation and the card of the call go, the words stay", async () => {
   await leadAtTheCard();
   answers["GET /inbox"] = list([]);
