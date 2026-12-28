@@ -424,6 +424,17 @@ function isOnlyRent(said: HeaderWords): boolean {
   });
 }
 
+const OTHER_MONEY_NAME =
+  /(?<![\p{L}\p{N}])(?:usd|eur|euros?|dollars?|đô(?! thị))(?![\p{L}\p{N}])/iu;
+/** Whether the header names money that is not đồng: no count of đồng is an answer to a price under it. */
+export function namesOtherMoney(header: string): boolean {
+  const text = header.normalize("NFKC").replaceAll("₫", "");
+  return OTHER_MONEY.test(text) || OTHER_MONEY_NAME.test(text);
+}
+
+/** Whether the header names the price of one square metre, whatever unit a person picks for the file. */
+export const namesPerSqm = (header: string): boolean => wordsOf(header).units.has("MillionPerSqm");
+
 export function readPriceHeader(header: string): PriceHeader {
   const said = wordsOf(header);
   const asked = { sure: false, unit: null };
@@ -480,4 +491,27 @@ export function priceDoubtOf(
   // A rent in full has one meaning whatever its unit; beside another price it has two.
   if (isRent) return null;
   return column.readsOtherUnit || hasOtherUnit || isStrange ? { bare: "to-100m", ...perSqm } : null;
+}
+
+/**
+ * Whether what an earlier import left says nothing of the unit of a small number: nothing was left, or «đồng», and no
+ * home costs a few thousand đồng (row gia-chua-ro-don-vi).
+ */
+export const leavesSmallOpen = (remembered: PriceUnit | undefined): boolean =>
+  remembered === undefined || remembered === "Dong";
+
+/**
+ * Whether a header leaves the unit of its prices open: it names a price, says no unit, and does not ask about every number
+ * (row gia-chua-ro-don-vi).
+ */
+export function leavesUnitOpen(header: string): boolean {
+  const { sure, unit } = readPriceHeader(header);
+  if (!sure || unit !== null) return false;
+  const doubt = priceDoubtOf(header, {
+    hasFullPrice: false,
+    readsOtherUnit: false,
+    isUnsettled: false,
+    person: undefined,
+  });
+  return doubt?.bare !== "all";
 }

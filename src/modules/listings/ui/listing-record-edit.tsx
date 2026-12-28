@@ -54,6 +54,7 @@ import {
   FURNISHED_VALUES,
   OCCUPANT_VALUES,
   detailUndoable,
+  priceAsksAgain,
   readPrice,
 } from "../edit-rules";
 import type { WaitingUnitRead } from "../inventory-data";
@@ -106,6 +107,7 @@ import {
 } from "./listing-details-edit";
 import type { RecordLabels } from "./listing-record-full";
 import { RECORD_COPY } from "./record-copy";
+import { RecordPriceAsk, type PriceMove } from "./record-price-ask";
 import {
   ATTRIBUTE_NONE,
   attributesChangeOf,
@@ -343,6 +345,8 @@ export function useRecordEdit({
   const [refused, setRefused] = useState<{ key: InputKey; text: string } | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  /** The price move the person is asked about; any change of a field takes the question back. */
+  const [asking, setAsking] = useState<PriceMove | null>(null);
   const focusNext = useRef<InputKey | "edit" | null>(null);
   const openings = useOpenings();
   const { ask, dialog } = useRecordAsk();
@@ -378,6 +382,7 @@ export function useRecordEdit({
     openings.turn();
     setBusy(false);
     setEditFor(null);
+    setAsking(null);
     setTried(false);
     setRefused(null);
     setFailed(null);
@@ -398,6 +403,8 @@ export function useRecordEdit({
     const kept = draftOf(target);
     setFromOnWay(false);
     setUnder(null);
+    // Asked about a move from a price that was only on its way: what is kept may be another one.
+    setAsking(null);
     setStart(kept);
     setDraft(untouchedTo(draft, start, kept));
     setProjectStart(projectNow);
@@ -504,8 +511,9 @@ export function useRecordEdit({
   // Turning to another listing takes every part of the record with it, so every part is asked about.
   const leave = (go: () => void) => ask(go);
 
-  const save = async () => {
+  const save = async (confirmed = false) => {
     if (!api || busy) return;
+    setAsking(null);
     setTried(true);
     setRefused(null);
     setFailed(null);
@@ -517,6 +525,12 @@ export function useRecordEdit({
     const typed = changeOf(target, start, projectDirty);
     if (!typed) {
       end();
+      return;
+    }
+    const from = target.listPrice;
+    const to = typed.listPrice;
+    if (!confirmed && from !== undefined && to !== undefined && priceAsksAgain(from, to)) {
+      setAsking({ from, to });
       return;
     }
     let change = typed;
@@ -670,6 +684,7 @@ export function useRecordEdit({
     // Nothing is taken once the edit is sent: its answer closes the edit, and words typed since would go with it.
     if (busy) return;
     setDraft((now) => ({ ...now, [key]: value }));
+    setAsking(null);
     if (refused?.key === key) setRefused(null);
   };
 
@@ -718,6 +733,20 @@ export function useRecordEdit({
     );
   };
 
+  /** Under the asking price: how it reads, as the grid's price cell says it; an error under the input says it instead. */
+  const priceLine = (): ReactNode => {
+    const read = readPrice(draft.listPrice);
+    return (
+      <FieldDescription data-slot="record-price-read">
+        {read.ok
+          ? CELL_EDIT_COPY.readAs(read.value)
+          : draft.listPrice.trim() === ""
+            ? CELL_EDIT_COPY.hint
+            : CELL_EDIT_COPY.notUnderstood(draft.listPrice)}
+      </FieldDescription>
+    );
+  };
+
   const typed = (key: EditKey, name?: string): ReactNode => {
     const error = errorOf(key);
     const land = isLand(key) ? key : null;
@@ -761,6 +790,7 @@ export function useRecordEdit({
           onChange={(event) => set(key, event.target.value)}
         />
         {attribute ? catalogLine(attribute) : land ? landCatalogLine(land, hint) : null}
+        {key === "listPrice" && !error ? priceLine() : null}
       </RecordField>
     );
   };
@@ -872,6 +902,7 @@ export function useRecordEdit({
         onChange={(next) => {
           // An answer of the search changes the draft too; only the person's own change takes the sentence away.
           if (!sameProjectDraft(next, project) && refused?.key === "project") setRefused(null);
+          if (!sameProjectDraft(next, project)) setAsking(null);
           setProject(next);
         }}
         invalid={errorOf("project") !== undefined}
@@ -917,33 +948,44 @@ export function useRecordEdit({
                 {failed}
               </p>
             ) : null}
-            <div className="flex items-center gap-2 md:justify-end">
-              <Button
-                type="button"
-                variant="outline"
-                data-slot="record-edit-cancel"
-                onClick={() => ask(end, leaveWords)}
-              >
-                {FRAME_COPY.confirm.cancel}
-              </Button>
-              {/* Refused, or changed elsewhere meanwhile: «Thôi» only — a second «Lưu» would write over the new
+            {asking ? (
+              <RecordPriceAsk
+                move={asking}
+                onCancel={() => {
+                  setAsking(null);
+                  focusNext.current = "listPrice";
+                }}
+                onConfirm={() => void save(true)}
+              />
+            ) : (
+              <div className="flex items-center gap-2 md:justify-end">
+                <Button
+                  type="button"
+                  variant="outline"
+                  data-slot="record-edit-cancel"
+                  onClick={() => ask(end, leaveWords)}
+                >
+                  {FRAME_COPY.confirm.cancel}
+                </Button>
+                {/* Refused, or changed elsewhere meanwhile: «Thôi» only — a second «Lưu» would write over the new
                   version with what this draft started from. */}
-              {failed === FRAME_COPY.refusedAction ||
-              failed === RECORD_COPY.editFailed("conflict") ? null : (
-                // Below 768 px «Lưu» takes the rest of the row, «Thôi» beside it (design.md §4).
-                <div className="max-md:flex-1">
-                  <Button
-                    type="button"
-                    data-slot="record-edit-save"
-                    disabled={busy}
-                    className="w-full"
-                    onClick={() => void save()}
-                  >
-                    {busy ? RECORD_COPY.detailsBusy : RECORD_COPY.detailsSubmit}
-                  </Button>
-                </div>
-              )}
-            </div>
+                {failed === FRAME_COPY.refusedAction ||
+                failed === RECORD_COPY.editFailed("conflict") ? null : (
+                  // Below 768 px «Lưu» takes the rest of the row, «Thôi» beside it (design.md §4).
+                  <div className="max-md:flex-1">
+                    <Button
+                      type="button"
+                      data-slot="record-edit-save"
+                      disabled={busy}
+                      className="w-full"
+                      onClick={() => void save()}
+                    >
+                      {busy ? RECORD_COPY.detailsBusy : RECORD_COPY.detailsSubmit}
+                    </Button>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </RecordFoot>
       ) : null}
