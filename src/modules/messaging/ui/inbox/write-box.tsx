@@ -19,13 +19,9 @@ import { LABELS } from "@/generated/labels";
 
 import { LIMITS } from "../../service-protocol";
 import { inTalkWith, INBOX_COPY, placeholder, sentFrom, unsureSentence } from "./copy";
-import { useDraft, useDrafts, type Pane } from "./drafts";
+import { useDraft, useDrafts, useUnsure, withoutSent, type Pane } from "./drafts";
 import { nobodyKnows } from "./press";
 import type { Done } from "./use-inbox";
-
-/** What went out leaves the box; words added while it was being stored stay. */
-const without = (sent: string) => (now: string) =>
-  now.startsWith(sent) ? now.slice(sent.length).trimStart() : now;
 
 /** Mounted once per conversation: its `key` is the conversation. */
 export function WriteBox({
@@ -35,6 +31,7 @@ export function WriteBox({
   blocked,
   onSend,
   onNote,
+  ask,
 }: {
   conversationId: string;
   /** Who reads the message. */
@@ -44,14 +41,32 @@ export function WriteBox({
   /** Nothing can be sent now; notes still can be written. */
   blocked: boolean;
   onSend: (text: string) => Promise<Done>;
-  onNote: (text: string) => Promise<Done>;
+  /** Without it the box holds no notes. */
+  onNote?: (text: string) => Promise<Done>;
+  /**
+   * A question asked from Today (row ZL-5): its words were written by the machine, so Enter only makes a new line, and they go
+   * with a press of the button. `instead`: why nothing can be sent now, in the place of the button; `refused`: why a press was
+   * not stored; `before`: what did not go, which the same words send again.
+   */
+  ask?: {
+    instead: string | null;
+    blank: string;
+    refused: (why: string) => string;
+    before?: string | undefined;
+  };
 }) {
   const [pane, setPane] = useState<Pane>("reply");
-  const [draft, setDraft] = useDraft(conversationId, pane);
+  const [draft, setDraft] = useDraft(conversationId, ask ? "ask" : pane);
   const drafts = useDrafts();
-  const [problems, setProblems] = useState<Partial<Record<Pane, string>>>({});
-  const problem = problems[pane];
-  const setProblem = (said?: string) => setProblems((now) => ({ ...now, [pane]: said }));
+  const [problems, setProblems] = useState<
+    Partial<Record<Pane, { said: string; unsure: boolean }>>
+  >({});
+  const unsure = useUnsure(conversationId, ask ? "ask" : pane);
+  // Of a question the answer that was lost may be read later (use-ask.ts): that nobody knows is said only as long as nobody does.
+  const last = problems[pane];
+  const problem = last && (!ask || unsure || !last.unsure) ? last.said : undefined;
+  const setProblem = (said?: string, isUnsure = false) =>
+    setProblems((now) => ({ ...now, [pane]: said ? { said, unsure: isUnsure } : undefined }));
   /** The pane in front of the person; null once they left the conversation. */
   const seen = useRef<Pane | null>(null);
   useEffect(() => {
@@ -65,6 +80,14 @@ export function WriteBox({
   const box = useRef<HTMLTextAreaElement>(null);
   const note = pane === "note";
   const locked = blocked && !note;
+  const asked = ask !== undefined;
+  // Why nothing goes now says more than that the last press did not.
+  const instead = locked ? (ask?.instead ?? null) : null;
+  useEffect(() => {
+    if (!asked) return;
+    box.current?.focus();
+    box.current?.setSelectionRange(box.current.value.length, box.current.value.length);
+  }, [asked]);
   // Not `!locked`: the button of a note comes by the person's own press on its tab, and never went away.
   const own = useOwnPress(!saving && left && draft.trim() !== "" ? pane : null, !blocked);
 
@@ -73,7 +96,7 @@ export function WriteBox({
     const text = draft.trim();
     if (!text || text.length > LIMITS.sendChars) {
       if (text) setProblem(note ? INBOX_COPY.tooLongNote : INBOX_COPY.tooLong);
-      else setProblem(note ? INBOX_COPY.blankNote : INBOX_COPY.blank);
+      else setProblem(note ? INBOX_COPY.blankNote : (ask?.blank ?? INBOX_COPY.blank));
       box.current?.focus();
       return;
     }
@@ -81,25 +104,28 @@ export function WriteBox({
     setSaving(true);
     setLeft(true);
     setProblem();
-    const done = await (note ? onNote : onSend)(text);
+    const done = await (note && onNote ? onNote : onSend)(text);
     busy.current = false;
     setSaving(false);
     if (done.ok) {
       setLeft(false);
-      return setDraft(without(draft));
+      // What a question said leaves its box where it is stored, also when this one is gone by then (use-ask.ts): not a second time here.
+      return ask ? undefined : setDraft(withoutSent(draft));
     }
-    const said = nobodyKnows(done)
+    const isUnsure = nobodyKnows(done);
+    const said = isUnsure
       ? unsureSentence(done.why, INBOX_COPY.unsure)
-      : INBOX_COPY.notStored;
-    setProblem(said);
+      : (ask?.refused(done.why) ?? INBOX_COPY.notStored);
+    setProblem(said, isUnsure);
     // They look at something else by now, where nothing would say that it did not go.
-    if (seen.current !== pane && drafts.held) notifyResult({ message: inTalkWith(name, said) });
+    if (!asked && seen.current !== pane && drafts.held)
+      notifyResult({ message: inTalkWith(name, said) });
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     // Enter sends, as in the chat app itself. A word still being composed (Telex, VNI) keeps its Enter; Safari ends the
     // composition first and marks that Enter with key code 229.
-    if (event.key !== "Enter" || event.shiftKey) return;
+    if (asked || event.key !== "Enter" || event.shiftKey) return;
     if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
     if (window.matchMedia("(pointer: coarse)").matches) return;
     event.preventDefault();
@@ -108,15 +134,17 @@ export function WriteBox({
 
   return (
     <div className="flex flex-col gap-2">
-      <Tabs value={pane} onValueChange={(value) => setPane(value === "note" ? "note" : "reply")}>
-        <TabsList variant="line">
-          <TabsTrigger value="reply">{INBOX_COPY.reply}</TabsTrigger>
-          <TabsTrigger value="note">
-            <StickyNoteIcon aria-hidden />
-            {LABELS.InternalNote.pref}
-          </TabsTrigger>
-        </TabsList>
-      </Tabs>
+      {onNote ? (
+        <Tabs value={pane} onValueChange={(value) => setPane(value === "note" ? "note" : "reply")}>
+          <TabsList variant="line">
+            <TabsTrigger value="reply">{INBOX_COPY.reply}</TabsTrigger>
+            <TabsTrigger value="note">
+              <StickyNoteIcon aria-hidden />
+              {LABELS.InternalNote.pref}
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
+      ) : null}
       <InputGroup>
         <div className="max-h-40 w-full overflow-y-auto">
           <InputGroupTextarea
@@ -136,9 +164,10 @@ export function WriteBox({
         <InputGroupAddon align="block-end">
           <span className="min-w-0 flex-1 text-xs font-normal">
             <span role="status" className="text-destructive">
-              {problem}
+              {instead ? null : problem}
             </span>
-            {problem ? null : <Hint note={note} locked={locked} who={who} />}
+            {instead ??
+              (problem ? null : <Hint note={note} locked={locked} who={who} enter={!asked} />)}
           </span>
           {locked ? null : (
             <span className="contents" {...own.guard}>
@@ -151,7 +180,11 @@ export function WriteBox({
                   onClick={() => void press()}
                 >
                   {note ? <StickyNoteIcon aria-hidden /> : <SendHorizontalIcon aria-hidden />}
-                  {note ? INBOX_COPY.saveNote : INBOX_COPY.send}
+                  {note
+                    ? INBOX_COPY.saveNote
+                    : draft.trim() && draft.trim() === ask?.before && !unsure
+                      ? INBOX_COPY.resend
+                      : INBOX_COPY.send}
                 </InputGroupButton>
               </TouchTarget>
             </span>
@@ -162,7 +195,18 @@ export function WriteBox({
   );
 }
 
-function Hint({ note, locked, who }: { note: boolean; locked: boolean; who: string | undefined }) {
+function Hint({
+  note,
+  locked,
+  who,
+  enter,
+}: {
+  note: boolean;
+  locked: boolean;
+  who: string | undefined;
+  /** Enter sends here. */
+  enter: boolean;
+}) {
   if (note) return INBOX_COPY.insideOnly;
   if (locked)
     return (
@@ -174,7 +218,7 @@ function Hint({ note, locked, who }: { note: boolean; locked: boolean; who: stri
   return (
     <>
       {sentFrom(who)}
-      <span className="max-lg:hidden"> {INBOX_COPY.enter}</span>
+      {enter ? <span className="max-lg:hidden"> {INBOX_COPY.enter}</span> : null}
     </>
   );
 }

@@ -151,7 +151,8 @@ rules:
     implemented_in: src/modules/imports/store.ts
   - id: undo-whole-import
     description: >-
-      Undo removes the import's listings nobody changed since (version 1), retires what this import taught, puts
+      Undo removes the import's listings nobody changed since (version 1), except those whose owner was called about them (row 14a)
+      and those something else stands on, such as a message, a photo or a sent link (row ZL-5), retires what this import taught, puts
       back the spellings it took the place of, and lists the listings it kept.
     implemented_in: src/modules/imports/store.ts
   - id: price-unit-from-column

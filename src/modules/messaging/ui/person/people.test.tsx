@@ -197,9 +197,9 @@ describe("the contacts", () => {
     expect(door.calls, "looked up without a press").toEqual([]);
   });
 
-  it("the relations could not be read: blank cells, and no word of it in a record", async () => {
+  it("the relations could not be read: the cells say so, and no word of it in a record", async () => {
     await show(null);
-    expect(cell(a.id)!.trim()).toBe("");
+    expect(cell(a.id), "a column that could not be read looks empty").toBe("Chưa đọc được");
     expect(await menuOf(row(a.id))).not.toContain(LOOK);
     fireEvent.keyDown(document.activeElement!, { key: "Escape" });
     await open(a.id);

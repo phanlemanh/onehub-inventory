@@ -106,6 +106,11 @@ export const CHOICES: ChoiceNames = {
       why: "opens the status filter and says one is on, one button",
     },
     {
+      file: "src/modules/messaging/ui/inbox/task-filter.tsx",
+      what: "kind",
+      why: "opens the filter by next task and says one is on, one button",
+    },
+    {
       file: "src/modules/listings/ui/type-tabs.tsx",
       what: "lit !== null",
       why: "opens the type filter and says one is on, one button; the shared state menu has the status button's name written in it",

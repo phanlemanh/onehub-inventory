@@ -101,9 +101,13 @@ describe("doc-giao-dien-mo-dun", () => {
 
 describe("khong-gan-ca-mo-dun", () => {
   // Row 14 (hom-nay) fills Today: «Ghi cuộc gọi» saves through updateListing and «Gọi» reveals through viewOwnerPhone.
-  it("today names exactly its three actions; the frame holds no saved-view menu, the inventory screen does", () => {
+  it("today names exactly its six actions; the frame holds no saved-view menu, the inventory screen does", () => {
     expect(section(ROOT, "today").actions.sort()).toEqual([
+      // Row ZL-5: «Nhắn», and in its drawer the two buttons for an owner nobody can write to yet.
+      "findOwnerOnZalo",
       "recordOwnerCall",
+      "sendFriendInvitation",
+      "sendMessage",
       "updateListing",
       "viewOwnerPhone",
     ]);
