@@ -4046,6 +4046,26 @@
       "ghi_chu": "Phạm vi đã duyệt ngày 26/12. Chưa gắn mốc nào"
     },
     {
+      "ma": "NT-Z",
+      "cau_giao": "Số điện thoại cố định và số tài khoản ngắn trong tệp nạp không rời máy khi hỏi Claude cột này là gì",
+      "vai": "Đầu chủ",
+      "tieu_chi": 8,
+      "vi_sao": "Chủ kho duyệt phạm vi ngày 2026-12-26 và ký cùng ngày",
+      "hang": "T3",
+      "dung_tren": [
+        "NT-K2"
+      ],
+      "slug": "nap-tep-che-so-ngan",
+      "bat_khi": "Theo hợp đồng của hàng",
+      "nhom": "dua-hang",
+      "dot": "phat-sinh-1612",
+      "vung": [
+        "src/modules/imports/**",
+        "ontology/entities/ImportRun.yaml"
+      ],
+      "ghi_chu": "Đã ký ngày 26/12, vào nhánh chính ngày 28/12 (PR #461). Chưa gắn mốc nào"
+    },
+    {
       "ma": "3i",
       "cau_giao": "Đầu chủ thấy Loại hình, Tầng và Hướng của căn thành cột trên Bảng hàng và sửa nhanh được ngay trên ô",
       "vai": "Đầu chủ",
@@ -4468,7 +4488,7 @@
         "src/modules/listings/ui/**",
         "src/components/candidate/**"
       ],
-      "ghi_chu": "Phạm vi đã duyệt ngày 26/12, đang làm. Chưa gắn mốc nào"
+      "ghi_chu": "Đã ký ngày 27/12, vào nhánh chính ngày 28/12 (PR #462). Chưa gắn mốc nào"
     },
     {
       "ma": "NQ-I",
