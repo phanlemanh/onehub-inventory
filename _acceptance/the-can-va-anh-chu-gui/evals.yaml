@@ -97,6 +97,7 @@ evals:
   - id: E9U
     criterion: AC-9
     executor: ui-check
+    ref: config:executors.ui-check
     layer: ui-observed
     paths: ["src/app/(app)/inbox/**", "src/app/(app)/contacts/**", "src/modules/contacts/ui/**", "src/modules/messaging/ui/**", "src/components/**", "tests/e2e/the-can-anh*", "_acceptance/the-can-va-anh-chu-gui/rang/**", "src/lib/pictures/**", "tests/the-can-anh-nguon-cua.test.ts"]
     steps:
