@@ -308,7 +308,7 @@ Hàng này không đổi quyền của vai nào.
   - Hôm nay chưa có nút «Mở lại» khi đóng hộp «Gắn sang căn khác» hay «Đổi người giữ căn» lúc đang lưu mà lần lưu hỏng: máy báo chưa lưu, người
     dùng phải mở lại hộp và chọn lại. Bảng hàng thì có. Giám sát nhận ngày 28/12, chữa sau 31/12.
   - Đổi người giữ căn mà mất mạng rồi đóng hộp: lời báo bảo «kiểm tra mạng rồi bấm lại» dù hộp không còn; phải mở lại hộp từ hồ sơ căn.
-    Giám sát nhận ngày 28/12, chữa sau 31/12.
+    Câu ấy có sẵn ở Bảng hàng trên nhánh chính; hàng này đưa hộp sang thêm Hôm nay. Giám sát nhận ngày 28/12, chữa sau 31/12.
   - Hồ sơ đã ký `canh-mot-khoi-mot-kieu`: cách phá «Today moves the cursor for a sheet left meanwhile» không còn khớp mã, vì hàng này đổi câu
     trong `today-screen.tsx`. Chạy trọn bảng phá của hồ sơ ấy thì nó dừng ngay, mã 2, và đã dừng từ PR 460, vì ba mẫu khác cũng lệch; chạy từng
     cách theo tên thì vẫn được. Tệp bài cũ vẫn chạy; luật «trả lời tới muộn không dời con trỏ» nay do hai cách phá của nhóm `bai-cu` ở hàng này
@@ -331,3 +331,11 @@ Hàng này không đổi quyền của vai nào.
     5 trên 10 lúc tại 667×375 (mất 3 trên 3 điểm). Ba cạnh kia thấy đủ, nút vẫn thấy trọn và bấm được. Câu «thấy trọn bốn cạnh» của AC-12 mới
     đúng ở năm khổ đã đo, chưa đúng ở màn thấp. Ảnh ở `evidence/man-thap/`: hai ảnh bị che, một ảnh đủ. Giám sát nhận ngày 28/12, chữa sau 31/12.
   - Ở 844×390, khi có hai chủ nhà hoặc chữ dài, «Gửi» của ô nhắn nằm dưới mép và phải cuộn mới thấy.
+  - Bảng hàng ở cửa sổ 768, khi hồ sơ mở bên cạnh: nút «Trạng thái» mất hẳn chữ, chỉ còn mũi tên, và bị nhóm nút bên cạnh đè 7 điểm ảnh; «Toàn màn
+    hình» nằm gần hết dưới khung. Có sẵn trên nhánh chính `bcce9bece`, số đo như nhau (`evidence/so-main-bang-hang.md`). Khung chung bỏ lớp mờ, nên
+    chỗ cắt ấy nay nhìn thấy được cả lúc ghi cuộc gọi. Chưa có quyết định nào nhận chỗ này. Giám sát quyết ngày 29/12: hàng nhỏ riêng sau 31/12.
+  - Đang gõ dở mà chọn sàn khác, bấm «Bỏ thay đổi», rồi việc đổi sàn hỏng (như mất mạng): vẫn ở sàn cũ, chữ đã bỏ, không có câu báo. Đổi sàn hỏng
+    mà im lặng là lỗi có sẵn trên nhánh chính; chữ mất trước khi biết đổi được là do hàng này. Đọc mã mà thấy, chưa chạy. Giám sát quyết ngày
+    29/12: hàng nhỏ riêng sau 31/12.
+  - Các cách phá trong trình duyệt (`rang/pha-trinh-duyet.md`), và cách phá câu báo hỏng (`evidence/bao-hong-dung-cau.md`), chạy bằng tay một lần.
+    Với bảng thứ nhất máy chỉ đếm đủ số dòng; cách thứ hai chưa vào bảng phá nào. Các lần đo sau không tự phá lại. Giám sát nhận ngày 29/12.
