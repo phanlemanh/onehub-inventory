@@ -1,4 +1,4 @@
-# Review findings: han-phan-e2e-db-120 (round 1)
+# Review findings: han-phan-e2e-db-120 (round 2)
 
 ## Trong hợp đồng
 
@@ -6,7 +6,7 @@ Không có.
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
-Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
+Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa. Cả ba mục mang từ round 1; round 2 không tìm thêm mục nào.
 
 - **Chú thích trong ci.yml còn ghi hạn 90 phút cho mọi việc của e2e-db, trái với giá trị mới 150**
     Người dùng thấy gì: Người dùng sản phẩm không thấy gì khác. Người đọc cấu hình kiểm tra tự động có thể tưởng mọi phần vẫn bị dừng ở 90 phút, trong khi các phần chạy song song đã được 150 phút.
