@@ -919,6 +919,19 @@ export const BREAKS = [
     want: "con trỏ rơi mất",
   },
   // The cases of signed rows that were changed (bai-cu-phai-doi.md): each of them is broken once, in every place it runs in.
+  ...["3600000000", "2400000000"].map((price) => ({
+    of: "bai-cu",
+    name: `cham-hai-lan-khong-doi-gia: ${price} in the sheet is sent as a price change, not as a call`,
+    edits: [
+      [
+        `${P}/call-mode-rules.ts`,
+        'return input.price === undefined ? null : { field: "call", outcome, listPrice: input.price };',
+        'return input.price === undefined ? null : ({ field: "listPrice", listPrice: input.price } as never);',
+      ],
+    ],
+    check: ["tests/cham-hai-lan-khong-doi-gia.test.tsx", `the call panel saves ${price} at once`],
+    want: "to match object { field: 'call'",
+  })),
   {
     of: "bai-cu",
     name: "hom-nay-man: a saved call leaves the list as it was",

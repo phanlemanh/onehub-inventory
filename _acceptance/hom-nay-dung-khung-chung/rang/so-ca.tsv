@@ -33,6 +33,7 @@ bai-cu	unit	tests/don-mot-kieu/call-today.test.tsx	4	0
 bai-cu	unit	tests/don-mot-kieu/call-memory.test.tsx	56	0
 bai-cu	unit	tests/mot-khoi-mot-kieu/today.test.tsx	22	0
 bai-cu	unit	tests/nhac-coc-tam-ngung-man.test.tsx	7	0
+bai-cu	unit	tests/cham-hai-lan-khong-doi-gia.test.tsx	25	0
 quyen-that	unit	tests/hom-nay-dung-khung-chung/today-data.test.ts	20	0
 quyen-that	unit	tests/hom-nay-dung-khung-chung/record-unread.test.tsx	6	0
 doc-lai-that	unit	tests/hom-nay-dung-khung-chung/record-stays.test.tsx	9	0
@@ -51,3 +52,4 @@ khung-that	mau	tests/e2e/qua-moc-768.spec.ts	9	27
 khung-that	mau	tests/e2e/ghi-cuoc-goi.spec.ts	15	17
 khung-that	mau	tests/e2e/nut-do-du-tuong-phan.spec.ts	4	12
 khung-that	mau	tests/e2e/nut-luu-dung-cho.spec.ts	28	20
+khung-that	mau	tests/e2e/cham-hai-lan-khong-doi-gia.spec.ts	250	134

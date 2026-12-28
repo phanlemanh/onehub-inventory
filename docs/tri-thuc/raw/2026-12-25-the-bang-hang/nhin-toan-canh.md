@@ -142,3 +142,15 @@ Cả kho: 36 hàng T2 có màn, giữa 13,5 giờ, một nửa nằm trong 4,0 t
 
 Suy từ hàng gần giống, chưa phải lời hứa: BHH2 14 tới 23 giờ (nháp của dãy U ước 5 tới 7); gộp nút trên điện thoại 14 tới 23; Liên hệ và
 Đã gửi 23 tới 48; năm màn Cài đặt 24 tới 48; ba cột nhà đất, nếu thêm, cỡ 50.
+
+## Đính chính, 25/12 lúc 17:57: hai thẻ của Đã gửi
+
+Dòng «Đã gửi» ở các bảng trên đề xuất thẻ Tất cả, Đã mở, Chưa mở. Đề xuất ấy dựa trên một dữ liệu sẽ không còn:
+
+- Quyết định 0078 (11/12) đã bỏ trang khách và lượt mở link, nên không khách mới nào có lượt mở.
+- Đã gửi đã ra khỏi trình đơn từ hàng 16a (`src/components/templates/nav.ts`); chỉ còn mở được bằng địa chỉ, để đọc.
+- Bản nháp hàng ZL-8 (AC-7) dựng lại màn này từ các lần gửi thật qua Zalo, với sáu cột khác: Khách, Kết quả, Khách trả lời, Gửi lúc, Số căn,
+  Người gửi.
+
+Lúc đề xuất buổi sáng, phiên đọc màn đang chạy mà chưa đối chiếu ba điều ấy. Phần Đã gửi vì vậy thành câu Hỏi-1 trên thẻ phạm vi của hàng BH-10
+(`_acceptance/lien-he-da-gui-tim-va-the/`). Các phần khác của đề xuất giữ nguyên.

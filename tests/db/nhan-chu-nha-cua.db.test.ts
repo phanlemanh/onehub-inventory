@@ -9,7 +9,8 @@ vi.mock("server-only", () => ({}));
 
 import type { Role } from "@/generated/ontology";
 import { withCompany, type DbClient } from "@/modules/identity/with-company";
-import { readToday } from "@/modules/listings/server";
+import { undoImport } from "@/modules/imports/store";
+import { readToday, removeImportListings } from "@/modules/listings/server";
 import type {
   AsksView,
   AskSent,
@@ -377,6 +378,259 @@ describe("sending", () => {
     );
     expect((await asksOf("TL")).at(0)).toEqual({ unitCode: codeOf(listing), holder: null });
   });
+
+  it("the unit was removed from the inventory since: nobody sends the question again, and nobody is told its code", async () => {
+    const w = await make("gui_lai_da_go");
+    const { owner, listing, conversation } = await scene(w);
+    // They still answer this owner, for another unit.
+    await unit(w, "LA", owner);
+    const { body } = await doors(w, "LA").send(listing, owner);
+    await carryOut(w, await taskOf(w, body.id), { outcome: "not-done", why: "refused" });
+    await as(w, "TL", (c) =>
+      c.query(
+        "select code from app.remove_listing($1, (select version from listings where id = $1))",
+        [listing],
+      ),
+    );
+    const before = await counts(w);
+    for (const who of ["LA", "TL"] as const) {
+      const d = doors(w, who);
+      const entry = (await d.read(conversation)).find(({ id }) => id === body.id);
+      expect(
+        entry,
+        `${who}: a question about a removed unit reads as a plain message`,
+      ).toMatchObject({ delivery: "not-sent", ask: { gone: true } });
+      const again = await d.again(conversation, body.id);
+      expect([again.status, again.body.why], who).toEqual([409, "unit-moved"]);
+      for (const of of [codeOf(listing), listing]) expect(d.said(), who).not.toContain(of);
+    }
+    expect(await counts(w)).toEqual(before);
+  });
+});
+
+describe("an import is undone after an owner was asked", () => {
+  /** An import by LA of so many units of one owner, none of them changed since. */
+  async function imported(
+    w: World,
+    owner: string,
+    count: number,
+  ): Promise<{ run: string; units: string[] }> {
+    const run = randomUUID();
+    await w.db.owner.query(
+      `insert into import_runs (id, company_id, imported_by, list_agent_user_id, file_name, signature, row_count, created_count, status, learned)
+       values ($1, $2, $3, $3, 'mau.xlsx', '{a}', $4, $4, 'done',
+               '{"labelIds":[],"fieldCodes":[],"aliasIds":[],"templateId":null,"pendingUnits":[]}')`,
+      [run, w.A, w.id.LA, count],
+    );
+    const units = (
+      await rows<{ id: string }>(
+        w,
+        `insert into listings (id, company_id, standard_status, list_price, list_agent_user_id, list_agent_full_name, import_run_id)
+         select gen_random_uuid(), $1, 'Active', 3000000000, $2, '[Tên]', $3 from generate_series(1, $4::int) returning id`,
+        [w.A, w.id.LA, run, count],
+      )
+    ).map(({ id }) => id);
+    await w.db.owner.query(
+      `insert into listing_owners (company_id, contact_id, listing_id, contact_type, created_by)
+       select $1, $2, unnest($3::uuid[]), 'Seller', $4`,
+      [w.A, owner, units, w.id.TL],
+    );
+    await w.db.owner.query(
+      `with coded as (insert into company_pending_units (company_id, raw_code)
+                      select $1, 'CU-' || left(u::text, 8) from unnest($2::uuid[]) u returning id, raw_code)
+       insert into listing_pending_units (listing_id, company_id, pending_unit_id, open)
+       select u, $1, coded.id, true from unnest($2::uuid[]) u join coded on coded.raw_code = 'CU-' || left(u::text, 8)`,
+      [w.A, units],
+    );
+    return { run, units };
+  }
+  const undo = (w: World, who: Person, run: string) =>
+    as(w, who, (c) => undoImport(c, run, w.id[who]));
+
+  it.each(["LA", "TL"] as const)(
+    "%s: the units asked about stay and are named, the others go",
+    async (who) => {
+      const w = await make(`hoan_tac_${who.toLowerCase()}`);
+      const { owner } = await scene(w);
+      const { run, units } = await imported(w, owner, 9);
+      const about = [units[0]!, units[4]!, units[8]!];
+      for (const listing of about) await ask(w, listing, owner);
+      const end = await undo(w, who, run).catch((err: { constraint?: string }) => err.constraint);
+      expect(end, "the undo failed as a whole").toMatchObject({ ok: true });
+      const { kept, keptCodes, removed } = end as {
+        kept: string[];
+        keptCodes: string[];
+        removed: string[];
+      };
+      expect(kept.toSorted()).toEqual(about.toSorted());
+      expect(keptCodes.toSorted()).toEqual(about.map(codeOf).toSorted());
+      expect(removed).toHaveLength(6);
+      expect(
+        (await rows<{ id: string }>(w, "select id from listings where import_run_id = $1", [run]))
+          .map(({ id }) => id)
+          .toSorted(),
+      ).toEqual(about.toSorted());
+      // What was asked is still about its unit.
+      expect(
+        await rows(w, "select 1 from conversation_entries where listing_id = any ($1::uuid[])", [
+          about,
+        ]),
+      ).toHaveLength(3);
+    },
+  );
+
+  /** What else stands on a unit, each with the rows that must stay whole. The first two are older than this row. */
+  const STANDS: Record<
+    string,
+    { put: (w: World, unit: string) => Promise<unknown>; table: string }
+  > = {
+    "a photo": {
+      table: "listing_photos",
+      put: (w, unit) =>
+        w.db.owner.query(
+          `insert into listing_photos (company_id, listing_id, permission, mime_type, width, height, thumb_width, thumb_height, full_bytes, thumb_bytes, added_by)
+             values ($1, $2, 'Public', 'image/webp', 2560, 1920, 480, 360, 3, 3, $3)`,
+          [w.A, unit, w.id.LA],
+        ),
+    },
+    "a link sent to a customer": {
+      table: "share_link_listing",
+      put: (w, unit) =>
+        w.db.owner.query(
+          `with sent as (insert into share_link (company_id, sender_id, code) values ($1, $2, $4) returning id)
+             insert into share_link_listing (share_link_id, listing_id, company_id, position) select id, $3, $1, 0 from sent`,
+          [w.A, w.id.LA, unit, randomUUID().replaceAll("-", "").slice(0, 22)],
+        ),
+    },
+    "a table no code names": {
+      table: "added_later",
+      put: async (w, unit) => {
+        await w.db.owner.query(
+          "create table if not exists added_later (listing_id uuid constraint later_key references listings (id))",
+        );
+        await w.db.owner.query("insert into added_later values ($1)", [unit]);
+      },
+    },
+  };
+  it.each(Object.entries(STANDS))("%s keeps its unit, whole", async (what, { put, table }) => {
+    const w = await make("hoan_tac_giu");
+    const { owner } = await scene(w);
+    const { run, units } = await imported(w, owner, 5);
+    await put(w, units[2]!);
+    const end = await undo(w, "TL", run).catch((err: { constraint?: string }) => err.constraint);
+    expect(end, `the undo failed as a whole: ${what}`).toMatchObject({
+      ok: true,
+      kept: [units[2]],
+      keptCodes: [codeOf(units[2]!)],
+    });
+    expect((end as { removed: string[] }).removed).toHaveLength(4);
+    for (const of of [table, "listing_owners", "listing_pending_units"])
+      expect(
+        await rows(w, `select 1 from ${of} where listing_id = $1`, [units[2]!]),
+        of,
+      ).toHaveLength(1);
+  });
+
+  it("a unit whose owner was only called stays with its call, beside one that was asked about", async () => {
+    const w = await make("hoan_tac_da_goi");
+    const { owner } = await scene(w);
+    const { run, units } = await imported(w, owner, 4);
+    await ask(w, units[0]!, owner);
+    await call(w, "LA", units[3]!, "NoAnswer");
+    const end = await undo(w, "TL", run);
+    expect(
+      await rows(w, "select 1 from owner_calls where listing_id = $1", [units[3]!]),
+      "a call is lost with its unit",
+    ).toHaveLength(1);
+    expect((end as { kept: string[] }).kept.toSorted()).toEqual([units[0], units[3]].toSorted());
+  });
+
+  it("another import that nobody touched either keeps every unit, in both ways of undoing", async () => {
+    const w = await make("hoan_tac_hai_lan");
+    const { owner } = await scene(w);
+    const [all, some, other] = [
+      await imported(w, owner, 3),
+      await imported(w, owner, 3),
+      await imported(w, owner, 3),
+    ];
+    await ask(w, some.units[1]!, owner);
+    // A team lead may delete the untouched units of any import, so only the undo itself tells one import from another.
+    const ends = [await undo(w, "TL", all.run), await undo(w, "TL", some.run)];
+    expect(
+      (
+        await rows<{ id: string }>(w, "select id from listings where import_run_id = $1", [
+          other.run,
+        ])
+      )
+        .map(({ id }) => id)
+        .toSorted(),
+      "units of another import are gone",
+    ).toEqual(other.units.toSorted());
+    expect(ends).toMatchObject([
+      { ok: true, kept: [] },
+      { ok: true, kept: [some.units[1]] },
+    ]);
+  });
+
+  it("whoever undoes may no longer read what was asked", async () => {
+    const w = await make("hoan_tac_khong_doc");
+    const { owner } = await scene(w);
+    const { run, units } = await imported(w, owner, 3);
+    await ask(w, units[1]!, owner);
+    // The question stays about the unit; its conversation is nobody's to read for LA.
+    await w.db.owner.query(
+      "update listing_owners set removed_at = now(), removed_by = $2 where contact_id = $1",
+      [owner, w.id.TL],
+    );
+    expect(
+      await as(w, "LA", async (c) => (await c.query("select 1 from conversation_entries")).rows),
+      "LA still reads it",
+    ).toEqual([]);
+    expect(await undo(w, "LA", run)).toMatchObject({ ok: true, kept: [units[1]] });
+  });
+
+  it.each(["", "not-an-id", "'; delete from listings; --"])(
+    "an import named %j is refused before anything runs",
+    async (name) => {
+      const w = await make("hoan_tac_ma_sai");
+      const { owner } = await scene(w);
+      await imported(w, owner, 2);
+      const before = await rows(w, "select id from listings order by id");
+      const ran: string[] = [];
+      const end = as(w, "TL", (c) =>
+        removeImportListings(
+          { query: (text, values) => (ran.push(text), c.query(text, values)) },
+          name,
+        ),
+      );
+      await expect(end).rejects.toMatchObject({ code: "22P02" });
+      expect(ran, "more than the first question ran").toHaveLength(1);
+      expect(await rows(w, "select id from listings order by id")).toEqual(before);
+    },
+  );
+
+  it("a refusal behind a unit, of something that does not point at it, stops the undo", async () => {
+    const w = await make("hoan_tac_loi_khac");
+    const { owner } = await scene(w);
+    const { run, units } = await imported(w, owner, 3);
+    await w.db.owner.query(
+      "create table on_owner_rows (id uuid constraint not_of_a_unit references listing_owners (id))",
+    );
+    await w.db.owner.query(
+      "insert into on_owner_rows select id from listing_owners where listing_id = $1",
+      [units[1]!],
+    );
+    const stoppedBy = () =>
+      undo(w, "TL", run).then(
+        () => "nothing",
+        (err: { constraint?: string }) => err.constraint,
+      );
+    expect(await stoppedBy(), "a refusal not about a unit was passed over").toBe("not_of_a_unit");
+    // With a unit held for good as well, the one by one way stops at it too.
+    await ask(w, units[0]!, owner);
+    expect(await stoppedBy(), "a refusal not about a unit was passed over").toBe("not_of_a_unit");
+    expect(await rows(w, "select 1 from listings where import_run_id = $1", [run])).toHaveLength(3);
+  });
 });
 
 describe("the marks", () => {
@@ -434,10 +688,16 @@ describe("the marks", () => {
     const { owner, listing } = await scene(w);
     await ask(w, listing, owner);
     await bring(w, await message(w, "u1", "Vẫn giá cũ em nhé."));
+    const before = doors(w, "LA");
+    expect(Object.keys((await before.list()).body.marks), "no mark before").toEqual([listing]);
+    expect((await before.open(listing)).status).toBe(200);
+    expect(before.said()).toMatch(/Vẫn giá cũ/);
     await eraseContact(w, owner);
     const d = doors(w, "LA");
-    expect((await d.list()).body.marks).toEqual({});
-    await d.open(listing);
+    const marks = await d.list();
+    expect([marks.status, marks.body.marks]).toEqual([200, {}]);
+    const opened = await d.open(listing);
+    expect([opened.status, opened.body.why], "the drawer still opens").toEqual([409, "not-owner"]);
     expect(d.said()).not.toMatch(/Vẫn giá cũ|Căn này mình/);
   });
 
