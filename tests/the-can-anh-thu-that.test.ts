@@ -8,6 +8,8 @@ import { describe, expect, it } from "vitest";
 
 // @ts-expect-error a plain .mjs grading script without types
 import * as reader from "../_acceptance/the-can-va-anh-chu-gui/rang/doc-thu-that.mjs";
+// @ts-expect-error a plain .mjs grading script without types
+import * as recorder from "../_acceptance/the-can-va-anh-chu-gui/rang/hinh-dang.mjs";
 import { tempDir } from "./support/temp-dir";
 
 type Line = Record<string, unknown>;
@@ -79,10 +81,11 @@ describe("the trial with the real chat app", () => {
     for (const ofThree of [0, 1]) expect(problems(trial(ofThree), none, NOT_TRIED)).toEqual([]);
   });
 
-  it("names the eight steps of the one sitting the owner approved, in their order and from their source", () => {
+  it("names the nine steps of the one sitting the owner approved, in their order and from their source", () => {
     expect(STEPS.map(([step, source]) => `${step} (${source})`)).toEqual([
-      "photo-with-words-sent (person)",
+      "photo-then-words-sent (person)",
       "photo-shown (screen)",
+      "words-shown (screen)",
       "three-photos-sent (person)",
       "three-photos-shown (screen)",
       "photo-added (service of record)",
@@ -303,5 +306,45 @@ describe("the functions a trial went through", () => {
     for (const [i, [, sql]] of real.entries())
       if (start(refusal).test(sql))
         expect(movedDoors(real, edited(i, inside(refusal)))).toEqual([]);
+  });
+});
+
+// The trial writes down what the messages of the real app look like. The owner was told that no word, number or address is in it.
+describe("the shape of a message", () => {
+  const { shapeLine } = recorder as { shapeLine: (message: unknown) => Record<string, unknown> };
+  const MARK = "chuoi-danh-dau";
+  const NUMBER = "0900 000 001";
+  const said = (content: unknown, more: object = {}) =>
+    shapeLine({
+      isSelf: false,
+      data: { msgType: "chat.photo", uidFrom: NUMBER, content, ...more },
+    });
+
+  it("names the fields and how long each is, inside `params` too", () => {
+    const params = JSON.stringify({ width: 3, hd: MARK });
+    expect(said({ title: "", description: MARK, params })).toEqual({
+      type: "chat.photo",
+      own: false,
+      content: {
+        title: 0,
+        description: MARK.length,
+        params: { text: params.length, holds: { width: "number", hd: MARK.length } },
+      },
+    });
+  });
+
+  it.each([
+    ["the words", { description: MARK }],
+    ["the address", { href: `https://p1.zdn.vn/${MARK}` }],
+    ["words that look like an object", { description: JSON.stringify({ [NUMBER]: MARK }) }],
+    ["a name of a field", { [NUMBER]: 1, [MARK]: 1 }],
+    ["a name inside `params`", { params: JSON.stringify({ [NUMBER]: 1, deep: { [MARK]: 1 } }) }],
+    ["a list", { all: [MARK, NUMBER] }],
+  ])("holds nothing of %s", (_, content) => {
+    const quote = { [NUMBER]: 1, ownerId: NUMBER, msg: MARK };
+    for (const line of [said(content), said(content, { quote, msgType: `${MARK} ${NUMBER}` })]) {
+      expect(JSON.stringify(line)).not.toContain(MARK);
+      expect(JSON.stringify(line)).not.toMatch(/0900/);
+    }
   });
 });

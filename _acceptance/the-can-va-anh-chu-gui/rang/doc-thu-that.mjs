@@ -137,8 +137,10 @@ export function against(commit, at = root) {
 }
 /** `[step, where it is seen, how many there may be]`. */
 export const STEPS = [
-  ["photo-with-words-sent", "person", [1]],
+  // Two messages: Zalo on a phone sends no photo with words in it (the owner, on Android and iOS, 28/12).
+  ["photo-then-words-sent", "person", [1]],
   ["photo-shown", "screen", [1]],
+  ["words-shown", "screen", [1]],
   ["three-photos-sent", "person", [3]],
   ["three-photos-shown", "screen", [3]],
   ["photo-added", "service of record", [1]],

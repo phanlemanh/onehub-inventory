@@ -5,6 +5,7 @@
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import pg from "pg";
@@ -14,6 +15,7 @@ import {
   another,
   box,
   enter,
+  entryOf,
   makeInbox,
   openInbox,
   PHONE,
@@ -34,6 +36,7 @@ import {
   largeOne,
   placesOf,
   sendsPhoto,
+  standsAfter,
 } from "../../../tests/e2e-db/the-can-anh-san";
 import { button, openPage, sleep, until } from "../../../tests/e2e-db/zalo-san";
 import { pressAnswer } from "../../../tests/e2e/dung-yen";
@@ -42,6 +45,9 @@ import { changedSince, problems, STEPS } from "./doc-thu-that.mjs";
 const REHEARSAL = !!process.env["ZALO_DIEN_LAI"];
 const FILE = resolve("_acceptance/the-can-va-anh-chu-gui/evidence/thu-that.jsonl");
 const REAL_MAIN = resolve("services/zalo/src/main.ts");
+/** What the messages of the real Zalo look like, without a word of them (hinh-dang.mjs). Stays on this machine. */
+const SHAPES = resolve(`.acceptance-runs/the-can-va-anh-chu-gui/hinh-dang-${Date.now()}.jsonl`);
+const RECORDER = pathToFileURL(resolve("_acceptance/the-can-va-anh-chu-gui/rang/hinh-dang.mjs")).href;
 const MINUTE = 60_000;
 /** How long a person may take, and how long what follows may. */
 const PERSON_MS = REHEARSAL ? 30_000 : 10 * MINUTE;
@@ -63,6 +69,7 @@ type Wrong =
   | "number kept back"
   | "nobody writes"
   | "no words"
+  | "words first"
   | "photo gone"
   | "one lost"
   | "not one group"
@@ -169,9 +176,11 @@ async function trial(
   if (REHEARSAL)
     w.zalo.addPerson({ user: USER, phone, ...(wrong !== "number kept back" && { shows: phone }) });
 
+  // A rehearsal loads the recorder too. The fake Zalo says no message its way, so that shows only that the service runs with it.
+  const recorder = { NODE_OPTIONS: `--import=${RECORDER}`, HINH_DANG: SHAPES };
   const service = REHEARSAL
-    ? w.startService()
-    : w.startService({ MESSAGING_PRODUCT_URL: baseURL }, REAL_MAIN);
+    ? w.startService(recorder)
+    : w.startService({ ...recorder, MESSAGING_PRODUCT_URL: baseURL }, REAL_MAIN);
   const sends = () => eventsOf(service.output, "task-started", "send-text");
   const logged = async (event: string, ms: number, kind?: string) => {
     const find = () => eventsOf(service.output, event, kind)[0];
@@ -209,20 +218,26 @@ async function trial(
   await enter(page, w.D.email);
   expect(await rowOf(page, owner).count(), "a conversation before the first photo").toBe(0);
 
-  // 1. One photo with words.
+  // 1. One photo, then words as a message of their own: Zalo on a phone sends no photo with words in it.
   await tell(
     guide,
-    "Bước 1 · Một ảnh có lời kèm",
-    `Đã nối. Trên điện thoại thứ hai, mở cuộc trò chuyện với số Zalo của sàn, chọn <b>một ảnh</b>, gõ <b>một dòng chữ kèm
-     ảnh</b> nhưng chưa gửi. Bấm nút dưới đây, rồi gửi ngay.`,
+    "Bước 1 · Một ảnh, rồi một dòng chữ",
+    `Đã nối. Trên điện thoại thứ hai, mở cuộc trò chuyện với số Zalo của sàn và chọn <b>một ảnh</b>, chưa gửi. Bấm nút dưới
+     đây, <b>gửi ảnh ngay</b>. Đợi ảnh đi xong rồi mới gõ và gửi <b>một dòng chữ thành một tin riêng</b>. Chỉ gõ chữ thường,
+     đừng dán đường dẫn.`,
     "Tôi gửi ngay đây",
   );
-  note("photo-with-words-sent", "person", 1);
-  if (REHEARSAL && wrong !== "nobody writes")
-    sendsPhoto(w, USER, {
-      ...(wrong !== "no words" && { caption: "Phòng khách nhà chị" }),
-      ...(wrong === "photo gone" && { small: { how: "gone" }, large: { how: "gone" } }),
-    });
+  note("photo-then-words-sent", "person", 1);
+  const says = () => w.zalo.message({ from: USER, text: "Phòng khách nhà chị" });
+  if (REHEARSAL && wrong !== "nobody writes") {
+    if (wrong === "words first") says();
+    sendsPhoto(
+      w,
+      USER,
+      wrong === "photo gone" ? { small: { how: "gone" }, large: { how: "gone" } } : {},
+    );
+    if (wrong !== "words first" && wrong !== "no words") says();
+  }
   await page.bringToFront();
   // Zalo gives the number away or not: the product recognises the person by itself, or the list agent looks the owner up.
   await logged("task-ended", REHEARSAL ? NEXT_MS : 3 * MINUTE, "read-profile");
@@ -259,8 +274,8 @@ async function trial(
 
   /** The photos that came so far: where each is kept, by host alone. */
   const photos = () =>
-    w.rows<{ id: string; host: string; words: boolean }>(
-      `select e.id, substring(e.picture_small from '^https://([^/:?#]+)') as host, coalesce(e.caption, '') <> '' as words
+    w.rows<{ id: string; host: string; seq: string }>(
+      `select e.id, substring(e.picture_small from '^https://([^/:?#]+)') as host, e.seq
          from conversation_entries e join conversations v on v.id = e.conversation_id
         where v.contact_id = $1 and e.body = 'photo' order by e.seq`,
       [contactId],
@@ -275,18 +290,32 @@ async function trial(
   await until(async () => (await photos()).length > 0, "no photo came in", NEXT_MS);
   await shown(1);
   const [first] = await photos();
-  if (!first!.words)
-    await stop("the words of the photo are missing", "Ảnh tới mà không có lời kèm.");
+  /** What the second phone wrote, in this very conversation. */
+  const wrote = () =>
+    w.rows<{ text: string; seq: string }>(
+      `select e.text, e.seq from conversation_entries e join conversations v on v.id = e.conversation_id
+        where v.contact_id = $1 and e.kind = 'in' and e.body = 'text' order by e.seq`,
+      [contactId],
+    );
+  await until(async () => (await wrote()).length > 0, "the words never came", NEXT_MS);
+  const [words] = await wrote();
+  if (Number(words!.seq) < Number(first!.seq))
+    await stop("the words did not come after the photo", "Dòng chữ tới trước ảnh.");
+  const line = entryOf(page, words!.text).last();
+  await until(() => line.isVisible(), "the words were not shown", NEXT_MS);
+  if (!(await standsAfter(line, groups(page).first())))
+    await stop("the words stand above the photo", "Hộp thư xếp dòng chữ trên ảnh.");
   await sleep(REHEARSAL ? 0 : 3_000); // time to see it before the card comes back
   const right = await tell(
     guide,
     "Hộp thư hiện gì?",
-    "Vừa rồi Hộp thư có hiện đúng ảnh ấy và đúng dòng chữ kèm không? Muốn xem lại thì bấm sang thẻ kia của trình duyệt.",
+    "Vừa rồi Hộp thư có hiện đúng ảnh ấy, rồi ngay dưới là đúng dòng chữ anh gửi không? Muốn xem lại thì bấm sang thẻ kia của trình duyệt.",
     "Đúng ảnh, đúng chữ",
     "Không đúng",
   );
   if (right !== 0) await stop("another photo or other words", "Hộp thư hiện sai ảnh hoặc sai chữ.");
   note("photo-shown", "screen", 1, { host: first!.host });
+  note("words-shown", "screen", 1);
 
   // 2. Three at once.
   expect(await groups(page).count(), "a second group before anybody sent it").toBe(1);
@@ -466,7 +495,8 @@ const REHEARSALS: [string, Wrong | undefined, string | null][] = [
   ["đủ bốn bước, một ảnh trên 5 MB", "one large", null],
   ["Zalo không cho biết số", "number kept back", null],
   ["không ai gửi ảnh", "nobody writes", "the service never logged task-ended read-profile"],
-  ["ảnh tới không có lời", "no words", "the words of the photo are missing"],
+  ["ảnh tới mà chữ không tới", "no words", "the words never came"],
+  ["chữ tới trước ảnh", "words first", "the words did not come after the photo"],
   ["Zalo đã bỏ ảnh", "photo gone", "the photos were not all shown"],
   ["mất một ảnh", "one lost", "not three photos came in"],
   ["ba ảnh không thành nhóm", "not one group", "the three are not one group"],

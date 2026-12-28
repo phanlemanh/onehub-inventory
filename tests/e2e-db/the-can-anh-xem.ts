@@ -2,7 +2,7 @@
 // very bytes for whoever reads the conversation, none for anybody else, and no call to any place but the photo hosts of the chat app.
 import { expect, type Page } from "@playwright/test";
 
-import { give, into, openTalk, type Scenes } from "./giao-san";
+import { give, into, openTalk, writes, type Scenes } from "./giao-san";
 import { another, box, door, entryOf } from "./hop-thu-san";
 import { allOver } from "./nhan-chu-nha-san";
 import {
@@ -25,6 +25,7 @@ import {
   sendsPhoto,
   sendsPhotos,
   sentTo,
+  standsAfter,
   told,
   type Sent,
 } from "./the-can-anh-san";
@@ -92,6 +93,19 @@ scene("E4 · ba ảnh thành một nhóm, mở lớn, không lộ địa chỉ",
   sendsPhoto(w, a.user, { at: now });
   await photosIn(w, a, 5);
   await expect(groups(page)).toHaveCount(3, SEEN);
+
+  // As a phone sends it: a photo, then the words as a message of their own. Both in this conversation, one below the other.
+  const alone = "chuoi-tin-rieng sau ảnh";
+  sendsPhoto(w, a.user);
+  await photosIn(w, a, 6);
+  expect(await writes(w, a.user, alone), "the words went to another conversation").toBe(id);
+  const line = entryOf(page, alone);
+  await expect(line).toBeVisible(SEEN);
+  await expect(groups(page).getByText(alone), "the words became those of a photo").toHaveCount(0);
+  expect(await standsAfter(line, groups(page).last()), "the words stand above").toBe(true);
+  expect(await standsAfter(groups(page).last(), line), "the order was not looked at").toBe(false);
+  const came = (await w.entries(a.contactId)).slice(-2).map(({ body }) => body);
+  expect(came, "the photo, then the words").toEqual(["photo", "text"]);
 });
 
 scene("E4 · ai xem được, ai chỉ xem, ai bị chặn", 420_000, async (page, w, browser) => {

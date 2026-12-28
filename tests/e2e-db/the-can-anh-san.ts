@@ -5,7 +5,7 @@
 import { readFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 import { OWN_PRESS_MS } from "../../src/components/candidate/own-press";
 import { test } from "../../tools/e2e_templates/fixture";
@@ -212,6 +212,13 @@ export const photo = (page: Page, n: number, of: number) =>
     .last()
     .getByRole("button", { name: new RegExp(`^Ảnh ${n}/${of} chủ nhà gửi lúc \\d{2}:\\d{2}`) });
 export const largeOne = (page: Page) => page.getByRole("dialog");
+/** Whether `later` stands below `earlier` in the page, as somebody who reads down the conversation meets them. */
+export const standsAfter = async (later: Locator, earlier: Locator): Promise<boolean> =>
+  later.evaluate(
+    (one, other) =>
+      !!other && !!(other.compareDocumentPosition(one) & Node.DOCUMENT_POSITION_FOLLOWING),
+    await earlier.elementHandle(),
+  );
 
 export async function bytesAt(page: Page, entry: string, size: "small" | "large" = "large") {
   const answer = await page.request.get(`${API}/photos/${entry}/${size}`);
