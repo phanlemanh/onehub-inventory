@@ -227,6 +227,18 @@ export const REASONS: readonly {
   {
     check: "openers",
     file: "src/modules/listings/ui/grid-visit.tsx",
+    what: "window.history.go(back)",
+    why: "takes the person back to the step on show while a cell of the list still asks; the open unit is that step's own, so none is replaced",
+    proof: [
+      [
+        "tests/bam-quay-lai/page.test.tsx",
+        "Back while a cell still asks: the list waits, and the step come to keeps its filter",
+      ],
+    ],
+  },
+  {
+    check: "openers",
+    file: "src/modules/listings/ui/grid-visit.tsx",
     what: 'history.replaceState(seen.state, "")',
     why: "gives a step made by a link inside the page the state of the step it left; the address is the same",
   },

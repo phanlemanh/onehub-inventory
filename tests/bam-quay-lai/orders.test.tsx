@@ -14,6 +14,7 @@ import {
 } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { usePlaceChange } from "@/components/templates/app-shell/place-change";
 import { GridVisits, useGridAddress } from "@/modules/listings/ui/grid-visit";
 
 interface Taken {
@@ -35,8 +36,15 @@ const FILTERS = {};
 /** What the grid on show is filtered by, and how many grids there were. */
 let holds = "";
 let drawn = 0;
+/** How many grids did so: the page is never read again here, so what one holds must not go. */
+let grids = 0;
 let wrote: (search: string) => void = () => {};
+/** The list opens the address anew as the inventory's does: a new grid, or the same one with its region drawn again. */
 function Grid() {
+  useEffect(() => void grids++, []);
+  return <Region key={usePlaceChange().reopened} />;
+}
+function Region() {
   const page = useGridAddress();
   const [opened] = useState(useContext(Shown).search);
   useEffect(() => {
@@ -116,11 +124,11 @@ const said = (steps: Step[]) =>
 
 /** What is wrong with the grid once the steps are over, or nothing. */
 async function wrong(start: string, steps: Step[]): Promise<string | null> {
-  drawn = 0;
+  drawn = grids = 0;
   until = null;
   window.history.replaceState(null, "", `/inventory${start}`);
   await act(async () => void render(<Page search={start} />));
-  let grids = 1;
+  let lists = 1;
   try {
     for (const [i, step] of steps.entries()) {
       const had = holds;
@@ -128,10 +136,11 @@ async function wrong(start: string, steps: Step[]): Promise<string | null> {
       await act(async () => WAYS[step.way](step.to));
       if (!step.shown && i < steps.length - 1) continue;
       await show();
-      // The grid stays where it wrote last itself, and is a new one where the person went.
-      if (step.way !== "the grid writes" && had !== step.to) grids++;
+      // The list stays where the grid wrote last itself, and opens anew where the person went.
+      if (step.way !== "the grid writes" && had !== step.to) lists++;
       if (holds !== step.to) return `filtered by ${word(holds)} at the address of ${word(step.to)}`;
-      if (drawn !== grids) return `${drawn} grids, ${grids} expected`;
+      if (drawn !== lists) return `the list opened ${drawn} times, ${lists} expected`;
+      if (grids !== 1) return `${grids} grids, one expected`;
     }
     return null;
   } finally {

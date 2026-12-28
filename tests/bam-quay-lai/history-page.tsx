@@ -15,6 +15,7 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 
+import { usePlaceChange } from "@/components/templates/app-shell/place-change";
 import { GridVisits, useGridAddress } from "@/modules/listings/ui/grid-visit";
 
 const Shown = createContext({ search: "", read: "" });
@@ -54,7 +55,9 @@ let drawn = 0;
 let page: ReturnType<typeof useGridAddress>;
 /** The open record follows the row chosen in the list: drawn at a step whose unit the list does not have, it writes one. */
 export const PANEL = { follows: false };
-function Grid() {
+/** The list opens the address anew as the inventory's does: a new grid, or the same one with its region drawn again. */
+const Grid = () => <Region key={usePlaceChange().reopened} />;
+function Region() {
   const address = useGridAddress();
   const { search } = useContext(Shown);
   const [opened] = useState(filtersOf(search));

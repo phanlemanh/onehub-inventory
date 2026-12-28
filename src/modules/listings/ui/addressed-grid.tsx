@@ -6,7 +6,7 @@ import { useLayoutEffect, useState, type ComponentProps } from "react";
 import { usePlaceChange } from "@/components/templates/app-shell/place-change";
 
 import { GEO_PARAM, placeLinkStays } from "./geo-tree";
-import { useGridAddress, useGridGoing } from "./grid-visit";
+import { useGridAddress, useGridGoing, useOpenedInPlace } from "./grid-visit";
 import { InventoryGrid } from "./inventory-grid";
 import { inventoryOpening } from "./opening-filters";
 import { QUERY_WORD } from "./query-words";
@@ -49,6 +49,8 @@ function entryAddress(lit: URLSearchParams): string {
  * then the list the person left. Not where the page was read for the address on show, or the entry's own list is
  * the one on show: the link brought no step there.
  *
+ * Another address of the screen the page was not read for (`useOpenedInPlace`) is opened the same way, by all it says.
+ *
  * On the server the router may not know the whole address (inventory-address.ts), so the first draw takes the one the page
  * was given, `address`: the list comes filtered, and the browser goes on from the very same one.
  */
@@ -62,15 +64,20 @@ export function AddressedInventoryGrid({
   const shown = useSearchParams();
   const asked = typeof window === "undefined" ? new URLSearchParams(address) : shown;
   const { reopened } = usePlaceChange();
+  const inPlace = useOpenedInPlace();
   const openingAt = (params: URLSearchParams): Opening | undefined =>
     filters ? inventoryOpening(params, grid.rows, grid.geoTree ?? []) : undefined;
   const [opened, setOpened] = useState(() => ({
     reopened,
+    inPlace,
     opening: openingAt(asked),
     /** The address of the step to make for this opening, or none. */
     step: null as string | null,
   }));
-  if (opened.reopened !== reopened) {
+  // The person went to another address and the page stayed as it was: the grid opens that one, whatever is lit.
+  if (opened.inPlace !== inPlace)
+    setOpened({ reopened, inPlace, opening: openingAt(asked), step: null });
+  else if (opened.reopened !== reopened) {
     const [searched, lit] = [new URLSearchParams(asked), new URLSearchParams()];
     if (SEARCHED.some((word) => asked.has(word))) searched.delete(GEO_PARAM);
     for (const place of asked.getAll(GEO_PARAM)) lit.append(GEO_PARAM, place);
@@ -87,6 +94,7 @@ export function AddressedInventoryGrid({
     const steps = !kept && onShow(opened.opening) && ![read, openingAt(lit)].some(onShow);
     setOpened({
       reopened,
+      inPlace,
       opening: kept ?? openingAt(lit),
       step: steps ? entryAddress(lit) : null,
     });

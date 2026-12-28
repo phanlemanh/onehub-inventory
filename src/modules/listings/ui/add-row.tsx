@@ -7,9 +7,11 @@
 // (a tab or a line break, even one row) goes to the caller's paste preview; a single code is pasted as typed.
 import { PlusIcon } from "lucide-react";
 import {
+  useContext,
   useEffect,
   useRef,
   useState,
+  useSyncExternalStore,
   type ClipboardEvent,
   type KeyboardEvent,
   type ReactNode,
@@ -24,6 +26,7 @@ import { PermittedAction } from "@/modules/identity/ui";
 import type { UnitKeeper } from "../unit-search-types";
 
 import { ADD_ROW_COPY } from "./add-row-copy";
+import { TypedCodeContext } from "./grid-visit";
 import { nextOnEnter, settleAdded, type AddRowStep, type WaitingAdd } from "./add-row-state";
 import { useUnitSearch } from "./record-parts/draft-search";
 import { useListOpen } from "./record-parts/draft-asked";
@@ -62,20 +65,30 @@ export interface AddRowKept {
   waiting: readonly WaitingAdd[];
   /** The input had the focus when a unit was added: a new mount of the row takes it back. */
   refocus: boolean;
+  /** A unit is on its way: a second Enter sends nothing, from a new mount of the row either. */
+  sending: boolean;
 }
 
 /** Where that is kept: the caller holds one for its grid, so it outlives a mount of the row. */
 export interface AddRowMemory {
   read: () => AddRowKept;
   write: (next: AddRowKept) => void;
+  /** Tells the row on show of a write: what was sent from a mount before it is answered there. */
+  subscribe: (hears: () => void) => () => void;
 }
 
 export function newAddRowMemory(): AddRowMemory {
-  let kept: AddRowKept = { message: null, waiting: [], refocus: false };
+  let kept: AddRowKept = { message: null, waiting: [], refocus: false, sending: false };
+  const heard = new Set<() => void>();
   return {
     read: () => kept,
     write: (next) => {
       kept = next;
+      heard.forEach((hears) => hears());
+    },
+    subscribe: (hears) => {
+      heard.add(hears);
+      return () => heard.delete(hears);
     },
   };
 }
@@ -142,18 +155,18 @@ type Added =
 function AddRowField({ ctx, draftOnly, onAdded, onPasteBlock, memory: given }: AddRowProps) {
   const [own] = useState(newAddRowMemory);
   const memory = given ?? own;
-  const [typed, setTyped] = useState("");
+  // On the inventory page the code outlives the row: another address of the screen draws the list anew (row BL-1).
+  const ownTyped = useState("");
+  const [typed, setTyped] = useContext(TypedCodeContext) ?? ownTyped;
   const { open, setOpen, again, onOpenChange } = useListOpen();
-  const [message, setMessage] = useState<RowMessage>(() => memory.read().message);
-  const [busy, setBusy] = useState(false);
-  // The lock of Review Focus 2: set before the request goes, so a second Enter in the same tick sends nothing.
-  const sending = useRef(false);
+  const { message, sending: busy } = useSyncExternalStore(
+    memory.subscribe,
+    memory.read,
+    memory.read,
+  );
   const highlighted = useRef<Suggestion | undefined>(undefined);
   const input = useRef<HTMLInputElement>(null);
-  const say = (next: RowMessage) => {
-    memory.write({ ...memory.read(), message: next });
-    setMessage(next);
-  };
+  const say = (next: RowMessage) => memory.write({ ...memory.read(), message: next });
   // A new mount of the row after an add (the region moved it) takes the focus back, unless the person went elsewhere.
   useEffect(() => {
     if (!memory.read().refocus) return;
@@ -229,7 +242,7 @@ function AddRowField({ ctx, draftOnly, onAdded, onPasteBlock, memory: given }: A
       resultFor: result?.code ?? "",
       picked,
       draftOnly,
-      busy: sending.current,
+      busy: memory.read().sending,
     });
     if (step.kind === "wait") return;
     setOpen(false);
@@ -246,11 +259,10 @@ function AddRowField({ ctx, draftOnly, onAdded, onPasteBlock, memory: given }: A
         ? row.keeper
         : keeperOf(asked, result?.keepers)
       : undefined;
-    sending.current = true;
-    setBusy(true);
+    // The lock of Review Focus 2: set before the request goes, so a second Enter in the same tick sends nothing.
+    memory.write({ ...memory.read(), sending: true });
     const answer = await post(step.unit);
-    sending.current = false;
-    setBusy(false);
+    memory.write({ ...memory.read(), sending: false });
     if (answer.kind === "listed")
       return say({ ...answer, keeper: answer.keeper === undefined ? heldBy : answer.keeper });
     if (answer.kind !== "created") return say(answer);

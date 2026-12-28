@@ -16,6 +16,7 @@ import { flushSync } from "react-dom";
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import type { ColumnFilters } from "@/components/candidate/grid-view";
+import { usePlaceChange } from "@/components/templates/app-shell/place-change";
 import { GridVisits, useGridAddress } from "@/modules/listings/ui/grid-visit";
 
 /** What the router shows, and what the page gives the grid with it. */
@@ -51,9 +52,16 @@ vi.mock("@/components/candidate/data-region", async () => ({
   },
 }));
 
+/** How often the list opened an address, and how many grids did so. */
 let drawn = 0;
 let wrote: (search: string) => void = () => {};
+/** The list opens the address anew as the inventory's does: a new grid, or the same one with its region drawn again. */
+let grids = 0;
 function Grid() {
+  useEffect(() => void grids++, []);
+  return <Region key={usePlaceChange().reopened} />;
+}
+function Region() {
   const page = useGridAddress();
   useEffect(() => {
     wrote = page!.wrote;
@@ -160,7 +168,7 @@ function open(search = "") {
 }
 
 beforeEach(() => {
-  drawn = 0;
+  drawn = grids = 0;
   Object.assign(record, { typed: false, asked: 0, go: null });
 });
 afterEach(cleanup);
@@ -168,7 +176,7 @@ afterEach(cleanup);
 const A = "?status=Active";
 const B = "?status=Incomplete";
 
-describe("a grid drawn anew", () => {
+describe("a list opened anew", () => {
   it("the entry of the screen pressed while a filter is on, the page's filters the same", async () => {
     const page = open();
     await page.write(A);
@@ -176,6 +184,7 @@ describe("a grid drawn anew", () => {
     expect(drawn, "the grid's own filter drew it anew").toBe(1);
     await page.go("");
     expect(drawn, "list does not match the address").toBe(2);
+    expect(grids, "what the grid saved went with it").toBe(1);
   });
   it("the same with a filter of a column", async () => {
     const page = open();
@@ -183,6 +192,7 @@ describe("a grid drawn anew", () => {
     await page.show();
     await page.go("");
     expect(drawn, "list does not match the address").toBe(2);
+    expect(grids, "what the grid saved went with it").toBe(1);
   });
   // The router took both writes at once and never showed the first: that one is over, and is not the grid's any more.
   for (const [first, via] of Object.entries({
@@ -197,6 +207,7 @@ describe("a grid drawn anew", () => {
       expect(drawn, "the grid's own filter drew it anew").toBe(1);
       await page.go(first);
       expect(drawn, "list does not match the address").toBe(2);
+      expect(grids, "what the grid saved went with it").toBe(1);
     });
   it("the same, the page left with Back", async () => {
     const page = open(A);
@@ -205,6 +216,7 @@ describe("a grid drawn anew", () => {
     await page.show(A);
     await page.back(B);
     expect(drawn, "Back: not what was left").toBe(2);
+    expect(grids, "what the grid saved went with it").toBe(1);
   });
   it("the same, what is typed in the open record asked about first", async () => {
     const page = open(A);
@@ -224,6 +236,7 @@ describe("a grid drawn anew", () => {
     await page.show();
     await page.back(A);
     expect(drawn, "Back: not what was left").toBe(3);
+    expect(grids, "what the grid saved went with it").toBe(1);
   });
   it("Back over «Tất cả hàng», which the grid took itself", async () => {
     const page = open();
@@ -234,6 +247,7 @@ describe("a grid drawn anew", () => {
     expect(drawn, "the sort went with the grid").toBe(1);
     await page.back("?place=p");
     expect(drawn, "Back: not what was left").toBe(2);
+    expect(grids, "what the grid saved went with it").toBe(1);
   });
   it("Back from a saved view, the address a beat before the page", async () => {
     const page = open("?view=1");
@@ -241,6 +255,7 @@ describe("a grid drawn anew", () => {
     expect(drawn, "drawn with what the view's page gave").toBe(1);
     await page.show(A, {});
     expect(drawn, "Back: not what was left").toBe(2);
+    expect(grids, "the grid of another page stayed").toBe(2);
   });
   it("a saved view opened, the address a beat before the page", async () => {
     const page = open();
@@ -248,12 +263,13 @@ describe("a grid drawn anew", () => {
     expect(drawn, "drawn with what the page before gave").toBe(1);
     await page.gone();
     expect(drawn, "the view did not open").toBe(2);
+    expect(grids, "the grid of another page stayed").toBe(2);
   });
   it("the first read that works, after one that failed", async () => {
     const page = open("?place=p");
     await page.read(false);
     cleanup();
-    drawn = 0;
+    drawn = grids = 0;
     const again = open("?place=p");
     await again.read(true, { "Listing.subdivisionName": ["p"] });
     expect(drawn).toBe(1);
@@ -313,6 +329,7 @@ describe("the same grid", () => {
     expect(drawn).toBe(1);
     await page.back(A);
     expect(drawn, "Back: not what was left").toBe(2);
+    expect(grids, "what the grid saved went with it").toBe(1);
   });
   it("Back to another screen: its step gets nothing of the grid's", async () => {
     const page = open();
@@ -355,6 +372,7 @@ describe("something typed in the open record, the entry of the screen pressed", 
     expect(window.location.search).toBe("");
     await page.show();
     expect([drawn, record.asked]).toEqual([2, 1]);
+    expect(grids, "what the grid holds went with it").toBe(1);
   });
   it("asks again the next time", async () => {
     const page = await start();

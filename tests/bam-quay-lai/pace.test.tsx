@@ -12,6 +12,7 @@ import {
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+import { usePlaceChange } from "@/components/templates/app-shell/place-change";
 import { GridVisits, useGridAddress } from "@/modules/listings/ui/grid-visit";
 
 const Shown = createContext({ search: "", nth: 0 });
@@ -25,6 +26,8 @@ const WORDS = ["", "?status=Active", "?status=Incomplete"];
 /** The time each of twelve parts of the page takes to draw. */
 let slow = 0;
 let drawn = 0;
+/** How many grids there were: the page is never read again here, so what one holds must not go. */
+let grids = 0;
 let last = 0;
 let onShow = { search: "", nth: 0 };
 let passedOver = 0;
@@ -33,7 +36,12 @@ let take: (search: string) => void = () => {};
 let wrote: (search: string) => void = () => {};
 let press: () => void = () => {};
 
+/** The list opens the address anew as the inventory's does: a new grid, or the same one with its region drawn again. */
 function Grid() {
+  useEffect(() => void grids++, []);
+  return <Region key={usePlaceChange().reopened} />;
+}
+function Region() {
   const page = useGridAddress();
   const [, setKeys] = useState(0);
   useEffect(() => {
@@ -96,9 +104,9 @@ afterEach(() => {
 const pause = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
 const settled = () => vi.waitFor(() => expect(onShow.nth).toBe(last), 5_000);
 
-it("keeps the grid through its own writes, and draws a new one for each place the person goes", async () => {
+it("keeps the grid through its own writes, and opens the list anew for each place the person goes", async () => {
   await vi.waitFor(() => expect(drawn).toBe(1));
-  let grids = 1;
+  let lists = 1;
   for (const [round, ms] of [0, 1, 3, 6, 3, 1].entries()) {
     slow = ms;
     let at = "";
@@ -114,9 +122,10 @@ it("keeps the grid through its own writes, and draws a new one for each place th
     const to = WORDS[(WORDS.indexOf(at) + 1 + (round % 2)) % 3]!;
     take(to);
     window.history.pushState(null, "", `/inventory${to}`);
-    grids++;
+    lists++;
     await settled();
-    await vi.waitFor(() => expect(drawn, "grids drawn").toBe(grids));
+    await vi.waitFor(() => expect(drawn, "lists opened").toBe(lists));
+    expect(grids, "what the grid holds went with it").toBe(1);
   }
   // The pace that the case is about did come about.
   expect(passedOver).toBeGreaterThan(0);

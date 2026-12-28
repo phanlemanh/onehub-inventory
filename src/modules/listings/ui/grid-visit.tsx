@@ -17,11 +17,14 @@ import {
   useReducer,
   useRef,
   useState,
+  type Dispatch,
   type ReactNode,
+  type SetStateAction,
 } from "react";
 
 import { leaveOpenRecord, onRecordAddress } from "@/components/candidate/data-region";
 import type { ColumnFilters } from "@/components/candidate/grid-view";
+import { PlaceReopened } from "@/components/templates/app-shell/place-change";
 
 import { QUERY_WORD } from "./query-words";
 
@@ -47,6 +50,10 @@ const PLAIN = openingPart(new URLSearchParams());
 /** What the page gives while a saved view is open, or gone: no filters at all. */
 const NO_FILTERS = JSON.stringify(null);
 
+/** What of the list still asks the person something: a cell being edited, its dialog, the rows of a paste. */
+const STILL_ASKS =
+  '[data-slot="cell-editor"], [data-slot="status-dialog"], [data-slot="paste-preview"]';
+
 /**
  * The word of a history step's state that says which stretch of the history it is in (`useGridVisit`): the steps that
  * differ by the open record alone. The record panel hands the state on to the step it makes, so a step that has the word
@@ -63,6 +70,9 @@ const stretchHere = () => stretchIn(window.history.state as StepState);
 /** Which step of the history the window is at: it stays when the address of the step is replaced. */
 const stepHere = (): string =>
   (window as Partial<Window>).navigation?.currentEntry?.key ?? `${moves}`;
+/** Where the step is in the history, for the browsers that tell. */
+const indexHere = (): number | undefined =>
+  (window as Partial<Window>).navigation?.currentEntry?.index;
 /** How often the window went to another step, counted for the browsers that do not name their steps (`watchSteps`). */
 let moves = 0;
 /** The step the window is at and its state, as last seen: from another screen too, where there is no grid to look. */
@@ -129,6 +139,8 @@ interface Written {
 
 interface Visit {
   visit: number;
+  /** How many of the visits the grid of the one before took over: the page gave nothing new for them. */
+  inPlace: number;
   read: string;
   /** The last address that is this visit's own. */
   at: string;
@@ -168,12 +180,13 @@ const change = (visit: Visit, to: Visit | ((visit: Visit) => Visit)): Visit =>
 function useGridVisit(
   filters: ColumnFilters | undefined,
   readFailed: boolean,
-): { visit: number; address: GridAddress; going: boolean } {
+): { visit: number; inPlace: number; address: GridAddress; going: boolean } {
   const params = useSearchParams();
   const at = openingPart(params);
   const read = filters ? JSON.stringify(filters) : NO_FILTERS;
   const [drawn, setVisit] = useReducer(change, {
     visit: 0,
+    inPlace: 0,
     read,
     at,
     nth: 0,
@@ -208,6 +221,7 @@ function useGridVisit(
         ? { ...now, read }
         : {
             visit: now.visit + 1,
+            inPlace: now.inPlace + (read === now.read && !now.unread ? 1 : 0),
             read,
             at,
             nth: written.nth,
@@ -223,6 +237,8 @@ function useGridVisit(
   const search = params.toString();
   const last = useRef(search);
   const left = useRef(false);
+  /** Where the step of this visit is, to go back to. */
+  const index = useRef<number | undefined>(undefined);
   const stretch = useRef<Stretch | null>(null);
   const path = useRef<string | null>(null);
   useLayoutEffect(() => {
@@ -246,6 +262,7 @@ function useGridVisit(
   const stand = useCallback((visit: number) => {
     stretch.current = stretchOf(visit, stretch.current);
     last.current = window.location.search;
+    index.current = indexHere();
     look();
   }, []);
   /** The window came to another step: notes which, where the router shows nothing new and no draw reads it. */
@@ -284,13 +301,19 @@ function useGridVisit(
     const came = stretchHere();
     let gone = false;
     let asking = false;
-    leaveOpenRecord(() => {
+    const go = () => {
       gone = true;
       setVisit((s) => ({ ...s, granted: at }));
       if (!asking) return;
       // The step the person goes to after all is again the one it was.
       replaceSearch(search, came === null ? null : { [STRETCH]: came });
-    });
+    };
+    // What still asks in the list itself holds it, as it holds the type tabs (row BHH2): the person stays where they are.
+    // Nobody chose it, so they are taken back to their step and the one they came to keeps what it says.
+    if (document.querySelector(STILL_ASKS)) {
+      const back = (index.current ?? NaN) - (indexHere() ?? NaN);
+      if (back) return window.history.go(back);
+    } else leaveOpenRecord(go);
     if (gone) return;
     asking = true;
     replaceSearch(last.current, state());
@@ -330,7 +353,7 @@ function useGridVisit(
     };
   }, [come, keeps]);
   const address = useMemo(() => ({ wrote, state, leaving: () => left.current }), [state, wrote]);
-  return { visit, address, going: asks || late };
+  return { visit, inPlace: now.inPlace, address, going: asks || late };
 }
 
 /** Puts a search part in the address without a new step of the history. */
@@ -369,9 +392,24 @@ const GoingContext = createContext(false);
 /** Whether the address on show is one the grid is not for: it is drawn there once more before the next one takes over. */
 export const useGridGoing = () => useContext(GoingContext);
 
+const InPlaceContext = createContext(0);
+
+/** Goes up by one each time the grid opens another address itself, with the page it has. */
+export const useOpenedInPlace = () => useContext(InPlaceContext);
+
+/** The code typed in the add row, and what changes it. */
+export const TypedCodeContext = createContext<
+  readonly [string, Dispatch<SetStateAction<string>>] | null
+>(null);
+
 /**
- * Holds the grid of the inventory page: a new one when the person goes to another address, the same one when the page is
- * read again for the address the grid wrote. `filters` and `readFailed` are the ones the grid is given.
+ * Holds the grid of the inventory page: the same one when the page is read again for the address the grid wrote. When
+ * the person goes to another address the page is a new one, and so is the grid; or it stays as it was, for the filters
+ * picked in the list never reach the server: then the grid stays too, and opens the address in place as it opens a lit
+ * entry pressed again. So what was saved in it, or is on its way, is not lost for the numbers the page was read with
+ * (row BL-1, AC-7). The list itself is drawn anew either way; the code typed in its add row is kept here.
+ *
+ * `filters` and `readFailed` are the ones the grid is given.
  */
 export function GridVisits({
   filters,
@@ -382,11 +420,18 @@ export function GridVisits({
   readFailed?: boolean;
   children: ReactNode;
 }) {
-  const { visit, address, going } = useGridVisit(filters, readFailed);
+  const { visit, inPlace, address, going } = useGridVisit(filters, readFailed);
+  const typed = useState("");
   return (
     <AddressContext value={address}>
       <GoingContext value={going}>
-        <Fragment key={visit}>{children}</Fragment>
+        <InPlaceContext value={inPlace}>
+          <TypedCodeContext value={typed}>
+            <PlaceReopened times={inPlace}>
+              <Fragment key={visit - inPlace}>{children}</Fragment>
+            </PlaceReopened>
+          </TypedCodeContext>
+        </InPlaceContext>
       </GoingContext>
     </AddressContext>
   );

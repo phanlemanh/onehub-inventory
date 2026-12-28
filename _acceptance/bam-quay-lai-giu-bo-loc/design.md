@@ -169,6 +169,38 @@ lỗi, chín lượt chạy cả bốn ca ngày 27/12/2026 cho số ca đỏ 2, 
 cũng có ca đỏ, nhưng từng ca chỉ bắt được khoảng một nửa. Vì vậy phép phá chạy cả bốn ca, mỗi ca hai lần. Trên bản sửa,
 ca `tests/e2e/sheet.spec.ts` từng đỏ chạy lặp 40/40 xanh (bốn khổ, mỗi khổ mười lượt) cùng lúc với bộ trình duyệt của hàng, 11:12 ngày 27/12/2026.
 
+## Lưới mới dựng lên thì cái gì phải còn
+
+Bấm «Bảng hàng» lúc đang lọc tại chỗ thì trang không được đọc lại, và danh sách phải mở theo địa chỉ mới. Trước hàng này lưới ở nguyên
+(danh sách sai), nên những gì lưới giữ cũng ở nguyên. Soát ngày 28/12/2026, mỗi dòng đo bằng cùng một bài trên hai mã, trừ dòng ghi «đọc mã»:
+
+| Thứ đang có trong lưới | Trước hàng này | Sau hàng này |
+| --- | --- | --- |
+| Mã gõ dở ở dòng thêm căn | còn | còn; nay còn cả khi bấm «Tất cả hàng» hay một dự án |
+| Ô đang sửa mà còn hỏi: giá không hiểu được, giá đổi nhiều chờ xác nhận | còn | còn; danh sách chờ, như khi bấm thẻ loại hình |
+| Giá vừa lưu, hoặc đang trên đường lưu | hiện đúng | hiện đúng: vẫn là lưới ấy |
+| Ô lọc đầu cột | chữ gõ là bộ lọc | bỏ cùng bộ lọc, đúng yêu cầu |
+| Nhiều dòng đang dán, các căn đang chọn để gửi khách | còn (đọc mã) | còn: nằm ngoài lưới (đọc mã) |
+
+Đang hỏi mà bấm Quay lại thì người dùng được đưa về đúng bước đang đứng, nên bước kia giữ nguyên bộ lọc. Trình duyệt không cho biết vị
+trí của bước thì bước kia bị ghi đè như lúc bấm «Ở lại» trong hồ sơ.
+
+Bấm «Bảng hàng» xong, những gì danh sách đang có ra sao (đọc mã; chưa đo trên trình duyệt):
+
+| | Trước hàng này | Sau hàng này |
+| --- | --- | --- |
+| Các căn đã chọn để gửi khách | còn | còn |
+| Chỗ cuộn, ô đang chọn, cách sắp xếp, nhóm | còn, vì danh sách không đổi | về đầu: danh sách mở lại như mới vào |
+| Cột ẩn, hiện | còn | về như lúc mới mở |
+| Hồ sơ đang mở, không có chữ chưa lưu | còn mở, địa chỉ không ghi hồ sơ | đóng; Quay lại thì mở lại |
+
+Cách chọn: **trang không đọc lại thì lưới ở nguyên, chỉ phần danh sách mở lại theo địa chỉ**, như khi bấm lại mục đang sáng. Trang đọc
+lại thì dựng lưới mới, như trước hàng này. Nhờ vậy đường lưu của ô không đổi dòng nào. Mã gõ dở ở dòng thêm căn do phần bọc lưới giữ;
+dòng ấy tìm căn theo mã trong cả danh bạ, không theo dự án đang mở, nên chữ còn lại không tạo căn ở nhầm dự án (có bài).
+
+Cách đã bỏ: dựng lưới mới rồi mang những gì đã lưu sang lưới ấy. Người soát mới thấy cách này có thể để người dùng ghi đè giá người
+khác vừa đổi mà không được báo, vì số phiên bản mang sang đi trước con số đang hiện.
+
 ## Tệp chạm
 
 | Tệp | Việc |
@@ -176,6 +208,9 @@ ca `tests/e2e/sheet.spec.ts` từng đỏ chạy lặp 40/40 xanh (bốn khổ, 
 | `src/app/(app)/inventory/page.tsx` | bọc lưới bằng khối mới |
 | một tệp mới trong `src/modules/listings/ui/`, và `index.tsx` | khối đọc địa chỉ |
 | `src/modules/listings/ui/grid-visit.tsx` | dựng lưới mới khi địa chỉ đổi mà không do lưới ghi; dấu của từng bước lịch sử |
+| `src/modules/listings/ui/inventory-grid.tsx`, `addressed-grid.tsx`, `use-filter-address.ts` | lưới ở nguyên đọc lại bộ lọc của địa chỉ mới; giám sát cho phép sửa `inventory-grid.tsx` ngày 28/12/2026; hàng khác đang sửa cùng tệp, ở những dòng khác |
+| `src/modules/listings/ui/add-row.tsx`, `src/components/templates/app-shell/place-change.tsx` | chữ gõ dở sống qua lần mở lại; phần bọc báo cho danh sách mở lại |
+| `visit`, `orders`, `pace`, `typing`, `history` trong `tests/bam-quay-lai/` | lưới giả nhận cả việc mở lại tại chỗ. 17 ca của bốn tệp đầu đổi lời đòi, từ «lưới mới» sang «danh sách mở lại, vẫn lưới cũ»; 10 ca `history` giữ nguyên |
 | `src/proxy.ts`, `src/modules/listings/inventory-address.ts` (mới) | cất sáu chữ khỏi địa chỉ Next thấy, đưa cho trang |
 | `src/components/candidate/record-panel.tsx`, `src/modules/listings/ui/use-filter-address.ts` | báo địa chỉ hồ sơ; không ghi đè khi lưới sắp thay |
 | `src/components/candidate/data-region.tsx` | một dòng xuất tín hiệu ấy qua cửa chung, không đổi hành vi; giám sát cho phép ngày 27/12/2026 |

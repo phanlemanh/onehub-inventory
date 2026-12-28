@@ -6,7 +6,7 @@
 // reload or copied link opens it.
 // Row VP11-3 (AC-10): a status entry of the column is taken the same way, changing only the status filter.
 // Row IA-3 (AC-2): the status chips above the grid take a status the same way, also while a saved view is open.
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import type { FieldKey, TypedColumn } from "@/components/candidate/column-kind";
 import type { GridRow } from "@/components/candidate/data-region";
@@ -14,7 +14,7 @@ import { filterIsEmpty, type ColumnFilters, type GridView } from "@/components/c
 import { usePlaceChange } from "@/components/templates/app-shell/place-change";
 import type { ListingStandardStatus } from "@/generated/ontology";
 
-import { useGridAddress } from "./grid-visit";
+import { useGridAddress, useOpenedInPlace } from "./grid-visit";
 import { GEO_PARAM, geoFiltersFor, placeFor, withoutPlace, type GeoNode } from "./geo-tree";
 import { inventoryFiltersFrom } from "./inventory-rows";
 import { QUERY_WORD } from "./query-words";
@@ -92,6 +92,11 @@ export function useGeoPlace({
   // arrived, or the write would cut that navigation short. It has arrived once the window is anywhere else: a unit
   // opened there has moved the address on already.
   const leaving = useRef<string | null>(null);
+  // Another address opened by the same grid (row BL-1): it has arrived, be it the very one the press was made at.
+  const inPlace = useOpenedInPlace();
+  useLayoutEffect(() => {
+    leaving.current = null;
+  }, [inPlace]);
   const reopenedNow = useRef(reopened);
   // A chip pressed before the region reported its arrangement (just after the page opened): kept, and taken as soon
   // as the arrangement arrives, so the press is not lost.

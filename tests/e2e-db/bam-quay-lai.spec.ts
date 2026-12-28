@@ -697,12 +697,27 @@ for (const [what, more] of [
     const page = await open(browser, 1440, `/inventory${address}${more}&status=Incomplete`);
     const opened = await still(page);
     expect(opened.units, "control: the status is on").toBeLessThan(units);
-    await page.locator(`${COLUMN} a[aria-current]:visible`).last().click();
+    await pressLink(page, page.locator(`${COLUMN} a[aria-current]:visible`).last());
     await page.waitForTimeout(1_000);
     const now = await still(page);
     expect(now.units, "the status went").toBe(opened.units);
     expect(query(page).get("status"), "the status went").toBe("Incomplete");
   });
+/** Presses a link after which nothing may change, and makes sure that the press came to it. */
+async function pressLink(page: Page, link: Locator): Promise<void> {
+  await suaTrang(page.locator("html"), (html: Element) =>
+    window.addEventListener("click", (event) => {
+      const to = (event.target as Element).closest("a")?.getAttribute("href");
+      if (to) html.setAttribute("data-pressed", to);
+    }),
+  );
+  const to = await link.getAttribute("href");
+  await link.click();
+  await expect(page.locator("html"), "control: the press came to the link").toHaveAttribute(
+    "data-pressed",
+    to!,
+  );
+}
 const sortOf = (page: Page) =>
   page.locator('th[data-col-id="Listing.listPrice"]').first().getAttribute("aria-sort");
 test("ways-on · 1440: «Tất cả hàng» keeps the sort", async ({ browser }) => {
@@ -733,7 +748,7 @@ test("ways-on · 1440: the lit entry pressed again opens no filter left before",
   await page.waitForURL((url) => url.search === "");
   const all = await still(page);
   expect(all.units, "control: every unit").toBe(ALL_UNITS);
-  await everyUnit(page).click();
+  await pressLink(page, everyUnit(page));
   await page.waitForTimeout(500);
   expect(await still(page), "a filter left before came back").toEqual(all);
 });
@@ -783,6 +798,27 @@ for (const [how, linked] of [
       .poll(async () => (await still(page)).units, { message: "read again: the status went" })
       .toBe(picked.units);
   });
+test("ways-on · 1440: a project left for every unit, then Back: a status picked is in the address", async ({
+  browser,
+}) => {
+  const page = await open(browser, 1440, "/inventory");
+  await pickPlace(page);
+  const placed = new URL(page.url()).search;
+  await everyUnit(page).click();
+  await page.waitForURL((url) => url.search === "");
+  await expect
+    .poll(async () => (await still(page)).units, { message: "control: every unit" })
+    .toBe(ALL_UNITS);
+  await page.goBack();
+  await expect.poll(() => new URL(page.url()).search, { message: "control: Back" }).toBe(placed);
+  await still(page);
+  await pick(page, statusLabel("Pending"));
+  await expect
+    .poll(() => new URL(page.url()).searchParams.get("status"), {
+      message: "the address does not tell the status",
+    })
+    .toBe("Pending");
+});
 for (const width of [1440, 360])
   test(`ways-on · ${width}: the same unit searched for twice opens twice`, async ({ browser }) => {
     const page = await open(browser, width, "/inventory");
@@ -943,6 +979,155 @@ test("ways-on · 1440: a way out that kept typed words before this row still doe
   for (const [way, { before }] of Object.entries(WAYS_OUT))
     if (before !== "lost") expect(did[way], `typed note lost: ${way}`).not.toBe("lost");
 });
+
+/** What is begun in the list itself, over a filter picked in place, when the entry of the inventory is pressed. */
+const PRICE = "Listing.listPrice";
+const addBox = (page: Page) =>
+  page.locator('[data-slot="them-can-dong-trong"] input:visible').first();
+const cellEditor = (page: Page) => page.locator('[data-slot="cell-editor"] input');
+/** A unit on show both in the whole list and among the ones on sale, with a price: the cell of it. */
+async function pricedCell(page: Page): Promise<Locator> {
+  const drawn = () =>
+    page
+      .locator("tr[data-row-id]:visible")
+      .evaluateAll((rows) => rows.map((row) => row.getAttribute("data-row-id")!));
+  const all = await drawn();
+  await pick(page, statusLabel("Active"));
+  const id = (await drawn()).find((one) => all.includes(one));
+  expect(id, "control: a unit on sale among the first").toBeTruthy();
+  return page.locator(`tr[data-row-id="${id}"] td[data-col-id="${PRICE}"]`);
+}
+/** Types a price in its cell; the number it had. */
+async function typePrice(
+  page: Page,
+  cell: Locator,
+  next: (was: number) => string,
+): Promise<number> {
+  await cell.scrollIntoViewIfNeeded();
+  await cell.click({ position: { x: 3, y: 3 } });
+  await page.keyboard.press("Enter");
+  await expect(cellEditor(page)).toBeFocused();
+  const was = Number((await cellEditor(page).inputValue()).replace(/\D/g, ""));
+  expect(was, "control: the unit has a price").toBeGreaterThan(0);
+  await cellEditor(page).fill(next(was));
+  return was;
+}
+const toEveryUnit = async (page: Page) => {
+  await entry(page).click();
+  await page.waitForURL((url) => url.search === "");
+  await expect
+    .poll(async () => (await still(page)).units, { message: "control: every unit" })
+    .toBe(ALL_UNITS);
+};
+test("ways-on · 1440: a code typed in the add row, then the entry: it is still there", async ({
+  browser,
+}) => {
+  const page = await open(browser, 1440, "/inventory");
+  await incomplete(page);
+  await addBox(page).scrollIntoViewIfNeeded();
+  await addBox(page).pressSequentially("Z9-99");
+  await toEveryUnit(page);
+  await expect(addBox(page), "the code typed in the add row went").toHaveValue("Z9-99");
+});
+for (const [what, text] of [
+  ["not understood", () => "abc"],
+  ["far from the one before", (was: number) => String(was * 9)],
+] as const)
+  test(`ways-on · 1440: a price ${what} in its cell, then the entry: the list waits`, async ({
+    browser,
+  }) => {
+    const page = await open(browser, 1440, "/inventory");
+    await typePrice(page, await pricedCell(page), text);
+    const typed = await cellEditor(page).inputValue();
+    const was = await still(page);
+    await pressLink(page, entry(page));
+    await page.waitForTimeout(1_000);
+    await expect(cellEditor(page), "what was typed in the cell went").toHaveValue(typed);
+    expect(await still(page), "list does not match the address").toEqual(was);
+  });
+test("ways-on · 1440: a price not understood in its cell, then Back: the list waits, and the step keeps its filter", async ({
+  browser,
+}) => {
+  const page = await open(browser, 1440, "/inventory");
+  const left = await incomplete(page);
+  await toEveryUnit(page);
+  await typePrice(page, await pricedCell(page), () => "abc");
+  const was = await still(page);
+  await page.goBack();
+  await page.waitForTimeout(1_000);
+  await expect(cellEditor(page), "what was typed in the cell went").toHaveValue("abc");
+  expect(await still(page), "list does not match the address").toEqual(was);
+  await page.keyboard.press("Escape");
+  await expect(cellEditor(page)).toHaveCount(0);
+  await page.goBack();
+  await expect
+    .poll(() => new URL(page.url()).search, { message: "the step come to lost its filter" })
+    .toBe(`?${new URLSearchParams({ status: "Incomplete" })}`);
+  await sameAsLeft(page, await still(page), left);
+});
+test("ways-on · 1440: a price not understood in its cell, then Back twice at once: the list and the address agree", async ({
+  browser,
+}) => {
+  const page = await open(browser, 1440, "/inventory");
+  await pick(page, statusLabel("Pending"));
+  await toEveryUnit(page);
+  await pickPlace(page);
+  await toEveryUnit(page);
+  await typePrice(page, await pricedCell(page), () => "abc");
+  const was = await still(page);
+  const step = () => page.evaluate(() => window.navigation.currentEntry?.index);
+  const at = await step();
+  await page.evaluate(() => {
+    window.history.back();
+    window.history.back();
+  });
+  await page.waitForTimeout(1_500);
+  await expect(cellEditor(page), "what was typed in the cell went").toHaveValue("abc");
+  expect(await still(page), "list does not match the address").toEqual(was);
+  expect(await step(), "left at a step they did not come from").toBe(at);
+  await page.keyboard.press("Escape");
+  await expect(cellEditor(page)).toHaveCount(0);
+  await pick(page, statusLabel("Incomplete"));
+  await expect
+    .poll(() => new URL(page.url()).searchParams.get("status"), {
+      message: "the address does not tell the status",
+    })
+    .toBe("Incomplete");
+});
+for (const how of ["Enter", "the press on the entry itself"])
+  test(`ways-on · 1440: a price saved by ${how}: every unit and Back show it`, async ({
+    browser,
+  }) => {
+    const page = await open(browser, 1440, "/inventory");
+    const cell = await pricedCell(page);
+    const before = await cell.innerText();
+    const saved = () =>
+      page.waitForResponse(
+        (r) => r.request().method() === "PATCH" && r.url().includes("/api/v1/listings/"),
+      );
+    const first = saved();
+    const was = await typePrice(page, cell, (price) => String(Math.round(price * 1.05)));
+    if (how === "Enter") {
+      await page.keyboard.press("Enter");
+      expect((await first).status(), "control: saved").toBe(200);
+      await expect(cell, "control: the new price").not.toHaveText(before);
+    }
+    await toEveryUnit(page);
+    expect((await first).status(), "control: saved").toBe(200);
+    await page.waitForTimeout(1_000);
+    const now = await cell.innerText();
+    expect(now, "the price saved went back").not.toBe(before);
+    await page.goBack();
+    await page.waitForURL((url) => url.searchParams.get("status") === "Active");
+    await still(page);
+    expect(await cell.innerText(), "Back: the price saved went back").toBe(now);
+    // Put back as it was, from the list come back to: the write is not taken for someone else's.
+    const second = saved();
+    await typePrice(page, cell, () => String(was));
+    await page.keyboard.press("Enter");
+    expect((await second).status(), "the second price was refused").toBe(200);
+    await expect(cell).toHaveText(before);
+  });
 
 /**
  * Walks by chance, the same ones each time: up to twelve things a person does, one after another. After each one the

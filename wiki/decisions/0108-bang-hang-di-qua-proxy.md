@@ -56,9 +56,11 @@ Next so trang theo địa chỉ sau khi máy chủ viết lại (`getRenderedSea
 
 - Mỗi lần mở Bảng hàng có thêm một bước ngắn ở máy chủ. Proxy hỏng thì Next trả lỗi cho cả yêu cầu, trang không tự cứu được;
   vì thế proxy chỉ tách chữ, không gọi mạng, không đọc cơ sở dữ liệu.
-- Đang lọc mà bấm lại «Bảng hàng» thì bộ lọc được bỏ ngay nhưng số liệu không đọc lại.
+- Đang lọc mà bấm lại «Bảng hàng» thì bộ lọc được bỏ ngay nhưng số liệu không đọc lại. Vì thế lúc ấy lưới ở
+  nguyên và tự mở địa chỉ mới (`src/modules/listings/ui/grid-visit.tsx`): dựng lưới mới thì giá vừa lưu hiện lại số cũ.
 - Mọi thứ trang tính từ sáu chữ ấy có thể cũ. Ai thêm một phần như vậy vào trang thì phải để trình duyệt tính theo địa chỉ đang hiện.
-- Tìm một căn rồi lọc tại chỗ thì vẫn như trước quyết định này, vì địa chỉ ấy đi nguyên vẹn.
+- Tìm một căn rồi lọc tại chỗ thì vẫn như trước quyết định này, vì địa chỉ ấy đi nguyên vẹn. Tìm một toà hay phân khu cũng vậy: hai
+  chữ `building` và `subdivision` không được cất, và lần lọc tại chỗ đầu tiên bỏ chúng khỏi địa chỉ.
 - Thêm một chữ vào địa chỉ mà lưới tự đọc thì thêm nó vào `HELD_WORDS`; `tests/bam-quay-lai/held.test.ts` đối chiếu với các chữ
   của ngăn hồ sơ.
 - Chưa thử trên Vercel. Phải mở thẳng một địa chỉ có lọc ở bản thử trước khi lên bản thật.

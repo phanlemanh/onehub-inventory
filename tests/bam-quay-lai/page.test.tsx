@@ -2,9 +2,9 @@
 // Record bam-quay-lai-giu-bo-loc (row BL-1), E6 and the parts of E3, E5 and E12 the browser is slow to walk: the
 // inventory page itself, given by the server with the filters it was first read with while the address tells others.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { useEffect } from "react";
+import { startTransition, useEffect } from "react";
 import { toast } from "sonner";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { PlaceChangeProvider, usePlaceChange } from "@/components/templates/app-shell/place-change";
 import { SessionRoles } from "@/modules/identity/ui";
@@ -24,12 +24,14 @@ const site = vi.hoisted(() => ({
   unreadable: false,
   /** What the router shows when that is not the window's address yet. */
   shows: null as string | null,
+  /** Where the router goes: it draws that address, and pushes it as the drawing is put on show. */
+  goes: null as string | null,
   /** Who draws again when the router has another address and the page stays the one it was. */
   heard: new Set<() => void>(),
 }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("next/navigation", async () => {
-  const { useEffect, useReducer } = await import("react");
+  const { useEffect, useInsertionEffect, useReducer } = await import("react");
   return {
     useRouter: () => ({
       push: (to: string) => site.push(to),
@@ -43,7 +45,15 @@ vi.mock("next/navigation", async () => {
         site.heard.add(again);
         return () => void site.heard.delete(again);
       }, []);
-      return new URLSearchParams(site.shows ?? window.location.search);
+      useInsertionEffect(() => {
+        if (site.goes === null) return;
+        const to = site.goes;
+        site.goes = null;
+        window.history.pushState({}, "", to);
+      });
+      return new URLSearchParams(
+        site.goes?.split("?").slice(1).join("?") ?? site.shows ?? window.location.search,
+      );
     },
     redirect: () => {},
   };
@@ -477,6 +487,23 @@ describe("a project left by «Tất cả hàng», a unit opened, then a status p
     expect(shown()).toEqual(ids(TWO));
     expect(P.address().get("status"), "the address does not tell the status").toBe("Hold");
   });
+  it("the same after Back to the project, no unit opened", async () => {
+    await back("", "");
+    await press(geoHref("[Dự án] A"));
+    // As the real router does: what the press took is drawn first, and the push comes with the drawing of the address.
+    await act(async () => {
+      take("/inventory");
+      site.goes = "/inventory";
+      startTransition(() => site.heard.forEach((again) => again()));
+    });
+    await P.settle();
+    expect(shown(), "control: every unit").toEqual(ids(ONE, TWO, THREE));
+    await stepBack();
+    expect(shown(), "control: the project again").toEqual(ids(ONE, TWO));
+    await pick("Hold");
+    expect(shown()).toEqual(ids(TWO));
+    expect(P.address().get("status"), "the address does not tell the status").toBe("Hold");
+  });
 });
 
 describe("a link to a unit that left the inventory", () => {
@@ -513,6 +540,16 @@ describe("a link to a unit that left the inventory", () => {
     });
     await page.take(there);
     expect(said(), "Back says it twice").toBe(2);
+  });
+  it("the same where the page is not read again", async () => {
+    const there = `status=Active&${GONE}`;
+    await back(there, there);
+    window.history.pushState(null, "", "/inventory");
+    await act(async () => site.heard.forEach((again) => again()));
+    await P.settle();
+    expect(said(), "control: once where it was opened").toBe(1);
+    await stepBack();
+    expect(said(), "come to again and nobody says so").toBe(2);
   });
   it("is not told at an address with no unit", async () => {
     await back(GONE, "");
@@ -574,5 +611,249 @@ describe("the entry of the screen pressed, something typed in the open record", 
     expect(typed()).toBe(false);
     expect(window.location.search).toBe("");
     expect(shown()).toEqual(ids(ONE, TWO, THREE));
+  });
+});
+
+describe("the entry of the screen pressed over a filter, something begun in the list itself", () => {
+  const PRICE = "Listing.listPrice";
+  const cell = () =>
+    document.querySelector<HTMLElement>(`tr[data-row-id="${ONE.id}"] td[data-col-id="${PRICE}"]`)!;
+  const editor = () => document.querySelector<HTMLInputElement>('[data-slot="cell-editor"] input');
+  const addBox = () => P.slot("them-can-dong-trong")!.querySelector("input")!;
+  const beat = () => act(() => new Promise<void>((ok) => setTimeout(ok, 40)));
+  /** The router goes there: the page is the one it was, so nothing is read again. */
+  const goes = async (to: string) => {
+    window.history.pushState(null, "", to);
+    await act(async () => site.heard.forEach((again) => again()));
+    await P.settle();
+    await P.frame();
+  };
+  /** The price of the first unit opened in its cell, `text` typed, Enter. */
+  const price = async (text: string) => {
+    await act(async () => {
+      fireEvent.mouseDown(cell());
+      fireEvent.mouseUp(cell());
+      fireEvent.click(cell());
+    });
+    await act(async () => void fireEvent.keyDown(cell(), { key: "Enter" }));
+    await act(async () => void fireEvent.change(editor()!, { target: { value: text } }));
+    await act(async () => void fireEvent.keyDown(editor()!, { key: "Enter" }));
+    await beat();
+  };
+  const start = async () => {
+    const page = await back("", "");
+    await pick("Active");
+    expect(shown(), "control: the status is on").not.toContain(TWO.id);
+    return page;
+  };
+
+  it("the code typed in the add row is still there", async () => {
+    await start();
+    await P.typeIn(addBox(), "ZZ-9");
+    await goes("/inventory");
+    expect(shown(), "control: every unit").toEqual(ids(ONE, TWO, THREE));
+    expect(addBox().value, "the code typed in the add row went").toBe("ZZ-9");
+  });
+  it.each(["abc", "900 tỷ"])("a price the cell still asks about, «%s», stays", async (text) => {
+    await start();
+    await price(text);
+    expect(editor(), "control: the cell still asks").not.toBeNull();
+    await goes("/inventory");
+    await beat();
+    expect(editor()?.value, "what was typed in the cell went").toBe(text);
+  });
+  it("a price saved in its cell is the one every unit shows", async () => {
+    const server = P.keepServer();
+    await start();
+    await price("2,8 tỷ");
+
+    await server.answer();
+    expect(cell().textContent, "control: saved").toContain("2,8");
+    await goes("/inventory");
+    expect(shown(), "control: every unit").toEqual(ids(ONE, TWO, THREE));
+    expect(cell().textContent, "the price saved went back to the one before").toContain("2,8");
+    await stepBack();
+    expect(cell().textContent, "Back: the price saved went back").toContain("2,8");
+  });
+  it("a price on its way when the entry is pressed: shown, and put back when the server refuses it", async () => {
+    const server = P.keepServer();
+    await start();
+    await price("2,8 tỷ");
+    await goes("/inventory");
+    expect(cell().textContent, "the price on its way is not shown").toContain("2,8");
+    await server.answer(500);
+    expect(cell().textContent, "a price refused still stands").toContain("2,71");
+  });
+  it("Back while a cell still asks: the list waits, and the step come to keeps its filter", async () => {
+    // The steps of the browser, told as newer ones do (jsdom has no Navigation API).
+    let index = 0;
+    let by = 0;
+    const steps = Object.assign(new EventTarget(), { currentEntry: { key: "0", index: 0 } });
+    const { history } = window;
+    const [put, go] = [history.pushState.bind(history), history.go.bind(history)];
+    const moved = (to: number) => {
+      index = to;
+      steps.currentEntry = { key: `${index}`, index };
+    };
+    vi.stubGlobal("navigation", steps);
+    vi.spyOn(history, "pushState").mockImplementation((...step) => {
+      moved(index + 1);
+      put(...step);
+    });
+    vi.spyOn(history, "go").mockImplementation((n = 0) => {
+      by = n;
+      go(n);
+    });
+    vi.spyOn(history, "back").mockImplementation(() => history.go(-1));
+    const tells = () => {
+      moved(index + by);
+      steps.dispatchEvent(
+        Object.assign(new Event("currententrychange"), { navigationType: "traverse" }),
+      );
+    };
+    window.addEventListener("popstate", tells, { capture: true });
+    onTestFinished(() => {
+      window.removeEventListener("popstate", tells, { capture: true });
+      vi.restoreAllMocks();
+    });
+
+    await back("status=Hold", "status=Hold");
+    await goes("/inventory");
+    await pick("Active");
+    const was = shown();
+    await price("abc");
+    await stepBack();
+    await beat();
+    // The page takes the person back to their step: the router hears of that one too.
+    await act(async () => site.heard.forEach((again) => again()));
+    await beat();
+    expect(editor()?.value, "what was typed in the cell went").toBe("abc");
+    expect(words(), "the address left the list").toBe("status=Active");
+    expect(shown()).toEqual(was);
+    await act(async () => void fireEvent.keyDown(editor()!, { key: "Escape" }));
+    await beat();
+    await stepBack();
+    expect(words(), "the step come to lost its filter").toBe("status=Hold");
+    expect(shown()).toEqual(ids(TWO));
+  });
+  it("an older copy of the page drawn again: a colleague's price is not written over", async () => {
+    const server = P.keepServer();
+    const old = P.DATA.current;
+    const page = await back(PLACE_A, PLACE_A);
+    server.elsewhere(ONE.id, { field: "listPrice", listPrice: 2_600_000_000 });
+    const theirs = server.listing(ONE.id).listPrice;
+    expect(theirs, "control: a colleague's price").not.toBe(ONE.listPrice);
+    P.DATA.current = old.map((l) => (l.id === ONE.id ? server.listing(ONE.id) : l));
+    window.history.pushState(null, "", "/inventory");
+    await page.take("");
+    expect(cell().textContent, "control: the newer copy").not.toContain("2,71");
+    P.DATA.current = old;
+    window.history.pushState(null, "", at(PLACE_A));
+    await page.take(PLACE_A);
+    expect(cell().textContent, "control: the older copy").toContain("2,71");
+    await price("2,8 tỷ");
+    await server.answer();
+    expect(server.listing(ONE.id).listPrice, "a colleague's price was written over").toBe(theirs);
+  });
+  it("two projects at once, a status, Back: both again, in the list and in the address", async () => {
+    const two = `${PLACE_A}&place=${encodeURIComponent("[Dự án] B")}`;
+    await back(two, two);
+    expect(shown(), "control two").toEqual(ids(ONE, TWO, THREE));
+    const was = words();
+    await goes("/inventory?status=Hold");
+    expect(shown(), "hold").toEqual(ids(TWO));
+    await stepBack();
+    expect(shown(), "back").toEqual(ids(ONE, TWO, THREE));
+    expect(words(), "the address lost a project").toBe(was);
+  });
+  it("a word of a column the grid never opened with, then Back: each address by its own", async () => {
+    await back("", "");
+    expect(shown(), "control: every unit").toEqual(ids(ONE, TWO, THREE));
+    await goes(`/inventory?filter=Listing.unitNumber:${ONE.unitNumber}`);
+    expect(shown(), "the word of the column is not read").toEqual(ids(ONE));
+    await stepBack();
+    expect(shown(), "Back: not what was left").toEqual(ids(ONE, TWO, THREE));
+    expect(words(), "Back: the address of the word").toBe("");
+  });
+  it("a unit open, a status, the entry: its record closes; Back: it is open again", async () => {
+    await back("", "");
+    await goes(`/inventory?record=${ONE.id}`);
+    await act(async () => void window.dispatchEvent(new Event("record-address")));
+    await P.settle();
+    expect(document.querySelector('[data-slot="record-panel"]'), "control open").not.toBeNull();
+    await pick("Active");
+    await goes("/inventory");
+    expect(shown()).toEqual(ids(ONE, TWO, THREE));
+    expect(document.querySelector('[data-slot="record-panel"]'), "record still open").toBeNull();
+    await stepBack();
+    expect(document.querySelector('[data-slot="record-panel"]'), "record not back").not.toBeNull();
+    expect(lit()).toBe("Active");
+  });
+  it("the code typed in one project adds the unit it names from another one", async () => {
+    const added: unknown[] = [];
+    const door = globalThis.fetch;
+    vi.stubGlobal("fetch", (to: string, how?: RequestInit) => {
+      if (how?.method === "POST" && String(to) === "/api/v1/listings")
+        added.push(JSON.parse(String(how.body)));
+      return door(to, how);
+    });
+    P.doors.add = async () => Response.json({ id: "l-9", code: "ZZ-9" }, { status: 201 });
+    P.doors.units = [{ kind: "unit", upi: "u-9", unitNumber: "ZZ-9" }] as never;
+    await back(PLACE_A, PLACE_A);
+    await P.typeIn(addBox(), "ZZ-9");
+    await goes(`/inventory?place=${encodeURIComponent("[Dự án] B")}`);
+    expect(shown(), "control: the other project").toEqual(ids(THREE));
+    expect(added, "added with no one asking").toEqual([]);
+    expect(addBox().value, "control: the code").toBe("ZZ-9");
+    await act(() => new Promise<void>((ok) => setTimeout(ok, 600)));
+    await act(async () => void fireEvent.keyDown(addBox(), { key: "Enter" }));
+    await P.settle();
+    expect(added).toEqual([{ unit: { upi: "u-9" } }]);
+    // Added: the code is spent, here and at the next address.
+    expect(addBox().value, "the code of a unit added is left").toBe("");
+    await goes("/inventory");
+    expect(addBox().value, "the code of a unit added came back").toBe("");
+  });
+  it("a unit being added when the entry is pressed is not sent twice", async () => {
+    const answers: ((answer: Response) => void)[] = [];
+    P.doors.add = () => new Promise((ok) => answers.push(ok));
+    P.doors.units = [{ kind: "unit", upi: "u-9", unitNumber: "ZZ-9" }] as never;
+    await start();
+    await P.typeIn(addBox(), "ZZ-9");
+    await act(() => new Promise<void>((ok) => setTimeout(ok, 600)));
+    const enter = async () => {
+      await act(async () => void fireEvent.keyDown(addBox(), { key: "Enter" }));
+      await P.settle();
+    };
+    await enter();
+    expect(answers, "control: on its way").toHaveLength(1);
+    await goes("/inventory");
+    await act(() => new Promise<void>((ok) => setTimeout(ok, 600)));
+    expect(
+      P.slot("them-can-dong-trong")!.getAttribute("aria-busy"),
+      "nothing shows it is on its way",
+    ).toBe("true");
+    await enter();
+    expect(answers, "the unit was sent twice").toHaveLength(1);
+    await act(async () => answers[0]!(Response.json({}, { status: 500 })));
+    await P.settle();
+    expect(addBox().value, "the code of a unit not added went").toBe("ZZ-9");
+    expect(
+      document.querySelector('[data-state="loi"]'),
+      "nobody says it was not added",
+    ).toBeTruthy();
+    await enter();
+    expect(answers, "it cannot be sent again").toHaveLength(2);
+  });
+  it("a price saved before the entry is written over, not taken for someone else's", async () => {
+    const server = P.keepServer();
+    await start();
+    await price("2,8 tỷ");
+    await server.answer();
+    await goes("/inventory");
+    await price("2,9 tỷ");
+    await server.answer();
+    expect(cell().textContent, "the second price was refused").toContain("2,9");
+    expect(server.listing(ONE.id).listPrice).toBe(2_900_000_000);
   });
 });

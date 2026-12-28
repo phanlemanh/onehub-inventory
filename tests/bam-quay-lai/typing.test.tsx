@@ -14,6 +14,7 @@ import {
 } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+import { usePlaceChange } from "@/components/templates/app-shell/place-change";
 import { GridVisits, useGridAddress } from "@/modules/listings/ui/grid-visit";
 
 const Shown = createContext("");
@@ -23,8 +24,14 @@ vi.mock("next/navigation", () => ({
 }));
 
 let drawn = 0;
+let grids = 0;
 let write: (search: string) => void = () => {};
+/** The list opens the address anew as the inventory's does: a new grid, or the same one with its region drawn again. */
 function Grid() {
+  useEffect(() => void grids++, []);
+  return <Region key={usePlaceChange().reopened} />;
+}
+function Region() {
   const page = useGridAddress();
   useEffect(() => {
     write = (search) => page!.wrote(search);
@@ -61,7 +68,7 @@ const FILTERS = {};
 const typed = (words: string) => `?filter=Listing.unitNumber%3A${words}`;
 
 beforeEach(() => {
-  drawn = 0;
+  drawn = grids = 0;
   window.history.replaceState(null, "", "/inventory");
 });
 afterEach(() => {
@@ -90,4 +97,5 @@ it("a key pressed while the address of the key before is drawn aside keeps the g
     show("?status=Active");
   });
   expect(drawn, "list does not match the address").toBe(2);
+  expect(grids, "what the grid holds went with it").toBe(1);
 });

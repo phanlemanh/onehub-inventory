@@ -5,14 +5,14 @@
 // Replaced, never pushed: «Lùi» does not walk back through each key typed. The place the project and building filters
 // amount to (row 2d, worked out by use-geo-place.ts) goes to `place=` in the same replace: this is the grid's one
 // address writer, since two replaces in one change race in the router and one of them is lost.
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 
 import type { TypedColumn } from "@/components/candidate/column-kind";
 import type { ColumnFilters, GridView } from "@/components/candidate/grid-view";
 
 import { filtersDiffer, writeFilterAddress } from "./filter-address";
 import { GEO_PARAM, withoutPlace } from "./geo-tree";
-import { useGridAddress } from "./grid-visit";
+import { useGridAddress, useOpenedInPlace } from "./grid-visit";
 
 /**
  * The place to write to `place=`, given the filters the grid opened with and the filters now (row
@@ -93,6 +93,20 @@ export function useFilterAddress({
   // no longer kept (row bo-chip-cho-nha-dia-chi, AC-1, AC-4).
   const placeMoved = useRef(false);
   const placeNow = useRef(place);
+  // Another address opened by the same grid (row BL-1): what is compared starts again from what it opens with. The view
+  // of the address left stands until the region reports the new one, and is not written over it.
+  const inPlace = useOpenedInPlace();
+  const openedIn = useRef(inPlace);
+  const leftWith = useRef<GridView | null>(null);
+  useLayoutEffect(() => {
+    if (openedIn.current === inPlace) return;
+    openedIn.current = inPlace;
+    leftWith.current = view;
+    latest.current = null;
+    first.current = opening ?? null;
+    moved.current = false;
+    placeMoved.current = false;
+  }, [inPlace, opening, view]);
   useEffect(() => {
     placeNow.current = place;
   }, [place]);
@@ -122,7 +136,7 @@ export function useFilterAddress({
   }, [write]);
 
   useEffect(() => {
-    if (view === null) return;
+    if (view === null || view === leftWith.current) return;
     latest.current = view.filters;
     placeNow.current = place;
     if (first.current === null) first.current = view.filters;

@@ -20,8 +20,9 @@ VISIT, GRID, WORDS, PLACE = L + "grid-visit.tsx", L + "addressed-grid.tsx", L + 
 PENDING = "src/modules/company-config/ui/addressed-layer-screen.tsx"
 SECOND = "src/components/candidate/second-press.ts"
 CALL = L + "record-parts/call-mode.tsx"
+ROW = L + "add-row.tsx"
 PAGE, UNIT = "tests/bam-quay-lai/page.test.tsx", "tests/bam-quay-lai/visit.test.tsx"
-TYPING, LINK, ORDERS, HISTORY, WALKS = (f"tests/bam-quay-lai/{name}.test.tsx" for name in ("typing", "draft-link", "orders", "history", "long-walks"))
+TYPING, PACE, LINK, ORDERS, HISTORY, WALKS = (f"tests/bam-quay-lai/{name}.test.tsx" for name in ("typing", "pace", "draft-link", "orders", "history", "long-walks"))
 RECORD = "src/components/candidate/record-panel.tsx"
 PROXY, HELD = "src/proxy.ts", "src/modules/listings/inventory-address.ts"
 HELD_CASES, DRAW = "tests/bam-quay-lai/held.test.ts", "tests/bam-quay-lai/first-draw.test.tsx"
@@ -41,7 +42,11 @@ OWN = [(VISIT, "if (!stretch.current || stretchHere()", "if ((true as boolean) |
 KEPT = [(VISIT, "    replaceSearch(kept, state());\n    come();\n    wrote(kept);\n", "    void kept;\n")]
 MADE = [(VISIT, "(known ? stretchIn(seen!.state) : null) ??", "(void known, was?.name) ??")]
 
-# name, edits (file, old, new), test file, cases, a piece of the red sentence
+ASKS = [(VISIT, "if (document.querySelector(STILL_ASKS)) {", "if ((false as boolean) && document.querySelector(STILL_ASKS)) {")]
+FORGOT = [(VISIT, "(read === now.read && !now.unread ? 1 : 0)", "0")]
+
+# name, edits (file, old, new), test file, cases, a piece of the red sentence; a number at the end: so many cases are asked
+# for, and every one of them turns red with that piece and nothing else
 FAULTS = [
     ("a header from outside is let through", [(PROXY, "  headers.delete(HELD_HEADER);\n", "")],
      HELD_CASES, "is dropped at", "the header from outside was read"),
@@ -120,7 +125,7 @@ FAULTS = [
         (PLACE, "if (here() !== url.pathname + url.search) leaving.current = here();", "leaving.current = url.pathname + url.search;"),
         (PLACE, "if (leaving.current !== here()) leaving.current = null;", "if (leaving.current === here()) leaving.current = null;")],
      PAGE, "a project left by", "the address does not tell the status"),
-    ("nobody is asked before the grid goes", [(VISIT, "    leaveOpenRecord(() => {", "    (void leaveOpenRecord, (go: () => void) => go())(() => {")],
+    ("nobody is asked before the grid goes", [(VISIT, "leaveOpenRecord(go);", "(void leaveOpenRecord, go());")],
      PAGE, "«Ở lại» keeps the record", "the words went without a question"),
     ("the router alone tells the address left", [(VISIT, "if (name === null || name === stretch.current?.name) come();", "void name;")],
      PAGE, "«Ở lại» keeps the record", "&record="),
@@ -170,8 +175,35 @@ FAULTS = [
      ORDERS, "first the grid writes", "filtered by A at the address of no filter"),
     ("the add button's link keeps the address as it stands", [(RECORD, "new URLSearchParams(groupedSearch(new URLSearchParams(search)))", "(void groupedSearch, new URLSearchParams(search))")],
      LINK, "the same on the server", "the server and the page link apart"),
+    ("the code typed in the add row goes with its grid", [(ROW, "useContext(TypedCodeContext) ?? ownTyped", "(void useContext(TypedCodeContext), ownTyped)")],
+     PAGE, "the code typed in the add row", "the code typed in the add row went"),
+    ("a cell that still asks does not hold the list", ASKS, PAGE, "the cell still asks about", "what was typed in the cell went"),
+    ("the step come to while a cell asks is written over", [(VISIT, "if (back) return window.history.go(back);", "void back;")],
+     PAGE, "Back while a cell still asks", "the step come to lost its filter"),
+    ("the grid stays where the page is a new one", [(VISIT, "(read === now.read && !now.unread ? 1 : 0)", "1")],
+     UNIT, "a saved view opened", "the grid of another page stayed"),
+    ("«Tất cả hàng» is still being left after Back", [(L + "use-geo-place.ts", "    leaving.current = null;\n  }, [inPlace]);", "    void leaving;\n  }, [inPlace]);")],
+     PAGE, "the same after Back to the project", "the address does not tell the status"),
+    ("a unit that is gone is told of once in a grid", [(L + "inventory-grid.tsx", "staleSaid.current === inPlace) return;", "staleSaid.current >= 0) return;")],
+     PAGE, "the same where the page is not read again", "come to again and nobody says so"),
+    ("a unit on its way is sent again from the new row", [(ROW, "busy: memory.read().sending,", "busy: false,")],
+     PAGE, "a unit being added", "the unit was sent twice"),
+    ("the new row does not hear of a unit on its way", [(ROW, "      heard.forEach((hears) => hears());\n", "")],
+     PAGE, "a unit being added", "nobody says it was not added"),
+    ("the page as it was brings a new grid, a price just saved", FORGOT, PAGE, "saved in its cell is the one", "the price saved went back"),
+    ("the page as it was brings a new grid, each way there", FORGOT, UNIT,
+     "a list opened anew.*(the entry of the screen pressed while|the same with a filter of a column|a filter changed and put back|the same, the page left with Back|Back to an address of the visit before|Back over)"
+     "|Back that closes a record, then Back to the address before a step|let go: the grid of the address", "went with it", 9),
+    ("the page as it was brings a new grid, in every order", FORGOT, ORDERS, "opened at", "2 grids, one expected", 6),
+    ("the page as it was brings a new grid, at a pace", FORGOT, PACE, "keeps the grid through its own writes", "what the grid holds went with it", 1),
+    ("the page as it was brings a new grid, while typing", FORGOT, TYPING, "a key pressed while", "what the grid holds went with it", 1),
+    ("a price saved goes with its grid, in the browser", FORGOT, BACK, "a price saved by Enter", "the price saved went back"),
+    ("the grid that stays keeps the column filters it opened with", [(L + "inventory-grid.tsx", "    setFromAddressFilters(openingFilters(filters, again, { tree: geoTree, rows, columns }));\n", "")],
+     PAGE, "a word of a column the grid never opened with", "the word of the column is not read"),
+    ("the grid that stays writes what it wrote at the address before", [(L + "use-filter-address.ts", "if (openedIn.current === inPlace) return;", "if (openedIn) return;")],
+     PAGE, "two projects at once", "the address lost a project"),
     ("the filters of a failed read are kept", [(VISIT, " && !(now.unread && !readFailed)", "")], PAGE, "the first that works", "place filter lost after the failed read"),
-    ("Ngoài-4: the screen is not drawn anew", [(VISIT, "<Fragment key={visit}>", "<Fragment key={visit * 0}>")], MEMORY, "looks a unit up", "the screen was not drawn again"),
+    ("Ngoài-4: the screen is not drawn anew", [(VISIT, "<Fragment key={visit - inPlace}>", "<Fragment key={(visit - inPlace) * 0}>")], MEMORY, "looks a unit up", "the screen was not drawn again"),
     ("Ngoài-4: one thing a person does is left out", [(MEMORY, '  "goes to Today": { places: GRID, steps: () => [{ place: "Today" }] },\n', "")], MEMORY,
      "every place and everything", "to have a length of 16"),
     ("«Tất cả hàng» beside an open unit leaves the filter", [(GRID, "kept ?? openingAt(lit)", "kept ?? openingAt(asked)")],
@@ -255,7 +287,7 @@ def in_a_copy(faults: list) -> int:
     missed, green = 0, {}
     folder = copy_of_tree()
     try:
-        for name, edits, test, cases, said in faults:
+        for name, edits, test, cases, said, *every in faults:
             # A unit test file is quick: all of it is green first, once.
             before = (test, cases if test in BROWSER else "")
             if before not in green:
@@ -269,8 +301,12 @@ def in_a_copy(faults: list) -> int:
             errors = [e.strip() for e in re.findall(r"^\s*(?:\w*Error): .*$", out, re.M)]
             pinned = [e for e in errors if said in e]
             good = green[before] and code not in (0, 99) and bool(pinned)
+            if every:
+                tally = re.search(r"^\s*Tests\s+(\d+) failed(.*)$", out, re.M)
+                good = good and pinned == errors and tally is not None and int(tally[1]) == every[0] and "passed" not in tally[2]
             missed += not good
             why = "" if green[before] else " | not green before the fault"
+            why += " | no case has that name" if code == 99 else ""
             print(f"{'RED ' if good else 'MISS'} | {name} | {(pinned or errors or ['no red case'])[0][:160]}{why}", flush=True)
     finally:
         shutil.rmtree(folder, ignore_errors=True)
