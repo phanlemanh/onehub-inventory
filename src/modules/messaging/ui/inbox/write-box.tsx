@@ -41,6 +41,16 @@ export type Cards = {
   read: (listingId: string) => Promise<{ ok: true; card: ChosenCard } | { ok: false; why: string }>;
 };
 
+/**
+ * Whether the person is busy outside the frame the box stands in: beside a list the frame leaves the list to them, and the box comes
+ * only once it was read whether they may write.
+ */
+function worksElsewhere(field: HTMLElement): boolean {
+  const at = document.activeElement;
+  if (at === null || at === document.body) return false;
+  return !field.closest('[role="dialog"]')?.contains(at);
+}
+
 /** Mounted once per conversation: its `key` is the conversation. */
 export function WriteBox({
   conversationId,
@@ -109,9 +119,10 @@ export function WriteBox({
   // Why nothing goes now says more than that the last press did not.
   const instead = locked ? (ask?.instead ?? null) : null;
   useEffect(() => {
-    if (!asked) return;
-    box.current?.focus();
-    box.current?.setSelectionRange(box.current.value.length, box.current.value.length);
+    const field = box.current;
+    if (!asked || !field || worksElsewhere(field)) return;
+    field.focus();
+    field.setSelectionRange(field.value.length, field.value.length);
   }, [asked]);
 
   const card = note ? null : chosen;

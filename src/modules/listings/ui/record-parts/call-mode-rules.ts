@@ -140,6 +140,10 @@ export type CallProblem =
   | "unchanged"
   | "close-price"
   | "note"
+  /** The net to seller was typed last and does not read, so the asking price it would give is unknown. */
+  | "net"
+  /** The net to seller was typed last and the brokerage rate is not one that gives an asking price from it. */
+  | "broker"
   | "floor-unreadable"
   | "floor-range";
 
@@ -204,8 +208,7 @@ export function callOptions(
 
 const CHOICES: readonly string[] = ["lower", "keep", "deal", "no-answer"];
 /** Whether a pick is one of row 14's four choices, not an outcome picked by itself. */
-export const isCallChoice = (pick: CallPick): pick is CallChoice => CHOICES.includes(pick);
-const isChoice = isCallChoice;
+const isChoice = (pick: CallPick): pick is CallChoice => CHOICES.includes(pick);
 
 /** Whether a pick is one of the results of a listing of `status`. */
 export function pickFits(pick: CallPick, status: ListingStandardStatus): boolean {
@@ -237,8 +240,8 @@ export function recordsOnly(pick: CallPick | null, deal: DealPath | null): boole
 }
 
 /**
- * The call the result sheet of the record writes (row DT-2, Hỏi-3): the outcome of the pick with what it needs — the new
- * price of «price lowered», the close price and date of «sold here» — and nothing else; null while it misses one.
+ * The call the result sheet writes, opened from the record or from Today (row DT-2, Hỏi-3): the outcome of the pick with what it
+ * needs — the new price of «price lowered», the close price and date of «sold here» — and nothing else; null while it misses one.
  */
 export function sheetCall(pick: CallPick, input: CallInput = {}): CallChange | null {
   const outcome = outcomeOf(pick, input.deal ?? null);
@@ -282,17 +285,22 @@ function completedPrice(
 
 /**
  * The one change of kind `call` a draft sends (AC-7), or why it cannot be sent. A record-only outcome (row DT-2,
- * Hỏi-4) carries the note only: the answers and the floor stay on screen and are not sent.
+ * Hỏi-4) carries the note only: the answers and the floor stay on screen and are not sent. `net` is the net to seller
+ * when it is the price field typed last: while it does not read, or the brokerage rate gives no asking price from it, no
+ * call is sent, whatever the outcome: it would go without the price just typed (row gia-chua-ro-don-vi, AC-1).
  */
 export function buildCall(
   draft: CallDraft,
   listPrice: number | null | undefined,
+  net?: { text: string; rated: boolean },
 ): { ok: true; change: CallChange; price?: number } | { ok: false; problem: CallProblem } {
   if (!draft.outcome) return { ok: false, problem: "no-outcome" };
   const outcome = outcomeOf(draft.outcome, draft.deal);
   if (!outcome) return { ok: false, problem: "deal" };
   const note = noteOf(draft.note);
   if (note === "too-long") return { ok: false, problem: "note" };
+  if (net !== undefined && !readPrice(net.text).ok) return { ok: false, problem: "net" };
+  if (net !== undefined && !net.rated) return { ok: false, problem: "broker" };
   const base = { field: "call" as const, outcome, ...(note === null ? {} : { note }) };
   // A record-only outcome carries no floor and no detail, whatever the fields hold; they are locked on screen.
   if (RECORD_ONLY_OUTCOMES.has(outcome)) return { ok: true, change: base };

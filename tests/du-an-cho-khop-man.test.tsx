@@ -20,6 +20,7 @@ import { label, searchProjectNames, type ProjectOption } from "../src/modules/co
 import { PROJECT_COPY } from "../src/modules/company-config/ui/copy";
 import { SessionRoles } from "../src/modules/identity/ui";
 import { applyChange, sampleId, type ListingChange } from "../src/modules/listings";
+import { CELL_EDIT_COPY } from "../src/modules/listings/ui/cell-edit-copy";
 import type { InventoryData, WaitingUnitRead } from "../src/modules/listings/inventory-data";
 import type { Invalid } from "../src/modules/listings/save-door";
 import type { FoundUnit } from "../src/modules/listings/unit-search-types";
@@ -483,6 +484,23 @@ const pressSave = async () => {
   await act(async () => fireEvent.click(document.querySelector('[data-slot="record-edit-save"]')!));
   await wait();
 };
+
+/**
+ * «Lưu» after a price more than 20 percent away, then «Đổi giá» once: the record asks before it sends any part since row
+ * gia-chua-ro-don-vi (AC-3, approved by the owner 2026-12-26). `sent` counts the requests so far.
+ */
+const pressSaveAsked = async (sent: () => number) => {
+  const before = sent();
+  await pressSave();
+  const ask = document.querySelector('[data-slot="record-price-ask"]');
+  expect(ask, "a big change of price was not asked about").not.toBeNull();
+  expect(sent(), "a part was sent before the answer").toBe(before);
+  const confirm = [...ask!.querySelectorAll("button")].find(
+    (b) => b.textContent === CELL_EDIT_COPY.changePrice,
+  );
+  await act(async () => fireEvent.click(confirm!));
+  await wait();
+};
 const typePrice = (text: string) =>
   act(async () =>
     fireEvent.change(document.querySelector('input[data-edit-field="listPrice"]')!, {
@@ -607,7 +625,7 @@ describe("AC-5 · the project changes in the record", () => {
     await startEdit();
     needInput("the record");
     await typePrice("5 tỷ");
-    await pressSave();
+    await pressSaveAsked(() => sent.length);
     expect(sent).toEqual([{ field: "record", listPrice: 5_000_000_000 }]);
   });
 
@@ -689,7 +707,7 @@ describe("AC-5 · the project changes in the record", () => {
     await startEdit();
     await typePrice("5 tỷ");
     await typeProject("the record", "dong mau", `Đồng Mẫu · ${label("InCatalog")}`);
-    await pressSave();
+    await pressSaveAsked(() => sent.length);
     await undo();
     expect(sent.at(-1)).toEqual({ field: "record", listPrice: before });
     // The project alone matched the unit: there is nothing left to undo, so the toast offers nothing.

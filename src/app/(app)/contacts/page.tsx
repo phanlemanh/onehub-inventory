@@ -10,6 +10,7 @@ import {
 } from "@/modules/contacts";
 import { myContacts } from "@/modules/contacts/server";
 import {
+  ContactsWaysBack,
   LiveContactsScreen,
   SampleContactsScreen,
   type ContactsState,
@@ -74,27 +75,31 @@ export default async function ContactsPage({ searchParams }: Props) {
     if (read.kind === "forbidden") return <PageState kind="forbidden" homeHref="/" />;
     if (read.kind === "unreadable")
       return (
-        <LiveContactsScreen
-          key="unreadable"
-          initial={[]}
-          unitNames={{}}
-          {...common}
-          state="error"
-        />
+        <ContactsWaysBack>
+          <LiveContactsScreen
+            key="unreadable"
+            initial={[]}
+            unitNames={{}}
+            {...common}
+            state="error"
+          />
+        </ContactsWaysBack>
       );
     return (
-      <ZaloPeople people={read.list.beside ?? null}>
-        <PhotosBeforeErase>
-          <LiveContactsScreen
-            key={contactType ?? ""}
-            initial={read.list.contacts}
-            unitNames={unitNames}
-            {...common}
-            {...(read.list.team ? { team: read.list.team } : {})}
-            {...(read.list.due ? { due: read.list.due } : {})}
-          />
-        </PhotosBeforeErase>
-      </ZaloPeople>
+      <ContactsWaysBack>
+        <ZaloPeople people={read.list.beside ?? null}>
+          <PhotosBeforeErase>
+            <LiveContactsScreen
+              key={contactType ?? ""}
+              initial={read.list.contacts}
+              unitNames={unitNames}
+              {...common}
+              {...(read.list.team ? { team: read.list.team } : {})}
+              {...(read.list.due ? { due: read.list.due } : {})}
+            />
+          </PhotosBeforeErase>
+        </ZaloPeople>
+      </ContactsWaysBack>
     );
   }
 
@@ -129,8 +134,10 @@ export default async function ContactsPage({ searchParams }: Props) {
   // tests to answer (row ZL-7).
   const asks = first(query.photos) === "1";
   return (
-    <ZaloPeople people={people}>
-      {asks ? <PhotosBeforeErase>{screen}</PhotosBeforeErase> : screen}
-    </ZaloPeople>
+    <ContactsWaysBack>
+      <ZaloPeople people={people}>
+        {asks ? <PhotosBeforeErase>{screen}</PhotosBeforeErase> : screen}
+      </ZaloPeople>
+    </ContactsWaysBack>
   );
 }

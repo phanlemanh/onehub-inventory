@@ -30,6 +30,8 @@ export interface Run {
   past?: PriceUnit;
   /** An answer typed for a cell, by the text of the cell. */
   answers?: Record<string, string>;
+  /** Answers by their own key, for a file with several price columns. */
+  values?: Choices["values"];
   target?: "Listing.listPrice" | "Listing.closePrice";
 }
 
@@ -53,12 +55,15 @@ export function markFile(
   const choices: Choices = {
     ...NO_CHOICES,
     columns: Object.fromEntries(prices.map(([, standard], i) => [i + 1, { target: { standard } }])),
-    values: Object.fromEntries(
-      Object.entries(run.answers ?? {}).map(([raw, value]) => [
-        valueKey(1, raw),
-        { value, remember: false },
-      ]),
-    ),
+    values: {
+      ...run.values,
+      ...Object.fromEntries(
+        Object.entries(run.answers ?? {}).map(([raw, value]) => [
+          valueKey(1, raw),
+          { value, remember: false },
+        ]),
+      ),
+    },
   };
   const contexts: ImportContext[] | undefined = run.person
     ? [{ scope: "file", priceUnit: run.person, source: "person" }]
@@ -231,4 +236,86 @@ export function mayChangeInColumn(
   if (!isOnlyFar || run.person) return null;
   if (header === "Giá (nghìn đồng)") return "AC-2";
   return /ĐVT/.test(header) ? "AC-5" : null;
+}
+
+// ---- What row gia-chua-ro-don-vi changes: four kinds of cells, each only from written to asked ----
+
+/** A number with both marks, each before three digits, «đ» or «VND» after it or not. */
+const TWO_MARKS = /^(?=[^.]*\.)(?=[^,]*,)\d{1,3}(?:[.,]\d{3})+(?: ?(?:đ|vnd))?$/i;
+export const isTwoMarks = (cell: string): boolean => TWO_MARKS.test(cell);
+const COMMA_GROUP = /^\d{1,3},\d{3}$/;
+/** A header that names a price and neither a unit, a rent, a square metre nor a tax. */
+const PLAIN_PRICE = /^(?:Giá|Giá bán|Giá chốt|Giá đã gồm VAT)$/;
+const fullOf = (cell: string): number =>
+  /^[\d.,]+$/.test(cell) && !/^\d+[.,]\d{1,2}$/.test(cell) ? Number(cell.replace(/[.,]/g, "")) : 0;
+
+export type AskedByUnit = "two marks" | "comma group" | "lone price in full" | "million by comma";
+
+/**
+ * Which of the four kinds this cell is, by the contract of row gia-chua-ro-don-vi alone (AC-4 to AC-7), never by the code;
+ * null for every other cell. `now` holds the answers of the whole column, for AC-6 to count the cells that ask.
+ */
+export function askedByUnit(
+  { header, run, cells }: Pick<ColumnToRead, "header" | "run" | "cells">,
+  i: number,
+  now: readonly string[],
+): AskedByUnit | null {
+  const cell = cells[i]!;
+  if (isTwoMarks(cell)) return "two marks";
+  if (!PLAIN_PRICE.test(header)) return null;
+  if (run.person)
+    return run.person === "Million" && COMMA_GROUP.test(cell) ? "million by comma" : null;
+  if (COMMA_GROUP.test(cell))
+    return run.past === undefined || run.past === "Dong" ? "comma group" : null;
+  if (run.past !== undefined || fullOf(cell) < 1e6 || fullOf(cell) > 1e8) return null;
+  const small = cells.filter((c, k) => {
+    const n = Number(c.replace(/[.,]/g, ""));
+    return /^[\d.,]+$/.test(c) && !isTwoMarks(c) && n < 1e6 && now[k] === "hỏi";
+  });
+  return small.length * 2 > cells.length ? "lone price in full" : null;
+}
+
+/**
+ * The criterion of row gia-chua-ro-don-vi that owes this cell a question, written from its contract alone; null where none
+ * does. `askedByUnit` says what may change; this says what must, so a cell left written as before is seen too.
+ */
+export function mustAsk(
+  { header, run, cells }: Pick<ColumnToRead, "header" | "run" | "cells">,
+  i: number,
+  now: readonly string[],
+): "AC-4" | "AC-5" | "AC-6" | "AC-7" | null {
+  const cell = cells[i]!;
+  if (isTwoMarks(cell)) return "AC-4";
+  if (!PLAIN_PRICE.test(header)) return null;
+  if (run.person) return run.person === "Million" && COMMA_GROUP.test(cell) ? "AC-7" : null;
+  const small = cells.filter(
+    (c) => /^\d+(?:[.,]\d+)*$/.test(c) && !isTwoMarks(c) && Number(c.replace(/[.,]/g, "")) < 1e6,
+  );
+  // Cells that say «tỷ» themselves can still make the column one of billions.
+  const saysTy = cells.filter((c) => c.includes("tỷ")).length * 2 > cells.length;
+  if (COMMA_GROUP.test(cell) && small.every((c) => COMMA_GROUP.test(c)) && !saysTy)
+    return run.past === undefined || run.past === "Dong" ? "AC-5" : null;
+  return askedByUnit({ header, run, cells }, i, now) === "lone price in full" ? "AC-6" : null;
+}
+
+/** 3,000 prices as fingers type them, the same ones each time: digits in groups, either mark, a unit or «đ» or nothing. */
+export function typedPrices(): string[] {
+  let seed = 20_261_226;
+  const next = () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const pick = <T>(from: readonly T[]): T => from[Math.floor(next() * from.length)]!;
+  const digits = (n: number) =>
+    Array.from({ length: n }, () => String(Math.floor(next() * 10))).join("");
+  return Array.from({ length: 3_000 }, () => {
+    let text = String(1 + Math.floor(next() * 9)) + digits(Math.floor(next() * 3));
+    const mark = pick([".", ","]);
+    const groups = Math.floor(next() * 4);
+    for (let i = 0; i < groups; i += 1)
+      text += (next() < 0.8 ? mark : pick([".", ",", " ", ""])) + digits(next() < 0.9 ? 3 : 2);
+    return text + pick(["", "", " đ", "đ", " VND", " tỷ", " triệu", "t", "tr", " tỷ 5"]);
+  });
 }

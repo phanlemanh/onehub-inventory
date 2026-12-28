@@ -31,6 +31,7 @@ import { expect, test } from "../../tools/e2e_templates/fixture";
 import { openSheet } from "../../tools/e2e_templates/settle";
 import { chupAnh, suaTrang, themKieu } from "../e2e/sua-trang";
 import { GROUP_TICK, tickDisplay } from "../e2e/bang-hang-mot-dong-cong-cu-buoc";
+import { pressAnswer } from "../e2e/dung-yen";
 
 // The opener of the dialog that names a new view (Gate 1 Hỏi-3 of ap-quyet-dinh-thiet-ke-0312).
 const SAVE = label("AddSavedView");
@@ -550,7 +551,7 @@ test("remove", async ({ page }, info) => {
 
   await more();
   await page.getByRole("menuitem", { name: REMOVE }).click();
-  await confirm.getByRole("button", { name: REMOVE }).click();
+  await pressAnswer(confirm.getByRole("button", { name: REMOVE }));
   await page.waitForURL((u) => u.pathname === "/inventory" && !u.searchParams.has("view"));
   await expect((await openViews(page)).locator('[data-slot="views-empty"]')).toBeVisible();
   await expect(entry(page, NAME)).toHaveCount(0);
@@ -577,7 +578,7 @@ test("remove", async ({ page }, info) => {
   await openViews(page);
   await viewMore(page, /\[MAU\] Một/).click();
   await page.getByRole("menuitem", { name: REMOVE }).click();
-  await confirm.getByRole("button", { name: REMOVE }).click();
+  await pressAnswer(confirm.getByRole("button", { name: REMOVE }));
   await openViews(page);
   await expect(entry(page, "[MAU] Hai")).toBeVisible();
   await expect(entry(page, "[MAU] Một")).toHaveCount(0);

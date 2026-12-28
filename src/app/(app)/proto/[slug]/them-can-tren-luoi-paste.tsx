@@ -178,6 +178,7 @@ export function PasteAddPreview({
   const keeperMissing = needsKeeper && keeper === null;
   return (
     <FormDialog
+      box={{ exempt: "an example: ticks of one paste, nothing typed and nothing sent" }}
       open
       onOpenChange={(next) => {
         if (!next) onClose();

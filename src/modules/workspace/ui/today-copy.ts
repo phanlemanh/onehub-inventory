@@ -62,6 +62,9 @@ export const TODAY_COPY = {
   noPhone: (w: Word) => `Chưa có ${lower(w, "OwnerPhone")}`,
   /** Offline the button is off: a number is only given out by the server, with its reveal written (AC-7). */
   needNetwork: "Cần mạng để mở số",
+  /** A call was saved and the unit still waits for one: nobody answered. The usual sentence, then why the row stays. */
+  stays: (unit: string, w: Word) =>
+    `Đã lưu cuộc gọi của ${unit}. ${w("Unit")} vẫn ở danh sách để gọi lại.`,
   /** The reveal was refused or failed: nothing was dialled, the panel still opens. */
   revealFailed: "Chưa mở được số, thử lại sau.",
   /** Row ZL-5: the button that writes to the owner; it stands beside the row's own. */

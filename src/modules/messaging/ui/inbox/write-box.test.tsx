@@ -101,8 +101,8 @@ describe("Enter", () => {
     toNote();
     write("gọi lại");
     await enter();
+    expect(onSend, "note sent by Enter").not.toHaveBeenCalled();
     expect(onNote).toHaveBeenCalledExactlyOnceWith("gọi lại");
-    expect(onSend).not.toHaveBeenCalled();
   });
   it("does nothing while nothing can be sent", async () => {
     show(true);

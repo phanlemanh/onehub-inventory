@@ -198,13 +198,18 @@ describe("may-thay-man-hien", () => {
       khung: ["Listing", "Unit"],
       // Row 14 (hom-nay): Today lists units to call and reveals an owner's number.
       // Row ZL-5: it asks an owner from there, whom one may look up and invite in the same drawer.
+      // Row hom-nay-dung-khung-chung (0110): a call opens the unit's own record beside the list, with its photos and its owners.
       today: [
+        "Contact",
         "Conversation",
         "ConversationEntry",
         "Listing",
         "ListingOwner",
+        "ListingPhoto",
         "MessagingRelation",
         "OwnerCall",
+        "PendingUnit",
+        "Unit",
       ],
       // Row 16 (gui-link): Inventory sends the picked units as a share link («Gửi cho khách»).
       // Row 18b (Hỏi-6): the owner part edits the owner's contact (updateContact).

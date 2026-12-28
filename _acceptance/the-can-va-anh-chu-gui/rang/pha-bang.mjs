@@ -1194,6 +1194,29 @@ export const BREAKS = [
     check: [`${M}/ui/inbox/inbox-screen.test.tsx`, "a list that never stops growing does not keep it from being pressed"],
     want: "no press gets through any more",
   },
+  // Three breaks of signed records, one of row ZL-2 and two of row ZL-4, cut lines this row wrote again: kept here, on the
+  // lines as they are now.
+  {
+    of: "E2",
+    name: "Enter in the pane of notes sends the note to the owner",
+    edits: [[`${UI}/write-box.tsx`, "    void sendDraft();\n  };", "    void (note ? onSend(draft) : sendDraft());\n  };"]],
+    check: [WRITE, "in the note pane saves a note"],
+    want: "note sent by Enter",
+  },
+  {
+    of: "E2",
+    name: "one message sent again takes the next one along",
+    edits: [[`${M}/ui/inbox/conversation-pane.tsx`, "    own.shown();\n    const carried", "    const carried"]],
+    check: [`${M}/ui/inbox/inbox-screen.test.tsx`, "while the first is on its way, the second is not under the same press"],
+    want: "the second went by the press on the first",
+  },
+  {
+    of: "E2",
+    name: "nothing could be sent for a while, and «Gửi» takes a press made before",
+    edits: [[`${UI}/write-box.tsx`, "(unseen ?? words), !blocked)", "(unseen ?? words))"]],
+    check: [WRITE, "as «Gửi» comes back, a press at once is not for it"],
+    want: "sent by the press made before it came back",
+  },
   // After a lost answer the list is another one because the erase went through.
   {
     of: "E8",

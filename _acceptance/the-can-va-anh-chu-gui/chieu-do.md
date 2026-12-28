@@ -127,6 +127,9 @@
 | E2 | thêm | a list that grew for long is never held again | «sent again by a press on its way to what stood there» | `src/modules/messaging/ui/inbox/inbox-screen.test.tsx` |
 | E2 | thêm | the frame around a growing list is let go with it | «sent again by a press on its way to another message» | `src/modules/messaging/ui/inbox/inbox-screen.test.tsx` |
 | E2 | thêm | «Gửi lại» is held for as long as the list grows | «no press gets through any more» | `src/modules/messaging/ui/inbox/inbox-screen.test.tsx` |
+| E2 | thêm | Enter in the pane of notes sends the note to the owner | «note sent by Enter» | `src/modules/messaging/ui/inbox/write-box.test.tsx` |
+| E2 | thêm | one message sent again takes the next one along | «the second went by the press on the first» | `src/modules/messaging/ui/inbox/inbox-screen.test.tsx` |
+| E2 | thêm | nothing could be sent for a while, and «Gửi» takes a press made before | «sent by the press made before it came back» | `src/modules/messaging/ui/inbox/write-box.test.tsx` |
 | E8 | thêm | the list is another one after a lost answer, and nobody asks the server | «says nothing was erased, and nobody knows» | `src/modules/contacts/ui/erase-photos.test.tsx` |
 | E8 | thêm | the server is asked only while an answer is known to be lost | «says nothing was erased, and it was» | `src/modules/contacts/ui/erase-photos.test.tsx` |
 | E8 | thêm | a colleague erased them while the box was open, and nobody asks | «nobody asked the server» | `src/modules/contacts/ui/erase-photos.test.tsx` |
