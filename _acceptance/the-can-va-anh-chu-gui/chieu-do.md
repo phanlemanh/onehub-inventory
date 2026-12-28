@@ -124,6 +124,10 @@
 | E8 | thêm | the box grows when the list comes | «the box grows when the list comes» | `src/modules/contacts/ui/erase-photos.test.tsx` |
 | E8 | thêm | the erase does not ask for the list again | «erased on a list nobody saw» | `src/modules/contacts/ui/erase-photos.test.tsx` |
 | E2 | thêm | «Gửi lại» is not held as the list gets another height | «sent again by a press on its way to what stood there» | `src/modules/messaging/ui/inbox/inbox-screen.test.tsx` |
+| E2 | thêm | a press in the frame before the browser tells of the list goes | «sent again before the browser told that the list moved» | `src/modules/messaging/ui/inbox/inbox-screen.test.tsx` |
+| E2 | thêm | only the height of the list is looked at, not where the messages stand | «sent again though the message moved in a list of the same height» | `src/modules/messaging/ui/inbox/inbox-screen.test.tsx` |
+| E2 | thêm | messages that move in a list of the same height are seen only as somebody presses | «a press long after the messages moved is lost» | `src/modules/messaging/ui/inbox/inbox-screen.test.tsx` |
+| E2 | thêm | a list that takes itself to its end lets the press go | «sent again by a press while the list went to its end» | `src/modules/messaging/ui/inbox/inbox-screen.test.tsx` |
 | E2 | thêm | a list that grew for long is never held again | «sent again by a press on its way to what stood there» | `src/modules/messaging/ui/inbox/inbox-screen.test.tsx` |
 | E2 | thêm | the frame around a growing list is let go with it | «sent again by a press on its way to another message» | `src/modules/messaging/ui/inbox/inbox-screen.test.tsx` |
 | E2 | thêm | «Gửi lại» is held for as long as the list grows | «no press gets through any more» | `src/modules/messaging/ui/inbox/inbox-screen.test.tsx` |

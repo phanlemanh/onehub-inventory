@@ -993,6 +993,65 @@ describe("one conversation, then another", () => {
       expect(sent()).toHaveLength(1);
     });
 
+    it("a press in the frame before the browser tells of it sends nothing, and the next one does", async () => {
+      const grows = await opened();
+      const list = document.querySelector<HTMLElement>("[data-slot=message-scroller-content]")!;
+      vi.spyOn(list, "offsetHeight", "get").mockReturnValue(140);
+      await finger();
+      expect(sent(), "sent again before the browser told that the list moved").toEqual([]);
+      grows();
+      await pass(OWN_PRESS_MS + FRAME_MS);
+      await finger();
+      expect(sent()).toHaveLength(1);
+    });
+
+    /** One line gets as much higher as another gets lower: the list keeps its height, and nothing tells of it. */
+    const trades = (by: number) => {
+      const list = document.querySelector<HTMLElement>("[data-slot=message-scroller-content]")!;
+      vi.spyOn(list.children[1] as HTMLElement, "offsetTop", "get").mockReturnValue(by);
+      return list;
+    };
+
+    it("a list that keeps its height while the messages in it move: a press on its way there sends nothing", async () => {
+      await opened();
+      trades(151);
+      await finger();
+      expect(sent(), "sent again though the message moved in a list of the same height").toEqual(
+        [],
+      );
+      await pass(OWN_PRESS_MS + FRAME_MS);
+      await finger();
+      expect(sent()).toHaveLength(1);
+    });
+
+    it("messages that moved a while ago in a list of the same height: the first press goes", async () => {
+      await opened();
+      trades(151).lastElementChild!.append(document.createElement("i"));
+      await pass(OWN_PRESS_MS + FRAME_MS);
+      await finger();
+      expect(sent(), "a press long after the messages moved is lost").toHaveLength(1);
+    });
+
+    it("a list that takes itself to its end: no press goes while it moves, and the first one after that does", async () => {
+      await opened();
+      const view = document.querySelector("[data-slot=message-scroller-viewport]")!;
+      view.setAttribute("data-autoscrolling", "");
+      fireEvent.scroll(view);
+      await finger();
+      expect(sent(), "sent again by a press while the list went to its end").toEqual([]);
+      view.removeAttribute("data-autoscrolling");
+      await pass(OWN_PRESS_MS + FRAME_MS);
+      await finger();
+      expect(sent()).toHaveLength(1);
+    });
+
+    it("a list that the person scrolls: the press goes", async () => {
+      await opened();
+      fireEvent.scroll(document.querySelector("[data-slot=message-scroller-viewport]")!);
+      await finger();
+      expect(sent(), "held by a scroll of the person").toHaveLength(1);
+    });
+
     it("a list that grew for long, stood still and grows again: held anew", async () => {
       const grows = await opened();
       for (let ms = 0; ms < 3_000; ms += 200) {

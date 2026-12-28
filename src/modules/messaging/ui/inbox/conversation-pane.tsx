@@ -10,7 +10,7 @@ import {
   RotateCcwIcon,
   UserXIcon,
 } from "lucide-react";
-import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "cn";
 
 import { OWN_PRESS_MS, useOwnPress } from "@/components/candidate/own-press";
@@ -224,6 +224,15 @@ const writtenAt = (entry: EntryView) => (entry.kind === "in" ? entry.wroteAt : e
 /** For how long a list whose height changes without a pause starts the wait of «Gửi lại» again; the last wait comes on top of it. */
 const HELD_MS = 3 * OWN_PRESS_MS;
 
+/** How high the list of messages and the frame around it are, and where each message ends in it, wherever it is scrolled to. */
+const placesIn = (box: HTMLElement | null) => {
+  const list = box?.querySelector<HTMLElement>("[data-slot=message-scroller-content]");
+  const ends = [...(list?.children ?? [])].map((line) =>
+    line instanceof HTMLElement ? line.offsetTop + line.offsetHeight : 0,
+  );
+  return [box?.offsetHeight, list?.offsetHeight, ...ends].join(" ");
+};
+
 function Said({ view, now, actions }: { view: ConversationView; now: Date; actions: TalkActions }) {
   // SP-3: «Gửi lại» of one message moves away as another goes, comes or ends, and that of the next is under the finger.
   const own = useOwnPress(
@@ -233,28 +242,72 @@ function Said({ view, now, actions }: { view: ConversationView; now: Date; actio
   );
   // So it does as a line comes or goes under the list («… cũng đang mở cuộc trò chuyện này»): the list is lower, and moves up.
   const box = useRef<HTMLDivElement>(null);
+  /** Where everything stood as it was looked at last. */
+  const stood = useRef("");
+  const moved = useCallback(() => {
+    const was = stood.current;
+    stood.current = placesIn(box.current);
+    return was !== stood.current;
+  }, []);
   const { shown } = own;
   useEffect(() => {
     if (!box.current || typeof ResizeObserver === "undefined") return;
-    const frame = new ResizeObserver(() => shown());
+    moved();
+    const frame = new ResizeObserver(() => {
+      moved();
+      shown();
+    });
     frame.observe(box.current);
     // And as anything among the messages comes, goes or gets another height. While that never ends, the wait starts again for
     // `HELD_MS` and no longer: a button that takes no press at all is of no use to anybody.
     let began = -Infinity;
     let last = -Infinity;
-    const lines = new ResizeObserver(() => {
+    const changed = () => {
+      moved();
       const now = performance.now();
       if (now - last >= OWN_PRESS_MS) began = now;
       last = now;
       if (now - began < HELD_MS) shown();
+    };
+    const lines = new ResizeObserver(changed);
+    // One line can get as much higher as another gets lower: the list keeps its height, and the button moves all the same.
+    const words = new MutationObserver(() => {
+      if (placesIn(box.current) !== stood.current) changed();
     });
     const list = box.current.querySelector("[data-slot=message-scroller-content]");
-    if (list) lines.observe(list);
+    if (list) {
+      lines.observe(list);
+      words.observe(list, { childList: true, characterData: true, subtree: true });
+    }
+    // Asked for its newest message, the list takes itself there: nothing gets another size, and a press on «Gửi lại» meanwhile
+    // is on whatever comes by. Scrolled by the person, it goes where they take it.
+    const view = box.current.querySelector("[data-slot=message-scroller-viewport]");
+    const scrolled = () => {
+      if (view?.hasAttribute("data-autoscrolling")) changed();
+    };
+    view?.addEventListener("scroll", scrolled, { capture: true, passive: true });
     return () => {
       frame.disconnect();
       lines.disconnect();
+      words.disconnect();
+      view?.removeEventListener("scroll", scrolled, { capture: true });
     };
-  }, [shown]);
+  }, [moved, shown]);
+  // The browser tells of a height once a frame: a press may come after the list moved and before the word of it.
+  const beforeTold = () => {
+    if (stood.current && moved()) shown();
+  };
+  const guard: typeof own.guard = {
+    ...own.guard,
+    onPointerDownCapture: (e) => {
+      beforeTold();
+      own.guard.onPointerDownCapture(e);
+    },
+    onClickCapture: (e) => {
+      beforeTold();
+      own.guard.onClickCapture(e);
+    },
+  };
   const resend = async (entry: EntryView, text: string) => {
     const asked = entry.kind === "out" && entry.ask !== undefined;
     own.shown();
@@ -316,7 +369,7 @@ function Said({ view, now, actions }: { view: ConversationView; now: Date; actio
                         resent={
                           one.entry.kind === "out" && last.get(one.entry.text) !== one.entry.id
                         }
-                        own={own.guard}
+                        own={guard}
                         onResend={(text) => resend(one.entry, text)}
                       />
                     </div>
