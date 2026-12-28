@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui]
 screens: []
-status: verified
+status: signed-off
 design_doc: _acceptance/hop-hoi-mot-cach-tra-loi/design.md
 approved_by: Manh Phan
 approved_at: 2026-12-27
@@ -153,3 +153,14 @@ Không đổi quyền hay đường vào của vai nào.
 - Hỏi-1 trả lời khác thì AC-1 tới AC-6 và AC-10 viết lại; Hỏi-2 khác thì câu cuối của AC-1 đổi và bỏ AC-12; Hỏi-3 khác thì AC-7 và AC-8 thu về ba hộp; Hỏi-4 khác thì thêm khoảng bốn tiêu chí và cần một dòng giữ cỡ.
 - AC-10 và phép đo E11 đã ra khỏi hồ sơ này: hàng kia chưa vào nhánh chính, chủ kho trả lời «Tách ra» ngày 27/12. Các tiêu chí khác giữ nguyên chữ đã duyệt.
 - Bốn ca bấm thật trước cổng: xem mục «Đã đo» của design.md.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-28:
+  - Ngoài-1: Một phép kiểm đã ký của hàng «chạm hai lần không đổi giá» báo đỏ nếu chạy lại, vì còn đòi hai bài cũ không đổi; lưới trước khi gộp không đòi chạy lại nó.
+  - Ngoài-2: Cùng chuyện với Ngoài-1.
+  - Ngoài-3: Ba ca kiểm việc che số máy gõ lẫn chữ chưa chứng minh được là chúng thấy số lọt; hôm nay số vẫn được che đúng.
+  - Ngoài-4: Ca «căn không còn ai giữ» dùng câu trả lời gõ tay, không lấy từ máy chủ.
+  - Ngoài-6: Danh sách tệp canh thiếu hai tệp giữ luật «không ghi đè người khác» của hộp Gắn sang căn khác.
+  - Ngoài-7: Ca kiểm việc dọn dải báo của Đổi vai khi đổi phiên chưa chứng minh được là nó đỏ được.
+  - Ngoài-8: Phép dò «không địa chỉ nào có chữ đã gõ» chỉ có đối chứng ở một nơi.
+  - Ngoài-9: Bài canh nhịp bấm hai lần chưa xét cách bấm đúp dựng sẵn và các thư mục con.
+  - Ngoài-10: Cách xếp chồng lời báo mới đo trên khung dựng tay, chưa đo trên thư viện thật.
+  - Ngoài-11: Hai ca «bản ghi không còn» dùng mã trả lời khác mã máy chủ thật gửi.
