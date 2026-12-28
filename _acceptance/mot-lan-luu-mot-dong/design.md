@@ -17,6 +17,10 @@ thêm. Hộp thư Zalo đã làm như vậy từ migration 072.
 | Màn | `call-mode.tsx`, `call-result.tsx`, `call-copy.ts` |
 | Trao mã cho cửa lưu | tệp mới `ui/record-parts/call-press-key.ts`. Không sửa `listing-details-edit.tsx`, `use-listing-cell-edit.tsx`, `use-change.tsx` |
 
+**Khoá khi nâng.** Migration 089 chỉ chạm `owner_calls`: thêm một cột, một điều kiện trên chính cột ấy và một chỉ mục. Không khoá ngoài mới,
+không câu nào đọc hay sửa bảng khác trong cùng giao dịch, nên không thể chặn nhau với người đang lưu vì khoá hai bảng ngược thứ tự.
+Người đang lưu cuộc gọi chỉ chờ tới khi 089 xong.
+
 **Khoá lưu lại không phải mã trần.** Máy chủ băm mã cùng người, căn và toàn bộ nội dung. Dòng cuộc gọi không giữ giá hay chi tiết đã
 trả lời, nên so từng phần với dòng cũ là không đủ. Băm thì nội dung khác thành khoá khác, tức một cuộc khác. Mã trần không được lưu.
 
@@ -94,7 +98,7 @@ mã trên `main` sau khi #460 đã vào, không xếp chồng lên ZL-6. Trướ
 
 ### 4. Hành vi
 
-Câu hỏi đứng đúng chỗ và đúng cách bày nút mà mỗi khối đang dùng cho câu hỏi giá lệch quá 20%. «Thôi» vẫn rời cuộc gọi như hôm nay. Hai câu hỏi cùng cần thì hỏi giá trước. Lần chạm thứ
+Câu hỏi đứng đúng chỗ và đúng cách bày nút mà mỗi khối đang dùng cho câu hỏi giá lệch quá 20%. «Thôi» vẫn rời cuộc gọi như hôm nay, và vẫn hỏi «Bỏ thay đổi?» khi đã gõ chữ hay số. Hai câu hỏi cùng cần thì hỏi giá trước. Lần chạm thứ
 hai của cú bấm đôi không trả lời câu hỏi. Đọc được bằng trình đọc màn hình như câu lỗi hôm nay.
 
 ### 5. Xuất xứ component

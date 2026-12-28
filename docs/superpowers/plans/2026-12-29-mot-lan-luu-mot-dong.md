@@ -51,7 +51,7 @@
 **Interfaces:** Produces cột `owner_calls.request_key text null`, chỉ mục duy nhất `owner_calls_one_press on (company_id, request_key)`.
 
 - [ ] Viết hai ca cách ly trước: sàn B dùng khoá của sàn A thì ghi được và không thấy dòng của A; vai ứng dụng không sửa được `request_key`. Chạy. Expected: đỏ, «column request_key does not exist».
-- [ ] Migration: thêm cột, `check (request_key ~ '^[0-9a-f]{64}$')`, chỉ mục duy nhất. Không đổi quyền, không đổi luật theo dòng.
+- [ ] Migration: thêm cột, `check (request_key ~ '^[0-9a-f]{64}$')`, chỉ mục duy nhất. Không đổi quyền, không đổi luật theo dòng. Chỉ chạm `owner_calls`; không khoá ngoài mới, không câu nào chạm bảng khác.
 - [ ] Ontology: `requestKey` (`type: string`, `display: none`), luật `one-press-one-call`. `make gen`, `make ontology`. Expected: xanh.
 - [ ] Chạy lại bộ cách ly. Expected: xanh. Đổi chỉ mục thành không theo sàn trên bản chép. Expected: đỏ, gọi tên `owner_calls`.
 - [ ] Commit `feat: a call keeps the key of the press that saved it`.
@@ -128,16 +128,17 @@
   - `onceMore`: «Bạn vừa ghi «Không nghe máy» cho căn này lúc 14:05. Ghi thêm một cuộc nữa?»; khác ngày hôm nay thì kèm ngày, theo định dạng ngày giờ chung của kho.
   - `confirmOnceMore`: «Ghi thêm cuộc này».
 - [ ] Viết E3 theo `expected`, ba chỗ ghi. Chạy. Expected: đỏ.
-- [ ] Hai màn: `lost.leaves` lúc rời máy, `handPress` ngay sau đó; `press.kept` thì coi như đã lưu; `press.at` thì hiện câu hỏi ở chỗ câu hỏi giá. Đồng ý → `lost.agreed`. Kiểm `lost.unsure` trước phép kiểm giá trùng và khi lựa chọn biến mất.
+- [ ] Hai màn: `lost.leaves` lúc rời máy, `handPress` ngay sau đó; `press.kept` thì coi như đã lưu; `press.at` thì hiện câu hỏi ở chỗ câu hỏi giá. Đồng ý → `lost.agreed`. «Thôi» đi đúng đường rời hôm nay, kể cả «Bỏ thay đổi?». Kiểm `lost.unsure` trước phép kiểm giá trùng và khi lựa chọn biến mất.
 - [ ] Lối `writes="change"` không gọi phần nào ở trên.
 - [ ] Chạy E3 và bài cũ của cuộc gọi. Expected: xanh; sửa đúng các ca đã kê. Các bản phá của E3. Expected: mỗi bản đỏ đúng một câu.
 - [ ] Commit `feat: pressing save again keeps one call`.
 
 ### Task 7: Phép đo lớp, bài cũ, lệnh đo
 
-**Files:** Create `tests/mot-lan-luu/doors.test.ts`, `tests/mot-lan-luu/old-cases.test.ts`, `tests/e2e-db/mot-lan-luu.spec.ts`, `_acceptance/mot-lan-luu-mot-dong/rang/chay.sh`
+**Files:** Create `tests/mot-lan-luu/doors.test.ts`, `tests/mot-lan-luu/doors.yaml` (bảng khai), `tests/mot-lan-luu/old-cases.test.ts`, `tests/e2e-db/mot-lan-luu.spec.ts`, `_acceptance/mot-lan-luu-mot-dong/rang/chay.sh`
 
 - [ ] E6: đọc mọi câu tạo dòng và mọi nơi gọi chung một câu, đối chiếu bảng khai bốn loại.
+- [ ] E6 nằm trong bộ bài thường (`make test`), không chỉ trong `chay.sh`.
 - [ ] E7: so số ca và số câu đòi với base; bảng ca đã sửa.
 - [ ] E4 và ảnh của E8: máy chủ thật ghi xong rồi mới cắt câu trả lời; khẳng định bảng có một dòng trước khi bấm lại. Không thêm `--reporter`.
 - [ ] `chay.sh`: `server`, `together`, `screen`, `browser`, `isolation`, `doors`, `old`, `shots`; mỗi phần tự đặt môi trường, soát tệp bài có thật.

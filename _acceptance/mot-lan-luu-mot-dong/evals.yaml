@@ -57,7 +57,7 @@ evals:
     executor: test
     cmd: bash _acceptance/mot-lan-luu-mot-dong/rang/chay.sh doors
     paths: ["src/**/*.ts", "db/migrations/**", "tests/mot-lan-luu/**"]
-    expected: "exit 0; đọc mọi câu tạo dòng trong src và trong hàm của db/migrations còn hiệu lực, in số đếm khác 0; mỗi câu khớp đúng một dòng khai thuộc một trong bốn loại, kèm lý do. Câu tạo dòng có nhiều nơi gọi thì khai từng nơi: cuộc gọi từ cửa lưu căn «có mã lần bấm», từ gợi ý trả lời tin nhắn «chống lặp bằng cách khác» khi lối ấy đã có trong main; ảnh căn và lần nạp tệp khai «chưa có, để lát sau». Chiều đỏ: thêm một câu tạo dòng, hay một nơi gọi mới, không khai → «undeclared: <tệp>»; dòng khai không còn câu nào khớp → «declared but gone: <tên>»"
+    expected: "exit 0; bài này nằm trong bộ bài thường của kho nên mọi PR đều chạy nó; phạm vi tệp ở đây chỉ để biết khi nào phải chấm lại hồ sơ. Đọc mọi câu tạo dòng trong src và trong hàm của db/migrations còn hiệu lực, in số đếm khác 0; mỗi câu khớp đúng một dòng trong bảng khai, thuộc một trong bốn loại, kèm lý do. Câu tạo dòng có nhiều nơi gọi thì khai từng nơi: cuộc gọi từ cửa lưu căn «có mã lần bấm», từ gợi ý trả lời tin nhắn «chống lặp bằng cách khác» khi lối ấy đã có trong main; ảnh căn và lần nạp tệp khai «chưa có, để lát sau». Chiều đỏ: thêm một câu tạo dòng, hay một nơi gọi mới, không khai → «undeclared: <tệp>»; dòng khai không còn câu nào khớp → «declared but gone: <tên>»"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E7
@@ -67,7 +67,7 @@ evals:
     cmd: bash _acceptance/mot-lan-luu-mot-dong/rang/chay.sh old
     long_running: 60
     paths: ["tests/**", "src/modules/**/*.test.tsx", "src/modules/**/*.test.ts"]
-    expected: "exit 0; mọi bài có từ trước của cuộc gọi xanh. Bài nào hàng này sửa được kê từng ca, câu cũ, câu mới và dòng nào của bảng «Hành vi đã ký bị đổi»; số ca và số câu đòi của mỗi tệp không ít hơn ở base. tests/db/don-mot-kieu-goi.db.test.ts không đổi một ký tự. Chiều đỏ: bản chép bỏ một ca → «<tệp>: fewer cases than the base»; sửa một ca không kê → «<ca>: changed and not listed»"
+    expected: "exit 0; mọi bài có từ trước của cuộc gọi, liệt ở paths, xanh. Bài khác có nhắc tới cuộc gọi chạy trong bộ bài thường và ở CI. Bài nào hàng này sửa được kê từng ca, câu cũ, câu mới và dòng nào của bảng «Hành vi đã ký bị đổi»; số ca và số câu đòi của mỗi tệp không ít hơn ở base. tests/db/don-mot-kieu-goi.db.test.ts không đổi một ký tự. Chiều đỏ: bản chép bỏ một ca → «<tệp>: fewer cases than the base»; sửa một ca không kê → «<ca>: changed and not listed»"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E8
@@ -95,6 +95,6 @@ evals:
     criterion: AC-9
     executor: script
     cmd: config:executors.design.floor
-    paths: ["src/modules/listings/ui/**"]
+    paths: ["src/modules/listings/ui/record-parts/call-*", "src/modules/listings/ui/http-save-door.ts"]
     expected: "exit 0; không có mã màu thô trên tệp giao diện hàng chạm. Lưới chung của kho, không phải bằng chứng riêng cho AC-9"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]

@@ -52,8 +52,9 @@ từ khối nhắc cọc và tạm ngừng ở Hôm nay. Danh sách «Gọi ch�
   có đúng một cuộc; lần hỏng không để lại cuộc, giá sàn hay thay đổi nào của căn. Nếu căn vừa bị người khác đổi thì màn nói đúng
   điều ấy, vì lúc này đã chắc cuộc trước chưa được ghi.
 - AC-8 (Hỏi-1, theo lối khuyên): Given vừa ghi một cuộc cho một căn, When tải lại trang rồi ghi cùng kết quả và cùng ghi chú trong
-  vòng 10 phút, Then màn hỏi trước khi ghi, có nói giờ của cuộc trước; đồng ý thì ghi thêm đúng một cuộc; chưa đồng ý thì không ghi gì
-  và chữ đã gõ còn nguyên. Quá 10 phút, khác kết quả, khác ghi chú, cuộc trước của người khác hay ghi từ tin nhắn thì không hỏi.
+  vòng 10 phút, Then màn hỏi trước khi ghi, có nói giờ của cuộc trước. Khi câu hỏi còn hiện: chưa ghi gì, chữ đã gõ còn nguyên. Đồng ý:
+  ghi thêm đúng một cuộc. «Thôi»: rời cuộc gọi, không ghi, đúng như «Thôi» hôm nay: đã gõ chữ hay số thì màn hỏi «Bỏ thay đổi?» trước,
+  bỏ thì chữ mất, ở lại thì chữ còn; chưa gõ gì thì rời ngay. Quá 10 phút, khác kết quả, khác ghi chú, cuộc trước của người khác hay ghi từ tin nhắn thì không hỏi.
 - AC-9 (Hỏi-2, theo lối khuyên): Given cuộc gọi vừa gửi mất câu trả lời và nội dung còn nguyên, Then câu dưới các lựa chọn bảo bấm
   «Lưu» lại và nói không bị ghi thành hai cuộc, kể cả khi lần bấm lại rơi vào lúc máy mất mạng. When máy mất mạng từ trước lần gửi đầu
   và không còn lần nào chưa rõ, Then vẫn là câu «Chưa lưu — mất kết nối mạng…» của hôm nay. Câu báo sau khi đã rời cuộc gọi không đổi.
