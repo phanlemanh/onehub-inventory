@@ -5,7 +5,7 @@ slug: gia-chua-ro-don-vi
 risk_tier: T2
 surfaces: [ui, api]
 screens: [inventory, today, nhap-tep]
-status: verified
+status: signed-off
 approved_by: Phan Le Manh
 approved_at: 2026-12-26
 design_doc: _acceptance/gia-chua-ro-don-vi/design.md
@@ -109,3 +109,11 @@ Hàng này không đổi vai nào vào màn nào.
 - **Một câu cho cả cột (AC-10), đo trên bản thử.** 53 bảng giá bán (2.400 ô, 1.797 giá khác nhau) và một cột thuê tự dựng 60 giá, ba cách viết, năm trạng thái đơn vị: sau một câu trả lời, 0 ô còn hỏi, 0 ô sai. Không giá nào của 53 bảng xa giá ở giữa quá 5 lần. Cột lẫn `4,650 ; 8,000 ; 5,200`: bấm «tỷ» rồi trả lời riêng `8,000` thì ra 4,65 tỷ · 8 triệu · 5,2 tỷ. Bản thử đo cách đọc, chưa có màn hỏi.
 - Ngoài-1 (máy định tuyến 2026-12-28, đề xuất S4 known-limits): Khi nạp tệp, sau khi đã trả lời câu chung, câu hỏi riêng của một giá vẫn có thể báo «Chưa đọc ra số tiền» nếu dòng đầu mang giá ấy bị bỏ ra hoặc là căn đã có tin. Máy vẫn ghi đúng giá theo câu trả lời, nhưng người nạp có thể tưởng chưa xong và gõ lại. — `src/modules/imports/ui/value-questions.tsx`
 - Ngoài-2 (máy định tuyến 2026-12-28, đề xuất S4 known-limits): Hôm nay người dùng không gặp gì: phí môi giới ngoài khoảng vẫn bị chặn gửi và có báo. Nhưng nếu sau này luật chặn ấy bị hỏng ở vài trường hợp, bài kiểm không phát hiện, và cuộc gọi có thể được gửi mà bỏ mất giá thực nhận vừa gõ. — `tests/gia-chua-ro-don-vi-man.test.tsx`
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-28:
+  - Ngoài-1: đã trả lời câu chung mà câu riêng của một giá vẫn có thể ghi «Chưa đọc ra số tiền»; giá ghi vào vẫn đúng.
+  - Ngoài-2: bài kiểm thiếu ca phí môi giới ngoài khoảng khi chưa gõ giá chào, và ở bốn kết quả cuộc gọi khác.
+  - Thêm-1: trình đọc màn hình không đọc dòng «Hiểu là: …» ở hồ sơ căn.
+  - Thêm-2: tài liệu khuôn của hồ sơ căn chưa tả câu hỏi giá mới.
+  - Bảy giới hạn khác, trong đó hai chỗ nạp tệp còn có thể ghi sai giá, nằm ở mục «Giới hạn đã biết» của `the-cong-2.md`.
+- Đo-1, chủ kho chọn ngày 2026-12-28: phép E2 của `gia-so-tran-dung-don-vi` được cho phép đúng 9 dòng bài nạp cũ đã đổi trên `main`, nêu ở `rang/dong-da-doi.tsv` của hồ sơ ấy. Chữ đã duyệt trong `evals.yaml` giữ nguyên.
+- Bước `repin-lane` trước chữ ký ngày 2026-12-28 không chạy, vì khoá máy chấm thuộc dãy khác. Thay bằng phép chỉ đọc `pr-san-sang.mjs --chi-xet` (mã 0, «0 tệp vật đổi so verified_commit 314c2ab»).
