@@ -7,8 +7,18 @@ import type { InCharge } from "./places";
 import type { RelationView, ZaloOffer } from "./relation";
 import type { NotDone } from "./service-protocol";
 
-/** What the service may give, and what the product knows by itself; `locked`: the conversation was locked meanwhile (row ZL-3). */
-export type NotSentReason = NotDone | "number-changed" | "locked";
+/**
+ * What the service may give, and what the product knows by itself. `locked`: the conversation was locked meanwhile (row ZL-3).
+ * `unit-moved`: it asked about a unit that had another keeper, or another owner, when it was about to go (row ZL-5).
+ */
+export type NotSentReason = NotDone | "number-changed" | "locked" | "unit-moved";
+
+/**
+ * The unit a message asks about, and who may send it again: only its keeper of now (row ZL-5). `gone`: the unit was removed from the
+ * inventory since, so nobody may, and nothing of it is told.
+ */
+export type AskOf =
+  ({ unitCode: string } & ({ again: true } | { holder: string | null })) | { gone: true };
 
 export type EntryView =
   | {
@@ -41,6 +51,8 @@ export type EntryView =
       at: string;
       delivery: "sending" | "delivered" | "not-sent" | "unclear";
       why?: NotSentReason;
+      /** Only of a message sent from a row of Today. */
+      ask?: AskOf;
     };
 
 /** What was said or noted; the other lines say what was done about the conversation. */

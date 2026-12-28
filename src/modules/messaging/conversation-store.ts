@@ -3,6 +3,7 @@
 import { mayAddNumber, readContactBriefs, readContactPhones } from "@/modules/contacts/server";
 import { sessionMemberName, type DbClient } from "@/modules/identity/server";
 import {
+  readHolders,
   readKeptUnits,
   readOwnedUnits,
   readUnitsById,
@@ -39,9 +40,10 @@ type EntryRow = {
   at: Date;
   delivery: Extract<EntryView, { kind: "out" }>["delivery"];
   why: NotSentReason | null;
+  listing: string | null;
 };
 const ENTRY = `e.id::text as id, e.seq::text as seq, e.kind, e.body, e.text, e.cut, e.author_name as author, e.about_name as about,
-               e.wrote_at as at, e.delivery, e.why`;
+               e.wrote_at as at, e.delivery, e.why, e.listing_id::text as listing`;
 
 function entryView(row: EntryRow): EntryView {
   const base = { id: row.id, seq: Number(row.seq) };
@@ -61,6 +63,21 @@ function entryView(row: EntryRow): EntryView {
   const written = { ...base, text: row.text!, author: row.author!, at };
   if (row.kind === "note") return { ...written, kind: "note" };
   return { ...written, kind: "out", delivery: row.delivery, ...(row.why && { why: row.why }) };
+}
+
+/** The entries of one conversation, each question with its unit and who may ask it again. */
+async function entryViews(client: DbClient, rows: readonly EntryRow[]): Promise<EntryView[]> {
+  const ids = [...new Set(rows.flatMap((row) => row.listing ?? []))];
+  const units = new Map((await readHolders(client, ids)).map((of) => [of.listingId, of] as const));
+  return rows.map((row) => {
+    const view = entryView(row);
+    if (view.kind !== "out" || !row.listing) return view;
+    // A removed unit is read by nobody. The message still asked about one: called a plain message, it could be sent again.
+    const unit = units.get(row.listing);
+    if (!unit) return { ...view, ask: { gone: true } };
+    const { unitCode, holder, mine } = unit;
+    return { ...view, ask: mine ? { unitCode, again: true } : { unitCode, holder } };
+  });
 }
 
 type ConversationState = {
@@ -261,12 +278,16 @@ export async function readConversation(
   const where = { numberChanged: talk.numberChanged, sameAccount: talk.account === state.account };
   const closed = closedFor(where);
   const usable = talks.filter((t) => t.account === state.account && !t.numberChanged);
-  const open = sendBlock({
+  const asIs = sendBlock({
     channel: state.channel.state,
     wrote: talk.lastInSeq !== null,
     ...where,
     foundOnAccount: usable.length > 0,
   });
+  // Whether this person may write first to somebody who never wrote is for the database to say, as at the press (row ZL-5); a
+  // friend whose contact was just merged is locked like anybody else.
+  const open =
+    asIs === "never-wrote" && !closed && (await mayGoFirst(client, talk.id)) ? null : asIs;
   const { mayFind, ...held } = open === null ? await lockOf(client, talk.id, contactId) : {};
   const block = held.lock ? "locked" : open;
   const find = contactId && endsWithLookup(block) ? await lookupOf(client, contactId) : null;
@@ -289,7 +310,7 @@ export async function readConversation(
     ...(find && { find }),
     ...(closed && { closed }),
     ...(closed && usable.some((t) => t.lastInSeq !== null) && { wroteElsewhere: true }),
-    entries: entries.slice(0, PAGE).reverse().map(entryView),
+    entries: await entryViews(client, entries.slice(0, PAGE).reverse()),
     more: entries.length > PAGE,
     keptUnits,
   };
@@ -324,6 +345,14 @@ async function lockOf(
   return lock ? { lock } : {};
 }
 
+async function mayGoFirst(client: DbClient, conversationId: string): Promise<boolean> {
+  const { rows } = await client.query(
+    "select coalesce(app.messaging_may_send($1), 'locked') = 'locked' as open",
+    [conversationId],
+  );
+  return (rows as { open: boolean }[])[0]!.open;
+}
+
 /** Whether the person of the session may look up the numbers of this contact; of somebody at none, who may for the whole company. */
 async function mayLookUp(client: DbClient, contactId: string | null): Promise<boolean> {
   const scope = await lookupScope(client);
@@ -350,25 +379,72 @@ async function readEntry(client: DbClient, where: string, values: unknown[]) {
     `select ${ENTRY} from conversation_entries e where ${where}`,
     values,
   );
-  return rows[0] ? entryView(rows[0] as EntryRow) : null;
+  return (await entryViews(client, rows as EntryRow[]))[0] ?? null;
 }
 
 export type Written = { requestId: string; text: string };
 
+/**
+ * The message as stored, with the task that takes it away. In no conversation nothing new can be placed: a press that was
+ * stored before, in one that cannot be read any more, answers with its task alone.
+ */
+export async function placeMessage(
+  client: DbClient,
+  conversationId: string | null,
+  { requestId, text, ...about }: Written & { listingId?: string; again?: string },
+): Promise<
+  { entry: EntryView | null; taskId: string } | "forbidden" | "conflict" | { refused: PlaceRefusal }
+> {
+  const placed = await placeTask(client, {
+    kind: "send-text",
+    conversationId,
+    text,
+    requestId,
+    ...about,
+  });
+  if (!placed.placed) return placed.why === "not-allowed" ? "forbidden" : { refused: placed.why };
+  if (conversationId === null) return { entry: null, taskId: placed.taskId };
+  // The same request id used for another conversation is a mistake of the caller, not a message of this one.
+  const entry = await readEntry(client, "e.id = $1 and e.conversation_id = $2", [
+    placed.entryId,
+    conversationId,
+  ]);
+  return entry ? { entry, taskId: placed.taskId } : "conflict";
+}
+
+/**
+ * What became of presses of this person whose answers were lost: those that are stored, with their tasks. Only read: nothing is placed.
+ * The message comes with it while this person can read it.
+ */
+export async function readStored(
+  client: DbClient,
+  requestIds: readonly string[],
+): Promise<{ requestId: string; taskId: string; entry: EntryView | null }[]> {
+  const { rows } = await client.query(
+    `select request_id::text as "requestId", task_id::text as "taskId", entry_id::text as "entryId"
+       from app.messaging_stored($1::uuid[])`,
+    [requestIds],
+  );
+  const stored = rows as { requestId: string; taskId: string; entryId: string | null }[];
+  const { rows: written } = await client.query(
+    `select ${ENTRY} from conversation_entries e where e.id = any ($1::uuid[])`,
+    [stored.map(({ entryId }) => entryId)],
+  );
+  const entries = await entryViews(client, written as EntryRow[]);
+  return stored.map(({ entryId, ...press }) => ({
+    ...press,
+    entry: entries.find(({ id }) => id === entryId) ?? null,
+  }));
+}
+
 export async function sendMessage(
   client: DbClient,
   conversationId: string,
-  { requestId, text }: Written,
+  written: Written & { listingId?: string; again?: string },
 ): Promise<EntryView | "forbidden" | "conflict" | { refused: PlaceRefusal }> {
-  const placed = await placeTask(client, { kind: "send-text", conversationId, text, requestId });
-  if (!placed.placed) return placed.why === "not-allowed" ? "forbidden" : { refused: placed.why };
-  // The same request id used for another conversation is a mistake of the caller, not a message of this one.
-  return (
-    (await readEntry(client, "e.id = $1 and e.conversation_id = $2", [
-      placed.entryId,
-      conversationId,
-    ])) ?? "conflict"
-  );
+  const placed = await placeMessage(client, conversationId, written);
+  if (typeof placed !== "object" || "refused" in placed) return placed;
+  return placed.entry ?? "conflict";
 }
 
 export async function addNote(

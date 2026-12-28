@@ -14,7 +14,14 @@ import { LABELS } from "@/generated/labels";
 import { formatTime } from "@/lib/format";
 
 import type { Words as WordsView } from "../../conversation";
-import { bodySentence, INBOX_COPY, notSentSentence, seeOnPhone } from "./copy";
+import {
+  ASKED_ABOUT_GONE,
+  askedByHolder,
+  bodySentence,
+  INBOX_COPY,
+  notSentSentence,
+  seeOnPhone,
+} from "./copy";
 
 // A message that did not go keeps the look of the others: red words on the store's red bubble are too faint to read here, and the
 // sentence under it says what happened.
@@ -82,7 +89,11 @@ export function Entry({
               <CircleAlertIcon className="mt-px size-3.5 shrink-0 text-destructive" aria-hidden />
               {entry.delivery === "unclear" ? INBOX_COPY.unclear : notSentSentence(entry.why)}
             </span>
-            {resent ? null : (
+            {resent ? null : entry.ask && "gone" in entry.ask ? (
+              <NotNow>{ASKED_ABOUT_GONE}</NotNow>
+            ) : entry.ask && "holder" in entry.ask ? (
+              <NotNow>{askedByHolder(entry.ask.holder)}</NotNow>
+            ) : (
               <Resend locked={locked} own={own} onPress={() => onResend(entry.text)} />
             )}
           </div>
@@ -109,6 +120,15 @@ function Words({ entry, who }: { entry: WordsView; who: string | undefined }) {
   );
 }
 
+function NotNow({ children }: { children: string }) {
+  return (
+    <span className="flex items-start gap-1 text-muted-foreground">
+      <LockIcon className="mt-px size-3.5 shrink-0" aria-hidden />
+      {children}
+    </span>
+  );
+}
+
 function Resend({
   locked,
   own,
@@ -120,13 +140,7 @@ function Resend({
 }) {
   const pressed = useRef(false);
   const [busy, setBusy] = useState(false);
-  if (locked)
-    return (
-      <span className="flex items-center gap-1 text-muted-foreground">
-        <LockIcon className="size-3.5 shrink-0" aria-hidden />
-        {INBOX_COPY.cannotResend}
-      </span>
-    );
+  if (locked) return <NotNow>{INBOX_COPY.cannotResend}</NotNow>;
   const press = async () => {
     if (pressed.current) return;
     pressed.current = true;

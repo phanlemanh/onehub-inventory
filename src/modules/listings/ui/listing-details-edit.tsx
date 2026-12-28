@@ -32,6 +32,8 @@ export interface WriteTurn {
   ahead?: Promise<void> | undefined;
   /** Told the version it leaves over. False keeps it here: nothing is sent, and the write answers «fault». */
   leaves: (version: number) => boolean;
+  /** The version the person had when what is sent was made, when that is not the press: a box opened again. */
+  seen?: number | undefined;
 }
 
 /** The project of a waiting unit: as its field shows it, and as an undo gives it back (row DT-5). */

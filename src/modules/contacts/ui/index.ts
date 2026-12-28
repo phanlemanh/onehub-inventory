@@ -13,6 +13,7 @@ export { useOwnerPart, type OwnerPart } from "./owner-part";
 // Row 13a (`lien-he-tren-luoi`): the Contacts screen's grid and the door it writes through.
 export {
   ContactsGrid,
+  ContactsWaysBack,
   LiveContactsScreen,
   SampleContactsScreen,
   type ContactsState,

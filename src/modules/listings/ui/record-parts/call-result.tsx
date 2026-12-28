@@ -113,6 +113,12 @@ export interface CallResultPanelProps {
  */
 export const SAVE_PLACE = "min-w-36";
 
+/**
+ * The two answers to a question about the price: one above the other at the start of the row, clear of the width of
+ * SAVE_PLACE at its end, so a second tap on the save that asked finds nothing. The way out is the lower one.
+ */
+const ASK_PLACE = "flex flex-1 flex-col-reverse items-start gap-2 [&>button]:min-h-11";
+
 /** The outcome a row-14 choice stands for on its own; the deal choice stands for its three paths. */
 const choiceOutcome = (c: CallChoice): OwnerCallOutcome | null =>
   c === "deal" ? null : outcomeOf(c, null);
@@ -154,6 +160,8 @@ export function CallResultPanel(props: CallResultPanelProps) {
   const [closeDate, setCloseDate] = useState(startDate);
   const [problem, setProblem] = useState<Problem>(null);
   const [busy, setBusy] = useState(false);
+  /** The save on its way answered the question: the foot stays as it was until the write is back. */
+  const [answered, setAnswered] = useState(false);
   /** The price that stood when this call was sent: while it saves, its own price is the one that stands. */
   const [sentOver, setSentOver] = useState<number | undefined>(undefined);
   /** The server said this role may not save: nothing typed here can be kept. */
@@ -277,6 +285,7 @@ export function CallResultPanel(props: CallResultPanelProps) {
           : null;
     if (!change) return;
     setBusy(true);
+    setAnswered(confirmed);
     setSentOver(standing);
     setRefused(false);
     setProblem(null);
@@ -438,7 +447,10 @@ export function CallResultPanel(props: CallResultPanelProps) {
               setProblem(null);
             }}
             onKeyDown={(e) => {
-              if (e.key === "Enter" && !press.key(e)) void save();
+              if (e.key !== "Enter") return;
+              // The question takes the focus while the key is still down: let through, this Enter would press «Thôi» there.
+              e.preventDefault();
+              if (!press.key(e)) void save();
             }}
           />
           <PriceRead text={priceText} previous={busy ? sentOver : standing} />
@@ -509,24 +521,30 @@ export function CallResultPanel(props: CallResultPanelProps) {
     </div>
   );
 
-  const foot = (
-    <>
-      <Button type="button" variant="outline" onClick={close}>
-        {C.cancel}
-      </Button>
-      <div {...press.guard} className={`${SAVE_PLACE} [&>button]:min-h-11`}>
-        {problem?.kind === "ask" ? (
-          <Button className="w-full" type="button" disabled={busy} onClick={() => void save(true)}>
-            {busy ? C.busy : C.confirmPrice}
-          </Button>
-        ) : (
+  // The question has a foot of its own, so none of its buttons is one that was just pressed, renamed. Its guard holds the
+  // way out too: the focus goes there, and the Enter that asked may be pressed again or still be held.
+  const foot =
+    problem?.kind === "ask" || (busy && answered) ? (
+      <div {...press.guard} className={ASK_PLACE}>
+        <Button type="button" variant="outline" autoFocus onClick={close}>
+          {C.cancel}
+        </Button>
+        <Button type="button" disabled={busy} onClick={() => void save(true)}>
+          {busy ? C.busy : C.confirmPrice}
+        </Button>
+      </div>
+    ) : (
+      <>
+        <Button type="button" variant="outline" onClick={close}>
+          {C.cancel}
+        </Button>
+        <div {...press.guard} className={`${SAVE_PLACE} [&>button]:min-h-11`}>
           <Button className="w-full" type="button" disabled={busy} onClick={() => void save()}>
             {busy ? C.busy : C.save}
           </Button>
-        )}
-      </div>
-    </>
-  );
+        </div>
+      </>
+    );
 
   const title = C.title(unitName);
   return (

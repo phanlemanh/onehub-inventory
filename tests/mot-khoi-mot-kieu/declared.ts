@@ -172,6 +172,13 @@ export const REASONS: readonly {
   },
   {
     check: "openers",
+    file: PANEL,
+    what: "openRecordAsked: replaceWithRecord",
+    why: "the way back to a box asks before it calls this; asked here as well, the question would come twice",
+    proof: [["tests/hop-hoi/bang-hang.test.tsx", "typing in another record: asked once"]],
+  },
+  {
+    check: "openers",
     file: "src/components/candidate/data-region.tsx",
     what: "useRecordAddress",
     why: "the region that draws the panel: its open buttons and the panel's own ways go through the panel's question",
@@ -201,13 +208,13 @@ export const REASONS: readonly {
   {
     check: "openers",
     file: "src/modules/listings/ui/use-filter-address.ts",
-    what: 'window.history.replaceState(null, "", url)',
+    what: 'window.history.replaceState(page?.state() ?? null, "", url)',
     why: "writes the filters only; the open record stays",
   },
   {
     check: "openers",
     file: "src/modules/listings/ui/grid-visit.tsx",
-    what: 'window.history.replaceState(null, "", url)',
+    what: 'window.history.replaceState(state, "", url)',
     why: "puts back the address of the grid that stays while the question is asked, and the one chosen once it is let go",
     proof: [
       [
@@ -216,6 +223,24 @@ export const REASONS: readonly {
       ],
       ["tests/bam-quay-lai/visit.test.tsx", "let go: the grid of the address"],
     ],
+  },
+  {
+    check: "openers",
+    file: "src/modules/listings/ui/grid-visit.tsx",
+    what: 'history.replaceState(seen.state, "")',
+    why: "gives a step made by a link inside the page the state of the step it left; the address is the same",
+  },
+  {
+    check: "openers",
+    file: "src/modules/listings/ui/grid-visit.tsx",
+    what: 'window.history.replaceState({ ...window.history.state, [STRETCH]: name }, "")',
+    why: "writes the grid's mark on the step the person is at; the address is the same",
+  },
+  {
+    check: "openers",
+    file: "src/modules/listings/ui/addressed-grid.tsx",
+    what: 'window.history.pushState(null, "", `${window.location.pathname}${opened.step}`)',
+    why: "the open entry of the second column pressed again: its list opens afresh as before this row, which asks nothing there; the address goes on with the same unit",
   },
   {
     check: "openers",
@@ -250,7 +275,7 @@ export const REASONS: readonly {
   {
     check: "openers",
     file: `${INBOX}/inbox-screen.tsx`,
-    what: 'window.history.pushState(null, "", withPlace(conversationHref(row), place))',
+    what: 'window.history.pushState(null, "", withTask(withPlace(conversationHref(row), place), kind))',
     why: OTHER_CONVERSATION,
     proof: [[`${INBOX}/inbox-screen.test.tsx`, "the box of each keeps its own words"]],
   },
@@ -264,9 +289,15 @@ export const REASONS: readonly {
   {
     check: "openers",
     file: `${INBOX}/inbox-screen.tsx`,
-    what: 'window.history.pushState(null, "", place ? placeHref(place) : HOME)',
+    what: 'window.history.pushState(null, "", withTask(place ? placeHref(place) : HOME, kind))',
     why: OTHER_CONVERSATION,
     proof: [[`${INBOX}/inbox-screen.test.tsx`, "the box of each keeps its own words"]],
+  },
+  {
+    check: "openers",
+    file: `${INBOX}/inbox-screen.tsx`,
+    what: 'window.history.replaceState(null, "", withTask(inboxHref(contact, named, place), next))',
+    why: "it changes only which conversations are listed: the address keeps the same conversation open",
   },
   {
     check: "locked",

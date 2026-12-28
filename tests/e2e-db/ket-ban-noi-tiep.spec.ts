@@ -254,7 +254,8 @@ test("sixty contacts: each says the word written down for it, twelve a dash, wit
       await expect
         .poll(async () => Object.keys(await column(page, names)).sort(), { timeout: 20_000 })
         .toEqual(Object.keys(want).sort());
-      if (columns) expect([...new Set(Object.values(await column(page)))], broken).toEqual([""]);
+      if (columns)
+        expect([...new Set(Object.values(await column(page)))], broken).toEqual(["Chưa đọc được"]);
       await page.goto(`/contacts?record=${owner11}`);
       await regionReady(page);
       await pageReady(page);

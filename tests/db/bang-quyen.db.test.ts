@@ -85,7 +85,11 @@ type Seen = "company" | "own" | null;
 // 1 door × 4 roles — 4. The inbox gains cells, not doors.
 // Migration 075: whom a conversation is given to, by whom, who has it open, and the names and units beside it,
 // 5 doors × 4 roles — 20.
-const DB_CELLS = 820; // row ZL-3: + 4 + 20, + 16 (the four functions of migration 076 × 4 roles), + 4 (app.messaging_claimed_is, 077); row ZL-4: + 12 (messaging_relations, the names, and one more action at the door that places a task, × 4 roles), − 4 (seeing an owner's number no longer reads how a task ended); row ZL-2: + 64; row ZL-1: + 68; row DT-11: + 4, + 32; row NT-D: + 20 (company_work_areas, 5 action doors × 4 roles); row DT-5: + 8, − 4 + 12; row 18d: + 8 (2 functions × 4 roles); row 20a: + 4 (web_vital_samples insert); row 18c: + 4 (app.member_remove); row NT-K: + 12 (the AI call count, 3 doors × 4 roles); row NT-G: + 4 (assignPendingUnitProject updates company_pending_units), + 8 (an import and its batches do too); row 18e: − 4 (045) + 8 (2 functions × 4 roles) + 4 (erase_due_on column); row 18b: + 12; row 18a: + 24; row 9f: + 3 column doors of updateListing × 4 roles; row 12: + 1 (moved_at) × 4 roles; row 15: + 10 photo doors × 4 roles; row 19b: + 8; row 13a: + 100; row 3c: + 12; row 16: + 16; row 19a: + 8 (the admin log read and its names, 2 doors × 4 roles); row 14: + 4
+// Row ZL-5 (migration 078): what a press of send would be refused for right now, 1 door × 4 roles — 4.
+// Row ZL-5 (migration 079): what became of a press of one's own whose answer was lost, function app.messaging_stored(uuid[]) of
+// viewConversations × ListAgent (own), BuyerAgent (none), TeamLead (company), CompanyAdmin (company) — 4.
+// Row ZL-3 (a file 077 of its own): whose a number is that a stranger gave, app.messaging_claimed_is, 1 door × 4 roles — 4.
+const DB_CELLS = 828; // row ZL-3: + 4 + 20, + 16 (the four functions of migration 076 × 4 roles); row ZL-4: + 12 (messaging_relations, the names, and one more action at the door that places a task, × 4 roles), − 4 (seeing an owner's number no longer reads how a task ended); row ZL-2: + 64; row ZL-1: + 68; row DT-11: + 4, + 32; row NT-D: + 20 (company_work_areas, 5 action doors × 4 roles); row DT-5: + 8, − 4 + 12; row 18d: + 8 (2 functions × 4 roles); row 20a: + 4 (web_vital_samples insert); row 18c: + 4 (app.member_remove); row NT-K: + 12 (the AI call count, 3 doors × 4 roles); row NT-G: + 4 (assignPendingUnitProject updates company_pending_units), + 8 (an import and its batches do too); row 18e: − 4 (045) + 8 (2 functions × 4 roles) + 4 (erase_due_on column); row 18b: + 12; row 18a: + 24; row 9f: + 3 column doors of updateListing × 4 roles; row 12: + 1 (moved_at) × 4 roles; row 15: + 10 photo doors × 4 roles; row 19b: + 8; row 13a: + 100; row 3c: + 12; row 16: + 16; row 19a: + 8 (the admin log read and its names, 2 doors × 4 roles); row 14: + 4
 // Row 15: for each person of A a listing they keep with one Public photo and its full bytes, and the same in B — loaded
 // once per world by the owner. Only Public photos, so the read doors measure what viewListings reads.
 interface PhotoRows {
@@ -820,6 +824,15 @@ async function inboxDoor(w: World, who: Person, door: string): Promise<Seen> {
       // Open, with a reminder: whoever reads one is told of it.
       case "function app.conversation_lock(uuid)":
         return (await answer(c, "app.conversation_lock($1)", [conversationId])) === null ? 0 : 1;
+      // Row ZL-5: they wrote, so whoever may send is told nothing stands in the way.
+      case "function app.messaging_may_send(uuid, uuid)":
+        return (await answer(c, "app.messaging_may_send($1)", [conversationId])) === null ? 1 : 0;
+      // Row ZL-5: a press of one's own is found again. The function asks who pressed; it is the press that a role is refused.
+      case "function app.messaging_stored(uuid[])": {
+        const requestId = crypto.randomUUID();
+        await place(c, { kind: "send-text", conversationId, text: "Chào", requestId });
+        return (await c.query("select * from app.messaging_stored($1)", [[requestId]])).rowCount!;
+      }
       // They stand at an owner already, so whoever may save a sender is told that there is nothing to save here.
       case "function app.messaging_claim(uuid, text, uuid)":
         return (await answer(c, "app.messaging_claim($1, '0900000099')", [conversationId])) ===
@@ -2050,6 +2063,8 @@ async function observe(w: World, who: Person, door: string): Promise<Seen> {
     case "function app.messaging_here(uuid, boolean)":
     case "function app.messaging_assign(uuid, uuid, uuid, uuid)":
     case "function app.conversation_lock(uuid)":
+    case "function app.messaging_may_send(uuid, uuid)":
+    case "function app.messaging_stored(uuid[])":
     case "function app.messaging_claim(uuid, text, uuid)":
     case "function app.messaging_claimed_is(uuid)":
     case "function app.messaging_call_card(uuid)":
@@ -2412,8 +2427,10 @@ describe("quan-tri-nguoi-qua-bang", () => {
     // plus its five of migration 075 (messaging_assign, messaging_here, conversation_assignees, conversation_people,
     // conversation_units): fifty-two; plus app.conversations_of_removed_contacts (migration 074, the same row rules): fifty-three;
     // plus its four of migration 076 (messaging_claim, messaging_call_card, messaging_confirm, conversation_lock): fifty-seven;
-    // plus its one of migration 077 (messaging_claimed_is): fifty-eight.
-    expect(r.scanned).toBe(58);
+    // plus its one of migration 077 (messaging_claimed_is): fifty-eight;
+    // plus row ZL-5's app.messaging_may_send (privileged, REVIEWED_DEFINERS; migration 078) and app.messaging_stored
+    // (privileged, REVIEWED_DEFINERS; migration 079): sixty.
+    expect(r.scanned).toBe(60);
   });
 
   it("the rule of Member points at the permission table", () => {
@@ -2673,6 +2690,17 @@ const REVIEWED_DEFINERS = [
   "app.messaging_pointed",
   "app.messaging_number_withheld",
   "app.messaging_claimed_is",
+  // Row ZL-5 (migration 078): whether a person still keeps a unit of this owner, asked by the messaging role alone; and what a
+  // press of send would be refused for right now. Both by name in the plan the owner approved at Gate 1.5
+  // (_acceptance/nhan-chu-nha-tu-hom-nay/decisions.jsonl nhan-chu-nha-tu-hom-nay#d-20261224T142617Z-49).
+  "app.messaging_ask_refusal",
+  "app.messaging_may_send",
+  // Row ZL-5 (migration 079): who may write first to an owner who is a friend.
+  // The owner's word of 2026-12-25, 20:47 (nhan-chu-nha-tu-hom-nay#d-20261225T160628Z-58).
+  "app.messaging_may_go_first",
+  // And whether one's own press of send was stored, asked by its id when the answer was lost: ids only, and it changes nothing.
+  // The owner's word of 2026-12-26, 18:22 (nhan-chu-nha-tu-hom-nay#d-20261226T112257Z-150).
+  "app.messaging_stored",
 ];
 
 async function secDefiners(w: World): Promise<string[]> {

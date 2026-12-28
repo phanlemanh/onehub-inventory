@@ -19,6 +19,7 @@ import {
   focusStateMenu,
   litStateOf,
 } from "@/components/candidate/state-menu";
+import { useWayBack } from "@/components/candidate/way-back";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { notifyResult } from "@/components/templates/notify";
 import { PageHeader } from "@/components/templates/page-header";
@@ -31,7 +32,7 @@ import { label } from "../index";
 import { STANDARD_VALUE_SETS, type FieldKind } from "../rules";
 import type { CompanyLayer } from "../layer-types";
 
-import { useAssignPick } from "./assign-project";
+import { useAssignPick, type AssignDraft } from "./assign-project";
 import { LAYER_COPY as C, PART_TITLE, type ForcedState, type GridPart } from "./copy";
 import { useLayerCellEdit } from "./layer-cell-edit";
 import { MATCH_STATES, matchStateFrom, writeMatchAddress, type MatchState } from "./match-address";
@@ -42,7 +43,11 @@ import {
   LAYER_API,
   RenameDialog,
   useLayerSends,
+  type AliasDraft,
+  type FieldDraft,
+  type LabelDraft,
   type LayerSends,
+  type RenameDraft,
   send,
   type SpellingField,
 } from "./layer-dialogs";
@@ -210,6 +215,18 @@ type Load = { kind: "loading" } | { kind: "error" } | { kind: "ready"; layer: Co
 /** An edit dialog opened from a row's «…»: which part, which row. */
 type Editing = { part: GridPart; id: string } | null;
 
+/** The way back to each kind of box this screen opens, once it was left and its save failed (way-back.ts). */
+function useLayerWays() {
+  return {
+    labels: useWayBack<LabelDraft>(),
+    fields: useWayBack<FieldDraft>(),
+    aliases: useWayBack<AliasDraft>(),
+    templates: useWayBack<RenameDraft>(),
+    assign: useWayBack<AssignDraft>(),
+  };
+}
+type LayerWays = ReturnType<typeof useLayerWays>;
+
 /**
  * The company layer screen (row 7e, shape A): the screen's title heads the page, and the part chosen in the App Shell's second column fills the content
  * area as one grid, with its add button at the head and «…» at the end of each row, each through the permission
@@ -306,7 +323,8 @@ export function CompanyLayerScreen({
   // The dialogs and the cells write the same rows: one record of what is on its way.
   const sends = useLayerSends(layer, reread);
 
-  const head = headButton(part, layer, concepts, done);
+  const ways = useLayerWays();
+  const head = headButton(part, layer, concepts, done, ways);
   const permitted = usePermitted();
   const loaded: RegionStatus =
     load.kind === "loading" ? "loading" : load.kind === "error" ? "error" : "ready";
@@ -329,6 +347,8 @@ export function CompanyLayerScreen({
     rowIds: grid.rows.map((r) => r.id),
     unitWord: label("Unit").toLocaleLowerCase("vi"),
     done,
+    way: ways.assign,
+    reread,
   });
 
   const rowActions = (row: GridRow): RecordAction[] => {
@@ -422,8 +442,10 @@ export function CompanyLayerScreen({
         {...(assignPick ? { rowSelection: assignPick } : {})}
       />
       {layer && editing
-        ? editDialog(editing, layer, concepts, sends, setEditing, done, reload)
+        ? editDialog(editing, layer, concepts, sends, setEditing, done, reload, ways)
         : null}
+      {openedAgain(ways, layer, concepts, sends, done, reload)}
+      {assignPick?.again}
     </div>
   );
 }
@@ -468,24 +490,29 @@ function headButton(
   layer: CompanyLayer | null,
   concepts: readonly string[],
   done: (message: string) => void,
+  ways: LayerWays,
 ): ReactNode {
   switch (part) {
     case "labels":
       return (
         <PermittedAction action="addCompanyLayer">
-          <LabelDialog concepts={concepts} onDone={done} />
+          <LabelDialog concepts={concepts} onDone={done} onLeft={ways.labels.offer} />
         </PermittedAction>
       );
     case "fields":
       return (
         <PermittedAction action="addCompanyLayer">
-          <FieldDialog onDone={done} />
+          <FieldDialog onDone={done} onLeft={ways.fields.offer} />
         </PermittedAction>
       );
     case "aliases":
       return (
         <PermittedAction action="addCompanyLayer">
-          <AliasDialog fields={layer ? spellingFields(layer) : []} onDone={done} />
+          <AliasDialog
+            fields={layer ? spellingFields(layer) : []}
+            onDone={done}
+            onLeft={ways.aliases.offer}
+          />
         </PermittedAction>
       );
     case "pending-units":
@@ -539,6 +566,7 @@ function editDialog(
   set: (e: Editing) => void,
   done: (message: string) => void,
   reload: () => void,
+  ways: LayerWays,
 ): ReactNode {
   const close = (open: boolean) => {
     if (!open) set(null);
@@ -556,6 +584,7 @@ function editDialog(
           open
           setOpen={close}
           onDone={done}
+          onLeft={ways.labels.offer}
         />
       ) : null;
     }
@@ -570,6 +599,7 @@ function editDialog(
           setOpen={close}
           onDone={done}
           onStale={reload}
+          onLeft={ways.fields.offer}
         />
       ) : null;
     }
@@ -584,16 +614,117 @@ function editDialog(
           open
           setOpen={close}
           onDone={done}
+          onLeft={ways.aliases.offer}
         />
       ) : null;
     }
     case "templates": {
       const t = layer.templates.find((x) => x.id === editing.id);
       return t ? (
-        <RenameDialog key={key} editing={t} sends={sends} open setOpen={close} onDone={done} />
+        <RenameDialog
+          key={key}
+          editing={t}
+          sends={sends}
+          open
+          setOpen={close}
+          onDone={done}
+          onLeft={ways.templates.offer}
+        />
       ) : null;
     }
     case "pending-units":
       return null;
   }
+}
+
+/** Behind the permission of what the box does: a change to what is there, or a new one. */
+const permitted = (edits: boolean, box: ReactNode) =>
+  edits ? (
+    <PermittedAction action="editCompanyLayer">{box}</PermittedAction>
+  ) : (
+    <PermittedAction action="addCompanyLayer">{box}</PermittedAction>
+  );
+
+/**
+ * The box «Mở lại» brought back, on its own words. It stands beside the grid, not under the button that opened it: that
+ * one may be gone (the empty state's button, a row someone else moved). The row it edits is the one the screen shows, or
+ * the one it was sent about while the list cannot be read.
+ */
+function openedAgain(
+  { labels, fields, aliases, templates }: LayerWays,
+  layer: CompanyLayer | null,
+  concepts: readonly string[],
+  sends: LayerSends,
+  done: (message: string) => void,
+  reload: () => void,
+): ReactNode {
+  const shared = { sends, open: true, onDone: done };
+  const closing = (way: { close: () => void }) => (open: boolean) => {
+    if (!open) way.close();
+  };
+  if (labels.back) {
+    const { n, draft } = labels.back;
+    const row = layer?.labels.find((x) => x.id === draft.editing?.id) ?? draft.editing;
+    return permitted(
+      row !== undefined,
+      <LabelDialog
+        key={n}
+        {...shared}
+        concepts={concepts}
+        editing={row}
+        start={labels.back}
+        onLeft={labels.offer}
+        setOpen={closing(labels)}
+      />,
+    );
+  }
+  if (fields.back) {
+    const { n, draft } = fields.back;
+    const now = layer?.fields.find((x) => x.code === draft.editing?.code);
+    const row = now ? { ...now, kind: now.kind as FieldKind } : draft.editing;
+    return permitted(
+      row !== undefined,
+      <FieldDialog
+        key={n}
+        {...shared}
+        editing={row}
+        start={fields.back}
+        onLeft={fields.offer}
+        setOpen={closing(fields)}
+        onStale={reload}
+      />,
+    );
+  }
+  if (aliases.back) {
+    const { n, draft } = aliases.back;
+    const row = layer?.aliases.find((x) => x.id === draft.editing?.id) ?? draft.editing;
+    return permitted(
+      row !== undefined,
+      <AliasDialog
+        key={n}
+        {...shared}
+        fields={layer ? spellingFields(layer) : []}
+        editing={row}
+        start={aliases.back}
+        onLeft={aliases.offer}
+        setOpen={closing(aliases)}
+      />,
+    );
+  }
+  if (templates.back) {
+    const { n, draft } = templates.back;
+    return (
+      <PermittedAction action="editCompanyLayer">
+        <RenameDialog
+          key={n}
+          {...shared}
+          editing={layer?.templates.find((x) => x.id === draft.editing.id) ?? draft.editing}
+          start={templates.back}
+          onLeft={templates.offer}
+          setOpen={closing(templates)}
+        />
+      </PermittedAction>
+    );
+  }
+  return null;
 }

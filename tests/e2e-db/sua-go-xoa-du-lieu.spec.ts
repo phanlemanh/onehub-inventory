@@ -1235,7 +1235,7 @@ test.describe("sua-go-xoa-du-lieu (Postgres của dãy)", () => {
     sent.length = 0;
     await recordMore(page, X2.code).click();
     await page.getByRole("menuitem", { name: W.removeListing }).click();
-    await confirmBox(page).getByRole("button", { name: W.removeListing }).click();
+    await pressAnswer(confirmBox(page).getByRole("button", { name: W.removeListing }));
     await expect(page.locator('[data-slot="listing-record"]')).toHaveCount(0);
     await expect(notice(page, SAID.removed(X2.code))).toBeVisible();
     await expect(

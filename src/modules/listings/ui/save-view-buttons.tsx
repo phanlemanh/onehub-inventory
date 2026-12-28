@@ -2,12 +2,13 @@
 
 import { BookmarkIcon, CopyPlusIcon, SaveIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, type ReactElement } from "react";
+import { useState, type ReactElement, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 import { leaveOpenRecord } from "@/components/candidate/data-region";
 import { EMPTY_VIEW, type GridView } from "@/components/candidate/grid-view";
 import { TouchTarget } from "@/components/candidate/touch-target";
+import type { WayBackProps } from "@/components/candidate/way-back";
 import {
   OutsidePhoneToolbar,
   useInPhoneToolbar,
@@ -23,6 +24,7 @@ import { JSON_HEADERS, readOutcome, savedViewHref, storedView } from "./saved-vi
 import type { SavedViewCopy } from "./saved-view-copy";
 import { ViewNameDialog } from "./view-name-dialog";
 import { TOOLBAR_LABEL } from "./views-button";
+import { useInventoryWaysBack, type ViewDraft } from "./ways-back-context";
 
 /**
  * In the phone toolbar a view button shows its icon alone on the toolbar's 44 px square, sized by this wrapper as the
@@ -38,7 +40,73 @@ export function PhoneSquare({ children }: { children: ReactElement }) {
   return children;
 }
 
-/** Names the grid's arrangement and saves it as a new view, then opens it (behind saveView). */
+/** The box that names the grid's arrangement and saves it as a new view, then opens it (behind saveView). */
+export function SaveViewBox({
+  view,
+  asNew,
+  taken,
+  copy,
+  open,
+  onOpenChange,
+  trigger,
+  start,
+  onLeft,
+}: WayBackProps<ViewDraft> & {
+  view: GridView | null;
+  asNew: boolean;
+  taken: readonly string[];
+  copy: SavedViewCopy;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  trigger?: { render: ReactElement; label: ReactNode };
+}) {
+  const router = useRouter();
+  return (
+    <ViewNameDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      copy={copy}
+      {...(trigger ? { trigger } : {})}
+      title={asNew ? copy.labels.saveAsNew : copy.labels.add}
+      // The opener adds a view, the commit saves it: their first words differ (Gate 1 Hỏi-3).
+      {...(asNew ? {} : { submitLabel: copy.labels.save })}
+      description={asNew ? copy.saveAsNewDescription : copy.saveDescription}
+      taken={taken}
+      start={start}
+      // The arrangement goes along as it was sent: the grid may be filtered another way by the time the box comes back.
+      onLeft={
+        onLeft &&
+        ((left) =>
+          onLeft({
+            ...left,
+            draft: { of: asNew ? "saveAsNew" : "save", view, name: left.draft.name },
+          }))
+      }
+      send={(name) =>
+        readOutcome(
+          fetch(SAVED_VIEWS_BASE_PATH, {
+            method: "POST",
+            headers: JSON_HEADERS,
+            body: JSON.stringify({
+              screen: "inventory",
+              name,
+              view: storedView(view ?? EMPTY_VIEW),
+            }),
+          }),
+        )
+      }
+      onDone={({ view: saved }, still) => {
+        notifyResult({ message: copy.saved(saved.name) });
+        // Going to the new view closes the open record: what is typed there is asked about first, and once the box
+        // was left the person is doing something else, so the page stays (row NQ-B).
+        if (still) leaveOpenRecord(() => router.push(savedViewHref(saved.id)));
+        router.refresh();
+      }}
+    />
+  );
+}
+
+/** The toolbar's button that opens that box. */
 function SaveViewDialog({
   view,
   asNew,
@@ -50,8 +118,8 @@ function SaveViewDialog({
   taken: readonly string[];
   copy: SavedViewCopy;
 }) {
-  const router = useRouter();
   const [open, setOpen] = useState(false);
+  const ways = useInventoryWaysBack();
   // In the phone toolbar the opener is one of the toolbar's own buttons (ghost, its size), like «Lọc» (AC-11); there it
   // shows its icon alone, named by its label, so the cards' toolbar fits 360 (row IA-3, supervisor G-0812-28).
   const inToolbar = useInPhoneToolbar();
@@ -60,71 +128,52 @@ function SaveViewDialog({
   const inRow = usePhoneToolbarRow() !== null && !inToolbar;
   const words = asNew ? copy.labels.saveAsNew : copy.labels.add;
   return (
-    <PhoneSquare>
-      <ViewNameDialog
-        open={open}
-        onOpenChange={setOpen}
-        copy={copy}
-        trigger={{
-          render: (
-            <Button
-              variant={inToolbar || inRow ? "ghost" : "outline"}
-              size={inToolbar ? "icon-lg" : inRow ? "lg" : "sm"}
-              data-slot={asNew ? "save-view-as-new" : "save-view"}
-              aria-label={inToolbar ? words : undefined}
-              title={asNew && !inToolbar ? undefined : words}
-            />
-          ),
-          label: inToolbar ? (
-            asNew ? (
-              <CopyPlusIcon aria-hidden="true" />
-            ) : (
-              <BookmarkIcon aria-hidden="true" />
-            )
-          ) : asNew ? (
-            inRow ? (
-              <>
+    <PermittedAction action="saveView">
+      <PhoneSquare>
+        <SaveViewBox
+          open={open}
+          onOpenChange={setOpen}
+          view={view}
+          asNew={asNew}
+          taken={taken}
+          copy={copy}
+          onLeft={ways?.view}
+          trigger={{
+            render: (
+              <Button
+                variant={inToolbar || inRow ? "ghost" : "outline"}
+                size={inToolbar ? "icon-lg" : inRow ? "lg" : "sm"}
+                data-slot={asNew ? "save-view-as-new" : "save-view"}
+                aria-label={inToolbar ? words : undefined}
+                title={asNew && !inToolbar ? undefined : words}
+              />
+            ),
+            label: inToolbar ? (
+              asNew ? (
                 <CopyPlusIcon aria-hidden="true" />
-                {copy.labels.saveAsNew}
-              </>
+              ) : (
+                <BookmarkIcon aria-hidden="true" />
+              )
+            ) : asNew ? (
+              inRow ? (
+                <>
+                  <CopyPlusIcon aria-hidden="true" />
+                  {copy.labels.saveAsNew}
+                </>
+              ) : (
+                copy.labels.saveAsNew
+              )
             ) : (
-              copy.labels.saveAsNew
-            )
-          ) : (
-            <>
-              <BookmarkIcon aria-hidden="true" />
-              {/* Icon only while the record is open beside the grid (Hỏi-7) or the toolbar is narrow (round 5 of IA-3). */}
-              <span className={TOOLBAR_LABEL}>{copy.labels.add}</span>
-            </>
-          ),
-        }}
-        title={asNew ? copy.labels.saveAsNew : copy.labels.add}
-        // The opener adds a view, the commit saves it: their first words differ (Gate 1 Hỏi-3).
-        {...(asNew ? {} : { submitLabel: copy.labels.save })}
-        description={asNew ? copy.saveAsNewDescription : copy.saveDescription}
-        taken={taken}
-        send={(name) =>
-          readOutcome(
-            fetch(SAVED_VIEWS_BASE_PATH, {
-              method: "POST",
-              headers: JSON_HEADERS,
-              body: JSON.stringify({
-                screen: "inventory",
-                name,
-                view: storedView(view ?? EMPTY_VIEW),
-              }),
-            }),
-          )
-        }
-        onDone={({ view: saved }, still) => {
-          notifyResult({ message: copy.saved(saved.name) });
-          // Going to the new view closes the open record: what is typed there is asked about first, and once the box
-          // was left the person is doing something else, so the page stays (row NQ-B).
-          if (still) leaveOpenRecord(() => router.push(savedViewHref(saved.id)));
-          router.refresh();
-        }}
-      />
-    </PhoneSquare>
+              <>
+                <BookmarkIcon aria-hidden="true" />
+                {/* Icon only while the record is open beside the grid (Hỏi-7) or the toolbar is narrow (round 5 of IA-3). */}
+                <span className={TOOLBAR_LABEL}>{copy.labels.add}</span>
+              </>
+            ),
+          }}
+        />
+      </PhoneSquare>
+    </PermittedAction>
   );
 }
 
