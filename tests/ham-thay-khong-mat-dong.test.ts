@@ -122,6 +122,67 @@ const CHANGED: Record<string, readonly string[]> = {
   "077_xet_moi_nguoi_chua_chac app.conversation_lock": [
     `select case when app.messaging_set_aside(v, v.contact_id) then '{"aside": true}'::jsonb else '{}'::jsonb end into v_aside`,
   ],
+  // Row ZL-5. A second variable beside it, and a column more: the unit a message asks about.
+  "078_tin_hoi_ve_can app.messaging_refusal": ["v_talk public.conversations;"],
+  "078_tin_hoi_ve_can app.messaging_place_task": [
+    "request_id)",
+    "case v_task.state when 'waiting' then 'sending' else 'not-sent' end, v_task.why, v_request)",
+  ],
+  // Somebody who is a friend may be written to first.
+  "079_nhan_chu_nha_dau_tien app.messaging_refusal": [
+    "elsif p_kind = 'send-text' and v_talk.last_in_seq is null then",
+  ],
+  // The mark "unsure" in the place of "aside", which 079_xet_nguoi_chua_chac puts back beside it.
+  "079_xet_nguoi_bi_gat_ra_truoc app.conversation_lock": [
+    "|| case when (select app.messaging_set_aside(v, v.contact_id) from public.conversations v where v.id = p_conversation)",
+    `then '{"aside": true}'::jsonb else '{}'::jsonb end;`,
+  ],
+  // The same question with one more before it, on one line.
+  "079_xet_nguoi_bi_gat_ra_truoc app.messaging_refusal": [
+    "if app.messaging_lock(v_talk.id) ->> 'why' like 'merged%' then",
+  ],
+  // Both rows at last: the invitation as 077_xet_moi_nguoi_chua_chac asks it, and the four answers of the lock with its mark.
+  "079_xet_nguoi_chua_chac app.messaging_refusal": [
+    "if app.messaging_set_aside(v_talk, v_talk.contact_id) or app.messaging_lock(v_talk.id) ->> 'why' like 'merged%' then",
+    "return 'locked';",
+    "end if;",
+    "return app.messaging_invite_refusal(v_talk, p_task);",
+  ],
+  "079_xet_nguoi_chua_chac app.conversation_lock": [
+    `return '{"reminder": "late-number"}';`,
+    "return case when v_find.number_id is not null",
+    `and app.messaging_still_allowed(v_company, v_user, v_find.contact_id, 'findOwnerOnZalo') then '{"find": true}'::jsonb end;`,
+  ],
+};
+
+/**
+ * The lines a file lost by mistake and a later one put back: rows ZL-3 and ZL-5 were written side by side, and the files of ZL-5
+ * run last. A file that is committed is not edited, so the loss stays written here, and every one of these lines has to stand in
+ * the last body of its function.
+ */
+const PUT_BACK: Record<string, readonly string[]> = {
+  "078_tin_hoi_ve_can app.messaging_refusal": [
+    "return coalesce(app.messaging_invite_refusal(v_talk, p_task),",
+    "case when app.messaging_not_surely_owner(v_talk) then 'locked' end);",
+  ],
+  "079_nhan_chu_nha_gat_ra app.conversation_lock": [
+    "v_aside   jsonb;",
+    `select case when app.messaging_not_surely_owner(v) then '{"aside": true}'::jsonb else '{}'::jsonb end into v_aside`,
+    "from public.conversations v where v.id = p_conversation;",
+    `return '{"reminder": "late-number"}'::jsonb || v_aside;`,
+    "return nullif(v_aside || case when v_find.number_id is not null",
+    `and app.messaging_still_allowed(v_company, v_user, v_find.contact_id, 'findOwnerOnZalo') then '{"find": true}'::jsonb`,
+    "else '{}'::jsonb end, '{}'::jsonb);",
+    // On two lines now, for "unsure" to follow.
+    "when v_call.why = 'no-sure-number' then 'no-sure-number' end) || v_aside;",
+  ],
+};
+/** How a line put back reads now, where it is not word for word. */
+const READS_NOW: Record<string, readonly string[]> = {
+  "when v_call.why = 'no-sure-number' then 'no-sure-number' end) || v_aside;": [
+    "when v_call.why = 'no-sure-number' then 'no-sure-number' end)",
+    "|| v_aside",
+  ],
 };
 
 type Migration = { name: string; sql: string };
@@ -160,7 +221,7 @@ function lost(before: readonly string[], after: readonly string[]): string[] {
   return gone;
 }
 
-function faults(all: readonly Migration[], changed = CHANGED): string[] {
+function faults(all: readonly Migration[], changed = CHANGED, putBack = PUT_BACK): string[] {
   const latest = new Map<string, string[]>();
   const found: string[] = [];
   const met = new Set<string>();
@@ -174,15 +235,20 @@ function faults(all: readonly Migration[], changed = CHANGED): string[] {
       const key = `${name.replace(".sql", "")} ${fn}`;
       met.add(key);
       const gone = lost(before, lines);
-      const meant = changed[key] ?? [];
+      const meant = [...(changed[key] ?? []), ...(putBack[key] ?? [])];
       for (const line of gone.filter((l) => !meant.includes(l)))
         found.push(`${key}: a replaced function lost lines of the one before it: ${line}`);
       for (const line of meant.filter((l) => !gone.includes(l)))
         found.push(`${key}: written down as changed, and still there: ${line}`);
     }
   }
-  for (const key of Object.keys(changed))
+  for (const key of new Set([...Object.keys(changed), ...Object.keys(putBack)]))
     if (!met.has(key)) found.push(`${key}: written down, and replaces nothing`);
+  for (const [key, lines] of Object.entries(putBack)) {
+    const now = latest.get(key.split(" ")[1]!) ?? [];
+    for (const line of lines.flatMap((l) => READS_NOW[l] ?? [l]).filter((l) => !now.includes(l)))
+      found.push(`${key}: written down as put back, and not there: ${line}`);
+  }
   return found;
 }
 
@@ -218,7 +284,25 @@ it("a line left out by a migration of a later row is seen", () => {
   expect(later(whole), "the same body again").toEqual([]);
   expect(later(whole.replace(line, ""))).toEqual([
     `999_later_row ${fn}: a replaced function lost lines of the one before it: ${line}`,
+    `078_tin_hoi_ve_can ${fn}: written down as put back, and not there: ${line}`,
   ]);
+});
+
+it("a line written down as put back that is not in the last body is seen", () => {
+  const all = migrations();
+  const back = "079_xet_nguoi_chua_chac.sql";
+  const cut = (sql: string, line: string) =>
+    sql
+      .split("\n")
+      .filter((l) => l.trim() !== line)
+      .join("\n");
+  const without = (line: string) =>
+    faults(all.map((m) => (m.name === back ? { ...m, sql: cut(m.sql, line) } : m)));
+  for (const [key, lines] of Object.entries(PUT_BACK))
+    for (const line of lines.flatMap((l) => READS_NOW[l] ?? [l]))
+      expect(without(line), line).toContain(
+        `${key}: written down as put back, and not there: ${line}`,
+      );
 });
 
 it("a line written down as changed that still stands is seen", () => {

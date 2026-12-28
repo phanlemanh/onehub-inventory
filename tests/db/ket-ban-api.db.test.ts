@@ -718,22 +718,36 @@ describe("doc hong", () => {
 
   it("sixty owners are one statement, whatever is known of them", async () => {
     const w = await make("sau_muoi");
-    for (let n = 1; n <= 60; n += 1) await owner(w, n);
-    const all = await rows<{ id: string }>(w, "select id from contacts order by phone_key");
-    await look(w, "LA", all[0]!.id, number(1), saw("u1", "none"));
-    await invite(w, "LA", (await conversationOf(w, "u1")).id);
-    await as(w, "LA", async (c) => {
-      const asked = vi.spyOn(c, "query");
-      const { relations } = (await readZaloPeople(c))!;
-      expect(Object.keys(relations!)).toHaveLength(60);
-      const reads = asked.mock.calls.map(([sql]) => String(sql));
-      expect(
-        reads.filter((sql) => sql.includes("messaging_relations")),
-        "one read per row",
-      ).toHaveLength(1);
-      // The connection, the name of the brokerage, the owners; the rest opens and closes the two savepoints.
-      expect(reads.filter((sql) => !sql.includes("savepoint")).length).toBeLessThanOrEqual(3);
-    });
+    /** What a page asks the database; the rest opens and closes the savepoints. */
+    const page = () =>
+      as(w, "LA", async (c) => {
+        const asked = vi.spyOn(c, "query");
+        const { relations } = (await readZaloPeople(c))!;
+        const all = asked.mock.calls.map(([sql]) => String(sql));
+        // The pool may lend this connection to the next page, which must count its own alone.
+        asked.mockRestore();
+        return {
+          owners: Object.keys(relations!).length,
+          reads: all.filter((sql) => !sql.includes("savepoint")),
+        };
+      });
+    const known = async (n: number) => {
+      await look(w, "LA", await owner(w, n), number(n), saw(`u${n}`, "none"));
+      await invite(w, "LA", (await conversationOf(w, `u${n}`)).id);
+    };
+    await known(1);
+    const one = await page();
+    // Three of the sixty were looked up and invited: a read for each of those is seen as well as one for each row.
+    for (let n = 2; n <= 60; n += 1) await (n <= 3 ? known(n) : owner(w, n));
+    const sixty = await page();
+    expect([one.owners, sixty.owners]).toEqual([1, 60]);
+    expect(
+      sixty.reads.filter((sql) => sql.includes("messaging_relations")),
+      "one read per row",
+    ).toHaveLength(1);
+    expect(sixty.reads, "a statement more for every owner").toHaveLength(one.reads.length);
+    // The connection, the name of the brokerage, and the owners with the conversation a record opens for each (row ZL-5).
+    expect(sixty.reads).toHaveLength(3);
   });
 
   it("the relations cannot be read, then not even the connection: the page's transaction goes on", async () => {

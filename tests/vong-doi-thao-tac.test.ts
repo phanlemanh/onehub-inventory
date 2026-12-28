@@ -87,6 +87,8 @@ const PARTS = [
   "_acceptance/hop-thu-doc-va-tra-loi/decisions.jsonl",
   // Row ZL-4: the owner's answer of 25/12 holds what is known of an owner on the chat app, seen only by who keeps the unit.
   "_acceptance/so-co-zalo-va-ket-ban/decisions.jsonl",
+  // Row ZL-5: its approved scope holds the buyer agent, who has no Today and so nobody to ask from there.
+  "_acceptance/nhan-chu-nha-tu-hom-nay/decisions.jsonl",
 ];
 
 /** A copy of what the tool reads, without .git. */
@@ -195,7 +197,15 @@ describe("may-thay-man-hien", () => {
     const want: Record<string, string[]> = {
       khung: ["Listing", "Unit"],
       // Row 14 (hom-nay): Today lists units to call and reveals an owner's number.
-      today: ["Listing", "ListingOwner", "OwnerCall"],
+      // Row ZL-5: it asks an owner from there, whom one may look up and invite in the same drawer.
+      today: [
+        "Conversation",
+        "ConversationEntry",
+        "Listing",
+        "ListingOwner",
+        "MessagingRelation",
+        "OwnerCall",
+      ],
       // Row 16 (gui-link): Inventory sends the picked units as a share link («Gửi cho khách»).
       // Row 18b (Hỏi-6): the owner part edits the owner's contact (updateContact).
       inventory: [
@@ -1086,7 +1096,11 @@ describe("bang-da-duyet", () => {
     expect(refs.filter((r) => r === "so-co-zalo-va-ket-ban#d-20261225T063116Z-141")).toHaveLength(
       6,
     );
-    expect(refs).toHaveLength(32);
+    // Row ZL-5: the approved scope of 24/12 holds the buyer agent who does not see a single message.
+    expect(refs.filter((r) => r === "nhan-chu-nha-tu-hom-nay#d-20261224T103715Z-40")).toHaveLength(
+      1,
+    );
+    expect(refs).toHaveLength(33);
   });
 });
 

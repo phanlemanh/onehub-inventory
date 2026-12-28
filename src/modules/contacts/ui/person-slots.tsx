@@ -16,6 +16,8 @@ export type SlotPerson = {
   kept?: boolean;
   /** Not the first person of the record: what is so for the whole record is said once, at the first. */
   later?: boolean;
+  /** Something is typed in the owner part around this person, which leaving the page would drop. */
+  typed?: boolean;
 };
 
 export interface PersonSlots {

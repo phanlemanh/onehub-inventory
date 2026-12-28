@@ -5,46 +5,16 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 
 import type { ConversationView, EntryView, InboxView } from "../../conversation";
-import type { NotDone } from "../../service-protocol";
 import { useDrafts, type Drafts, type Pane } from "./drafts";
 import type { Answer, Problem } from "./inbox-api";
-import { askFor, ended, settle, type Ask } from "./press";
+import { placeLookup, type Lookup, type Sought } from "./look-up";
+import { askFor, settle, type Ask } from "./press";
 
 const TALK_MS = 3_000;
 const LIST_MS = 15_000;
 
 export type Done = { ok: true } | { ok: false; why: Problem | "not-found" | "conflict" | string };
-export type Lookup =
-  | "found"
-  | "not-found"
-  | "attached"
-  /** Somebody unknown who wrote before, while the owner has a person already: a call comes first (row ZL-3). */
-  | "held"
-  | "refused"
-  | "offline"
-  | "waited"
-  | "unclear"
-  | "day-full"
-  | "signed-out"
-  | "forbidden"
-  | "error";
-/** Why a lookup found nobody the person can write to, as the task says it. */
-export type LookupReason = NotDone | "not-found" | "attached" | "held" | "number-changed";
-/** «unclear» is only for a lookup the chat app left without an answer; what failed otherwise is tried again. */
-const LOOKUP_ENDS: Record<LookupReason, Lookup> = {
-  refused: "refused",
-  offline: "offline",
-  waited: "waited",
-  "not-allowed": "forbidden",
-  "not-found": "not-found",
-  attached: "attached",
-  held: "held",
-  "wrong-account": "error",
-  unsupported: "error",
-  "number-changed": "error",
-};
-const endOf = (why: string): Lookup =>
-  (LOOKUP_ENDS as Partial<Record<string, Lookup>>)[why] ?? "error";
+export type { Lookup, LookupReason } from "./look-up";
 
 type Asked = "list" | "talk";
 type Shown = {
@@ -318,15 +288,22 @@ class InboxFeed {
     if (key === this.key) this.show({ conversation: view });
   }
 
-  /** With `instead`, a new message with the words of that one; only a press for that same one can repeat it. */
-  async write(pane: Pane, text: string, instead?: string): Promise<Done> {
+  /**
+   * With `instead`, a new message with the words of that one; only a press for that same one can repeat it. `again`: that message
+   * asked about a unit, and so does this one (row ZL-5).
+   */
+  async write(pane: Pane, text: string, instead?: string, again = false): Promise<Done> {
     const { key, drafts } = this;
     const talk = this.shown.conversation;
     if (!talk) return { ok: false, why: "not-found" };
     const press = drafts.press(talk.id, pane, text, instead);
     const path = `/conversations/${talk.id}/${pane === "note" ? "notes" : "messages"}`;
     const answer = await settle(press, () =>
-      this.ask<EntryView>(path, "POST", { requestId: press.id, text }),
+      this.ask<EntryView>(path, "POST", {
+        requestId: press.id,
+        text,
+        ...(again && { again: instead }),
+      }),
     );
     if (!answer.ok) {
       void this.refresh();
@@ -362,41 +339,15 @@ class InboxFeed {
   find = (contactId: string, phone: number) => this.lookUp({ contactId, phone });
   /** The number this conversation still has to be checked by. */
   findHere = (conversationId: string) => this.lookUp({ conversationId });
-  private async lookUp(
-    what: { contactId: string; phone: number } | { conversationId: string },
-  ): Promise<Lookup> {
-    const body = { requestId: crypto.randomUUID(), ...what };
-    const placed = await this.ask<{ taskId?: string; found?: true }>("/find", "POST", body);
-    if (!placed.ok) {
-      if (placed.rule === "day-full") void this.readList();
-      if (placed.rule === "day-full") return "day-full";
-      // Somebody else looked it up meanwhile: the conversation, read again, says what came of it.
-      if (placed.rule === "nothing-to-look-up") {
-        void this.readTalk();
-        return "found";
-      }
-      if (placed.why === "signed-out") this.fail("list", placed.why);
-      // Not one's owner any more, or not one's role: the doors say which.
-      if (placed.why === "forbidden") void this.refresh();
-      // «offline» of a lookup is the brokerage's connection; this one is the person's own.
-      return placed.why === "signed-out" || placed.why === "forbidden" ? placed.why : "error";
-    }
-    const { taskId } = placed.body;
-    const end = taskId ? await this.lookupOf(taskId) : "found";
-    void this.refresh();
+  private async lookUp(what: Sought): Promise<Lookup> {
+    const { end, placed } = await placeLookup(this.ask, what);
+    if (end === "signed-out") this.fail("list", end);
+    // Not one's owner any more, or not one's role: the doors say which.
+    if (placed || end === "forbidden") void this.refresh();
+    else if (end === "day-full") void this.readList();
+    // Somebody else looked it up meanwhile: the conversation, read again, says what came of it.
+    else if (end === "found") void this.readTalk();
     return end;
-  }
-  private async lookupOf(taskId: string): Promise<Lookup> {
-    const end = await ended<{ state: string; why?: string }>(this.ask, `/tasks/${taskId}`);
-    if (end === "signed-out") {
-      this.fail("list", end);
-      return end;
-    }
-    if (!end) return "error";
-    const { state, why } = end;
-    if (why) return endOf(why);
-    if (state === "done") return "found";
-    return state === "not-done" ? "error" : "unclear";
   }
 }
 
@@ -422,7 +373,8 @@ export function useInbox(contactId: string | null, conversationId: string | null
     search: feed.search,
     older: feed.older,
     send: (text: string) => feed.write("reply", text),
-    resend: (entryId: string, text: string) => feed.write("reply", text, entryId),
+    resend: (entryId: string, text: string, asked = false) =>
+      feed.write("reply", text, entryId, asked),
     saveNote: (text: string) => feed.write("note", text),
     finish: feed.finish,
     reopen: feed.reopen,

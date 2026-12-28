@@ -94,3 +94,8 @@ states:
   - zalo-still-unclear
   - zalo-lost
   - zalo-expired
+  # Row ZL-5 (the state table of _acceptance/nhan-chu-nha-tu-hom-nay/design.md).
+  - viec-ke
+  - dang-loc
+  - loc-rong
+  - hoi-can-nguoi-khac

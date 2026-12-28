@@ -255,7 +255,7 @@ export const IMPORT_COPY = {
   undone: `Đã hoàn tác ${word("ImportRun")}.`,
   undoneShort: "đã hoàn tác",
   undoneKept: (codes: string[]) =>
-    `Đã hoàn tác ${word("ImportRun")}. Còn ${codes.length} ${word("Unit")} chưa gỡ vì đã có người sửa sau ${word("ImportRun")}: ${codes.join(", ")}.`,
+    `Đã hoàn tác ${word("ImportRun")}. Còn ${codes.length} ${word("Unit")} chưa gỡ vì đã có người sửa, liên hệ ${word("OwnersOfListing")}, thêm ảnh hoặc gửi khách sau ${word("ImportRun")}: ${codes.join(", ")}.`,
   undoFailed: `Chưa gỡ ${word("Unit")} nào — máy chủ chưa hoàn tác được. ${label("ImportRun")} vẫn còn nguyên.`,
   undoOffline: `Chưa gỡ ${word("Unit")} nào — mất kết nối mạng. ${label("ImportRun")} vẫn còn nguyên.`,
   undoBusy: `Chưa gỡ ${word("Unit")} nào — ${word("Company")} đang có ${word("ImportRun")} khác chạy. Bấm Thử lại sau ít phút.`,

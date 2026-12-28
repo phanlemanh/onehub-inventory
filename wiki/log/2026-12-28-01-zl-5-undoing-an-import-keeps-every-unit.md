@@ -1,0 +1,1 @@
+ZL-5: undoing an import keeps every unit something else stands on (a question to its owner, a photo, a sent link) instead of failing; a question about a removed unit cannot be sent again — _acceptance/nhan-chu-nha-tu-hom-nay
