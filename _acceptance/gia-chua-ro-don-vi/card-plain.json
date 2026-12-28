@@ -35,7 +35,7 @@
     },
     {
       "id": "AC-10",
-      "p": "Sẽ hỏi một câu cho cả cột, nêu chính ô của tệp và cho biết áp cho những giá nào: ««8,000» là 8 triệu hay 8 tỷ? Áp cho 40 giá, từ 4,650 tới 12,000». Bấm một nút là xong cả cột, đổi lại được. Cột lẫn căn bán và căn thuê thì trả lời riêng được từng giá; giá xa hẳn các giá khác (quá 5 lần) luôn được hỏi riêng. CÒN MỘT CHỖ CHƯA ĐẠT: trả lời riêng từ hai giá xa trở lên thì câu chung có thể đổi sang nhóm giá khác; đã bấm nhầm nút chung trước đó thì không đổi lại được."
+      "p": "Sẽ hỏi một câu cho cả cột, nêu chính ô của tệp và cho biết áp cho những giá nào: ««8,000» là 8 triệu hay 8 tỷ? Áp cho 40 giá, từ 4,650 tới 12,000». Bấm một nút là xong cả cột, đổi lại được. Cột lẫn căn bán và căn thuê thì trả lời riêng được từng giá; giá xa hẳn các giá khác (quá 5 lần) luôn được hỏi riêng. Giá đã nhận câu trả lời chung thì luôn còn chỗ để đổi."
     }
   ],
   "wont_do": [

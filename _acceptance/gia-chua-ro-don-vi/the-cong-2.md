@@ -1,68 +1,84 @@
-# Đọc trước khi ký: `gia-chua-ro-don-vi`
+# Thẻ ký Cổng Bằng chứng: giá chưa rõ thì hỏi người
 
-> **NHÁP, CHƯA TRÌNH.** Sau bản này đã tìm ra một ca giá sai ở lại (`evidence/gia-xa-hoi-thua.md`). Câu «không thấy ca nào» và lời khuyên lối (a) dưới đây không còn đúng. Viết lại sau khi giám sát quyết vòng ba.
+> Bản được chấm: `314c2ab6c`. Kết luận của máy: **đạt**, vòng bốn, 11:58 tới 13:00 ngày 28/12.
+> Chưa đẩy lên GitHub, chưa có PR. Ô `___` do người ký điền.
 
-Vòng chấm hai, mã `ff6edbe53`, 27/12. Cả 14 phép đo đạt; bộ kiểm chung, bản dựng và bộ trình duyệt đều đạt. Có một câu cần bạn quyết, gồm hai chỗ chưa trọn. Ba mục ngoài hợp đồng thì máy đề nghị ghi thành giới hạn.
+## Hàng này làm gì
 
-## Việc cần quyết: nhận hai chỗ dưới đây làm giới hạn, hay sửa ngay?
+Giá mà máy không đọc chắc được thì máy hỏi, không tự ghi. Ví dụ `4.650.000,500` có thể là 4,65 triệu, cũng có thể là 4,65 tỷ. Luật này áp cho mọi ô gõ giá và cho nạp tệp.
 
-### Chỗ 1: câu hỏi thừa khi nạp tệp (AC-10, một câu cho cả cột, chưa đạt trọn)
+## Đọc trước khi ký
 
-**Gặp khi nào.** Cột giá có từ hai giá xa hẳn các giá khác, quá 5 lần. Ví dụ chọn «Triệu đồng», cột có năm giá `3000 ; 3100 ; 3200 ; 25000 ; 26000`.
+1. **Đây là vòng thứ tư, quá trần ba vòng.** Anh đã cho phép lúc 09:48 ngày 28/12: «Giá chưa rõ đơn vị: A».
+2. **Vòng ba tìm ra một lỗi ghi sai giá, đã sửa.** Người nạp trả lời câu chung, đổi đơn vị của tệp, rồi chỉ đi qua ô của một giá khác mà không gõ gì. Máy ghi câu trả lời cũ cho giá ấy, sai 1.000 lần, không báo. Vòng bốn đo lại, không còn.
+3. **Có một lượt chấm mở nhầm, không tính là một vòng.** Lượt ấy mở lúc 11:53:09 ngày 28/12, dừng lúc 11:53:31.
+   - Lý do dừng: phiên chấm mở trước khi giám sát cho phép.
+   - Lúc dừng, chỉ phép E8 (so khuôn màn) đã xong, đạt. Không kết quả nào được mang sang; vòng bốn đo lại mọi phép từ đầu.
+4. **Một bài kiểm chưa chạy trên bản này:** `tests/e2e-db/khuon-tao-moi.spec.ts`, sửa căn trên cơ sở dữ liệu thật. Hàng này thêm vào bài ấy một lần bấm «Đổi giá». Vòng chấm không chạy nhóm bài này; CI của PR sẽ chạy, và phải xanh mới gộp.
+5. **Hàng này sửa hai tệp đo của một hồ sơ anh đã ký, `gia-so-tran-dung-don-vi`.**
+   - Bài kiểm có thêm hai nhóm ô nay được hỏi. Hai số ghim đổi theo: 1.555 thành 1.569 và 1.303 thành 1.326.
+   - Phép phá đổi chữ tìm cho khớp mã mới. Riêng phép «số hai dấu nhân nghìn» nay bẻ cả hai lớp chặn.
+   - Người soát đã đọc, không thấy nới. Hồ sơ ấy được đo lại trước khi đẩy.
 
-**Người nạp thấy gì.** Trả lời riêng 25 tỷ và 26 tỷ xong, màn hiện thêm câu ««25000» là 25 triệu hay 25 tỷ?». Bấm nút nào cũng không đổi gì. Nếu cột còn giá khác chưa rõ đơn vị, các giá ấy có thể phải trả lời từng giá thay vì một lần.
+## Kết quả
 
-**Giá có sai không.** Không thấy ca nào, qua 51.472 lượt trả lời thử, cả riêng trước rồi nút chung lẫn ngược lại. Giới hạn của phép thử: nó gọi thẳng luật tính giá, không đi qua màn; chỉ thử đủ cột «Giá» của giá chào không có ô ghi sẵn «tỷ», các cột khác lấy mẫu. Trong 53 bảng giá bán của bộ mẫu, không giá nào xa quá 5 lần.
-
-### Chỗ 2: bấm «Lưu» hai lần ở hồ sơ căn (ngoài chữ của hợp đồng)
-
-**Gặp khi nào.** Giá đổi quá 20% và người dùng bấm «Lưu» hai lần, cách nhau hơn 0,6 giây.
-
-**Người dùng thấy gì.** Lần bấm thứ hai có thể rơi đúng nút «Đổi giá» và lưu giá vừa gõ, khi chưa kịp đọc câu hỏi. Dưới 0,6 giây thì đã có lớp chặn và bài đo.
-
-**Mức chắc chắn.** Suy từ mã và ảnh màn, chưa bấm thử nhịp chậm. Cùng loại lỗi với hàng `cham-hai-lan-khong-doi-gia` bạn vừa ký; hàng ấy chữa hai bảng khác, chưa gồm hồ sơ căn. Trước hàng này, hồ sơ căn lưu luôn mà không hỏi.
-
-### Hai lối
-
-| Lối | Được gì | Mất gì |
+| Phép | Đo điều gì | Kết quả |
 | --- | --- | --- |
-| **(a) Nhận cả hai làm giới hạn, chữa cùng một hàng sau 31/12.** Máy khuyên | Không phải chấm lại hàng này | Hai chỗ trên còn đó cho tới khi chữa |
-| (b) Sửa cả hai ngay | Hết hai chỗ trên | Thêm vòng ba, là vòng cuối được phép. Lần trước, sửa rồi chấm lại mất 2 giờ 42 phút, trong đó lượt chấm 52 phút |
-
-Ký tức là chọn (a). Muốn (b) thì trả lại và ghi «sửa ngay». Chi tiết chỗ 1: `evidence/gia-xa-hoi-thua.md`.
+| E1, E1b | Mọi ô gõ giá: không lưu giá lẫn dấu, chữ còn nguyên; cách viết rõ đọc như cũ | đạt, 21 phép phá đều bị bắt |
+| E2 | Hồ sơ căn đọc lại giá, hỏi khi lệch quá 20% | đạt, 5 phép phá đều bị bắt |
+| E2b | Bấm «Lưu» hai lần không lưu giá đang hỏi, sáu bề rộng, chuột và Enter | đạt, 10 bài |
+| E3, E3b tới E3f | Nạp tệp hỏi đúng ô; một câu cho cả cột; trả lời đổi lại được | đạt, 47 phép phá đều bị bắt |
+| E4 | Các cột đang đọc đúng không đổi | đạt, 6 phép phá đều bị bắt |
+| E5 | Nạp tệp thật vào cơ sở dữ liệu: chưa trả lời thì không có giá | đạt, 4 phép phá đều bị bắt |
+| E7 | Phiên chấm nhìn chín ảnh màn | đạt |
+| E8 | Đúng khuôn màn | đạt, nhưng mã cũ cũng đạt: chỉ giữ cho khỏi hỏng, không chứng minh gì cho hàng này |
+| E6 và bộ chung | `make check`, bản dựng, trọn `make e2e` | đạt; `make e2e` 3.246 bài, không bài nào đỏ, không phải chạy lại |
 
 ## Người dùng sẽ thấy khác
 
 1. **Người nạp tệp bị hỏi nhiều hơn.** Trong bảng thử 13.320 ô, 1.185 ô trước đây máy tự ghi thì nay hỏi. Không ô nào đổi sang giá khác. Bảng do máy dựng, không phải tỷ lệ của tệp thật.
 2. **Có người bị hỏi dù đã viết đúng.** Tệp bán ghi `8,000` nghĩa là 8 tỷ trước được ghi ngay, nay hỏi một câu cho cả cột. Chọn «Tỷ đồng» ở bước Chọn tệp thì máy nhớ cho cả dự án.
-3. **Mặt trái của việc chọn đơn vị.** Dự án đã nhớ «Tỷ đồng» hay «Triệu đồng» thì tệp thuê ghi `8,000` dưới cột «Giá» bị ghi 8 tỷ mà không hỏi, như trước hàng này. Gặp thì để trống đơn vị, hoặc đặt tiêu đề «Giá thuê». Người nạp tự chọn «Tỷ đồng» cho tệp thì cột «Giá thuê» cũng ra 8 tỷ.
-4. **Máy đang nhớ đơn vị mà người nạp để trống:** hỏi như lần đầu, như bạn chốt 27/12.
-5. **Hồ sơ căn hỏi lại khi giá đổi quá 20%**, nên tốn thêm một lần bấm.
-6. **Cột «Giá cọc»** dùng chung câu hỏi đơn vị này.
+3. **Để trống đơn vị thì máy hỏi như lần đầu,** dù đang nhớ đơn vị của lần trước, như anh chốt 27/12.
+4. **Hồ sơ căn hỏi lại khi giá đổi quá 20%,** nên tốn thêm một lần bấm.
+5. **Cột «Giá cọc»** dùng chung câu hỏi đơn vị này.
 
-Chi tiết mục 1 tới 3: `evidence/hoi-them-khi-nao.md`.
+## Việc cần anh quyết
 
-## Giới hạn
+Máy đề nghị ghi giới hạn cho cả bốn mục: không mục nào làm sai giá hay mất dữ liệu ở bản này. Mục nào anh chọn «sửa» thì hàng này phải chấm thêm một vòng.
 
-1. **Phí môi giới ngoài khoảng cũng giữ cuộc gọi, chặt hơn chữ của AC-1** (không gửi giá chưa đọc được). Áp ở mọi kết quả, kể cả «không nghe máy».
-2. Ở chế độ gọi, tự xoá trống ô giá chào thì ô «thực nhận» cũng trống, và cuộc gọi không đổi giá. Trước hàng này cũng vậy.
-3. Dòng «Hiểu là: …» ở hồ sơ căn chưa đọc lên cho người dùng trình đọc màn hình.
-4. Sau khi bấm nút chung, câu riêng của một giá có khi vẫn ghi «chưa đọc được», dù giá được ghi đúng.
-5. Dự án nhớ Đồng: cột `12,000 ; 12,000 ; 4,650,000` bị hỏi cả ba ô. Cột cùng số viết bằng dấu chấm thì ô cuối được ghi 4,65 triệu, chỉ hai ô đầu bị hỏi.
-6. Hàng giá phẩy nghìn đã lùi sau 31/12; hàng này không làm thay phần của hàng ấy.
-7. **Cột viết lẫn cách mà chưa ai nói đơn vị:** `8,000 ; 9,000 ; 12.000` dưới cột «Giá» vẫn được ghi 8, 9 và 12 tỷ mà không hỏi, kể cả khi đó là tệp thuê. Trước hàng này cũng vậy; chỉ cột viết toàn dấu phẩy mới được hỏi.
-8. Ba mục ngoài hợp đồng của vòng hai: từ điển nghiệp vụ chưa mô tả đơn vị của lần nạp trước; hai bài kiểm còn sót trường hợp. Người dùng chưa gặp lỗi nào từ ba mục này.
+| Mục | Người dùng gặp gì | Máy đề nghị | Anh chọn |
+| --- | --- | --- | --- |
+| **Ngoài-1**, mức thấp | Đã trả lời câu chung mà câu riêng của một giá vẫn ghi «Chưa đọc ra số tiền», khi dòng đầu mang giá ấy bị bỏ ra hoặc là căn đã có tin. Giá ghi vào vẫn đúng; người nạp có thể gõ lại thừa. Ca căn đã có tin mới suy từ mã | ghi giới hạn | `___` |
+| **Ngoài-2**, mức vừa | Hôm nay không gặp gì. Bài kiểm thiếu ca phí môi giới ngoài khoảng khi chưa gõ giá chào, và ở bốn kết quả cuộc gọi khác. Sau này luật chặn hỏng ở đó thì bài không báo, và giá thực nhận vừa gõ có thể mất | ghi giới hạn | `___` |
+| **Thêm-1**, từ vòng một, mức thấp | Người dùng trình đọc màn hình không nghe được dòng «Hiểu là: …» ở hồ sơ căn | ghi giới hạn | `___` |
+| **Thêm-2**, từ vòng ba, mức thấp | Người dùng không gặp gì. Tài liệu khuôn của hồ sơ căn chưa tả câu hỏi giá mới; giám sát đã xếp vào lượt tài liệu cuối đợt | ghi giới hạn | `___` |
+
+Còn hai câu chung trên thẻ máy (`card.html`):
+
+| Câu | Nội dung | Máy đề nghị | Anh chọn |
+| --- | --- | --- | --- |
+| **Cắt/hoãn** | Sáu việc để ngoài từ lúc duyệt phạm vi, OOS-1 tới OOS-6 | đồng ý cắt | `___` |
+| **Treo** | 58 quyết định máy và giám sát ghi sau lúc duyệt phạm vi, Treo-1 tới Treo-58 | phê hết | `___` |
+
+Mười chín phát hiện của cả bốn vòng, và mục nào đã sửa, ở `evidence/phat-hien-cac-vong.md`.
+
+## Giới hạn đã biết
+
+1. **Tệp thuê vẫn có thể bị ghi 8 tỷ mà không hỏi, như trước hàng này.** Gặp khi dự án đã nhớ «Tỷ đồng» hay «Triệu đồng» mà tệp thuê ghi `8,000` dưới cột «Giá». Người nạp chọn «Tỷ đồng» thì cả cột «Giá thuê» cũng ra 8 tỷ. Cách tránh khi máy đang nhớ đơn vị: để trống đơn vị, hoặc đặt tiêu đề «Giá thuê».
+2. **Cột viết lẫn dấu chấm và dấu phẩy vẫn không được hỏi, như trước hàng này.** `8,000 ; 9,000 ; 12.000` dưới «Giá», chưa ai nói đơn vị, vẫn ghi 8, 9 và 12 tỷ, kể cả khi là tệp thuê.
+3. **Phí môi giới ngoài khoảng 0 đến 5 % cũng giữ cuộc gọi** khi có gõ «thực nhận», kể cả kết quả «không nghe máy». Chặt hơn chữ anh đã duyệt ở AC-1 (không gửi giá chưa đọc được).
+4. **Ở chế độ gọi, tự xoá trống ô giá chào** thì ô «thực nhận» cũng trống và cuộc gọi không đổi giá, như trước hàng này.
+5. **Bấm Enter lần hai muộn hơn 0,6 giây ở hồ sơ căn** là bấm «Thôi»: câu hỏi đóng, giá chưa lưu, chữ còn nguyên, phải bấm «Lưu» lại.
+6. **Dự án nhớ Đồng:** cột `12,000 ; 12,000 ; 4,650,000` bị hỏi cả ba ô. Viết bằng dấu chấm thì ô cuối được ghi 4,65 triệu.
+7. **Đi qua một ô trả lời mà không gõ thì không phải câu trả lời.** Luật này áp cho mọi cột của màn Nạp tệp, rộng hơn chữ của AC-10 (một câu cho cả cột giá).
 
 ## Phép đo cần biết
 
-- **E8 (so bố cục màn) đạt cả trên mã cũ.** Nó chỉ giữ cho bố cục không hỏng, không chứng minh việc mới.
-- **`tests/e2e-db/khuon-tao-moi.spec.ts` chưa chạy** ở vòng này. Bài sẽ chạy ở CI trước khi gộp.
-- **Đường tới vòng hai:** hai lượt chấm đầu đã dừng và chạy lại đủ. Vòng một tìm ra một lỗi ghi sai giá ở AC-6 (để trống đơn vị); đã sửa, vòng hai không còn thấy.
-- **Trước vòng một,** hàng này tự gây ra bốn lỗi làm mất giá người dùng đã gõ ở chế độ gọi. Đã tìm ra và sửa, có bài kiểm giữ.
-- **Bảy ca kiểm cũ nay bấm thêm «Đổi giá» sau «Lưu»,** vì hồ sơ căn hỏi khi giá đổi quá 20%: bốn ca «E6 · một Lưu», hai ca «AC-5 · the project changes in the record», và ca `khuon-tao-moi.spec.ts` ở trên. Không điều kiện nào bị bớt.
-- **Số «15 trong 6.000 cột, 23 ô» ở Treo-10 đo ngày 26/12,** khi hàng này còn đứng trên hàng giá phẩy nghìn. Chưa đo lại trên bản chính, đừng dựa vào nó để quyết.
-- **Hàng này đổi hai tệp của hồ sơ đã ký `gia-so-tran-dung-don-vi`.** Các phép phá phải tìm chữ mới cho khớp mã; thứ bị bẻ và câu đỏ giữ nguyên, riêng phép «số hai dấu nhân nghìn» nay bẻ cả hai lớp chặn. Bài kiểm thêm hai nhóm ô mới được hỏi và ghim lại hai số: 1.555 thành 1.569, 1.303 thành 1.326. Người soát đã đọc, không thấy nới. Hồ sơ ấy sẽ được đo và ghim lại trước khi gộp.
+- **Lời đo của E2b đã đổi sau khi thấy đỏ,** trước vòng bốn. Bài từng đòi câu hỏi còn đó ở mọi nhịp Enter; Enter muộn là bấm «Thôi» nên bài đỏ. Đã sửa bài, không sửa mã. AC-3 (hồ sơ căn hỏi lại giá) chỉ hứa không lưu, và cả bốn nhịp vẫn đòi không lần lưu nào.
+- **Bảy ca kiểm cũ bấm thêm «Đổi giá» sau «Lưu»,** vì hồ sơ căn nay hỏi khi giá đổi quá 20%. Không điều kiện nào bị bớt.
+- **Số «15 trong 6.000 cột, 23 ô» ở Treo-10 đo ngày 26/12** trên bản cũ, chưa đo lại. Đừng dựa vào nó để quyết.
+- **Người chấm chụp lại chín ảnh màn ở Mac Studio,** ảnh nào cũng lệch 171 tới 3.088 điểm so với ảnh hồ sơ, rải ở viền chữ. Có lẽ vì ảnh hồ sơ chụp ở máy khác, vẽ chữ hơi khác; chưa chứng minh. Ảnh được chấm là ảnh hồ sơ.
 
-## Sau khi bạn ký
+## Sau khi anh ký
 
-Máy chờ hàng `cham-hai-lan-khong-doi-gia` vào bản chính, ghép bản chính mới nhất, khai chỗ hỏi giá ở hồ sơ căn vào bài canh của hàng ấy, đo lại hồ sơ đã ký nói trên, đẩy lên và chờ CI xanh rồi mới gộp.
+Máy ghép bản chính mới nhất, đo lại hồ sơ đã ký ở mục 5 (khoảng 36 phút), đẩy lên, mở PR, và chỉ gộp khi CI xanh.
