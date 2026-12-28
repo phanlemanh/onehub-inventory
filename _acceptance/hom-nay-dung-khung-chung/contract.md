@@ -339,3 +339,8 @@ Hàng này không đổi quyền của vai nào.
     29/12: hàng nhỏ riêng sau 31/12.
   - Các cách phá trong trình duyệt (`rang/pha-trinh-duyet.md`), và cách phá câu báo hỏng (`evidence/bao-hong-dung-cau.md`), chạy bằng tay một lần.
     Với bảng thứ nhất máy chỉ đếm đủ số dòng; cách thứ hai chưa vào bảng phá nào. Các lần đo sau không tự phá lại. Giám sát nhận ngày 29/12.
+  - Ở điện thoại 360, tên căn dài ở đầu khung bị rút bằng dấu ba chấm: «S1.02-1406» còn «S1.02-1…». Có sẵn trên nhánh chính: so bằng mã, chưa chụp.
+    Chủ kho đã nhận chỗ này ở hồ sơ `bo-truong-theo-loai-hinh` (`d-20261218T235706Z-36`). Hàng riêng cho tiêu đề xuống dòng chưa mở; giám sát xếp sau 31/12.
+  - Cửa sổ 768, người chỉ thuộc một sàn có tên rộng quá chừng 320 điểm ảnh: tên đẩy thẻ trang lấn 7 trong 8 điểm lề phải (đo với tên 44
+    ký tự), khung hồ sơ lệch theo. Tên dài hơn nữa thì trang có thể rộng quá màn: chưa đo. Có sẵn trên nhánh chính: đọc từ mã, khớp số đo trên ảnh
+    của vòng hai. Giám sát xếp sau 31/12.
