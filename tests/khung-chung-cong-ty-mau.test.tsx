@@ -8,6 +8,7 @@ import { SessionRoles } from "@/modules/identity/ui";
 import { ListingListRecord, useLastCalls, type ListingRecordDoor } from "@/modules/listings/ui";
 import { unitsOf } from "../src/app/(app)/list-units";
 import * as P from "./support/inventory-page";
+import { leaveRecord } from "./support/today-units";
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({
@@ -21,7 +22,7 @@ vi.mock("../src/modules/company-config/server", () => ({ myFeeSchedule: async ()
 vi.mock("../src/modules/identity/server", () => ({ currentSession: async () => null }));
 vi.mock("../src/modules/sharing/server", () => ({ sentListingIds: async () => [] }));
 vi.mock("../src/app/(app)/inventory-source", () => ({ inventorySource: async () => null }));
-afterEach(() => (cleanup(), window.history.replaceState(null, "", "/")));
+afterEach(() => (cleanup(), leaveRecord()));
 const [ONE, TWO] = P.DATA.current.map((l) => l.id) as [string, string];
 const of = (live: boolean, ...ids: string[]) =>
   unitsOf(
