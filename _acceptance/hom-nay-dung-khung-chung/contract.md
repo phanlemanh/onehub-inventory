@@ -35,12 +35,13 @@ Hợp đồng qua Cổng Phạm vi theo chính các lời ấy, mang ngày 27/12
 (28/12, 06:02). Người ghi `approved` là phiên soạn. Đây không phải chữ ký bằng chứng: Cổng Bằng chứng vẫn chờ chủ kho.
 
 Theo giám sát, lời ấy phủ bốn việc: «Ghi cuộc gọi» ở Hôm nay mở hồ sơ căn ở chế độ gọi, bỏ ngăn riêng; ô nhắn về khung chung; cuộc gọi vào
-lịch sử của căn, cả «Không nghe máy»; rào chặn ngăn riêng. Năm chỗ dưới đây **không** nằm trong lời chủ kho. Phiên soạn và giám sát quyết
+lịch sử của căn, cả «Không nghe máy»; rào chặn ngăn riêng. Sáu chỗ dưới đây **không** nằm trong lời chủ kho. Phiên soạn và giám sát quyết
 lúc làm, và thẻ Cổng Bằng chứng nêu lại từng chỗ để chủ kho xét:
 
 - đang gõ mà rời trang (thanh bên, ô tìm, menu tài khoản, nút Lùi) thì hỏi trước, ở cả Hôm nay và Bảng hàng (AC-4);
 - ngăn đáy của điện thoại thêm ba kết quả: Chủ tạm ngừng, Chủ đổi ý, Đã nói chuyện (AC-7);
 - Bảng hàng ở vùng dưới 800 ghi cuộc gọi trong khung, hết ngăn phải thứ hai (AC-8);
+- từ Hôm nay nay xem được chủ nhà và ảnh của căn, đúng quyền của chính người ấy ở Bảng hàng (AC-9). Đây là quyền xem;
 - trang Hôm nay mang theo hồ sơ của các căn trong danh sách nên nặng thêm (con số ở mục Notes);
 - nút lưu ở máy tính đo từ 28 điểm ảnh, không còn đòi 44 ở cửa sổ 1024 (`bai-cu-phai-doi.md`).
 
@@ -107,7 +108,7 @@ việc của Hôm nay. «Đang gõ dở» là có chữ đã gõ hay câu đã t
   của ứng dụng. Khổ 844×390 đo bằng cách mở ngăn ở màn hẹp rồi xoay ngang; mở mới ở khổ ấy thì ra khung, theo AC-1.
 - **AC-8 — Khung hẹp dưới 800 vẫn là một khung.** Given máy tính, vùng danh sách rộng 656, 688, 700, 799, ở Bảng hàng và ở Hôm nay · When bấm
   «Ghi cuộc gọi» · Then chế độ gọi mở ngay trong khung hồ sơ và ghi được trọn một cuộc: khung rộng 320, đúng bằng khung ở vùng 800, nổi
-  trên danh sách; phần danh sách không bị che còn từ 336 (vùng 656) tới 479 (vùng 799) và vẫn bấm được; không có ngăn thứ hai. Đang lưu thì
+  trên danh sách; phần danh sách không bị che còn ít nhất từ 336 (vùng 656) tới 479 (vùng 799) và vẫn bấm được; không có ngăn thứ hai. Đang lưu thì
   mọi ô và nút khoá, lưu hỏng thì mở lại đúng chữ, giá so với giá đang giữ, như ngăn cũ của vùng hẹp. Bảng hàng mở thêm cột thứ hai, ở cửa sổ
   768 và ở cửa sổ 1024 (vùng đo được ở lượt trình duyệt đầu: 431 và 655): vẫn một khung, danh sách vẫn thấy và bấm được. Từ 800 trở lên mọi
   con số bề rộng của hàng 14a giữ nguyên. Cửa sổ 768 mở trong khung; cửa sổ 767 mở ngăn đáy.

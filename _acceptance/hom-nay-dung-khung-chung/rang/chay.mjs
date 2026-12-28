@@ -46,15 +46,26 @@ function browserTestsOfTheRow() {
   );
 }
 
-/** The breaks only a browser sees, run once by hand: a line of theirs without its red words is a promise and not a measure. */
-const notRunYet = () =>
-  readFileSync(join(HERE, "pha-trinh-duyet.md"), "utf8")
+/** The breaks only a browser sees, run once by hand, and how many each eval has. A line without its red words is a promise and not a
+ * measure, and so is a line taken away. */
+const BY_HAND = { E2: 1, E7: 3 };
+const wrongByHand = () => {
+  const lines = readFileSync(join(HERE, "pha-trinh-duyet.md"), "utf8")
     .split("\n")
-    .filter((line) => /^\| E\d/.test(line) && line.includes("chờ chạy"))
-    .map((line) => `pha-trinh-duyet.md, not run yet:${line.split("|")[2].trimEnd()}`);
+    .filter((line) => /^\| E\d/.test(line));
+  const of = (id) => lines.filter((line) => line.startsWith(`| ${id} |`)).length;
+  return [
+    ...lines
+      .filter((line) => line.includes("chờ chạy"))
+      .map((line) => `pha-trinh-duyet.md, not run yet:${line.split("|")[2].trimEnd()}`),
+    ...Object.entries(BY_HAND)
+      .filter(([id, count]) => of(id) !== count)
+      .map(([id, count]) => `pha-trinh-duyet.md: ${of(id)} lines of ${id}, not ${count}`),
+  ];
+};
 
 /** What is wrong with the table itself: a file that is not there, a number not filled in, a test of the row in no group, a group that says
- * it opens a browser and does not, a break whose test its group never runs on the product as it is, a break in a browser not run yet. */
+ * it opens a browser and does not, a break whose test its group never runs on the product as it is, a break in a browser not run yet or gone. */
 function wrongInTable() {
   const own = "tests/hom-nay-dung-khung-chung";
   const tests = readdirSync(join(ROOT, own))
@@ -79,7 +90,7 @@ function wrongInTable() {
     ).map(
       ({ of, name, check: [file] }) => `${of}: ${file} is not run whole, and «${name}» asks it`,
     ),
-    ...notRunYet(),
+    ...wrongByHand(),
   ];
 }
 

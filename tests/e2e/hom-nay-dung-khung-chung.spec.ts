@@ -398,6 +398,7 @@ test.describe("beside a list, 1024 and 1440 (AC-4, AC-6)", () => {
       await expect(frame(page)).toHaveCount(0);
       await expect(row).toBeFocused();
       await dungYen(page);
+      expect(await y(), "the row is not in sight").toBeGreaterThanOrEqual(BAR);
       if (top > BAR) expect(await scrolled(), "the list scrolled").toBe(before);
       else expect(await y(), "the row is not just clear of the bar").toBe(BAR);
     });
