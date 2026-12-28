@@ -15,6 +15,10 @@ import tempfile
 BASE = "b2fa5ee9c02d58593544f6a284d029bb564421f1"
 # Its own run on GitHub (52123072274): 19349 passed and 7 skipped.
 CASES, SKIPPED = 19356, 7
+# What other rows brought in by a merge: a case one of them put away or gave another name is not this row's doing.
+MERGED = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ban-da-ghep.txt")
+# The commit this row was graded at: a commit that has it in it holds this row's own work and excuses nothing.
+OWN = "3250a57b3a36ac160fb5cc1128f78b62035022d3"
 TEST = re.compile(r"\.(test|spec)\.tsx?$")
 TITLE = re.compile(r"""\b(?:it|test|describe)(?:\.\w+(?:\([^()]*\))?)*\(\s*(?:\(?)(["'`])((?:\\.|(?!\1).)*)\1""", re.S)
 # A case of a table has its name after the table: `])("%s: red", …`.
@@ -35,7 +39,30 @@ def names(text: str) -> list[str]:
     return [m[1] for find in (TITLE, TABLE) for m in find.findall(text)]
 
 
+def is_in(old: str, new: str) -> bool:
+    return subprocess.run(["git", "merge-base", "--is-ancestor", old, new], capture_output=True).returncode == 0
+
+
+def merged() -> list[str]:
+    """The commits other rows' work came in with, one a line. One that says nothing about it stops the check."""
+    with open(MERGED, encoding="utf-8") as f:
+        shas = [line.strip() for line in f if line.strip() and not line.startswith("#")]
+    for sha in shas:
+        if not re.fullmatch(r"[0-9a-f]{40}", sha) or not is_in(BASE, sha) or not is_in(sha, "HEAD") or is_in(OWN, sha):
+            sys.exit(f"not a commit merged into this row after its base, without this row in it: {sha}")
+    return shas
+
+
+def put_away_by(sha: str, path: str, name: str, lost: int) -> str | None:
+    """The commit in `sha` that put away this many cases of the name, or more; None when `sha` has more of them left."""
+    there = subprocess.run(["git", "show", f"{sha}:{path}"], capture_output=True, text=True)
+    if there.returncode or names(git("show", f"{BASE}:{path}")).count(name) - names(there.stdout).count(name) < lost:
+        return None
+    return git("log", "-1", "--format=%h", f"-S{name}", f"{BASE}..{sha}", "--", path).strip() or None
+
+
 def check_names() -> int:
+    others = merged()
     before = [f for f in git("ls-tree", "-r", "--name-only", BASE).splitlines() if TEST.search(f)]
     touched = set(git("diff", "--name-only", BASE).splitlines())
     bad, seen = [], 0
@@ -50,10 +77,15 @@ def check_names() -> int:
             now = f.read()
         old = names(was)
         seen += len(old)
-        left = names(now)
+        left, lost = names(now), {}
         for name in old:
             if name in left:
                 left.remove(name)
+                continue
+            lost[name] = lost.get(name, 0) + 1
+            by = next(((sha, c) for sha in others if (c := put_away_by(sha, path, name, lost[name]))), None)
+            if by:
+                print(f"another row's doing, commit {by[1]} in {by[0][:9]}: {path}: {name}")
             else:
                 bad.append(f"a case is gone or renamed: {path}: {name}")
         if len(PUT_ASIDE.findall(now)) > len(PUT_ASIDE.findall(was)):
