@@ -2,6 +2,7 @@
 # One line each, split by tabs: the commit that took the line away, the test file, the line as it stood on goc.txt.
 # This differs from the approved words of E2 in evals.yaml («git diff không có dòng nào bị bỏ hay sửa trong các tệp bài
 # cũ»), which stay as they are: the owner decides on it on the evidence card of gia-chua-ro-don-vi.
+# The last six lines went with the undo of an import in ZL-5 (row nhan-chu-nha-tu-hom-nay, PR #463): none reads a price.
 # A line gone and not listed is red; a listed line that is not gone is red; a commit that did not take it away is red.
 8fb58f3583b8277e3df26dafdd962f1f2db0b062	tests/nap-tep-ai-cho-qua.test.ts	    const out = (await goingOut(cells)).filter((v) => !/^\[(SĐT|STK)\]$/.test(v));
 8fb58f3583b8277e3df26dafdd962f1f2db0b062	tests/nap-tep-ai-cho-qua.test.ts	    const real = ["2,5 tỷ 3 tỷ", "75m2 4,65 tỷ", "12345678"];
@@ -12,3 +13,9 @@ fbf9305d2fbeaf45f306000228ff6bdbcf454585	tests/nap-tep-trang-thai-da-giao-dich.t
 fbf9305d2fbeaf45f306000228ff6bdbcf454585	tests/nhap-tep-gia-tri-man.test.tsx	      "Xa các giá khác trong cột (ở giữa là 4,6 tỷ)",
 fbf9305d2fbeaf45f306000228ff6bdbcf454585	tests/nhap-tep-gia-tri-man.test.tsx	      "Mã S1.01-0912 có ở dòng 12 và 40 — lấy dòng nào?",
 fbf9305d2fbeaf45f306000228ff6bdbcf454585	tests/nhap-tep-gia-tri-man.test.tsx	    expect(cell.title).toBe("Cần người — Xa các giá khác trong cột (ở giữa là 4,6 tỷ)");
+310d42cafaa5be67d6e363430c6e90c972ea0400	tests/nhap-excel-chu.test.ts	  it("an undo that kept edited units names each of them", () => {
+310d42cafaa5be67d6e363430c6e90c972ea0400	tests/nhap-excel-chu.test.ts	      "Đã hoàn tác lần nạp tệp. Còn 2 căn chưa gỡ vì đã có người sửa sau lần nạp tệp: S1 01-0905, S2 02-1101.",
+642388c9afe3c43c0e27da47edb101174f04c4b4	tests/nhap-excel-luu.test.ts	      [{ id: "l1" }],
+642388c9afe3c43c0e27da47edb101174f04c4b4	tests/nhap-excel-luu.test.ts	    const written = c.texts.findIndex((s) => /^\s*(update|delete|insert)\b/i.test(s));
+642388c9afe3c43c0e27da47edb101174f04c4b4	tests/nhap-excel-may-chu.test.ts	      [{ id: "l1" }],
+642388c9afe3c43c0e27da47edb101174f04c4b4	tests/nhap-excel-may-chu.test.ts	    expect(c.calls[2]!.params![0]).toEqual(["l2"]);
