@@ -3,8 +3,9 @@
 Hàng này sửa mã mà hai hồ sơ đã ký cũng dùng: `gia-so-tran-dung-don-vi` và `gia-chua-ro-don-vi`. Lưới trước khi gộp không
 đòi ghim lại hai hồ sơ ấy. Trang này nói rõ phần nào đã được chứng lại, bằng gì, và phần nào chưa.
 
-Trang nằm ở đây chứ không ở hai hồ sơ giá: thêm một tệp vào hồ sơ ấy thì lưới coi hồ sơ là đã đổi và đòi ghim lại trọn
-hồ sơ. Mỗi hồ sơ giá có một dòng trong sổ quyết định trỏ về trang này.
+Trang nằm ở đây, và hai hồ sơ giá không có dòng nào trỏ về. Lưới chỉ xét bằng chứng cũ của hồ sơ có tệp đổi trong PR. PR
+này đổi mã mà phép của hai hồ sơ ấy đo, nên thêm một tệp hay một dòng sổ vào đó là lưới đòi ghim lại trọn hồ sơ. Vì vậy lưới
+xanh không có nghĩa là hai hồ sơ giá đã được chứng lại đủ; phần còn thiếu kê ở dưới.
 
 ## So ảnh, chưa có người chấm lại
 
