@@ -198,6 +198,11 @@ export const mergeContacts = (w: World, from: string, into: string, who: Person 
     ),
   );
 
+/**
+ * What a unit of the scene is asked for (`unit`), as the drawer writes it since row ZL-6: this very price in this very field. It
+ * has nine digits in a row, as a phone number has; any other number, in this field too, is still searched for.
+ */
+export const SCENE_PRICE = /"listPrice":3000000000(?=[,}])/g;
 /** A unit `keeper` keeps, owned by `owner`. */
 export async function unit(
   w: World,

@@ -34,6 +34,7 @@ import {
   recognise,
   rows,
   saw,
+  SCENE_PRICE,
   settle,
   talk,
   unit,
@@ -334,7 +335,9 @@ describe("cai gi khong ra khoi cua", () => {
     ];
     expect(said.map(({ status }) => status)).toEqual([200, 200, 200, 200, 200]);
     // About three random ids in a hundred have nine digits in a row, as a phone number has.
-    const text = JSON.stringify(said).replaceAll(/[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}/g, "");
+    const text = JSON.stringify(said)
+      .replaceAll(/[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}/g, "")
+      .replaceAll(SCENE_PRICE, "");
     expect(text).toContain("[Tên] Chủ");
     expect(text, "full phone in the page").not.toMatch(/\d{9}/);
   });

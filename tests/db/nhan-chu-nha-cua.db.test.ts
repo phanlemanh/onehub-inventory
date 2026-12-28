@@ -51,6 +51,7 @@ import {
   recognise,
   rows,
   saw,
+  SCENE_PRICE,
   talk,
   task,
   unit,
@@ -68,8 +69,6 @@ afterEach(async () => {
 });
 
 const QUESTION = "Căn này mình còn bán không ạ?";
-/** What a unit of the scene is asked for (`unit`), as the drawer writes it since row ZL-6: this very price in this very field. */
-const SCENE_PRICE = /"listPrice":3000000000(?=[,}])/g;
 const UUID = /[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}/g;
 type Said<T> = { status: number; body: T & { why?: string } };
 
