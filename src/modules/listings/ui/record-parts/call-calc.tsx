@@ -27,6 +27,13 @@ import { CALL_MODE_COPY as M } from "./call-mode-copy";
 
 type Word = (code: ConceptCode) => string;
 
+/**
+ * The two answers about the fee: words that do not fit beside their key take a second line, as the results above them do
+ * (ANSWERS_WRAP), in place of eating the button's edge (a record 320 px wide). Where they fit, a button is 28 px high.
+ */
+const FEE_PAIR =
+  "grid grid-cols-2 gap-2 [&>button]:h-auto [&>button]:min-h-7 [&>button]:py-0.5 [&>button]:whitespace-normal";
+
 /** The schedule's read: the company's items in force, or why there are none. */
 export type FeeItemsLoad =
   { state: "loading" } | { state: "failed" } | { state: "ready"; items: FeeItemValue[] };
@@ -171,7 +178,7 @@ export function CallCalc({
   return (
     <div data-slot="call-calc" className="flex flex-col gap-3">
       <p className="text-xs text-muted-foreground">{M.calc.hint}</p>
-      <div role="group" aria-label={w("FeeInclusion")} className="grid grid-cols-2 gap-2">
+      <div role="group" aria-label={w("FeeInclusion")} className={FEE_PAIR}>
         {(["Included", "Excluded"] as const).map((v, i) => (
           <ChoiceButton
             key={v}
@@ -182,9 +189,9 @@ export function CallCalc({
             data-call-inclusion={v}
             onClick={() => recalc({ ...calc, inclusion: v })}
           >
-            <span className="flex w-full items-center justify-between gap-2">
+            <span className="flex w-full items-center justify-between gap-2 text-left">
               <span>{w(v === "Included" ? "FeeIncluded" : "FeeExcluded")}</span>
-              <span className="text-xs opacity-70">Alt {i + 1}</span>
+              <span className="shrink-0 text-xs opacity-70">Alt {i + 1}</span>
             </span>
           </ChoiceButton>
         ))}

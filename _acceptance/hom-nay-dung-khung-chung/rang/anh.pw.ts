@@ -39,6 +39,16 @@ const NOTE = "[Tên] hẹn chiều mai";
 test.beforeAll(() => mkdirSync(DIR, { recursive: true }));
 test.afterAll(closeOwner);
 
+/** Every picture of the unit that stands on the screen is in: one on its way, or one that failed, is an empty box in the shot. */
+const picturesAreIn = (page: Page) =>
+  page.waitForFunction(() =>
+    [...document.images].every((img) => {
+      const box = img.getBoundingClientRect();
+      const isSeen = box.width > 0 && box.bottom > 0 && box.top < window.innerHeight;
+      return !isSeen || (img.complete && img.naturalWidth > 0);
+    }),
+  );
+
 /** One state, come to anew at each width: which frame opens depends on the width it was pressed at. */
 async function shots(
   page: Page,
@@ -50,6 +60,7 @@ async function shots(
     await page.setViewportSize({ width, height: HEIGHTS[width] });
     await come(width);
     await quiet(page);
+    await picturesAreIn(page);
     await page.mouse.move(0, 0);
     for (const colorScheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme });

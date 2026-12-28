@@ -132,25 +132,40 @@ const sideways = (page: Page) =>
     return at.map((el) => (el ? el.scrollWidth - el.clientWidth : 0));
   });
 
-/** The words of the frame's buttons that run out of the button they name, read from the letters themselves. */
-const spilled = (page: Page) =>
+/**
+ * What a button of the frame says, its key and its ✓ too, that does not stand in the room the button keeps for it: its edge
+ * less its padding, read from the letters themselves. Words that eat the padding look cut long before they pass the edge.
+ */
+const cramped = (page: Page) =>
   frame(page).evaluate((root) => {
     const out: string[] = [];
+    let asked = 0;
     for (const button of root.querySelectorAll<HTMLElement>("button")) {
       if (!button.checkVisibility() || button.closest(".sr-only")) continue;
+      asked += 1;
       const own = button.getBoundingClientRect();
+      const css = getComputedStyle(button);
+      const from = own.left + parseFloat(css.borderLeftWidth) + parseFloat(css.paddingLeft);
+      const to = own.right - parseFloat(css.borderRightWidth) - parseFloat(css.paddingRight);
+      const says: [string, DOMRect][] = [...button.querySelectorAll("svg")].map((mark) => [
+        "its mark",
+        mark.getBoundingClientRect(),
+      ]);
       const texts = document.createTreeWalker(button, NodeFilter.SHOW_TEXT);
       while (texts.nextNode()) {
         const words = texts.currentNode;
         if (!words.textContent!.trim() || words.parentElement!.closest(".sr-only")) continue;
         const range = document.createRange();
         range.selectNodeContents(words);
-        const its = range.getBoundingClientRect();
-        if (its.width > 0 && (its.right > own.right + 0.5 || its.left < own.left - 0.5))
-          out.push(`«${words.textContent!.trim()}» of «${button.textContent!.trim()}»`);
+        says.push([`«${words.textContent!.trim()}»`, range.getBoundingClientRect()]);
+      }
+      for (const [what, its] of says) {
+        const over = Math.round(Math.max(from - its.left, its.right - to));
+        if (its.width > 0 && over > 1)
+          out.push(`${what} of «${button.textContent!.trim()}» by ${over} px`);
       }
     }
-    return out;
+    return asked < 5 ? ["too few buttons to ask"] : out;
   });
 
 const axe = async (page: Page) => {
@@ -523,25 +538,30 @@ test.describe("a narrow list still has one frame (AC-8)", () => {
       return Math.round(shown[0]?.getBoundingClientRect().width ?? 0);
     });
 
-  for (const screen of ["Today", "the inventory"] as const)
+  const SCREENS = ["Today", "the inventory"] as const;
+  /** The call mode open beside a list `region` px wide, on one of the two screens. */
+  const openBeside = async (page: Page, screen: (typeof SCREENS)[number], region: number) => {
+    await resize(page, region + AROUND);
+    const sent = await openToday(page);
+    if (screen === "the inventory") {
+      await page.goto(`/inventory?role=ListAgent&record=${KEPT}`);
+      await regionReady(page);
+      await pageReady(page);
+    }
+    expect(await regionWidth(page), "the list is not as wide as meant").toBe(region);
+    if (screen === "the inventory") await page.locator('[data-slot="record-call-open"]').click();
+    else await callers(page).first().click();
+    await expect(calling(page)).toBeVisible();
+    await dungYen(page);
+    return sent;
+  };
+
+  for (const screen of SCREENS)
     for (const region of [656, 688, 700, 799])
       test(`${screen}, a list ${region} px wide: a whole call in a frame of 320`, async ({
         page,
       }) => {
-        await resize(page, region + AROUND);
-        const sent = await openToday(page);
-        if (screen === "the inventory") {
-          await page.goto(`/inventory?role=ListAgent&record=${KEPT}`);
-          await regionReady(page);
-          await pageReady(page);
-          expect(await regionWidth(page), "the list is not as wide as meant").toBe(region);
-          await page.locator('[data-slot="record-call-open"]').click();
-        } else {
-          expect(await regionWidth(page), "the list is not as wide as meant").toBe(region);
-          await callers(page).first().click();
-        }
-        await expect(calling(page)).toBeVisible();
-        await dungYen(page);
+        const sent = await openBeside(page, screen, region);
         await expect(frame(page)).toHaveCount(1);
         await expect(over(page)).toHaveCount(0);
         // The frame with its edge: the record inside it is one pixel narrower.
@@ -560,7 +580,7 @@ test.describe("a narrow list still has one frame (AC-8)", () => {
         );
         expect.soft(await sideways(page), "sideways: the page, the frame").toEqual([0, 0]);
         expect
-          .soft(await spilled(page), "words, or a key's letter, out of their button")
+          .soft(await cramped(page), "words, or a key's letter, out of their button")
           .toEqual([]);
         await page.locator('[data-call-choice="keep"]').click();
         await field(page, "note").fill(NOTE);
@@ -571,6 +591,34 @@ test.describe("a narrow list still has one frame (AC-8)", () => {
           expect(sent.calls[0]).toContain(NOTE);
         }
       });
+
+  // Each answer given in turn, for the ✓ takes room of its own, and each tab. The condition of the fee is a pair of long words.
+  for (const screen of SCREENS)
+    test(`${screen}: in a frame of 320 no button is fuller than the room it keeps for its words`, async ({
+      page,
+    }) => {
+      await openBeside(page, screen, 656);
+      const full: string[] = [];
+      const look = async (when: string) => {
+        await dungYen(page);
+        for (const one of await cramped(page)) full.push(`${when}: ${one}`);
+      };
+      const each = async (buttons: Locator, what: string) => {
+        const many = await buttons.count();
+        expect(many, `${what}: too few to press`).toBeGreaterThan(1);
+        for (let i = 0; i < many; i += 1) {
+          await buttons.nth(i).click();
+          await look(`${what} ${i + 1}`);
+        }
+      };
+      await look("as it opens");
+      await each(calling(page).locator("[data-call-inclusion]"), "fee condition");
+      await each(results(page).locator("button:not([data-call-deal])"), "answer");
+      await results(page).locator('[data-call-choice="deal"]').click();
+      await each(results(page).locator("[data-call-deal]"), "way of a deal");
+      await each(calling(page).getByRole("tab"), "tab");
+      expect(full, "words, a key or a ✓ out of the room of their button").toEqual([]);
+    });
 
   // The App Shell's second column open: the narrowest a list gets, and what is left of it beside the frame. The frame stands at
   // the edge of the window, over the margin of the page: more is left than the list is wide without the frame's 320.

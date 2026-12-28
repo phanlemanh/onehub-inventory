@@ -3,7 +3,7 @@ slug: hom-nay-dung-khung-chung
 at: 2026-12-27T23:38:06Z
 verdict: findings
 p0: 12
-p1: 14
+p1: 15
 p2: 0
 ---
 
@@ -13,7 +13,8 @@ p2: 0
      062778b0d), đọc các tệp ấy: gật nội dung hợp đồng và phần quyền xem, cho đổi trạng thái; chưa gật vào vòng chấm vì bốn chỗ của phép đo
      (bốn dòng P0 từ «Sổ số ca…» tới «AC-8: chưa bài nào…»), kèm bốn chỗ nên làm (hai dòng P1 ngay sau chúng, một dòng của
      decisions.jsonl và chính đoạn này). Lượt bốn, 23:38Z (đỉnh 66e4d3be5): gật ba chỗ của phép đo đã sửa và các câu đã bớt; chưa gật vào
-     vòng chấm vì ba dòng P0 cuối bảng và ca cột thứ hai của AC-8, kèm ba chỗ nên làm (ba dòng P1 cuối bảng). Khác khuôn của kit ở một điểm:
+     vòng chấm vì ba dòng P0 cuối bảng và ca cột thứ hai của AC-8, kèm ba chỗ nên làm (ba dòng P1 ngay trước dòng cuối). Dòng cuối do phiên C
+     thấy trên ảnh ngày 28/12/2026, người soạn ghi thêm. Khác khuôn của kit ở một điểm:
      Soát đọc cả mã, vì mã đã có lúc ấy; Soát không chạy gì. Soát không ghi hạng: người soạn xếp «phải sửa trước khi đo», «phải sửa trước khi
      đổi trạng thái» và «phải sửa trước vòng chấm» là P0, còn lại là P1. -->
 
@@ -38,7 +39,7 @@ p2: 0
 | P0 | evals | Sổ số ca chỉ có bài không trình duyệt; hai nhóm «đăng nhập thật» xanh mà không mở trình duyệt nào | E9 và E13 báo đạt trong khi không ai đo thứ máy chủ gửi về | `chay.sh vua` | fixed: sổ có dòng cho 13 bài trình duyệt; nhóm nào hứa trình duyệt mà không có dòng nào thì `vua` đỏ, bài nào nêu tên hàng này mà đứng ngoài sổ cũng đỏ |
 | P0 | evals | Nhóm `goi-that` gọi bộ phá mà bảng phá không có dòng nào cho nó | E2 luôn đỏ dù sản phẩm đúng | `chay.sh goi-that` | fixed: nhóm ấy chỉ chạy bài; chiều đỏ ở nhóm `goi` và ở pha-trinh-duyet.md |
 | P0 | evals | evals.yaml hứa chín chiều đỏ mà bảng phá không có | Phép đo được tin là bắt được lỗi trong khi chưa ai thử | rang/pha-bang.mjs | fixed: thêm chín cách phá không trình duyệt, cách nào cũng đỏ đúng câu đã ghim; bốn cách chỉ trình duyệt thấy thì chạy một lần trên bản chép, ghi ở pha-trinh-duyet.md. E9 đổi câu «bỏ điều kiện được xem Bảng hàng» thành «đọc hồ sơ theo địa chỉ cho người không có Hôm nay», vì đó là điều kiện mã thật có |
-| P0 | evals | AC-8: chưa bài nào đo Bảng hàng khi mở cột thứ hai cho đủ | Khung che hết danh sách ở cửa sổ 768 mà mọi phép vẫn xanh | E7, cửa sổ 768 và 1024, cột thứ hai mở | open: ca đo ở hai cửa sổ ấy (bề rộng vùng, khung 320, một khung, bấm được dòng còn thấy) phiên C đang viết, vào trước vòng chấm |
+| P0 | evals | AC-8: chưa bài nào đo Bảng hàng khi mở cột thứ hai cho đủ | Khung che hết danh sách ở cửa sổ 768 mà mọi phép vẫn xanh | E7, cửa sổ 768 và 1024, cột thứ hai mở | fixed: hai ca «the inventory with the second column open», cửa sổ 768 (vùng 431) và 1024 (vùng 655): một khung rộng 320, dòng còn thấy bấm được. Xanh ngày 28/12 trên `a6ee1cda3` |
 | P1 | evals | Bài quyền xem chưa có đối chứng dương cho giá | Hàm đếm hỏng cũng ra 0 lần giá | hom-nay-quyen.spec.ts | fixed: ca nào cũng tìm thấy giá và giấy tờ của căn ở thứ Bảng hàng gửi về trước, bằng chính hàm đếm ấy. Bài cũ đọc sai bảng mã của dữ liệu trang nên chữ có dấu không bao giờ khớp; đã chữa |
 | P1 | evals | E10 chạy 33 cách phá mà không khai long_running | Bị cắt ở 600 giây, đỏ vì máy | evals.yaml | rejected: đo trên Studio thì cả nhóm mất 75 giây, dưới mức cắt tám lần; nhóm 18 cách phá của các bài cũ (E3B) đã khai 20 phút |
 | P0 | evals | Bộ phá bị dừng giữa chừng thì vẫn phá tiếp: lần chạy bài giữ hết luồng nên lời dừng không tới được nó | Người dừng tưởng đã dừng; bản chép cả kho nằm lại trên ổ đĩa, tiến trình chạy tiếp cạnh vòng chấm của hàng khác | rang/pha.mjs, dừng thật hai lần | fixed: lời dừng được ghi lại và xét giữa hai cách phá. Thử ngày 28/12, 06:42: gửi SIGTERM cho riêng nó thì sau 3 giây nó ngừng ở cách phá đầu, mã 1; gửi cho cả nhóm thì ngừng ngay, mã 1. Cả hai lần bản chép mất, không còn tiến trình nào |
@@ -46,4 +47,5 @@ p2: 0
 | P0 | evals | Bốn cách phá trong trình duyệt còn ghi «chờ chạy» mà `vua` vẫn xanh | Vòng chấm qua với bốn chiều đỏ chưa ai thử | `chay.sh vua` | fixed: `vua` nay đỏ khi còn dòng nào ghi «chờ chạy», và khi thiếu một dòng. Bảng có mười bốn cách phá, đều chạy ngày 28/12 và đỏ đúng câu đã ghi |
 | P1 | contract | Hợp đồng chưa nói phần nào không nằm trong lời chủ kho | Chủ kho ký mà tưởng mọi thứ đều do mình đã nói | Mục Context; thẻ Cổng Bằng chứng | fixed: Context kê bảy chỗ. Chỗ xem chủ nhà và ảnh từ Hôm nay do Soát đọc ra ngày 28/12; chỗ câu hỏi giá là câu chủ kho đã ký ở hồ sơ khác, thẻ hỏi riêng. Sáu chỗ kia thẻ nêu lại từng chỗ |
 | P1 | evals | Các ca «0 lần giá» đếm ngay, không chờ câu trả lời còn đang về | Câu trả lời chậm mang giá mà phép đếm không thấy | hom-nay-quyen.spec.ts | fixed: chờ mọi lời gọi đã gửi đi trả lời xong hay bị bỏ rồi mới đếm |
-| P1 | evals | Ảnh chụp lúc ảnh của căn chưa hiện hết | Ảnh đưa chủ kho xem thiếu mất phần ảnh của căn | `chay.sh anh`; xem từng tệp ảnh trước khi đưa vào hồ sơ | open: chụp ở lượt trình duyệt kế tiếp, xem rồi mới đưa |
+| P1 | evals | Ảnh chụp lúc ảnh của căn chưa hiện hết | Ảnh đưa chủ kho xem thiếu mất phần ảnh của căn | `chay.sh anh`; xem từng tệp ảnh trước khi đưa vào hồ sơ | fixed: 52 ảnh chụp ngày 28/12 trên `a6ee1cda3`, phiên C xem từng tờ: ảnh căn nạp đủ (ảnh thử, màu xám trơn). `anh.pw.ts` nay chờ mọi ảnh đang thấy nạp xong mới chụp. Chụp lại trên cây đã ghép, xem lại rồi mới đưa |
+| P1 | evals | Khung 320: dấu tích và «Alt 2» của nút «Không bao phí» ăn hết lề nút. Phép đo chỉ so chữ với viền ngoài, và chỉ với điều kiện phí của căn mở đầu | Chữ trông như bị cắt ở cửa sổ 768, cả hai màn, mà E7 vẫn xanh | Ảnh `hom-nay-goi-768`; E7, ca «no button is fuller than the room it keeps» | fixed: hai nút điều kiện phí (`FEE_PAIR` ở `call-calc.tsx`) xuống dòng như nhóm kết quả. Phép đo nay so với phần nút dành cho chữ, tính cả dấu tích, và chọn lần lượt từng nút, từng mục. Ngày 28/12, mã cũ: chỉ nút ấy chật, dấu tích lấn 9 px và «Alt 2» 10 px vào lề; ba lối cọc, bán không chật nên giữ nguyên |
