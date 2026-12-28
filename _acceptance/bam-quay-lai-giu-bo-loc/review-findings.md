@@ -1,59 +1,85 @@
-# Review findings: bam-quay-lai-giu-bo-loc (round 2)
+# Review findings: bam-quay-lai-giu-bo-loc (round 3)
 
 ## Trong hợp đồng
 
-- **Back to a history step left before «Bảng hàng» was pressed keeps the newer filter when that step had a record open: the list no longer matches the address** — `src/modules/listings/ui/grid-visit.tsx:138` · medium · AC: AC-10
-  On popstate, `beside` only means that the non-filter part of the address (record=) differs, and `now.seen.includes(at)` only means that the current visit once had the same filter words. Together they are read as «Back that only closes or opens a record», so the grid is kept. A step that belongs to an earlier visit also passes the test when a record was open on it and its filter words equal any address the current visit had, including the plain address the visit starts with (`seen: [at]`).  Reproduced in a scratch copy with the real inventory page and grid (harness of tests/bam-quay-lai/page.test.tsx, with a router kept in React state and transitions, as Next does it): (a) Open /inventory with no filter, open a unit, press the «Bảng hàng» navigation entry, pick «Tạm ngừng» (Hold), press Back. The address is `?record=<id>` with no filter, but the status button still says Hold and the list shows 1 of 3 units. (b) Open `?status=Active`, open a unit, press «Bảng hàng», pick Active then Hold, press Back. The address is `?status=Active&record=<id>`, but the list is still filtered by Hold. Control for (b), the same steps without opening a unit: Back shows Active correctly.  This breaks AC-10 («chọn bộ lọc khác ở đó rồi quay lại thì về đúng bộ lọc trước khi bấm»). The limit in the contract Notes covers only a filter changed beside an open record and then Back closing that record; here the person went through the navigation entry in between. orders.test.tsx does not reach it because its steps never carry a record.
-- **After Back closes a record with a filter picked beside it, pressing «Bảng hàng» does not clear the filter and the old filter is written back to the address** — `src/modules/listings/ui/grid-visit.tsx:146` · medium · AC: AC-10
-  When Back only closes a record, line 138 sets the visit's `at` to the plain address while the grid keeps the filter picked beside the record. From then on the visit believes it stands at the plain address. Pressing the «Bảng hàng» entry navigates to that same plain address, so `moved` (`at !== now.at`) is false, no new visit is drawn, and the list stays filtered.  Reproduced in a scratch copy with the real inventory page and grid: open /inventory, open a unit, pick «Tạm ngừng» (address `?record=<id>&status=Hold`, 1 unit), press Back (address empty, still Hold, 1 unit), press «Bảng hàng». Expected: all 3 units at an address with no filter. Actual: still Hold with 1 unit, and the address becomes `?status=Hold` again. The visit.test.tsx harness shows the same: `drawn` is 1, expected 2.  This breaks AC-10 («Given Bảng hàng đang lọc, When bấm mục «Bảng hàng» ... Then danh sách về đủ căn, khớp với địa chỉ không ghi lọc»). The contract Notes accept that the list and the address differ right after Back, but not that the navigation entry then fails to clear the filter. The person can still clear it with the status button.
+- **Hình dạng 2 (fixture viết tay đúng khuôn bên đọc): call-memory tự đưa cho GridVisits bộ lọc mới ở mỗi địa chỉ, nên hai việc «lọc trạng thái» và «chọn toà» đi vào nhánh dựng lưới mới mà sản phẩm không còn đi** — `tests/don-mot-kieu/call-memory.test.tsx:244` · medium · AC: AC-9
+  `page()` truyền `<GridVisits filters={openingOf(search)}>`, và `openingOf` (dòng 227) tính bộ lọc mới từ địa chỉ ở mỗi lần vẽ. Vì vậy `read !== now.read` luôn đúng khi đổi trạng thái hay toà, `inPlace` không tăng, `key={visit - inPlace}` đổi và `expect(before.isConnected, "the screen was not drawn again").toBe(false)` (dòng 322) xanh.  Ở sản phẩm sau commit d181b76b5, `status` và `place` nằm trong HELD_WORDS nên Next coi là cùng một trang và không đọc lại. `filters` của trang giữ nguyên, `inPlace` tăng cùng `visit`, key không đổi và lưới ở nguyên. Chỉ `DataRegion` dựng lại, nhờ `place.reopened` trong key ở inventory-grid.tsx dòng 747.  Bản giả ở đây đặt `RecordPanel` thẳng trong GridVisits, không có phần đọc `reopened`. Nếu đưa đúng thứ trang thật đưa (bộ lọc không đổi) thì panel cũ còn nguyên và phép khẳng định dòng 322 sẽ đỏ.  Hệ quả: các ô «presses a status shortcut» và «goes to a building of the tree» xanh do bộ lọc viết tay. Lời của E7 «bốn việc … đổi địa chỉ thật qua GridVisits thật, màn đã được dựng lại» không được đo trên đường mở lại tại chỗ. Năm tệp trong tests/bam-quay-lai đã đổi lưới giả theo cách mới; tệp này thì chưa.
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-- **faults.py copies node_modules with an absolute self-link now in this worktree, so page-level cases fail in the copy before any fault is put in**
+- **The add row's code outlives a new grid, but its send lock and its message do not: a refused add is silent, and a second Enter sends the unit twice**
+  Người dùng thấy gì: Đang thêm một căn mà chuyển ngay sang toà hay góc nhìn khác thì mã căn vẫn nằm trong ô nhưng không báo thêm được hay hỏng. Bấm Enter lần nữa thì gửi thêm một lần, và có thể thấy câu «Căn này đã có trên Bảng hàng» cho chính căn mình vừa thêm.
+  Căn cứ: Không tạo căn trùng và không mất dữ liệu, chỉ gây khó hiểu khi thao tác đúng lúc đang gửi; vì lỗi thêm căn có thể trôi qua không báo, người ký nên biết và có thể muốn mở việc riêng.
+  file: `src/modules/listings/ui/grid-visit.tsx`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Hình dạng 3 (assert «khác lúc trước» trong khi lời hứa là bằng giá vừa lưu): ca trình duyệt «a price saved by …» không so số hiện ra với số đã gõ**
+  Người dùng thấy gì: Phép thử trên trình duyệt chỉ kiểm giá có đổi sau khi lưu, không kiểm đúng con số vừa gõ. Nếu màn hiện sai giá sau khi lưu và quay lại thì phép thử này không bắt được.
+  Căn cứ: Chưa thấy người dùng gặp giá sai và một phép thử khác đã ghim con số, nên ghi nhận là đủ; siết thêm sau này rẻ.
+  file: `tests/e2e-db/bam-quay-lai.spec.ts`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Hình dạng 4 (chỉ khẳng định «không chuỗi nào sai», chiều đỏ được khai nhưng không có): E13 dẫn số đo ở design.md mà tệp ấy không ghi, và không phép phá nào chạy nhóm walks**
+  Người dùng thấy gì: Phép thử đi lại nhiều bước trên bản dựng thật chưa có ghi chép nào chứng tỏ nó bắt được lỗi. Người dùng không thấy gì khác, nhưng độ tin của lời «không chuỗi nào sai» thấp hơn hồ sơ nói.
+  Căn cứ: Không ảnh hưởng trực tiếp người dùng hay dữ liệu; chỉ cần ghi rõ giới hạn của bằng chứng, bổ sung sau được.
+  file: `_acceptance/bam-quay-lai-giu-bo-loc/evals.yaml`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Hình dạng 5 (phép đếm lớp không đếm thứ đã đo): history.test.tsx khẳng định 28.561 chuỗi nhưng 6 trong 13 ca «first: …» không làm việc nào; E6 lại ghi 12 việc và 20.736 chuỗi**
+  Người dùng thấy gì: Số tình huống quay lại mà hồ sơ nói đã thử lớn hơn số thực sự được thử, gần một nửa không làm thao tác nào. Người dùng không thấy gì khác, nhưng phạm vi đã kiểm hẹp hơn con số công bố.
+  Căn cứ: Không gây lỗi hay mất dữ liệu cho người dùng, còn các phép thử khác về quay lại; ghi đúng giới hạn là đủ, sửa sau rẻ.
+  file: `tests/bam-quay-lai/history.test.tsx`
+  severity: low
+  Đề xuất: known-limits
+
+- **faults.py copies node_modules with an absolute self-link now in this worktree, so page-level cases fail in the copy before any fault is put in (r2 · tệp đã đổi)**
   Người dùng thấy gì: Người dùng không gặp gì. Lượt tự kiểm độ nhạy của các bài đo có thể báo đỏ vì môi trường máy chứ không phải vì sản phẩm.
   Căn cứ: Không ảnh hưởng người dùng hay dữ liệu; chỉ cần nhớ kiểm lại môi trường máy trước khi tin một kết quả đỏ.
   file: `_acceptance/bam-quay-lai-giu-bo-loc/rang/faults.py`
   severity: low
   Đề xuất: known-limits
 
-- **Hình dạng 4 (so bằng nhau mà không có đối chứng dương): ca «a type tab» so thẻ sáng và cột đang hiện với chính nó, không khẳng định thẻ đã sáng hay cột đã đổi**
+- **Hình dạng 4 (so bằng nhau mà không có đối chứng dương): ca «a type tab» so thẻ sáng và cột đang hiện với chính nó, không khẳng định thẻ đã sáng hay cột đã đổi (r2 · tệp đã đổi)**
   Người dùng thấy gì: Chưa thấy lỗi nào với người dùng. Nếu sau này quay lại mà thẻ loại hình hay các cột hiển thị sai, bài kiểm tự động có thể không phát hiện.
   Căn cứ: Rủi ro là bỏ sót một lỗi hiển thị về sau, không mất hay lộ dữ liệu, tải lại trang là xem lại được.
   file: `tests/e2e-db/bam-quay-lai.spec.ts`
   severity: medium
   Đề xuất: known-limits
 
-- **Hình dạng 5 (điểm-case rỗng, còn nguyên từ lượt 1): ca «the first read that works, after one that failed» không đi qua bước hỏng rồi đọc được**
+- **Hình dạng 5 (điểm-case rỗng, còn nguyên từ lượt 1): ca «the first read that works, after one that failed» không đi qua bước hỏng rồi đọc được (r2 · tệp đã đổi)**
   Người dùng thấy gì: Người dùng không gặp gì. Một bài kiểm tự động mang tên tình huống đọc hỏng rồi đọc được nhưng thực ra không thử tình huống ấy.
   Căn cứ: Tình huống này đã có bài kiểm khác canh, nên sửa thêm mang lại rất ít cho người dùng.
   file: `tests/bam-quay-lai/visit.test.tsx`
   severity: medium
   Đề xuất: wont-fix
 
-- **Hình dạng 5 (tuyên quét lớp, không có phép đếm, còn nguyên từ lượt 1): E3 hứa «bài đếm đúng số ca của bảng» và «đúng ca của vế ấy đỏ, ca khác xanh» nhưng không bước nào đo**
+- **Hình dạng 5 (tuyên quét lớp, không có phép đếm, còn nguyên từ lượt 1): E3 hứa «bài đếm đúng số ca của bảng» và «đúng ca của vế ấy đỏ, ca khác xanh» nhưng không bước nào đo (r2 · tệp đã đổi)**
   Người dùng thấy gì: Người dùng không gặp gì. Nếu ai đó bớt một loại bộ lọc khỏi danh sách kiểm, sẽ không có cảnh báo tự động.
   Căn cứ: Chỉ là độ chặt của việc kiểm, không chạm sản phẩm hay dữ liệu.
   file: `_acceptance/bam-quay-lai-giu-bo-loc/evals.yaml`
   severity: medium
   Đề xuất: wont-fix
 
-- **Hình dạng 5 (tuyên quét lớp, thiếu ma trận, còn nguyên từ lượt 1): WAYS_OUT ghi «Every way out of an address» nhưng là danh sách viết tay, không có phép đếm**
+- **Hình dạng 5 (tuyên quét lớp, thiếu ma trận, còn nguyên từ lượt 1): WAYS_OUT ghi «Every way out of an address» nhưng là danh sách viết tay, không có phép đếm (r2 · tệp đã đổi)**
   Người dùng thấy gì: Chưa thấy lỗi nào với người dùng. Vài cách đổi danh sách khi đang gõ dở trong hồ sơ chưa được kiểm tự động, nên nếu về sau chúng làm mất chữ thì có thể không ai thấy.
   Căn cứ: Hậu quả xấu nhất là mất đoạn chữ chưa lưu và phải gõ lại, nhưng hiện chưa có bằng chứng nào là đang xảy ra.
   file: `tests/e2e-db/bam-quay-lai.spec.ts`
   severity: medium
   Đề xuất: known-limits
 
-- **Hình dạng 5 (ô ma trận trùng ô khác, còn nguyên từ lượt 1): ca «building» bấm liên kết nơi chốn thứ hai mà không khẳng định đó là toà**
+- **Hình dạng 5 (ô ma trận trùng ô khác, còn nguyên từ lượt 1): ca «building» bấm liên kết nơi chốn thứ hai mà không khẳng định đó là toà (r2 · tệp đã đổi)**
   Người dùng thấy gì: Chưa thấy lỗi nào với người dùng. Việc quay lại khi đang lọc theo một toà có thể chưa thật sự được kiểm riêng so với lọc theo dự án.
   Căn cứ: Lỗi nếu có chỉ làm danh sách hiện sai bộ lọc, không mất dữ liệu, chọn lại toà hoặc tải lại là được.
   file: `tests/e2e-db/bam-quay-lai.spec.ts`
   severity: medium
   Đề xuất: known-limits
 
-- **Hình dạng 5 (điểm-case thiếu, còn nguyên từ lượt 1): E5(b) khai hai kịch bản khác nhau theo khổ và «đúng một lần ghi đã đi», nhưng bài chạy một kịch bản và không đếm lần ghi**
+- **Hình dạng 5 (điểm-case thiếu, còn nguyên từ lượt 1): E5(b) khai hai kịch bản khác nhau theo khổ và «đúng một lần ghi đã đi», nhưng bài chạy một kịch bản và không đếm lần ghi (r2 · tệp đã đổi)**
   Người dùng thấy gì: Chưa thấy lỗi nào với người dùng. Trên điện thoại, trường hợp đang gõ dở rồi mới ghi cuộc gọi chưa được kiểm tự động, và số lần ghi cũng không được đếm.
   Căn cứ: Đây là khoảng trống trong việc kiểm chứ chưa phải lỗi đã thấy; nếu có lỗi thì người dùng mất đoạn chữ đang gõ và phải gõ lại.
   file: `tests/e2e-db/bam-quay-lai.spec.ts`
@@ -74,7 +100,7 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: medium
   Đề xuất: known-limits
 
-- **Hình dạng 5 (ô ma trận không phân biệt được): loại «a keeper» lọc ra đủ mọi căn, bằng lúc không lọc (r1)**
+- **Hình dạng 5 (ô ma trận không phân biệt được): loại «a keeper» lọc ra đủ mọi căn, bằng lúc không lọc (r1 · tệp đã đổi)**
   Người dùng thấy gì: Người dùng chưa gặp gì. Nếu sau này lọc theo người giữ bị mất khi quay lại, bài kiểm này sẽ không phát hiện.
   Căn cứ: Chưa thấy lỗi nào ở sản phẩm, không mất hay lộ dữ liệu; đổi dữ liệu mẫu của bài kiểm sau này là việc nhỏ.
   file: `tests/bam-quay-lai/page.test.tsx`

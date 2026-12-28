@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 56aa5e6e96dd49dae22d83e43311bc56a0ffb919
+verified_commit: d181b76b51118936661da873f1e558f74a9dad65
 human_signoff:
 ---
 
@@ -15,7 +15,8 @@ human_signoff:
 
 lệnh eval chạy với môi trường của phiên chấm — kho chưa khai feature_loop.eval_blank_env
 
-còn 2 mục trong hợp đồng chưa định đoạt — người quyết ở Cổng Bằng chứng
+còn 1 mục trong hợp đồng chưa định đoạt — người quyết ở Cổng Bằng chứng
+
 
 | Eval | Criterion | Executor | Verdict |
 |---|---|---|---|
@@ -29,177 +30,183 @@ còn 2 mục trong hợp đồng chưa định đoạt — người quyết ở 
 | E8 | AC-9 | script | PASS |
 | E9 | AC-3 | ui-check | PASS |
 | E10 | AC-3 | script | PASS |
-| E11 | AC-3 | script | PASS (mang từ vòng 1) |
+| E11 | AC-3 | script | PASS |
 | E12 | AC-10 | test | PASS |
+| E13 | AC-10 | test | PASS |
 
-Mọi eval máy đều đạt và ba lệnh chung đều xanh. Trước khi ký, người quyết cần đọc `review-findings.md`: có hai lỗi mức vừa trong hợp đồng (AC-10, đường quay lại và mục «Bảng hàng» khi có hồ sơ mở) mà các eval ở trên không đi tới.
-
-## Analyst
-
-Eval không phân biệt (xanh trên cả nhánh lẫn mã nền, chứng minh lưới chung chứ không chứng minh tính năng): E10. Đây là lưới giữ hồi quy về thiết kế, không phải bằng chứng riêng cho AC-3.
-
-E11 không chạy lại ở lượt này (mang sang từ lượt 1). Ở lượt 1 nó cũng được ghi là xanh trên cả hai phía.
-
-### Baseline khong do
-
-- bash _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh pending: bo qua baseline: tep _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 107b83d8ac2a5c65445177059ef6ce87a5652e95 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh inventory: bo qua baseline: tep _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 107b83d8ac2a5c65445177059ef6ce87a5652e95 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh kinds: bo qua baseline: tep _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 107b83d8ac2a5c65445177059ef6ce87a5652e95 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh same-screen: bo qua baseline: tep _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 107b83d8ac2a5c65445177059ef6ce87a5652e95 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh ways-on: bo qua baseline: tep _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 107b83d8ac2a5c65445177059ef6ce87a5652e95 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh first-read: bo qua baseline: tep _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 107b83d8ac2a5c65445177059ef6ce87a5652e95 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh tightened: bo qua baseline: tep _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 107b83d8ac2a5c65445177059ef6ce87a5652e95 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh faults: bo qua baseline: tep _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 107b83d8ac2a5c65445177059ef6ce87a5652e95 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh nav-entry: bo qua baseline: tep _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 107b83d8ac2a5c65445177059ef6ce87a5652e95 — eval moi, chay tren code cu khong phan biet gi
+Mọi eval máy đều đạt và ba lệnh chung đều xanh. Trước khi ký, người quyết cần đọc `review-findings.md`. Có một mục mức vừa trong hợp đồng (AC-9): bài siết «màn được dựng lại» đo hai trong bốn việc trên một đường mà sản phẩm không còn đi, nên hai việc ấy chưa được canh trên đường thật. Các mục ngoài hợp đồng cũng ghi ở tệp ấy, trong đó có chuyện thêm căn đang gửi dở rồi chuyển sang toà hay góc nhìn khác thì không báo được kết quả.
 
 ## Evidence
 
 - eval: E1
-  run_id: minted-bam-quay-lai-giu-bo-loc-E1-r2
+  run_id: minted-bam-quay-lai-giu-bo-loc-E1-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh
-  verified_at: 2026-12-27T08:16:27Z
+  verified_at: 2026-12-28T16:34:12Z
   output: |
     gac-hydration: 0 canh bao
 
 - eval: E2
-  run_id: minted-bam-quay-lai-giu-bo-loc-E2-r2
+  run_id: minted-bam-quay-lai-giu-bo-loc-E2-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh
-  verified_at: 2026-12-27T08:16:27Z
+  verified_at: 2026-12-28T16:34:12Z
   output: |
     gac-hydration: 0 canh bao
 
 - eval: E3
-  run_id: r2-l3-1-20261227081627
+  run_id: r3-l3-1-20261228163412
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh
-  verified_at: 2026-12-27T08:16:27Z
+  verified_at: 2026-12-28T16:34:12Z
   output: |
     gac-hydration: 0 canh bao
 
 - eval: E4
-  run_id: r2-l4-1-20261227081627
+  run_id: r3-l4-1-20261228163412
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh
-  verified_at: 2026-12-27T08:16:27Z
+  verified_at: 2026-12-28T16:34:12Z
   output: |
     gac-hydration: 0 canh bao
 
 - eval: E5
-  run_id: minted-bam-quay-lai-giu-bo-loc-E5-r2
+  run_id: r3-l5-1-20261228163412
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh
-  verified_at: 2026-12-27T08:16:27Z
+  verified_at: 2026-12-28T16:34:12Z
   output: |
     gac-hydration: 0 canh bao
 
 - eval: E6
-  run_id: minted-bam-quay-lai-giu-bo-loc-E6-r2
+  run_id: minted-bam-quay-lai-giu-bo-loc-E6-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh
-  verified_at: 2026-12-27T08:16:27Z
+  verified_at: 2026-12-28T16:34:12Z
   output: |
     (lệnh chạy xong, đoạn cuối đầu ra không có dòng nào ngoài mã kết thúc)
 
 - eval: E7
-  run_id: r2-l7-1-20261227081627
+  run_id: minted-bam-quay-lai-giu-bo-loc-E7-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh
-  verified_at: 2026-12-27T08:16:27Z
+  verified_at: 2026-12-28T16:34:12Z
   output: |
     gac-bien-dich: 0 dong bien dich, 0 dong tai lai trong pha bai
 
 - eval: E8
-  run_id: minted-bam-quay-lai-giu-bo-loc-E8-r2
+  run_id: minted-bam-quay-lai-giu-bo-loc-E8-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh
-  verified_at: 2026-12-27T08:16:27Z
+  verified_at: 2026-12-28T16:34:12Z
   output: |
-    29 of 29 faults turn their case red
+    93 of 93 faults turn their case red
 
 - eval: E9
-  run_id: 20261227081627
+  run_id: minted-bam-quay-lai-giu-bo-loc-E9-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh
-  verified_at: 2026-12-27T08:16:27Z
+  verified_at: 2026-12-28T16:34:12Z
   screenshot: evidence/E9-step1.png
   observed: |
     Đã mở cả 12 ảnh bằng Read.
-
-    Căn chờ khớp, 1440 sáng: step1 (lúc rời) và step2 (quay lại) cùng nút "Chờ khớp", cột Tình trạng đang lọc "Chọn 1", đúng ba dòng [Mã] A-1, A-2, A-3 đều gắn nhãn "Chờ khớp", chân "3 / 4 dòng". Khác biệt nhìn thấy: ở step2 biểu tượng "Hôm nay" trên thanh trái còn nền sáng sau khi bấm sang màn khác.
-
-    Căn chờ khớp, 360 tối: step3 và step4 cùng nút "Chờ khớp", cùng ba dòng A-1, A-2, A-3, chân "3 / 4 dòng". Khác biệt: mục "Hôm nay" ở thanh dưới sáng hơn ở step4.
-
-    Bảng hàng, 1440 sáng: step5 và step6 cùng nút "Chưa đủ để rao", thẻ "Tất cả 8 / Căn hộ 8 / Nhà phố 0 / Biệt thự 0", tám căn cùng thứ tự (S1.01-1202, S1.01-1604, S1.02-0602, S1.05-0606, S1.05-1602, E1-0504, E1-1003, C1-0802), chân "8 / 60 dòng". Không có khung trống.
-
-    Bảng hàng, 360 tối: step7 (lúc rời) và step8 (quay lại) cùng "8 / 60 dòng" và cùng các căn từ S1.01-1202 tới E1-1003 trong phần nhìn thấy. Ở step7, chú giải nổi "Nhóm theo Toà" che một phần chữ trên nút lọc (chỉ thấy "Chưa đủ..."). Ở step8 nút đọc đủ "Chưa đủ để rao". Chữ bị che nằm ở ảnh lúc vừa lọc, không phải ảnh quay lại.
-
-    Bảng hàng mở góc nhìn đã lưu, 1440 sáng: step9 và step10 giống step5 về nút, tám căn, chân "8 / 60 dòng".
-
-    Góc nhìn đã lưu, 360 tối: step11 giống step7, cũng có chú giải "Nhóm theo Toà" che một phần nút. step12 đọc đủ "Chưa đủ để rao", "8 / 60 dòng", cùng các căn; dòng đầu có nền sáng nhẹ.
-
-    Địa chỉ trong dia-chi.txt: cặp Căn chờ khớp đều là /settings/pending-units?match=waiting; bốn cặp Bảng hàng đều là /inventory?status=Incomplete; không có tham số thừa. Không thấy khung trống hay chữ bị cắt mới ở ảnh quay lại so với ảnh lúc vừa lọc.
-
-    Giới hạn: ở step7 và step11, phần cuối chữ trên nút không đọc được từ ảnh vì bị chú giải che; chỉ đối chiếu được phần đầu "Chưa đủ", nhãn trạng thái trên từng căn, số dòng và địa chỉ.
+    step1 (Căn chờ khớp, 1440 sáng, lúc vừa lọc): nút "Chờ khớp", cột Tình trạng "Chọn 1", ba dòng [Mã] A-1, A-2, A-3 đều nhãn "Chờ khớp", chân bảng "3 / 4 dòng".
+    step2 (quay lại): giống step1 về nút, ba dòng và "3 / 4 dòng"; khác duy nhất là biểu tượng đầu thanh trái sáng nhẹ.
+    step3 (360 tối, lúc vừa lọc): nút "Chờ khớp", ba dòng A-1, A-2, A-3, "3 / 4 dòng"; cột Dự án bị che bởi mép cuộn ngang.
+    step4 (quay lại): giống step3, cột Dự án che như cũ; "Hôm nay" ở thanh dưới sáng.
+    step5 (Bảng hàng 1440, lúc vừa lọc): nút "Chưa đủ để rao", "Tất cả 8 / Căn hộ 8 / Nhà phố 0 / Biệt thự 0", tám căn S1.01-1202, S1.01-1604, S1.02-0602, S1.05-0606, S1.05-1602, E1-0504, E1-1003, C1-0802, "8 / 60 dòng".
+    step6 (quay lại): cùng nút, cùng số đếm, cùng tám căn cùng thứ tự, "8 / 60 dòng"; chữ bị cắt (chip "Chưa" trong cột Trạng thái, "[Tên] quản tr") y như step5.
+    step7 (Bảng hàng 360, lúc vừa lọc): "8 / 60 dòng", các thẻ S1.01-1202 tới E1-1003 đều "Chưa đủ để rao"; nút lọc bị chú giải "Nhóm theo Toà" che một phần, đọc được "Chưa đủ...".
+    step8 (quay lại): nút đầy đủ "Chưa đủ để rao", cùng "8 / 60 dòng", cùng các thẻ, giá và đầu chủ.
+    step9 (Bảng hàng, góc nhìn, 1440, lúc vừa lọc): giống step5, tám căn, nút "Chưa đủ để rao".
+    step10 (quay lại từ góc nhìn đã lưu): cùng nút, cùng tám căn, "8 / 60 dòng".
+    step11 (góc nhìn, 360, lúc vừa lọc): "8 / 60 dòng", cùng các thẻ, nút bị chú giải che một phần như step7.
+    step12 (quay lại): nút "Chưa đủ để rao", cùng "8 / 60 dòng" và cùng các thẻ; dòng đầu có nền sáng.
+    Địa chỉ trong dia-chi.txt của từng cặp trùng nhau và chỉ chứa đúng bộ lọc đang hiện. Không ảnh nào có khung trống.
   network_observed: n-a (driver)
 
 - eval: E10
-  run_id: minted-bam-quay-lai-giu-bo-loc-E10-r2
+  run_id: minted-bam-quay-lai-giu-bo-loc-E10-r3
   exit_code: 0
   baseline: green
   verifier: config:executors.design.floor
-  verified_at: 2026-12-27T08:16:27Z
+  verified_at: 2026-12-28T16:34:12Z
   output: |
     (lệnh chạy xong, đoạn cuối đầu ra không có dòng nào ngoài mã kết thúc)
 
 - eval: E11
-  run_id: minted-bam-quay-lai-giu-bo-loc-E11-r1
+  run_id: minted-bam-quay-lai-giu-bo-loc-E11-r3
   exit_code: 0
+  baseline: green
   verifier: config:executors.design.khuon
-  verified_at: 2026-12-27T06:24:35Z
-  carried_from_round: 1
+  verified_at: 2026-12-28T16:34:12Z
   output: |
-    carry-forward tu round 1 — delta khong cham paths cua eval
+    54 tệp giao diện ngoài bản đồ
 
 - eval: E12
-  run_id: minted-bam-quay-lai-giu-bo-loc-E12-r2
+  run_id: r3-l11-1-20261228163412
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh
-  verified_at: 2026-12-27T08:16:27Z
+  verified_at: 2026-12-28T16:34:12Z
+  output: |
+    gac-hydration: 0 canh bao
+
+- eval: E13
+  run_id: minted-bam-quay-lai-giu-bo-loc-E13-r3
+  exit_code: 0
+  baseline: n-a
+  verifier: _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh
+  verified_at: 2026-12-28T16:34:12Z
   output: |
     gac-hydration: 0 canh bao
 
 ### Lệnh suite (hồi quy)
 
 - cmd: make check
-  run_id: minted-bam-quay-lai-giu-bo-loc-SUITE-make_check-r2
+  run_id: minted-bam-quay-lai-giu-bo-loc-SUITE-make_check-r3
   exit_code: 0
-  verified_at: 2026-12-27T08:16:27Z
+  verified_at: 2026-12-28T16:34:12Z
 
 - cmd: npm run build
-  run_id: minted-bam-quay-lai-giu-bo-loc-SUITE-build-r2
+  run_id: minted-bam-quay-lai-giu-bo-loc-SUITE-build-r3
   exit_code: 0
-  verified_at: 2026-12-27T08:16:27Z
+  verified_at: 2026-12-28T16:34:12Z
 
 - cmd: DATABASE_URL= make e2e
-  run_id: minted-bam-quay-lai-giu-bo-loc-SUITE-DATABASE_URL_make_e2e-r2
+  run_id: minted-bam-quay-lai-giu-bo-loc-SUITE-DATABASE_URL_make_e2e-r3
   exit_code: 0
-  verified_at: 2026-12-27T08:16:27Z
+  verified_at: 2026-12-28T16:34:12Z
 
 ## Known limits
 
 ## Ngoài hợp đồng
+
+## Analyst
+
+Eval không phân biệt (xanh trên cả nhánh lẫn mã nền, chứng minh lưới chung chứ không chứng minh tính năng): E10, E11. Cả hai là lưới giữ hồi quy về thiết kế, không phải bằng chứng riêng cho AC-3.
+
+### Baseline khong do
+
+- bash _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh pending: bo qua baseline: tep _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 97b9930246f73c9765e8c723b4994d936ab75f2c — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh inventory: bo qua baseline: tep _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 97b9930246f73c9765e8c723b4994d936ab75f2c — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh kinds: bo qua baseline: tep _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 97b9930246f73c9765e8c723b4994d936ab75f2c — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh same-screen: bo qua baseline: tep _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 97b9930246f73c9765e8c723b4994d936ab75f2c — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh ways-on: bo qua baseline: tep _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 97b9930246f73c9765e8c723b4994d936ab75f2c — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh first-read: bo qua baseline: tep _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 97b9930246f73c9765e8c723b4994d936ab75f2c — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh tightened: bo qua baseline: tep _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 97b9930246f73c9765e8c723b4994d936ab75f2c — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh faults: bo qua baseline: tep _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 97b9930246f73c9765e8c723b4994d936ab75f2c — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh nav-entry: bo qua baseline: tep _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 97b9930246f73c9765e8c723b4994d936ab75f2c — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh walks: bo qua baseline: tep _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 97b9930246f73c9765e8c723b4994d936ab75f2c — eval moi, chay tren code cu khong phan biet gi
 
 ## Variance
 
@@ -209,4 +216,6 @@ none — không eval nào chạy nhiều lần.
 
 Round 1: E3 failed — 12 ca đều qua nhưng phép canh hydration ghi 1 cảnh báo ở ca «three kinds» khổ 1440; địa chỉ của nút «Thêm căn» khác thứ tự bộ lọc giữa bản vẽ máy chủ và trình duyệt. Returned to implementation.
 
-Round 2: mọi eval đạt (E11 mang sang từ lượt 1), ba lệnh chung xanh. Soát mã còn hai mục mức vừa trong hợp đồng ở AC-10, ghi trong review-findings.md; chờ người quyết.
+Round 2: mọi eval đạt (E11 mang sang từ lượt 1), ba lệnh chung xanh. Soát mã còn hai mục mức vừa trong hợp đồng ở AC-10; chờ người quyết.
+
+Round 3: chấm lại trên mã đã đổi, mọi eval đạt (có thêm E13; E11 chạy lại), ba lệnh chung xanh. Soát mã còn một mục mức vừa trong hợp đồng ở AC-9, ghi trong review-findings.md; chờ người quyết.
