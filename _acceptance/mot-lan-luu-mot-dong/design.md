@@ -1,0 +1,107 @@
+# Thiết kế: một lần lưu, một dòng (cuộc gọi)
+
+Đọc mã ở `main` `b07353580`, đối chiếu ZL-6 `8feb5f434`, ngày 29/12/2026. Chưa sửa mã sản phẩm.
+
+## Cách chữa
+
+Mỗi lần bấm «Lưu» mang một mã ngẫu nhiên. Gửi lại cùng nội dung thì giữ mã cũ; máy chủ gặp lại thì trả kết quả đã ghi, không ghi
+thêm. Hộp thư Zalo đã làm như vậy từ migration 072.
+
+| Phần | Việc |
+| --- | --- |
+| Migration 089 | thêm cột `request_key` cho phép trống vào `owner_calls`; chỉ mục duy nhất theo sàn và khoá ấy. Dòng cũ để trống. Không đổi quyền hay luật theo dòng |
+| Ontology | `OwnerCall` thêm `requestKey`, không hiện ở màn nào; thêm luật `one-press-one-call` |
+| Máy chủ | tệp mới `listings/owner-call-once.ts`: suy khoá, tìm cuộc đã ghi, tìm cuộc giống vừa ghi. `listings-http.ts` gọi nó |
+| Cửa lưu | `save-door.ts`, `ui/http-save-door.ts`: mã lần bấm và dấu «hỏi nếu đã có» đi ở phần đầu của yêu cầu, không ở thân. Câu trả lời thêm: vừa ghi một cuộc như thế lúc mấy giờ |
+| Trí nhớ của trang | `call-lost.ts` nhớ thêm mã, nội dung và giờ gửi của lần chưa có câu trả lời; vẫn chỉ trong bộ nhớ, vẫn mất khi đổi người hay đổi sàn |
+| Màn | `call-mode.tsx`, `call-result.tsx`, `call-copy.ts` |
+| Đường lưu qua Bảng hàng | `listing-details-edit.tsx`, `use-listing-cell-edit.tsx`, và kiểu kết cục trong `components/candidate/use-change.tsx`: chuyển mã đi, chuyển giờ của cuộc trước về |
+
+**Khoá lưu lại không phải mã trần.** Máy chủ băm mã cùng người, căn và toàn bộ nội dung. Dòng cuộc gọi không giữ giá hay chi tiết đã
+trả lời, nên so từng phần với dòng cũ là không đủ. Băm thì nội dung khác thành khoá khác, tức một cuộc khác. Mã trần không được lưu.
+
+**Mã đi ở phần đầu của yêu cầu.** Máy chủ bản trước từ chối trường lạ trong thân nhưng bỏ qua phần đầu lạ. Lùi bản thì trang đang mở
+vẫn lưu được cuộc gọi, chỉ mất phần chống trùng.
+
+**Thứ tự ở máy chủ.** Khoá căn; tìm khoá lưu. Thấy: kiểm vai và người giữ căn, rồi trả «đã lưu» hoặc «đã ghi lúc …», không ghi gì.
+Không thấy: đi đúng thứ tự hôm nay, không đổi bước nào; ngay trước khi ghi, có dấu hỏi thì tìm cuộc giống trong 10 phút. Cuộc giống là
+cùng người, căn, kết quả, ghi chú, và ghi bằng lối gọi điện, không phải từ tin nhắn.
+
+## Bảng quyết định của trang khi bấm «Lưu»
+
+«Chưa rõ» là lần gửi mất câu trả lời hoặc đang gửi.
+
+| # | Căn có lần chưa rõ? | Nội dung | Trang làm gì |
+| --- | --- | --- | --- |
+| 1 | không | | mã mới; kèm dấu hỏi nếu từ lúc tải, trang chưa thấy cuộc nào của căn được lưu |
+| 2 | có, cuộc gọi còn mở, chưa quá 10 phút | như cũ, hoặc đổi rồi trả về | mã cũ, không dấu hỏi: một cuộc, không hỏi |
+| 3 | có, đã rời rồi mở lại, đang gửi, hoặc quá 10 phút | như cũ | mã cũ, kèm dấu hỏi: đã ghi thì hỏi kèm giờ, chưa ghi thì ghi |
+| 4 | có | đã đổi | bảo xem «Lịch sử», một lần; bấm nữa thì mã mới, không dấu hỏi |
+| 5 | có, kết quả cũ không còn chọn được | | nói chưa rõ và bảo xem «Lịch sử» ngay khi mở lại hay khi trang đọc lại |
+
+Người đồng ý «Ghi thêm cuộc này» thì gửi mã mới, không dấu hỏi. Mã được chọn lúc yêu cầu rời máy, sau khi lần gửi trước có kết cục, và
+theo điều người bấm đã thấy lúc bấm. Nhờ dòng 3, một cuộc gọi thật sau đó không bao giờ bị coi là lần gửi lại mà không hỏi.
+
+Gửi lại mã cũ mà máy chủ báo căn đã bị đổi thì chắc cuộc trước chưa được ghi, nên màn nói đúng lý do ấy (AC-7).
+
+## Chỗ chồng với ZL-6
+
+ZL-6 chuyển phần lưu căn sang hàm `saveChange` và thêm nguồn cho cuộc gọi. Hàng này nên đứng trên ZL-6. Phần chèn vào hàm ấy chỉ vài dòng
+vì luật nằm ở tệp mới. Mã nằm ở phần đầu của yêu cầu, nên cửa ghi từ tin nhắn không nhận nó. Không tệp nào của hàng này nằm trong
+phần đọc tin mà ZL-6 đã đo và khoá.
+
+<!-- <<<UX-SPEC-TEMPLATE -->
+## Đặc tả UX
+
+### 1. Luồng
+
+Đầu chủ gọi chủ nhà → chọn kết quả, ghi chú → «Lưu» → mất câu trả lời → đọc câu dưới các lựa chọn → «Lưu» lại → «Đã lưu». Không thêm bước.
+
+### 2. Kiểm kê màn
+
+| Màn | Đổi |
+| --- | --- |
+| Hồ sơ căn, trạng thái Gọi | câu khi mất câu trả lời; câu hỏi khi đã có một cuộc như thế |
+| Ngăn kết quả cuộc gọi (hồ sơ căn, Hôm nay) | như trên |
+
+### 3. Bảng trạng thái
+
+<!-- <<<UX-STATE-TABLE -->
+| Trạng thái | Chữ |
+| --- | --- |
+| Mất câu trả lời, nội dung còn nguyên (Hỏi-2, lối khuyên) | «Chưa rõ cuộc gọi đã lưu chưa vì mất kết nối mạng. Bấm «Lưu» lại là được, không bị ghi thành hai cuộc.» Máy chủ lỗi: «… vì máy chủ báo lỗi. …» |
+| Mất câu trả lời, đã đổi nội dung, hay kết quả cũ không còn chọn được | câu hôm nay: «Chưa rõ cuộc gọi đã lưu chưa vì … Xem «Lịch sử» của căn trước khi ghi lại.» |
+| Mất mạng từ trước lần gửi đầu | câu hôm nay: «Chưa lưu — mất kết nối mạng. …» |
+| Vừa ghi một cuộc như thế (Hỏi-1, lối khuyên) | «Bạn vừa ghi «Không nghe máy» cho căn này lúc 14:05. Ghi thêm một cuộc nữa?» Nút: «Ghi thêm cuộc này», «Thôi» |
+| Gửi lại mà máy chủ đã có | câu đã lưu của hôm nay |
+<!-- UX-STATE-TABLE>>> -->
+
+### 4. Hành vi
+
+Câu hỏi đứng đúng chỗ và đúng cách bày nút mà mỗi khối đang dùng cho câu hỏi giá lệch quá 20%. «Thôi» vẫn rời cuộc gọi như hôm nay. Hai câu hỏi cùng cần thì hỏi giá trước. Lần chạm thứ
+hai của cú bấm đôi không trả lời câu hỏi. Đọc được bằng trình đọc màn hình như câu lỗi hôm nay.
+
+### 5. Xuất xứ component
+
+Không khối mới. Câu lỗi, chỗ hỏi và nút đều có sẵn ở hai khối.
+
+### 6. Khuôn IA đã chọn + căn cứ
+
+Giữ khuôn hồ sơ căn (`design/patterns/ho-so-can.md`) và ngăn kết quả; không màn nào đổi bố cục.
+
+### 7. Thẻ việc
+
+| Trường | Giá trị |
+| --- | --- |
+| Ai dùng | Đầu chủ đang giữ căn |
+| Việc chính | Ghi kết quả một cuộc gọi, kể cả khi mạng chập chờn, và tin rằng Lịch sử đúng với số cuộc đã gọi |
+| Tần suất | mỗi ngày nhiều lần |
+| Số bản ghi | một |
+| Thiết bị | cả hai |
+<!-- UX-SPEC-TEMPLATE>>> -->
+
+## Phép đo dễ xanh giả
+
+- Bài chặn yêu cầu trước khi tới máy chủ thì gửi lại luôn ra một dòng. Phải để máy chủ thật ghi xong rồi mới cắt câu trả lời.
+- Bài chỉ đọc câu trên màn thì không thấy dòng thứ hai. Phải đếm dòng trong bảng.
+- Số kết quả lấy từ luật lúc chạy: ZL-6 thêm một kết quả chỉ ghi từ tin nhắn.
