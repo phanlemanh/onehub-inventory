@@ -74,7 +74,41 @@ export const BROWSER_BREAKS = [
     name: "a computer takes the call in the sheet of a phone",
     edits: ALWAYS(true),
     scene: ["ghi", "E4 · sửa rồi mới lưu"],
-    want: "the call is not where this size takes it",
+    want: "the call stands in the place of another size",
+    words: CALL,
+  },
+  {
+    of: "E4",
+    name: "a computer takes the call in its record and in the sheet of a phone",
+    edits: [
+      [
+        "src/modules/messaging/ui/reply/reply-block.tsx",
+        "return <InRecord {...props} opener={opener} />;",
+        "return <><Panel {...props} /><InRecord {...props} opener={opener} /></>;",
+      ],
+    ],
+    scene: ["ghi", "E4 · sửa rồi mới lưu"],
+    want: "the call stands in the place of another size",
+    words: CALL,
+  },
+  {
+    // The drawer shows again, and the saved call is still there with it.
+    of: "E4",
+    name: "a saved call stays in the frame beside the drawer",
+    edits: [
+      [
+        "src/modules/listings/ui/record-parts/call-mode.tsx",
+        "        if (still()) leaveCallMode();\n",
+        "",
+      ],
+      [
+        "src/components/candidate/list-record.tsx",
+        '<div className={record ? "hidden" : "contents"}>',
+        '<div className="contents">',
+      ],
+    ],
+    scene: ["hom-nay", "E4 · khung điền sẵn"],
+    want: "the call stays in the frame",
     words: CALL,
   },
   {
@@ -294,12 +328,28 @@ export const BROWSER_BREAKS = [
     want: "state sentence differs",
   },
   {
-    // The first size of the scene is a phone.
+    // The first size of the scene is a phone. Its drawer stands outside the records of the page, so nothing opens at all.
     of: "E11",
-    name: "a phone takes the call in the record of a computer",
+    name: "on a phone «Sửa» of Today looks for a record and opens nothing",
     edits: ALWAYS(false),
     scene: ["hom-nay", "E11 · ngăn của Hôm nay"],
-    want: "the call is not where this size takes it",
+    want: "no call opens",
+    words: CALL,
+  },
+  {
+    // The drawer is moved among those records: now the call does open, over the whole screen of the phone.
+    of: "E11",
+    name: "a phone takes the call in the record of a computer",
+    edits: [
+      ...ALWAYS(false),
+      [
+        "src/modules/workspace/ui/today-screen.tsx",
+        "      </ListingListRecord>\n      {framed ? null : askPanel}\n",
+        "        {framed ? null : askPanel}\n      </ListingListRecord>\n",
+      ],
+    ],
+    scene: ["hom-nay", "E11 · ngăn của Hôm nay"],
+    want: "the call stands in the place of another size",
     words: CALL,
   },
   {
