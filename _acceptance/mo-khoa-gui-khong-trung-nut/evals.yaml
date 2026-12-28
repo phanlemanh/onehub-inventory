@@ -19,6 +19,7 @@ evals:
     covers: [AC-3, AC-4]
     executor: test
     cmd: bash _acceptance/mo-khoa-gui-khong-trung-nut/rang/chay.sh E2
+    chay_rieng: true
     paths: ["src/components/candidate/form-dialog.tsx", "src/modules/messaging/ui/inbox/unlock.tsx", "src/modules/messaging/ui/inbox/lock-copy.ts", "src/modules/messaging/ui/inbox/unlock.test.tsx", "tests/form-dialog.test.tsx", "_acceptance/mo-khoa-gui-khong-trung-nut/rang/**"]
     expected: "exit 0; 58 passed trong hai tệp: chỗ trống khi đang đọc số và chưa bấm được gì, không chỗ trống khi năm câu trả lời hỏng hay từ chối về (AC-3); một hộp không xin gì thì chân hộp còn đúng hai nút như trước, hay một mình «Thôi» (AC-4); mọi ca cũ của khung hộp và của «Mở khoá gửi». Chiều đỏ ở E3"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
@@ -27,6 +28,7 @@ evals:
     covers: [AC-3, AC-4]
     executor: test
     cmd: bash _acceptance/mo-khoa-gui-khong-trung-nut/rang/chay.sh E3
+    chay_rieng: true
     long_running: 15
     paths: ["src/components/candidate/form-dialog.tsx", "src/modules/messaging/ui/inbox/unlock.tsx", "src/modules/messaging/ui/inbox/unlock.test.tsx", "tests/form-dialog.test.tsx", "_acceptance/mo-khoa-gui-khong-trung-nut/rang/**"]
     expected: "exit 0; dòng cuối «don-vi: 4 breaks, each red with its own sentence»: bỏ chỗ trống → «Đóng» moves as the number comes; bật cách xếp mới cho mọi hộp → another dialog lost the place of its buttons; giữ chỗ cho mọi nút ẩn → a room nobody asked for; giữ chỗ cả khi không nút nào sẽ tới → room kept for a button that will not come"
@@ -68,6 +70,7 @@ evals:
     criterion: AC-5
     executor: test
     cmd: bash _acceptance/mo-khoa-gui-khong-trung-nut/rang/chay.sh E8
+    chay_rieng: true
     long_running: 10
     paths: ["src/modules/messaging/ui/inbox/unlock.tsx", "src/modules/messaging/ui/inbox/unlock.test.tsx", "src/components/candidate/form-dialog.tsx", "_acceptance/mo-khoa-gui-khong-trung-nut/rang/**"]
     expected: "exit 0; hai ca «locked once more meanwhile» passed (số đã hiện, số còn đang đọc), rồi dòng cuối «khoa-lai: 1 breaks, each red with its own sentence»: trả về cách của ZL-3 thì cả hai ca đỏ, nói came up over «Đóng»"
