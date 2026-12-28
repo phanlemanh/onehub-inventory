@@ -313,6 +313,9 @@ Hàng này không đổi quyền của vai nào.
     trong `today-screen.tsx`. Chạy trọn bảng phá của hồ sơ ấy thì nó dừng ngay, mã 2, và đã dừng từ PR 460, vì ba mẫu khác cũng lệch; chạy từng
     cách theo tên thì vẫn được. Tệp bài cũ vẫn chạy; luật «trả lời tới muộn không dời con trỏ» nay do hai cách phá của nhóm `bai-cu` ở hàng này
     chứng minh, trên đúng tệp bài ấy. Viết lại mẫu cũ sau 31/12.
+  - Cách phá «a person who stays loses the focus with the field that is gone» có hai ca canh, khung hồ sơ và ngăn đáy điện thoại, và đạt khi có ít
+    nhất một ca đỏ. Đã đo tám lượt ngày 28/12: sáu lượt đỏ cả hai ca, hai lượt chỉ đỏ một ca. Trong sáu lượt có ghi tên ca, ca ở khung đỏ cả sáu,
+    ca ở ngăn đáy đỏ năm. Vậy bài kiểm chưa chắc luôn bắt được lỗi mất tiêu điểm ở ngăn đáy. Giám sát quyết để nguyên tới khi khung vào `main`.
   - Đóng thẻ trình duyệt hay tải lại trang thì chữ đang gõ mất, không hỏi. Cuộc gọi dở trên điện thoại thì tải lại chỉ giữ kết quả đã chọn,
     không giữ giá đã gõ.
   - Trên điện thoại, nút Lùi khi ngăn đáy đang mở thì không hỏi, như trước.
