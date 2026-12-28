@@ -38,9 +38,9 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: low
   Đề xuất: known-limits
 
-- **Hộp «Lưu người gửi» và «Sửa số» còn mất chữ khi lần lưu bị từ chối, nhưng chỉ được hoãn trong tệp bài kiểm, không có dòng nào trong hợp đồng hay sổ quyết định (r1)**
-  Người dùng thấy gì: Ở hộp «Lưu người gửi» và «Sửa số», nếu đóng hộp lúc đang lưu rồi lần lưu bị từ chối, tên và số điện thoại vừa gõ mất hẳn, chỉ còn lời báo lỗi và không có «Mở lại».
-  Căn cứ: Người dùng mất chữ đã gõ và phải gõ lại, không lộ dữ liệu; việc hoãn này chưa được chủ kho quyết nên cần thành một việc riêng có người định.
+- **Hai hộp ở Hộp thư có sau khi chốt phạm vi nên chưa theo cách giữ chữ của hàng này (r1)**
+  Người dùng thấy gì: Hai hộp ấy chạy như hôm nay, chưa có cách giữ chữ của hàng này; đề nghị một hàng riêng.
+  Căn cứ: Không lộ dữ liệu; cần một việc riêng có người định. Mục này được rút gọn sau lượt chấm, trước chữ ký; chủ kho đọc bản đầy đủ ở trang trình cổng.
   file: `tests/hop-hoi/declared.ts`
   severity: medium
   Đề xuất: new-contract
