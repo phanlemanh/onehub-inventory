@@ -98,12 +98,6 @@ export const REASONS: readonly {
   {
     check: "typed",
     file: "src/modules/imports/ui/value-questions.tsx",
-    what: 'choices.values[q.key]?.value ?? ""',
-    why: WHOLE_PAGE,
-  },
-  {
-    check: "typed",
-    file: "src/modules/imports/ui/value-questions.tsx",
     what: "shown",
     why: WHOLE_PAGE,
   },

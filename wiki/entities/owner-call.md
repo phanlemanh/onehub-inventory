@@ -43,6 +43,11 @@ ghi chú cuộc gọi là chữ tự do có thể nêu thế thương lượng c
   035). Cuộc gọi vẫn lưu cùng lần lưu của căn; luật hàng của 034 là chốt ghi, ô quyền chỉ cho bảng quyền khớp quyền thật.
   Đọc cuộc gọi đi theo «Xem căn».
 
+Ô «thực nhận» ở chế độ gọi (hàng `gia-chua-ro-don-vi`, `call-waits-for-the-net-typed`): chừng nào nó còn là ô giá gõ sau cùng mà
+chưa cho ra giá chào, vì chữ chưa đọc được hay vì phí môi giới ngoài khoảng, thì cuộc gọi chưa gửi, ở mọi kết quả, và màn nói vì
+sao. Giá chào máy tính từ ô ấy thì bỏ, giá chào đứng trước đó trở lại: giá người gõ tay không mất mà không ai báo. Luật ở `follow`
+(`src/modules/listings/ui/record-parts/call-calc.tsx`) và `buildCall` (`call-mode-rules.ts`).
+
 ## Where in the code
 
 - Bảng, luật hàng theo sàn, quyền: `db/migrations/034_cuoc_goi_chu_nha.sql`.
@@ -65,3 +70,5 @@ ghi chú cuộc gọi là chữ tự do có thể nêu thế thương lượng c
   quyền ghi và đọc bảng `owner_calls` mà 034 cấp; bài kiểm `bang-quyen` đòi điều đó.
 - 2026-12-19 — hàng DT-2 `ghi-cuoc-goi-moi-trang-thai`: cuộc gọi ghi được ở mọi trạng thái của căn, mỗi trạng thái một tập
   kết quả; tám kết quả mới (migration 056, quyết định 0087).
+- 2026-12-27 — hàng `gia-chua-ro-don-vi`: cuộc gọi chờ ô «thực nhận» gõ sau cùng cho ra giá; giá chào gõ tay trở lại khi ô ấy
+  thôi cho giá.

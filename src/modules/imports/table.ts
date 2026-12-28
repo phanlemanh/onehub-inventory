@@ -398,11 +398,15 @@ export function withoutDealtOnSale(layer: LayerView): LayerView {
 
 const NO_TEXT_ROWS: TextRowsRead = { count: 0, example: "" };
 
+/** The context that says the price unit of the file, or the remembered one alone. */
+const priceContext = (about: TableContext["about"]) =>
+  about?.contexts.find((c) => c.scope === "file" && (c.priceUnit ?? c.priceBefore));
+
 /** The columns of a whole file with their facts. A row of words alone says nothing of the columns it stands in. */
 function matchedWhole(input: TableInput, ctx: TableContext, choices: Choices): ColumnMatch[] {
   const textRows = ctx.about?.textRows ?? [];
   const words = new Set(textRows);
-  const price = ctx.about?.contexts.find((c) => c.scope === "file" && c.priceUnit);
+  const price = priceContext(ctx.about);
   const rows =
     words.size > 0 ? input.rows.map((r, i) => (words.has(i) ? r.map(() => "") : r)) : input.rows;
   const columns = withFacts(
@@ -413,6 +417,8 @@ function matchedWhole(input: TableInput, ctx: TableContext, choices: Choices): C
       today: ctx.today,
       values: choices.values,
       readsPart: (target, part) => readsAsValue(target, part, ctx),
+      priceRemembered:
+        price?.priceBefore ?? (price?.source === "work-area" ? price.priceUnit : undefined),
       priceAs: price?.priceUnit && {
         unit: price.priceUnit,
         guessed:
