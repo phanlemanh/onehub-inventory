@@ -48,7 +48,7 @@ function browserTestsOfTheRow() {
 
 /** The breaks only a browser sees, run once by hand, and how many each eval has. A line without its red words is a promise and not a
  * measure, and so is a line taken away. */
-const BY_HAND = { E2: 1, E7: 3 };
+const BY_HAND = { E2: 2, E7: 4 };
 const wrongByHand = () => {
   const lines = readFileSync(join(HERE, "pha-trinh-duyet.md"), "utf8")
     .split("\n")

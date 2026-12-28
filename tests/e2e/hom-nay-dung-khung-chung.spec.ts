@@ -377,6 +377,8 @@ test.describe("beside a list, 1024 and 1440 (AC-4, AC-6)", () => {
   for (const [where, top] of [
     ["in sight", 140],
     ["half under the app's bar", 40],
+    // Out of the window once the lines are laid out anew: left to itself the browser brings such a row to the middle.
+    ["all but gone", 4],
   ] as const)
     test(`the record closes and the list keeps its place, its row ${where}`, async ({ page }) => {
       await page.setViewportSize({ width: width(page), height: 500 });

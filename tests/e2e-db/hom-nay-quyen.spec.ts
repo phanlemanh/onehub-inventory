@@ -333,9 +333,19 @@ const lasting = (body: string) =>
 /** «So giá» beside the price, only where the frame is wide enough (row 14b): the two lists leave it different widths. */
 const BESIDE = ["call-so-gia-compact", "compact-floor", "compact-middle"];
 
+/** The words of a finished request; a redirect and an empty answer have none. */
+async function readBody(r: Request): Promise<{ status: number | undefined; text: string }> {
+  const answer = await r.response();
+  const status = answer?.status();
+  const isText = /html|json|x-component/.test(answer?.headers()["content-type"] ?? "");
+  const hasBody = status !== undefined && status !== 204 && (status < 300 || status >= 400);
+  return { status, text: answer && isText && hasBody ? await wordsOf(answer) : "" };
+}
+
 async function visitor(browser: Browser, info: TestInfo, person: Person): Promise<Visit> {
   const { context, page } = await as(browser, info, person);
   const heard: Promise<string>[] = [];
+  let isClosing = false;
   const asked = new Set<string>();
   const reads: Promise<[string, string]>[] = [];
   const answered = new Set<string>();
@@ -356,12 +366,10 @@ async function visitor(browser: Browser, info: TestInfo, person: Person): Promis
   // Finished ones: the first of two mounts of a development build drops its answers unread, and asks the same again.
   page.on("requestfinished", (r) => {
     ended.add(r);
-    const body = r.response().then(async (answer) => {
-      const isText = /html|json|x-component/.test(answer?.headers()["content-type"] ?? "");
-      return {
-        status: answer?.status(),
-        text: isText ? await wordsOf(answer!).catch(() => "") : "",
-      };
+    const body = readBody(r).catch((error: unknown) => {
+      // What ends while the window is being closed is read no more; at any other time a read that fails is a failure.
+      if (!isClosing) throw error;
+      return { status: undefined, text: "" };
     });
     heard.push(body.then(({ text }) => text));
     const address = readOf(r);
@@ -371,7 +379,10 @@ async function visitor(browser: Browser, info: TestInfo, person: Person): Promis
   });
   return {
     page,
-    close: () => context.close(),
+    close: () => {
+      isClosing = true;
+      return context.close();
+    },
     heard: async () => {
       await expect
         .poll(() => [...last].filter(([, r]) => !ended.has(r)).map(([address]) => address), {
