@@ -1,6 +1,6 @@
 import { InputGroup, InputGroupTextarea } from "@/components/ui/input-group";
 import { LABELS } from "@/generated/labels";
-import { NEW_PRICE } from "@/modules/listings/ui";
+import { CALL_NOTE, NEW_PRICE } from "@/modules/listings/ui";
 
 import { PERSON_COPY } from "../person/copy";
 import { INBOX_COPY } from "./copy";
@@ -17,6 +17,8 @@ export const WRITTEN: Record<Place, string> = {
   "result-price": NEW_PRICE,
   "result-close-price": LABELS.ClosePrice.pref,
   "result-close-date": LABELS.CloseDate.pref,
+  "result-note": CALL_NOTE,
+  "result-floor": LABELS.OwnerFloorPrice.pref,
 };
 
 /** What a person was writing where it cannot go any more: theirs, to copy. */

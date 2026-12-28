@@ -4,15 +4,11 @@
 // choice made so far: never a number, a name or anything typed (AGENTS.md: no copy of company data on the device).
 import { useMemo, useSyncExternalStore } from "react";
 
-import type { OwnerCallOutcome } from "@/generated/ontology";
 import { OWNER_CALL_DOOR_OUTCOMES } from "@/modules/listings";
-import type { CallOutcome } from "@/modules/listings/ui";
+import type { CallPick } from "@/modules/listings/ui";
 
-/**
- * What the panel has picked: one of row 14's four choices, as its saved outcome names them, or an outcome of the unit's
- * status when the panel saves a call (DT-3's reminder frame, DT-2's table).
- */
-export type CallChoice = Extract<CallOutcome, { kind: "saved" }>["choice"] | OwnerCallOutcome;
+/** What the sheet has picked: one of row 14's four choices, or an outcome of the unit's status (DT-2's table). */
+export type CallChoice = CallPick;
 
 /** The one key the tab keeps. */
 export const CALL_KEY = "hom-nay:goi";

@@ -4,7 +4,7 @@
 // records it as the result of a call; what was recorded; and why something was not. Nothing at all when nothing is sure.
 import { CheckIcon, CircleAlertIcon, type LucideIcon } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
 
 import { useOwnPress } from "@/components/candidate/own-press";
 import { TouchTarget } from "@/components/candidate/touch-target";
@@ -20,6 +20,7 @@ import {
   claimWords,
   closeChangeKeeper,
   openChangeKeeper,
+  useListingRecord,
 } from "@/modules/listings/ui";
 
 import type { RecordedLine, ShownOffer } from "../../reply/view";
@@ -138,7 +139,7 @@ function Card({
   of: string;
   title: string;
   /** What became of the press, under its button. */
-  problem?: string | null;
+  problem?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -152,7 +153,7 @@ function Card({
         {problem ? (
           <p role="alert" className="flex basis-full items-start gap-1.5 text-xs">
             <CircleAlertIcon className="mt-px size-3.5 shrink-0 text-destructive" aria-hidden />
-            {problem}
+            <span>{problem}</span>
           </p>
         ) : null}
       </Item>
@@ -160,16 +161,46 @@ function Card({
   );
 }
 
-function One({ offer, reply: { feed } }: { offer: ShownOffer; reply: Reply }) {
+/**
+ * What the buttons of a suggestion do. Beside a conversation they stay in reach while the unit's record takes a call opened
+ * from them: the same correction pressed again goes back to that call, and what would put it away asks first about what is
+ * typed in it.
+ */
+function usePresses({ feed, state: { editing, suggestion } }: Reply) {
+  const beside = useListingRecord();
+  // Once agreed, or with nothing typed, the frame lets its call go before `act` runs.
+  const over = (act: () => void) => (editing?.open && beside ? beside.ask(act) : act());
+  const edit = (offer: ShownOffer) => {
+    const same =
+      editing?.open &&
+      editing.suggestion.id === suggestion?.id &&
+      editing.offer.listingId === offer.listingId;
+    if (same && beside) beside.call(offer.listingId);
+    else over(() => feed.edit(offer));
+  };
+  return {
+    edit,
+    press: (offer: ShownOffer) =>
+      offer.press === "review" ? edit(offer) : over(() => feed.press(offer)),
+    dismiss: (gone: () => void) =>
+      over(() => {
+        void feed.dismiss();
+        gone();
+      }),
+  };
+}
+
+function One({ offer, reply }: { offer: ShownOffer; reply: Reply }) {
+  const { press, edit, dismiss } = usePresses(reply);
   return (
     <Card of={COPY.from(offer.unitCode)} title={offerTitle(offer)}>
-      <Press onPress={() => feed.press(offer)} opens={offer.press === "review"}>
+      <Press onPress={() => press(offer)} opens={offer.press === "review"}>
         {offer.press === "review" ? COPY.review : COPY.record}
       </Press>
-      <QuietPress opens onPress={() => feed.edit(offer)}>
+      <QuietPress opens onPress={() => edit(offer)}>
         {COPY.edit}
       </QuietPress>
-      <Dismiss feed={feed} />
+      <Farewell onPress={dismiss}>{COPY.dismiss}</Farewell>
     </Card>
   );
 }
@@ -177,7 +208,7 @@ function One({ offer, reply: { feed } }: { offer: ShownOffer; reply: Reply }) {
 /** One button for every unit it may be about: none is chosen for the person. */
 function Pick({
   offers,
-  reply: { feed },
+  reply,
   onMore,
 }: {
   offers: ShownOffer[];
@@ -185,6 +216,7 @@ function Pick({
   onMore: () => void;
 }) {
   const [all, setAll] = useState(false);
+  const { press, dismiss } = usePresses(reply);
   const more = offers.length > SHOWN && !all;
   const shown = offers.slice(0, more ? SHOWN : undefined);
   return (
@@ -192,7 +224,7 @@ function Pick({
       {shown.map((offer, n) => (
         <Press
           key={offer.listingId}
-          onPress={() => feed.press(offer)}
+          onPress={() => press(offer)}
           opens={offer.press === "review"}
           onShown={all && n === SHOWN ? takeFocus : undefined}
         >
@@ -209,7 +241,7 @@ function Pick({
           {COPY.others}
         </Press>
       ) : null}
-      <Dismiss feed={feed} />
+      <Farewell onPress={dismiss}>{COPY.dismiss}</Farewell>
     </Card>
   );
 }
@@ -280,10 +312,6 @@ function Pressing({ word, onPress }: { word: string; onPress: () => void }) {
   );
 }
 
-const Dismiss = ({ feed }: { feed: Reply["feed"] }) => (
-  <Farewell onPress={() => void feed.dismiss()}>{COPY.dismiss}</Farewell>
-);
-
 /** What was changed for one unit and not recorded: to copy, or to let go. */
 function Left({ words }: { words: ReturnType<typeof useLeftResults>[number] }) {
   const drafts = useDrafts();
@@ -297,15 +325,26 @@ function Left({ words }: { words: ReturnType<typeof useLeftResults>[number] }) {
       {words.some(({ unsure }) => unsure) ? (
         <Line icon={CircleAlertIcon}>{COPY.unsureLeft}</Line>
       ) : null}
-      <Farewell onPress={() => words.forEach(({ key }) => drafts.write(key, ""))}>
+      <Farewell
+        onPress={(gone) => {
+          words.forEach(({ key }) => drafts.write(key, ""));
+          gone();
+        }}
+      >
         {LABELS.DiscardChanges.pref} <span className="sr-only">{`· ${unitCode}`}</span>
       </Farewell>
     </div>
   );
 }
 
-/** A button that takes what it stands in away with it. */
-function Farewell({ onPress, children }: { onPress: () => void; children: ReactNode }) {
+/** A button that takes what it stands in away with it: `onPress` calls `gone` once it did. */
+function Farewell({
+  onPress,
+  children,
+}: {
+  onPress: (gone: () => void) => void;
+  children: ReactNode;
+}) {
   const place = useRef<HTMLSpanElement>(null);
   return (
     <span ref={place} className="contents">
@@ -313,8 +352,7 @@ function Farewell({ onPress, children }: { onPress: () => void; children: ReactN
         onPress={() => {
           // The button is gone: the keyboard goes on from the conversation around it.
           const around = place.current?.closest<HTMLElement>("[tabindex='0']:not(button)");
-          onPress();
-          around?.focus({ preventScroll: true });
+          onPress(() => around?.focus({ preventScroll: true }));
         }}
       >
         {children}
@@ -416,12 +454,12 @@ function Claim({ unit, onTaken }: { unit: UnkeptUnit; onTaken: () => void }) {
   return <Press onPress={() => void claim()}>{COPY.claim}</Press>;
 }
 
-/** The result panel over the conversation, filled in with one offer. It stays as it was opened, whatever comes meanwhile. */
+/** The result of a call, filled in with one offer. It stays as it was opened, whatever comes meanwhile. */
 export function ReplyPanel({ reply }: { reply: Reply }) {
   const { editing } = reply.state;
   return (
     <>
-      {editing ? <Panel key={editing.n} reply={reply} editing={editing} /> : null}
+      {editing ? <Edit key={editing.n} reply={reply} editing={editing} /> : null}
       <KeeperBox />
     </>
   );
@@ -434,19 +472,63 @@ function KeeperBox() {
   return <ChangeKeeperDialog tell={tell} />;
 }
 
-function Panel({
-  reply: { feed, view },
-  editing: { offer, open },
-}: {
+interface EditProps {
   reply: Reply;
   editing: NonNullable<Reply["state"]["editing"]>;
-}) {
+}
+
+/** Beside a list the unit's own record takes the call, and nothing else does (decision 0024); on a phone a sheet does. */
+function Edit(props: EditProps) {
   const phone = usePhoneLayout();
+  const [sheet] = useState(() => phone === true);
+  const [opener] = useState(() => document.activeElement);
+  if (sheet) return <Panel {...props} />;
+  if (!props.editing.open) return null;
+  return <InRecord {...props} opener={opener} />;
+}
+
+/** What opened it, or what stands in its place once that is gone. */
+const backTo = (opener: Element | null): HTMLElement | null =>
+  opener instanceof HTMLElement && opener.isConnected
+    ? opener
+    : (inBlocks("[data-fresh]") ?? inBlocks("button"));
+
+const statusIn = (view: Reply["view"], { listingId }: { listingId: string }) =>
+  view.keptUnits.find((unit) => unit.listingId === listingId)?.status;
+
+function InRecord({
+  reply: { feed, view },
+  editing: { offer },
+  opener,
+}: EditProps & { opener: Element | null }) {
+  const beside = useListingRecord();
+  const open = useEffectEvent(() => {
+    return beside?.callFrom(offer.listingId, {
+      offered: { outcome: offer.outcome, price: offer.to },
+      standing: {
+        version: offer.version,
+        listPrice: offer.from ?? undefined,
+        standardStatus: statusIn(view, offer) ?? "Active",
+      },
+      unit: { unitCode: offer.unitCode, transaction: offer.transaction },
+      door: feed.door,
+      onTyped: feed.typed,
+      onLeft: (dropped) => {
+        feed.closePanel(dropped);
+        requestAnimationFrame(() => {
+          if (focusIsLost()) backTo(opener)?.focus();
+        });
+      },
+    });
+  });
+  useEffect(() => open(), []);
+  return null;
+}
+
+function Panel({ reply: { feed, view }, editing: { offer, open } }: EditProps) {
   const [opener] = useState(() => document.activeElement);
   // As it was when the panel opened: its results do not change under the person.
-  const [status] = useState(
-    () => view.keptUnits.find((unit) => unit.listingId === offer.listingId)?.status,
-  );
+  const [status] = useState(() => statusIn(view, offer));
   return (
     <CallResultPanel
       listing={{
@@ -459,18 +541,12 @@ function Panel({
       unitName={offer.unitCode}
       words={wordsFor(offer.transaction)}
       open={open}
-      onClose={feed.closePanel}
+      onClose={() => feed.closePanel()}
       onTyped={feed.typed}
       onDone={() => {}}
-      side={phone ? "bottom" : "right"}
-      writes="call"
       door={feed.door}
       offered={{ outcome: offer.outcome, price: offer.to }}
-      returnFocus={() =>
-        opener instanceof HTMLElement && opener.isConnected
-          ? opener
-          : (inBlocks("[data-fresh]") ?? inBlocks("button"))
-      }
+      returnFocus={() => backTo(opener)}
     />
   );
 }

@@ -59,7 +59,7 @@ const CONTROLS = {
         .getByRole("button", { name: /^Ghi cuộc gọi · / })
         .first()
         .click();
-      const panel = page.getByRole("dialog", { name: /^Kết quả cuộc gọi/ });
+      const panel = page.locator('[data-slot="record-panel"]');
       await panel.getByRole("button", { name: /^Hạ giá/ }).click();
       await page.getByLabel("Giá mới").fill("4,65 tỷ");
       await panel.getByRole("button", { name: "Thôi" }).click();

@@ -2,6 +2,16 @@
 
 What changed in this repository's design system, newest first.
 
+## 2026-12-28: rules changed: `decision:record-panel`, `decision:record-call-width`
+
+<!-- design-assembly: rule -->
+
+- changed: `decision:record-panel` says how a screen reaches the one record frame: `DataRegion` beside a grid, `ListRecord` beside a framed list; no screen or block builds a panel on the right of its own. `decision:record-call-width` no longer has a lower limit: from a window of 768 a call is recorded in the frame at every width of the work area
+- why: Today opened its own dimmed sheet on the right since row 14, against decision 0024: the same job, recording a call, had two looks, two lists of answers and two ways to save, and a call recorded on Today never reached the unit's history. Now both places save one call of the unit, «no answer» included, which is a choice followed by «Lưu» as in the record
+- answered by: Manh Phan, 2026-12-27: «Soát và sửa gốc dọn dẹp tránh tái phát bỏ các quyết định đã lỗi thời.», «Đưa Hôm nay về khung chung» and «các quyết định không có gì thay đổi, chỉ là điều chỉnh lại sai lệch về đúng»; the wording of the rows is a machine's and no person has confirmed it
+- screens to bring over: none; today and inventory are brought over in the same row, and tests/behavior-guard.test.ts turns red on a panel built another way
+- files: design/decisions.yaml, design/behaviors.md, design/patterns/trang-chu.md, design/patterns/danh-sach-khung.md, design/patterns/ho-so-can.md, design/screens/today.yaml, design/intake/danh-sach-mo-ho-so.yaml
+
 ## 2026-12-25: rule written: `structure:OwnerReplyReading/edit`
 
 <!-- design-assembly: rule -->

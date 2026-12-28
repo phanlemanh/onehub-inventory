@@ -135,7 +135,18 @@ export const offerUnder = (page: Page, text: string) =>
     .getByRole("group", { name: "Gợi ý từ tin này" });
 export const press = (page: Page, name: string) =>
   offer(page).getByRole("button", { name, exact: true });
-export const panel = (page: Page) => page.getByRole("dialog", { name: /^Kết quả cuộc gọi · / });
+/** Where a call is taken: on a phone the sheet, on a computer the unit's record in its call mode (decision 0024). */
+export const panel = (page: Page) =>
+  page
+    .getByRole("dialog", { name: /^Kết quả cuộc gọi · / })
+    .or(
+      page
+        .locator('[data-slot="record-panel"]')
+        .filter({ has: page.locator('[data-slot="call-mode"]') }),
+    );
+/** Its «Lưu», which the record calls «Lưu cuộc gọi». */
+export const saveCall = (page: Page) =>
+  panel(page).getByRole("button", { name: /^Lưu( cuộc gọi)?$/ });
 export const RECORD = "Ghi kết quả";
 
 /** Opens the conversation and waits until these words stand in the suggestion. */

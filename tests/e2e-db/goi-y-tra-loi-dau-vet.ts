@@ -19,6 +19,7 @@ import {
   nothingOffered,
   offered,
   panel,
+  saveCall,
   press,
   type Reads,
   RECORD,
@@ -100,19 +101,19 @@ scene("E9 · chữ của tin chỉ ở bảng tin", 900_000, async (page, w) => 
     if (what === "sua") {
       await pressAnswer(press(page, "Sửa"));
       await panel(page).getByRole("textbox", { name: "Giá mới" }).fill("4,15 tỷ");
-      await button(page, "Lưu").click();
+      await saveCall(page).click();
     }
     if (what === "bo qua") await pressAnswer(press(page, "Bỏ qua"));
     if (what === "xem lai" || what === "gia lech") {
       await pressAnswer(press(page, "Xem lại rồi ghi"));
-      await button(page, "Lưu").click();
+      await saveCall(page).click();
       if (what === "gia lech") await pressAnswer(button(page, "Đúng, lưu giá này"));
     }
     if (what === "doi ket qua") {
       await pressAnswer(press(page, "Sửa"));
       await panel(page).locator("[data-call-choice=lower]").click();
       await panel(page).getByRole("textbox", { name: "Giá mới" }).fill("4,1 tỷ");
-      await button(page, "Lưu").click();
+      await saveCall(page).click();
     }
     if (what === "tang gia") await pressAnswer(press(page, RECORD));
     if (RECORDED.includes(what)) await says(page, /Đã ghi cho S1\.01-/, `not recorded: ${what}`);

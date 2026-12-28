@@ -29,8 +29,8 @@ sources:
 
 ## Status
 
-Proposed, 2026-12-25, trong hàng ZL-6 (`tra-loi-thanh-ket-qua-goi`). Có hiệu lực khi hàng ấy vào nhánh chính. Phần hiện gợi
-ý ở ngăn nhắn của Hôm nay được ghi thêm khi dựng tới.
+Proposed, 2026-12-25, trong hàng ZL-6 (`tra-loi-thanh-ket-qua-goi`). Có hiệu lực khi hàng ấy vào nhánh chính. Phần mở
+cuộc gọi trong khung hồ sơ chung viết lại ngày 2026-12-28, theo [0024](0024-ngan-noi-xem-chi-tiet.md) và [0110](0110-hom-nay-mo-ho-so-trong-khung-chung.md).
 
 ## Context
 
@@ -62,6 +62,9 @@ không dấu, nhiều cách nói giá, nên luật chữ thuần không đọc n
   còn căn khác mà bạn không giữ không», chỉ có hay không, và chỉ cho người đang giữ một căn của chủ nhà ấy. Chủ kho cho ở Cổng Kế
   hoạch.
 - Dịch vụ giữ kết nối Zalo không có quyền nào trên năm bảng mới.
+- «Sửa» không có khung riêng. Trên máy tính nó mở hồ sơ của căn ở chế độ gọi, trong khung chung của ứng dụng, điền sẵn kết quả
+  và giá, ở cả Hộp thư lẫn Hôm nay; trên điện thoại là ngăn từ đáy. Không đọc được hồ sơ thì khung vẫn mở với điều tin nhắn đã
+  nói, kèm nút «Thử lại». Rời đi khi đang gõ thì khung hỏi trước.
 
 ## Consequences
 

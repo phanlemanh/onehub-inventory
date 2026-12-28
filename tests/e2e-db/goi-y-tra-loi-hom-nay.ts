@@ -31,6 +31,7 @@ import {
   openAsk,
   openToday,
   panel,
+  saveCall,
   press,
   READS,
   RECORD,
@@ -216,7 +217,7 @@ scene("E4 · khung điền sẵn trên ngăn, và bỏ qua", 600_000, async (pag
   await price.fill("4,15 tỷ");
   await w.asked(1);
   expect(await book(w), "recorded without a press").toEqual(before);
-  await button(page, "Lưu").click();
+  await saveCall(page).click();
   await says(page, done(a.code, "Hạ giá còn 4,15 tỷ"));
   await expect(panel(page)).toHaveCount(0);
   await expect(drawer(page), "the drawer closed with the panel").toBeVisible();
@@ -233,7 +234,7 @@ scene("E4 · khung điền sẵn trên ngăn, và bỏ qua", 600_000, async (pag
   await expect(panel(page)).toBeVisible();
   await w.asked(1);
   expect(await callsOf(w, b.listing), "recorded without a press").toEqual([]);
-  await button(page, "Lưu").click();
+  await saveCall(page).click();
   await says(page, done(b.code, "Đã cọc"));
   expect(await callsOf(w, b.listing), "source lost").toEqual([ZALO("Deposited")]);
   expect(await unitOf(w, b.listing)).toMatchObject({ price: ty(4.2), status: "Pending" });
@@ -356,7 +357,7 @@ scene("E5 · về muộn không đụng ngăn của căn khác", 420_000, async 
     b.code,
   );
   await expect(price, "typed words lost: a late press").toHaveValue("4,15 tỷ");
-  await button(page, "Lưu").click();
+  await saveCall(page).click();
   await says(page, done(b.code, "Hạ giá còn 4,15 tỷ"));
   for (const [who, at] of [
     [a, 4.1],
@@ -400,8 +401,14 @@ async function stands(page: Page, dialog: Locator, what: string): Promise<void> 
 }
 const insideDrawer = (page: Page) =>
   drawer(page).evaluate((el) => el.contains(document.activeElement));
-/** The result panel lies over the drawer: all its buttons can be pressed, and none of the drawer behind it. */
+/** The call lies over the drawer, or in its place: all its buttons can be pressed, and none of the drawer behind it. */
 async function overDrawer(page: Page, what: string): Promise<void> {
+  if ((await page.locator('[data-slot="record-panel"]').count()) > 0) {
+    await expect(page.locator('[data-slot="record-panel"]'), `${what}: a second panel`).toHaveCount(
+      1,
+    );
+    await expect(drawer(page), `${what}: the drawer is in the way`).toBeHidden();
+  }
   for (const one of await panel(page).getByRole("button").all()) await one.click({ trial: true });
   // By the DOM: what lies behind a dialog has no role any more.
   const behind = await page
@@ -506,7 +513,7 @@ scene("E11 · chỉ bàn phím, đang gõ và đang đọc phía trên", 600_000
   await tabTo(page, price, "the price");
   await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.type("4,15 tỷ");
-  await tabTo(page, panel(page).getByRole("button", { name: "Lưu", exact: true }), "«Lưu»");
+  await tabTo(page, saveCall(page), "«Lưu»");
   await page.keyboard.press("Enter");
   await says(page, done(a.code, "Hạ giá còn 4,15 tỷ"));
   await expect(panel(page)).toHaveCount(0);

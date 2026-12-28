@@ -201,15 +201,20 @@ describe("may-thay-man-hien", () => {
       // Row 14 (hom-nay): Today lists units to call and reveals an owner's number.
       // Row ZL-5: it asks an owner from there, whom one may look up and invite in the same drawer.
       // Row ZL-6: under the owner's reply in that drawer, what a machine understood of it and what is recorded from it.
+      // Row hom-nay-dung-khung-chung (0110): a call opens the unit's own record beside the list, with its photos and its owners.
       today: [
+        "Contact",
         "Conversation",
         "ConversationEntry",
         "Listing",
         "ListingOwner",
+        "ListingPhoto",
         "MessagingRelation",
         "OwnerCall",
         "OwnerReplyRecord",
         "OwnerReplySuggestion",
+        "PendingUnit",
+        "Unit",
       ],
       // Row 16 (gui-link): Inventory sends the picked units as a share link («Gửi cho khách»).
       // Row 18b (Hỏi-6): the owner part edits the owner's contact (updateContact).
@@ -264,14 +269,19 @@ describe("may-thay-man-hien", () => {
       // Row ZL-2. Row ZL-3: somebody unknown is saved as a contact from here, in the fields of one. Row ZL-4: the invitation of an
       // owner nobody spoke with. Row ZL-6: what a machine understood of a reply, what is recorded from it, and the unit nobody
       // keeps, to be taken from here.
+      // Row ZL-6 (0024, 0110): «Sửa» opens the unit's own record beside the conversation, with its photos and its owners.
       inbox: [
         "Contact",
         "Conversation",
         "ConversationEntry",
         "Listing",
+        "ListingOwner",
+        "ListingPhoto",
         "MessagingRelation",
         "OwnerReplyRecord",
         "OwnerReplySuggestion",
+        "PendingUnit",
+        "Unit",
       ],
     };
     const screens = table(ROOT).screens;

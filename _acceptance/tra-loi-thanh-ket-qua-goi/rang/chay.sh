@@ -123,7 +123,9 @@ case "${1:-}" in
   E4)
     xanh don_vi tests/zalo-khong-gui.test.ts
     xanh don_vi $T-ngan.test.tsx $T-khoi.test.tsx src/modules/messaging/ui/inbox/drafts.test.tsx
-    xanh db ghi
+    # «Sửa» on a computer: the unit's record in its call mode, on Today and beside a conversation.
+    xanh don_vi $T-ho-so.test.tsx $T-hop-thu.test.tsx
+    xanh db ghi quyen-sua
     xanh man ghi
     xanh man hom-nay
     do_ pha E4

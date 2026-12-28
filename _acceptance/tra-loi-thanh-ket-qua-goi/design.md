@@ -142,7 +142,7 @@ Bấm thì cửa mới của `messaging` làm trong một giao dịch: khoá dò
 
 Dòng ấy là một kết quả cuộc gọi như mọi dòng khác, có thêm nguồn «Zalo» và tin gốc; căn được tính là vừa xác nhận và rời Hôm nay theo luật sẵn có. Ghi chú để trống: chữ của chủ nhà không chép vào sổ căn. Không lời gọi nào ra Zalo.
 
-**Sửa** mở ngăn «Kết quả cuộc gọi» đang có, điền sẵn kết quả và giá; lưu ở đó cũng đóng gợi ý của căn ấy. Khi còn phải chọn căn thì không có «Sửa»: chọn căn, hoặc bỏ qua rồi ghi tay. **Bỏ qua** đóng gợi ý với riêng người bấm; Đầu chủ khác cùng có căn của chủ nhà này vẫn thấy. Ngăn mở từ một gợi ý có thêm lựa chọn «Tăng giá»; mở theo lối thường thì không. **Ghi nhầm:** sổ cuộc gọi chỉ thêm, không xoá; ghi lại kết quả đúng, hay sửa giá ở chi tiết căn, như hôm nay với cuộc gọi. Căn đổi giá, đổi trạng thái hay có người ghi tay sau giờ của tin thì gợi ý của căn ấy biến mất, và mở lần đầu cũng không hiện.
+**Sửa** mở nơi ghi cuộc gọi đang có, điền sẵn kết quả và giá; lưu ở đó cũng đóng gợi ý của căn ấy. Trên máy tính đó là hồ sơ của căn ở chế độ gọi, trong khung chung (quyết định 0024 và 0110); trên điện thoại là ngăn «Kết quả cuộc gọi» từ đáy. Không đọc được hồ sơ thì khung vẫn mở với điều tin nhắn đã nói, kèm «Chưa đọc được hồ sơ của căn này. Bạn vẫn ghi và lưu cuộc gọi được.» và «Thử lại»; không còn quyền xem thì khung nói thế và để lại chữ đã gõ cho người dùng chép. Khi còn phải chọn căn thì không có «Sửa»: chọn căn, hoặc bỏ qua rồi ghi tay. **Bỏ qua** đóng gợi ý với riêng người bấm; Đầu chủ khác cùng có căn của chủ nhà này vẫn thấy. Ngăn mở từ một gợi ý có thêm lựa chọn «Tăng giá»; mở theo lối thường thì không. **Ghi nhầm:** sổ cuộc gọi chỉ thêm, không xoá; ghi lại kết quả đúng, hay sửa giá ở chi tiết căn, như hôm nay với cuộc gọi. Căn đổi giá, đổi trạng thái hay có người ghi tay sau giờ của tin thì gợi ý của căn ấy biến mất, và mở lần đầu cũng không hiện.
 
 Trả lời về muộn, khi người dùng đã sang cuộc khác hay đóng ngăn, chỉ cập nhật đúng gợi ý của nó, không đụng khung đang mở.
 
@@ -198,7 +198,7 @@ Trả lời về muộn, khi người dùng đã sang cuộc khác hay đóng ng
 | ST-inbox-suggest-failed | inbox | «Chưa ghi: sản phẩm đang lỗi.», nút «Ghi lại» | Ghi lại, hoặc ghi tay |
 | ST-inbox-suggest-none | inbox | Không có gì dưới tin: máy không chắc, lỗi, từ chối, hết lượt, tắt | Ghi tay |
 | ST-today-suggest | today | Trong ngăn nhắn, cùng khối và cùng mọi trạng thái như ở Hộp thư; ghi xong thì dòng việc rời khung khi đóng ngăn | Ghi, đóng ngăn |
-| ST-today-prefilled | today | «Kết quả cuộc gọi» mở với kết quả và giá điền sẵn | Sửa, «Lưu» |
+| ST-today-prefilled | today | Hồ sơ của căn ở chế độ gọi (điện thoại: ngăn «Kết quả cuộc gọi») mở với kết quả và giá điền sẵn | Sửa, «Lưu» |
 | ST-company-zalo-reading-off | company-zalo | Công tắc «Gợi ý kết quả từ tin của chủ nhà» tắt, bốn câu ở mục «Chữ ra khỏi sàn» | Bật |
 | ST-company-zalo-reading-on | company-zalo | Công tắc bật, cùng bốn câu ấy, «[Tên] Q bật ngày 24/12/2026.» | Tắt |
 | ST-company-zalo-reading-spent | company-zalo | «Hôm nay sàn đã hết 200 lượt đọc tin. Mai máy đọc tiếp.» | Ghi tay tới hết ngày |

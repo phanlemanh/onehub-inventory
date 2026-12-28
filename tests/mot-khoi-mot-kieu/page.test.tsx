@@ -226,7 +226,7 @@ describe("owner · what opens over the whole record", () => {
     expect(nameOf("ghi mới").value).toBe(TYPED);
   });
 
-  it("Ghi cuộc gọi on a narrow page opens its own sheet: nothing is asked, the words stay", async () => {
+  it("Ghi cuộc gọi on a phone opens its own sheet: nothing is asked, the words stay", async () => {
     const answer = P.holdChanges();
     const sheet = () => P.slot("call-result");
     const inSheet = (says: string) =>
@@ -236,7 +236,7 @@ describe("owner · what opens over the whole record", () => {
     await open();
     await JOBS["ghi mới"].start();
     await P.typeIn(nameOf("ghi mới"), TYPED);
-    P.narrow();
+    P.phone();
     expect(sheet()).toBeNull();
     for (const end of ["closed", "saved"]) {
       await OVER["Ghi cuộc gọi"]!.go();
@@ -1209,9 +1209,9 @@ describe("record · a slow save, a failed one and a saved one, on the page", () 
       from: () => P.slot("record-panel"),
       text: "ghi chú 1",
     },
-    "a call on a narrow page": {
+    "a call on a phone": {
       begin: async () => {
-        P.narrow();
+        P.phone();
         await P.press(P.slot("record-call-open"));
         await P.press(sheet()!.querySelector('[data-call-choice="lower"]'));
       },
@@ -1738,7 +1738,7 @@ describe("record · an answer that comes late touches only what sent it", () => 
       expect(server.sent).toHaveLength(1);
       expect(server.listing(P.HERE).listPrice).toBe(was);
     });
-  describe("a narrow page, two calls on their way: the third is judged by the last price sent", () => {
+  describe("a phone, two calls on their way: the third is judged by the last price sent", () => {
     const button = (says: string) =>
       [...P.slot("call-result")!.closest('[role="dialog"]')!.querySelectorAll("button")].find(
         (b) => b.textContent === says,
@@ -1761,7 +1761,7 @@ describe("record · an answer that comes late touches only what sent it", () => 
     };
     const begin = async () => {
       const server = P.keepServer();
-      P.narrow();
+      P.phone();
       await open();
       const was = P.DATA.current.find((l) => l.id === P.HERE)!.listPrice!;
       return { server, at: (share: number) => Math.round((was * share) / 1e6) * 1e6 };
@@ -1789,9 +1789,9 @@ describe("record · an answer that comes late touches only what sent it", () => 
     });
   });
 
-  it("a call on a narrow page sent again while the first one saves waits its turn, and is saved", async () => {
+  it("a call on a phone sent again while the first one saves waits its turn, and is saved", async () => {
     const server = P.keepServer();
-    P.narrow();
+    P.phone();
     await open();
     const inSheet = (says: string) =>
       [...P.slot("call-result")!.closest('[role="dialog"]')!.querySelectorAll("button")].find(
@@ -1821,9 +1821,9 @@ describe("record · an answer that comes late touches only what sent it", () => 
     ["a price kept", null],
     ["a deal", "deposit"],
   ] as const)
-    it(`${what} on a narrow page: no button and no key changes what was sent, and the next save sends the same`, async () => {
+    it(`${what} on a phone: no button and no key changes what was sent, and the next save sends the same`, async () => {
       const server = P.keepServer();
-      P.narrow();
+      P.phone();
       await open();
       await P.press(P.slot("record-call-open"));
       const sheet = () => P.slot("call-result")!.closest<HTMLElement>('[role="dialog"]')!;
@@ -1861,7 +1861,7 @@ describe("record · an answer that comes late touches only what sent it", () => 
       await P.press(sheet().querySelector('[data-call-choice="lower"]'));
       expect(state(), "still locked after the save failed").not.toEqual(was);
     });
-  it("a call on a narrow page after one that was saved, the page not read again: over its version and its price", async () => {
+  it("a call on a phone after one that was saved, the page not read again: over its version and its price", async () => {
     const server = P.keepServer();
     const listing = P.DATA.current.find((l) => l.id === P.HERE)!;
     const lower = Math.round((listing.listPrice! * 0.98) / 1e6) * 1e6;
@@ -1886,7 +1886,7 @@ describe("record · an answer that comes late touches only what sent it", () => 
       );
       await save();
     };
-    P.narrow();
+    P.phone();
     await open();
     await lowerTo(lower);
     await server.answer();
@@ -1902,7 +1902,7 @@ describe("record · an answer that comes late touches only what sent it", () => 
     expect(P.slot("call-result")).toBeNull();
   });
   for (const [what, share, asksAgain] of FAR)
-    it(`a call on a narrow page after a lower price, a price ${what} typed: ${asksAgain ? "asked about" : "not asked about"}`, async () => {
+    it(`a call on a phone after a lower price, a price ${what} typed: ${asksAgain ? "asked about" : "not asked about"}`, async () => {
       const server = P.keepServer();
       const was = P.DATA.current.find((l) => l.id === P.HERE)!.listPrice!;
       const lower = near(was, 0.85);
@@ -1916,7 +1916,7 @@ describe("record · an answer that comes late touches only what sent it", () => 
           "«Lưu» of the sheet",
         );
       };
-      P.narrow();
+      P.phone();
       await open();
       await lowerTo(lower);
       await server.answer();
@@ -1928,9 +1928,9 @@ describe("record · an answer that comes late touches only what sent it", () => 
       );
     });
 
-  /** The call sheet of a narrow page: opened, its lower price typed, saved, left. */
-  const narrowCall = () => {
-    P.narrow();
+  /** The call sheet of a phone: opened, its lower price typed, saved, left. */
+  const phoneCall = () => {
+    P.phone();
     const sheet = () => P.slot("call-result")!.closest<HTMLElement>('[role="dialog"]')!;
     const button = (says: string) =>
       P.press(
@@ -1958,10 +1958,10 @@ describe("record · an answer that comes late touches only what sent it", () => 
   };
   const listed = () => P.DATA.current.find((l) => l.id === P.HERE)!.listPrice!;
   for (const status of [0, 403, 500]) {
-    it(`a call on a narrow page, its lower price typed again before the first save ended in ${status}: it is sent`, async () => {
+    it(`a call on a phone, its lower price typed again before the first save ended in ${status}: it is sent`, async () => {
       const server = P.keepServer();
       const lower = near(listed(), 0.98);
-      const call = narrowCall();
+      const call = phoneCall();
       await open();
       await call.type(lower);
       await call.save();
@@ -1977,11 +1977,11 @@ describe("record · an answer that comes late touches only what sent it", () => 
       ["near the price that was not saved, far from the one kept", 0.7, true],
       ["far from the price that was not saved, near the one kept", 1.1, false],
     ] as const)
-      it(`a call on a narrow page, a price ${what}, typed before the first save ended in ${status}: ${asksAgain ? "asked about" : "not asked about"}`, async () => {
+      it(`a call on a phone, a price ${what}, typed before the first save ended in ${status}: ${asksAgain ? "asked about" : "not asked about"}`, async () => {
         const server = P.keepServer();
         const was = listed();
         const next = near(was, share);
-        const call = narrowCall();
+        const call = phoneCall();
         await open();
         await call.type(near(was, 0.85));
         await call.save();
@@ -2000,10 +2000,10 @@ describe("record · an answer that comes late touches only what sent it", () => 
         );
       });
   }
-  it("a call on a narrow page after one saved and one that failed: over the version and the price of the saved one", async () => {
+  it("a call on a phone after one saved and one that failed: over the version and the price of the saved one", async () => {
     const server = P.keepServer();
     const lower = near(listed(), 0.98);
-    const call = narrowCall();
+    const call = phoneCall();
     await open();
     await call.type(lower);
     await call.save();
@@ -2020,10 +2020,10 @@ describe("record · an answer that comes late touches only what sent it", () => 
     expect(P.slot("call-result"), "refused as someone else's change").toBeNull();
     expect(server.listing(P.HERE).listPrice).toBe(lower);
   });
-  it("a call on a narrow page behind a price kept, behind a lower price that failed: the lower price is no price of the unit", async () => {
+  it("a call on a phone behind a price kept, behind a lower price that failed: the lower price is no price of the unit", async () => {
     const server = P.keepServer();
     const lower = near(listed(), 0.98);
-    const call = narrowCall();
+    const call = phoneCall();
     await open();
     await call.type(lower);
     await call.save();

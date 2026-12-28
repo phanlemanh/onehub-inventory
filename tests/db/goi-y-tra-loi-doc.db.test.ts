@@ -586,6 +586,24 @@ describe("what is not read", () => {
       expect(asked(), `${kind}, then words`).toBe(0);
     },
   );
+
+  it.each(["photo", "voice", "file"] as const)(
+    "a %s after the words: nothing is suggested, nobody asked, and what was suggested before it is gone",
+    async (kind) => {
+      const w = await make(`chu_roi_${kind}`);
+      const together = await owner(w);
+      await together.says("để 4 tỷ nhé");
+      await together.says("", { body: { kind } });
+      expect(await by(w, "LA").open(together.talk), `words, then ${kind}`).toEqual(NOTHING);
+      expect(asked(), `words, then ${kind}`).toBe(0);
+      const read = await owner(w);
+      await read.says(LOWER);
+      expect(offersIn((await by(w, "LA").open(read.talk)).body.suggestion)).toHaveLength(1);
+      await read.says("", { body: { kind } });
+      expect(await by(w, "LA").open(read.talk), `${kind} after a suggestion`).toEqual(NOTHING);
+      expect(asked(), `${kind} after a suggestion`).toBe(1);
+    },
+  );
 });
 
 describe("which unit stands first", () => {

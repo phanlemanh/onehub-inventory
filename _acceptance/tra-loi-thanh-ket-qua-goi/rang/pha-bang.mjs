@@ -167,6 +167,32 @@ export const BREAKS = [
   },
   {
     of: "E2",
+    name: "a photo before the words is passed over",
+    edits: [
+      [
+        `${REPLY}/burst.ts`,
+        'if (said.some((l) => l.body !== "text" ||',
+        'if (said.some((l) => l.body === "photo" ? l === newest : l.body !== "text" ||',
+      ],
+    ],
+    check: [unit("loat.test.ts"), "does not read words that a photo, a file or a voice came before or after"],
+    want: ", then words",
+  },
+  {
+    of: "E2",
+    name: "a photo after the words is passed over",
+    edits: [
+      [
+        `${REPLY}/burst.ts`,
+        '    if (line.kind === "out") continue;\n    if (!isCourtesy(line)) break;',
+        '    if (line.kind === "out" || line.body === "photo") continue;\n    if (!isCourtesy(line)) break;',
+      ],
+    ],
+    check: [unit("loat.test.ts"), "does not read words that a photo, a file or a voice came before or after"],
+    want: "words, then",
+  },
+  {
+    of: "E2",
     name: "a unit touched since is offered all the same",
     edits: [TOUCHED],
     check: [unit("chan.test.ts"), "offers nothing on a unit touched after the owner wrote"],
@@ -447,6 +473,63 @@ export const BREAKS = [
     ],
     check: [unit("doi-san.test.tsx"), "belongs to the company it was read in"],
     want: "one company's switch under the other one's name",
+  },
+  // «Sửa» on a computer: the unit's own record takes the call, in the one frame (decision 0110).
+  {
+    of: "E4",
+    name: "the new price is compared with the page's, not with the one the suggestion was worked out on",
+    edits: [["src/modules/listings/ui/record-parts/message-call.ts", "listing: from ? { ...read, ...from.standing } : read", "listing: read"]],
+    check: [unit("hop-thu.test.tsx"), "4,25 is a raise over the 4,2 of the offer"],
+    want: "compared with the page's price, not the offer's",
+  },
+  {
+    of: "E4",
+    name: "a unit whose record the page has not read cannot be recorded",
+    edits: [["src/modules/listings/ui/listing-list-record.tsx", "given && open !== null && called ? withCalled(given, open, called) : given", "given"]],
+    check: [unit("hop-thu.test.tsx"), "the call opens all the same, filled in, and nothing is read"],
+    want: "no call mode",
+  },
+  {
+    of: "E4",
+    name: "another button of the suggestion asks nothing about what is typed",
+    edits: [["src/modules/messaging/ui/reply/reply-block.tsx", "editing?.open && beside ? beside.ask", "false && beside ? beside.ask"]],
+    check: [unit("hop-thu.test.tsx"), "on the suggestion asks before it drops what is typed in the call"],
+    want: "recorded without a question",
+  },
+  {
+    of: "E4",
+    name: "the call stays while another press is on its way",
+    edits: [["src/components/candidate/record-panel.tsx", "for (const part of [...parts.current.values()]) part.onLeave?.();", ";"]],
+    check: [unit("hop-thu.test.tsx"), "takes the call away with the press, not with the answer"],
+    want: "the call can be saved beside a press on its way",
+  },
+  {
+    of: "E4",
+    name: "the record is written into the address of another conversation",
+    edits: [["src/components/candidate/list-address.ts", "if (openedAt.current !== null && openedAt.current !== window.location.pathname) {", "if (false) {"]],
+    check: [unit("hop-thu.test.tsx"), "another conversation asks about what is typed"],
+    want: "taken back to the first",
+  },
+  {
+    of: "E4",
+    name: "an address opens a record to read beside a conversation",
+    edits: [["src/modules/listings/ui/listing-list-record.tsx", "if (callsOnly && front !== id) return null;", ""]],
+    check: [unit("hop-thu.test.tsx"), "an address that names a record opens none"],
+    want: "a record to read in the inbox",
+  },
+  {
+    of: "E4",
+    name: "a call the screen closes leaves no words",
+    edits: [["src/modules/listings/ui/record-parts/message-call.ts", "from?.onTyped(written)", "void written"]],
+    check: [unit("hop-thu.test.tsx"), "the session ends: the call goes with the screen"],
+    want: "chữ đang gõ mất",
+  },
+  {
+    of: "E4",
+    name: "the question to the owner stands in the way of the record",
+    edits: [["src/components/candidate/list-record.tsx", "record ? \"hidden\" : \"contents\"", "\"contents\""]],
+    check: [unit("ho-so.test.tsx"), "the unit's record takes the call in the one frame"],
+    want: "the question is in the way",
   },
   // ---- E5 -------------------------------------------------------------------------------------------------------------
   {
@@ -1163,8 +1246,8 @@ export const BREAKS = [
     edits: [
       [
         `${UI}/reply-block.tsx`,
-        '      <Press onPress={() => feed.press(offer)} opens={offer.press === "review"}>\n',
-        '      <Press onShown={takeFocus} onPress={() => feed.press(offer)} opens={offer.press === "review"}>\n',
+        '      <Press onPress={() => press(offer)} opens={offer.press === "review"}>\n',
+        '      <Press onShown={takeFocus} onPress={() => press(offer)} opens={offer.press === "review"}>\n',
       ],
     ],
     check: [unit("khoi.test.tsx"), "is not taken by a suggestion that comes"],

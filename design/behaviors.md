@@ -203,6 +203,7 @@ Mỗi hành vi trên chỉ có một chỗ dựng; màn chỉ khai mình cần g
 | Việc                            | Thành phần dùng chung                               | Màn khai                                              |
 | ------------------------------- | --------------------------------------------------- | ----------------------------------------------------- |
 | Mở hồ sơ cạnh bảng              | `DataRegion` với `record` (khung `RecordPanel`)     | cách dựng tên và nội dung của một dòng                |
+| Mở hồ sơ cạnh danh sách khung   | `ListRecord` (cùng khung `RecordPanel`)             | thứ tự các dòng, cách dựng tên và nội dung một dòng   |
 | Phản hồi theo độ trễ khi tải    | `DataRegion` với `status="loading"`                 | `onCancel` khi huỷ được                               |
 | Lỗi, một phần hỏng              | `DataRegion` với `status="error"` hay `"partial"`   | `onRetry` khi tải lại được; không có thì không có nút |
 | Nút làm việc của vùng           | `DataRegion` với `action={{ node, allowed }}`       | người xem có quyền làm việc ấy không                  |

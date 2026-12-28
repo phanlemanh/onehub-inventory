@@ -5,7 +5,6 @@
 // which knows the listing's version; a unit that already has an open listing is refused under the input with its code,
 // and the record does not change. The «…» item opens the dialog through a small store, since a «…» slot asks for an item
 // and draws nothing; the dialog itself has to stand somewhere in the record (MoveToOtherUnitDialog).
-import { useRouter } from "next/navigation";
 import { useContext, useState, useSyncExternalStore } from "react";
 
 import { FormDialog, useFieldMissing } from "@/components/candidate/form-dialog";
@@ -27,6 +26,7 @@ import { keeperSentence } from "../place-copy";
 import { PlaceLine } from "./draft-place-line";
 import { codeOf } from "./draft-rules";
 import { UnitCodeField, type UnitCodeFieldProps } from "./draft-unit-code";
+import { useReadAgain } from "./read-again";
 
 /** The listing being moved and the unit it is on now; null while no dialog is open. */
 export interface MoveTarget {
@@ -115,7 +115,7 @@ function MoveCodeField(props: Omit<UnitCodeFieldProps, "id">) {
 
 function MoveBody({ at, onClose }: { at: MoveTarget; onClose: () => void }) {
   const api = useContext(DetailsEditContext);
-  const router = useRouter();
+  const readAgain = useReadAgain();
   const [code, setCode] = useState("");
   const [chosen, setChosen] = useState<FoundUnit | null>(null);
   const [keeper, setKeeper] = useState<UnitKeeper | null>(null);
@@ -144,7 +144,7 @@ function MoveBody({ at, onClose }: { at: MoveTarget; onClose: () => void }) {
     if (result.kind === "moved") {
       notifyResult({ message: DRAFT_COPY.moveDone(codeOf(chosen)) });
       api.changed();
-      router.refresh();
+      readAgain();
       if (still()) onClose();
     } else if (!still()) {
       // The dialog was left: said as a result; its own words speak of a dialog and of typing still there.

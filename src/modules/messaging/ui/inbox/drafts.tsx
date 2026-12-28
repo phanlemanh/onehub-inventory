@@ -19,7 +19,13 @@ import { SetAside } from "./set-aside";
 /** The two panes of a conversation. */
 export type Pane = "reply" | "note";
 /** The boxes of the panel that changes a suggestion before it is recorded (row ZL-6). */
-export const RESULT_BOXES = ["result-price", "result-close-price", "result-close-date"] as const;
+export const RESULT_BOXES = [
+  "result-price",
+  "result-close-price",
+  "result-close-date",
+  "result-note",
+  "result-floor",
+] as const;
 type ResultBox = (typeof RESULT_BOXES)[number];
 /**
  * What a person may be writing: the greeting of an invitation stands beside the panes (row ZL-4), and so do the name and the

@@ -151,8 +151,9 @@ beforeEach(() => {
   changed.mockReset();
   visibility = "visible";
   vi.spyOn(document, "visibilityState", "get").mockImplementation(() => visibility);
-  vi.stubGlobal("matchMedia", () => ({
-    matches: false,
+  // A phone: there the sheet takes the call (beside a list: goi-y-tra-loi-ho-so, goi-y-tra-loi-hop-thu).
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: query.includes("max-width"),
     addEventListener: () => {},
     removeEventListener: () => {},
   }));

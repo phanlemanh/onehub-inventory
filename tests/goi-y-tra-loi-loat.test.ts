@@ -160,6 +160,18 @@ describe("one answer of the owner", () => {
     const asked = firm("Còn bán không ạ?");
     expect(said([asked, line("in", null, 60, { body: "sticker" })])).toEqual({ none: "not-words" });
   });
+
+  // A telephone sends a photo and the words with it as two messages, in either order. The order is the one they came in.
+  it("does not read words that a photo, a file or a voice came before or after", () => {
+    for (const body of ["photo", "file", "voice", "other", "unreadable"] as const) {
+      const before = [line("in", null, 90, { body }), owner("giá này nhé em")];
+      expect(said(before), `${body}, then words`).toEqual({ none: "not-words" });
+      const after = [owner("giá này nhé em", 90), line("in", null, 60, { body })];
+      expect(said(after), `words, then ${body}`).toEqual({ none: "not-words" });
+    }
+    const polite = [owner("giá này nhé em", 90), line("in", null, 60, { body: "sticker" })];
+    expect(said(polite), "a sticker is polite").toEqual(["giá này nhé em"]);
+  });
 });
 
 describe("courtesy", () => {

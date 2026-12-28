@@ -14,6 +14,7 @@ import { TodayScreen } from "@/modules/workspace/ui/today-screen";
 
 import { pressesKeepTime } from "./event-clock";
 import { setWidth } from "./hom-nay-kho";
+import { pageBrowser } from "./support/inventory-page";
 
 pressesKeepTime();
 
@@ -143,10 +144,12 @@ const panel = () => screen.queryByRole("dialog", { name: new RegExp(`Kết quả
 const priceBox = () => within(panel()!).getByRole<HTMLInputElement>("textbox");
 async function press(name: string) {
   fireEvent.click(screen.getByRole("button", { name }));
-  await pass(50);
+  // The record frame fades for 150 ms as it closes, with what stood in it.
+  await pass(name === "Đóng" ? 200 : 50);
 }
 
 beforeEach(() => {
+  pageBrowser();
   vi.useFakeTimers({ now: NOW });
   calls = [];
   answers = {
@@ -305,31 +308,28 @@ describe("recording from it", () => {
   });
 });
 
-describe("the result panel over the drawer", () => {
-  it.each([false, true])(
-    "it opens filled in, records nothing before «Lưu», and closes back onto the drawer (phone: %s)",
-    async (phone) => {
-      show(phone);
-      await open();
-      await press("Sửa");
-      expect(panel(), "the result panel never opened").not.toBeNull();
-      expect(priceBox().value).toBe("4,1 tỷ");
-      expect(drawer(), "the drawer gave way").not.toBeNull();
-      expect(to(`${REPLY}/record`)).toEqual([]);
-      fireEvent.change(priceBox(), { target: { value: "4,15 tỷ" } });
-      await press("Lưu");
-      expect(to(`${REPLY}/record`)).toHaveLength(1);
-      expect(to(`${REPLY}/record`)[0]!.body).toMatchObject({
-        as: "edited",
-        change: { outcome: "PriceLowered", listPrice: ty(4.15) },
-      });
-      expect(panel()).toBeNull();
-      expect(drawer()).not.toBeNull();
-    },
-  );
+describe("the result panel over the drawer, on a phone", () => {
+  it("it opens filled in, records nothing before «Lưu», and closes back onto the drawer", async () => {
+    show(true);
+    await open();
+    await press("Sửa");
+    expect(panel(), "the result panel never opened").not.toBeNull();
+    expect(priceBox().value).toBe("4,1 tỷ");
+    expect(drawer(), "the drawer gave way").not.toBeNull();
+    expect(to(`${REPLY}/record`)).toEqual([]);
+    fireEvent.change(priceBox(), { target: { value: "4,15 tỷ" } });
+    await press("Lưu");
+    expect(to(`${REPLY}/record`)).toHaveLength(1);
+    expect(to(`${REPLY}/record`)[0]!.body).toMatchObject({
+      as: "edited",
+      change: { outcome: "PriceLowered", listPrice: ty(4.15) },
+    });
+    expect(panel()).toBeNull();
+    expect(drawer()).not.toBeNull();
+  });
 
   it("a tap beside it has a backdrop of its own to land on", async () => {
-    show();
+    show(true);
     await open();
     expect(document.querySelectorAll('[data-slot="bottom-sheet-backdrop"]')).toHaveLength(0);
     await press("Sửa");
@@ -339,7 +339,7 @@ describe("the result panel over the drawer", () => {
   it("the message pressed before goes: the drawer stays while a result is being changed over it", async () => {
     const answer = late({ entry: went(4), taskId: "t-1" });
     answers["POST /asks/l-001"] = answer.said;
-    show();
+    show(true);
     await open();
     await press("Gửi");
     await press("Sửa");
@@ -350,7 +350,7 @@ describe("the result panel over the drawer", () => {
   });
 
   it("the owner cannot be asked any more: what was changed is there to copy", async () => {
-    show();
+    show(true);
     await open();
     await press("Sửa");
     fireEvent.change(priceBox(), { target: { value: "4,15 tỷ" } });

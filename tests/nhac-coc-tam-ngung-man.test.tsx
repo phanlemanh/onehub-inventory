@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 // DT-3 (hom-nay-nhac-coc-va-tam-ngung), E4 on the screen: the reminder frame has its own slot apart from «Gọi chỉnh giá»,
 // each item reads its reason, the measure line counts asked of kept, a call nobody answered keeps the unit in the frame
-// and an answered one takes it out. The panel opened from the frame offers the outcomes of the unit's status (DT-2's
-// OUTCOMES_BY_STATUS, record plan task 7), and the outcome picked survives a reload through the call session. Test data only.
+// and an answered one takes it out. The call opened from the frame, in the unit's record beside the list, offers the outcomes of
+// the unit's status (DT-2's OUTCOMES_BY_STATUS, record plan task 7), and on a phone the outcome picked survives a reload
+// through the call session. Test data only.
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -14,14 +15,23 @@ import {
   type SaveOutcome,
   type TodayQueue,
 } from "@/modules/listings";
-import { CALL_COPY } from "@/modules/listings/ui/record-parts/call-copy";
+import { CALL_MODE_COPY } from "@/modules/listings/ui/record-parts/call-mode-copy";
 import { CALL_KEY, keepCall, keptCall } from "@/modules/workspace/ui/call-session";
 import { TodayScreen, type TodayScreenProps } from "@/modules/workspace/ui/today-screen";
 
 import { setWidth } from "./hom-nay-kho";
+import { callIn, leaveRecord, quietServer, unitsFor } from "./support/today-units";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@/components/templates/notify", () => ({ notify: vi.fn(), notifyResult: vi.fn() }));
+vi.mock("server-only", () => ({}));
+// What the page's reading of its units brings in beside the pure rules used here.
+vi.mock("../src/modules/company-config/server", () => ({ myFeeSchedule: async () => null }));
+vi.mock("../src/modules/identity/server", () => ({ currentSession: async () => null }));
+vi.mock("../src/modules/sharing/server", () => ({ sentListingIds: async () => [] }));
+vi.mock("../src/app/(app)/inventory-source", () => ({
+  inventorySource: async () => ({ kind: "unreadable" }),
+}));
 
 function listing(n: number, extra: Partial<Listing> = {}): Listing {
   return {
@@ -84,22 +94,29 @@ const outcomeButton = (o: OwnerCallOutcome) =>
     `[data-slot=call-result] [data-call-outcome="${o}"]`,
   ) as HTMLElement | null;
 
+/** Presses the call button of `unit` in the reminder frame: its record opens beside the list, in its call mode. */
 function openFromFrame(unit: string) {
   const row = within(frame()!).getByText(unit).closest("[data-listing]") as HTMLElement;
   fireEvent.click(within(row).getByRole("button"));
+  expect(document.querySelectorAll(callIn(row.dataset["listing"]!))).toHaveLength(1);
 }
 
 async function saveFromFrame(unit: string, o: OwnerCallOutcome) {
   openFromFrame(unit);
   fireEvent.click(outcomeButton(o)!);
-  fireEvent.click(screen.getByRole("button", { name: CALL_COPY.save }));
+  fireEvent.click(screen.getByRole("button", { name: CALL_MODE_COPY.save }));
 }
 
 beforeEach(() => {
   setWidth(false);
+  quietServer();
   window.sessionStorage.removeItem(CALL_KEY);
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  leaveRecord();
+  vi.unstubAllGlobals();
+});
 
 describe("the reminder frame on Today (DT-3)", () => {
   it("khung-rieng: its own slot, apart from «Gọi chỉnh giá», each item with its reason", () => {
@@ -121,7 +138,7 @@ describe("the reminder frame on Today (DT-3)", () => {
   });
 
   it("khong-nghe: a call nobody answered keeps the unit in the frame", async () => {
-    show({ state: ready(QUEUE), door });
+    show({ state: ready(QUEUE), units: unitsFor(QUEUE), door });
     await saveFromFrame("[Toà] · A-05", "NoAnswer");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(within(frame()!).getByText("[Toà] · A-05")).toBeTruthy();
@@ -129,7 +146,7 @@ describe("the reminder frame on Today (DT-3)", () => {
   });
 
   it("co-nghe: an answered call takes the unit out and the measure moves, without a reload", async () => {
-    show({ state: ready(QUEUE), door });
+    show({ state: ready(QUEUE), units: unitsFor(QUEUE), door });
     await saveFromFrame("[Toà] · A-05", "StillPaused");
     await waitFor(() => expect(measure()?.textContent).toBe("Hàng chờ đã hỏi 2/3 căn"));
     expect(within(frame()!).queryByText("[Toà] · A-05")).toBeNull();
@@ -138,21 +155,22 @@ describe("the reminder frame on Today (DT-3)", () => {
     );
   });
 
-  it("bang-hold: the panel of a paused unit offers its status's outcomes and no lower price", () => {
-    show({ state: ready(QUEUE), door });
+  it("bang-hold: the call of a paused unit offers its status's outcomes and no lower price", () => {
+    show({ state: ready(QUEUE), units: unitsFor(QUEUE), door });
     openFromFrame("[Toà] · A-05");
     expect(offered(), "Hold reminder offers PriceLowered").not.toContain("PriceLowered");
     expect(offered()).toEqual([...OUTCOMES_BY_STATUS.Hold]);
     expect(document.querySelector("[data-slot=call-result] [data-call-choice]")).toBeNull();
   });
 
-  it("bang-pending: the panel of a deposited unit offers its status's outcomes", () => {
-    show({ state: ready(QUEUE), door });
+  it("bang-pending: the call of a deposited unit offers its status's outcomes", () => {
+    show({ state: ready(QUEUE), units: unitsFor(QUEUE), door });
     openFromFrame("[Toà] · A-04");
     expect(offered()).toEqual([...OUTCOMES_BY_STATUS.Pending]);
   });
 
-  it("phien-goi: the outcome picked on a call survives a reload of the page", () => {
+  it("phien-goi: the outcome picked on a phone's call survives a reload of the page", () => {
+    setWidth(true);
     keepCall({ listingId: HOLD.id, choice: null });
     show({ state: ready(QUEUE), door });
     fireEvent.click(outcomeButton("StillPaused")!);

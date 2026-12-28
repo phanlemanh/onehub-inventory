@@ -31,6 +31,8 @@ vi.mock("next/navigation", () => {
       () => of(new URL(address.path, "http://localhost")),
     );
   return {
+    // The record beside the conversations is read again through it (row ZL-6).
+    useRouter: () => ({ refresh: vi.fn(), replace: vi.fn(), push: vi.fn() }),
     usePathname: () => read((url) => url.pathname),
     useSearchParams: () => new URLSearchParams(read((url) => url.search)),
   };

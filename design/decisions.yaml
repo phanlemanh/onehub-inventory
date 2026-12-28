@@ -319,12 +319,12 @@ decisions:
   - id: record-panel
     layer: patterns
     kind: closed
-    source: "design/behaviors.md (quyết định 0024; khung ngăn nổi và đầu một dòng chủ kho chốt 2026-11-27, quyết định 0051)"
+    source: "design/behaviors.md (quyết định 0024: một khung hồ sơ cho cả ứng dụng, nối bằng DataRegion cạnh lưới và ListRecord cạnh danh sách khung, không màn hay khối nào dựng ngăn phải riêng, quyết định 0110; khung ngăn nổi và đầu một dòng chủ kho chốt 2026-11-27, quyết định 0051)"
     check: "test:tests/behavior.test.tsx"
   - id: record-call-width
     layer: patterns
     kind: formula
-    source: "design/patterns/ho-so-can.md (## Gọi: rộng nhỏ nhất của 768, ba phần năm vùng làm việc, vùng làm việc trừ 480, không dưới 320; chỉ mở từ vùng 800; chủ kho «Chọn A» 2026-12-11, hàng 14a ghi-cuoc-goi)"
+    source: "design/patterns/ho-so-can.md (## Gọi: rộng nhỏ nhất của 768, ba phần năm vùng làm việc, vùng làm việc trừ 480, không dưới 320; chủ kho «Chọn A» 2026-12-11, hàng 14a ghi-cuoc-goi; mở trong khung ở mọi bề rộng từ cửa sổ 768, quyết định 0110)"
     check: "test:tests/ghi-cuoc-goi-luat.test.ts"
   - id: row-selection-on-ask
     layer: patterns

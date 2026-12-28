@@ -24,6 +24,7 @@ import { Button } from "@/components/ui/button";
 import { LABELS } from "@/generated/labels";
 
 import { usePermitted } from "@/modules/identity/ui";
+import { ListingListRecord, useLastCalls, type ListRecordUnits } from "@/modules/listings/ui";
 
 import type { Place } from "../../places";
 import { ASSIGN_COPY, personName } from "./assign-copy";
@@ -56,16 +57,24 @@ type Open = { at: string; id: string; given: boolean };
 const WIDE = "(min-width: 80rem)";
 
 /** With other drafts there is another person, another company, or nobody: nothing of the screen before stays. */
-export function InboxScreen({ me }: { me: string }) {
+export function InboxScreen({
+  me,
+  units,
+}: {
+  me: string;
+  /** The units this person keeps, whose records take a call beside the conversation; a sheet takes it without them. */
+  units?: ListRecordUnits;
+}) {
   // Around all of it: «Gửi», «Gửi lại», and what is pressed on the way to them (second-press.ts).
   return (
     <div className="contents" data-sends-out>
-      <Inbox key={useDrafts().id} me={me} />
+      <Inbox key={useDrafts().id} me={me} units={units} />
     </div>
   );
 }
 
-function Inbox({ me }: { me: string }) {
+function Inbox({ me, units }: { me: string; units?: ListRecordUnits }) {
+  const calls = useLastCalls();
   const contact = usePathname().split("/")[2] ?? null;
   const search = useSearchParams();
   const named = search.get("conversation");
@@ -113,94 +122,105 @@ function Inbox({ me }: { me: string }) {
   return (
     <InvitableOwners inbox={inbox}>
       <FillFrame covers={both && at !== null}>
-        <div className="flex min-h-0 flex-1 bg-background">
-          <div
-            ref={list}
-            className={cn(
-              "flex w-full min-w-0 flex-col",
-              !nothingYet && "md:w-80 md:shrink-0 md:border-e",
-              both && at !== null && "max-md:hidden",
-            )}
-          >
-            <Title />
-            {!inbox ? (
-              <PaneWaiting />
-            ) : nothingYet ? (
-              <PaneState icon={UnplugIcon} title={INBOX_COPY.notConnected}>
-                {notConnectedSentence(inbox.channel)} {INBOX_COPY.willShow}
-              </PaneState>
-            ) : (
-              <ConversationList
-                inbox={inbox}
-                now={now}
-                active={conversation?.id ?? null}
-                place={place}
-                me={me}
-                onOpen={open}
-                lookups={lookups}
-                onSearch={feed.search}
-                todo={tasks && { tasks, kind, onKind: listBy }}
-                onRetry={() => void feed.refresh()}
-              />
-            )}
-          </div>
-          {both ? (
-            <section
-              ref={pane}
-              tabIndex={-1}
-              aria-label={
-                conversation ? talkWith(personName(conversation)) : LABELS.Conversation.pref
-              }
+        <ListingListRecord
+          units={units}
+          callsOnly
+          fill
+          ids={[]}
+          calls={calls}
+          onCallSaved={() => undefined}
+          // Whoever opened it takes the focus back (reply-block.tsx).
+          returnFocus={() => true}
+        >
+          <div className="flex min-h-0 flex-1 bg-background">
+            <div
+              ref={list}
               className={cn(
-                "flex min-w-0 flex-1 flex-col outline-none",
-                at === null && "max-md:hidden",
+                "flex w-full min-w-0 flex-col",
+                !nothingYet && "md:w-80 md:shrink-0 md:border-e",
+                both && at !== null && "max-md:hidden",
               )}
             >
-              {conversation ? (
-                <ConversationPane
-                  key={conversation.id}
-                  me={me}
-                  view={conversation}
-                  inbox={inbox}
-                  now={now}
-                  actions={feed}
-                  lookups={lookups}
-                  onBack={back}
-                  unitsOpen={unitsOpen}
-                  onUnits={showUnits}
-                />
-              ) : at === null ? (
-                <PaneState icon={MessagesSquareIcon} title={INBOX_COPY.choose} />
-              ) : feed.gone && last?.at === at ? (
-                <NoLongerMine key={last.id} open={last} onBack={back} />
-              ) : feed.missing ? (
-                <PaneState
-                  icon={MessagesSquareIcon}
-                  title={INBOX_COPY.noSuch}
-                  action={<ToList onBack={back} />}
-                >
-                  {mayAssign ? null : INBOX_COPY.noSuchWhy}
+              <Title />
+              {!inbox ? (
+                <PaneWaiting />
+              ) : nothingYet ? (
+                <PaneState icon={UnplugIcon} title={INBOX_COPY.notConnected}>
+                  {notConnectedSentence(inbox.channel)} {INBOX_COPY.willShow}
                 </PaneState>
               ) : (
-                <>
-                  <div className="p-3 md:hidden">
-                    <BackButton onBack={back} />
-                  </div>
-                  <PaneWaiting />
-                </>
+                <ConversationList
+                  inbox={inbox}
+                  now={now}
+                  active={conversation?.id ?? null}
+                  place={place}
+                  me={me}
+                  onOpen={open}
+                  lookups={lookups}
+                  onSearch={feed.search}
+                  todo={tasks && { tasks, kind, onKind: listBy }}
+                  onRetry={() => void feed.refresh()}
+                />
               )}
-            </section>
-          ) : null}
-          {both && conversation && !conversation.sender && unitsOpen ? (
-            <aside
-              aria-label={INBOX_COPY.unitsTitle}
-              className="hidden w-80 shrink-0 flex-col gap-3 overflow-y-auto border-s p-3 xl:flex"
-            >
-              <h2 className="text-sm font-medium">{INBOX_COPY.unitsTitle}</h2>
-              <KeptUnits units={conversation.keptUnits} now={now} tasks={unitTasks} />
-            </aside>
-          ) : null}
-        </div>
+            </div>
+            {both ? (
+              <section
+                ref={pane}
+                tabIndex={-1}
+                aria-label={
+                  conversation ? talkWith(personName(conversation)) : LABELS.Conversation.pref
+                }
+                className={cn(
+                  "flex min-w-0 flex-1 flex-col outline-none",
+                  at === null && "max-md:hidden",
+                )}
+              >
+                {conversation ? (
+                  <ConversationPane
+                    key={conversation.id}
+                    me={me}
+                    view={conversation}
+                    inbox={inbox}
+                    now={now}
+                    actions={feed}
+                    lookups={lookups}
+                    onBack={back}
+                    unitsOpen={unitsOpen}
+                    onUnits={showUnits}
+                  />
+                ) : at === null ? (
+                  <PaneState icon={MessagesSquareIcon} title={INBOX_COPY.choose} />
+                ) : feed.gone && last?.at === at ? (
+                  <NoLongerMine key={last.id} open={last} onBack={back} />
+                ) : feed.missing ? (
+                  <PaneState
+                    icon={MessagesSquareIcon}
+                    title={INBOX_COPY.noSuch}
+                    action={<ToList onBack={back} />}
+                  >
+                    {mayAssign ? null : INBOX_COPY.noSuchWhy}
+                  </PaneState>
+                ) : (
+                  <>
+                    <div className="p-3 md:hidden">
+                      <BackButton onBack={back} />
+                    </div>
+                    <PaneWaiting />
+                  </>
+                )}
+              </section>
+            ) : null}
+            {both && conversation && !conversation.sender && unitsOpen ? (
+              <aside
+                aria-label={INBOX_COPY.unitsTitle}
+                className="hidden w-80 shrink-0 flex-col gap-3 overflow-y-auto border-s p-3 xl:flex"
+              >
+                <h2 className="text-sm font-medium">{INBOX_COPY.unitsTitle}</h2>
+                <KeptUnits units={conversation.keptUnits} now={now} tasks={unitTasks} />
+              </aside>
+            ) : null}
+          </div>
+        </ListingListRecord>
         {both && conversation ? (
           <PaneSheet
             open={sheet === conversation.id}

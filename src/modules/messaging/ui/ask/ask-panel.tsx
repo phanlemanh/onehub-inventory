@@ -1,11 +1,12 @@
 "use client";
 
-// Asking an owner from a row of Today (row ZL-5, decision 0104): the frame of the call result panel with the inbox's own box inside. The
-// question stands written; a person reads it, changes it and presses once. What was typed is asked about before it is dropped.
-import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from "react";
+// Asking an owner from a row of Today (row ZL-5, decision 0104): the inbox's own box, beside the list in the record frame of the app
+// (decision 0024) and on a phone in a sheet from the bottom. The question stands written; a person reads it, changes it and presses
+// once. What was typed is asked about before it is dropped.
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 
-import { BottomSheet, BottomSheetFoot } from "@/components/candidate/bottom-sheet";
-import { useLeaveAsk } from "@/components/candidate/data-region";
+import { BottomSheet, BottomSheetBody, BottomSheetFoot } from "@/components/candidate/bottom-sheet";
+import { useLeaveAsk, useRecordLeave } from "@/components/candidate/data-region";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -31,8 +32,13 @@ export interface AskPanelProps {
   listing: { id: string; name: string; why: string };
   /** The question as the row's task writes it; the box follows it until a person changes a word. */
   sentence: string;
-  /** «bottom» on a phone, «right» from 768. */
-  side: "right" | "bottom";
+  /**
+   * «frame»: in the record frame, which has the name, «Đóng» and the question before typed words are dropped. «sheet»: a sheet of its
+   * own, on a phone.
+   */
+  place: "frame" | "sheet";
+  /** Told its name, once the owner is known: the frame shows it. */
+  onTitle?: (title: string) => void;
   onClose: () => void;
   /** With its task the message is stored and the drawer closes; without one nobody knows, and it stays. */
   onSent: (mark: AskMark, press: Placed) => void;
@@ -42,7 +48,7 @@ export interface AskPanelProps {
   onRefused: (tell: Tell) => void;
   /** A suggestion was pressed (row ZL-6), so the row may be done: told once the drawer is gone, never while it is open. */
   onPressed: () => void;
-  /** Where the focus goes when the drawer closes. */
+  /** Where the focus goes when the sheet closes; the frame gives it back itself. */
   returnFocus: () => HTMLElement | null;
 }
 
@@ -81,17 +87,17 @@ function useHeard(door: Ask | null, onPressed: () => void): Ask | null {
 }
 
 /**
- * What a low screen has left between the name of the sheet, two lines of it, and its foot. The shared sheet of a phone grows with
- * what is in it, up past the top of the screen; from here on this part scrolls instead. With large text on a phone held sideways
- * nothing is left: then a few lines, and the name goes.
+ * In the record frame its parts reach the edges as in the sheet, whose body has none of the padding of a record; above and below it
+ * keeps the room of the ring around a control in focus, as the sheet's body does.
  */
-const ASK_ROOM = { "--ask-room": "max(8rem, calc(100dvh - 12rem))" } as CSSProperties;
+const IN_FRAME = "-mx-4 -my-1 flex min-h-0 flex-1 flex-col overflow-y-auto py-1";
 
 /** Mounted while it is open; its `key` is the unit. */
 export function AskPanel({
   listing,
   sentence,
-  side,
+  place,
+  onTitle,
   onClose,
   onSent,
   onMoved,
@@ -171,15 +177,21 @@ export function AskPanel({
     if (contactId) drafts.renew(askBox(listing.id, contactId), "ask", words);
   }, [drafts, listing.id, contactId, words]);
 
-  const close = () =>
-    ask(leave, {
-      dirty: owners.some((owner) => drafts.loses(askBox(listing.id, owner), "ask")) || greets(),
-      settle: true,
-      question: FRAME_COPY.discard.title,
-      why: FRAME_COPY.discard.why,
-      confirm: FRAME_COPY.discard.discard,
-      stay: FRAME_COPY.discard.stay,
-    });
+  /** What closing now would drop, looked up as it is asked: a word typed draws nothing again here. */
+  const typed = {
+    get dirty() {
+      return owners.some((owner) => drafts.loses(askBox(listing.id, owner), "ask")) || greets();
+    },
+    settle: true,
+    question: FRAME_COPY.discard.title,
+    why: FRAME_COPY.discard.why,
+    confirm: FRAME_COPY.discard.discard,
+    stay: FRAME_COPY.discard.stay,
+    onLeave: putAway,
+  };
+  // The frame asks it for each way out of it, and there alone it is heard; the sheet asks for itself.
+  useRecordLeave(typed);
+  const close = () => ask(onClose, typed);
 
   // Typed for somebody whose box is not on the screen and cannot be opened: theirs, to copy.
   const reachable = new Set((others ?? view?.owners ?? []).map((owner) => owner.contactId));
@@ -206,75 +218,70 @@ export function AskPanel({
   const choices = others ?? (view && view.owners.length > 1 ? view.owners : []);
 
   const name = view?.owners.find((owner) => owner.contactId === contactId)?.name;
-  return (
-    <BottomSheet
-      open
-      onClose={close}
-      title={name ? `${listing.name} · ${name}` : listing.name}
-      side={side}
-      returnFocus={returnFocus}
+  const title = name ? `${listing.name} · ${name}` : listing.name;
+  const entitle = useEffectEvent((its: string) => onTitle?.(its));
+  useEffect(() => entitle(title), [title]);
+  const Body = place === "frame" ? "div" : BottomSheetBody;
+  const body = (
+    <Body
+      data-slot="ask-panel"
+      data-sends-out
+      className={`gap-3 ${place === "frame" ? IN_FRAME : ""}`}
+      onFocusCapture={(event) => noteField(event.target)}
     >
-      <div
-        data-slot="ask-panel"
-        data-sends-out
-        className="flex min-h-0 -mb-1 flex-1 flex-col gap-3 overflow-y-auto pb-1 max-md:max-h-(--ask-room)"
-        style={ASK_ROOM}
-        // What opens over the drawer has fields too, and they are gone when the focus is to come back.
-        onFocusCapture={(event) =>
-          event.currentTarget.contains(event.target) && noteField(event.target)
-        }
-      >
-        <p className="px-4 text-xs text-muted-foreground">{listing.why}</p>
-        {choices.length > 0 ? (
-          <div className="shrink-0 overflow-x-auto px-4">
-            <Tabs
-              value={others ? null : contactId}
-              onValueChange={(value) => choose(String(value))}
-            >
-              <TabsList variant="line">
-                {choices.map((owner) => (
-                  <TabsTrigger key={owner.contactId} value={owner.contactId}>
-                    {owner.name}
-                  </TabsTrigger>
-                ))}
-              </TabsList>
-            </Tabs>
-          </div>
-        ) : null}
-        <ZaloPeople people={view?.zalo ?? null}>
-          <AskBody
-            listingId={listing.id}
-            asked={asked}
-            replying={replying}
-            now={now}
-            onSend={send}
-            onSeek={seek}
-            onRetry={() => void again()}
-            onGreeting={onGreeting}
-          />
-        </ZaloPeople>
-        {left.length + leftGreetings.length + leftResults.length > 0 ? (
-          <div className="flex flex-col gap-3 px-4 text-sm">
-            {left.map((owner) => (
-              <LeftWords
-                key={owner}
-                name={INBOX_COPY.message}
-                why={INBOX_COPY.leftWords}
-                text={drafts.read(`ask ${askBox(listing.id, owner)}`)}
-              />
-            ))}
-            {leftGreetings.map(([id]) => (
-              <LeftWords
-                key={id}
-                name={PERSON_COPY.greeting}
-                why={INBOX_COPY.leftWords}
-                text={drafts.read(`greeting ${id}`)}
-              />
-            ))}
-            <LeftResults conversationId={closedTalk} />
-          </div>
-        ) : null}
-      </div>
+      <p className="px-4 text-xs text-muted-foreground">{listing.why}</p>
+      {choices.length > 0 ? (
+        <div className="shrink-0 overflow-x-auto px-4">
+          <Tabs value={others ? null : contactId} onValueChange={(value) => choose(String(value))}>
+            <TabsList variant="line">
+              {choices.map((owner) => (
+                <TabsTrigger key={owner.contactId} value={owner.contactId}>
+                  {owner.name}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
+        </div>
+      ) : null}
+      <ZaloPeople people={view?.zalo ?? null}>
+        <AskBody
+          listingId={listing.id}
+          asked={asked}
+          replying={replying}
+          now={now}
+          onSend={send}
+          onSeek={seek}
+          onRetry={() => void again()}
+          onGreeting={onGreeting}
+        />
+      </ZaloPeople>
+      {left.length + leftGreetings.length + leftResults.length > 0 ? (
+        <div className="flex flex-col gap-3 px-4 text-sm">
+          {left.map((owner) => (
+            <LeftWords
+              key={owner}
+              name={INBOX_COPY.message}
+              why={INBOX_COPY.leftWords}
+              text={drafts.read(`ask ${askBox(listing.id, owner)}`)}
+            />
+          ))}
+          {leftGreetings.map(([id]) => (
+            <LeftWords
+              key={id}
+              name={PERSON_COPY.greeting}
+              why={INBOX_COPY.leftWords}
+              text={drafts.read(`greeting ${id}`)}
+            />
+          ))}
+          <LeftResults conversationId={closedTalk} />
+        </div>
+      ) : null}
+    </Body>
+  );
+  if (place === "frame") return body;
+  return (
+    <BottomSheet open onClose={close} title={title} returnFocus={returnFocus}>
+      {body}
       <BottomSheetFoot>
         <Button type="button" variant="outline" onClick={close}>
           {ASK_COPY.close}

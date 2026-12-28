@@ -38,6 +38,8 @@ vi.mock("next/navigation", () => {
       () => of(new URL(address.path, "http://localhost")),
     );
   return {
+    // The record beside the conversations is read again through it (row ZL-6).
+    useRouter: () => ({ refresh: vi.fn(), replace: vi.fn(), push: vi.fn() }),
     usePathname: () => read((url) => url.pathname),
     useSearchParams: () => new URLSearchParams(read((url) => url.search)),
   };
@@ -160,7 +162,11 @@ beforeEach(() => {
     "GET /inbox/a": talk("a"),
     "GET /inbox/b": talk("b"),
   };
-  vi.stubGlobal("matchMedia", () => ({ matches: false }));
+  vi.stubGlobal("matchMedia", () => ({
+    matches: false,
+    addEventListener() {},
+    removeEventListener() {},
+  }));
   vi.spyOn(window.history, "pushState").mockImplementation((_, __, url) => goTo(String(url)));
   vi.stubGlobal("fetch", async (path: string, init: RequestInit = {}) => {
     const call = { method: init.method ?? "GET", path: path.slice(API.length) };
@@ -648,7 +654,11 @@ describe("a price typed in the panel that changes a suggestion (row ZL-6), when 
   };
   const type = async (show: () => void | Promise<void> = () => open("/inbox/a")) => {
     const listens = { addEventListener: () => {}, removeEventListener: () => {} };
-    vi.stubGlobal("matchMedia", () => ({ matches: false, ...listens }));
+    // A phone, where the panel is a sheet; beside the conversation: tests/goi-y-tra-loi-hop-thu.test.tsx.
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query.includes("max-width"),
+      ...listens,
+    }));
     answers["POST /conversations/t-a/reply"] = {
       suggestion: { id: "s1", under: 1, offers: { kind: "one", offer } },
     };

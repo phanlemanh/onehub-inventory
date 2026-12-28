@@ -183,7 +183,10 @@ export class ReplyFeed {
     const { suggestion, again } = answer.body;
     const next = suggestion && !this.of.aside.has(suggestion.id) ? suggestion : null;
     const { refused } = this.shown;
-    this.show({ suggestion: next, ...(next && refused?.of !== next.id && { refused: null }) });
+    this.show({
+      suggestion: next,
+      ...(next && refused?.of !== next.id && { refused: null }),
+    });
     if (again !== undefined) this.readIn(again);
   }
   private readIn(ms: number) {
@@ -230,16 +233,19 @@ export class ReplyFeed {
     this.words = this.of.wordsOf(offer);
     this.show({ editing: { offer, suggestion, open: true, n: (this.opened += 1) } });
   };
-  typed = ({ price, closePrice, closeDate }: CallTyped) =>
+  typed = ({ price, closePrice, closeDate, note = "", floor = "" }: CallTyped) =>
     this.words?.type({
       "result-price": price,
       "result-close-price": closePrice,
       "result-close-date": closeDate && formatDate(closeDate),
+      "result-note": note,
+      "result-floor": floor,
     });
-  closePanel = () => {
+  /** `drop`: the person let go of what was typed; else it stays, to be copied. */
+  closePanel = (drop = true) => {
     const { editing } = this.shown;
     if (!editing) return;
-    if (!this.sent) this.words?.letGo();
+    if (drop && !this.sent) this.words?.letGo();
     this.show({ editing: { ...editing, open: false } });
   };
   /** Where the panel saves: here, as an edited press. It keeps what was typed only when the change itself is at fault. */

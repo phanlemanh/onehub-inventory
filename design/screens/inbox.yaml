@@ -7,6 +7,8 @@ family: inbox
 audience: staff
 status: built
 vao: viewConversations
+# activateListing and those after it: the unit record of the inventory, whose call mode «Sửa» opens beside the conversation
+# (row ZL-6, decision 0110). Its buttons and who may press them are the inventory's.
 nut:
   [
     sendMessage,
@@ -21,6 +23,17 @@ nut:
     recordOwnerReply,
     claimListing,
     changeListAgent,
+    activateListing,
+    updateListing,
+    updateContact,
+    addListingOwner,
+    removeListingOwner,
+    viewOwnerPhone,
+    readCatalog,
+    viewListings,
+    addListingPhoto,
+    updateListingPhoto,
+    removeListingPhoto,
   ]
 nut_chung: []
 # The state of the brokerage's Zalo comes through a narrow door of this row (AC-8), not as a MessagingChannel.
@@ -32,6 +45,10 @@ hien:
     Conversation,
     ConversationEntry,
     Listing,
+    Unit,
+    PendingUnit,
+    ListingOwner,
+    ListingPhoto,
     Contact,
     MessagingRelation,
     OwnerReplySuggestion,

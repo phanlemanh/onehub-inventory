@@ -43,6 +43,8 @@ vi.mock("next/navigation", () => {
       () => of(new URL(address.path, "http://localhost")),
     );
   return {
+    // The record beside the conversations is read again through it (row ZL-6).
+    useRouter: () => ({ refresh: vi.fn(), replace: vi.fn(), push: vi.fn() }),
     usePathname: () => read((url) => url.pathname),
     useSearchParams: () => new URLSearchParams(read((url) => url.search)),
   };
@@ -140,7 +142,11 @@ beforeEach(() => {
     "GET /tasks/t2": { state: "done", now: "asked", at: NOW },
   };
   door = doors(answers);
-  vi.stubGlobal("matchMedia", () => ({ matches: false }));
+  vi.stubGlobal("matchMedia", () => ({
+    matches: false,
+    addEventListener() {},
+    removeEventListener() {},
+  }));
   vi.spyOn(window.history, "back").mockImplementation(() => goTo("/inbox"));
   vi.spyOn(window.history, "pushState").mockImplementation((_, __, url) => goTo(String(url)));
 });

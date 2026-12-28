@@ -52,6 +52,13 @@ export {
   type RecordLabels,
   type RecordListing,
 } from "./listing-record-full";
+// The unit record beside a list that is not the grid (Today), in the same frame.
+export {
+  ListingListRecord,
+  useListingRecord,
+  type ListRecordUnits,
+  type ListingRecordDoor,
+} from "./listing-list-record";
 export { RECORD_COPY, confirmationSentence } from "./record-copy";
 export {
   DetailsEditProvider,
@@ -130,7 +137,7 @@ export {
   type CallOutcome,
   type CallTyped,
 } from "./record-parts/call-result";
-export { NEW_PRICE } from "./record-parts/call-copy";
+export { CALL_NOTE, NEW_PRICE } from "./record-parts/call-copy";
 // Row ZL-6: a unit nobody keeps, beside the message that cannot be recorded for want of a keeper.
 export { claimOverHttp, claimWords } from "./record-parts/claim";
 export {
@@ -138,4 +145,5 @@ export {
   closeChangeKeeper,
   openChangeKeeper,
 } from "./record-parts/keeper-change";
+export type { CallPick } from "./record-parts/call-mode-rules";
 export { useLastCalls } from "./record-parts/last-calls";

@@ -18,6 +18,7 @@ import {
   offered,
   onPress,
   panel,
+  saveCall,
   press,
   READS,
   RECORD,
@@ -29,7 +30,6 @@ import {
   unitOf,
   wordsIn,
 } from "./goi-y-tra-loi-san";
-import { button } from "./zalo-san";
 
 export const SCENES: Scenes = {};
 const scene = desk(SCENES);
@@ -140,7 +140,7 @@ scene("E5 · đã ghi giữ giá thì bản sửa sau đó không lưu", 300_000
 
   await panel(second).locator("[data-call-choice=lower]").click();
   await panel(second).getByRole("textbox", { name: "Giá mới" }).fill("4,1 tỷ");
-  await button(second, "Lưu").click();
+  await saveCall(second).click();
   await says(second, "Đã ghi trước đó: Giữ giá 4,2 tỷ. Bản sửa chưa lưu.");
   expect(await callsOf(w, a.listing), "recorded twice").toEqual([
     { outcome: "PriceKept", source: "ZaloMessage", note: null },
@@ -251,7 +251,7 @@ scene("E5 · lần ghi về muộn không đụng khung đang mở của căn kh
   );
   await expect(price, "typed words lost").toHaveValue("4,15 tỷ");
   await expect(price, "focus stolen").toBeFocused();
-  await button(page, "Lưu").click();
+  await saveCall(page).click();
   await says(page, /Đã ghi cho S1\.01-0906: Hạ giá còn 4,15 tỷ/);
   for (const [who, at] of [
     [a, 4.1],

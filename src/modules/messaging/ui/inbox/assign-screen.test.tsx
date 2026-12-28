@@ -36,6 +36,8 @@ vi.mock("next/navigation", () => {
       () => of(new URL(address.path, "http://localhost")),
     );
   return {
+    // The record beside the conversations is read again through it (row ZL-6).
+    useRouter: () => ({ refresh: vi.fn(), replace: vi.fn(), push: vi.fn() }),
     usePathname: () => useUrl((url) => url.pathname),
     useSearchParams: () => new URLSearchParams(useUrl((url) => url.search)),
   };
@@ -128,7 +130,11 @@ beforeEach(() => {
   answers = { "GET /inbox": list(ROWS) };
   for (const { id, inCharge } of ROWS)
     answers[`GET /inbox/${id.slice(2)}`] = talk(id.slice(2), inCharge);
-  vi.stubGlobal("matchMedia", () => ({ matches: false }));
+  vi.stubGlobal("matchMedia", () => ({
+    matches: false,
+    addEventListener() {},
+    removeEventListener() {},
+  }));
   vi.spyOn(window.history, "pushState").mockImplementation((_, __, url) => goTo(String(url)));
   vi.stubGlobal("fetch", async (path: string, init: RequestInit = {}) => {
     const call = { method: init.method ?? "GET", path: path.slice(API.length) };

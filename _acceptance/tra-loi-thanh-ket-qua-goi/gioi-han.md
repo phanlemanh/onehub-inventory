@@ -25,6 +25,10 @@
 
 - Đầu chủ đã ghi kết quả cho một căn, sau đó căn sang tay người khác: người ấy vẫn được đọc lại đúng dòng mình đã ghi, chừng nào còn là Đầu chủ. Lý do: mạng rớt ngay sau khi ghi mà bấm lại thì màn phải nói «Đã ghi», không báo nhầm là chưa. Màn cuộc trò chuyện không hiện dòng ấy cho họ nữa. Muốn cắt hẳn thì được, đổi lại lần bấm lại ấy sẽ báo không ghi được.
 
+**Câu trả lời có kèm ảnh:**
+
+- Chủ nhà gửi ảnh, ghi âm, tệp hay sticker rồi nhắn chữ ngay sau thì không có gợi ý, dù câu chữ đọc rõ: máy không xem được thứ gửi kèm, mà nó có thể nói khác câu chữ. Zalo trên điện thoại tách ảnh và chữ thành hai tin (chủ kho xác nhận ngày 28/12/2026), nên «gửi ảnh kèm một câu» luôn rơi vào ca này. Đầu chủ ghi tay như thường. Đây là lời AC-2 đã duyệt; ca giữ nó ở `tests/goi-y-tra-loi-loat.test.ts` và `tests/db/goi-y-tra-loi-doc.db.test.ts`.
+
 **Công tắc của sàn:**
 
 - Quản trị sàn tắt khi gợi ý đã hiện trên màn của người giữ căn: người ấy bấm thì kết quả vẫn được ghi. Lần bấm không gửi chữ nào ra ngoài; gợi ý biến mất ở lần đọc sau.
@@ -55,6 +59,7 @@
 
 **Chữ đang gõ trong khung «Sửa» (chủ kho chọn ở thẻ, chưa ai nhận):**
 
+- Trên máy tính, đang gõ mà bấm nút Quay lại, mở cuộc trò chuyện khác hay bấm nút khác của gợi ý thì khung hỏi một câu, như mọi hồ sơ. Chọn «Bỏ thay đổi» thì chữ ấy mất. Khi màn tự đóng mà không hỏi được (hết phiên, cuộc không còn của mình) thì chữ còn trong cuộc trò chuyện để chép.
 - Hai lúc người dùng mất giá mới, giá chốt và ngày bán đang gõ: bị đổi vai mà vẫn còn đăng nhập, khi Hộp thư thành «Không đủ quyền», lối ra «Về trang đầu»; và tự tải lại hay đóng trang. Không có gì bị ghi. Ô viết tin và ghi chú của Hộp thư đang như vậy. Màn «Không đủ quyền» đã duyệt (`ST-inbox-forbidden`, `_acceptance/hop-thu-doc-va-tra-loi/design.md`), còn việc mất chữ thì chưa. Hết phiên, mất căn, cuộc bị khoá gửi hay gợi ý đổi thì chữ còn để chép, kèm mã căn và nút bỏ. Màn hết phiên và màn mất quyền đọc cuộc thì không nêu mã căn, vì lúc ấy người xem không còn được đọc căn; gõ dở hai căn thì hai ô ở đó trùng tên.
 - Lưu hai lần liền nhau, lần sau gửi đi khi lần trước chưa trả lời, mà có một ô giống hệt nhau (cùng giá chốt, khác ngày): lần trước ghi xong thì ô giống nhau ấy thôi hiện để chép. Giá trị ấy đã được ghi; các ô khác nhau vẫn còn.
 

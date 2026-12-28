@@ -22,6 +22,7 @@ import {
   onPress,
   openToday,
   panel,
+  saveCall,
   press,
   RECORD,
   said,
@@ -174,7 +175,7 @@ async function inbox(first: Page, w: Desk, pages: Record<"D" | "F" | "G" | "Q", 
   await says(D, /^Đã ghi cho/);
   await panel(second).locator("[data-call-choice=lower]").click();
   await panel(second).getByRole("textbox", { name: "Giá mới" }).fill("4,1 tỷ");
-  await button(second, "Lưu").click();
+  await saveCall(second).click();
   await says(second, /^Đã ghi trước đó/);
   await shot(second, "saved-before");
   await second.close();
@@ -212,7 +213,7 @@ async function inbox(first: Page, w: Desk, pages: Record<"D" | "F" | "G" | "Q", 
   await pressAnswer(press(D, "Sửa"));
   await panel(D).getByRole("textbox", { name: "Giá mới" }).fill("4,15 tỷ");
   await onPress(D, (route) => route.fulfill({ json: { notRecorded: "newer" } }));
-  await button(D, "Lưu").click();
+  await saveCall(D).click();
   await says(D, /chủ nhà vừa nhắn thêm/);
   await shot(D, "newer-written");
   const door = "**/api/v1/messaging/**";

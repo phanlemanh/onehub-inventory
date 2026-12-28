@@ -3,7 +3,7 @@
 // dark. What the states say, at four sizes, is measured by tests/e2e/nhan-chu-nha.spec.ts.
 import { mkdirSync } from "node:fs";
 
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import pg from "pg";
 
 import { DB_URL } from "../../../playwright.db.config";
@@ -50,6 +50,13 @@ async function shot(page: Page, name: string, reach: () => Promise<unknown>): Pr
   }
 }
 
+/** Seen whole: `toBeInViewport` also passes for words that lie under the bar at the foot. */
+const bare = (words: Locator): Promise<boolean> =>
+  words.evaluate((el) => {
+    const { left, top, bottom } = el.getBoundingClientRect();
+    return [top + 1, bottom - 1].every((y) => el.contains(document.elementFromPoint(left + 2, y)));
+  });
+
 test("ảnh mọi trạng thái", async ({ page, browser, baseURL }) => {
   test.setTimeout(900_000);
   mkdirSync(DIR, { recursive: true });
@@ -93,7 +100,12 @@ test("ảnh mọi trạng thái", async ({ page, browser, baseURL }) => {
         w.zalo.answerNext({ refuse: 221 });
         await askFor(first, b, "Căn mình còn bán không ạ?");
         await expect(askedOn(first, b)).toHaveText("Chưa đi", SOON);
-        await shot(first, "answered", today);
+        await shot(first, "answered", async () => {
+          await today();
+          // On a phone the owner who answered stands below the fold, and the bar at the foot covers what is only just in view.
+          await askedOn(first, c).evaluate((el) => el.scrollIntoView({ block: "center" }));
+          for (const one of [b, c]) await expect.poll(() => bare(askedOn(first, one)), "covered, or off the screen").toBe(true);
+        });
         await shot(first, "answered-drawer", () => inDrawer(c));
         await shot(first, "not-sent-drawer", () => inDrawer(b));
 
