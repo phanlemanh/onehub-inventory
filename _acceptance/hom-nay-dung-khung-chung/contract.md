@@ -44,9 +44,11 @@ lúc làm, và thẻ Cổng Bằng chứng nêu lại từng chỗ để chủ k
 - từ Hôm nay nay xem được chủ nhà và ảnh của căn, đúng quyền của chính người ấy ở Bảng hàng (AC-9). Đây là quyền xem;
 - trang Hôm nay mang theo hồ sơ của các căn trong danh sách nên nặng thêm (con số ở mục Notes);
 - nút lưu ở máy tính đo từ 28 điểm ảnh, không còn đòi 44 ở cửa sổ 1024 (`bai-cu-phai-doi.md`);
-- câu hỏi giá lệch xa, ở máy tính: tiêu điểm ở lại chỗ vừa bấm, không nhảy sang «Thôi». Chủ kho đã ký câu ngược lại cho ngăn cũ của Hôm nay
-  (hồ sơ `cham-hai-lan-khong-doi-gia`, AC-3, cỡ 1024 và 1440). Điều hồ sơ ấy bảo vệ vẫn đứng: phím vừa mở câu hỏi không bao giờ tự
-  trả lời nó, dù gõ lại lúc nào (E2A, E7). Giám sát gật ngày 28/12, thẻ ký phải nêu riêng chỗ này.
+- câu hỏi giá lệch xa, ở máy tính. **Chủ kho đã ký câu khác** cho ngăn cũ của Hôm nay (hồ sơ `cham-hai-lan-khong-doi-gia`, AC-3 tới AC-5, cỡ
+  1024 và 1440), nên thẻ ký hỏi riêng một câu về chỗ này, không gộp vào danh sách. Ở chế độ gọi: tiêu điểm ở lại chỗ vừa bấm, không
+  nhảy sang «Thôi»; câu hỏi chỉ có nút xác nhận, còn «Thôi» là nút sẵn ở chân khung; từ ô giá thì lưu bằng Ctrl + Enter, Enter một
+  mình không làm gì; nút của câu hỏi cao từ 28. Điều hồ sơ ấy bảo vệ vẫn đứng: phím vừa mở câu hỏi không bao giờ tự trả lời nó, dù gõ
+  lại lúc nào (E2A, E7). Giám sát gật ngày 28/12 để đo; lời gật ấy không thay chữ ký.
 
 Luật sản phẩm chạm: SP-1 (hồ sơ ở Hôm nay đọc qua đúng cửa của Bảng hàng), SP-3 (ô nhắn không gửi gì khi chưa bấm). Không bảng mới,
 không cửa máy chủ mới, không migration, không đổi mô hình nghiệp vụ.
@@ -208,7 +210,19 @@ Câu của hồ sơ đã ký mà hàng này thay. Hồ sơ ấy không sửa; t�
 | `ngan-goi-hoi-truoc-khi-bo`, AC-4 | chọn «Không nghe máy» khi đã gõ giá thì hỏi ngay, vì nút ấy đóng ngăn | chọn không còn là rời đi nên không hỏi; giá đã gõ không được ghi (AC-2, dòng 7) |
 | `ngan-goi-hoi-truoc-khi-bo`, AC-6 | thiếu gì thì con trỏ về đúng ô thiếu | trong khung: câu báo và viền đỏ (dòng 8); ngăn đáy của điện thoại giữ |
 | `ngan-goi-hoi-truoc-khi-bo`, phần ngoài phạm vi | «Tải lại trang hay bấm Lùi … không hỏi» | trong khung chung thì Lùi có hỏi (AC-4); tải lại trang vẫn không hỏi |
+| `cham-hai-lan-khong-doi-gia` (PR 462), AC-3, **chỉ 1024 và 1440** | câu hỏi giá vừa mở thì tiêu điểm ở «Thôi»; Enter trong ô giá là phím lưu | chế độ gọi trong khung (AC-1): tiêu điểm ở lại chỗ vừa bấm; phím lưu từ ô giá là Ctrl + Enter. **Chờ lời chủ kho**, mục dưới |
 | `nhan-chu-nha-tu-hom-nay` (ZL-5), `design.md` mục Hành vi | «Ngăn mở bên phải từ 768 trở lên, từ đáy trên điện thoại, như ngăn kết quả cuộc gọi» | từ 768 ô nhắn đứng trong khung hồ sơ (AC-6); điện thoại giữ ngăn đáy |
+
+### Câu đã ký ở `cham-hai-lan-khong-doi-gia`, chờ lời chủ kho
+
+Hàng này thay hai vế của AC-3 ở hồ sơ ấy, chỉ cho cỡ 1024 và 1440: câu hỏi giá vừa mở thì tiêu điểm không còn ở «Thôi», và phím lưu từ ô
+giá không còn là Enter. Ở 360 và 414 hai vế ấy giữ nguyên. Lời hứa của hồ sơ ấy vẫn đứng ở mọi cỡ và do bài của hàng này giữ: phím vừa mở
+câu hỏi không bao giờ tự trả lời nó.
+
+Phép E1 và E4 của hồ sơ ấy sẽ đỏ nếu chạy lại sau hàng này: E1 có năm cách phá nhắm ngăn cũ ở 1440, E4 so các bài đã ký mà hàng này đổi.
+Giám sát ghim lại hồ sơ ấy trong một PR chung sau 31/12; hàng này không chạm vào nó.
+
+Lời chủ kho, nguyên văn: *chưa có. Giám sát hỏi từ 07:33 ngày 28/12/2026. Chưa có lời thì hai vế này chưa được duyệt.*
 
 ## Coverage
 
