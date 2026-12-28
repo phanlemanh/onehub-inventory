@@ -34,7 +34,8 @@ vt() { passed npx vitest run "$@" --coverage.enabled=false; }
 case "${1:-}" in
   E1) need "$UNIT" "$REVIEW"; vt "$UNIT" "$REVIEW" --reporter=verbose ;;
   # (1) the matrix against the snapshot of the base commit; (2) every import test that stood on the base commit is
-  # there word for word (a line added is fine, one taken away or changed is not), and all of them are green.
+  # there word for word (a line added is fine, one taken away or changed is not), and all of them are green. The lines
+  # that later rows changed on purpose are listed one by one in dong-da-doi.tsv: what is gone must be that list exactly.
   E2)
     need "$UNIT"
     base=$(cat "$RANG/goc.txt")
@@ -43,10 +44,22 @@ case "${1:-}" in
     [ -n "$old" ] || { echo "no import test on the base commit" >&2; exit 5; }
     # shellcheck disable=SC2086
     need $old
-    # shellcheck disable=SC2086
-    taken=$(git diff --no-color --unified=0 "$base" -- $old | grep -E '^-' | grep -vE '^--- ' || true)
-    [ -z "$taken" ] || { echo "a signed import test was changed:" >&2; printf '%s\n' "$taken" >&2; exit 5; }
-    echo "E2 runs $(printf '%s\n' "$old" | wc -l | tr -d ' ') import tests of the base commit, none changed"
+    [ -f "$RANG/dong-da-doi.tsv" ] || { echo "missing list: $RANG/dong-da-doi.tsv" >&2; exit 5; }
+    listed=$(grep -v '^#' "$RANG/dong-da-doi.tsv" | cut -f2- | LC_ALL=C sort)
+    taken=$(for f in $old; do
+      git diff --no-color --unified=0 "$base" -- "$f" | { grep -E '^-' || true; } | { grep -vE '^--- ' || true; } |
+        while IFS= read -r line; do printf '%s\t%s\n' "$f" "${line#-}"; done
+    done | LC_ALL=C sort)
+    more=$(LC_ALL=C comm -13 <(printf '%s\n' "$listed") <(printf '%s\n' "$taken"))
+    [ -z "$more" ] || { echo "a signed import test was changed:" >&2; printf '%s\n' "$more" >&2; exit 5; }
+    less=$(LC_ALL=C comm -23 <(printf '%s\n' "$listed") <(printf '%s\n' "$taken"))
+    [ -z "$less" ] || { echo "a listed line is still there:" >&2; printf '%s\n' "$less" >&2; exit 5; }
+    while IFS=$'\t' read -r by f line; do
+      git merge-base --is-ancestor "$by" HEAD && git show --no-color --format= --unified=0 "$by" -- "$f" |
+        grep -xF -e "-$line" >/dev/null || { echo "$by did not take this line away: $f $line" >&2; exit 5; }
+    done < <(grep -v '^#' "$RANG/dong-da-doi.tsv")
+    echo "E2 runs $(printf '%s\n' "$old" | wc -l | tr -d ' ') import tests of the base commit;" \
+      "$(printf '%s\n' "$taken" | wc -l | tr -d ' ') lines changed since, each one listed with its commit"
     vt "$UNIT" -t "matrix before this row" --reporter=verbose
     # shellcheck disable=SC2086
     vt $old

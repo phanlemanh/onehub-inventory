@@ -1,0 +1,14 @@
+# Lines of the signed import tests that rows merged after this record changed on purpose. E2 wants exactly these gone.
+# One line each, split by tabs: the commit that took the line away, the test file, the line as it stood on goc.txt.
+# This differs from the approved words of E2 in evals.yaml («git diff không có dòng nào bị bỏ hay sửa trong các tệp bài
+# cũ»), which stay as they are: the owner decides on it on the evidence card of gia-chua-ro-don-vi.
+# A line gone and not listed is red; a listed line that is not gone is red; a commit that did not take it away is red.
+8fb58f3583b8277e3df26dafdd962f1f2db0b062	tests/nap-tep-ai-cho-qua.test.ts	    const out = (await goingOut(cells)).filter((v) => !/^\[(SĐT|STK)\]$/.test(v));
+8fb58f3583b8277e3df26dafdd962f1f2db0b062	tests/nap-tep-ai-cho-qua.test.ts	    const real = ["2,5 tỷ 3 tỷ", "75m2 4,65 tỷ", "12345678"];
+fbf9305d2fbeaf45f306000228ff6bdbcf454585	tests/nap-tep-trang-thai-da-giao-dich.test.tsx	    expect(says(0)).toBe(C.unreadWhy("status-needs"));
+fbf9305d2fbeaf45f306000228ff6bdbcf454585	tests/nap-tep-trang-thai-da-giao-dich.test.tsx	    expect(says(1), "a word nobody can read is no answer").toBe(C.unreadWhy("status-needs"));
+49b9350bf69145604341058d275a8e2d6a67bdaa	tests/nap-tep-trang-thai-da-giao-dich.test.tsx	  it("a status word with buttons no longer says to type; another column keeps its sentence", async () => {
+49b9350bf69145604341058d275a8e2d6a67bdaa	tests/nap-tep-trang-thai-da-giao-dich.test.tsx	    expect(whyOf(boxOf("abc"))).toBe("Máy chưa hiểu chữ này — gõ cách viết đúng");
+fbf9305d2fbeaf45f306000228ff6bdbcf454585	tests/nhap-tep-gia-tri-man.test.tsx	      "Xa các giá khác trong cột (ở giữa là 4,6 tỷ)",
+fbf9305d2fbeaf45f306000228ff6bdbcf454585	tests/nhap-tep-gia-tri-man.test.tsx	      "Mã S1.01-0912 có ở dòng 12 và 40 — lấy dòng nào?",
+fbf9305d2fbeaf45f306000228ff6bdbcf454585	tests/nhap-tep-gia-tri-man.test.tsx	    expect(cell.title).toBe("Cần người — Xa các giá khác trong cột (ở giữa là 4,6 tỷ)");
