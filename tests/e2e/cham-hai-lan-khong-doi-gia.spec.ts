@@ -14,6 +14,7 @@ import { CELL_EDIT_COPY } from "../../src/modules/listings/ui/cell-edit-copy";
 import { CALL_COPY } from "../../src/modules/listings/ui/record-parts/call-copy";
 
 import { dungYen, readFirst } from "./dung-yen";
+import { pacedFinger, pacedMouse } from "./hai-cu";
 import { regionHydrated } from "./phone-list";
 import { chupAnh, pageReady, themKieu } from "./sua-trang";
 
@@ -235,9 +236,10 @@ test.describe("cham-hai-lan-khong-doi-gia", () => {
       await page.keyboard.press("F2");
       const at = middle(await boxOf(page.locator('[data-status-option="Closed"]')));
       await watchFor(page, STATUS_BOX);
-      await page.mouse.click(at.x, at.y);
+      const press = await pacedMouse(page);
+      await press(at);
       await page.waitForTimeout(gap);
-      await page.mouse.click(at.x, at.y);
+      await press(at, gap);
       await page.waitForTimeout(SETTLE);
       expect(await cameUp(page, STATUS_BOX), "lần bấm đầu không mở hộp hỏi").toBe(true);
       expect(await saves(page), "bấm hai lần đã đổi trạng thái").toBe(0);
@@ -429,10 +431,11 @@ test.describe("cham-hai-lan-khong-doi-gia", () => {
         only(place);
         const at = await place.open(page);
         await at.typed.fill(FAR[0]);
-        const { x, y } = middle(await boxOf(at.save));
-        await page.mouse.click(x, y);
+        const spot = middle(await boxOf(at.save));
+        const press = await pacedMouse(page);
+        await press(spot);
         await page.waitForTimeout(gap);
-        await page.mouse.click(x, y);
+        await press(spot, gap);
         await page.waitForTimeout(SETTLE);
         expect(await at.writes(), `bấm hai lần đã ghi giá: ${at.name}`).toBe(0);
         await expect(at.confirm, `bấm hai lần đã đóng câu hỏi: ${at.name}`).toBeVisible();
@@ -685,10 +688,11 @@ test.describe("cham-hai-lan-khong-doi-gia", () => {
   test.describe("by finger", () => {
     test.use({ hasTouch: true });
     const tapTwice = async (page: Page, button: Locator, gap: number) => {
-      const { x, y } = middle(await boxOf(button));
-      await page.touchscreen.tap(x, y);
+      const spot = middle(await boxOf(button));
+      const press = await pacedFinger(page);
+      await press(spot);
       await page.waitForTimeout(gap);
-      await page.touchscreen.tap(x, y);
+      await press(spot, gap);
       await page.waitForTimeout(SETTLE);
     };
     for (const height of LOW)
