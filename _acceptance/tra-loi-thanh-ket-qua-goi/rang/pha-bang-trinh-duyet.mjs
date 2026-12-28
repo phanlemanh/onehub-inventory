@@ -74,7 +74,7 @@ export const BROWSER_BREAKS = [
     name: "a computer takes the call in the sheet of a phone",
     edits: ALWAYS(true),
     scene: ["ghi", "E4 · sửa rồi mới lưu"],
-    want: "the call stands in the place of another size",
+    want: '"in the sheet"',
     words: CALL,
   },
   {
@@ -88,7 +88,7 @@ export const BROWSER_BREAKS = [
       ],
     ],
     scene: ["ghi", "E4 · sửa rồi mới lưu"],
-    want: "the call stands in the place of another size",
+    want: '"in the sheet and in the record"',
     words: CALL,
   },
   {
@@ -333,7 +333,7 @@ export const BROWSER_BREAKS = [
     name: "on a phone «Sửa» of Today looks for a record and opens nothing",
     edits: ALWAYS(false),
     scene: ["hom-nay", "E11 · ngăn của Hôm nay"],
-    want: "no call opens",
+    want: '"nowhere"',
     words: CALL,
   },
   {
@@ -349,7 +349,7 @@ export const BROWSER_BREAKS = [
       ],
     ],
     scene: ["hom-nay", "E11 · ngăn của Hôm nay"],
-    want: "the call stands in the place of another size",
+    want: '"in the record"',
     words: CALL,
   },
   {

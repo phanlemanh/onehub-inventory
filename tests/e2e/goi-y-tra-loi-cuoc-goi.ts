@@ -2,6 +2,8 @@
 // record in its call mode. The place goes by the width of the window, so a call that opens in the other one is red everywhere.
 import { expect, type Page } from "@playwright/test";
 
+import { dungYen } from "./dung-yen";
+
 const PHONE_BELOW = 768;
 const isPhone = (page: Page) => page.viewportSize()!.width < PHONE_BELOW;
 const sheet = (page: Page) => page.getByRole("dialog", { name: /^Kết quả cuộc gọi · / });
@@ -15,18 +17,31 @@ export const panel = (page: Page) =>
 export const saveCall = (page: Page) =>
   panel(page).getByRole("button", { name: /^Lưu( cuộc gọi)?$/ });
 
+/** Every place a call stands in now, in words: a red run says what it found, and each fault has words of its own. */
+async function placesOf(page: Page): Promise<string> {
+  const inSheet = (await sheet(page).count()) > 0;
+  const inRecord =
+    (await record(page)
+      .filter({ has: calls(page) })
+      .count()) > 0;
+  if (inSheet && inRecord) return "in the sheet and in the record";
+  if (inSheet) return "in the sheet";
+  return inRecord ? "in the record" : "nowhere";
+}
+
 /** The call stands where this size takes it, and nowhere else. */
 export async function callOpens(page: Page): Promise<void> {
-  // First that one opens at all: a dead «Sửa» is not a call in the wrong place, and says so in other words.
-  await expect(
-    sheet(page)
-      .or(record(page).filter({ has: calls(page) }))
-      .first(),
-    "no call opens",
-  ).toBeVisible();
-  const elsewhere = isPhone(page) ? record(page) : sheet(page);
-  await expect(elsewhere, "the call stands in the place of another size").toHaveCount(0);
-  await expect(panel(page), "the call is not where this size takes it").toBeVisible();
+  const [here, what] = [
+    isPhone(page) ? "in the sheet" : "in the record",
+    "the call is not where this size takes it",
+  ];
+  await expect.poll(() => placesOf(page), what).toBe(here);
+  // Asked again once nothing moves: a second place may come a moment after the first.
+  await dungYen(page);
+  expect(await placesOf(page), what).toBe(here);
+  await expect(panel(page), what).toBeVisible();
+  // On a phone no record stands there at all, with a call in it or not.
+  if (isPhone(page)) await expect(record(page), "a record stands behind the sheet").toHaveCount(0);
 }
 /** Neither the call nor the record it stood in is left. The frame of Today stays, as long as it shows the drawer. */
 export async function callGone(page: Page): Promise<void> {
