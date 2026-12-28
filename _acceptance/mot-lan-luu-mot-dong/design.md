@@ -60,7 +60,7 @@ Gửi lại mã cũ mà máy chủ báo căn đã bị đổi thì chắc cuộc
 ## Chỗ chồng với ZL-6
 
 ZL-6 chuyển phần lưu căn sang hàm `saveChange` và thêm trường tuỳ chọn `source` cho `recordOwnerCall` (migration 085). Hàng này viết
-mã trên `main` sau khi #460 đã vào, không xếp chồng lên ZL-6. Trước khi chấm thì ghép bản ZL-6 đã đạt. Tới 12:00 ngày 30/12 mà ZL-6 chưa
+mã trên `main` `b07353580`, không xếp chồng lên ZL-6. Trước khi chấm thì ghép `main` mới và bản ZL-6 đã đạt. Tới 12:00 ngày 30/12 mà ZL-6 chưa
 đạt thì chấm thẳng trên `main` và vào trước. Bộ chạy migration áp theo tên tệp còn thiếu, nên 089 vào trước 085 vẫn được.
 
 - **Mã là trường tuỳ chọn ở `recordOwnerCall`.** Không có mã thì ghi như hôm nay, cột `request_key` để trống. Cuộc gọi ghi từ gợi ý

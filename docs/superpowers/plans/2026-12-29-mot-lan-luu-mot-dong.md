@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - Bản nháp viết trước khi phạm vi được duyệt. Hỏi-1 hay Hỏi-2 chọn lối khác thì sửa Task 5 và 6 trước khi trình.
-- Viết mã trên `main` sau khi #460 đã vào. Số dòng đọc lại ở đó.
+- Viết mã ngay trên `main` `b07353580`; ghép `main` mới trước khi chấm.
 - Không sửa `listing-details-edit.tsx`, `use-listing-cell-edit.tsx`, `use-change.tsx`, `edit-rules.ts`, `tests/db/don-mot-kieu-goi.db.test.ts`.
 - `recordOwnerCall` nhận mã là trường TUỲ CHỌN. Không mã thì `request_key` là null và mọi thứ như hôm nay.
 - Mốc: `CALL_RETRY_MINUTES = 10`, một chỗ duy nhất, ở `owner-call.ts`.
