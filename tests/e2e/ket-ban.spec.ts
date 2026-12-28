@@ -1020,7 +1020,7 @@ for (const over of Object.keys(OVER))
         test.skip(over === "a menu" && phone(page), "the menus of the frame are in its navigation");
         const [went, send] = await ready(page);
         await expect(send).toBeVisible();
-        const words = await send.innerText();
+        const words = await send.textContent();
         await dungYen(page);
         const own = await pointOf(send);
         const [top, beside] = await OVER[over]!(page);
