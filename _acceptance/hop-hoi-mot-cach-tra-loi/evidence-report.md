@@ -8,7 +8,7 @@ verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: 3250a57b3a36ac160fb5cc1128f78b62035022d3
-human_signoff:
+human_signoff: Manh Phan 2026-12-28
 ---
 
 # Evidence Report: hop-hoi-mot-cach-tra-loi
