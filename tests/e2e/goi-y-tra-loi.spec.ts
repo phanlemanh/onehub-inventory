@@ -8,14 +8,14 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { answerable, dungYen } from "./dung-yen";
+import { callGone, panel, saveCall } from "./goi-y-tra-loi-cuoc-goi";
 import {
-  callPlace,
+  callOfUnit,
   four,
   line,
   lowered,
   one,
   RECORD,
-  saveCall,
   STATES,
   suggests,
 } from "./goi-y-tra-loi-trang-thai";
@@ -141,14 +141,13 @@ test("the keyboard alone: edit, then save", async ({ page }) => {
   await tabTo(page, button(page, "Sửa"), "«Sửa»");
   await answerable(button(page, "Sửa"));
   await page.keyboard.press("Enter");
-  const panel = callPlace(page);
-  await expect(panel).toBeVisible();
-  await tabTo(page, panel.getByRole("textbox", { name: "Giá mới" }), "the price");
+  await callOfUnit(page);
+  await tabTo(page, panel(page).getByRole("textbox", { name: "Giá mới" }), "the price");
   await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.type("4,15 tỷ");
   await tabTo(page, saveCall(page), "«Lưu»");
   await page.keyboard.press("Enter");
-  await expect(panel).toHaveCount(0);
+  await callGone(page);
   await expect(log(page).getByText(/Đã ghi cho SA5 12\.08/)).toBeVisible();
   expect(recorded(got).map(({ body }) => body)).toMatchObject([
     { as: "edited", change: { outcome: "PriceLowered", listPrice: 4_150_000_000 } },

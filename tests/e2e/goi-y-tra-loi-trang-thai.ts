@@ -11,6 +11,7 @@ import type {
   ShownOffers,
 } from "../../src/modules/messaging/reply/view";
 import { pressAnswer } from "./dung-yen";
+import { callGone, callOpens, panel, saveCall } from "./goi-y-tra-loi-cuoc-goi";
 import { ago, type Said } from "./hop-thu-du-lieu";
 import type { State } from "./hop-thu-trang-thai";
 
@@ -25,18 +26,11 @@ const at = String.raw`\d\d:\d\d`;
 const press = (page: Page, name: string) =>
   pressAnswer(page.getByRole("button", { name, exact: true }));
 
-/** Where «Sửa» takes the call: on a phone the sheet, on a computer the unit's record in its call mode (decision 0024). */
-export const callPlace = (page: Page) =>
-  page
-    .getByRole("dialog", { name: `Kết quả cuộc gọi · ${CODE}`, exact: true })
-    .or(
-      page
-        .getByRole("dialog", { name: CODE })
-        .filter({ has: page.locator('[data-slot="call-mode"]') }),
-    );
-/** Its «Lưu», which the record calls «Lưu cuộc gọi». */
-export const saveCall = (page: Page) =>
-  callPlace(page).getByRole("button", { name: /^Lưu( cuộc gọi)?$/ });
+/** The call of this unit is open, where this size takes it. */
+export async function callOfUnit(page: Page): Promise<void> {
+  await callOpens(page);
+  await expect(panel(page), "the call is of another unit").toContainText(CODE);
+}
 
 const offer = (more: Partial<ShownOffer> = {}): ShownOffer => ({
   ...{ listingId: LISTING, unitCode: CODE, transaction: "sale", version: 1, outcome: "PriceKept" },
@@ -165,11 +159,12 @@ export const STATES: Record<string, State> = {
     change: both(one(lowered), (all) => void (all.told = { recordedBefore: line() })),
     then: async (page) => {
       await press(page, "Sửa");
+      await callOfUnit(page);
       await pressAnswer(saveCall(page));
       await expect(page.getByRole("log").getByText("Đã ghi trước đó").first()).toBeVisible({
         timeout: SOON_MS,
       });
-      await expect(callPlace(page)).toHaveCount(0);
+      await callGone(page);
     },
     says: ["Đã ghi trước đó: Giữ giá 4,2 tỷ. Bản sửa chưa lưu."],
     hides: NEXT,
@@ -182,13 +177,15 @@ export const STATES: Record<string, State> = {
     change: both(one(lowered), (all) => void (all.told = { notRecorded: "newer" })),
     then: async (page) => {
       await press(page, "Sửa");
-      await callPlace(page).getByRole("textbox", { name: "Giá mới" }).fill("4,15 tỷ");
+      await callOfUnit(page);
+      await panel(page).getByRole("textbox", { name: "Giá mới" }).fill("4,15 tỷ");
       await pressAnswer(saveCall(page));
       await expect(
         page.getByRole("log").getByText("Chưa ghi: chủ nhà vừa nhắn thêm").first(),
       ).toBeVisible({ timeout: SOON_MS });
       const left = page.getByRole("log").getByRole("textbox", { name: `Giá mới · ${CODE}` });
       await expect(left).toHaveValue("4,15 tỷ");
+      await callGone(page);
       await expect(left).not.toBeEditable();
     },
     says: [

@@ -16,14 +16,13 @@ import {
   desk,
   type Desk,
   due,
+  edit,
   ended,
   LOOKED_MS,
   offer,
   offeredToday,
   onPress,
   openToday,
-  panel,
-  saveCall,
   press,
   RECORD,
   said,
@@ -37,6 +36,7 @@ import { unanswered } from "../../../tests/e2e-db/goi-y-tra-loi-cong-tac";
 import { enter, entryOf, openInbox } from "../../../tests/e2e-db/hop-thu-san";
 import { button, openPage } from "../../../tests/e2e-db/zalo-san";
 import { dungYen, pressAnswer } from "../../../tests/e2e/dung-yen";
+import { panel, saveCall } from "../../../tests/e2e/goi-y-tra-loi-cuoc-goi";
 import { chupAnh } from "../../../tests/e2e/sua-trang";
 
 const DIR = process.env["ZL6_ANH"]!;
@@ -50,7 +50,6 @@ const SIZES = [
   { width: 1440, height: 900, settings: [[1024, 768], [1440, 900]] },
 ] as const;
 type Size = (typeof SIZES)[number];
-const isPhone = (page: Page) => page.viewportSize()!.width < 768;
 
 /** The page as it was opened: no frame is taken at a size the state was not opened at. */
 async function shot(page: Page, name: string, part = '[data-slot="reply-block"]') {
@@ -64,16 +63,6 @@ async function shot(page: Page, name: string, part = '[data-slot="reply-block"]'
     await chupAnh(page, { path: `${DIR}/${name}-${width}${dark}.png`, style: NO_BADGE });
   }
   await page.emulateMedia({ colorScheme: "light" });
-}
-/** «Sửa», and the call where a person at this size gets it: the sheet on a phone, the unit's record on a computer. */
-async function edit(page: Page) {
-  await pressAnswer(press(page, "Sửa"));
-  const sheet = page.getByRole("dialog", { name: /^Kết quả cuộc gọi · / });
-  const record = page.locator('[data-slot="record-panel"]');
-  const [here, elsewhere] = isPhone(page) ? [sheet, record] : [record, sheet];
-  await expect(here, "the call is not where this size takes it").toBeVisible();
-  await expect(elsewhere, "the call of another size").toHaveCount(0);
-  await expect(panel(page)).toBeVisible();
 }
 const reading = async (page: Page, state: string) => {
   await openPage(page);

@@ -117,7 +117,12 @@ const row = (contact: string) => ({
 type Said = [body: unknown, status?: number] | "broken";
 type Answer = Said | Promise<Said>;
 let answers: Record<string, Answer>;
-let sent: { change: Record<string, unknown>; as: string; version: number }[];
+let sent: {
+  change: Record<string, unknown>;
+  as: string;
+  version: number;
+  requestId: string;
+}[];
 let asked: string[];
 const pass = (ms = 50) => act(() => vi.advanceTimersByTimeAsync(ms));
 
@@ -407,6 +412,85 @@ describe("«Sửa» beside a conversation", () => {
     expect(conversation().textContent, "claims it was recorded").not.toContain("Đã ghi");
     expect(copied(), "chữ đang gõ mất").toContain("4,15");
     expect(message().value).toBe(WRITTEN);
+  });
+
+  // A call on its way is left at once, with no question (the shared frame): so what was typed has to outlive a save that
+  // fails with nobody there. `unsure`: nobody knows whether it is recorded, and the page says so.
+  describe.each<[string, Said, { unsure: boolean; again: string | null }]>([
+    ["is lost on its way", "broken", { unsure: true, again: "Ghi lại" }],
+    [
+      "fails on the server",
+      [{ error: "server-error", why: "server-error" }, 500],
+      { unsure: false, again: "Ghi lại" },
+    ],
+    ["is refused", [{ notRecorded: "changed" }], { unsure: false, again: null }],
+  ])("left while it is saved, and the save %s", (_, end, { unsure, again }) => {
+    let ends: () => Promise<void>;
+    beforeEach(async () => {
+      let says: (said: Said) => void = () => {};
+      answers["POST /conversations/t-a/reply/record"] = new Promise<Said>((done) => (says = done));
+      ends = async () => {
+        await act(async () => says(end));
+        // Long enough for every time the page asks again by itself.
+        await pass(5_000);
+      };
+      await open();
+      await press("Sửa");
+      type(field("price"), "4,15 tỷ");
+      type(field("note"), "Chủ nhà đổi ý");
+      await save();
+      expect(sent, "nothing is on its way").toHaveLength(1);
+    });
+    const isLeft = () => {
+      expect(screen.queryByRole("alertdialog"), "asked while it is saved").toBeNull();
+      expect(slots("record-panel"), "the call stays open").toHaveLength(0);
+    };
+    const toCopy = () => {
+      expect(copied(), "chữ đang gõ mất").toContain("4,15");
+      expect(copied(), "chữ đang gõ mất").toContain("Chủ nhà đổi ý");
+      expect(message().value).toBe(WRITTEN);
+    };
+
+    it("another conversation: back in the first, every word is there to copy", async () => {
+      fireEvent.click(document.querySelector('[data-conversation="t-b"]')!);
+      await pass(400);
+      isLeft();
+      expect(shown()).toBe("/inbox/b?conversation=t-b");
+      await ends();
+      expect(copied(), "the words of the first in the second").not.toContain("4,15");
+      fireEvent.click(document.querySelector('[data-conversation="t-a"]')!);
+      await pass(400);
+      toCopy();
+      expect(conversation().textContent!.includes("Chưa rõ đã ghi chưa"), "what is known").toBe(
+        unsure,
+      );
+      expect(conversation().textContent, "claims it was recorded").not.toContain("Đã ghi");
+      expect(new Set(sent.map(({ requestId }) => requestId)).size, "another press").toBe(1);
+    });
+
+    it("the browser's Back: the same press can go again, or every word is there to copy", async () => {
+      await goBack();
+      isLeft();
+      expect(shown()).toBe("/inbox/a");
+      await ends();
+      expect(conversation().textContent, "claims it was recorded").not.toContain("Đã ghi");
+      expect(message().value).toBe(WRITTEN);
+      if (!again) return toCopy();
+      expect(conversation().textContent!.includes("Chưa rõ đã ghi chưa"), "what is known").toBe(
+        unsure,
+      );
+      const before = sent.length;
+      answers["POST /conversations/t-a/reply/record"] = [{ recorded: LINE }];
+      await pass(1_000);
+      await press(again, conversation());
+      expect(sent, "nothing goes again").toHaveLength(before + 1);
+      expect(sent.at(-1), "not the very same press").toEqual(sent[0]);
+      expect(sent[0]!.change).toMatchObject({ listPrice: ty(4.15) });
+      expect(JSON.stringify(sent[0]), "the note is not in it").toContain("Chủ nhà đổi ý");
+      await pass(400);
+      expect(conversation().textContent).toContain(`Đã ghi cho ${CODE}`);
+      expect(copied(), "words that are recorded").not.toContain("4,15");
+    });
   });
 
   it("4,25 is a raise over the 4,2 of the offer, though the page read 4,3", async () => {

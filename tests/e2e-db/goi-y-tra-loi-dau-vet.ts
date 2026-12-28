@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { expect } from "@playwright/test";
 
 import { pressAnswer } from "../e2e/dung-yen";
+import { panel, saveCall } from "../e2e/goi-y-tra-loi-cuoc-goi";
 import { DIST_DIR } from "../../playwright.db.config";
 import { jpeg } from "../fixtures/anh/sinh-anh";
 import { another, enter, entryOf, openInbox } from "./hop-thu-san";
@@ -14,12 +15,11 @@ import {
   callsOf,
   desk,
   type Desk,
+  edit,
   ended,
   LOOKED_MS,
   nothingOffered,
   offered,
-  panel,
-  saveCall,
   press,
   type Reads,
   RECORD,
@@ -99,18 +99,18 @@ scene("E9 · chữ của tin chỉ ở bảng tin", 900_000, async (page, w) => 
     await ended(w, id, state, `never ended: ${what}`);
     if (what === "ghi") await pressAnswer(press(page, RECORD));
     if (what === "sua") {
-      await pressAnswer(press(page, "Sửa"));
+      await edit(page);
       await panel(page).getByRole("textbox", { name: "Giá mới" }).fill("4,15 tỷ");
       await saveCall(page).click();
     }
     if (what === "bo qua") await pressAnswer(press(page, "Bỏ qua"));
     if (what === "xem lai" || what === "gia lech") {
-      await pressAnswer(press(page, "Xem lại rồi ghi"));
+      await edit(page, "Xem lại rồi ghi");
       await saveCall(page).click();
       if (what === "gia lech") await pressAnswer(button(page, "Đúng, lưu giá này"));
     }
     if (what === "doi ket qua") {
-      await pressAnswer(press(page, "Sửa"));
+      await edit(page);
       await panel(page).locator("[data-call-choice=lower]").click();
       await panel(page).getByRole("textbox", { name: "Giá mới" }).fill("4,1 tỷ");
       await saveCall(page).click();

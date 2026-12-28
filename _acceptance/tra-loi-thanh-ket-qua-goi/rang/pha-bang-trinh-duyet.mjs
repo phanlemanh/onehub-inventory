@@ -3,7 +3,7 @@
 // the database is broken in the Postgres tests, by pha-bang.mjs; the one below is broken in the database of the run, and put back.
 //   sql    [what breaks the rule, what puts it back]
 //   scene  [file: tests/e2e-db/goi-y-tra-loi-<file>.ts, how the name of the scene starts]
-//   want   the words the failed scene must say
+//   want   the words the failed scene must say; `words` names the file that holds them when it is not that of the scene
 import { BREAKS } from "./pha-bang.mjs";
 
 /** What this break of pha-bang.mjs changes in the product. */
@@ -34,6 +34,25 @@ const RECORDED_AT_ONCE = (() => {
   };
 })();
 
+/** Where the browser tests look for the call of «Sửa». */
+const CALL = "tests/e2e/goi-y-tra-loi-cuoc-goi.ts";
+/** «Sửa» opens the place of the other size, whatever the window is (decision 0024). */
+const ALWAYS = (sheet) => [
+  [
+    "src/modules/messaging/ui/reply/reply-block.tsx",
+    "const [sheet] = useState(() => phone === true);",
+    `const [sheet] = useState(() => phone !== undefined && ${sheet});`,
+  ],
+];
+/** The call is over, and the record it stood in goes back to being read instead of closing. */
+const RECORD_STAYS = [
+  [
+    "src/modules/listings/ui/listing-list-record.tsx",
+    "onLeft: (dropped) => (close(), message.onLeft(dropped)),",
+    "onLeft: (dropped) => message.onLeft(dropped),",
+  ],
+];
+
 export const BROWSER_BREAKS = [
   {
     ...same("E1", "an outcome is offered whatever the status of the unit"),
@@ -49,6 +68,22 @@ export const BROWSER_BREAKS = [
     ...RECORDED_AT_ONCE,
     scene: ["ghi", "E4 · mở mà không bấm"],
     want: "recorded without a press",
+  },
+  {
+    of: "E4",
+    name: "a computer takes the call in the sheet of a phone",
+    edits: ALWAYS(true),
+    scene: ["ghi", "E4 · sửa rồi mới lưu"],
+    want: "the call is not where this size takes it",
+    words: CALL,
+  },
+  {
+    of: "E4",
+    name: "the record stays open once its call is saved",
+    edits: RECORD_STAYS,
+    scene: ["ghi", "E4 · sửa rồi mới lưu"],
+    want: "the record stays open after the call",
+    words: CALL,
   },
   {
     // The list is drawn as high as the screen, whatever stands in it: a line that comes moves the button, and nobody is told.
@@ -257,6 +292,15 @@ export const BROWSER_BREAKS = [
     ],
     scene: ["hom-nay", "E11 · ngăn của Hôm nay"],
     want: "state sentence differs",
+  },
+  {
+    // The first size of the scene is a phone.
+    of: "E11",
+    name: "a phone takes the call in the record of a computer",
+    edits: ALWAYS(false),
+    scene: ["hom-nay", "E11 · ngăn của Hôm nay"],
+    want: "the call is not where this size takes it",
+    words: CALL,
   },
   {
     ...same("E11", "a suggestion takes the focus as it comes"),

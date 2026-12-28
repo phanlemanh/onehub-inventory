@@ -4,18 +4,18 @@ import { expect } from "@playwright/test";
 
 import { OWN_PRESS_MS } from "../../src/components/candidate/own-press";
 import { pressAnswer } from "../e2e/dung-yen";
+import { callGone, panel, saveCall } from "../e2e/goi-y-tra-loi-cuoc-goi";
 import { type Scenes, writes } from "./giao-san";
 import { another, enter, entryOf, openInbox, send } from "./hop-thu-san";
 import {
   book,
   callsOf,
   desk,
+  edit,
   LOOKED_MS,
   nothingOffered,
   offer,
   offered,
-  panel,
-  saveCall,
   press,
   RECORD,
   said,
@@ -88,15 +88,14 @@ scene("E4 · giá lệch hơn 20% và đổi trạng thái thì xem lại trư�
   ] as const) {
     await offered(page, who, title, "nothing was suggested");
     const before = await book(w);
-    await pressAnswer(press(page, "Xem lại rồi ghi"));
-    await expect(panel(page)).toBeVisible();
+    await edit(page, "Xem lại rồi ghi");
     await w.asked(1);
     expect(await book(w), "recorded without a press").toEqual(before);
     await saveCall(page).click();
     // A price this far off is asked about once more, as in a call.
     if (outcome !== "Deposited") await pressAnswer(button(page, "Đúng, lưu giá này"));
     await says(page, new RegExp(`Đã ghi cho ${who.code.replace(".", "\\.")}`));
-    await expect(panel(page)).toHaveCount(0);
+    await callGone(page);
     expect(await callsOf(w, who.listing), "source lost").toEqual([ZALO(outcome)]);
     expect(await unitOf(w, who.listing)).toMatchObject({ ...after, confirmed: true });
   }
@@ -109,12 +108,13 @@ scene("E4 · sửa rồi mới lưu, nguồn vẫn là tin Zalo", 420_000, async
   await said(w, a, "Giờ chị lên 4 tỷ 4 nhé");
   await enter(page, w.D.email);
   await offered(page, a, "Tăng giá: 4,2 tỷ lên 4,4 tỷ", "nothing was suggested");
-  await pressAnswer(press(page, "Sửa"));
+  await edit(page);
   const price = panel(page).getByRole("textbox", { name: "Giá mới" });
   await expect(price).toHaveValue(/4,4/);
   await price.fill("4,45 tỷ");
   await saveCall(page).click();
   await says(page, /Đã ghi cho S1\.01-0905: Tăng giá lên 4,45 tỷ/);
+  await callGone(page);
   expect(await callsOf(w, a.listing), "source lost").toEqual([ZALO("PriceRaised")]);
   expect(await unitOf(w, a.listing)).toMatchObject({ price: ty(4.45) });
   expect(
@@ -134,11 +134,12 @@ scene("E4 · sửa rồi mới lưu, nguồn vẫn là tin Zalo", 420_000, async
   w.reads({ "giữ giá": ["PriceKept"] });
   await said(w, b, "Chị vẫn giữ giá nhé");
   await offered(page, b, "Giữ giá 4,2 tỷ", "nothing was suggested");
-  await pressAnswer(press(page, "Sửa"));
+  await edit(page);
   await panel(page).locator("[data-call-choice=lower]").click();
   await panel(page).getByRole("textbox", { name: "Giá mới" }).fill("4,1 tỷ");
   await saveCall(page).click();
   await says(page, /Đã ghi cho S1\.01-0906: Hạ giá còn 4,1 tỷ/);
+  await callGone(page);
   expect(await callsOf(w, b.listing), "source lost").toEqual([ZALO("PriceLowered")]);
   expect(await unitOf(w, b.listing)).toMatchObject({ price: ty(4.1), confirmed: true });
   expect(

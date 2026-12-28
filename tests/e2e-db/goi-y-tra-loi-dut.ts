@@ -5,20 +5,20 @@ import { expect, type Page } from "@playwright/test";
 
 import { answerable, pressAnswer } from "../e2e/dung-yen";
 import { type Scenes, writes } from "./giao-san";
+import { callGone, panel, saveCall } from "../e2e/goi-y-tra-loi-cuoc-goi";
 import { box, enter, entryOf, openInbox, rowOf } from "./hop-thu-san";
 import {
   callsOf,
   cutPresses,
   desk,
   type Desk,
+  edit,
   ended,
   late,
   LOOKED_MS,
   offer,
   offered,
   onPress,
-  panel,
-  saveCall,
   press,
   READS,
   RECORD,
@@ -132,8 +132,7 @@ scene("E5 · đã ghi giữ giá thì bản sửa sau đó không lưu", 300_000
   const second = await page.context().newPage();
   for (const tab of [page, second])
     await offered(tab, a, "Giữ giá 4,2 tỷ", "nothing was suggested");
-  await pressAnswer(press(second, "Sửa"));
-  await expect(panel(second)).toBeVisible();
+  await edit(second);
   await cutPresses(page, true);
   await pressAnswer(press(page, RECORD));
   await says(page, UNSURE);
@@ -142,6 +141,7 @@ scene("E5 · đã ghi giữ giá thì bản sửa sau đó không lưu", 300_000
   await panel(second).getByRole("textbox", { name: "Giá mới" }).fill("4,1 tỷ");
   await saveCall(second).click();
   await says(second, "Đã ghi trước đó: Giữ giá 4,2 tỷ. Bản sửa chưa lưu.");
+  await callGone(second);
   expect(await callsOf(w, a.listing), "recorded twice").toEqual([
     { outcome: "PriceKept", source: "ZaloMessage", note: null },
   ]);
@@ -240,7 +240,7 @@ scene("E5 · lần ghi về muộn không đụng khung đang mở của căn kh
   await expect(press(page, "Đang ghi…")).toBeVisible();
   await rowOf(page, b).click();
   await expect(offer(page)).toContainText("S1.01-0906", { timeout: LOOKED_MS });
-  await pressAnswer(press(page, "Sửa"));
+  await edit(page);
   const price = panel(page).getByRole("textbox", { name: "Giá mới" });
   await price.fill("4,1");
   await recorded;

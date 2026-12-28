@@ -101,7 +101,8 @@ async function fit() {
       const [file, start] = one.scene;
       const text = namesIn(`tests/e2e-db/goi-y-tra-loi-${file}.ts`);
       if (text.split(`"${start}`).length !== 2) throw new Error(`${file}: no one scene starts with «${start}»`);
-      if (!one.want.split(": ").every((part) => text.includes(part))) throw new Error(`${file} never says «${one.want}»`);
+      const said = one.words ? namesIn(one.words) : text;
+      if (!one.want.split(": ").every((part) => said.includes(part))) throw new Error(`${one.words ?? file} never says «${one.want}»`);
     });
   // What evals.yaml says a measure turns red with, one break of that very eval has to be seen by. E10 pins its own in chay.sh.
   const evals = readFileSync(join(ROOT, RANG, "../evals.yaml"), "utf8").split(/^ {2}- id: /m).slice(1);

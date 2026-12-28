@@ -12,6 +12,7 @@ import {
   type SeenRequest,
 } from "../support/fake-claude-server";
 import { pressAnswer, readFirst } from "../e2e/dung-yen";
+import { callOpens } from "../e2e/goi-y-tra-loi-cuoc-goi";
 import { pageReady, themKieu } from "../e2e/sua-trang";
 import { type Crew, into, type Scenes, talkOf, writes } from "./giao-san";
 import { door, entryOf, openInbox, PHONE } from "./hop-thu-san";
@@ -135,18 +136,11 @@ export const offerUnder = (page: Page, text: string) =>
     .getByRole("group", { name: "Gợi ý từ tin này" });
 export const press = (page: Page, name: string) =>
   offer(page).getByRole("button", { name, exact: true });
-/** Where a call is taken: on a phone the sheet, on a computer the unit's record in its call mode (decision 0024). */
-export const panel = (page: Page) =>
-  page
-    .getByRole("dialog", { name: /^Kết quả cuộc gọi · / })
-    .or(
-      page
-        .locator('[data-slot="record-panel"]')
-        .filter({ has: page.locator('[data-slot="call-mode"]') }),
-    );
-/** Its «Lưu», which the record calls «Lưu cuộc gọi». */
-export const saveCall = (page: Page) =>
-  panel(page).getByRole("button", { name: /^Lưu( cuộc gọi)?$/ });
+/** «Sửa», or the button in its place where the call has to be looked at first; the call opens where this size takes it. */
+export async function edit(page: Page, name = "Sửa"): Promise<void> {
+  await pressAnswer(press(page, name));
+  await callOpens(page);
+}
 export const RECORD = "Ghi kết quả";
 
 /** Opens the conversation and waits until these words stand in the suggestion. */
