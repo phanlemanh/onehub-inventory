@@ -210,8 +210,12 @@ async function awayAndBack(page: Page, href = "/"): Promise<Seen> {
 }
 async function goBack(page: Page, to = "/inventory"): Promise<Seen> {
   await page.goBack();
-  await page.waitForURL((url) => url.pathname === to);
-  return still(page);
+  const there = await page
+    .waitForURL((url) => url.pathname === to, { timeout: 10_000 })
+    .then(() => true)
+    .catch(() => false);
+  // Gone elsewhere is told as what was found, so the case fails with its own sentence, not with a wait that ran out.
+  return there ? still(page) : { address: page.url(), button: "", units: 0, rows: [] };
 }
 
 /** What was left is there again, and once more after a reload: the reload reads the address alone. */
@@ -1048,7 +1052,7 @@ class Walker {
       .waitForResponse((response) => response.url().includes("/inventory?_rsc="), {
         timeout: this.settles / 2,
       })
-      .then((response) => response.finished())
+      .then((response) => response.body())
       .catch(() => {});
     if (!(await this.press(link))) return false;
     await read;
@@ -1279,7 +1283,8 @@ const DOES: Record<string, (w: Walker) => Promise<boolean>> = {
     await w.page.evaluate(() =>
       (window as unknown as { next: { router: { refresh: () => void } } }).next.router.refresh(),
     );
-    await (await read).finished();
+    // All of the answer is here, or it broke off: the walk goes on either way.
+    await (await read).body().catch(() => {});
     if (open) {
       await w.page.waitForTimeout(w.settles / 10);
       expect(await record(w.page).isVisible(), "the open unit closed").toBe(true);

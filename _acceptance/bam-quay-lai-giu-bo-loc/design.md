@@ -136,6 +136,20 @@ Hai hướng đã bỏ:
 - Ghi địa chỉ qua máy chủ: mỗi phím gõ ở ô lọc là một lần đọc lại trang, chậm, và đảo quyết định đã có.
 - Đọc lại trang mỗi lần quay lại: màn hiện sai trước rồi mới đúng, và mất chữ đang gõ trong hồ sơ.
 
+## So hai bản trên trình duyệt
+
+Ngày 28/12/2026, 32 tình huống, mỗi ca ba lần ở mỗi bản: bản trước hàng này và bản sửa, cùng nền, cùng dựng bằng `next build`, Chromium, 1440.
+30 tình huống so được trọn; hai tình huống còn lại chỉ bản sửa chạy hết, vì bản trước không có câu hỏi «Ở lại» hay «Bỏ» của AC-10.
+
+- Sang màn khác rồi quay lại: bản trước mất bộ lọc ngay lúc tới (60 căn, địa chỉ vẫn ghi lọc), bản sửa giữ 8 căn.
+- Mở hồ sơ, đổi bộ lọc, tải lại trang, rồi Quay lại: bản trước về 60 căn, bản sửa giữ 8. Không tải lại thì cả hai giữ.
+- Trang đọc lại dữ liệu mà không tải lại: cả hai giữ danh sách; ở bản trước địa chỉ mất bộ lọc. Ca này gọi thẳng `router.refresh()` từ bài đo,
+  không qua một nút của màn, nên không đưa lên trang trình chủ kho.
+- Vừa chọn trạng thái rồi bấm lại dự án đang sáng: bản sửa giữ dự án và bỏ trạng thái (36 căn), bản trước bỏ cả hai (60 căn).
+
+Mô hình trong `tests/bam-quay-lai/` không thay được trình duyệt khi nói về bản trước: nó từng báo rằng trang đọc lại dữ liệu cũng làm bản
+trước mất bộ lọc, và trình duyệt bác điều ấy. Hồ sơ đang mở hay đã đóng cũng chỉ tin trình duyệt.
+
 ## Chỗ nào đang gõ mà ô có thể bị dựng lại
 
 Quét ngày 27/12/2026. Trong `src/`, chỉ `GridVisits` dựng lại một phần màn khi địa chỉ đổi, và chỉ Bảng hàng dùng nó.
@@ -168,7 +182,8 @@ ca `tests/e2e/sheet.spec.ts` từng đỏ chạy lặp 40/40 xanh (bốn khổ, 
 | `src/modules/listings/ui/use-geo-place.ts` | báo địa chỉ của mục lọc tại chỗ; sau khi bấm một mục khác, được ghi địa chỉ lại ngay khi trang rời địa chỉ lúc bấm |
 | `src/app/(app)/settings/company-layer/page.tsx` | dùng khối mới |
 | một tệp mới trong `src/modules/company-config/ui/`, và `index.ts` | khối đọc địa chỉ |
-| mười một bài cũ có dựng trang Bảng hàng | thêm bản giả của `next/headers`; lời đòi giữ nguyên |
+| mười một bài cũ có dựng trang Bảng hàng, gồm `tests/hop-hoi/boxes.tsx` của PR 460 | thêm bản giả của `next/headers`; lời đòi giữ nguyên |
+| `tests/mot-khoi-mot-kieu/declared.ts` | khai năm chỗ ghi địa chỉ của hàng, mỗi chỗ một lý do |
 | `tests/e2e-db/bam-quay-lai.spec.ts` (mới), `tests/bam-quay-lai/**` (mới) | bài của AC-1 tới AC-8 và AC-10 |
 | `tests/e2e-db/don-mot-kieu.spec.ts`, `tests/e2e/nut-luu-dung-cho.spec.ts`, `tests/don-mot-kieu/call-memory.test.tsx`, `tests/don-mot-kieu/pending-address.test.ts`, `tests/company-layer-route.test.ts` | ba bài siết, và hai bài cũ theo tên khối mới |
 

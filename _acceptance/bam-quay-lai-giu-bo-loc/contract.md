@@ -84,7 +84,12 @@ Không đổi quyền hay đường vào của vai nào.
 ## Notes
 
 - Giới hạn đã khai của đường đo: các ca trình duyệt chạy bằng Chromium trên dữ liệu mẫu; nút quay lại của Safari và Firefox không đo.
-- Giới hạn: mở một hồ sơ, đổi bộ lọc bên cạnh, rồi quay lại để đóng hồ sơ thì danh sách giữ bộ lọc vừa chọn, còn địa chỉ ghi bộ lọc
-  lúc trước khi mở hồ sơ, như hôm nay. Không mất dữ liệu; tải lại thì theo địa chỉ.
+- Giới hạn: mở một hồ sơ, đổi bộ lọc, rồi quay lại để đóng hồ sơ, hoặc quay lại làm hồ sơ vừa đóng mở ra, thì danh sách giữ bộ lọc
+  vừa chọn và địa chỉ ghi đúng bộ lọc ấy, kể cả khi vừa tải lại trang. Trước hàng này, vừa tải lại trang rồi quay lại như vậy thì danh
+  sách trở về như trước lúc đổi bộ lọc. Không mất dữ liệu; bấm «Bảng hàng» là về đủ căn. (Câu này thay câu duyệt ngày 27/12/2026; chủ
+  kho nhận ngày 28/12/2026, nguyên văn «Nhận cả hai».)
+- Luật chủ kho chốt ngày 28/12/2026, cùng lời ấy: bấm một dự án, phân khu hay toà ở cột trái thì chỉ đổi nơi; lọc trạng thái và các bộ
+  lọc khác giữ nguyên, kể cả khi mục ấy đang sáng. Giới hạn của hàng này: bấm lại mục đang sáng ngay sau khi đổi trạng thái thì trạng
+  thái vẫn bị bỏ; vừa tải lại trang thì được giữ. Một hàng riêng sẽ làm cho lúc nào cũng giữ.
 - AC-10 là lỗi có từ trước, không do PR 438 đem vào: đo ngày 27/12/2026 trên `main` `5ef09a580` cũng đỏ. NQ-B đã ký luật «đi sang địa
   chỉ khác thì lưới vẫn mở lại như địa chỉ ấy nói» nhưng đo sót đường này.
