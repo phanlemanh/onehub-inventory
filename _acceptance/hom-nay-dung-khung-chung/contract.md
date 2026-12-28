@@ -277,4 +277,6 @@ Hàng này không đổi quyền của vai nào.
   - Trang Hôm nay nặng thêm vì mang hồ sơ của các căn trong danh sách: 8 căn từ 181 790 lên 223 478 byte (nén: 26 268 lên 33 479); 28 căn từ
     252 766 lên 349 824 (nén: 29 328 lên 40 403). Giám sát nhận mức này ngày 28/12.
   - Đóng hồ sơ thì danh sách rộng ra, có dòng bớt một hàng chữ, nên các dòng xê dịch vài chục điểm ảnh dù trang không cuộn.
+  - Khung rộng 320, lúc **sửa** hồ sơ: ô chọn «Loại hình» và «Hướng» chỉ đủ chỗ cho «Theo danh mục…», phần sau bị cắt bằng dấu ba chấm. Như ở
+    Bảng hàng trước hàng này; nay gặp thêm ở Hôm nay khi cửa sổ hẹp.
   - Căn có một lần chào cũ còn mở và một lần chào nhập sau đã đóng: menu «…» ở đầu hồ sơ vẫn làm trên lần chào nhập sau, như ở Bảng hàng.

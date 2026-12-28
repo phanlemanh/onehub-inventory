@@ -136,8 +136,8 @@ const sideways = (page: Page) =>
  * What a button of the frame says, its key and its ✓ too, that does not stand in the room the button keeps for it: its edge
  * less its padding, read from the letters themselves. Words that eat the padding look cut long before they pass the edge.
  */
-const cramped = (page: Page) =>
-  frame(page).evaluate((root) => {
+const cramped = (page: Page, least = 5) =>
+  frame(page).evaluate((root, atLeast) => {
     const out: string[] = [];
     let asked = 0;
     for (const button of root.querySelectorAll<HTMLElement>("button")) {
@@ -165,8 +165,8 @@ const cramped = (page: Page) =>
           out.push(`${what} of «${button.textContent!.trim()}» by ${over} px`);
       }
     }
-    return asked < 5 ? ["too few buttons to ask"] : out;
-  });
+    return asked < atLeast ? ["too few buttons to ask"] : out;
+  }, least);
 
 const axe = async (page: Page) => {
   // The pointer leaves what it pressed: a hover shade is not the state measured here.
@@ -690,7 +690,9 @@ test.describe("a narrow list still has one frame (AC-8)", () => {
 });
 
 test.describe("every size, both schemes, by keyboard (AC-12)", () => {
-  test("the frame, the record and the question: axe, no sideways scroll", async ({ page }) => {
+  test("the frame, the record and the question: axe, no sideways scroll, no word out of its button", async ({
+    page,
+  }) => {
     test.setTimeout(240_000);
     const usual = page.viewportSize()!;
     // 768 has no project of its own: the 1024 one takes it too.
@@ -704,6 +706,11 @@ test.describe("every size, both schemes, by keyboard (AC-12)", () => {
           expect
             .soft(await sideways(page), `${name} · ${at} · ${colorScheme}: sideways`)
             .toEqual([0, 0]);
+          // The question has two buttons, «Đóng» and «Gửi»; the sheet of a phone is measured on its own (AC-7).
+          if (wide)
+            expect
+              .soft(await cramped(page, 2), `${name} · ${at}: out of the room of its button`)
+              .toEqual([]);
           await shot(page, `${name}-${at}-${colorScheme}`);
         };
         await openToday(page, "zalo=ready");
