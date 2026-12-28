@@ -148,7 +148,7 @@ case "${1:-}" in
   # The sample pages: with a database address in the tree's own .env they would open the sign-in page.
   E9)
     don_vi $I/unit-card.test.tsx $I/photo-copy.test.ts $I/photo-group.test.tsx $I/inbox-screen.test.tsx tests/hop-thu-trang.test.tsx \
-      src/modules/contacts/ui/erase-photos.test.tsx tests/language.test.ts tests/the-can-anh-bang-trang-thai.test.ts
+      src/modules/contacts/ui/erase-photos.test.tsx tests/language.test.ts tests/the-can-anh-bang-trang-thai.test.ts tests/the-can-anh-chup-truoc.test.ts
     DATABASE_URL= npx playwright test tests/e2e/the-can-anh.spec.ts
     DATABASE_URL= make ontology
     pha trang-thai
@@ -157,9 +157,13 @@ case "${1:-}" in
     don_vi tests/the-can-anh-thu-that.test.ts
     DATABASE_URL= node "$R/doc-thu-that.mjs"
     ;;
-  # The frames E9U judges.
+  # The frames E9U judges, taken before the round on the very commit that is graded. kiem-anh.sh writes that commit beside them,
+  # and only once this run is green and none of anh.txt is missing.
   anh)
-    THE_CAN_ANH="$PWD/.acceptance-runs/the-can-va-anh-chu-gui/e9u" ZALO_RANG=anh.pw.ts npx playwright test -c "$R/playwright.config.ts"
+    export THE_CAN_ANH="$PWD/.acceptance-runs/the-can-va-anh-chu-gui/e9u"
+    DATABASE_URL= bash "$R/kiem-anh.sh" don
+    ZALO_RANG=anh.pw.ts npx playwright test -c "$R/playwright.config.ts"
+    DATABASE_URL= bash "$R/kiem-anh.sh" dong
     ;;
   # The picture pairs of chung-minh-man.md.
   anh-mau)
