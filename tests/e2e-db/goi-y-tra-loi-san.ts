@@ -284,9 +284,11 @@ export const workOf = (page: Page, { listing }: { listing: string }) =>
 /** The button of a row that opens the drawer. */
 export const askOf = (page: Page, of: { listing: string }) =>
   workOf(page, of).getByRole("button", { name: /^Nhắn · / });
-/** The drawer; the result panel over it is a dialog of its own. */
+/** What the drawer holds, seen or not: on a computer it stays in the frame, unseen, while the unit's record stands there. */
+export const inDrawer = (page: Page) => page.locator('[data-slot="ask-panel"]');
+/** The drawer, as long as a person sees it. The frame around it is there for the unit's record too, so it alone says nothing. */
 export const drawer = (page: Page) =>
-  page.getByRole("dialog").filter({ has: page.locator('[data-slot="ask-panel"]') });
+  page.getByRole("dialog").filter({ has: inDrawer(page).filter({ visible: true }) });
 export async function openAsk(page: Page, of: { listing: string }): Promise<void> {
   await askOf(page, of).click();
   await expect(drawer(page)).toBeVisible();
@@ -296,7 +298,7 @@ export async function closeAsk(page: Page, { typed = false } = {}): Promise<void
   await drawer(page).getByRole("button", { name: "Đóng", exact: true }).click();
   if (typed)
     await pressAnswer(page.getByRole("alertdialog").getByRole("button", { name: "Bỏ thay đổi" }));
-  await expect(drawer(page)).toHaveCount(0);
+  await expect(inDrawer(page)).toHaveCount(0);
 }
 /** Opens the drawer of this unit and waits until these words stand in the suggestion. */
 export async function offeredToday(

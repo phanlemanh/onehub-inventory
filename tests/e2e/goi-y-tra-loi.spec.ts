@@ -8,7 +8,17 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { answerable, dungYen } from "./dung-yen";
-import { four, line, lowered, one, RECORD, STATES, suggests } from "./goi-y-tra-loi-trang-thai";
+import {
+  callPlace,
+  four,
+  line,
+  lowered,
+  one,
+  RECORD,
+  saveCall,
+  STATES,
+  suggests,
+} from "./goi-y-tra-loi-trang-thai";
 import { doors, pressed, said, type Said } from "./hop-thu-du-lieu";
 import type { State } from "./hop-thu-trang-thai";
 import { chupAnh, pageReady, suaTrang } from "./sua-trang";
@@ -131,12 +141,12 @@ test("the keyboard alone: edit, then save", async ({ page }) => {
   await tabTo(page, button(page, "Sửa"), "«Sửa»");
   await answerable(button(page, "Sửa"));
   await page.keyboard.press("Enter");
-  const panel = page.getByRole("dialog", { name: "Kết quả cuộc gọi · SA5 12.08" });
+  const panel = callPlace(page);
   await expect(panel).toBeVisible();
   await tabTo(page, panel.getByRole("textbox", { name: "Giá mới" }), "the price");
   await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.type("4,15 tỷ");
-  await tabTo(page, panel.getByRole("button", { name: "Lưu", exact: true }), "«Lưu»");
+  await tabTo(page, saveCall(page), "«Lưu»");
   await page.keyboard.press("Enter");
   await expect(panel).toHaveCount(0);
   await expect(log(page).getByText(/Đã ghi cho SA5 12\.08/)).toBeVisible();

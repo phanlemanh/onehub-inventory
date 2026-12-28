@@ -25,6 +25,19 @@ const at = String.raw`\d\d:\d\d`;
 const press = (page: Page, name: string) =>
   pressAnswer(page.getByRole("button", { name, exact: true }));
 
+/** Where «Sửa» takes the call: on a phone the sheet, on a computer the unit's record in its call mode (decision 0024). */
+export const callPlace = (page: Page) =>
+  page
+    .getByRole("dialog", { name: `Kết quả cuộc gọi · ${CODE}`, exact: true })
+    .or(
+      page
+        .getByRole("dialog", { name: CODE })
+        .filter({ has: page.locator('[data-slot="call-mode"]') }),
+    );
+/** Its «Lưu», which the record calls «Lưu cuộc gọi». */
+export const saveCall = (page: Page) =>
+  callPlace(page).getByRole("button", { name: /^Lưu( cuộc gọi)?$/ });
+
 const offer = (more: Partial<ShownOffer> = {}): ShownOffer => ({
   ...{ listingId: LISTING, unitCode: CODE, transaction: "sale", version: 1, outcome: "PriceKept" },
   ...{ from: 4_200_000_000, to: null, press: "save" },
@@ -152,8 +165,11 @@ export const STATES: Record<string, State> = {
     change: both(one(lowered), (all) => void (all.told = { recordedBefore: line() })),
     then: async (page) => {
       await press(page, "Sửa");
-      await pressed("Lưu", "Đã ghi trước đó")(page);
-      await page.getByRole("dialog").waitFor({ state: "detached" });
+      await pressAnswer(saveCall(page));
+      await expect(page.getByRole("log").getByText("Đã ghi trước đó").first()).toBeVisible({
+        timeout: SOON_MS,
+      });
+      await expect(callPlace(page)).toHaveCount(0);
     },
     says: ["Đã ghi trước đó: Giữ giá 4,2 tỷ. Bản sửa chưa lưu."],
     hides: NEXT,
@@ -166,8 +182,11 @@ export const STATES: Record<string, State> = {
     change: both(one(lowered), (all) => void (all.told = { notRecorded: "newer" })),
     then: async (page) => {
       await press(page, "Sửa");
-      await page.getByRole("dialog").getByRole("textbox", { name: "Giá mới" }).fill("4,15 tỷ");
-      await pressed("Lưu", "Chưa ghi: chủ nhà vừa nhắn thêm")(page);
+      await callPlace(page).getByRole("textbox", { name: "Giá mới" }).fill("4,15 tỷ");
+      await pressAnswer(saveCall(page));
+      await expect(
+        page.getByRole("log").getByText("Chưa ghi: chủ nhà vừa nhắn thêm").first(),
+      ).toBeVisible({ timeout: SOON_MS });
       const left = page.getByRole("log").getByRole("textbox", { name: `Giá mới · ${CODE}` });
       await expect(left).toHaveValue("4,15 tỷ");
       await expect(left).not.toBeEditable();

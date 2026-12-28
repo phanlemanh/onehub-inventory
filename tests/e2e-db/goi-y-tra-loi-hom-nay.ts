@@ -16,6 +16,7 @@ import {
   closeAsk,
   cutPresses,
   desk,
+  inDrawer,
   type Desk,
   drawer,
   due,
@@ -166,7 +167,7 @@ scene("E4 · hỏi, đọc trả lời và ghi ngay trong ngăn", 420_000, async
   await expect(button(page, "Gửi")).toBeEnabled();
   await page.waitForTimeout(OWN_PRESS_MS + 50);
   await button(page, "Gửi").dblclick();
-  await expect(drawer(page)).toHaveCount(0);
+  await expect(inDrawer(page)).toHaveCount(0);
   await until(() => w.calls("send-text").length > 0, "the question was never sent", LOOKED_MS);
   await said(w, a, "Để 4 tỷ 1 nhé em, để 4 tỷ 1 thôi");
 
@@ -403,16 +404,21 @@ const insideDrawer = (page: Page) =>
   drawer(page).evaluate((el) => el.contains(document.activeElement));
 /** The call lies over the drawer, or in its place: all its buttons can be pressed, and none of the drawer behind it. */
 async function overDrawer(page: Page, what: string): Promise<void> {
-  if ((await page.locator('[data-slot="record-panel"]').count()) > 0) {
+  const framed = (await page.locator('[data-slot="record-panel"]').count()) > 0;
+  if (framed) {
     await expect(page.locator('[data-slot="record-panel"]'), `${what}: a second panel`).toHaveCount(
       1,
     );
     await expect(drawer(page), `${what}: the drawer is in the way`).toBeHidden();
   }
   for (const one of await panel(page).getByRole("button").all()) await one.click({ trial: true });
-  // By the DOM: what lies behind a dialog has no role any more.
+  // By the DOM: what lies behind a dialog has no role any more. In the frame the buttons around it are the record's.
   const behind = await page
-    .locator('[role="dialog"]:has([data-slot="ask-panel"]) button')
+    .locator(
+      framed
+        ? '[data-slot="ask-panel"] button'
+        : '[role="dialog"]:has([data-slot="ask-panel"]) button',
+    )
     .evaluateAll((all) =>
       all
         .filter((el) => {
@@ -525,7 +531,7 @@ scene("E11 · chỉ bàn phím, đang gõ và đang đọc phía trên", 600_000
   const drop = page.getByRole("alertdialog").getByRole("button", { name: "Bỏ thay đổi" });
   await answerable(drop);
   await drop.press("Enter");
-  await expect(drawer(page)).toHaveCount(0);
+  await expect(inDrawer(page)).toHaveCount(0);
   await expect(workOf(page, a), "the row stays on Today after it was recorded").toHaveCount(0, {
     timeout: LOOKED_MS,
   });

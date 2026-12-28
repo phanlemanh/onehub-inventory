@@ -521,6 +521,8 @@ describe("a unit the page has no record of", () => {
   it.each([
     ["it came to them since", () => unitsFor(TWO)],
     ["the inventory could not be read", () => unitsOf(null, [], GIVEN)],
+    // The sample company of a development machine, which is never read again (tests/e2e/goi-y-tra-loi.spec.ts).
+    ["the page shows the sample company", () => unitsOf(DATA, [], { ...GIVEN, live: false })],
   ])("%s: the call opens all the same, filled in, and nothing is read", async (_why, units) => {
     await open("", units());
     await press("Sửa");

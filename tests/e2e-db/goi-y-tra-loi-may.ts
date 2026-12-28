@@ -3,6 +3,7 @@
 // the dev server of this run has one.
 import { expect, type Page, type Request } from "@playwright/test";
 
+import { OWN_PRESS_MS } from "../../src/components/candidate/own-press";
 import type { Scenes } from "./giao-san";
 import { another, enter, entryOf, openInbox, rowOf, send } from "./hop-thu-san";
 import {
@@ -162,6 +163,9 @@ scene(
       await spend(w, WAYS[way] === "spent" ? 200 : 1);
       await turn(w, way !== "off");
       const before = ended;
+      // Rows of the list come up at one place as it scrolls: a press there right after the last one is a double click
+      // (second-press.ts), and opens nothing.
+      await page.waitForTimeout(OWN_PRESS_MS);
       const from = performance.now();
       await rowOf(page, owners[n]!).click();
       await expect(entryOf(page, words(n))).toBeVisible({ timeout: LOOKED_MS });
