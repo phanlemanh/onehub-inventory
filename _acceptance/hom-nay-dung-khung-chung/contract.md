@@ -288,3 +288,5 @@ Hàng này không đổi quyền của vai nào.
   - Khung rộng 320, lúc **sửa** hồ sơ: ô chọn «Loại hình» và «Hướng» chỉ đủ chỗ cho «Theo danh mục…», phần sau bị cắt bằng dấu ba chấm. Như ở
     Bảng hàng trước hàng này; nay gặp thêm ở Hôm nay khi cửa sổ hẹp.
   - Căn có một lần chào cũ còn mở và một lần chào nhập sau đã đóng: menu «…» ở đầu hồ sơ vẫn làm trên lần chào nhập sau, như ở Bảng hàng.
+  - Ô nhắn mở trong khung: phím Tab dừng thêm một lần ở thân khung, như ở mọi hồ sơ, rồi mới tới danh sách tin. Ngăn đáy trên điện thoại không
+    có chỗ dừng ấy.
