@@ -20,6 +20,13 @@ const SOURCE = db("nguon");
 const MESSAGE = db("tin");
 const LINE = db("anh");
 const DOORS = db("cua");
+// The test of row ZL-3: what everybody is told of one conversation, and what the two fields of this row say to one reader alone.
+const SAME_ANSWER = "tests/db/giao-man.db.test.ts";
+const PRESS_TO_ALL = [
+  `${M}/conversation-store.ts`,
+  "case when e.author_user_id::text = current_setting('app.user_id', true) then e.request_id::text end as press",
+  "e.request_id::text as press",
+];
 const LOST = `${UI}/photo-group-lost.test.tsx`;
 const GROUP = `${UI}/photo-group.test.tsx`;
 const WRITE = `${UI}/write-box.test.tsx`;
@@ -1922,14 +1929,44 @@ export const BREAKS = [
     of: "E2",
     name: "the press of somebody else is said",
     want: "the press of somebody else is said",
+    edits: [PRESS_TO_ALL],
+    check: [DOORS, "which press made a message or a note is said to the one who pressed alone"],
+  },
+  {
+    of: "E2",
+    name: "the press of a note is said to all who read the conversation",
+    want: "the press of somebody else is said",
+    edits: [PRESS_TO_ALL],
+    check: [SAME_ANSWER, "nothing is left out in silence"],
+  },
+  ...layers(
+    "E2",
+    "the units of a colleague are named to whom the conversation is given",
+    "a unit is named as theirs that they do not keep",
+    [SAME_ANSWER, "is told the name of the owner and nothing else about them"],
+    {
+      "the question whose the unit is": [
+        [
+          "src/modules/listings/my-units.ts",
+          "l.list_agent_user_id::text = current_setting('app.user_id', true)\n  and exists",
+          "exists",
+        ],
+      ],
+      "the rule of the rows": [KEPT_BY_ALL],
+    },
+  ),
+  {
+    of: "E2",
+    name: "the units to attach are named without asking whether they may attach one",
+    want: "a unit to attach is named to who may attach none",
     edits: [
       [
-        "src/modules/messaging/conversation-store.ts",
-        "case when e.author_user_id::text = current_setting('app.user_id', true) then e.request_id::text end as press",
-        "e.request_id::text as press",
+        "src/modules/messaging/on-line.ts",
+        '  if ((rows[0] as { scope: string | null } | undefined)?.scope !== "own") return [];\n',
+        "  void rows;\n",
       ],
     ],
-    check: [DOORS, "which press made a message or a note is said to the one who pressed alone"],
+    check: [DOORS, "the role is taken away while the unit is still in their name"],
   },
   {
     of: "E2",

@@ -1,6 +1,17 @@
 // The breaks of the state page (E9): the browser at 1440 on made-up answers, no database. `only` is the test that has to see it.
 const UI = "src/modules/messaging/ui/inbox";
 const WORDS = "every state says its words and stands still";
+const OVER_A_LOST = "a line about photos comes over a lost message";
+const AS_HIGH_AS_ITS_LINES = [
+  `${UI}/conversation-pane.tsx`,
+  " [&_[data-slot=message-scroller-content]]:min-h-0",
+  "",
+];
+const WHERE_LINES_END = [
+  `${UI}/conversation-pane.tsx`,
+  "[box?.offsetHeight, list?.offsetHeight, ...ends]",
+  "[box?.offsetHeight, list?.offsetHeight]",
+];
 export const STATE_BREAKS = [
   {
     of: "E9",
@@ -64,13 +75,26 @@ export const STATE_BREAKS = [
     ],
     only: "«Thôi» in the erase box",
   },
+  // Two layers hold a short conversation: a list as high as its lines, and the look at where each line ends (decision 121).
   {
     of: "E9",
-    name: "a short conversation moves «Gửi lại» without a word",
+    name: "a short conversation moves «Gửi lại» without a word: without the height of the lines still blocked",
+    want: null,
+    edits: [AS_HIGH_AS_ITS_LINES],
+    only: OVER_A_LOST,
+  },
+  {
+    of: "E9",
+    name: "a short conversation moves «Gửi lại» without a word: without the look at where each line ends still blocked",
+    want: null,
+    edits: [WHERE_LINES_END],
+    only: OVER_A_LOST,
+  },
+  {
+    of: "E9",
+    name: "a short conversation moves «Gửi lại» without a word: without both",
     want: "sent again by a press on its way to what stood there",
-    edits: [
-      [`${UI}/conversation-pane.tsx`, " [&_[data-slot=message-scroller-content]]:min-h-0", ""],
-    ],
-    only: "a line about photos comes over a lost message",
+    edits: [AS_HIGH_AS_ITS_LINES, WHERE_LINES_END],
+    only: OVER_A_LOST,
   },
 ];

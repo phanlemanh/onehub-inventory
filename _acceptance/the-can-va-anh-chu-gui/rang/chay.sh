@@ -89,7 +89,7 @@ case "${1:-}" in
   E2)
     don_vi $M/card-store.test.ts $M/inbox-http.test.ts $I/unit-card.test.tsx $I/write-box.test.tsx $I/drafts.test.tsx $I/card-lost.test.tsx $I/kept-press.test.ts $I/press-rule.test.ts \
       $I/inbox-screen.test.tsx
-    db the-can-anh-cua the-can-anh-hai-lop the-can-anh-roi-kho
+    db the-can-anh-cua the-can-anh-hai-lop the-can-anh-roi-kho giao-man
     man the
     pha E2
     pha trinh-duyet E2

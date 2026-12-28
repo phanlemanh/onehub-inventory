@@ -141,7 +141,10 @@ describe("who may", () => {
     expect(d.calls).toHaveLength(1);
     expect(await setRoles(w, "LA", "TeamLead")).toBe("ok");
     expect(await all()).toEqual([200, 200, 200, 403, 409, 403]);
-    expect((await d.open(owner)).body.myUnits).toEqual([]);
+    expect(
+      (await d.open(owner)).body.myUnits,
+      "a unit to attach is named to who may attach none",
+    ).toEqual([]);
     expect(await stored(w)).toEqual(NOTHING);
     expect(await setRoles(w, "LA", "ListAgent")).toBe("ok");
     expect(await all()).toEqual([200, 200, 200, 200, 200, 200]);

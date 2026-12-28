@@ -196,6 +196,11 @@
 | E2 | thêm | what was pressed is kept as it was said | «what was said is kept on the device» | `src/modules/messaging/ui/inbox/kept-press.test.ts` |
 | E2 | thêm | a browser that keeps nothing stops the message | «the message was stopped» | `src/modules/messaging/ui/inbox/kept-press.test.ts` |
 | E2 | thêm | the press of somebody else is said | «the press of somebody else is said» | `tests/db/the-can-anh-cua.db.test.ts` |
+| E2 | thêm | the press of a note is said to all who read the conversation | «the press of somebody else is said» | `tests/db/giao-man.db.test.ts` |
+| E2 | một lớp | the units of a colleague are named to whom the conversation is given: without the question whose the unit is still blocked | vẫn bị chặn | `tests/db/giao-man.db.test.ts` |
+| E2 | một lớp | the units of a colleague are named to whom the conversation is given: without the rule of the rows still blocked | vẫn bị chặn | `tests/db/giao-man.db.test.ts` |
+| E2 | thêm | the units of a colleague are named to whom the conversation is given: without the question whose the unit is and the rule of the rows | «a unit is named as theirs that they do not keep» | `tests/db/giao-man.db.test.ts` |
+| E2 | thêm | the units to attach are named without asking whether they may attach one | «a unit to attach is named to who may attach none» | `tests/db/the-can-anh-cua.db.test.ts` |
 | E2 | thêm | no press is said to anybody | «a lost press is not found again» | `tests/db/the-can-anh-cua.db.test.ts` |
 | E2 | thêm | a message seen in the conversation is let go only at the next reading | «nothing went, and the box looks as if it had» | `src/modules/messaging/ui/inbox/card-lost.test.tsx` |
 | E2 | thêm | words seen in the conversation after all are still said to be unsure | «still not known though it is there» | `src/modules/messaging/ui/inbox/drafts.test.tsx` |
@@ -222,4 +227,6 @@
 | E9 | thêm | a photo without a name | «axe button-name» | `tests/e2e/the-can-anh.spec.ts` |
 | E9 | thêm | the column of a conversation does not scroll where it has no room | ««Gửi» is out of reach» | `tests/e2e/the-can-anh.spec.ts` |
 | E9 | thêm | the erase box grows when the list of photos comes | «the button that erases comes to where «Thôi» stood» | `tests/e2e/the-can-anh.spec.ts` |
-| E9 | thêm | a short conversation moves «Gửi lại» without a word | «sent again by a press on its way to what stood there» | `tests/e2e/the-can-anh.spec.ts` |
+| E9 | một lớp | a short conversation moves «Gửi lại» without a word: without the height of the lines still blocked | vẫn bị chặn | `tests/e2e/the-can-anh.spec.ts` |
+| E9 | một lớp | a short conversation moves «Gửi lại» without a word: without the look at where each line ends still blocked | vẫn bị chặn | `tests/e2e/the-can-anh.spec.ts` |
+| E9 | thêm | a short conversation moves «Gửi lại» without a word: without both | «sent again by a press on its way to what stood there» | `tests/e2e/the-can-anh.spec.ts` |
