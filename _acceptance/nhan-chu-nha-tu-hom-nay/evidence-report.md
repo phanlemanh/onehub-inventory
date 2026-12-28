@@ -159,7 +159,7 @@ human_signoff:
   run_id: minted-nhan-chu-nha-tu-hom-nay-E11U-r2
   exit_code: 0
   baseline: n-a
-  verifier: không có nguồn
+  verifier: config:executors.ui-check
   verified_at: 2026-12-28T00:59:08Z
   screenshot: evidence/E11U-list-360.png
   observed: |
