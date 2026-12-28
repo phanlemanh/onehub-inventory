@@ -61,6 +61,8 @@ export interface Scene {
   run: string;
   /** The conversation with contacts[0], the owner of listings[0], who wrote in it. */
   talk: string;
+  /** The conversation of somebody nobody knows, given to LA by the team lead (row ZL-3). */
+  unknown: string;
 }
 
 /**
@@ -188,7 +190,23 @@ export async function scene(suffix: string, breakFile?: string): Promise<Scene> 
      update conversations set last_in_seq = (select seq from written), last_entry_at = now() where id = $2`,
     [w.A, talk],
   );
-  return { w, listings, contacts, unitKey, photo, run, talk };
+  // Row ZL-3 (migration 076): a lookup of the owner's number showed that very person, or nobody could answer them.
+  await o.query(
+    `insert into number_lookups (company_id, number_id, account, conversation_id)
+     select v.company_id, n.id, v.account, v.id
+       from conversations v join contact_numbers n on n.contact_id = v.contact_id and n.gone_at is null where v.id = $1`,
+    [talk],
+  );
+  const unknown = (
+    await o.query<{ id: string }>(
+      `insert into conversations (company_id, channel_id, account, zalo_user, last_in_seq, last_entry_at,
+                                  assigned_to, assigned_by, assigned_at, assignment)
+       select company_id, channel_id, account, 'khoa-nguoi-la', 1, now(), $2, $3, now(), gen_random_uuid()
+         from conversations where id = $1 returning id`,
+      [talk, w.id.LA, w.id.TL],
+    )
+  ).rows[0]!.id;
+  return { w, listings, contacts, unitKey, photo, run, talk, unknown };
 }
 
 /** Units kept by and contacts in charge of `user` in A, read as the owner. */
@@ -474,6 +492,12 @@ export const DOORS: Record<string, Door> = {
     sql: `select 1 from app.messaging_place_task(jsonb_build_object('kind', 'ask-friend', 'conversationId', $1::uuid,
             'greeting', 'Chào anh/chị', 'requestId', gen_random_uuid())) a where a ? 'taskId'`,
     params: (s) => [s.talk],
+    seeded: true,
+  },
+  // Row ZL-3 (migration 076): what somebody unknown says of themselves is written by whoever has the conversation.
+  saveSenderAsContact: {
+    sql: "select 1 where app.messaging_claim($1, '0900000019') = 'saved'",
+    params: (s) => [s.unknown],
     seeded: true,
   },
 };

@@ -170,7 +170,7 @@ test("the number is changed while Zalo still looks: the late answer about the ol
   await expect(typed(page)).toContainText("Đang tìm…");
   await number(page).fill("0900000040");
   await until(
-    async () => (await at.w.tasks("find-user"))[0]!.state === "done",
+    async () => (await at.w.tasks("find-user"))[0]?.state === "done",
     "the old number was never answered",
     15_000,
   );

@@ -109,6 +109,7 @@ export function inboxIn({ zalo, lost }: Pick<State, "zalo" | "lost">): Said {
     talks[contactId] = {
       ...{ id: talk, contactId, name, units: owner.units, status: "open", waiting: false },
       ...{ block: "never-wrote", entries: [], more: false, keptUnits: [] },
+      ...{ inCharge: [], assignedTo: null, assignment: null },
     };
   });
 }
@@ -309,10 +310,13 @@ export const ROW_ONLY: Record<string, Pick<State, "zalo" | "says" | "buttons">> 
     buttons: [LOOK],
   },
 };
-/** Declared by a screen and measured by a test of its own, which is not a row of the table above. */
+/**
+ * Declared by a screen and measured by a test of its own, which is not a row of the table above. The team lead's
+ * («truong-nhom», row ZL-3) is tests/e2e-db/giao-bon-noi.spec.ts: one lookup and one invitation in each record and the table.
+ */
 export const ON_THEIR_OWN: Record<Place, string[]> = {
-  inventory: ["not-connected", "short-number"],
-  contacts: ["not-connected", "column", "not-owner"],
+  inventory: ["not-connected", "short-number", "truong-nhom"],
+  contacts: ["not-connected", "column", "not-owner", "truong-nhom"],
   inbox: [],
 };
 /** Zalo may say these of anybody; the approved table has no row for them, and they are measured all the same. */

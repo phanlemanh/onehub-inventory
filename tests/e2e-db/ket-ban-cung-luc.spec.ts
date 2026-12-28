@@ -4,6 +4,7 @@
 // Four times in a test, so that none of them is long.
 import { expect, test, type Page } from "@playwright/test";
 
+import { readFirst } from "../e2e/dung-yen";
 import { signInWithCode } from "./dang-nhap-vai";
 import { another } from "./hop-thu-san";
 import {
@@ -47,6 +48,8 @@ for (const first of [1, 5, 9, 13, 17])
           await inResult(screen, INVITE).click();
           await greeting(screen).fill("Chào chị, em xin kết bạn ạ.");
         }
+        // «Gửi lời mời» may come up under the press on «Kết bạn»: any sooner is still that press. Then both press at once.
+        await Promise.all(screens.map(readFirst));
         await Promise.all(screens.map((screen) => inResult(screen, SEND).click()));
         for (const screen of screens) {
           await expect(result(screen), `time ${time}: no mark`).toContainText(MARK, SOON);
