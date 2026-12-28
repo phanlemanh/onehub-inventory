@@ -4,6 +4,23 @@
 > thắng mọi câu của sổ này về lùi bản và về việc bản đang chạy có yên không. Đọc nó trước khi lùi bản, và khi một lượt
 > đưa bản lên đỏ lúc vừa xoay.
 
+> **Đưa bản thật từ `a668d8b89` lên bản có migration 054 trở đi?** **Làm lúc không ai nhập liệu.** Migration 054 khoá bảng sự
+> kiện rồi mới khoá bảng tin rao, còn ứng dụng đang chạy ghi theo thứ tự ngược lại, nên hai bên có thể chặn nhau. Khi ấy bước
+> `migration` đỏ với `deadlock detected`, và người đang lưu có thể thấy báo lỗi máy chủ.
+>
+> - **Trước khi lên:** chọn giờ vắng, nhắn các sàn ngừng nhập liệu cho tới khi bản mới lên xong. Chỉ xem thì không sao.
+> - **Bước `migration` đỏ với `deadlock detected`:** tệp đang áp được huỷ trọn, bản cũ vẫn phục vụ. Chắc chắn không còn ai đang
+>   ghi rồi chạy lại từ bước 1; lần sau áp tiếp từ tệp ấy. Không chạy lại liên tục khi vẫn còn người ghi.
+> - **Đã thử tới đâu:** 29/12/2026, trên dữ liệu mẫu ở máy dev, có độ trễ giả 200 ms như khi lệnh chạy xa cơ sở dữ liệu: khoảng
+>   2 hay 8 lần ghi mỗi giây thì cả 10 lượt đều đỏ, mỗi lượt đã thử lại 8 lần; khoảng một lần ghi mỗi 2 giây thì 2 trên 3 lượt
+>   xong ngay, lượt kia xong ở lần hai. Mọi lần ghi được báo đã lưu đều còn đúng một lần. Nâng từ `26e7b28ff` thì 17/17 lượt
+>   xong ngay. Chưa đo trên Supabase thật.
+
+> **Người dùng đang mở sẵn trang từ trước khi lên bản mới?** Dặn các sàn **tải lại trang** khi bản mới đã lên, nhất là người đang
+> sửa bảng phí hay vai thành viên. Hai chỗ ấy ở trang cũ không lưu được nữa: màn báo «Chưa lưu được…» và bấm «Thử lại» vẫn vậy.
+> Chữ đã gõ còn trên màn nhưng chưa được lưu; chép ra, tải lại trang rồi gõ lại. Giá, ô của căn và cuộc gọi thì vẫn lưu được.
+> Đo ngày 29/12/2026 từ `a668d8b89` và `26e7b28ff` lên `bcce9bece`, trên máy tính.
+
 Đưa một commit của nhánh `main` lên bản thử, rồi lên bản thật. Lệnh đi từng bước và dừng ở bước đỏ đầu tiên; trước khi
 gắn tên miền, một bước đỏ không đổi gì ở bản đang phục vụ người dùng. Mục lục và bảng biến: [README.md](README.md).
 
