@@ -17,6 +17,10 @@ BASE = "b2fa5ee9c02d58593544f6a284d029bb564421f1"
 CASES, SKIPPED = 19356, 7
 # What other rows brought in by a merge: a case one of them put away or gave another name is not this row's doing.
 MERGED = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ban-da-ghep.txt")
+# A case skipped on purpose that another row brought in, by file and by name, with its commit: any other one counts.
+SKIPPED_BY = {
+    ("tests/gia-chua-ro-don-vi-quet.test.ts", "take the snapshot on the base commit"): "0af677a0bcba9a2515e04ae032c3ba7507501fe0",
+}
 # The commit this row was graded at: a commit that has it in it holds this row's own work and excuses nothing.
 OWN = "3250a57b3a36ac160fb5cc1128f78b62035022d3"
 TEST = re.compile(r"\.(test|spec)\.tsx?$")
@@ -99,6 +103,33 @@ def check_names() -> int:
     return 1 if bad or not seen else 0
 
 
+def brought_in() -> set[tuple[str, str]]:
+    """The skipped cases other rows brought in. One that its commit does not have, or that the base had, stops the check."""
+    others = merged()
+    for (path, name), sha in SKIPPED_BY.items():
+        there = subprocess.run(["git", "show", f"{sha}:{path}"], capture_output=True, text=True)
+        at_base = subprocess.run(["git", "cat-file", "-e", f"{BASE}:{path}"], capture_output=True).returncode == 0
+        if sha not in others or there.returncode or name not in names(there.stdout) or at_base:
+            sys.exit(f"not a case that commit {sha[:9]} brought in: {path}: {name}")
+    return set(SKIPPED_BY)
+
+
+def skips(results: dict[str, list[dict]], told: int) -> bool:
+    """No more cases skipped than at the base, but for the ones named in SKIPPED_BY. Every skipped case is printed."""
+    theirs, ours, seen = brought_in(), 0, 0
+    for path, cases in sorted(results.items()):
+        for case in cases:
+            if case["status"] in ("passed", "failed"):
+                continue
+            seen += 1
+            by = SKIPPED_BY.get((path, case["title"])) if (path, case["title"]) in theirs else None
+            theirs.discard((path, case["title"]))
+            ours += not by
+            print(f"skipped{f', brought in by {by[:9]}' if by else ''}: {path}: {case['fullName']}")
+    print(f"{seen} skipped, {seen - ours} brought in by other rows; {ours} left, {SKIPPED} at the base")
+    return seen == told and ours <= SKIPPED
+
+
 def run() -> int:
     env = dict(os.environ, NO_COLOR="1", DATABASE_URL="")
     # Python writes this into its own environment when the shell names no locale; the suite gets the shell's, as `npm test` does.
@@ -113,7 +144,7 @@ def run() -> int:
         ran = {}
         if os.path.isfile(count):
             with open(count, encoding="utf-8") as f:
-                ran = {os.path.relpath(r["name"], os.getcwd()): len(r["assertionResults"]) for r in json.load(f)["testResults"]}
+                ran = {os.path.relpath(r["name"], os.getcwd()): r["assertionResults"] for r in json.load(f)["testResults"]}
     out = re.sub(r"\x1b\[[0-9;]*m", "", done.stdout + done.stderr)
     print(out[-3000:])
     print("\n".join(dict.fromkeys(re.findall(r"^ FAIL .*", out, re.M))))
@@ -121,9 +152,10 @@ def run() -> int:
     if done.returncode or not total or total[1]:
         return 1
     before = set(git("ls-tree", "-r", "--name-only", BASE).splitlines())
-    kept = sum(n for path, n in ran.items() if path in before)
-    print(f"{total[4]} cases, {kept} of them in the files of the base, which had {CASES}; {total[3] or 0} skipped, {SKIPPED} at the base")
-    return 0 if sum(ran.values()) == int(total[4]) and kept >= CASES and int(total[3] or 0) <= SKIPPED else 1
+    kept = sum(len(cases) for path, cases in ran.items() if path in before)
+    print(f"{total[4]} cases, {kept} of them in the files of the base, which had {CASES}")
+    few = skips(ran, int(total[3] or 0))
+    return 0 if sum(map(len, ran.values())) == int(total[4]) and kept >= CASES and few else 1
 
 
 if __name__ == "__main__":
