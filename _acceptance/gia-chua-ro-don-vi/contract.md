@@ -5,7 +5,7 @@ slug: gia-chua-ro-don-vi
 risk_tier: T2
 surfaces: [ui, api]
 screens: [inventory, today, nhap-tep]
-status: implemented
+status: verified
 approved_by: Phan Le Manh
 approved_at: 2026-12-26
 design_doc: _acceptance/gia-chua-ro-don-vi/design.md
@@ -107,3 +107,5 @@ Hàng này không đổi vai nào vào màn nào.
   - (b) Giữ như hôm nay: tệp bán chọn «Triệu» bị ghi thấp hơn thật 1.000 lần.
 - **Phần đã ký bị chạm ở AC-6.** AC-5 đã duyệt của `cot-gia-hieu-phay-nghin` mở thêm cho ô này, chỉ ở lần nạp đầu. Bản thử rộng hơn, kể cả khi nhớ Đồng, làm đỏ hai ca đã ký nói rõ `4,65 ; 4,7 ; 4,8 ; 4.650.000` nhớ Đồng thì ô cuối ra 4,65 triệu, nên bỏ phần ấy.
 - **Một câu cho cả cột (AC-10), đo trên bản thử.** 53 bảng giá bán (2.400 ô, 1.797 giá khác nhau) và một cột thuê tự dựng 60 giá, ba cách viết, năm trạng thái đơn vị: sau một câu trả lời, 0 ô còn hỏi, 0 ô sai. Không giá nào của 53 bảng xa giá ở giữa quá 5 lần. Cột lẫn `4,650 ; 8,000 ; 5,200`: bấm «tỷ» rồi trả lời riêng `8,000` thì ra 4,65 tỷ · 8 triệu · 5,2 tỷ. Bản thử đo cách đọc, chưa có màn hỏi.
+- Ngoài-1 (máy định tuyến 2026-12-28, đề xuất S4 known-limits): Khi nạp tệp, sau khi đã trả lời câu chung, câu hỏi riêng của một giá vẫn có thể báo «Chưa đọc ra số tiền» nếu dòng đầu mang giá ấy bị bỏ ra hoặc là căn đã có tin. Máy vẫn ghi đúng giá theo câu trả lời, nhưng người nạp có thể tưởng chưa xong và gõ lại. — `src/modules/imports/ui/value-questions.tsx`
+- Ngoài-2 (máy định tuyến 2026-12-28, đề xuất S4 known-limits): Hôm nay người dùng không gặp gì: phí môi giới ngoài khoảng vẫn bị chặn gửi và có báo. Nhưng nếu sau này luật chặn ấy bị hỏng ở vài trường hợp, bài kiểm không phát hiện, và cuộc gọi có thể được gửi mà bỏ mất giá thực nhận vừa gõ. — `tests/gia-chua-ro-don-vi-man.test.tsx`
