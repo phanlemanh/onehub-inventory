@@ -35,7 +35,7 @@ Hợp đồng qua Cổng Phạm vi theo chính các lời ấy, mang ngày 27/12
 (28/12, 06:02). Người ghi `approved` là phiên soạn. Đây không phải chữ ký bằng chứng: Cổng Bằng chứng vẫn chờ chủ kho.
 
 Theo giám sát, lời ấy phủ bốn việc: «Ghi cuộc gọi» ở Hôm nay mở hồ sơ căn ở chế độ gọi, bỏ ngăn riêng; ô nhắn về khung chung; cuộc gọi vào
-lịch sử của căn, cả «Không nghe máy»; rào chặn ngăn riêng. Bảy chỗ dưới đây **không** nằm trong lời chủ kho. Phiên soạn và giám sát quyết
+lịch sử của căn, cả «Không nghe máy»; rào chặn ngăn riêng. Tám chỗ dưới đây **không** nằm trong lời chủ kho. Phiên soạn và giám sát quyết
 lúc làm, và thẻ Cổng Bằng chứng nêu lại từng chỗ để chủ kho xét:
 
 - đang gõ mà rời trang (thanh bên, ô tìm, menu tài khoản, nút Lùi) thì hỏi trước, ở cả Hôm nay và Bảng hàng (AC-4);
@@ -44,6 +44,8 @@ lúc làm, và thẻ Cổng Bằng chứng nêu lại từng chỗ để chủ k
 - từ Hôm nay nay xem được chủ nhà và ảnh của căn, đúng quyền của chính người ấy ở Bảng hàng (AC-9). Đây là quyền xem;
 - trang Hôm nay mang theo hồ sơ của các căn trong danh sách nên nặng thêm (con số ở mục Notes);
 - nút lưu ở máy tính đo từ 28 điểm ảnh, không còn đòi 44 ở cửa sổ 1024 (`bai-cu-phai-doi.md`);
+- ở khung rộng 320, hai nút «Bao phí» và «Không bao phí» của phần tính giá xuống dòng khi chữ không vừa, nên cao thêm khoảng 15 điểm ảnh.
+  Đổi ở cả Bảng hàng; từ khung 400 trở lên và ở điện thoại không nút nào đổi chiều cao (AC-12);
 - câu hỏi giá lệch xa, ở máy tính. **Chủ kho đã ký câu khác** cho ngăn cũ của Hôm nay (hồ sơ `cham-hai-lan-khong-doi-gia`, AC-3 tới AC-5, cỡ
   1024 và 1440), nên thẻ ký hỏi riêng một câu về chỗ này, không gộp vào danh sách. Ở chế độ gọi: tiêu điểm ở lại chỗ vừa bấm, không
   nhảy sang «Thôi»; câu hỏi chỉ có nút xác nhận, còn «Thôi» là nút sẵn ở chân khung; từ ô giá thì lưu bằng Ctrl + Enter, Enter một
