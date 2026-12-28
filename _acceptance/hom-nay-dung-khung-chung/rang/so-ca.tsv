@@ -50,6 +50,7 @@ roi-that	mau	tests/e2e/roi-trang-hoi-truoc.spec.ts	26	78
 roi-that	mau	tests/e2e/lui-va-toi.spec.ts	12	36
 roi-that	mau	tests/e2e/ngan-goi-hoi-truoc-khi-bo.spec.ts	9	27
 khung-that	mau	tests/e2e/hom-nay-dung-khung-chung.spec.ts	48	92
+khung-that	mau	tests/e2e/nhan-chu-nha-man-thap.spec.ts	2	6
 khung-that	mau	tests/e2e/qua-moc-768.spec.ts	9	27
 khung-that	mau	tests/e2e/ghi-cuoc-goi.spec.ts	15	17
 khung-that	mau	tests/e2e/nut-do-du-tuong-phan.spec.ts	4	12

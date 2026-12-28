@@ -316,3 +316,7 @@ Hàng này không đổi quyền của vai nào.
   - Căn có một lần chào cũ còn mở và một lần chào nhập sau đã đóng: menu «…» ở đầu hồ sơ vẫn làm trên lần chào nhập sau, như ở Bảng hàng.
   - Ô nhắn mở trong khung: phím Tab dừng thêm một lần ở thân khung, như ở mọi hồ sơ, rồi mới tới danh sách tin. Ngăn đáy trên điện thoại không
     có chỗ dừng ấy.
+  - Ô nhắn ở màn thấp (điện thoại xoay ngang): bấm Tab tới «Gửi» thì cạnh dưới của vòng tiêu điểm bị che hết ở 1 trên 10 lúc tại 844×390 và
+    5 trên 10 lúc tại 667×375 (mất 3 trên 3 điểm). Ba cạnh kia thấy đủ, nút vẫn thấy trọn và bấm được. Câu «thấy trọn bốn cạnh» của AC-12 mới
+    đúng ở năm khổ đã đo, chưa đúng ở màn thấp. Ảnh ở `evidence/man-thap/`: hai ảnh bị che, một ảnh đủ. Giám sát nhận ngày 28/12, chữa sau 31/12.
+  - Ở 844×390, khi có hai chủ nhà hoặc chữ dài, «Gửi» của ô nhắn nằm dưới mép và phải cuộn mới thấy.
