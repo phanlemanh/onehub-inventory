@@ -89,7 +89,7 @@ mã trên `main` sau khi #460 đã vào, không xếp chồng lên ZL-6. Trướ
 <!-- <<<UX-STATE-TABLE -->
 | Trạng thái | Chữ |
 | --- | --- |
-| Mất câu trả lời, nội dung còn nguyên (Hỏi-2, lối khuyên) | «Chưa rõ cuộc gọi đã lưu chưa vì mất kết nối mạng. Bấm «Lưu» lại là được, không bị ghi thành hai cuộc.» Máy chủ lỗi: «… vì máy chủ báo lỗi. …» |
+| Mất câu trả lời, nội dung còn nguyên (Hỏi-2, lối khuyên) | «Chưa rõ cuộc gọi đã lưu chưa vì mất kết nối mạng. Bấm «Lưu» lại là được, không bị ghi thành hai cuộc.» Máy chủ lỗi: «… vì máy chủ báo lỗi. …». Câu gọi đúng tên nút của khối: «Lưu» ở ngăn kết quả, «Lưu cuộc gọi» ở trạng thái Gọi |
 | Mất câu trả lời, đã đổi nội dung, hay kết quả cũ không còn chọn được | câu hôm nay: «Chưa rõ cuộc gọi đã lưu chưa vì … Xem «Lịch sử» của căn trước khi ghi lại.» |
 | Mất mạng từ trước lần gửi đầu | câu hôm nay: «Chưa lưu — mất kết nối mạng. …» |
 | Vừa ghi một cuộc như thế (Hỏi-1, lối khuyên) | «Bạn vừa ghi «Không nghe máy» cho căn này lúc 14:05. Ghi thêm một cuộc nữa?» Nút: «Ghi thêm cuộc này», «Thôi» |

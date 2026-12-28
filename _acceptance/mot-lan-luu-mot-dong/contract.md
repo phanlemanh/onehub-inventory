@@ -56,7 +56,7 @@ từ khối nhắc cọc và tạm ngừng ở Hôm nay. Danh sách «Gọi ch�
   ghi thêm đúng một cuộc. «Thôi»: rời cuộc gọi, không ghi, đúng như «Thôi» hôm nay: đã gõ chữ hay số thì màn hỏi «Bỏ thay đổi?» trước,
   bỏ thì chữ mất, ở lại thì chữ còn; chưa gõ gì thì rời ngay. Quá 10 phút, khác kết quả, khác ghi chú, cuộc trước của người khác hay ghi từ tin nhắn thì không hỏi.
 - AC-9 (Hỏi-2, theo lối khuyên): Given cuộc gọi vừa gửi mất câu trả lời và nội dung còn nguyên, Then câu dưới các lựa chọn bảo bấm
-  «Lưu» lại và nói không bị ghi thành hai cuộc, kể cả khi lần bấm lại rơi vào lúc máy mất mạng. When máy mất mạng từ trước lần gửi đầu
+  nút lưu lại, gọi đúng tên nút của khối, và nói không bị ghi thành hai cuộc, kể cả khi lần bấm lại rơi vào lúc máy mất mạng. When máy mất mạng từ trước lần gửi đầu
   và không còn lần nào chưa rõ, Then vẫn là câu «Chưa lưu — mất kết nối mạng…» của hôm nay. Câu báo sau khi đã rời cuộc gọi không đổi.
 - AC-10: Given một yêu cầu không mang mã lần bấm, từ trang mở trước khi phát hành, Then lưu được và cho kết quả như hôm nay; Given
   trang mới gửi tới máy chủ của bản trước, Then cuộc gọi vẫn lưu được; Given danh sách mọi nơi máy chủ tạo dòng dữ liệu mới, Then mỗi

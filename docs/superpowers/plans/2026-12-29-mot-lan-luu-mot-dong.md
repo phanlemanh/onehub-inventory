@@ -121,10 +121,10 @@
 
 **Files:** Modify `call-mode.tsx`, `call-result.tsx`, `call-copy.ts` (đều ở `src/modules/listings/ui/record-parts/`) · Create `tests/mot-lan-luu/screen.test.tsx`
 
-**Interfaces:** Consumes Task 4, 5. Produces trong `CALL_COPY`: `pressAgain(why)`, `onceMore(outcome, time)`, `confirmOnceMore`.
+**Interfaces:** Consumes Task 4, 5. Produces trong `CALL_COPY`: `pressAgain(why, button)`, `onceMore(outcome, time)`, `confirmOnceMore`.
 
 - Chữ, đúng từng chữ:
-  - `pressAgain`: «Chưa rõ cuộc gọi đã lưu chưa vì mất kết nối mạng. Bấm «Lưu» lại là được, không bị ghi thành hai cuộc.»; máy chủ lỗi: «… vì máy chủ báo lỗi. …»
+  - `pressAgain`: «Chưa rõ cuộc gọi đã lưu chưa vì mất kết nối mạng. Bấm «Lưu» lại là được, không bị ghi thành hai cuộc.»; máy chủ lỗi: «… vì máy chủ báo lỗi. …». `button` là chữ của nút lưu trong khối: «Lưu» hay «Lưu cuộc gọi»
   - `onceMore`: «Bạn vừa ghi «Không nghe máy» cho căn này lúc 14:05. Ghi thêm một cuộc nữa?»; khác ngày hôm nay thì kèm ngày, theo định dạng ngày giờ chung của kho.
   - `confirmOnceMore`: «Ghi thêm cuộc này».
 - [ ] Viết E3 theo `expected`, ba chỗ ghi. Chạy. Expected: đỏ.
