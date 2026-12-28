@@ -342,6 +342,20 @@ describe("cai gi khong ra khoi cua", () => {
     expect(text, "full phone in the page").not.toMatch(/\d{9}/);
   });
 
+  it("the search passes over the scene's price in the field of the price, and nowhere else", () => {
+    const left = (said: object) => JSON.stringify(said).replaceAll(SCENE_PRICE, "");
+    expect(left({ listPrice: 3000000000, keeper: "me" })).not.toMatch(/\d{9}/);
+    for (const said of [
+      { unitCode: "3000000000" },
+      { phone: 3000000000 },
+      { listPrice: "3000000000" },
+      { listPrice: 30000000001 },
+      { listPrice: 3000000001 },
+      { lastListPrice: 3000000000 },
+    ])
+      expect(left(said), `passed over in ${JSON.stringify(said)}`).toMatch(/\d{9}/);
+  });
+
   it("no channel, or no owner with a number: no row has the button", async () => {
     const w = await make("nut");
     const { listing } = await talk(w);
