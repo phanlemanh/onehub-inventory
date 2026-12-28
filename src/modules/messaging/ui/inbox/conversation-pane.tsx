@@ -221,7 +221,7 @@ function UnitStrip({ view, onOpen }: { view: ConversationView; onOpen: () => voi
 
 const writtenAt = (entry: EntryView) => (entry.kind === "in" ? entry.wroteAt : entry.at);
 
-/** How long «Gửi lại» is held at most under a list whose height changes without a pause. */
+/** For how long a list whose height changes without a pause starts the wait of «Gửi lại» again; the last wait comes on top of it. */
 const HELD_MS = 3 * OWN_PRESS_MS;
 
 function Said({ view, now, actions }: { view: ConversationView; now: Date; actions: TalkActions }) {
@@ -238,8 +238,8 @@ function Said({ view, now, actions }: { view: ConversationView; now: Date; actio
     if (!box.current || typeof ResizeObserver === "undefined") return;
     const frame = new ResizeObserver(() => shown());
     frame.observe(box.current);
-    // And as anything among the messages comes, goes or gets another height. While that never ends, it is held no longer
-    // than `HELD_MS`: a button that takes no press at all is of no use to anybody.
+    // And as anything among the messages comes, goes or gets another height. While that never ends, the wait starts again for
+    // `HELD_MS` and no longer: a button that takes no press at all is of no use to anybody.
     let began = -Infinity;
     let last = -Infinity;
     const lines = new ResizeObserver(() => {

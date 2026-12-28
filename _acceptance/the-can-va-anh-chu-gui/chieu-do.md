@@ -194,6 +194,7 @@
 | E2 | thêm | the press of somebody else is said | «the press of somebody else is said» | `tests/db/the-can-anh-cua.db.test.ts` |
 | E2 | thêm | no press is said to anybody | «a lost press is not found again» | `tests/db/the-can-anh-cua.db.test.ts` |
 | E2 | thêm | a message seen in the conversation is let go only at the next reading | «nothing went, and the box looks as if it had» | `src/modules/messaging/ui/inbox/card-lost.test.tsx` |
+| E2 | thêm | words seen in the conversation after all are still said to be unsure | «still not known though it is there» | `src/modules/messaging/ui/inbox/drafts.test.tsx` |
 | E2 | thêm | words that were changed are another message once it was seen | «one press made two messages» | `src/modules/messaging/ui/inbox/press-rule.test.ts` |
 | E2 | thêm | the words beside a card make it another message once it was seen | «one press made two messages» | `src/modules/messaging/ui/inbox/press-rule.test.ts` |
 | E2 | thêm | another unit is the same message | «a message sent on purpose was swallowed» | `src/modules/messaging/ui/inbox/press-rule.test.ts` |

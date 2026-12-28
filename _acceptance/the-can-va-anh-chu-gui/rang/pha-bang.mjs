@@ -1927,6 +1927,16 @@ export const BREAKS = [
   },
   {
     of: "E2",
+    name: "words seen in the conversation after all are still said to be unsure",
+    want: "still not known though it is there",
+    edits: [[`${UI}/drafts.tsx`, "!press.there && [now, now.trim()]", "[now, now.trim()]"]],
+    check: [
+      `${UI}/drafts.test.tsx`,
+      "words seen in the conversation after all are not «unsure» any more",
+    ],
+  },
+  {
+    of: "E2",
     name: "words that were changed are another message once it was seen",
     want: "one press made two messages",
     edits: [[`${UI}/drafts.tsx`, ": this.texts.has(key) || !!card", ": false"]],

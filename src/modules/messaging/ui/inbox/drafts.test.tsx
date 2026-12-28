@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
+import type { EntryView } from "../../conversation";
 import { Drafts, InboxDrafts, useDraft, useDrafts, useLeftDrafts } from "./drafts";
 
 afterEach(() => {
@@ -212,5 +213,18 @@ describe("a card beside the words", () => {
     drafts.write("reply x", "dạ");
     drafts.press("x", "reply", "dạ", undefined, card(5)).lost();
     expect(drafts.left()).toMatchObject([{ text: "dạ", unsure: true }]);
+  });
+  it.each([
+    ["with its card", card(5)],
+    ["words alone", undefined],
+  ])("words seen in the conversation after all are not «unsure» any more: %s", (_, chosen) => {
+    const drafts = new Drafts("a");
+    if (chosen) drafts.choose("x", chosen);
+    drafts.write("reply x", "dạ");
+    const lost = drafts.press("x", "reply", "dạ", undefined, chosen);
+    lost.lost();
+    expect(drafts.isUnsure("x", "reply"), "the scene: nothing was lost").toBe(true);
+    drafts.seen([{ id: "e", seq: 2, kind: "out", press: lost.id } as unknown as EntryView]);
+    expect(drafts.isUnsure("x", "reply"), "still not known though it is there").toBe(false);
   });
 });
