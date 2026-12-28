@@ -57,7 +57,7 @@ evals:
     executor: test
     cmd: bash _acceptance/mot-lan-luu-mot-dong/rang/chay.sh doors
     paths: ["src/**/*.ts", "db/migrations/**", "tests/mot-lan-luu/**"]
-    expected: "exit 0; đọc mọi câu tạo dòng trong src và trong hàm của db/migrations còn hiệu lực, in số đếm khác 0; mỗi câu khớp đúng một dòng khai thuộc một trong bốn loại, kèm lý do. Cuộc gọi khai «có mã lần bấm»; ảnh căn và lần nạp tệp khai «chưa có, để lát sau». Chiều đỏ: thêm một câu tạo dòng không khai → «undeclared: <tệp>»; dòng khai không còn câu nào khớp → «declared but gone: <tên>»"
+    expected: "exit 0; đọc mọi câu tạo dòng trong src và trong hàm của db/migrations còn hiệu lực, in số đếm khác 0; mỗi câu khớp đúng một dòng khai thuộc một trong bốn loại, kèm lý do. Câu tạo dòng có nhiều nơi gọi thì khai từng nơi: cuộc gọi từ cửa lưu căn «có mã lần bấm», từ gợi ý trả lời tin nhắn «chống lặp bằng cách khác» khi lối ấy đã có trong main; ảnh căn và lần nạp tệp khai «chưa có, để lát sau». Chiều đỏ: thêm một câu tạo dòng, hay một nơi gọi mới, không khai → «undeclared: <tệp>»; dòng khai không còn câu nào khớp → «declared but gone: <tên>»"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E7

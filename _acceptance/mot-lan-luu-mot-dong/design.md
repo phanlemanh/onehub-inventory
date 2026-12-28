@@ -46,9 +46,15 @@ Gửi lại mã cũ mà máy chủ báo căn đã bị đổi thì chắc cuộc
 
 ## Chỗ chồng với ZL-6
 
-ZL-6 chuyển phần lưu căn sang hàm `saveChange` và thêm nguồn cho cuộc gọi. Hàng này nên đứng trên ZL-6. Phần chèn vào hàm ấy chỉ vài dòng
-vì luật nằm ở tệp mới. Mã nằm ở phần đầu của yêu cầu, nên cửa ghi từ tin nhắn không nhận nó. Không tệp nào của hàng này nằm trong
-phần đọc tin mà ZL-6 đã đo và khoá.
+ZL-6 chuyển phần lưu căn sang hàm `saveChange` và thêm trường tuỳ chọn `source` cho `recordOwnerCall` (migration 085). Hàng này cắt
+nhánh từ `main`, không xếp chồng lên ZL-6, và gộp sau ZL-6 nếu hàng ấy kịp mốc; ZL-6 bị dời thì vào thẳng.
+
+- **Mã là trường tuỳ chọn ở `recordOwnerCall`.** Không có mã thì ghi như hôm nay, cột `request_key` để trống. Cuộc gọi ghi từ gợi ý
+  trả lời đã tự chống ghi hai lần theo gợi ý, nên không gửi mã và không phải đổi. Mã nằm ở phần đầu của yêu cầu, nên lối ấy cũng không
+  nhận nhầm.
+- **Hai lối dùng chung một câu tạo dòng.** Vì vậy phép đo E6 khai theo nơi gọi, không chỉ theo câu tạo dòng.
+- **Bỏ qua cuộc ghi từ tin nhắn** khi tìm cuộc giống: chỉ thêm được khi cột nguồn đã có. ZL-6 chưa vào thì chưa có cuộc nào như vậy.
+- Phần chèn vào chỗ lưu căn chỉ vài dòng vì luật nằm ở tệp mới. Không tệp nào của hàng này nằm trong phần đọc tin mà ZL-6 đã đo và khoá.
 
 <!-- <<<UX-SPEC-TEMPLATE -->
 ## Đặc tả UX

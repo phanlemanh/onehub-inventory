@@ -60,7 +60,7 @@ từ khối nhắc cọc và tạm ngừng ở Hôm nay. Danh sách «Gọi ch�
 - AC-10: Given một yêu cầu không mang mã lần bấm, từ trang mở trước khi phát hành, Then lưu được và cho kết quả như hôm nay; Given
   trang mới gửi tới máy chủ của bản trước, Then cuộc gọi vẫn lưu được; Given danh sách mọi nơi máy chủ tạo dòng dữ liệu mới, Then mỗi
   nơi khai một trong bốn loại: có mã lần bấm; chống lặp bằng cách khác; lặp là đúng ý; chưa có, để lát sau. Ảnh căn và lần nạp tệp
-  khai loại thứ tư.
+  khai loại thứ tư. Cuộc gọi ghi từ gợi ý trả lời tin nhắn khai «chống lặp bằng cách khác»: lối ấy không phải gửi mã và không đổi.
 
 Nếu Hỏi-1 chọn không hỏi: AC-8 bỏ; ở AC-2, thay câu hỏi bằng câu bảo xem «Lịch sử» trước, một lần; cuộc trùng sau khi tải lại trang
 ghi thành giới hạn. Nếu Hỏi-2 giữ câu cũ: AC-9 bỏ, các tiêu chí khác không đổi.
