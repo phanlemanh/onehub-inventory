@@ -1,6 +1,6 @@
 # Components
 
-Written from the design ledgers at 220dbc90f384. Do not change it here: change a ledger, then write it again with make design-exports.
+Written from the design ledgers at d32687543d72. Do not change it here: change a ledger, then write it again with make design-exports.
 
 - **ActionPermissionProvider** (atom), `src/components/candidate/action-permission.tsx`: permitted
 - **BottomSheet** (organism), `src/components/candidate/bottom-sheet.tsx`: open, onClose, title, returnFocus
@@ -19,7 +19,7 @@ Written from the design ledgers at 220dbc90f384. Do not change it here: change a
 - **FilterMark** (organism), `src/components/candidate/filter-strip.tsx`: column
 - **FieldMissing** (organism), `src/components/candidate/form-dialog.tsx`: field
 - **InDialog** (organism), `src/components/candidate/form-dialog.tsx`: value
-- **FormDialog** (organism), `src/components/candidate/form-dialog.tsx`: trigger, title, description, submitLabel, busyLabel, busy, open, onOpenChange, onSubmit, formError, refused, slot, badge, missing, focusSubmit, focusCancel, askBeforeDiscard, irreversible, closeLabel, hideSubmit
+- **FormDialog** (organism), `src/components/candidate/form-dialog.tsx`: trigger, title, description, submitLabel, busyLabel, busy, open, onOpenChange, onSubmit, formError, refused, slot, badge, missing, focusSubmit, focusCancel, askBeforeDiscard, resumed, irreversible, closeLabel, hideSubmit
 - **ListFace** (organism), `src/components/candidate/framed-list.tsx`: name, sub, avatar
 - **FramedList** (template), `src/components/candidate/framed-list.tsx`: title, count, headAction, rows, footer, slot, controlWidth, controlBesideName, waiting, empty
 - **HistoryTimeline** (molecule), `src/components/candidate/history-timeline.tsx`: items
@@ -212,6 +212,7 @@ Written from the design ledgers at 220dbc90f384. Do not change it here: change a
 - **FillFrame** (template), `src/components/templates/fill-frame.tsx`: covers
 - **LoginLayout** (template), `src/components/templates/login-layout.tsx`: heading, lead, footer
 - **NavMenu** (template), `src/components/templates/nav-menu.tsx`: items, roles
+- **NoticeRegions** (template), `src/components/templates/notice-regions.tsx`: label
 - **PageHeader** (template), `src/components/templates/page-header.tsx`: title, action
 - **PageSkeleton** (template), `src/components/templates/page-skeleton.tsx`
 - **PageState** (template), `src/components/templates/page-state.tsx`: kind, onRetry, busy, returnTo, homeHref

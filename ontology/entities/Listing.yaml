@@ -146,6 +146,24 @@ rules:
   - id: own-value-beats-catalog
     description: For each of the five unit attributes, and of the eight land and road attributes of a low-rise unit, a listing shows its own value when it has one, typed by the company before one read from an imported file, and the catalog unit's value otherwise; the catalog never overwrites an own value, and an own value and its source are set and cleared together. An own value the machine supplemented comes after the catalog's (row NT-D). (Rows 3h and DT-8; the eight in src/modules/listings/land-road.ts).
     implemented_in: src/modules/listings/unit-attributes.ts
+  - id: typed-price-with-two-readings-refused
+    description: >-
+      A price typed or pasted with both marks between groups of three digits («4.650.000,500») is one price to one person
+      and another to the next, so no field that takes a typed price reads it: nothing is saved, the words stay as typed
+      and the place says they are not understood (row gia-chua-ro-don-vi). What the net to seller does in a call is
+      `call-waits-for-the-net-typed` of OwnerCall.
+    implemented_in: src/modules/listings/edit-rules.ts
+    functions:
+      - src/modules/listings/edit-rules.ts#hasMixedMarks
+      - src/modules/listings/edit-rules.ts#readPrice
+  - id: big-price-change-asks
+    description: >-
+      A new asking price more than 20 % above or below the one kept is asked again with the old and the new price, and
+      saves nothing until a person confirms; exactly 20 % does not ask, nor does a listing without a price. In the unit
+      record the question holds back every part being saved with it (row gia-chua-ro-don-vi).
+    implemented_in: src/modules/listings/edit-rules.ts
+    functions:
+      - src/modules/listings/edit-rules.ts#priceAsksAgain
 
 # Row NT-F names these ten properties. Row NT-D gave the listings table the first two, which only an import writes; the
 # other eight wait for a row of their own (its Hỏi-1, 2026-12-22), and no action writes them yet.

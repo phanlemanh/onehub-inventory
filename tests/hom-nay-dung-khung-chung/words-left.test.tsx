@@ -121,10 +121,7 @@ const openCall = async () => {
 };
 
 describe("a call with one box typed in, and nothing else", () => {
-  // A net that is no number gives no price, and is not asked about yet: row gia-chua-ro-don-vi mends that box.
-  const TYPED = { ...BOXES, net: { ...BOXES["net"]!, text: "3 tỷ" } };
-
-  it.each(Object.entries(TYPED))("asks before the words of «%s» are dropped", async (name, how) => {
+  it.each(Object.entries(BOXES))("asks before the words of «%s» are dropped", async (name, how) => {
     await openCall();
     await how.first?.();
     await P.typeIn(box(name), how.text);
@@ -149,8 +146,6 @@ describe("a call with one box typed in, and nothing else", () => {
 describe("a call whose unit can no longer be read", () => {
   it.each(Object.entries(BOXES))("keeps what stood in the box «%s»", async (name, how) => {
     const again = await openCall();
-    // The net alone, no number, is not yet something typed for the frame (row gia-chua-ro-don-vi).
-    if (name === "net") await P.typeIn(box("note"), BOXES["note"]!.text);
     await how.first?.();
     await P.typeIn(box(name), how.text);
     expect(box(name)!.value, "the scene: it is not in its box").toBe(how.text);

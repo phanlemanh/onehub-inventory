@@ -8,7 +8,7 @@
 // The last group: a double press beside the question, or on «Ở lại», at four paces, presses nothing under it; nor does one
 // press beside the question of the erase box. Its controls: a press of its own, one at another place, two in an open menu.
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { test, type Locator, type Page } from "@playwright/test";
 
 import { OWN_PRESS_MS } from "../../src/components/candidate/own-press";
 import { FRAME_COPY } from "../../src/components/templates/frame-copy";
@@ -24,6 +24,7 @@ import { COPY_COPY } from "../../src/modules/sharing/ui/copy-text";
 import { SEND_COPY } from "../../src/modules/sharing/ui/send-copy";
 
 import { answerable, dungYen, pressAnswer } from "./dung-yen";
+import { expect, pacedFinger, pacedMouse, SLOW, slowed } from "./hai-cu";
 import { panelOf, stripOf, tickShown } from "./gui-link-chon";
 import { isPhone, regionReady } from "./phone-list";
 import { pageReady, suaTrang, themKieu } from "./sua-trang";
@@ -387,8 +388,12 @@ test.describe("the page read again for the filter the grid wrote (NQ-B)", () => 
 // what was under it. The second press of a double click then lands there, on «Lưu» or on «Xoá tên và số»
 // (src/components/candidate/second-press.ts), and nobody asked for that.
 test.describe("a double press on the question presses nothing under it (NQ-B)", () => {
+  // On a page slowed CPU_RATE times too (_acceptance/hop-hoi-mot-cach-tra-loi/rang/chay.sh hai-lan-bam); unset, as it is.
+  test.beforeEach(({ page }, info) => slowed(page, info));
   /** From a quick double click to a slow double tap. */
   const GAPS = [90, 157, 250, 400];
+  /** And right before the pause ends: only where the time is written into the presses, for no machine waits that exactly. */
+  const PACES = [...GAPS, 590];
   /** A button by its name, also while the question hides the page under it from the accessibility tree. */
   const hiddenToo = (within: Locator, name: string) =>
     within.getByRole("button", { name, exact: true, includeHidden: true });
@@ -425,38 +430,14 @@ test.describe("a double press on the question presses nothing under it (NQ-B)", 
     const box = (await el.boundingBox())!;
     return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
   };
-  const twice = async (page: Page, { x, y }: Spot, gap: number) => {
-    await page.mouse.click(x, y);
-    await page.waitForTimeout(gap);
-    await page.mouse.click(x, y);
+  /** Two presses at one place, `gap` apart; `wait` is how long the machine takes between them, whatever the presses say. */
+  const twice = async (page: Page, spot: Spot, gap: number, wait = gap) => {
+    const press = await pacedMouse(page);
+    await press(spot);
+    await page.waitForTimeout(wait);
+    await press(spot, gap);
     // Long enough for a save that left to be seen, and for the next press to be one of its own.
     await page.waitForTimeout(OWN_PRESS_MS + 100);
-  };
-  /**
-   * The time between the next two presses, from one going down to the other going down, by the clock of the press itself, as the
-   * product reads it (`pressTime`). A click of the test comes back only once the page has drawn what it opened: a clock of the
-   * test counts that too.
-   */
-  const nextTwo = async (page: Page): Promise<() => Promise<number>> => {
-    const downs = await page.evaluateHandle(() => {
-      const at: number[] = [];
-      window.addEventListener("pointerdown", (e) => void at.push(e.timeStamp), { capture: true });
-      return at;
-    });
-    return async () => {
-      const at = await downs.jsonValue();
-      expect(at, "the page did not hear two presses").toHaveLength(2);
-      return at[1]! - at[0]!;
-    };
-  };
-  /**
-   * Two presses that only say something when they come within the pause: `pair` makes them and gives the time between them. Too
-   * slow, they are made once more; slow again, the case is red, for it has measured nothing.
-   */
-  const atOnce = async (pair: () => Promise<number>) => {
-    let took = await pair();
-    if (took >= OWN_PRESS_MS) took = await pair();
-    expect(took, "the two presses came too far apart").toBeLessThan(OWN_PRESS_MS);
   };
   /** How often the button itself was pressed: a form that refuses to save counts too. */
   const counted = async (page: Page, button: Locator) => {
@@ -536,7 +517,7 @@ test.describe("a double press on the question presses nothing under it (NQ-B)", 
       page,
     }, info) => {
       test.skip(!widths.includes(info.project.name), widths.join(" and "));
-      test.setTimeout(150_000);
+      test.setTimeout(150_000 * SLOW);
       const written = countWrites(page);
       const stay = question(page).getByRole("button", { name: FRAME_COPY.discard.stay });
       const begin = async () => {
@@ -551,7 +532,7 @@ test.describe("a double press on the question presses nothing under it (NQ-B)", 
       // went through changed the page: the next try begins again from the start.
       const wrong: string[] = [];
       for (const on of ["save", "stay"] as const)
-        for (const gap of GAPS) {
+        for (const gap of PACES) {
           await save(page).scrollIntoViewIfNeeded();
           await field(page).focus();
           await page.keyboard.press("Escape");
@@ -581,6 +562,35 @@ test.describe("a double press on the question presses nothing under it (NQ-B)", 
       expect(await now.presses(), "a press of its own on «Lưu» is lost").toBe(1);
     });
 
+  // The machine takes as long in both: only the time written into the second press differs. Were it not read, both would end alike.
+  for (const [gap, counts] of [
+    [590, 0],
+    [610, 1],
+  ] as const)
+    test(`the page goes by the time of the press: ${gap} ms apart, however late it comes, «Lưu» is pressed ${counts} times`, async ({
+      page,
+    }, info) => {
+      test.skip(!["360", "1440"].includes(info.project.name), "360 and 1440");
+      const { open, field, text, save } = SAVED["sửa căn"]!;
+      await open(page);
+      await field(page).fill(text);
+      const presses = await counted(page, save(page));
+      await save(page).scrollIntoViewIfNeeded();
+      await field(page).focus();
+      await page.keyboard.press("Escape");
+      await expect(question(page)).toBeVisible();
+      await dungYen(page);
+      const spot = await middle(save(page));
+      expect(await putsAway(page, spot), "the first press closes nothing").toBe(true);
+      await twice(page, spot, gap, 900);
+      expect(
+        await presses(),
+        counts
+          ? "a press of its own on «Lưu» is lost"
+          : "the second press went through the question",
+      ).toBe(counts);
+    });
+
   test("a press at once at another place counts: × asks again", async ({ page }, info) => {
     test.skip(!["360", "1440"].includes(info.project.name), "360 and 1440");
     const { open, field, text, save } = SAVED["sửa chủ nhà"]!;
@@ -594,15 +604,11 @@ test.describe("a double press on the question presses nothing under it (NQ-B)", 
     const { x, y } = await middle(save(page));
     const close = await middle(slot(page, "record-panel-close"));
     expect(await putsAway(page, { x, y }), "the first press closes nothing").toBe(true);
-    await atOnce(async () => {
-      const apart = await nextTwo(page);
-      await page.mouse.click(x, y);
-      await page.waitForTimeout(150);
-      await page.mouse.click(close.x, close.y);
-      await expect(question(page), "a press of its own is lost").toBeVisible();
-      await dungYen(page);
-      return apart();
-    });
+    const press = await pacedMouse(page);
+    await press({ x, y });
+    await page.waitForTimeout(150);
+    await press(close, 150);
+    await expect(question(page), "a press of its own is lost").toBeVisible();
   });
 
   test("after a press beside a menu closes it, the next one at once counts, at another place and at the same", async ({
@@ -656,33 +662,25 @@ test.describe("a double press on the question presses nothing under it (NQ-B)", 
         return null;
       }, near);
       expect(spot, "no empty place beside the menu").not.toBeNull();
-      const apart = await nextTwo(page);
-      await page.mouse.click(spot!.x, spot!.y);
+      const press = await pacedMouse(page);
+      await press(spot!);
       const left = await page.evaluate(() => ({
         menu: !!document.querySelector('[role="menu"]:not([data-closed])'),
         record: !!document.querySelector('[data-slot="record-panel"]'),
       }));
       expect(left, "the press did not close the menu alone").toEqual({ menu: false, record: true });
-      return { spot: spot!, apart };
-    };
-    const next = async (at: Spot) => {
-      await page.waitForTimeout(90);
-      await page.mouse.click(at.x, at.y);
+      return { spot: spot!, press };
     };
 
-    await atOnce(async () => {
-      const { apart } = await closeMenu(false);
-      await next(await middle(call));
-      await expect(started, "a press at once at another place is lost").toBeVisible();
-      return apart();
-    });
+    const other = await closeMenu(false);
+    await page.waitForTimeout(90);
+    await other.press(await middle(call), 90);
+    await expect(started, "a press at once at another place is lost").toBeVisible();
     // The button was in sight all along: the first press only closed the menu, the second is meant for it.
-    await atOnce(async () => {
-      const { spot, apart } = await closeMenu(true);
-      await next({ x: spot.x, y: spot.y + 12 });
-      await expect(started, "a press on a button in sight is lost").toBeVisible();
-      return apart();
-    });
+    const same = await closeMenu(true);
+    await page.waitForTimeout(90);
+    await same.press({ x: same.spot.x, y: same.spot.y + 12 }, 90);
+    await expect(started, "a press on a button in sight is lost").toBeVisible();
   });
 
   test("two quick presses in a menu that stays open both count", async ({ page }, info) => {
@@ -696,25 +694,22 @@ test.describe("a double press on the question presses nothing under it (NQ-B)", 
     await dungYen(page);
     const was = await item.getAttribute("aria-checked");
     const spot = await middle(item);
-    await atOnce(async () => {
-      const apart = await nextTwo(page);
-      await page.mouse.click(spot.x, spot.y);
-      await page.waitForTimeout(90);
-      expect(await item.getAttribute("aria-checked"), "the first press did nothing").not.toBe(was);
-      await page.mouse.click(spot.x, spot.y);
-      await expect(item, "the second press in an open menu is lost").toHaveAttribute(
-        "aria-checked",
-        was!,
-      );
-      return apart();
-    });
+    const press = await pacedMouse(page);
+    await press(spot);
+    await page.waitForTimeout(90);
+    expect(await item.getAttribute("aria-checked"), "the first press did nothing").not.toBe(was);
+    await press(spot, 90);
+    await expect(item, "the second press in an open menu is lost").toHaveAttribute(
+      "aria-checked",
+      was!,
+    );
   });
 
   test("the question of the erase box covers it: one press beside it erases nobody, nor do two", async ({
     page,
   }, info) => {
     test.skip(!["360", "414", "1440"].includes(info.project.name), "360, 414 and 1440");
-    test.setTimeout(150_000);
+    test.setTimeout(150_000 * SLOW);
     const calls = () =>
       page.evaluate(
         () => (window as unknown as { __sampleContactCalls?: string[] }).__sampleContactCalls ?? [],
@@ -747,7 +742,7 @@ test.describe("a double press on the question presses nothing under it (NQ-B)", 
     };
     // Said at the end, as above: that the button is not covered, and whether the presses there erased somebody.
     const wrong: string[] = [];
-    const PRESSES = [null, ...GAPS];
+    const PRESSES = [null, ...PACES];
     /** How many times each place was pressed. */
     const pressed = { near: 0, lowest: 0 };
     /** How many places the question left free, each time it was read. */
@@ -820,11 +815,12 @@ test.describe("a double press on the question presses nothing under it (NQ-B)", 
         await page.keyboard.press("Escape");
         await expect(question(page)).toBeVisible();
         await dungYen(page);
-        const { x, y } = await middle(save(page));
-        await page.touchscreen.tap(x, y);
+        const spot = await middle(save(page));
+        const press = await pacedFinger(page);
+        await press(spot);
         if (gap !== null) {
           await page.waitForTimeout(gap);
-          await page.touchscreen.tap(x, y);
+          await press(spot, gap);
         }
         await page.waitForTimeout(OWN_PRESS_MS + 100);
         expect(

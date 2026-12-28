@@ -232,7 +232,7 @@ export function AccountMenu({
                   onValueChange={(value) => void switchTo(String(value))}
                 >
                   {account.companies.map((c) => (
-                    <DropdownMenuRadioItem key={c.id} value={c.id} closeOnClick>
+                    <DropdownMenuRadioItem key={c.id} value={c.id}>
                       {c.name}
                     </DropdownMenuRadioItem>
                   ))}

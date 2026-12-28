@@ -11,7 +11,7 @@
 //   confirms ever confirms. Red once the guard is gone AND «Lưu» or Enter confirms what is being asked;
 // - a double press on «Bỏ thay đổi?», which stands over the button: the rule of second-press.ts on what a closed box uncovers;
 // - Enter held as a save fails: a button that saves is disabled and loses the focus. Red once the guard AND that are gone.
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { test, type Locator, type Page } from "@playwright/test";
 
 import { OWN_PRESS_MS } from "../../src/components/candidate/own-press";
 import { FRAME_COPY } from "../../src/components/templates/frame-copy";
@@ -19,6 +19,7 @@ import { defaultFeeSchedule } from "../../src/modules/company-config/fee-schedul
 import { CALL_COPY } from "../../src/modules/listings/ui/record-parts/call-copy";
 
 import { dungYen, readFirst } from "./dung-yen";
+import { comesUp, expect, pacedFinger, pacedKey, pacedMouse, SLOW, slowed } from "./hai-cu";
 import { pageReady, suaTrang } from "./sua-trang";
 
 /** A sample listing on offer, kept by the viewer (ghi-cuoc-goi.spec.ts). */
@@ -122,6 +123,7 @@ function clear(when: string, leave: Box, pressed: readonly Box[]) {
 }
 
 test.describe("nut-luu-dung-cho", () => {
+  test.beforeEach(({ page }, info) => slowed(page, info));
   for (const [name, place] of Object.entries(PLACES)) {
     test(name, async ({ page }, info) => {
       test.skip(
@@ -179,6 +181,13 @@ test.describe("nut-luu-dung-cho", () => {
 
   type Ways = (page: Page, at: ReturnType<typeof atRecord>) => Record<string, () => Promise<void>>;
   const LONG = OWN_PRESS_MS + 200;
+  /** Between the two presses of a quick double one. */
+  const QUICK = 90;
+  const twiceBy = async (page: Page, name: "Space" | "Enter", held = 0) => {
+    const press = await pacedKey(page, name);
+    await press();
+    await press(QUICK, held);
+  };
   const keyed = async (page: Page, name: string, held = 0) => {
     await page.keyboard.down(name);
     if (held > 0) await page.waitForTimeout(held);
@@ -194,18 +203,9 @@ test.describe("nut-luu-dung-cho", () => {
   };
   const priceBox = (page: Page) => page.getByRole("textbox", { name: "Giá mới" });
   const byHand: Ways = (page, { save, mode }) => ({
-    "Space twice": async () => {
-      await keyed(page, "Space");
-      await keyed(page, "Space");
-    },
-    "Space again, held": async () => {
-      await keyed(page, "Space");
-      await keyed(page, "Space", LONG);
-    },
-    "Enter twice": async () => {
-      await keyed(page, "Enter");
-      await keyed(page, "Enter");
-    },
+    "Space twice": () => twiceBy(page, "Space"),
+    "Space again, held": () => twiceBy(page, "Space", LONG),
+    "Enter twice": () => twiceBy(page, "Enter"),
     "Enter, held": () => holdEnter(page),
     // In a box of the call mode Enter alone does nothing: Ctrl and Enter save.
     "Enter in the price, held": async () => {
@@ -214,10 +214,17 @@ test.describe("nut-luu-dung-cho", () => {
       await holdEnter(page);
       if (mode) await page.keyboard.up("Control");
     },
-    "a double click": () => save.dblclick(),
+    "a double click": async () => {
+      const at = await middle(page, save);
+      const press = await pacedMouse(page);
+      await press(at);
+      await press(at, QUICK);
+    },
     "a click again, held": async () => {
-      await save.click();
-      await save.click({ delay: LONG });
+      const at = await middle(page, save);
+      const press = await pacedMouse(page);
+      await press(at);
+      await press(at, QUICK, LONG);
     },
   });
   /** The middle of the button, where a finger comes down. */
@@ -228,18 +235,16 @@ test.describe("nut-luu-dung-cho", () => {
   };
   const byFinger: Ways = (page, { save }) => ({
     "a double tap": async () => {
-      const { x, y } = await middle(page, save);
-      await page.touchscreen.tap(x, y);
-      await page.touchscreen.tap(x, y);
+      const at = await middle(page, save);
+      const press = await pacedFinger(page);
+      await press(at);
+      await press(at, QUICK);
     },
     "a tap again, held": async () => {
       const at = await middle(page, save);
-      await page.touchscreen.tap(at.x, at.y);
-      const finger = await page.context().newCDPSession(page);
-      await finger.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [at] });
-      await page.waitForTimeout(LONG);
-      await finger.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-      await finger.detach();
+      const press = await pacedFinger(page);
+      await press(at);
+      await press(at, QUICK, LONG);
     },
   });
 
@@ -310,11 +315,15 @@ test.describe("nut-luu-dung-cho", () => {
       const saves = await counted(page, true, whereItFails(info.project.name).open);
       const { save } = atRecord(page, info.project.name);
       await page.locator('[data-call-choice="keep"]').click();
-      const { x, y } = await middle(page, save);
-      await page.touchscreen.tap(x, y);
-      // Heard as it is drawn: an `expect` looks again after a while, and the pause could be over by then.
-      await problem(page).waitFor();
-      await page.touchscreen.tap(x, y);
+      const at = await middle(page, save);
+      const failed = await comesUp(page, "[data-slot=call-problem]");
+      await (
+        await pacedFinger(page)
+      )(at);
+      // Timed from when the failure came up, not from when the machine gets round to the second tap.
+      await (
+        await pacedFinger(page, await failed())
+      )(at, QUICK);
       await page.waitForTimeout(300);
       expect(saves(), "a second tap sent the call again").toBe(1);
       await readFirst(page);
@@ -335,7 +344,7 @@ test.describe("nut-luu-dung-cho", () => {
       page,
     }, info) => {
       test.skip(info.project.name !== width, width);
-      test.setTimeout(60_000);
+      test.setTimeout(60_000 * SLOW);
       let writes = 0;
       page.on("request", (r) => {
         const { pathname } = new URL(r.url());
@@ -378,9 +387,10 @@ test.describe("nut-luu-dung-cho", () => {
               ),
               "«Lưu» does not stand under the backdrop",
             ).toBe(true);
-          await page.mouse.click(x, y);
+          const press = await pacedMouse(page);
+          await press({ x, y });
           await page.waitForTimeout(gap);
-          await page.mouse.click(x, y);
+          await press({ x, y }, gap);
           // Long enough for a save that left to be seen, and for the next press to be one of its own.
           await page.waitForTimeout(OWN_PRESS_MS + 100);
           expect(await pressed(), `«Lưu» pressed: on ${on}, ${gap} ms apart`).toBe(0);

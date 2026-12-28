@@ -195,6 +195,7 @@ export function PastePreview({
         });
   return (
     <FormDialog
+      box={{ exempt: "ticks of one paste, nothing typed: the paste can be made again" }}
       open={open}
       onOpenChange={(next) => {
         if (!next && !busy) onClose();

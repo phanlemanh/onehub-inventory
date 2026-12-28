@@ -20,7 +20,7 @@ import {
   SAMPLE_NAME_SUFFIX,
 } from "../../src/modules/contacts/sample";
 import { CONTACTS_COPY as C } from "../../src/modules/contacts/ui/contacts-copy";
-import { dungYen } from "./dung-yen";
+import { dungYen, pressAnswer } from "./dung-yen";
 import { regionReady } from "./phone-list";
 import { chupAnh, pageReady, suaTrang, themKieu } from "./sua-trang";
 
@@ -539,7 +539,7 @@ test.describe("lien-he", () => {
     const at = ids.indexOf(REMOVABLE.id);
     const next = at < 0 ? null : (ids[at + 1] ?? ids[at - 1] ?? null);
     expect(next, "a row beside the removed one").not.toBeNull();
-    await askBox(page).getByRole("button", { name: W.remove }).click();
+    await pressAnswer(askBox(page).getByRole("button", { name: W.remove }));
     await expect(row(page, REMOVABLE.id)).toHaveCount(0);
     await expect
       .poll(() =>

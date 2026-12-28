@@ -5,6 +5,7 @@ import { useId, useState, type ReactElement, type ReactNode } from "react";
 
 import { FormDialog } from "@/components/candidate/form-dialog";
 import { useOpenings, useSends } from "@/components/candidate/late-answer";
+import type { WayBackProps } from "@/components/candidate/way-back";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { notifyResult } from "@/components/templates/notify";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
@@ -34,7 +35,9 @@ export function ViewNameDialog({
   send,
   onDone,
   copy: COPY,
-}: {
+  start,
+  onLeft,
+}: WayBackProps<{ name: string }> & {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   trigger?: { render: ReactElement; label: ReactNode };
@@ -57,10 +60,10 @@ export function ViewNameDialog({
   const openings = useOpenings();
   const sends = useSends<string, SaveOutcome>(initialName, { saved: (outcome) => outcome.ok });
   // Null while nothing is typed: the box follows the name the view has, or the one on its way to it.
-  const [typed, setName] = useState<string | null>(null);
+  const [typed, setName] = useState<string | null>(start?.draft.name ?? null);
   const name = typed ?? (initialName === "" ? "" : (sends.of(NAME) ?? initialName));
-  const [nameError, setNameError] = useState<string | undefined>();
-  const [formError, setFormError] = useState<string | undefined>();
+  const [nameError, setNameError] = useState<string | undefined>(start?.errors[NAME]);
+  const [formError, setFormError] = useState<string | undefined>(start?.errors["form"]);
   const [busy, setBusy] = useState(false);
   const [refused, setRefused] = useState(false);
 
@@ -98,13 +101,22 @@ export function ViewNameDialog({
     }
     if (!still()) {
       // The box was left: said by its name, never in the box open now.
-      const why =
-        outcome.error === "refused"
-          ? FRAME_COPY.refusedAction
-          : outcome.error === "gone" || outcome.error === "failed"
-            ? COPY.failedLater
-            : COPY.nameErrors[outcome.error];
-      notifyResult({ message: `${next}: ${why}` });
+      const { error } = outcome;
+      const ofName =
+        error === "refused" || error === "gone" || error === "failed"
+          ? null
+          : COPY.nameErrors[error];
+      const why = error === "refused" ? FRAME_COPY.refusedAction : (ofName ?? COPY.failedLater);
+      const message = `${next}: ${why}`;
+      if (!onLeft || error === "refused" || error === "gone" || outcome.over)
+        notifyResult({ message });
+      else
+        onLeft({
+          name: next,
+          message,
+          draft: { name },
+          errors: ofName ? { [NAME]: ofName } : { form: COPY.failed },
+        });
       return;
     }
     if (outcome.error === "refused") {
@@ -116,7 +128,9 @@ export function ViewNameDialog({
 
   return (
     <FormDialog
+      box="typed"
       slot="view-name-dialog"
+      resumed={start !== undefined}
       trigger={trigger}
       title={title}
       description={description}

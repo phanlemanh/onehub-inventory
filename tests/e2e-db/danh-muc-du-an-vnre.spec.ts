@@ -26,7 +26,7 @@ import {
   layerPartHref,
 } from "../../src/modules/company-config/ui/copy";
 
-import { dungYen } from "../e2e/dung-yen";
+import { answerable, dungYen, pressAnswer } from "../e2e/dung-yen";
 import { isPhone, phoneCards } from "../e2e/phone-list";
 import { chupAnh, pageReady } from "../e2e/sua-trang";
 import { fakeVnre, type FakeProject } from "../fixtures/vnre/server";
@@ -383,7 +383,7 @@ test("AC-5 AC-7 · link and take back", async ({ browser }, info) => {
   await press(page, LINK_COPY.unlink.open, own).click();
   await expect(unlinkDialog(page)).toContainText(LINK_COPY.unlink.title(own));
   await expect(unlinkDialog(page)).toContainText(LINK_COPY.unlink.what(4, UNIT));
-  await inDialog(unlinkDialog(page), LINK_COPY.unlink.open).click();
+  await pressAnswer(inDialog(unlinkDialog(page), LINK_COPY.unlink.open));
   await expect(unlinkDialog(page)).toHaveCount(0);
   const [last] = await whereAre([fourth]);
   expect(last!.own, "the unit added by the old name stayed behind").toBe(id);
@@ -662,6 +662,7 @@ test("AC-9 · keyboard, axe and widths", async ({ browser }, info) => {
   await expect(unlinkDialog(page)).toBeVisible();
   await lookedAt(page, "the take-back dialog");
   await tabTo(page, inDialog(unlinkDialog(page), LINK_COPY.unlink.open));
+  await answerable(inDialog(unlinkDialog(page), LINK_COPY.unlink.open));
   await page.keyboard.press("Enter");
   await expect(unlinkDialog(page)).toHaveCount(0);
   expect(await whereAre(listings)).toEqual([{ slug: null, own: id }]);

@@ -287,7 +287,7 @@ export const BREAKS = [
   ...[
     ["price", "(draft.price !== null && draft.price !== startPrice) ||", ""],
     ["gross", "(draft.price !== null && draft.price !== startPrice) ||", ""],
-    ["net", "(draft.price !== null && draft.price !== startPrice) ||", ""],
+    ["net", "typedNet !== undefined ||", ""],
     ["broker", "draft.closeDate !== startDate ||\n    typedBroker !== null;", "draft.closeDate !== startDate;"],
     ["close-price", 'draft.closePrice.trim() !== "" ||', ""],
     ["close-date", "draft.closeDate !== startDate ||\n", ""],

@@ -34,7 +34,16 @@ import type { Invalid, ListingChange, ListingSaveDoor } from "../../save-door";
 import { vnDay } from "../../today-queue";
 import { DetailsEditContext, type WriteTurn } from "../listing-details-edit";
 
-import { CallCalc, calcStart, grossAfter, useFeeItems, type CalcState } from "./call-calc";
+import {
+  CallCalc,
+  calcStart,
+  follow,
+  grossAfter,
+  grossTyped,
+  typedNetOf,
+  useFeeItems,
+  type CalcState,
+} from "./call-calc";
 import { CALL_COPY as C, callFailed, callNotSaved, type CallFailure } from "./call-copy";
 import { CallMissing } from "./call-missing";
 import { useLostCall } from "./call-lost";
@@ -159,6 +168,22 @@ function useWidth(ref: React.RefObject<HTMLElement | null>): number {
   return width;
 }
 
+/** The words of the field a problem is about: its sentence names them. */
+function typedFor(problem: CallProblem, draft: CallDraft, net: string | undefined): string {
+  switch (problem) {
+    case "price":
+      return draft.price;
+    case "close-price":
+      return draft.closePrice;
+    case "net":
+      return net ?? "";
+    case "floor-unreadable":
+      return draft.floor;
+    default:
+      return "";
+  }
+}
+
 export function CallMode({
   listing,
   unitName,
@@ -227,12 +252,11 @@ export function CallMode({
   const ready = fees.state === "ready" ? fees.items : null;
   const calcFirst = ready ? calcStart(listing.feeInclusion, ready) : null;
   const calcNow = calc ?? calcFirst;
+  /** The net to seller while it is the price field typed last. */
+  const typedNet = typedNetOf(calcNow, ready);
   // Two boxes of the calculator, which the draft knows nothing of: the net typed last while it gives no asking price, and a
   // rate for this sum only. The person's words all the same.
-  const netAlone =
-    calcNow?.from === "net" && calcNow.net.trim() !== "" && !grossAfter(calcNow, ready ?? [])
-      ? calcNow.net
-      : null;
+  const netAlone = typedNet && calcNow && !grossAfter(calcNow, ready ?? []) ? typedNet.text : null;
   const typedBroker = calcNow && calcNow.broker !== calcFirst?.broker ? calcNow.broker : null;
 
   const status = listing.standardStatus ?? "Active";
@@ -254,6 +278,7 @@ export function CallMode({
     draft.note.trim() !== "" ||
     Object.keys(draft.answers).length > 0 ||
     draft.floor.trim() !== "" ||
+    typedNet !== undefined ||
     (draft.price !== null && draft.price !== startPrice) ||
     draft.closePrice.trim() !== "" ||
     draft.closeDate !== startDate ||
@@ -284,7 +309,7 @@ export function CallMode({
   useRecordLeave(leaveWords);
   const { ask, dialog } = useRecordAsk();
 
-  const change = (patch: Partial<CallDraft>) => {
+  const change = (patch: Partial<Omit<CallDraft, "price">> & { price?: string | null }) => {
     // Nothing is taken once the call is sent: its answer closes the mode, and words typed since would go with it.
     if (sending.current) return;
     setDraft((d) => ({ ...d, ...patch }));
@@ -317,9 +342,10 @@ export function CallMode({
 
   const save = async (confirmed = false) => {
     if (sending.current) return;
-    const built = buildCall({ ...draft, price, outcome: picked }, listPrice);
+    const built = buildCall({ ...draft, price, outcome: picked }, listPrice, typedNet);
     if (!built.ok) {
       setProblem(built.problem);
+      if (built.problem === "net" || built.problem === "broker") setTab("price");
       return;
     }
     const lookFirst = (why: CallFailure) => {
@@ -415,9 +441,9 @@ export function CallMode({
         ...calcNow,
         inclusion: e.code === "Digit1" ? "Included" : "Excluded",
       };
-      setCalc(next);
-      const again = ready ? grossAfter(next, ready) : null;
-      if (again !== null) change({ price: again });
+      const after = follow(next, draft.price, ready ?? []);
+      setCalc(after.calc);
+      if (next.from === "net") change({ price: after.typed });
       return;
     }
     if (e.key === "Escape") {
@@ -457,7 +483,12 @@ export function CallMode({
   const last = lastCallLine(lastCall, now());
   const noteLength = [...draft.note.normalize("NFC").trim()].length;
   const problemText = problem
-    ? M.problem(problem, w, problem === "price" ? price : "", oneRow ? options.length : undefined)
+    ? M.problem(
+        problem,
+        w,
+        typedFor(problem, { ...draft, price }, typedNet?.text),
+        oneRow ? options.length : undefined,
+      )
     : null;
   const facts: readonly { name: string; value: string }[] = [
     {
@@ -570,7 +601,7 @@ export function CallMode({
               value={price}
               readOnly={busy}
               onChange={(e) => {
-                setCalc((c) => (c ? { ...c, from: "gross" } : c));
+                setCalc((c) => (c ? grossTyped(c) : c));
                 change({ price: e.target.value });
               }}
             />
@@ -673,6 +704,7 @@ export function CallMode({
               {calcNow ? (
                 <CallCalc
                   price={price}
+                  typed={draft.price}
                   onPrice={(text) => change({ price: text })}
                   calc={calcNow}
                   onCalc={(next) => (sending.current ? undefined : setCalc(next))}
@@ -685,6 +717,7 @@ export function CallMode({
               ) : (
                 <CallCalc
                   price={price}
+                  typed={draft.price}
                   onPrice={() => undefined}
                   calc={{ inclusion: "Included", broker: "", from: "gross", net: "" }}
                   onCalc={() => undefined}

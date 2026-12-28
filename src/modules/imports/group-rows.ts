@@ -1,12 +1,11 @@
 // Group rows of a table (row NT-D, BC3): a row below the header that holds words in one cell and no unit code says what the
 // rows under it are about. It never becomes a unit. Words that name nothing known are notes: they end no group, and one
 // question answers all of them. Pure and safe in the browser.
-import { readPrice } from "@/modules/listings";
 import { readLowRiseCode, readUnitCode } from "@/modules/catalog";
 import { fold, type ContextNames } from "@/modules/company-config";
 import type { ListingPropertySubType } from "@/generated/ontology";
 
-import { isExcelDate, isFormulaError, readNumberText } from "./cell-readers";
+import { isExcelDate, isFormulaError, readNumberText, readPrice } from "./cell-readers";
 import {
   complexIn,
   contextAt,
