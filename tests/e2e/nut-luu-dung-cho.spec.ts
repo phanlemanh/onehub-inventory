@@ -316,7 +316,7 @@ test.describe("nut-luu-dung-cho", () => {
       const { save } = atRecord(page, info.project.name);
       await page.locator('[data-call-choice="keep"]').click();
       const at = await middle(page, save);
-      const failed = await comesUp(page, "[data-slot=call-problem]");
+      const failed = await comesUp(page, "[data-slot=call-problem], [data-slot=call-failed]");
       await (
         await pacedFinger(page)
       )(at);

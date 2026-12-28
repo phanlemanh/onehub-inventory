@@ -1034,8 +1034,18 @@ export const BREAKS = [
   },
   {
     of: "doc-lai-that",
+    // Two guards hold it since PR 464: the words leave the price out, and the calculator puts the price of before back. With the
+    // first alone gone, one case of the three turns red and the second guard covers the other two; the tests are no weaker. The
+    // second has a break of its own: «E1 · the price of the earlier keys stays», _acceptance/gia-chua-ro-don-vi/rang/pha-thu.sh.
     name: "the price before the net is copied beside it",
-    edits: [[`${P}/call-mode.tsx`, "netAlone === null ? draft.price : null", "draft.price"]],
+    edits: [
+      [`${P}/call-mode.tsx`, "netAlone === null ? draft.price : null", "draft.price"],
+      [
+        `${P}/call-calc.tsx`,
+        "return { calc, typed: before === undefined ? typed : before };",
+        "return { calc, typed };",
+      ],
+    ],
     check: [`${T}/words-left.test.tsx`, "leaves out the price"],
     want: "chép cả giá người dùng đã thay",
     all: true,

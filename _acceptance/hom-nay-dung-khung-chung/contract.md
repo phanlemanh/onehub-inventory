@@ -305,6 +305,14 @@ Hàng này không đổi quyền của vai nào.
   - Rời khung lúc cuộc gọi đang lưu mà lần lưu hỏng: máy báo đúng căn và vì sao, còn chữ vừa gõ thì mất, như ngăn đáy của điện thoại.
   - Khung chung xét «đang lưu» ngay lúc bấm. Ngăn đáy ghi cuộc gọi và «Đổi giá» trên điện thoại, phần chủ nhà và các hộp nhập thì còn theo lần vẽ cuối: bấm rời đúng khoảnh khắc lần lưu vừa hỏng
     mà màn chưa vẽ lại thì đóng luôn, không hỏi. Có sẵn trên nhánh chính, đọc mã mà thấy, chưa tái hiện; hàng này không đổi.
+  - Hôm nay chưa có nút «Mở lại» khi đóng hộp «Gắn sang căn khác» hay «Đổi người giữ căn» lúc đang lưu mà lần lưu hỏng: máy báo chưa lưu, người
+    dùng phải mở lại hộp và chọn lại. Bảng hàng thì có. Giám sát nhận ngày 28/12, chữa sau 31/12.
+  - Đổi người giữ căn mà mất mạng rồi đóng hộp: lời báo bảo «kiểm tra mạng rồi bấm lại» dù hộp không còn; phải mở lại hộp từ hồ sơ căn.
+    Giám sát nhận ngày 28/12, chữa sau 31/12.
+  - Hồ sơ đã ký `canh-mot-khoi-mot-kieu`: cách phá «Today moves the cursor for a sheet left meanwhile» không còn khớp mã, vì hàng này đổi câu
+    trong `today-screen.tsx`. Chạy trọn bảng phá của hồ sơ ấy thì nó dừng ngay, mã 2, và đã dừng từ PR 460, vì ba mẫu khác cũng lệch; chạy từng
+    cách theo tên thì vẫn được. Tệp bài cũ vẫn chạy; luật «trả lời tới muộn không dời con trỏ» nay do hai cách phá của nhóm `bai-cu` ở hàng này
+    chứng minh, trên đúng tệp bài ấy. Viết lại mẫu cũ sau 31/12.
   - Đóng thẻ trình duyệt hay tải lại trang thì chữ đang gõ mất, không hỏi. Cuộc gọi dở trên điện thoại thì tải lại chỉ giữ kết quả đã chọn,
     không giữ giá đã gõ.
   - Trên điện thoại, nút Lùi khi ngăn đáy đang mở thì không hỏi, như trước.

@@ -205,10 +205,7 @@ const CASES = Object.entries(BOXES).flatMap(([name, { fails }]) =>
   Object.entries(fails).map(([why, give]) => [name as keyof typeof BOXES, why, give] as const),
 );
 
-/**
- * One case is not asked here, for it is red: «Đổi người giữ căn» left, then the network cut. The notice says to press again, and the
- * box is gone. It is a known limit of the row (decision d-20261228T142600Z-58), and the first measure of what cures it.
- */
+/** All but the one save whose notice is known to be wrong: it has a case of its own, «KNOWN FAULT» (decision d-20261228T160236Z-59). */
 const ASKED = CASES.filter(([name, why]) => !(name === "Đổi người giữ căn" && why === "mất mạng"));
 
 describe("a box left while it saves, on Today", () => {
@@ -223,6 +220,16 @@ describe("a box left while it saves, on Today", () => {
   it.each(ASKED)("%s, %s: no word of having the box again", async (name, _why, give) => {
     await leftAndFailed(name, give);
     expect(notices()[0]!.textContent).not.toMatch(PROMISES);
+  });
+  /**
+   * A known fault, and not how it should be: the box is gone, and the notice says to press again. It should say that the change
+   * was not saved, with no word of pressing again, as the cases above ask. Red once the words are mended: take this case out then,
+   * and ask all of `CASES` above. Red too when the box or the notice does not come.
+   */
+  it("KNOWN FAULT, Đổi người giữ căn, mất mạng: the notice still says to press again, and should not", async () => {
+    await leftAndFailed("Đổi người giữ căn", BOXES["Đổi người giữ căn"].fails["mất mạng"]);
+    expect(notices(), "told once").toHaveLength(1);
+    expect(notices()[0]!.textContent).toContain("kiểm tra mạng rồi bấm lại");
   });
   it.each(Object.keys(BOXES) as (keyof typeof BOXES)[])(
     "%s: the button would be seen, were the words kept",
