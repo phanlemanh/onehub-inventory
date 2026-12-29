@@ -13,13 +13,16 @@
 >   lại trang.
 > - **Bước `migration` kéo dài bao lâu:** khoảng 3 phút 6 giây cho 41 tệp, với độ trễ giả 200 ms. Khoảng nghỉ phải tính thêm
 >   các bước sau của lệnh.
-> - **Bước `migration` đỏ với `deadlock detected`:** tệp đang áp được huỷ trọn, bản cũ vẫn phục vụ. Chắc chắn không còn ai đang
->   ghi rồi chạy lại từ bước 1; lần sau áp tiếp từ tệp ấy. Không chạy lại liên tục khi vẫn còn người ghi.
+> - **Bước `migration` đỏ với `deadlock detected` hay `lock timeout`:** tệp đang áp được huỷ trọn, các tệp trước nó giữ nguyên,
+>   bản cũ vẫn phục vụ. Chắc chắn không còn ai đang ghi rồi chạy lại từ bước 1; lần sau áp tiếp từ tệp ấy. Đo 30/12/2026: đứt
+>   giữa chừng rồi chạy lại lúc trang để yên thì 5/5 lần xong ngay; vẫn có người chuyển màn thì 28/28 lượt tới đích, nhiều nhất
+>   hai lần chạy lại. Kết quả giống hệt một lần nâng trơn. Không chạy lại liên tục khi vẫn còn người ghi.
+> - **Trong lúc dừng ở chỗ đứt:** bản cũ vẫn thêm căn, sửa giá và ghi cuộc gọi được; lùi hẳn về bản cũ cũng được. Không gấp.
 > - **Đã thử tới đâu:** 29/12/2026, trên dữ liệu mẫu ở máy dev, có độ trễ giả 200 ms như khi lệnh chạy xa cơ sở dữ liệu: khoảng
 >   2 hay 8 lần ghi mỗi giây thì cả 10 lượt đều đỏ, mỗi lượt đã thử lại 8 lần; khoảng một lần ghi mỗi 2 giây thì 2 trên 3 lượt
 >   xong ngay, lượt kia xong ở lần hai. Mọi lần ghi được báo đã lưu đều còn đúng một lần. **Không ai
->   lưu thì cả 20 lượt đều xong ngay,** kể cả 10 lượt có người chuyển màn liên tục; 10 lượt ấy có 7 lần đọc bị huỷ vì chặn
->   nhau, cả 7 lần cơ sở dữ liệu huỷ bên đọc chứ không huỷ tệp đang áp. Nâng từ `26e7b28ff` thì 17/17 lượt xong ngay. Chưa đo
+>   lưu và trang để yên thì cả 20 lượt trong hai ngày đo đều xong ngay.** Không ai lưu nhưng có người chuyển màn thì 19 trên 20
+>   lượt xong ngay; lượt kia đứt ở tệp 063, vì vậy cần cả đóng trang chứ không chỉ ngừng nhập liệu. Nâng từ `26e7b28ff` thì 17/17 lượt xong ngay. Chưa đo
 >   trên Supabase thật.
 
 > **Người dùng đang mở sẵn trang từ trước khi lên bản mới?** Dặn các sàn **tải lại trang** khi bản mới đã lên, nhất là người đang
