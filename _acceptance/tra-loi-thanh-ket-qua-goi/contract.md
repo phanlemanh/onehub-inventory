@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui, api, db]
 screens: [today, company-zalo, inbox]
-status: approved
+status: verified
 approved_by: Manh Phan
 approved_at: 2026-12-25
 design_doc: _acceptance/tra-loi-thanh-ket-qua-goi/design.md

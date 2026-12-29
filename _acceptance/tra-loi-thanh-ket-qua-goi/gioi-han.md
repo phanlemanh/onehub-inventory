@@ -26,6 +26,11 @@
 
 - Đầu chủ đã ghi kết quả cho một căn, sau đó căn sang tay người khác: người ấy vẫn được đọc lại đúng dòng mình đã ghi, chừng nào còn là Đầu chủ. Lý do: mạng rớt ngay sau khi ghi mà bấm lại thì màn phải nói «Đã ghi», không báo nhầm là chưa. Màn cuộc trò chuyện không hiện dòng ấy cho họ nữa. Muốn cắt hẳn thì được, đổi lại lần bấm lại ấy sẽ báo không ghi được.
 
+**Chủ nhà đang bán mà cũng tìm mua (chủ kho trả lời ở thẻ ký):**
+
+- Nhắn cả hai chuyện trong một cuộc thì máy đọc cả lời mua ấy, đã che số và tên biết trước, và có thể gợi ý nhầm giá cho căn đang bán (chưa đo). Không có gì được ghi khi chưa ai bấm. Trước khi ZL-8 vào, máy không biết câu nào là lời mua. Vì vậy chưa bật cho sàn nào trước khi ZL-8 vào.
+- Khoá tới khi ZL-8 vào (khuyến nghị), hay chấp nhận bật sớm: `___`
+
 **Câu trả lời có kèm ảnh:**
 
 - Chủ nhà gửi ảnh, ghi âm, tệp hay sticker rồi nhắn chữ ngay sau thì không có gợi ý, dù câu chữ đọc rõ: máy không xem được thứ gửi kèm, mà nó có thể nói khác câu chữ. Zalo trên điện thoại tách ảnh và chữ thành hai tin (chủ kho xác nhận ngày 28/12/2026), nên «gửi ảnh kèm một câu» luôn rơi vào ca này. Đầu chủ ghi tay như thường. Đây là lời AC-2 đã duyệt; ca giữ nó ở `tests/goi-y-tra-loi-loat.test.ts` và `tests/db/goi-y-tra-loi-doc.db.test.ts`.
@@ -64,10 +69,23 @@
 - **Tìm thấy ở lượt thử, đã sửa trước vòng chấm.** Bấm «Nhận căn» hai lần thì nhận luôn căn kế; đóng khung «Sửa» rồi chạm thêm một lần thì ghi luôn kết quả nằm bên dưới. Nay mọi nút dưới câu trả lời của chủ nhà đều chờ 0,6 giây sau mỗi lần khối ấy đổi, kể cả gợi ý hiện lần đầu. Ai bấm nhanh hơn thì phải bấm lại một lần.
 - Câu trả lời có đường dẫn mà trong đó chữ dính liền số, đọc giống tên một toà nhà: tin ấy không có gợi ý, vì máy coi như chủ nhà nói về căn khác. Môi giới tự ghi kết quả như trước.
 
+**Mở cuộc trò chuyện khi cơ sở dữ liệu lỗi:**
+
+- Cơ sở dữ liệu lỗi ở phần đọc kết quả đã ghi thì cuộc trò chuyện không mở được, kể cả ở sàn chưa bật đọc tin. Chưa có bài đo. Máy không giấu lỗi này, vì mất dòng «Đã ghi» mà không ai biết thì người ta có thể ghi tay lần hai.
+
+**Gộp hai liên hệ đúng lúc có người đang ghi:**
+
+- Gộp hai liên hệ đúng lúc có người đang ghi kết quả gọi từ gợi ý, trên căn của một trong hai người ấy: cơ sở dữ liệu có thể huỷ việc gộp. Không ghi dở gì; hộp gộp vẫn mở và báo lỗi, bấm lại là được. Việc ghi cuộc gọi không mất. Đo trên Postgres ngày 28/12 ở một phiên khác của đợt; hàng này chưa có bài đo.
+
+**Câu báo khi mất kết nối đúng lúc ghi (dè dặt hơn sự thật):**
+
+- Kết nối tới cơ sở dữ liệu đứt đúng lúc chốt lần ghi: màn nói «Chưa rõ đã ghi chưa», kể cả khi thật ra đã ghi hoặc chưa ghi. Bấm «Ghi lại» gửi đúng lần bấm cũ, máy chủ nhận ra; sổ cuộc gọi không có dòng thứ hai. Đo ở `tests/db/goi-y-tra-loi-ghi.db.test.ts`, ca «stored, and the answer of the database lost».
+- Đã «chưa rõ» một lần rồi bấm lại mà người ấy không còn quyền, hoặc cuộc trò chuyện không còn: màn vẫn nói «Chưa rõ đã ghi chưa», không nói lý do mới (`src/modules/messaging/ui/inbox/press.ts`). Có từ trước hàng này, chưa có bài đo.
+
 **Chữ đang gõ trong khung «Sửa» (chủ kho chọn ở thẻ, chưa ai nhận):**
 
 - Trên máy tính, đang gõ mà bấm nút Quay lại, mở cuộc trò chuyện khác hay bấm nút khác của gợi ý thì khung hỏi một câu, như mọi hồ sơ. Chọn «Bỏ thay đổi» thì chữ ấy mất. Khi màn tự đóng mà không hỏi được (hết phiên, cuộc không còn của mình) thì chữ còn trong cuộc trò chuyện để chép.
-- Hai lúc người dùng mất giá mới, giá chốt và ngày bán đang gõ: bị đổi vai mà vẫn còn đăng nhập, khi Hộp thư thành «Không đủ quyền», lối ra «Về trang đầu»; và tự tải lại hay đóng trang. Không có gì bị ghi. Ô viết tin và ghi chú của Hộp thư đang như vậy. Màn «Không đủ quyền» đã duyệt (`ST-inbox-forbidden`, `_acceptance/hop-thu-doc-va-tra-loi/design.md`), còn việc mất chữ thì chưa. Hết phiên, mất căn, cuộc bị khoá gửi hay gợi ý đổi thì chữ còn để chép, kèm mã căn và nút bỏ. Màn hết phiên và màn mất quyền đọc cuộc thì không nêu mã căn, vì lúc ấy người xem không còn được đọc căn; gõ dở hai căn thì hai ô ở đó trùng tên.
+- Hai lúc người dùng mất giá mới, giá chốt và ngày bán đang gõ: bị đổi vai mà vẫn còn đăng nhập, khi Hộp thư thành «Không đủ quyền», lối ra «Về trang đầu»; và tự tải lại hay đóng trang. Chưa bấm lưu thì không có gì bị ghi. Đã bấm lưu mà mất câu trả lời rồi mới tải lại: lần lưu đã tới máy chủ thì dòng «Đã ghi» hiện lại và sổ có đúng một cuộc gọi; chưa tới thì sổ chưa có gì, gợi ý hiện lại như lúc đầu và giá đã gõ thì mất (đo ở máy tính, 1440). Tải lại đúng lúc lần lưu còn đang gửi rồi bấm ghi lần nữa: sổ vẫn chỉ có một cuộc gọi, theo lần tới trước; lần sau được báo giá đã ghi (ca «an edit still on the way and the offer pressed again» ở tests/db/goi-y-tra-loi-ghi.db.test.ts). Đo ở cơ sở dữ liệu, chưa đo trên trình duyệt. Ô viết tin và ghi chú của Hộp thư đang như vậy. Màn «Không đủ quyền» đã duyệt (`ST-inbox-forbidden`, `_acceptance/hop-thu-doc-va-tra-loi/design.md`), còn việc mất chữ thì chưa. Hết phiên, mất căn, cuộc bị khoá gửi hay gợi ý đổi thì chữ còn để chép, kèm mã căn và nút bỏ. Màn hết phiên và màn mất quyền đọc cuộc thì không nêu mã căn, vì lúc ấy người xem không còn được đọc căn; gõ dở hai căn thì hai ô ở đó trùng tên.
 - Lưu hai lần liền nhau, lần sau gửi đi khi lần trước chưa trả lời, mà có một ô giống hệt nhau (cùng giá chốt, khác ngày): lần trước ghi xong thì ô giống nhau ấy thôi hiện để chép. Giá trị ấy đã được ghi; các ô khác nhau vẫn còn.
 
 **Đổi sàn khi một lần bấm còn đang chờ:**
