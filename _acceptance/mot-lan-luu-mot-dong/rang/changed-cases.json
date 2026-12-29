@@ -1,0 +1,128 @@
+[
+  {
+    "file": "tests/ghi-cuoc-goi-man.test.tsx",
+    "case": "failed saves (E9) > loi-luu-6-o",
+    "was": "«Chưa lưu…», mời bấm lưu lại",
+    "is": "«Chưa rõ cuộc gọi đã lưu chưa vì … Bấm «Lưu» lại là được, không bị ghi thành hai cuộc.» khi mất mạng hay máy chủ lỗi; bốn lỗi khác giữ câu cũ",
+    "row": "dòng 2 của bảng: mất câu trả lời, kết quả làm đổi căn (AC-9)"
+  },
+  {
+    "file": "tests/don-mot-kieu/call.test.tsx",
+    "case": "leaving while the call is being saved (AC-6, the late answer) > %s, a call only noted, the call mode still open: says look first, and its history tab shows the call beside the note",
+    "was": "«Chưa rõ cuộc gọi đã lưu chưa vì … Xem «Lịch sử» của căn trước khi ghi lại.»",
+    "is": "«Chưa rõ cuộc gọi đã lưu chưa vì … Bấm «Lưu» lại là được, không bị ghi thành hai cuộc.»",
+    "row": "dòng 1 của bảng: mất câu trả lời, kết quả chỉ ghi (AC-9)"
+  },
+  {
+    "file": "tests/don-mot-kieu/call.test.tsx",
+    "case": "leaving while the call is being saved (AC-6, the late answer) > %s, a call only noted, in the result sheet: says look first, and leaving shows the call at once",
+    "was": "«Chưa rõ cuộc gọi đã lưu chưa vì … Xem «Lịch sử» của căn trước khi ghi lại.»",
+    "is": "«Chưa rõ cuộc gọi đã lưu chưa vì … Bấm «Lưu» lại là được, không bị ghi thành hai cuộc.»",
+    "row": "dòng 1 của bảng: mất câu trả lời, kết quả chỉ ghi (AC-9)"
+  },
+  {
+    "file": "tests/don-mot-kieu/call.test.tsx",
+    "case": "leaving while the call is being saved (AC-6, the late answer) > $name, a result that changes the listing (sheet: $sheet): saving again is right, and the history is read again",
+    "was": "«Chưa lưu…», mời bấm lưu lại",
+    "is": "«Chưa rõ cuộc gọi đã lưu chưa vì … Bấm «Lưu» lại là được, không bị ghi thành hai cuộc.»",
+    "row": "dòng 2 của bảng: mất câu trả lời, kết quả làm đổi căn (AC-9)"
+  },
+  {
+    "file": "tests/don-mot-kieu/call.test.tsx",
+    "case": "leaving while the call is being saved (AC-6, the late answer) > a save refused right after a lost answer > $name, then refused (sheet: $sheet): says look first, reads the history again, and locks nothing",
+    "was": "«Chưa lưu…», mời bấm lưu lại; bị từ chối thì «Chưa rõ cuộc gọi đã lưu chưa vì … Xem «Lịch sử» của căn trước khi ghi lại.»",
+    "is": "«Chưa rõ cuộc gọi đã lưu chưa vì … Bấm «Lưu» lại là được, không bị ghi thành hai cuộc.»; bị từ chối thì «Chưa lưu: lần chào này vừa đổi từ chỗ khác…»",
+    "row": "dòng 2 của bảng: mất câu trả lời, kết quả làm đổi căn (AC-9); dòng 4 của bảng: gửi lại mà căn đã bị đổi (AC-7)"
+  },
+  {
+    "file": "tests/don-mot-kieu/call.test.tsx",
+    "case": "leaving while the call is being saved (AC-6, the late answer) > a save refused right after a lost answer > $pick lost, then pressed again with no network (sheet: $sheet): still not sure, never «not saved»",
+    "was": "«Chưa rõ cuộc gọi đã lưu chưa vì … Xem «Lịch sử» của căn trước khi ghi lại.»",
+    "is": "«Chưa rõ cuộc gọi đã lưu chưa vì … Bấm «Lưu» lại là được, không bị ghi thành hai cuộc.»",
+    "row": "dòng 1 của bảng: mất câu trả lời, kết quả chỉ ghi (AC-9); dòng 2 của bảng: mất câu trả lời, kết quả làm đổi căn (AC-9)"
+  },
+  {
+    "file": "tests/don-mot-kieu/call.test.tsx",
+    "case": "leaving while the call is being saved (AC-6, the late answer) > a save refused right after a lost answer > the record's call closed and opened again on the same unit still says look first",
+    "was": "«Chưa lưu…», mời bấm lưu lại; mở lại, bị từ chối thì «Chưa rõ cuộc gọi đã lưu chưa vì … Xem «Lịch sử» của căn trước khi ghi lại.»",
+    "is": "«Chưa rõ cuộc gọi đã lưu chưa vì … Bấm «Lưu» lại là được, không bị ghi thành hai cuộc.»; mở lại, bị từ chối thì «Chưa lưu: lần chào này vừa đổi từ chỗ khác…»",
+    "row": "dòng 2 của bảng: mất câu trả lời, kết quả làm đổi căn (AC-9); dòng 4 của bảng: gửi lại mà căn đã bị đổi (AC-7)"
+  },
+  {
+    "file": "tests/don-mot-kieu/call.test.tsx",
+    "case": "leaving while the call is being saved (AC-6, the late answer) > a save refused right after a lost answer > the record's call pressed with no network, there again when it leaves (%s): it was sent, so look first",
+    "was": "«Chưa rõ cuộc gọi đã lưu chưa vì … Xem «Lịch sử» của căn trước khi ghi lại.» hay «Chưa lưu…», mời bấm lưu lại; bị từ chối thì «Chưa rõ cuộc gọi đã lưu chưa vì … Xem «Lịch sử» của căn trước khi ghi lại.»",
+    "is": "«Chưa rõ cuộc gọi đã lưu chưa vì … Bấm «Lưu» lại là được, không bị ghi thành hai cuộc.»; bị từ chối thì «Chưa lưu: lần chào này vừa đổi từ chỗ khác…»",
+    "row": "dòng 1 của bảng: mất câu trả lời, kết quả chỉ ghi (AC-9); dòng 2 của bảng: mất câu trả lời, kết quả làm đổi căn (AC-9); dòng 4 của bảng: gửi lại mà căn đã bị đổi (AC-7)"
+  },
+  {
+    "file": "tests/don-mot-kieu/call.test.tsx",
+    "case": "leaving while the call is being saved (AC-6, the late answer) > a save refused right after a lost answer > left before the refusal came: the sentence told names the unit",
+    "was": "báo chưa rõ đã lưu chưa, kèm tên căn",
+    "is": "báo căn vừa đổi từ chỗ khác, kèm tên căn",
+    "row": "dòng 4 của bảng: gửi lại mà căn đã bị đổi (AC-7)"
+  },
+  {
+    "file": "tests/don-mot-kieu/call.test.tsx",
+    "case": "leaving while the call is being saved (AC-6, the late answer) > a unit whose answer was lost, read again at a newer version > the call mode, the unit never left: look first is on screen before the press that keeps a second call",
+    "was": "«Chưa rõ cuộc gọi đã lưu chưa vì … Xem «Lịch sử» của căn trước khi ghi lại.» trước lần bấm ghi thêm; bấm nữa thì thành hai cuộc",
+    "is": "bấm lại gửi đúng lần bấm cũ; còn một cuộc và cuộc gọi đóng lại",
+    "row": "dòng 3 của bảng: căn đã ở bản khác (AC-1, AC-2, AC-4)"
+  },
+  {
+    "file": "tests/don-mot-kieu/call.test.tsx",
+    "case": "leaving while the call is being saved (AC-6, the late answer) > a unit whose answer was lost, read again at a newer version > %s: told once, even when the call is left and opened again",
+    "was": "lần sau ghi cùng kết quả với cuộc chưa rõ, bảo xem «Lịch sử» một lần",
+    "is": "lần sau ghi kết quả khác cuộc chưa rõ, vẫn bảo xem «Lịch sử» đúng một lần",
+    "row": "dòng 3 của bảng: căn đã ở bản khác (AC-1, AC-2, AC-4)"
+  },
+  {
+    "file": "tests/don-mot-kieu/call.test.tsx",
+    "case": "(shared by the cases)",
+    "was": "máy chủ giả không biết lần bấm",
+    "is": "thêm câu mới vào phần dùng chung; máy chủ giả biết nhận lại lần bấm khi ca bật nó",
+    "row": "không câu đòi nào đổi ở phần này; phần dùng chung cho các ca kê ở cùng tệp"
+  },
+  {
+    "file": "tests/don-mot-kieu/call-memory.test.tsx",
+    "case": "a lost answer is remembered when the screen is drawn again > $from · the person $turn: look first, nothing sent",
+    "was": "«Chưa rõ cuộc gọi đã lưu chưa vì … Xem «Lịch sử» của căn trước khi ghi lại.», chưa gửi gì; bấm nữa thì ghi thêm",
+    "is": "hỏi «Bạn vừa ghi «…» lúc …. Ghi thêm một cuộc nữa?», chưa ghi gì; đồng ý thì ghi thêm. Từ hay tới «Gọi chỉnh giá» giữ câu cũ",
+    "row": "dòng 3 của bảng: căn đã ở bản khác (AC-1, AC-2, AC-4); câu hỏi theo AC-2"
+  },
+  {
+    "file": "tests/don-mot-kieu/call-memory.test.tsx",
+    "case": "a lost answer is remembered when the screen is drawn again > $from · the person $turn while the call is being saved, then its answer is lost: look first",
+    "was": "«Chưa rõ cuộc gọi đã lưu chưa vì … Xem «Lịch sử» của căn trước khi ghi lại.», chưa gửi gì; bấm nữa thì ghi thêm",
+    "is": "hỏi «Bạn vừa ghi «…» lúc …. Ghi thêm một cuộc nữa?», chưa ghi gì; đồng ý thì ghi thêm. Từ hay tới «Gọi chỉnh giá» giữ câu cũ",
+    "row": "dòng 3 của bảng: căn đã ở bản khác (AC-1, AC-2, AC-4); câu hỏi theo AC-2"
+  },
+  {
+    "file": "tests/don-mot-kieu/call-memory.test.tsx",
+    "case": "(shared by the cases)",
+    "was": "máy chủ giả không biết lần bấm",
+    "is": "máy chủ giả biết nhận lại lần bấm khi ca bật nó; thêm câu hỏi vào phần dùng chung",
+    "row": "không câu đòi nào đổi ở phần này; phần dùng chung cho các ca kê ở cùng tệp"
+  },
+  {
+    "file": "tests/don-mot-kieu/call-press.test.tsx",
+    "case": "(shared by the cases)",
+    "was": "lần bấm sau câu trả lời mất ghi đúng nội dung cũ",
+    "is": "ở trạng thái Gọi lần bấm ấy có thêm ghi chú, để vẫn gặp câu xem «Lịch sử» mà các ca này đo",
+    "row": "dòng 3 của bảng: căn đã ở bản khác (AC-1, AC-2, AC-4)"
+  },
+  {
+    "file": "tests/mot-khoi-mot-kieu/page.test.tsx",
+    "case": "call mode · every box is locked while the call saves > the fee condition by its keys: held while the call saves, taken again after it failed",
+    "was": "sau lần lưu hỏng, đổi giá rồi bấm «Lưu» một lần là gửi",
+    "is": "nội dung đã đổi nên lần bấm đầu bảo xem «Lịch sử», bấm nữa thì gửi; giá và điều kiện phí được gửi như cũ",
+    "row": "dòng 3 của bảng: căn đã ở bản khác (AC-1, AC-2, AC-4), nội dung đã đổi (AC-4)"
+  },
+  {
+    "file": "tests/mot-khoi-mot-kieu/page.test.tsx",
+    "case": "(shared by the cases)",
+    "was": "chưa dùng khoảng chờ của câu vừa hiện",
+    "is": "nhập thêm khoảng chờ ấy cho ca kê ở cùng tệp",
+    "row": "không câu đòi nào đổi ở phần này; phần dùng chung cho các ca kê ở cùng tệp"
+  }
+]

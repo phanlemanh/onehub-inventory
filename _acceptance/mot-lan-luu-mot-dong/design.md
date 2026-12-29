@@ -57,6 +57,27 @@ theo điều người bấm đã thấy lúc bấm. Nhờ dòng 3, một cuộc 
 
 Gửi lại mã cũ mà máy chủ báo căn đã bị đổi thì chắc cuộc trước chưa được ghi, nên màn nói đúng lý do ấy (AC-7).
 
+## Bổ sung khi viết mã, 29/12
+
+Hai lượt soát độc lập trước khi chấm thấy vài chỗ chưa giữ đủ AC-2, AC-3, AC-4, AC-6, AC-8, AC-9. Đã sửa, mỗi chỗ có bài riêng:
+
+- **Cuộc gọi giữ thêm phiên bản của căn sau nó** (`left_version`, cho phép trống, vẫn ở migration 089, vẫn chỉ chạm `owner_calls`).
+  Trước đó, khi cuộc mất câu trả lời đã làm căn đổi (giữ giá, hạ giá, đặt cọc…), lần ghi sau bị báo «vừa đổi từ chỗ khác» dù chỉ có
+  chính người ấy đổi. Nay trang nói kèm nó còn bao nhiêu cuộc chưa rõ; máy chủ cho ghi tiếp chỉ khi mọi lần đổi từ bản trang đang giữ
+  là cuộc của chính người ấy và không nhiều hơn số đó. Có một lần đổi của người khác, hay một cuộc của chính mình từ máy khác mà
+  trang chưa biết, thì báo như cũ, không ghi đè.
+- **Kết quả mà căn chỉ nhận một lần** (đặt cọc, chủ đổi ý…): mở lại rồi ghi như cũ thì màn nói «Bạn vừa ghi «…» cho căn này lúc …»,
+  không mời ghi thêm, vì cuộc thứ hai như thế không ghi được. Câu này là nửa đầu của câu hỏi đã duyệt; trình trên thẻ Cổng Bằng chứng.
+- **Dấu hỏi có thêm một giá trị: chỉ hỏi về đúng lần bấm này.** Dùng ở dòng 3 khi trang đã báo lưu một cuộc giống thế trước đó, để cuộc
+  chưa ghi thì ghi luôn, không hỏi về cuộc người gọi đã biết.
+- **Quyền được kiểm trước khi tìm lần bấm cũ**, nên người không còn quyền ghi nhận cùng một câu từ chối dù cuộc cũ đã ghi hay chưa.
+- **Giá lệch quá 20% đã được trả lời thì bấm lại không hỏi giá nữa.**
+- **Ngăn kết quả nhận bản mới của căn sau lần bấm lại được báo đã lưu**, như Bảng hàng đã làm.
+- **Migration 089 chờ khoá tối đa 5 giây**, chỉ trong giao dịch của nó; tệp nâng kế tiếp giữ giới hạn như cũ.
+
+**Người đưa bản lên cần biết:** nếu lúc nâng có người dùng bảng cuộc gọi lâu hơn 5 giây, bước `migration` đỏ với dòng «lỗi khi áp
+089_…» và dừng ở đó: 089 chưa đổi gì, các tệp trước nó đã xong, bản đang chạy vẫn dùng được; chạy lại đúng lệnh đưa bản lên là nó đi tiếp.
+
 ## Chỗ chồng với ZL-6
 
 ZL-6 chuyển phần lưu căn sang hàm `saveChange` và thêm trường tuỳ chọn `source` cho `recordOwnerCall` (migration 085). Hàng này viết
