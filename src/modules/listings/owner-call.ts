@@ -4,6 +4,7 @@
 // are in owner-calls.ts.
 import type { ConceptCode } from "../../generated/labels";
 import type { ListingStandardStatus, OwnerCallOutcome } from "../../generated/ontology";
+import type { CallChange } from "./save-door";
 
 /** The fourteen outcomes, in the model's order. */
 export const OWNER_CALL_OUTCOMES = [
@@ -77,6 +78,33 @@ export const NEEDS_READY: ReadonlySet<OwnerCallOutcome> = new Set([
 /** Whether a call on a listing of this status may have this outcome. */
 export const outcomeFits = (status: ListingStandardStatus, outcome: OwnerCallOutcome): boolean =>
   OUTCOMES_BY_STATUS[status].includes(outcome);
+
+/**
+ * How long the same words from the same person may still be one call told twice (row mot-lan-luu-mot-dong): past it the
+ * page and the server take them for another call. An estimate, not a measure (Hỏi-1).
+ */
+export const CALL_RETRY_MINUTES = 10;
+
+/** The headers that name a press. In the head, not the body: a server of before this row ignores them and saves the call. */
+export const PRESS_HEADER = "Idempotency-Key";
+export const ASK_HEADER = "X-Ask-If-Recorded";
+/** How many calls of the person the server may have kept over this very version, their answers lost. */
+export const UNHEARD_HEADER = "X-Unheard-Calls";
+
+/** The same value whatever order its parts were written in. */
+const inOrder = (value: unknown): unknown =>
+  Array.isArray(value)
+    ? value.map(inOrder)
+    : value !== null && typeof value === "object"
+      ? Object.entries(value)
+          .filter(([, v]) => v !== undefined)
+          .sort(([a], [b]) => (a < b ? -1 : 1))
+          .map(([k, v]) => [k, inOrder(v)])
+      : value;
+
+/** All a call says, the same for the same words: what the page and the server know a press again by. No note is no note. */
+export const callContent = (call: CallChange): string =>
+  JSON.stringify(inOrder({ ...call, note: call.note ?? undefined }));
 
 /** The longest note a call keeps, in characters a person sees (Hỏi-5); the table checks the same. */
 export const OWNER_CALL_NOTE_MAX = 500;
