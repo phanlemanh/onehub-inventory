@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "den": "30298e1d1c25d7b1c279bb9acd161d2b6dad2f39",
-  "base": "bcce9bece43d3c4ba0d9f6f226dc8e2104a17340",
+  "den": "f1ff0716a5da6c4f6891c1f8860f0f92c8182091",
+  "base": "eea7239243a76d3df05862609c659bb6ebc4579d",
   "ghim": {
     "app-frame": "8cd466c89f57401bd8170356f6be83d5aa528975",
     "dang-nhap": "f38f955e60cb5db33bb5a3ed743f88d5565546d4",
@@ -14,13 +14,9 @@
     "trang-chu": "4c5d951a5c991d4761fa05359acbf3d89bd781b3"
   },
   "theo_khuon": [
-    "src/app/(app)/contacts/page.tsx",
-    "src/app/(app)/layout.tsx",
-    "src/modules/contacts/ui/contacts-grid.tsx",
     "src/modules/listings/ui/inventory-grid.tsx",
     "src/modules/listings/ui/record-parts/claim.tsx",
     "src/modules/listings/ui/record-parts/draft-open-unit.tsx",
-    "src/modules/listings/ui/record-parts/keeper-change.tsx",
     "src/modules/listings/ui/record-parts/record-gone.tsx",
     "src/modules/listings/ui/record-parts/record-unread.tsx",
     "src/modules/workspace/ui/today-screen.tsx"
@@ -70,13 +66,6 @@
       "nhom": "ho-so-can"
     },
     {
-      "tep": "src/modules/listings/ui/record-parts/floor-field.tsx",
-      "khoi": "RecordPanel",
-      "loai": "khuon",
-      "so": 1,
-      "nhom": "ho-so-can"
-    },
-    {
       "tep": "src/modules/listings/ui/record-parts/more.tsx",
       "khoi": "RecordPanel",
       "loai": "khuon",
@@ -95,7 +84,7 @@
     "src/app/(app)/inventory/page.tsx — nhập động",
     "src/modules/listings/ui/record-parts/call-mode.tsx — nhập động"
   ],
-  "ngoai_ban_do": 81,
+  "ngoai_ban_do": 38,
   "nhom": [
     "app-frame",
     "dang-nhap",

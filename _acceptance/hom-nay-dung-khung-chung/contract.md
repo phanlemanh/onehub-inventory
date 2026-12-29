@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
 screens: [today, inventory]
-status: implemented
+status: verified
 approved_by: Manh Phan
 approved_at: 2026-12-27
 design_doc: _acceptance/hom-nay-dung-khung-chung/design.md
@@ -344,3 +344,13 @@ Hàng này không đổi quyền của vai nào.
   - Cửa sổ 768, người chỉ thuộc một sàn có tên rộng quá chừng 320 điểm ảnh: tên đẩy thẻ trang lấn 7 trong 8 điểm lề phải (đo với tên 44
     ký tự), khung hồ sơ lệch theo. Tên dài hơn nữa thì trang có thể rộng quá màn: chưa đo. Có sẵn trên nhánh chính: đọc từ mã, khớp số đo trên ảnh
     của vòng hai. Giám sát xếp sau 31/12.
+- Ngoài-1 (máy định tuyến 2026-12-29, đề xuất S4 known-limits): Hôm nay người dùng không gặp gì khác. Nhưng nếu sau này ai sửa ngăn «Gửi cho khách» hay phần nháp căn làm mất câu hỏi trước khi rời trang, bộ kiểm có thể không tự đo lại, và người dùng mất chữ đang gõ mà không ai biết trước. — `_acceptance/hom-nay-dung-khung-chung/evals.yaml`
+- Ngoài-2 (máy định tuyến 2026-12-29, đề xuất S4 known-limits): Khi đang đổi người giữ căn mà người khác vừa chuyển căn về chưa ai giữ, câu báo bị cụt, dạng «S1-0703 vừa được đổi cho .», nên người dùng không hiểu chuyện gì vừa xảy ra. — `src/modules/listings/ui/record-parts/keeper-change.tsx`
+- Ngoài-3 (máy định tuyến 2026-12-29, đề xuất S4 known-limits): Người dùng chưa gặp gì ngay lúc này. Rủi ro là sau một lần sửa sau, vài phần về ghi cuộc gọi và giá được coi là đã kiểm trong khi thật ra chưa kiểm lại. — `_acceptance/hom-nay-dung-khung-chung/evals.yaml`
+- Ngoài-4 (máy định tuyến 2026-12-29, đề xuất S4 known-limits): Đang gõ dở mà đổi sàn, chọn «Bỏ thay đổi» rồi việc đổi sàn bị hỏng (mất mạng, lỗi máy chủ, hết phiên), thì chữ đã mất, sàn vẫn như cũ và không có câu nào cho biết vì sao. — `src/app/(app)/company-switch.tsx`
+- Ngoài-5 (máy định tuyến 2026-12-29, đề xuất S4 known-limits): Hiện người dùng chưa gặp gì từ điểm này. Nếu sau này lần lưu hỏng bị báo nhầm là đã lưu khi người dùng đã đóng hộp, bộ kiểm có thể không phát hiện ra. — `tests/hom-nay-dung-khung-chung/left-while-saving.test.tsx`
+- Ngoài-6 (máy định tuyến 2026-12-29, đề xuất S4 known-limits): Người dùng không thấy gì trực tiếp. Một phần kiểm trên trình duyệt chỉ được thử làm hỏng bằng tay một lần, nên về sau nó có thể không còn bắt được lỗi mà không ai biết. — `_acceptance/hom-nay-dung-khung-chung/rang/chay.mjs`
+- Ngoài-7 (máy định tuyến 2026-12-29, đề xuất S4 known-limits): Người dùng không thấy gì khác. Rủi ro chỉ ở người sửa sản phẩm sau này: hai phần khác việc mang cùng một tên nên dễ lấy nhầm. — `src/modules/listings/ui/use-record-edit.tsx`
+- Ngoài-8 (máy định tuyến 2026-12-29, đề xuất S4 known-limits): Khi căn đang mở đã rời danh sách từ trước rồi mới ghi cuộc gọi, lưu xong con trỏ có thể nhảy sang khung việc kia hoặc lên đầu trang, dù khung cũ còn dòng cần gọi. — `src/modules/workspace/ui/today-state.ts`
+- Ngoài-9 (máy định tuyến 2026-12-29, đề xuất S4 known-limits): Chưa thấy lỗi nào với người dùng. Nhưng nếu sau này chọn «Bỏ thay đổi» chỉ đóng khung mà không đi tới nơi đã bấm, bộ kiểm tự động có thể không phát hiện. — `tests/e2e/roi-trang-hoi-truoc.spec.ts`
+- Ngoài-10 (máy định tuyến 2026-12-29, đề xuất S4 known-limits): Chưa thấy lỗi nào với người dùng. Bài kiểm trên trình duyệt có thể báo đạt mà chưa thật sự xem các phần hồ sơ của căn còn hay đã mất khi trang đọc lại. — `tests/e2e-db/hom-nay-doc-lai.spec.ts`
