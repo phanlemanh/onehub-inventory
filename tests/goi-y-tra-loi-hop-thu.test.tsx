@@ -8,6 +8,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Listing } from "@/generated/ontology";
+import { notifyResult } from "@/components/templates/notify";
 import { SessionRoles } from "@/modules/identity/ui";
 import type { ListRecordUnits } from "@/modules/listings/ui";
 import type { ConversationView } from "@/modules/messaging/conversation";
@@ -675,6 +676,62 @@ describe("«Đổi người giữ» under a message while a call is open beside 
     await press("Đổi người giữ", conversation());
     expect(slots("keeper-change"), "not one box").toHaveLength(1);
     expect(slots("keeper-change")[0]!.textContent).toContain(CODE_TWO);
+  });
+});
+
+/** Another tab of this browser moved the session to another company, or ended it. */
+async function sessionLeaves(): Promise<void> {
+  const other = new BroadcastChannel("session-changed");
+  const ear = new BroadcastChannel("session-changed");
+  const told = new Promise((done) => ear.addEventListener("message", done));
+  other.postMessage(null);
+  await act(async () => void (await told));
+  other.close();
+  ear.close();
+}
+
+describe("what became of a change of keeper, while the record beside the conversation draws the box", () => {
+  it.each([
+    ["the button under the message", "still there", 1],
+    ["the button under the message", "in another company by then", 0],
+    ["«…» of the record", "still there", 1],
+    ["«…» of the record", "in another company by then", 0],
+  ] as const)("opened from %s: told to whoever sent it, %s", async (from, who, times) => {
+    let come = (_: Response) => {};
+    const pageServer = globalThis.fetch;
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+      const path = String(input);
+      if (path.endsWith("/imports/list-agents")) return Response.json([]);
+      if (!path.endsWith("/list-agent")) return pageServer(input, init);
+      if (init?.method === "PATCH") return new Promise<Response>((done) => (come = done));
+      return Response.json({ keeper: { userId: "p", name: "[Tên] P" } });
+    });
+    vi.mocked(notifyResult).mockClear();
+    const unkept = [{ listingId: TWO, unitCode: CODE_TWO, way: "change" }];
+    answers["GET /inbox/a"] = [{ ...talk("a"), unkept }];
+    await open("", unitsFor(ONE, TWO), ["ListAgent", "TeamLead"]);
+    await press("Sửa");
+    if (from === "«…» of the record") {
+      await press(/./, slots("record-more")[0]!);
+      await pass(400);
+      fireEvent.click(screen.getByRole("menuitem", { name: /^Đổi người giữ/ }));
+      await pass(400);
+    } else await press("Đổi người giữ", conversation());
+    expect(slots("keeper-change"), "not one box").toHaveLength(1);
+    const box = within(slots("keeper-change")[0]!);
+    // Nobody is the one other choice there is.
+    fireEvent.click(box.getByRole("combobox"));
+    await pass(1_000);
+    fireEvent.keyDown(document.activeElement!, { key: "End" });
+    await pass(100);
+    fireEvent.keyDown(document.activeElement!, { key: "Enter" });
+    await pass(1_000);
+    fireEvent.click(box.getByRole("button", { name: "Đổi người giữ" }));
+    await pass();
+    if (who === "in another company by then") await sessionLeaves();
+    await act(async () => come(Response.json({})));
+    await pass();
+    expect(notifyResult, "a unit of the company before is named").toHaveBeenCalledTimes(times);
   });
 });
 
