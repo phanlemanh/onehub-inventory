@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-// Row mot-lan-luu-mot-dong (E3): the five lines of the table in _acceptance/mot-lan-luu-mot-dong/design.md at the three
-// places that record a call, over the grid's own write and the real save door. Each case reads what left the page (the code
+// Row mot-lan-luu-mot-dong (E3): the five lines of the table in _acceptance/mot-lan-luu-mot-dong/design.md at every
+// place that records a call, over the grid's own write and the real save door. Each case reads what left the page (the code
 // of the press and whether it asks), what the server kept, and the words on screen.
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useEffect, useState } from "react";
@@ -53,12 +53,19 @@ const MINUTE = 60_000;
 const NO_ROWS: never[] = [];
 const NO_HEADERS = {} as Record<InventoryField, string>;
 
-type Place = "the call mode" | "the sheet of the record" | "Today's reminders" | "Today";
+type Place =
+  | "the call mode"
+  | "the call mode, no grid"
+  | "the sheet of the record"
+  | "Today's reminders"
+  | "Today";
+/** The call mode; «no grid»: opened where no grid lends its write, so it saves through a door of its own. */
+const isMode = (place: Place) => place.startsWith("the call mode");
 /** The two under the inventory page, which stay open while the page reads its data again; Today draws itself anew. */
-const RECORD: Place[] = ["the call mode", "the sheet of the record"];
-const PLACES: Place[] = ["the call mode", "the sheet of the record", "Today's reminders"];
+const RECORD: Place[] = ["the call mode", "the call mode, no grid", "the sheet of the record"];
+const PLACES: Place[] = [...RECORD, "Today's reminders"];
 /** The name of the save button of each place, as its sentence calls it. */
-const BUTTON = (place: Place) => (place === "the call mode" ? M.save : C.save);
+const BUTTON = (place: Place) => (isMode(place) ? M.save : C.save);
 
 beforeAll(() => {
   Element.prototype.getAnimations ??= () => [];
@@ -140,6 +147,8 @@ function Grid({ place, open, read }: { place: Place; open: boolean; read: number
   const calls = useLastCalls();
   const { Component } = RECORD_CALL_MODE;
   const listing = held.listings[0]!;
+  if (place === "the call mode, no grid")
+    return calling ? <Component listing={listing} unitName={UNIT} w={w} many={false} /> : null;
   return (
     <DetailsEditProvider api={api}>
       {calling ? <Component listing={listing} unitName={UNIT} w={w} many={false} /> : null}
@@ -237,7 +246,7 @@ async function start(place: Place) {
 }
 /** Opens the call of the unit where this place opens it. */
 async function open(place: Place) {
-  if (place === "the call mode") await act(async () => enterCallMode(HERE));
+  if (isMode(place)) await act(async () => enterCallMode(HERE));
   else if (place === "the sheet of the record") await act(async () => drive.open());
   else await click(q(`[data-listing="${HERE}"]`)?.querySelector("button"), "the row's call button");
   await settle();
@@ -246,9 +255,7 @@ const isOpen = () => q("[data-slot=call-save], [data-slot=call-result]") !== nul
 /** Leaves by «Thôi», dropping what was typed. */
 async function leave(place: Place) {
   await click(
-    place === "the call mode"
-      ? q("[data-slot=call-cancel]")
-      : screen.getByRole("button", { name: C.cancel }),
+    isMode(place) ? q("[data-slot=call-cancel]") : screen.getByRole("button", { name: C.cancel }),
     "«Thôi»",
   );
   const drop = q('[data-slot="record-leave-drop"]');
@@ -276,13 +283,10 @@ async function say(place: Place, { outcome, price, note }: Words) {
   } else if (pickEl(outcome)?.getAttribute("aria-pressed") !== "true")
     await click(pickEl(outcome), outcome);
   if (price) await type(q(PRICE), price);
-  if (note !== undefined && place === "the call mode")
-    await type(q("[data-call-field=note]"), note);
+  if (note !== undefined && isMode(place)) await type(q("[data-call-field=note]"), note);
 }
 const saveButton = (place: Place) =>
-  place === "the call mode"
-    ? q("[data-slot=call-save]")
-    : screen.queryByRole("button", { name: C.save });
+  isMode(place) ? q("[data-slot=call-save]") : screen.queryByRole("button", { name: C.save });
 /** Presses the save button, after reading what is said above it. */
 const save = async (place: Place) => {
   if (says() !== "") await readIt();
@@ -327,7 +331,7 @@ const cells = PLACES.flatMap((place) =>
 );
 /** The note is a part of the words where there is a box for it; the sheet has none, nor a floor, nor details. */
 const OTHER = (place: Place): Words =>
-  place === "the call mode" ? { outcome: "NoAnswer", note: "máy bận" } : { outcome: "Talked" };
+  isMode(place) ? { outcome: "NoAnswer", note: "máy bận" } : { outcome: "Talked" };
 
 async function lose(place: Place, words: Words, fate: "lost" | "broken" | "never" = "lost") {
   const view = await start(place);
@@ -340,8 +344,8 @@ async function lose(place: Place, words: Words, fate: "lost" | "broken" | "never
 }
 
 describe("what a place does not have, said out loud", () => {
-  it("results: a reminder of a paused unit has no lower price, so eight cells of nine", async () => {
-    expect(cells).toHaveLength(8);
+  it("results: a reminder of a paused unit has no lower price, so one cell fewer", async () => {
+    expect(cells).toHaveLength(PLACES.length * 3 - 1);
     await start("Today's reminders");
     await open("Today's reminders");
     expect(pickEl("PriceLowered")).toBeNull();
@@ -443,6 +447,25 @@ describe("the ten minutes", () => {
     },
   );
 });
+
+it.each(RECORD.filter(isMode))(
+  "%s: its history is read again once an answer is lost: the person may be sent there",
+  async (place) => {
+    const under = globalThis.fetch;
+    let reads = 0;
+    vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).endsWith("/events")) reads++;
+      return under(input, init);
+    });
+    await start(place);
+    await open(place);
+    await say(place, { outcome: "PriceKept" });
+    const before = reads;
+    server.fates = ["lost"];
+    await save(place);
+    expect(reads, "sent to a history of before the call").toBeGreaterThan(before);
+  },
+);
 
 describe("3 · left and opened again, or pressed while the first is on its way", () => {
   it.each(PLACES)(
@@ -599,17 +622,19 @@ describe("the lost call itself moved the unit", () => {
     },
   );
 
-  it("the sheet of the record, pressed again and saved, then another call before the page is read: kept", async () => {
-    const place = "the sheet of the record";
-    await lose(place, MOVED(place));
-    await save(place);
-    expect(isOpen()).toBe(false);
-    await open(place);
-    await say(place, { outcome: "NoAnswer" });
-    await save(place);
-    expect(says(), "its own saved call was taken for someone else's change").toBe("");
-    expect(server.calls).toHaveLength(2);
-  });
+  it.each(RECORD)(
+    "%s, pressed again and saved, then another call before the page is read: kept",
+    async (place) => {
+      await lose(place, MOVED(place));
+      await save(place);
+      expect(isOpen()).toBe(false);
+      await open(place);
+      await say(place, { outcome: "NoAnswer" });
+      await save(place);
+      expect(says(), "its own saved call was taken for someone else's change").toBe("");
+      expect(server.calls).toHaveLength(2);
+    },
+  );
 
   it.each(PLACES)("%s, lost twice over: each stands on the one before", async (place) => {
     await lose(place, MOVED(place));
@@ -799,6 +824,21 @@ describe("1 · nothing unsure", () => {
     },
   );
 
+  it.each(RECORD)(
+    "%s, two real calls that each change the unit, before the page is read again: two",
+    async (place) => {
+      await start(place);
+      for (const one of [1, 2]) {
+        await open(place);
+        await say(place, { outcome: "PriceKept" });
+        await save(place);
+        expect(says(), "its own saved call was taken for someone else's change").toBe("");
+        expect(server.calls).toHaveLength(one);
+      }
+      expect(server.sent.map((one) => one.body.version)).toEqual([4, 5]);
+    },
+  );
+
   it.each(PLACES)("%s, the page loaded anew: asks, keeps nothing until agreed", async (place) => {
     await start(place);
     await open(place);
@@ -812,7 +852,7 @@ describe("1 · nothing unsure", () => {
     expect(asks()).toContain(QUESTION("NoAnswer"));
     expect(server.calls).toHaveLength(1);
     // The second tap of the press that brought the question up lands where the first did, and does not answer it.
-    const under = place === "the call mode" ? saveButton(place) : more();
+    const under = isMode(place) ? saveButton(place) : more();
     await act(async () => void fireEvent.click(under!, { detail: 1 }));
     await settle();
     expect(server.sent, "one press asked and answered").toHaveLength(2);
@@ -832,7 +872,7 @@ describe("1 · nothing unsure", () => {
     await say(place, { outcome: "NoAnswer", note: "[Ghi chú]" });
     await save(place);
     expect(more()).not.toBeNull();
-    if (place === "the call mode") {
+    if (isMode(place)) {
       await readIt();
       await click(q("[data-slot=call-cancel]"));
       await click(q('[data-slot="record-leave-stay"]'), "«Ở lại»");

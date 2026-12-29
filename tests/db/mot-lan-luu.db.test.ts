@@ -50,20 +50,30 @@ describe("one press sent twice", () => {
     expect(await kept(w, id), `${outcome}: the second send wrote something`).toEqual(first);
   });
 
-  it("answers with the listing as it is now, after somebody changed it", async () => {
-    const id = await listing(w, "Active");
-    const code = newPress();
-    await press(w, id, call("PriceKept"), { press: code });
-    await w.db.owner.query(
-      "update listings set list_price = 4100000000, version = 3 where id = $1",
-      [id],
-    );
-    const again = await press(w, id, call("PriceKept"), { press: code });
-    expect(again.body).toMatchObject({
-      repeated: true,
-      listing: { version: 3, listPrice: 4_100_000_000 },
-    });
-  });
+  // Asked before the version: a refusal here would say that a call which was kept never was.
+  it.each(["NoAnswer", "PriceKept"] as const)(
+    "%s, kept, and the unit then changed by somebody else: saved, not refused, and one call",
+    async (outcome) => {
+      const id = await listing(w, "Active");
+      const code = newPress();
+      const first = await press(w, id, call(outcome), { press: code });
+      expect(first.status).toBe(200);
+      const theirs = (await kept(w, id)).row.version + 1;
+      await w.db.owner.query(
+        "update listings set list_price = 4100000000, version = $2 where id = $1",
+        [id, theirs],
+      );
+      const before = await kept(w, id);
+      const again = await press(w, id, call(outcome), { press: code });
+      expect(again.status, `${outcome}: a kept call was refused for somebody's change`).toBe(200);
+      expect(again.body).toMatchObject({
+        repeated: true,
+        listing: { version: theirs, listPrice: 4_100_000_000 },
+      });
+      expect(before.calls).toHaveLength(1);
+      expect(await kept(w, id), `${outcome}: the second send wrote something`).toEqual(before);
+    },
+  );
 });
 
 describe("two presses", () => {

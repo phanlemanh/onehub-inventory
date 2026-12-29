@@ -28,7 +28,8 @@ Hạng T3: có migration và đổi mô hình dữ liệu (`db/**`, `ontology/**
 
 **Bốn chỗ ghi cuộc gọi**, dùng ở mọi tiêu chí dưới: trạng thái Gọi của hồ sơ căn; ngăn kết quả mở từ hồ sơ căn; ngăn kết quả mở
 từ khối nhắc cọc và tạm ngừng ở Hôm nay; ngăn kết quả mở từ danh sách «Gọi chỉnh giá» ở Hôm nay, vì lối này nay
-cũng ghi cuộc gọi của căn (quyết định 0110).
+cũng ghi cuộc gọi của căn (quyết định 0110). Hai lối ở Hôm nay chung một nút: từ 768 mở trạng thái Gọi trong hồ sơ căn, dưới 768 mở
+ngăn kết quả.
 
 **Cùng nội dung** nghĩa là cùng căn và cùng mọi phần được gửi đi: kết quả, giá, giá chốt, ngày chốt, giá sàn, chi tiết, ghi chú.
 
@@ -90,8 +91,8 @@ Không đổi quyền hay đường vào của vai nào.
 | Khối | Nơi dùng | Đổi theo? |
 | --- | --- | --- |
 | Ngăn kết quả cuộc gọi | hồ sơ căn, khối nhắc ở Hôm nay | đổi theo |
-| Ngăn kết quả cuộc gọi, lối «Gọi chỉnh giá» | Hôm nay | đổi theo: lối này nay ghi cuộc gọi của căn (quyết định 0110) |
-| Trạng thái Gọi | hồ sơ căn | đổi theo |
+| Ngăn kết quả, từ 768 là trạng thái Gọi: lối «Gọi chỉnh giá» | Hôm nay | đổi theo: lối này nay ghi cuộc gọi của căn (quyết định 0110) |
+| Trạng thái Gọi | hồ sơ căn, khối nhắc ở Hôm nay từ 768 | đổi theo |
 | Câu hỏi giá lệch quá 20% | hai khối trên | giữ; câu hỏi của AC-2 và AC-8 dùng đúng chỗ và kiểu nút của câu này |
 
 Ngăn kết quả chỉ có kết quả, giá mới, giá chốt và ngày chốt. Ghi chú, giá sàn và chi tiết còn thiếu chỉ có ở trạng thái Gọi.
@@ -101,7 +102,7 @@ Ngăn kết quả chỉ có kết quả, giá mới, giá chốt và ngày chố
 Quét theo ma trận kiểm thử:
 
 - Trục kết quả: mọi kết quả của mọi trạng thái căn, lấy từ luật [SUY-TỪ-REPO: src/modules/listings/owner-call.ts] [thước CE: đếm từ luật lúc chạy, không ghi cứng số]
-- Trục chỗ ghi: trạng thái Gọi | ngăn ở hồ sơ | ngăn ở khối nhắc của Hôm nay | ngăn ở «Gọi chỉnh giá» của Hôm nay [SUY-TỪ-REPO: src/modules/workspace/ui/today-screen.tsx] [thước CE: tìm mọi nơi mở ngăn kết quả trong src ngày 29/12]
+- Trục chỗ ghi: trạng thái Gọi | ngăn ở hồ sơ | khối nhắc của Hôm nay | «Gọi chỉnh giá» của Hôm nay; hai lối sau là ngăn dưới 768, trạng thái Gọi từ 768 [SUY-TỪ-REPO: src/modules/workspace/ui/today-screen.tsx] [thước CE: tìm mọi nơi mở ngăn kết quả trong src ngày 29/12]
 - Trục đường quay lại: còn mở | rời rồi mở lại | trang đọc lại | tải lại trang | đổi nội dung | đổi rồi trả về | quá 10 phút [CE chưa kiểm chứng: suy từ đường đi của người dùng]
 - Trục số phận lần gửi đầu: đã ghi | bị từ chối | hỏng nửa chừng | đang chạy | chưa rời máy [SUY-TỪ-REPO: src/modules/listings/ui/http-save-door.ts] [thước CE: đủ các câu trả lời của cửa lưu]
 

@@ -15,7 +15,7 @@ Một tác tử tươi đọc hồ sơ và mã, không thấy hội thoại. Má
 |---|---|---|---|---|---|
 | P0 | design | Một cuộc gọi thật có thể bị coi là lần gửi lại | Rời ra, gọi lại thật, ghi như cũ: màn báo đã lưu mà không ghi | Bấm lại sau khi rời | fixed: AC-2 hỏi kèm giờ, bảng dòng 3, E3, E4 |
 | P0 | design, evals | Lần đầu còn đang gửi chưa có luật | Đóng lúc đang lưu, mở lại, lưu như cũ: hai cuộc | Lần đầu treo rồi mới có kết cục | fixed: AC-2, bảng dòng 3, E3 |
-| P0 | contract | Lối «Gọi chỉnh giá» hứa điều không đúng | Màn bảo bấm lại ở lối không tạo cuộc gọi | Câu trên lối ấy | fixed: lối này không đổi gì, E3 |
+| P0 | contract | Lối «Gọi chỉnh giá» hứa điều không đúng | Màn bảo bấm lại ở lối không tạo cuộc gọi | Câu trên lối ấy | fixed: lối này không đổi gì, E3. Đổi 29/12: lối này nay ghi cuộc gọi (quyết định 0110) và được bảo vệ như ba chỗ kia, sổ `d-20261229T063109Z-21` |
 | P1 | contract | Căn đã đổi thì kết quả cũ không chọn lại được | Màn nói không có gì để lưu, người dùng không biết cuộc đã ghi | Hạ giá, đọc lại trang, mở lại | fixed: AC-4, bảng dòng 5, E3, E4 |
 | P1 | design | Đổi chữ rồi trả về như cũ chưa có luật | Có thể thành hai cuộc | Đổi, bị nhắc, trả về, lưu | fixed: AC-4, bảng dòng 2, E3 |
 | P1 | contract | AC-3, AC-4, AC-8 cãi nhau | Cùng một ca, một tiêu chí đòi hỏi, một tiêu chí cấm hỏi | Đọc chữ | fixed: AC-3 nói rõ trang chưa tải lại; AC-4 không hỏi thêm |

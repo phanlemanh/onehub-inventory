@@ -113,6 +113,10 @@ export interface LostCall {
   /** The lost answer to tell of a call whose outcome no longer `fits` the unit, once; null while a call is on its way. */
   unsure: (listingId: string, fits: (outcome: OwnerCallOutcome) => boolean) => CallFailure | null;
   saved: (listingId: string) => void;
+  /** A saved call left the unit at this `version`; for the call mode with no grid around it to remember. */
+  left: (listingId: string, version: number) => void;
+  /** The newest version known of the unit: the one the page read, or the one its last saved call left. */
+  newest: (listingId: string, version: number) => number;
   /**
    * Asked before a save leaves: the lost answer to tell instead of sending, when the unit has one and now stands at
    * another `version` than the call was sent over. Told once: the press after it sends.
@@ -141,6 +145,9 @@ export function newLostCall(): LostCall {
   const pressed = new Map<string, Sent[]>();
   /** The calls this page told as saved, by unit and what the server compares. */
   const seen = new Set<string>();
+
+  /** The version the last saved call of each unit left, where no grid keeps it. */
+  const stands = new Map<string, number>();
 
   const of = (id: string) => lost.get(id) ?? [];
   const keep = (id: string, stays: (one: Unsure) => boolean) =>
@@ -275,6 +282,8 @@ export function newLostCall(): LostCall {
       keep(id, (one) => one.call !== null);
       for (const one of of(id)) one.told = true;
     },
+    left: (id, version) => void stands.set(id, version),
+    newest: (id, version) => Math.max(version, stands.get(id) ?? 0),
     moved: (id, version) => tell(untold(id).find((one) => one.version !== version)),
     failed: (id, why, sent) => {
       const first = untold(id)[0];

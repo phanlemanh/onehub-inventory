@@ -209,7 +209,11 @@ export function CallMode({
     comparables: useComparables(listing.id, comparing && readsHistory),
     floors: useFloorPrices(listing.id, comparing && readsHistory),
   };
-  const [read, retry] = useHistory(listing.id, api?.tick, readsHistory);
+  // With no grid around it the mode reads its history again by itself (row mot-lan-luu-mot-dong): after a lost answer the
+  // person is sent there.
+  const [ownTick, setOwnTick] = useState(0);
+  const changed = () => (api ? api.changed() : setOwnTick((n) => n + 1));
+  const [read, retry] = useHistory(listing.id, api?.tick ?? ownTick, readsHistory);
   const load: Load = readsHistory ? read : NO_HISTORY;
   const [startDate] = useState(() => vnDay(now()));
   // The price the listing has now, or the one on its way to it (row NQ-B): the call opened again while a price saves starts
@@ -282,7 +286,7 @@ export function CallMode({
 
   const lookFirst = (why: CallFailure) => {
     setAsking(null);
-    api?.changed();
+    changed();
     press.shown();
     setFailed({ ...failedOf(why, null), twice: true });
   };
@@ -330,7 +334,8 @@ export function CallMode({
   const write = async (
     id: string,
     c: ListingChange,
-    turn: WriteTurn,
+    /** `kept`: the server had kept this very press before, and says how the unit stands now. */
+    turn: WriteTurn & { kept: () => boolean },
   ): Promise<"saved" | Failed> => {
     const at = new Date().toISOString();
     if (!door && api) {
@@ -341,8 +346,17 @@ export function CallMode({
     }
     const to = door ?? (await import("../http-save-door")).httpSaveDoor();
     if (turn.ahead) await turn.ahead;
-    if (!turn.leaves(listing.version)) return failedOf("fault", null);
-    const out = await to.save({ id, version: listing.version, change: c, at });
+    // The call before it may have moved the unit, and no grid is here to say so.
+    const version = lost.newest(id, listing.version);
+    if (!turn.leaves(version)) return failedOf("fault", null);
+    const out = await to.save({ id, version, change: c, at });
+    const now =
+      out.kind === "saved"
+        ? out.listing
+        : out.kind === "conflict" && turn.kept()
+          ? out.current
+          : undefined;
+    if (now) lost.left(id, now.version);
     return out.kind === "saved"
       ? "saved"
       : failedOf(out.kind, out.kind === "invalid" ? out.why : null);
@@ -363,7 +377,10 @@ export function CallMode({
       return;
     }
     // The newest version this page knows: the one the grid sends over.
-    const version = Math.max(listing.version, api?.saved(listing.id)?.version ?? 0);
+    const version = Math.max(
+      lost.newest(listing.id, listing.version),
+      api?.saved(listing.id)?.version ?? 0,
+    );
     const unsure = more ? null : lost.lookFirst(listing.id, built.change, version);
     if (unsure) return lookFirst(unsure);
     if (
@@ -391,6 +408,7 @@ export function CallMode({
     try {
       const out = await write(listing.id, built.change, {
         ahead: turn.ahead,
+        kept: () => gone.press?.kept === true,
         leaves: (at) => {
           const out = turn.leaves(at, navigator.onLine);
           if ("look" in out) kept = out.look;
@@ -402,14 +420,14 @@ export function CallMode({
       setBusy(false);
       if (kept !== null) {
         if (still()) return lookFirst(kept);
-        api?.changed();
+        changed();
         return notifyResult({ message: callNotSaved({ why: kept }, unitName, w, tx) });
       }
       if (gone.press?.at) {
         const { at, once = false } = gone.press;
         const outcome = C.outcome(built.change.outcome, tx);
         turn.asked();
-        api?.changed();
+        changed();
         if (!still()) return notifyResult({ message: C.notOnceMore(unitName, outcome, at, now()) });
         press.shown();
         setAsking({
@@ -423,7 +441,7 @@ export function CallMode({
         const { why, again, look } = turn.failed(out.why);
         // Whatever was opened again from this call goes back to what is kept (row NQ-B), and the history the person may be
         // sent to reads again: the server may have kept the call.
-        api?.changed();
+        changed();
         if (!still())
           return notifyResult({ message: callNotSaved({ ...out, why }, unitName, w, tx) });
         press.shown();
@@ -431,7 +449,7 @@ export function CallMode({
         return;
       }
       turn.saved();
-      api?.changed();
+      changed();
       notifyResult({ message: M.saved(unitName) });
       // Left before the answer came: the mode open now, if any, is of another call.
       if (still()) back();
