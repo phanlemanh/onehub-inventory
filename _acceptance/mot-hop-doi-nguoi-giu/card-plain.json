@@ -3,7 +3,7 @@
   "will_do": [
     {
       "id": "AC-1",
-      "p": "Sẽ có đúng một hộp khi mở «Đổi người giữ» từ hồ sơ căn đứng cạnh cuộc trò chuyện, ở máy tính và máy tính bảng. Trình duyệt tìm thấy hộp, ô chọn người và nút «Thôi». Bấm đúp nút lưu vẫn chỉ đổi một lần."
+      "p": "Người vừa là Đầu chủ vừa là Trưởng nhóm sẽ gặp đúng một hộp khi mở «Đổi người giữ» từ hồ sơ căn mình giữ, đứng cạnh cuộc trò chuyện, ở máy tính và máy tính bảng. Trình duyệt tìm thấy hộp, ô chọn người và nút «Thôi». Bấm đúp nút lưu vẫn chỉ đổi một lần."
     },
     {
       "id": "AC-2",
