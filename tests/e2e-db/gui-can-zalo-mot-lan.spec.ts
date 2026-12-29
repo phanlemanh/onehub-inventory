@@ -4,6 +4,7 @@
 // tests/gui-can-zalo-ngan.test.tsx.
 import { expect, test, type Page } from "@playwright/test";
 
+import { pressAnswer } from "../e2e/dung-yen";
 import { signInWithCode } from "./dang-nhap-vai";
 import {
   choose,
@@ -46,6 +47,8 @@ test("our server has the press and its answer is lost; the drawer is closed, a p
   expect(lost, "no answer was lost").toBeGreaterThan(0);
   await page.unroute("**/api/v1/messaging/conversations/*/listings");
   await page.goBack();
+  // Words were typed, so the drawer asks before it goes (row NQ-B). What nobody knows the end of brings them back below.
+  await pressAnswer(page.locator('[data-slot="record-leave-drop"]'));
   await expect(drawer(page)).toHaveCount(0);
   await at.w.rows("update listings set list_price = 4500000000 where id = $1", [unit.id]);
   await openAgain(page);

@@ -5,6 +5,7 @@ import { randomUUID } from "node:crypto";
 
 import { expect, test } from "@playwright/test";
 
+import { pressAnswer } from "../e2e/dung-yen";
 import { signInWithCode } from "./dang-nhap-vai";
 import { buyersListed, openSent, unitsWorld } from "./gui-can-zalo-san";
 import { another, door } from "./hop-thu-san";
@@ -98,10 +99,11 @@ test("D removes a unit that went to a buyer: it stays, and D is told whom to ask
     await openUnit(keeper, listing);
     await keeper.locator('[data-slot="record-more"]').getByRole("button").click();
     await keeper.getByRole("menuitem", { name: "Xoá căn", exact: true }).click();
-    await keeper
-      .locator('[data-slot="confirm-change"]')
-      .getByRole("button", { name: "Xoá căn", exact: true })
-      .click();
+    await pressAnswer(
+      keeper
+        .locator('[data-slot="confirm-change"]')
+        .getByRole("button", { name: "Xoá căn", exact: true }),
+    );
   };
   await remove(went.id);
   await expect(
