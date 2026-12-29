@@ -1,8 +1,8 @@
 # Nội dung cho hồ sơ gửi dữ liệu cá nhân ra nước ngoài
 
-Đây là phần máy soạn sẵn cho người xem hồ sơ, chưa phải hồ sơ. Chưa ai xem xong, và máy chưa đối chiếu luật. Công tắc khoá ở mọi sàn tới khi có người xem xong và chủ kho cho bật. Nguồn: trang Cổng Phạm vi đã duyệt (`cong-pham-vi.html`) và `design.md`.
+Đây là phần máy soạn sẵn cho người xem hồ sơ, chưa phải hồ sơ. Chưa ai xem xong, và máy chưa đối chiếu luật. Công tắc khoá ở mọi sàn tới khi có người xem xong và chủ kho cho bật. **Chưa bật trước khi ZL-8 vào:** dấu «đã xem hồ sơ» (`TRANSFER_REVIEWED`) chỉ được điền sau khi phần chia hai phía bán và mua của ZL-8a đã vào bản chính và các ca đo của phần ấy xanh. Nguồn: trang Cổng Phạm vi đã duyệt (`cong-pham-vi.html`) và `design.md`.
 
-**Gửi gì:** câu trả lời của chủ nhà và câu hỏi của sàn ngay trước đó, đã che, tối đa 2.000 ký tự. Không lấy gì từ sổ căn hay sổ liên hệ để gửi; ghi chú, ảnh và các tin cũ hơn cũng không gửi.
+**Gửi gì:** câu trả lời của chủ nhà và câu hỏi của sàn ngay trước đó, đã che, tối đa 2.000 ký tự. Không lấy gì từ sổ căn hay sổ liên hệ để gửi; ghi chú, ảnh và các tin cũ hơn cũng không gửi. Trước khi ZL-8 vào, một cuộc trò chuyện chưa chia phía bán và phía mua: chủ nhà đang bán mà cũng tìm mua căn khác thì lời mua của họ, trong cùng câu trả lời, cũng được gửi như trên. Phạm vi đã duyệt nói không đọc tin của khách mua, nên chưa bật cho tới lúc ấy.
 
 **Gửi khi nào:** khi người giữ căn mở cuộc trò chuyện, ở sàn đã bật.
 
