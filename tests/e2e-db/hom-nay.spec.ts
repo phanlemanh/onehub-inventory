@@ -12,6 +12,7 @@ import pg from "pg";
 import { DB_URL } from "../../playwright.db.config";
 import { seedSampleInventory } from "../db/can-mau";
 import { readFirst } from "../e2e/dung-yen";
+import { pageReady } from "../e2e/sua-trang";
 import { signInWithCode } from "./dang-nhap-vai";
 
 let owner: pg.Client;
@@ -176,6 +177,7 @@ test.describe("hom-nay «Gọi» (Postgres của dãy)", () => {
     const contact = await seedOwner(w, first);
     await page.reload();
     const button = card(page, first).getByRole("button", { name: /^Gọi · / });
+    await pageReady(page, { el: button });
     await button.click();
     await expect(panel(page)).toBeVisible();
     expect(await dialled(page)).toEqual([`tel:${DIGITS}`]);
@@ -231,9 +233,9 @@ test.describe("hom-nay «Gọi» (Postgres của dãy)", () => {
     const first = (await cards(page).first().getAttribute("data-listing"))!;
     await seedOwner(w, first);
     await page.reload();
-    await card(page, first)
-      .getByRole("button", { name: /^Gọi · / })
-      .click();
+    const button = card(page, first).getByRole("button", { name: /^Gọi · / });
+    await pageReady(page, { el: button });
+    await button.click();
     await panel(page)
       .getByRole("button", { name: /Giữ giá/ })
       .click();
@@ -255,9 +257,9 @@ test.describe("hom-nay «Gọi» (Postgres của dãy)", () => {
     const first = (await cards(page).first().getAttribute("data-listing"))!;
     await seedOwner(w, first);
     await page.reload();
-    await card(page, first)
-      .getByRole("button", { name: /^Gọi · / })
-      .click();
+    const button = card(page, first).getByRole("button", { name: /^Gọi · / });
+    await pageReady(page, { el: button });
+    await button.click();
     await panel(page)
       .getByRole("button", { name: /Giữ giá/ })
       .click();
@@ -303,9 +305,10 @@ async function openWide(page: Page, w: World): Promise<string[]> {
 }
 
 const openPanel = async (page: Page, id: string) => {
-  await onScreen(page, id)
-    .getByRole("button", { name: /^Ghi cuộc gọi · / })
-    .click();
+  const button = onScreen(page, id).getByRole("button", { name: /^Ghi cuộc gọi · / });
+  // The server draws the button before the page takes it over; a press made in between opens nothing.
+  await pageReady(page, { el: button });
+  await button.click();
   await expect(results(page)).toBeFocused();
 };
 const save = (page: Page) => frame(page).locator('[data-slot="call-save"]').click();
@@ -528,8 +531,10 @@ test.describe("hom-nay ghi thật (Postgres của dãy, 1440)", () => {
       await save(page);
       await refused(page, id, before, /vừa đổi từ chỗ khác/, `${path} 409`);
 
-      // The save, after the page reads the listing again.
+      // The save, after the page reads the listing again. The address still names the record, which opens by itself and
+      // moves the list: a press made across that move ends beside its button.
       await page.reload();
+      await expect(frame(page)).toBeVisible();
       await openPanel(page, id);
       await choose(page, path, before);
       await save(page);
