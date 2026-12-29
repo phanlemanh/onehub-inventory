@@ -45,13 +45,13 @@ Không đổi quyền, dữ liệu hay cửa máy chủ nào.
 - AC-1: Given Trưởng nhóm đang mở hồ sơ căn cạnh cuộc trò chuyện ở Hộp thư, khổ 1440, 1024 hay 768, When chọn «Đổi người giữ» trong «…» của hồ sơ, Then có
   đúng một hộp; tìm theo vai hộp thoại thì thấy hộp ấy, trong đó có ô chọn người và nút «Thôi»; bấm «Thôi» thì hộp đóng và không tự mở lại; chọn người rồi
   lưu, kể cả bấm đúp, thì căn đổi người giữ đúng một lần.
-- AC-2: Given một tin có nút «Đổi người giữ» ở dưới mà trang không có hồ sơ nào của căn ấy để vẽ hộp, hay hồ sơ của một căn khác đang mở bên cạnh, When bấm nút, Then vẫn có đúng một hộp như AC-1, của đúng căn dưới tin.
+- AC-2: Given Trưởng nhóm đang xem một tin có nút «Đổi người giữ» ở dưới, không có hồ sơ nào mở bên cạnh, When bấm nút, Then vẫn có đúng một hộp như AC-1, của đúng căn dưới tin.
 - AC-3: Given Bảng hàng ở 1440, 1024, 768 hay Hôm nay ở 1440, 1024, When mở «Đổi người giữ» từ hồ sơ căn, Then như hôm nay: một hộp, đổi đúng một lần; các
   câu báo trong hộp giữ nguyên.
 - AC-4: Given kết quả đã ghi từ một tin và căn ấy sau đó bị xoá, When mở lại cuộc trò chuyện, Then dòng đọc «Đã ghi cho một căn đã xoá: <kết quả> · <người>,
   <giờ>» và không có đường dẫn nào; căn còn đó thì dòng vẫn nêu mã và mã vẫn mở hồ sơ.
 - AC-5: Given đang lưu «Đổi người giữ» ở Hộp thư với một hồ sơ căn mở cạnh, When người ấy sang công ty khác ở một thẻ trình duyệt khác trước khi có trả lời,
-  Then không câu báo nào nêu căn của công ty trước, dù hộp mở từ «…» của hồ sơ hay từ nút dưới tin; ở lại công ty cũ thì câu báo hiện đúng một lần.
+  Then không câu báo nào nêu căn của công ty trước; ở lại công ty cũ thì câu báo hiện đúng một lần.
 
 ## Vai × Màn
 
@@ -62,11 +62,13 @@ như vậy.
 
 Kê tay: nơi vẽ hộp × nơi mở × khổ.
 
-- Nơi vẽ hộp, đọc từ mã: hồ sơ căn và khối dưới tin. Cả hai cùng đứng → AC-1; chỉ khối dưới tin, hay hồ sơ của căn khác → AC-2; chỉ hồ sơ → AC-3.
+- Nơi vẽ hộp, đọc từ mã: hồ sơ căn và khối dưới tin. Cả hai cùng đứng → AC-1; chỉ khối dưới tin → AC-2; chỉ hồ sơ → AC-3.
+- Nút dưới tin và hồ sơ đang mở không cùng có ở một người: ở Hộp thư hồ sơ chỉ mở để ghi cuộc gọi, việc của Đầu chủ giữ căn; ai có vai Đầu chủ thì dưới tin
+  thấy «Nhận căn» thay cho «Đổi người giữ» (`src/modules/listings/reply-units.ts`). E1 vẫn canh cách vẽ hộp nếu một ngày hai thứ cùng đứng.
 - Ngăn nhắn của Hôm nay cũng có khối dưới tin. Đọc mã và chạy thử: hồ sơ đứng trước ngăn ấy không có «…» (`src/components/candidate/list-record.tsx`,
   `beforeIt`), nên không có lối mở hộp từ hồ sơ và không có hai nơi vẽ cùng lúc → OOS-4.
 - Khổ: 1440, 1024, 768 → AC-1, AC-3 ở Bảng hàng; 1440, 1024 → AC-3 ở Hôm nay; các khổ còn lại → OOS-2.
-- Lúc có trả lời: vẫn ở công ty cũ hay đã sang công ty khác, × hai lối mở hộp → AC-5; Bảng hàng và Hôm nay → OOS-6.
+- Lúc có trả lời: vẫn ở công ty cũ hay đã sang công ty khác → AC-5; Bảng hàng và Hôm nay → OOS-6.
 - Căn của dòng «Đã ghi»: còn đó hay đã xoá → AC-4.
 
 ## Out of scope

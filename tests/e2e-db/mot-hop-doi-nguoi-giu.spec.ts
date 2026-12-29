@@ -134,22 +134,6 @@ scene("hộp thư: nút dưới tin vẫn mở hộp khi chưa có hồ sơ nào
   await changesOnce(page, w, a.listing);
 });
 
-scene("hộp thư: nút dưới tin, khi hồ sơ của căn khác đang mở", 420_000, async (page, w) => {
-  const other = "S1.01-0906";
-  const a = await seller(w, 1, CODE);
-  const b = await w.unit(w.F, other, [a.contactId], { price: 4_200_000_000 });
-  await letGo(w, b);
-  await w.leads(w.D, true);
-  w.reads({ "để 4 tỷ 1": ["PriceLowered", "4 tỷ 1"] });
-  await said(w, a, `Căn ${CODE} để 4 tỷ 1 nhé em`);
-  await enter(page, w.D.email, a);
-  await offered(page, a, "Hạ giá: 4,2 tỷ còn 4,1 tỷ", "nothing offered");
-  await edit(page);
-  await pressAnswer(page.getByRole("log").getByRole("button", { name: "Đổi người giữ" }));
-  await oneBox(page, other);
-  await changesOnce(page, w, b, other);
-});
-
 // The answer of a save may come when the session is another company's, moved there in another tab (SP-1). The box is reached by
 // what is drawn on top and by a real press, not by its role: the scene also runs on the code that drew two.
 scene(

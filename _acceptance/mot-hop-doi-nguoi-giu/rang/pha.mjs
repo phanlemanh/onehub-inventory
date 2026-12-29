@@ -26,7 +26,7 @@ const GROUPS = {
     grep: "the one place that draws the box|the box |changeWords|who sees the box|under a message while a call is open|a unit that was removed has no name",
     cases: 27,
   },
-  E2: { spec: `tests/e2e-db/${SLUG}.spec.ts`, grep: ".", cases: 12 },
+  E2: { spec: `tests/e2e-db/${SLUG}.spec.ts`, grep: ".", cases: 11 },
 };
 
 const swap = (from, to) => (text) => {
@@ -65,8 +65,8 @@ const BREAKS = [
   { for: "E1", name: "câu báo của hồ sơ không qua lớp chặn của Hộp thư", file: KEEPER, edit: ownWords, red: [[/draws the box .*in another company by then/, NAMED]] },
   { for: "E2", name: "câu báo của hồ sơ không qua lớp chặn của Hộp thư", file: KEEPER, edit: ownWords, only: "^(hộp thư: sang công ty|bảng hàng 1440)",
     red: [[/^hộp thư: sang công ty/, NAMED]] },
-  { for: "E2", name: "mọi nơi cùng vẽ hộp, như trước hàng", file: STORE, edit: everyPlace, only: "^(hộp thư 1440|hộp thư 1024|hộp thư 768|hộp thư: nút dưới tin, khi|bảng hàng 1440|hôm nay 1440)",
-    red: [[/^hộp thư (1440|1024|768)/, TWICE], [/^hộp thư: nút dưới tin, khi/, TWICE]] },
+  { for: "E2", name: "mọi nơi cùng vẽ hộp, như trước hàng", file: STORE, edit: everyPlace, only: "^(hộp thư 1440|hộp thư 1024|hộp thư 768|bảng hàng 1440|hôm nay 1440)",
+    red: [[/^hộp thư (1440|1024|768)/, TWICE]] },
   { for: "E2", name: "không nơi nào vẽ hộp", file: STORE, edit: noPlace, only: "^(hộp thư: nút|bảng hàng|hôm nay|dòng đã ghi)",
     red: [[/^(hộp thư: nút|bảng hàng|hôm nay)/, "no box came up"]] },
   { for: "E2", name: "căn đã xoá: vẫn còn đường dẫn", file: BLOCK, edit: deadLink, only: "^(dòng đã ghi|bảng hàng 1440)",

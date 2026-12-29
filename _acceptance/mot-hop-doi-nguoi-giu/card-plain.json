@@ -7,7 +7,7 @@
     },
     {
       "id": "AC-2",
-      "p": "Sẽ vẫn mở được hộp từ nút nằm dưới tin của chủ nhà, cả khi trang không có hồ sơ của căn ấy hay đang mở hồ sơ của căn khác."
+      "p": "Sẽ vẫn mở được hộp từ nút nằm dưới tin của chủ nhà, khi không có hồ sơ nào mở bên cạnh."
     },
     {
       "id": "AC-3",
@@ -55,18 +55,22 @@
     },
     {
       "i": 1,
-      "p": "Ngăn nhắn của Hôm nay: đã đọc mã và chạy thử, không có lối mở hộp từ hồ sơ căn."
+      "p": "Nút dưới tin và hồ sơ đang mở không cùng có ở một người, vì hai thứ dành cho hai vai khác nhau."
     },
     {
       "i": 2,
-      "p": "Ba khổ ở Hộp thư và Bảng hàng, hai khổ ở Hôm nay; điện thoại nằm ngoài (OOS-2)."
+      "p": "Ngăn nhắn của Hôm nay: đã đọc mã và chạy thử, không có lối mở hộp từ hồ sơ căn."
     },
     {
       "i": 3,
-      "p": "Lúc có trả lời: còn ở công ty cũ hay đã sang công ty khác (AC-5); Bảng hàng và Hôm nay nằm ngoài (OOS-6)."
+      "p": "Ba khổ ở Hộp thư và Bảng hàng, hai khổ ở Hôm nay; điện thoại nằm ngoài (OOS-2)."
     },
     {
       "i": 4,
+      "p": "Lúc có trả lời: còn ở công ty cũ hay đã sang công ty khác (AC-5); Bảng hàng và Hôm nay nằm ngoài (OOS-6)."
+    },
+    {
+      "i": 5,
       "p": "Căn còn đó và căn đã xoá (AC-4)."
     }
   ]
