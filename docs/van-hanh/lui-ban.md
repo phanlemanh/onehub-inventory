@@ -54,6 +54,19 @@ function`), và trang lỗi thay **cả vùng Bảng hàng**, không chỉ hồ 
 > **Lùi về bản thử `26e7b28ff`?** Không sập. Cuộc trò chuyện Zalo đã giao cho một người hiện một bong bóng rỗng và dòng «Sàn:
 > null». Dữ liệu không sai; lên lại bản mới là hết.
 
+> **Trong lúc đang ở bản cũ, dặn các sàn bốn điều.** Diễn tập 30/12/2026 lùi từ `3e879ac22` về `a668d8b89` trên cơ sở dữ
+> liệu mẫu: không mất căn, tin hay liên hệ nào, không nhân đôi dòng nào. Nhưng có việc bản cũ báo xong mà kết quả không đủ,
+> và màn không báo gì.
+>
+> - **Chưa hoàn tác tệp đã nạp ở bản mới.** Căn có từ trước có thể giữ lại dự án và tên khu của tệp ấy, và lên lại bản mới
+>   thì không hoàn tác lại được nữa. Chờ lên lại bản mới rồi mới hoàn tác.
+> - **Chưa lưu đè góc nhìn.** Bản cũ bỏ phần cột nó chưa biết. Danh sách mở từ góc nhìn ấy cũng có thể hiện nhiều dòng hơn
+>   đúng; đừng lấy số dòng ở bản cũ để làm việc.
+> - **Chưa hoàn tác bàn giao.** Với người đã gỡ khỏi sàn, bản cũ báo xong mà không căn nào đổi người giữ.
+> - **Xoá dữ liệu cá nhân thì vẫn làm được.** Tên, số và tin nhắn mất ngay, ảnh không mở được nữa. Tệp ảnh chỉ mất hẳn khi
+>   đã lên lại bản mới và lượt dọn chạy xong một lần: chưa trả lời khách là đã xoá hết trước lúc ấy.
+> - **Tệp đang nạp dở lúc lùi:** để yên. Lên lại bản mới thì ghi tiếp đủ, không trùng.
+
 ## Khi nào dùng
 
 - Bản vừa lên chạy hỏng: trang lỗi, đăng nhập không được, sức khoẻ không trả `"ok":true`.
