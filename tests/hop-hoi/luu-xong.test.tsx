@@ -2,7 +2,7 @@
 // Row hop-hoi-mot-cach-tra-loi, AC-3 (E4): left while it was saved, and saved: the next time it is a new box, with no old
 // word and no way back. And 450 units given a project: left after the first 200, the rest is still sent, each unit once.
 import { screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { LAYER_COPY } from "@/modules/company-config/ui/copy";
 
@@ -23,6 +23,7 @@ import {
   submit,
   wayBack,
 } from "./boxes";
+import { noticesDone } from "./notices-done";
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", async () => {
@@ -65,6 +66,7 @@ vi.mock("@/modules/sharing/server", () => ({ sentListingIds: async () => [] }));
 
 beforeEach(begin);
 afterEach(end);
+afterAll(noticesDone);
 
 describe.each(BOXES)("luu-xong: $name", (at) => {
   const anew = async () => {

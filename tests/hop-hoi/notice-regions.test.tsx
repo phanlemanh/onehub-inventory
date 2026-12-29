@@ -2,7 +2,7 @@
 // Row hop-hoi-mot-cach-tra-loi, AC-12 (E19): where the notices that stay stand. The pixels are measured in a browser
 // (tests/e2e-db/hop-hoi.spec.ts); here, the sum behind them, what counts as an open box, and the sentence said meanwhile.
 import { act, cleanup, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { toast } from "sonner";
 
 import { BOTTOM_BAR_VAR, standingBottom } from "@/components/candidate/record-footer";
@@ -12,6 +12,7 @@ import { NoticeRegions, plainReach, STANDING_LOOK } from "@/components/templates
 import { notifyResult, OPEN_BOX } from "@/components/templates/notify";
 
 import { pageBrowser } from "../support/inventory-page";
+import { noticesDone } from "./notices-done";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/inventory" }));
 vi.mock("next-themes", () => ({ useTheme: () => ({ theme: "light" }) }));
@@ -29,6 +30,7 @@ afterEach(async () => {
   cleanup();
   document.body.replaceChildren();
 });
+afterAll(noticesDone);
 
 describe("cho-dung: how high the plain notices reach", () => {
   const list = (items: string, bottom = "16px") => {

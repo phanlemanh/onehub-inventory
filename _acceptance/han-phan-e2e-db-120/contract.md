@@ -5,7 +5,7 @@ slug: han-phan-e2e-db-120
 owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ci]
-status: verified
+status: signed-off
 approved_by: Phan Le Manh
 approved_at: 2026-12-28
 design_doc: _acceptance/han-phan-e2e-db-120/design.md
@@ -96,3 +96,7 @@ Bài toán một chiều: một con số, ba việc mang nó, một tệp bài c
 - Ngoài-1 (máy định tuyến 2026-12-28, đề xuất S4 known-limits): Người dùng sản phẩm không thấy gì khác. Người đọc cấu hình kiểm tra tự động có thể tưởng mọi phần vẫn bị dừng ở 90 phút, trong khi các phần chạy song song đã được 150 phút. — `.github/workflows/ci.yml`
 - Ngoài-2 (máy định tuyến 2026-12-28, đề xuất S4 known-limits): Người dùng sản phẩm không thấy gì khác. Người bảo trì đọc ghi chú của bài kiểm có thể tưởng hạn vẫn là 90 phút cho mọi phần. — `tests/ci-yml-patch.test.ts`
 - Ngoài-3 (máy định tuyến 2026-12-28, đề xuất S4 known-limits): Người dùng sản phẩm không thấy gì khác. Nếu sau này bước liệt kê tệp đã đổi bị hỏng và trả về rỗng, phép kiểm sẽ không báo, và một tệp đổi ngoài phạm vi có thể lọt qua phép đo này. — `_acceptance/han-phan-e2e-db-120/rang/so-sanh.mjs`
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-29:
+  - Ngoài-1: ghi chú trong cấu hình CI còn nói mọi việc của e2e-db có hạn 90 phút, trong khi các phần đã được 150 phút.
+  - Ngoài-2: ghi chú trong bài kiểm của CI cũng còn nói hạn 90 phút.
+  - Ngoài-3: nếu sau này bước liệt kê tệp đã đổi trả về rỗng thì phép đo riêng của hàng này không báo.

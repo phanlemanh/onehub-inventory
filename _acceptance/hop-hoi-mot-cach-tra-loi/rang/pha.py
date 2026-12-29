@@ -242,6 +242,8 @@ FAULTS = [
      "changed by someone else meanwhile: said, and nothing sent", "the other's change was written over"),
     ("AC-5", "a keeper told of is still refused", {KEEPER: swap("told ? now!.keeper : ready.keeper", "ready.keeper")}, PAGE,
      "the way back saves from there", "a way back that can never save"),
+    ("AC-5", "a unit nobody keeps now is still refused", {KEEPER: swap('(now.keeper?.name ?? "") === outcome.name', "now.keeper?.name === outcome.name")}, PAGE,
+     "nobody keeps it now", "a unit nobody keeps can never be given"),
     ("AC-1", "roles sent go into the box opened since", {LOCK: swap("if (shown && (mine || over || !onLeft))", "if (shown)")}, ROLES,
      "opened before the answer, and the (server|last)", "the box opened since speaks of a save it did not send"),
     ("AC-1", "roles lost with the line go into the box opened since", {LOCK: swap("onScreen.current && (still() || !onLeft)", "onScreen.current")}, ROLES,

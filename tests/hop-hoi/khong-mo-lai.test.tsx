@@ -3,7 +3,7 @@
 // again there is one notice, in today's sentence, and no way back; and a record that is gone by the time «Mở lại» is
 // pressed is said to be gone, with no box.
 import { screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CONFLICT_COPY } from "@/modules/company-config/ui/copy";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
@@ -29,6 +29,7 @@ import {
   wayBack,
   why,
 } from "./boxes";
+import { noticesDone } from "./notices-done";
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", async () => {
@@ -71,6 +72,7 @@ vi.mock("@/modules/sharing/server", () => ({ sentListingIds: async () => [] }));
 
 beforeEach(begin);
 afterEach(end);
+afterAll(noticesDone);
 
 describe.each(BOXES)("khong-mo-lai: $name", (at) => {
   it.each(Object.entries(at.never))("%s", async (reason, [answer, told]) => {

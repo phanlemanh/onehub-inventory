@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 314c2ab6cd4d33ff76b04bbf84b03af56f29cb4a
+verified_commit: 1814a2da46620c369b6d13f2c2113e9c0b4e5214
 human_signoff: Phan Le Manh 2026-12-28
 ---
 
@@ -273,3 +273,7 @@ Round 1: không eval nào đỏ. Rà soát còn một finding trong hợp đồn
 Round 2: không eval nào đỏ. Còn một finding trong hợp đồng (AC-10, câu hỏi thừa cho giá xa). Chủ kho yêu cầu sửa bằng vòng chấm cuối, cùng với lượt bấm «Lưu» thứ hai (ghi ở đầu contract.md).
 Round 3: không eval nào đỏ, chấm trên 00ba54c82 (có thêm E2b). Còn một finding trong hợp đồng (AC-10, đi qua ô trả lời mà không gõ vẫn ghi câu trả lời chung cũ) và bốn finding ngoài hợp đồng. Chủ kho cho phép vòng thứ tư (commit ea54bb0f7).
 Round 4: không eval nào đỏ, chấm trên 314c2ab6c. Không còn finding trong hợp đồng; hai finding ngoài hợp đồng chờ người quyết, xem review-findings.md. Finding ngoài hợp đồng của các round trước không được mang sang review-findings.md của round này; chúng còn trong run-log.jsonl. Giờ ghi ở verified_at lấy theo mốc run_id của E7, không phải giờ đo riêng của từng lệnh.
+
+### Re-pin lần 1 — 2026-12-28, do ghép ZL-5 (PR 463) và trần 150 phút của CI (PR 465) vào hàng gia-chua-ro-don-vi; E2 của gia-so-tran-dung-don-vi cho phép 15 dòng bài cũ theo lời chủ kho 28/12; E7 của gia-chua-ro-don-vi và E6 của gia-so-tran-dung-don-vi chưa có người chấm lại, chỉ so ảnh, ghi ở _acceptance/gia-chua-ro-don-vi/evidence/so-anh-ban-ghep.md
+run_id: repin-20261228T144907Z-68483
+sha: 1814a2da46620c369b6d13f2c2113e9c0b4e5214 · suites: 3 lệnh exit 0 · evals: 14/14 eval máy đạt kỳ vọng · ngoài làn máy: E7 · diff chạm vật đo ngoài làn máy: E7 — chưa chứng lại, đi vòng S4 delta · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)

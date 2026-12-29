@@ -3,7 +3,7 @@
 // Another view or place of the Inventory, and another type of the Contacts, is the same screen drawn anew: the notice
 // and the words it brings back are still there.
 import { act, render, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import ContactsPage from "@/app/(app)/contacts/page";
 import { NoticeRegions } from "@/components/templates/notice-regions";
@@ -12,6 +12,7 @@ import { SessionRoles } from "@/modules/identity/ui";
 import * as P from "../support/inventory-page";
 import { begin, BOXES, end, give, holds, leave, reopen, saving, wayBack } from "./boxes";
 import { inventory } from "./inventory-server";
+import { noticesDone } from "./notices-done";
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", async () => {
@@ -77,6 +78,7 @@ vi.mock("@/modules/messaging/server", () => ({
 
 beforeEach(begin);
 afterEach(end);
+afterAll(noticesDone);
 
 /** A notice that is taken away has left the page. */
 const later = async () => {
