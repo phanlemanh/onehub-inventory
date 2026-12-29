@@ -2619,7 +2619,7 @@
         "_acceptance/canh-mot-khoi-mot-kieu/**",
         "_acceptance/luoi-mot-kieu-dong-cong-cu/**"
       ],
-      "ghi_chu": "Làm sau mốc 31/12, chưa gắn mốc nào. Người giữ: dãy C, dãy này cũng giữ bản cập nhật rang/ của cham-hai-lan-khong-doi-gia (E1, E4). Danh sách biết tới 2026-12-28, tính lại lúc làm: doi-vai-khong-de-len-nhau (E7); do-hoan-tac-lon-het-may-rui (7 phép); go-chu-khong-chon-nham, hop-thu-doc-va-tra-loi, hop-thu-giao-va-quyen; các hồ sơ giữ bốn bài hom-nay, khung-luoi-3, nhac-coc-tam-ngung, don-mot-kieu của tests/e2e-db: hom-nay, hom-nay-nhac-coc-va-tam-ngung, don-mot-khoi-mot-kieu, khung-luoi-va-ngan-chi-tiet-3, bang-hang-mot-dong-cong-cu, canh-mot-khoi-mot-kieu, luoi-mot-kieu-dong-cong-cu. Hạng và số tiêu chí là dự kiến"
+      "ghi_chu": "Giám sát thêm ngày 2026-12-28, chưa có lời chủ kho. Làm sau mốc 31/12, chưa gắn mốc nào. Người giữ: dãy C, dãy này cũng giữ bản cập nhật rang/ của cham-hai-lan-khong-doi-gia (E1, E4). Danh sách biết tới 2026-12-28, tính lại lúc làm: doi-vai-khong-de-len-nhau (E7); do-hoan-tac-lon-het-may-rui (7 phép); go-chu-khong-chon-nham, hop-thu-doc-va-tra-loi, hop-thu-giao-va-quyen; các hồ sơ giữ bốn bài hom-nay, khung-luoi-3, nhac-coc-tam-ngung, don-mot-kieu của tests/e2e-db: hom-nay, hom-nay-nhac-coc-va-tam-ngung, don-mot-khoi-mot-kieu, khung-luoi-va-ngan-chi-tiet-3, bang-hang-mot-dong-cong-cu, canh-mot-khoi-mot-kieu, luoi-mot-kieu-dong-cong-cu. Hạng và số tiêu chí là dự kiến"
     },
     {
       "ma": "ZL-1",
