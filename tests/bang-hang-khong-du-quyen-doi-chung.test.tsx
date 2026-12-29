@@ -33,7 +33,9 @@ vi.mock("../src/modules/identity/server", () => ({
   }),
   databaseConfigured: () => true,
 }));
-vi.mock("../src/modules/listings/server", () => ({
+vi.mock("../src/modules/listings/server", async () => ({
+  // The doors of the inbox are built from it when the App Shell loads them.
+  ReplyCallBody: (await import("zod")).z.unknown(),
   myInventory: async () =>
     answer === "ready" ? { kind: "ready", data: sampleInventoryData() } : { kind: answer },
   mySavedViews: async () => null,

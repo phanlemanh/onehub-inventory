@@ -274,6 +274,24 @@ export const REASONS: readonly {
       [TODAY_TEST, "keeps the words when the button of the same row is pressed again"],
     ],
   },
+  ...[
+    "stands before a question to an owner, which keeps its words behind it",
+    "the button of the suggestion asked before it opens; the same unit goes back to its call",
+  ].map((why, n) => ({
+    check: "openers" as const,
+    file: UNIT_LIST,
+    what: "enterCallMode",
+    why,
+    proof: [
+      [
+        ["tests/goi-y-tra-loi-ho-so.test.tsx", "leaving untouched asks nothing; leaving with"],
+        [
+          "tests/goi-y-tra-loi-hop-thu.test.tsx",
+          "the call of another unit asks before it drops what is typed in this one",
+        ],
+      ][n] as [string, string],
+    ],
+  })),
   {
     check: "openers",
     file: UNIT_LIST,

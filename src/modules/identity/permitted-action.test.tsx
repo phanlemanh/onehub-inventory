@@ -34,7 +34,8 @@ afterEach(() => cleanup());
 // Row ZL-4 (so-co-zalo-va-ket-ban) adds sendFriendInvitation: 544 → 552 = 4 × 69 × 2.
 // Row ZL-3 (hop-thu-giao-va-quyen) adds assignConversation, saveSenderAsContact and unlockConversation: 552 → 576 = 4 × 72 × 2.
 // Row ZL-7 (the-can-va-anh-chu-gui) adds attachUnitCard and addPhotoFromConversation: 576 → 592 = 4 × 74 × 2.
-const CELLS_WRITTEN_BEFORE = 592;
+// Row ZL-6 (tra-loi-thanh-ket-qua-goi) adds readOwnerReply, recordOwnerReply and setReplyReading: 592 → 616 = 4 × 77 × 2.
+const CELLS_WRITTEN_BEFORE = 616;
 // The owner's choice O1 at the scope gate: own scope on someone else's record hides the button.
 const OTHERS_WRITTEN_BEFORE: Visibility = "hide";
 

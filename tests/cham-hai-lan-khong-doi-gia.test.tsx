@@ -58,6 +58,9 @@ const PLACES: Readonly<Record<string, { by: string } | { why: string }>> = {
   "src/modules/listings/paste-rules.ts": {
     why: "a paste: the box that shows every value first asks, and nothing is written before it",
   },
+  "src/modules/messaging/reply/judge.ts": {
+    why: "no press writes such a price from here: the server refuses one, and the answer opens the call mode, or the sheet on a phone; both ask, and both are in this list",
+  },
   "src/app/(app)/proto/can-cu-tra-gia/call-proto-14b.tsx": {
     why: "a trial screen, no user opens it",
   },

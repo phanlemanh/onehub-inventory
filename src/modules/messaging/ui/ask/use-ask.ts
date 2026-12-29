@@ -209,5 +209,5 @@ export function useAsk(
     setAsked(NOTHING);
     setOwner(next);
   };
-  return { asked, send, seek, choose, again: () => again.current() };
+  return { asked, door, send, seek, choose, again: () => again.current() };
 }

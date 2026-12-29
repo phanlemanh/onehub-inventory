@@ -26,6 +26,8 @@ vi.mock("next/navigation", async () => {
       return () => void address.listeners.delete(changed);
     }, of);
   return {
+    // The record beside the conversations is read again through it (row ZL-6).
+    useRouter: () => ({ refresh: vi.fn(), replace: vi.fn(), push: vi.fn() }),
     usePathname: () => read(() => url().pathname),
     useSearchParams: () => new URLSearchParams(read(() => url().search)),
   };
@@ -73,6 +75,8 @@ const talk = (contact: string, entries: EntryView[] = [came]): ConversationView 
   entries,
   more: false,
   keptUnits: [],
+  recorded: [],
+  unkept: [],
   myUnits: [UNIT, OTHER],
   inCharge: [{ userId: "me", name: "[Tên]", how: "unit" }],
   assignedTo: null,
@@ -102,7 +106,11 @@ beforeEach(() => {
     "GET /conversations/t-a/cards/1": cardOf(UNIT),
     "GET /conversations/t-a/cards/2": cardOf(OTHER),
   };
-  vi.stubGlobal("matchMedia", () => ({ matches: false }));
+  vi.stubGlobal("matchMedia", () => ({
+    matches: false,
+    addEventListener() {},
+    removeEventListener() {},
+  }));
   vi.stubGlobal("fetch", async (path: string, init: RequestInit = {}) => {
     const door = `${init.method ?? "GET"} ${path.slice(API.length).replace(/\?.*$/, "")}`;
     if (/^POST .*\/(messages|notes)$/.test(door)) sent.push(JSON.parse(String(init.body)));

@@ -165,6 +165,16 @@ describe("cua tra loi", () => {
       });
       await call("ask.tasks");
       await call("ask.talks", undefined, undefined, `?contact=${A}`);
+      // Row ZL-6.
+      await call("reply.reading");
+      await call("reply.open", talk, { about: null });
+      const suggestionId = randomUUID();
+      await call("reply.dismiss", talk, { suggestionId });
+      await call("reply.record", talk, {
+        ...{ ...id(), suggestionId, listingId: listing, version: 1 },
+        ...{ as: "offered", outcome: "PriceKept", price: null },
+      });
+      await call("reply.setReading", undefined, { on: false });
 
       expect([...new Set(said.map(([door]) => door))].sort(), "a door nobody asked").toEqual(
         [...names].sort(),

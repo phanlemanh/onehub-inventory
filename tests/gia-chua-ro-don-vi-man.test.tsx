@@ -886,6 +886,8 @@ describe("every caller of the price reader is listed (AC-1)", () => {
       "an answer the machine words, read back to check it",
     "modules/listings/add-listing.ts · body.listPrice": "draft of a unit, on the server",
     "modules/listings/paste-rules.ts · raw": "paste from Excel",
+    "modules/listings/price-in-text.ts · canonical":
+      "a price found in what an owner wrote: silence where it does not read (tests of row ZL-6)",
     "modules/listings/save-door.ts · String(change.listPrice": "a number already read",
     "modules/listings/ui/listing-cell-edit.tsx · closePriceText": "status dialog, close price",
     "modules/listings/ui/listing-cell-edit.tsx · text": "grid cell",
@@ -898,6 +900,8 @@ describe("every caller of the price reader is listed (AC-1)", () => {
     "modules/listings/ui/record-parts/call-mode-rules.ts · draft.price": "call mode, new price",
     "modules/listings/ui/record-parts/call-mode-rules.ts · draft.floor": "call mode, floor price",
     "modules/listings/ui/record-parts/call-mode-rules.ts · net.text": "call mode, net to seller",
+    "modules/listings/ui/record-parts/call-mode-rules.ts · short":
+      "a price the machine words, read back to check it",
     "modules/listings/ui/record-parts/call-mode-rules.ts · text": "call mode, floor price",
     "modules/listings/ui/record-parts/call-mode.tsx · price": "call mode, new price",
     "modules/listings/ui/record-parts/call-result.tsx · closePriceText": "call sheet, close price",
