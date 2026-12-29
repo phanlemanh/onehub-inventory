@@ -74,3 +74,5 @@ Bốn dòng khác nhau giữa khối tại `969538a35` và khối tại `5e3b64e
 Trần thời gian của lượt ghim đêm 2026-12-29: chủ kho trả lời «Cho 180 phút» tại phiên giám sát lúc 21:03 (sổ đợt, mục 2246). Chỉ áp cho một lượt ghim của PR #467, qua `--tran-phut 180`; `repin_budget_min` trong `_acceptance/config.yaml` giữ nguyên 140.
 
 Lượt ghim mở 22:18 ngày 2026-12-29 trên `93ddac499` bị dừng lúc 22:25 theo lịch, chưa lệnh nào xong: giám sát cho dừng vì một PR sửa bài kiểm sẽ vào main khoảng 1:00 và làm hồ sơ này cũ. Đây không phải lượt đỏ; dòng `bi-ngat` trong `run-log.jsonl` là dấu của lần dừng này. Lượt thay nó chạy trên main mới với `--tran-phut 172`: lượt đã dừng dùng hết 7,7 phút, nên tổng hai lần vẫn nằm trong 180 phút chủ kho cho.
+
+Kết quả: lượt thay chạy 00:33–02:12 ngày 2026-12-30 trên `d03395de7` (chứa main `3e879ac22`), xanh cả 3 bộ và 10/10 phép, 99 phút. Ba ca trình duyệt đỏ ở lượt 13:27 ngày 29/12 (`hop-thu.spec.ts:114`, `hop-thu.spec.ts:260` axe tối, `ket-ban.spec.ts:493` axe tối 2/3, cùng khổ 1440) lặp lại không đỏ. Nguyên nhân chạy chậm ở lượt ấy chưa rõ; lúc đó máy đang nặng.
