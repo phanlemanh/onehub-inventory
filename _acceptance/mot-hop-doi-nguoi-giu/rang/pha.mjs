@@ -12,6 +12,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const SLUG = "mot-hop-doi-nguoi-giu";
 const STORE = "src/modules/listings/ui/record-parts/box-target.ts";
 const COPY = "src/modules/messaging/ui/reply/copy.ts";
+const KEEPER = "src/modules/listings/ui/record-parts/keeper-change.tsx";
 const BLOCK = "src/modules/messaging/ui/reply/reply-block.tsx";
 
 const GROUPS = {
@@ -23,9 +24,9 @@ const GROUPS = {
       "tests/goi-y-tra-loi-khoi.test.tsx",
     ],
     grep: "the one place that draws the box|the box |changeWords|who sees the box|under a message while a call is open|a unit that was removed has no name",
-    cases: 23,
+    cases: 27,
   },
-  E2: { spec: `tests/e2e-db/${SLUG}.spec.ts`, grep: ".", cases: 11 },
+  E2: { spec: `tests/e2e-db/${SLUG}.spec.ts`, grep: ".", cases: 12 },
 };
 
 const swap = (from, to) => (text) => {
@@ -41,21 +42,29 @@ const noPlace = swap("drawer = [...places.keys()].at(-1);", "drawer = {};");
 const firstPlace = swap("drawer = [...places.keys()].at(-1);", "drawer = [...places.keys()].at(0);");
 const sameWords = swap("line.unitCode ? \"Đã ghi cho \" : `Đã ghi cho một ${NOUN} đã xoá`,", '"Đã ghi cho ",');
 const deadLink = swap("        {unit ? (\n", "        {unit !== undefined ? (\n");
+/** The record tells in its own way, whatever screen stands around it. */
+const ownWords = swap("own ?? lastAround() ?? notifyResult", "own ?? notifyResult");
+const NAMED = "a unit of the company before is named";
 const TWICE = "the box stands more than once";
 
 const LAST = [/is the place that came last/, "the box is drawn more than once, or not at all"];
 const STAYS = [/stays where it was opened/, "the box moved to the place that came"];
 const KEEPS = [/stays open when a place/, "the box went with a place it was not in"];
 
+const BESIDE = [/while the record beside the conversation draws the box/, "not one box"];
+
 const BREAKS = [
-  { for: "E1", name: "mọi nơi cùng vẽ hộp, như trước hàng", file: STORE, edit: everyPlace, red: [LAST, STAYS, KEEPS, [/its record stands there/, "not one box"]] },
+  { for: "E1", name: "mọi nơi cùng vẽ hộp, như trước hàng", file: STORE, edit: everyPlace, red: [LAST, STAYS, KEEPS, [/its record stands there/, "not one box"], BESIDE] },
   { for: "E1", name: "nơi tới trước vẽ hộp", file: STORE, edit: firstPlace,
     red: [LAST, KEEPS, [/goes with its place/, "the box of a record that was left stands in another place"]] },
   { for: "E1", name: "không nơi nào vẽ hộp", file: STORE, edit: noPlace,
-    red: [LAST, STAYS, KEEPS, [/while a call is open beside it/, "not one box"], [/the box that changes the keeper/, "no box came up"],
+    red: [LAST, STAYS, KEEPS, [/while a call is open beside it/, "not one box"], BESIDE, [/the box that changes the keeper/, "no box came up"],
       [/^the box /, "Unable to find an element with the text"]] },
   { for: "E1", name: "căn đã xoá: lời như căn còn đó", file: COPY, edit: sameWords, red: [[/a unit that was removed/, "the removed unit is not said"]] },
   { for: "E1", name: "căn đã xoá: vẫn còn đường dẫn", file: BLOCK, edit: deadLink, red: [[/a unit that was removed/, "a way to a record nobody can open"]] },
+  { for: "E1", name: "câu báo của hồ sơ không qua lớp chặn của Hộp thư", file: KEEPER, edit: ownWords, red: [[/draws the box .*in another company by then/, NAMED]] },
+  { for: "E2", name: "câu báo của hồ sơ không qua lớp chặn của Hộp thư", file: KEEPER, edit: ownWords, only: "^(hộp thư: sang công ty|bảng hàng 1440)",
+    red: [[/^hộp thư: sang công ty/, NAMED]] },
   { for: "E2", name: "mọi nơi cùng vẽ hộp, như trước hàng", file: STORE, edit: everyPlace, only: "^(hộp thư 1440|hộp thư 1024|hộp thư 768|hộp thư: nút dưới tin, khi|bảng hàng 1440|hôm nay 1440)",
     red: [[/^hộp thư (1440|1024|768)/, TWICE], [/^hộp thư: nút dưới tin, khi/, TWICE]] },
   { for: "E2", name: "không nơi nào vẽ hộp", file: STORE, edit: noPlace, only: "^(hộp thư: nút|bảng hàng|hôm nay|dòng đã ghi)",

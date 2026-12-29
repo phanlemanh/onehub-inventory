@@ -33,7 +33,11 @@ Hai lỗi nhỏ ở cạnh khối gợi ý của Hộp thư, đều tìm ra sau 
 | Hộp thư, nút dưới tin, không có hồ sơ nào mở | một hộp | một hộp |
 | Bảng hàng, 1440 · 1024 · 768 | một hộp | một hộp |
 
-Hai chỗ sửa: nơi tới sau cùng thì vẽ hộp (`box-target.ts`); dòng «Đã ghi» bỏ đường dẫn và đổi câu khi căn không còn mã (`copy.ts`, `reply-block.tsx`).
+3. **Câu báo sau khi sang công ty khác.** Lỗi này do chính bản sửa số 1 sinh ra, thấy trước khi hồ sơ được duyệt: hộp nay do hồ sơ vẽ, mà hồ sơ không biết
+   người ấy vừa sang công ty khác ở thẻ khác, nên câu «Đã đổi người giữ…» của công ty trước vẫn hiện. Ở bản ZL-6, hộp của Hộp thư có lớp chặn ấy.
+
+Ba chỗ sửa: nơi tới sau cùng thì vẽ hộp (`box-target.ts`); dòng «Đã ghi» bỏ đường dẫn và đổi câu khi căn không còn mã (`copy.ts`, `reply-block.tsx`);
+hộp do hồ sơ vẽ cạnh cuộc trò chuyện báo qua lớp chặn của Hộp thư (`keeper-change.tsx`).
 Không đổi quyền, dữ liệu hay cửa máy chủ nào.
 
 ## Criteria
@@ -46,6 +50,8 @@ Không đổi quyền, dữ liệu hay cửa máy chủ nào.
   câu báo trong hộp giữ nguyên.
 - AC-4: Given kết quả đã ghi từ một tin và căn ấy sau đó bị xoá, When mở lại cuộc trò chuyện, Then dòng đọc «Đã ghi cho một căn đã xoá: <kết quả> · <người>,
   <giờ>» và không có đường dẫn nào; căn còn đó thì dòng vẫn nêu mã và mã vẫn mở hồ sơ.
+- AC-5: Given đang lưu «Đổi người giữ» ở Hộp thư với một hồ sơ căn mở cạnh, When người ấy sang công ty khác ở một thẻ trình duyệt khác trước khi có trả lời,
+  Then không câu báo nào nêu căn của công ty trước, dù hộp mở từ «…» của hồ sơ hay từ nút dưới tin; ở lại công ty cũ thì câu báo hiện đúng một lần.
 
 ## Vai × Màn
 
@@ -60,6 +66,7 @@ Kê tay: nơi vẽ hộp × nơi mở × khổ.
 - Ngăn nhắn của Hôm nay cũng có khối dưới tin. Đọc mã và chạy thử: hồ sơ đứng trước ngăn ấy không có «…» (`src/components/candidate/list-record.tsx`,
   `beforeIt`), nên không có lối mở hộp từ hồ sơ và không có hai nơi vẽ cùng lúc → OOS-4.
 - Khổ: 1440, 1024, 768 → AC-1, AC-3 ở Bảng hàng; 1440, 1024 → AC-3 ở Hôm nay; các khổ còn lại → OOS-2.
+- Lúc có trả lời: vẫn ở công ty cũ hay đã sang công ty khác, × hai lối mở hộp → AC-5; Bảng hàng và Hôm nay → OOS-6.
 - Căn của dòng «Đã ghi»: còn đó hay đã xoá → AC-4.
 
 ## Out of scope
@@ -70,13 +77,13 @@ Kê tay: nơi vẽ hộp × nơi mở × khổ.
 - OOS-3 — Hộp «Gắn sang căn khác» dùng chung cách mở với hộp này, nhưng chỉ có một nơi vẽ. Không đổi, không đo thêm.
 - OOS-4 — Mở «Đổi người giữ» từ ngăn nhắn của Hôm nay: hôm nay chỉ một nơi vẽ. Không có cảnh trình duyệt riêng; luật «một nơi vẽ» của AC-1 cũng canh chỗ này.
 - OOS-5 — Dòng vừa ghi trong cuộc trò chuyện còn để mở: nếu người khác xoá căn đúng lúc ấy, dòng vẫn nêu mã và đường dẫn cũ tới khi mở lại trang.
-- OOS-6 — Câu báo khi vừa sang công ty khác. Hộp mở từ nút dưới tin mà do hồ sơ căn vẽ thì dùng câu báo chung của hồ sơ, không có lớp chặn riêng của
-  Hộp thư. Đang lưu mà người ấy đổi công ty ở thẻ khác thì câu «Đã đổi người giữ…» của công ty trước vẫn có thể hiện. Tìm ra bằng đọc mã, chưa chạy thử.
+- OOS-6 — Các câu báo khác sau khi sang công ty khác ở thẻ khác: «Đổi người giữ» ở Bảng hàng và Hôm nay, và những nút khác của hồ sơ căn, vẫn báo như hôm
+  nay. Bản sửa này không đụng tới; đọc mã thấy chúng không có lớp chặn, chưa chạy thử. Lưu cuộc gọi từ «Sửa» ở Hộp thư đã thử riêng: không câu nào hiện muộn.
 
 ## Notes
 
-- Bỏ đo giá trị: hai chỗ sửa lỗi, không có ngưỡng nào để đọc sau khi lên bản.
-- Sửa `box-target.ts`, `copy.ts` và `reply-block.tsx` làm phép đo của các hàng dùng chung tệp ấy thành cũ. Vì vậy hàng này vào sau cùng, và lưới gộp khô chạy lại
+- Bỏ đo giá trị: ba chỗ sửa lỗi, không có ngưỡng nào để đọc sau khi lên bản.
+- Sửa `box-target.ts`, `keeper-change.tsx`, `copy.ts` và `reply-block.tsx` làm phép đo của các hàng dùng chung tệp ấy thành cũ. Vì vậy hàng này vào sau cùng, và lưới gộp khô chạy lại
   lúc xếp cuối.
 - `make e2e` không là phép riêng: bước chấm chung của kho đã chạy nó.
 - Không khai màn ở `screens` theo lệ của `cham-hai-lan-khong-doi-gia`.

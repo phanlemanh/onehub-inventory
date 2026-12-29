@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
 
 import { dungYen, pressAnswer } from "../e2e/dung-yen";
-import { pageReady } from "../e2e/sua-trang";
+import { chupAnh, pageReady } from "../e2e/sua-trang";
 import { letGo, runAll, type Scenes } from "./giao-san";
 import {
   desk,
@@ -37,7 +37,7 @@ async function picture(page: Page, name: string): Promise<void> {
   for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme });
     await dungYen(page);
-    await page.screenshot({ path: join(PICTURES, `${name}-${colorScheme}.png`) });
+    await chupAnh(page, { path: join(PICTURES, `${name}-${colorScheme}.png`) });
   }
   await page.emulateMedia({ colorScheme: "light" });
 }
@@ -149,6 +149,96 @@ scene("hộp thư: nút dưới tin, khi hồ sơ của căn khác đang mở", 
   await oneBox(page, other);
   await changesOnce(page, w, b, other);
 });
+
+// The answer of a save may come when the session is another company's, moved there in another tab (SP-1). The box is reached by
+// what is drawn on top and by a real press, not by its role: the scene also runs on the code that drew two.
+scene(
+  "hộp thư: sang công ty khác khi đang lưu, không câu nào của công ty trước",
+  420_000,
+  async (page, w) => {
+    const next = await w.neighbour();
+    const nameOf = async (id: string) =>
+      (await w.rows<{ name: string }>("select name from companies where id = $1", [id]))[0]!.name;
+    const [here, there] = [await nameOf(w.companyId), await nameOf(next.companyId)];
+    const a = await seller(w, 1, CODE);
+    await w.leads(w.D, true);
+    w.reads({ "để 4 tỷ 1": ["PriceLowered", "4 tỷ 1"] });
+    await said(w, a, "Căn để 4 tỷ 1 nhé em");
+    await enter(page, w.D.email, a);
+    await w.owner.query(
+      "insert into company_members (company_id, user_id, name, roles) values ($1, $2, $3, '{ListAgent,TeamLead}')",
+      [next.companyId, w.D.id, w.D.name],
+    );
+    await offered(page, a, "Hạ giá: 4,2 tỷ còn 4,1 tỷ", "nothing offered");
+    await edit(page);
+
+    // Every notice of the corner, kept as it comes: one that left by itself was said all the same.
+    const notices: string[] = [];
+    await page.exposeFunction("noticeCame", (line: string) => void notices.push(line));
+    const listens = () => {
+      const heardOf = new WeakSet<Element>();
+      // The first notice comes together with the list that holds it, so what is new is looked for in the whole corner.
+      new MutationObserver(() => {
+        for (const one of document.querySelectorAll("[data-sonner-toast]")) {
+          if (heardOf.has(one)) continue;
+          heardOf.add(one);
+          void (window as unknown as { noticeCame: (line: string) => void }).noticeCame(
+            one.textContent ?? "",
+          );
+        }
+      }).observe(document, { childList: true, subtree: true });
+    };
+    await page.evaluate(listens);
+    const told = () => notices.filter((line) => line.includes(CODE));
+    const company = (tab: Page) =>
+      tab.locator('[data-slot="app-shell-top-bar"] [data-slot="company-name"]');
+    const chooses = async (name: string) => {
+      await fromTheRecord(page);
+      const box = drawn(page).last();
+      await box.locator("#keeper-change-agent").click();
+      await page.locator('[role="option"]').filter({ hasText: name }).click();
+      await box.locator('button[type="submit"]').click();
+    };
+
+    // Where the person stays, the corner says it once: the scene hears what is said.
+    await chooses(w.F.name);
+    await expect.poll(told, { message: "nothing is said to who stays" }).toHaveLength(1);
+    await expect(drawn(page)).toHaveCount(0);
+
+    // The inbox loads itself anew at the first answer that tells it whose session this is now. What is looked at is the time before.
+    await page.route("**/api/v1/messaging/**", () => {});
+    const opened = () => page.evaluate(() => performance.timeOrigin);
+    const before = await opened();
+    let letCome = () => {};
+    const held = new Promise<void>((done) => (letCome = done));
+    let kept = false;
+    await page.route("**/list-agent", async (route) => {
+      if (route.request().method() !== "PATCH") return route.fallback();
+      const response = await route.fetch();
+      kept = response.ok();
+      await held;
+      await route.fulfill({ response });
+    });
+    await chooses(w.D.name);
+    await expect.poll(() => kept, { message: "the change was not kept" }).toBe(true);
+    const other = await page.context().newPage();
+    await other.goto("/");
+    await pageReady(other);
+    await expect(company(other)).toContainText(here);
+    await company(other).click();
+    await other.getByRole("menuitemradio", { name: there }).click();
+    await expect(company(other)).toContainText(there);
+    await page.bringToFront();
+    await expect(company(page), "the page is another one by then").toContainText(here);
+    letCome();
+    // The page reads again once the answer is there, and is the other company's from then on.
+    await expect(company(page), "the page did not read again").toContainText(there);
+    await dungYen(page);
+    expect(await opened(), "the page that sent it is gone").toBe(before);
+    expect(told(), "a unit of the company before is named").toHaveLength(1);
+    await other.close();
+  },
+);
 
 for (const width of WIDTHS)
   scene(`bảng hàng ${width}: một hộp, trình đọc màn tìm được`, 420_000, async (page, w) => {
