@@ -186,7 +186,6 @@ function LentBody({ sheet: opens }: { sheet: boolean }) {
             listing={HELD[0]!}
             unitName="[Toà] · A-01"
             words={w}
-            writes="call"
             open
             onClose={() => setSheet(false)}
             onDone={() => {}}
@@ -1185,7 +1184,6 @@ describe("leaving while the call is being saved (AC-6, the late answer)", () => 
                   listing={listing}
                   unitName={UNIT}
                   words={w}
-                  writes="call"
                   open
                   onClose={() => setId(null)}
                   onDone={() => page.refresh()}
@@ -1334,7 +1332,7 @@ describe("leaving while the call is being saved (AC-6, the late answer)", () => 
     );
   });
 
-  it("a note on its way: leaving asks first, and once dropped the failed call is still told", async () => {
+  it("a note on its way: left at once, nothing is asked, and the failed call is still told", async () => {
     let give: (a: Answer) => void = () => {};
     vi.spyOn(door, "save").mockImplementationOnce(() => new Promise((done) => (give = done)));
     told.mockClear();
@@ -1343,9 +1341,8 @@ describe("leaving while the call is being saved (AC-6, the late answer)", () => 
     await type(field("note"), "[Ghi chú]");
     await click(q("[data-slot=call-save]"));
     await WAYS["«Thôi»"]!.go();
-    if (!asking()) throw new Error("a note on its way was dropped without asking");
-    await click(q('[data-slot="record-leave-drop"]'));
-    await waitFor(() => expect(WAYS["«Thôi»"]!.left()).toBe(true));
+    if (asking()) throw new Error("asked to drop a note that is being saved");
+    expect(WAYS["«Thôi»"]!.left()).toBe(true);
     await act(async () => give(FAILED.offline!.out));
     expect(told.mock.calls).toEqual([[{ message: FAILED.offline!.says }]]);
   });

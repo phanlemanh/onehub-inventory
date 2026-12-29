@@ -103,7 +103,7 @@ export function useQuickEdit({ data, listing, isNewest, keeper }: RecordPartProp
   const priceLeave = useRef<RecordLeave | null>(null);
   const openings = useOpenings();
   const labels = api?.editLabels;
-  if (!api || !labels || !isNewest || !permitted("updateListing"))
+  if (!api || !labels || !isNewest || data.unread || !permitted("updateListing"))
     return { price: AS_IS, status: AS_IS, layer: null };
 
   const tx = listing.transaction;

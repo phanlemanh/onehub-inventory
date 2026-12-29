@@ -184,8 +184,8 @@ khai một dòng kèm lý do; chỗ lệch chưa sửa là một dòng nợ mang
 `tests/mot-khoi-mot-kieu/declared.ts`; lệch mà không khai thì bộ kiểm đỏ, gọi tên tệp.
 
 - **Đã gõ thì hỏi trước khi bỏ:** đóng, quay lại hay mở thứ khác đè lên một ô đã gõ thì hỏi «Bỏ thay đổi?»; bản nháp căn hỏi
-  «Bỏ bản nháp này?». Mới bấm chọn, chưa gõ chữ thì đóng luôn. Lời nhắn cho khách đã sửa mà mới chép hay gửi riêng từng căn
-  thì đóng vẫn hỏi.
+  «Bỏ bản nháp này?». Mới bấm chọn, chưa gõ chữ thì đóng luôn; cuộc gọi đang lưu, hay vừa bị từ chối vì vai, cũng vậy. Lời
+  nhắn cho khách đã sửa mà mới chép hay gửi riêng từng căn thì đóng vẫn hỏi.
 - **Nút chỉ khoá khi đang bận:** thiếu dữ liệu thì nút vẫn bấm được và nói thiếu gì; khoá vì lý do khác phải khai.
 - **Ngày:** ngày cho người đọc viết bằng hàm chung `formatDate`, màn không tự ghép ngày, tháng.
 - **Nút đầu màn:** cao 28 px, chỉ có chữ, không biểu tượng.
@@ -214,6 +214,7 @@ Mỗi hành vi trên chỉ có một chỗ dựng; màn chỉ khai mình cần g
 | Việc                            | Thành phần dùng chung                               | Màn khai                                              |
 | ------------------------------- | --------------------------------------------------- | ----------------------------------------------------- |
 | Mở hồ sơ cạnh bảng              | `DataRegion` với `record` (khung `RecordPanel`)     | cách dựng tên và nội dung của một dòng                |
+| Mở hồ sơ cạnh danh sách khung   | `ListRecord` (cùng khung `RecordPanel`)             | thứ tự các dòng, cách dựng tên và nội dung một dòng   |
 | Phản hồi theo độ trễ khi tải    | `DataRegion` với `status="loading"`                 | `onCancel` khi huỷ được                               |
 | Lỗi, một phần hỏng              | `DataRegion` với `status="error"` hay `"partial"`   | `onRetry` khi tải lại được; không có thì không có nút |
 | Nút làm việc của vùng           | `DataRegion` với `action={{ node, allowed }}`       | người xem có quyền làm việc ấy không                  |

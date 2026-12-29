@@ -46,6 +46,7 @@ export function OpenRecordLink({
       href={href}
       onClick={open}
       data-slot="draft-open-record"
+      data-asks-itself
       className={
         asButton
           ? cn(buttonVariants({ variant: "outline", size: "sm" }))

@@ -317,7 +317,6 @@ async function openSheet(outcome: "lower" | "SoldHere") {
       unitName="[Toà] · A-01"
       words={w}
       door={door}
-      writes="call"
       open
       onClose={() => {}}
       onDone={() => {}}

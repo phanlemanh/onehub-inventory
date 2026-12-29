@@ -1,8 +1,8 @@
 // Record don-mot-khoi-mot-kieu (row NQ-C), AC-6, in a real browser on the sample company: the button that saves a call
 // keeps its place while its words change («Lưu», «Đúng, lưu giá này», «Đang lưu…») and while the reason of a failed save
 // shows. Told to look at the history and save again, a person presses the same spot twice: «Thôi», which drops what was
-// typed, may never come to stand there. The sheet from Today at 360 and 414, the sheet from the record at 360, 414 and
-// 1024, the call mode at 1440. jsdom lays nothing out and cannot see this.
+// typed, may never come to stand there. The sheet from Today and from the record at 360 and 414; the call mode, in the one
+// record frame, at 1024 and 1440 (row hom-nay-dung-khung-chung). jsdom lays nothing out and cannot see this.
 // The same places also take the real mouse, finger and keys: pressed twice at once, or held, a save that asks about a price
 // far from the one before is not answered by that press, and one that fails at once is not sent again by it.
 // What turns these red (tests/don-mot-kieu/call-press.test.tsx says the same in jsdom):
@@ -41,9 +41,10 @@ const openRecord = async (page: Page) => {
   await page.locator('[data-slot="record-call-open"]').click();
 };
 const SHEET = '[data-slot="sheet-content"] [data-slot="sheet-footer"]';
-/** Where a call is saved from the record: the call mode at 1440, the sheet at the other widths. */
+/** Where a call is saved: the call mode of the record frame on a computer, the sheet on a phone. */
+const atRecordIsMode = (width: string) => width === "1024" || width === "1440";
 const atRecord = (page: Page, width: string) => {
-  const mode = width === "1440";
+  const mode = atRecordIsMode(width);
   return {
     mode,
     place: page.locator(mode ? '[data-slot="call-mode"]' : '[data-slot="sheet-content"]'),
@@ -53,7 +54,7 @@ const atRecord = (page: Page, width: string) => {
   };
 };
 
-/** Today on a computer: the sheet of a call comes from the side. */
+/** Today on a computer: the call mode opens in the record frame, and its saves go over HTTP on the sample company too. */
 const openToday = async (page: Page) => {
   await page.goto("/?role=ListAgent");
   await pageReady(page);
@@ -85,7 +86,7 @@ const PLACES: Record<string, Place> = {
         .click();
     },
   },
-  "ngăn kết quả từ hồ sơ": { widths: ["360", "414", "1024"], open: openRecord },
+  "ngăn kết quả từ hồ sơ": { widths: ["360", "414"], open: openRecord },
 };
 
 interface Box {
@@ -248,14 +249,14 @@ test.describe("nut-luu-dung-cho", () => {
   });
 
   /** Counts the saves that leave the page; `broken`, each is answered at once with a fault. */
-  async function counted(page: Page, broken = false) {
+  async function counted(page: Page, broken = false, open = openRecord) {
     let saves = 0;
     await page.route(/\/api\/v1\/listings\/[^/?]+$/, async (route) => {
       if (route.request().method() !== "PATCH") return route.fallback();
       saves += 1;
       return broken ? route.fulfill({ status: 500, json: { error: "fault" } }) : route.fallback();
     });
-    await openRecord(page);
+    await open(page);
     return () => saves;
   }
 
@@ -286,8 +287,11 @@ test.describe("nut-luu-dung-cho", () => {
     else await expect.poll(saves, { message: held }).toBe(1);
   }
 
-  const problem = (page: Page) => page.locator("[data-slot=call-problem]");
-  const SAVES_IN_PAGE = "the call mode of the sample company saves in the page: nothing fails";
+  const problem = (page: Page) =>
+    page.locator('[data-slot="call-problem"], [data-slot="call-failed"]');
+  // On the sample company the call mode of the inventory saves in the page, where nothing fails; Today's goes over HTTP.
+  const whereItFails = (width: string) =>
+    atRecordIsMode(width) ? { open: openToday } : { open: openRecord };
 
   test("từ hồ sơ: bấm liền hai lần hay giữ phím không tự trả lời câu hỏi giá", async ({
     page,
@@ -295,8 +299,7 @@ test.describe("nut-luu-dung-cho", () => {
     await asksOnce(page, info.project.name, byHand);
   });
   test("từ hồ sơ: giữ Enter thì lần lưu hỏng ngay không được gửi lại", async ({ page }, info) => {
-    test.skip(info.project.name === "1440", SAVES_IN_PAGE);
-    const saves = await counted(page, true);
+    const saves = await counted(page, true, whereItFails(info.project.name).open);
     await page.locator('[data-call-choice="keep"]').click();
     await atRecord(page, info.project.name).save.focus();
     await holdEnter(page, 2 * LONG);
@@ -309,12 +312,11 @@ test.describe("nut-luu-dung-cho", () => {
       await asksOnce(page, info.project.name, byFinger);
     });
     test("từ hồ sơ: chạm lần nữa ngay khi lưu hỏng thì không gửi lại", async ({ page }, info) => {
-      test.skip(info.project.name === "1440", SAVES_IN_PAGE);
-      const saves = await counted(page, true);
+      const saves = await counted(page, true, whereItFails(info.project.name).open);
       const { save } = atRecord(page, info.project.name);
       await page.locator('[data-call-choice="keep"]').click();
       const at = await middle(page, save);
-      const failed = await comesUp(page, "[data-slot=call-problem]");
+      const failed = await comesUp(page, "[data-slot=call-problem], [data-slot=call-failed]");
       await (
         await pacedFinger(page)
       )(at);
@@ -331,10 +333,10 @@ test.describe("nut-luu-dung-cho", () => {
   });
 
   // The question about typed words stands over the page: its backdrop, or «Ở lại», is pressed twice, and the second press
-  // lands on what the first uncovered. The sheet at 360 from the record and at 1440 from Today; the call mode opens at 1440.
+  // lands on what the first uncovered. The sheet at 360; the call mode at 1440, from Today and from the record.
   const UNDER_THE_QUESTION = {
     "ngăn kết quả, 360": { width: "360", open: openRecord, mode: false },
-    "ngăn kết quả, 1440": { width: "1440", open: openToday, mode: false },
+    "chế độ gọi từ Hôm nay, 1440": { width: "1440", open: openToday, mode: true },
     "chế độ gọi, 1440": { width: "1440", open: openRecord, mode: true },
   } as const;
   for (const [name, { width, open, mode }] of Object.entries(UNDER_THE_QUESTION))
@@ -404,9 +406,82 @@ test.describe("nut-luu-dung-cho", () => {
       expect(writes).toBe(0);
     });
 
+  // The call mode from Today: its saves leave the page, so the wait, the lost answer and the refusal are real ones. The button
+  // that confirms a far-off price stands apart from «Lưu cuộc gọi»: its spot counts too.
+  test("chế độ gọi từ Hôm nay", async ({ page }, info) => {
+    test.skip(!atRecordIsMode(info.project.name), "the call mode opens on a computer");
+    let answer: () => void = () => {};
+    let lost = true;
+    await page.route(/\/api\/v1\/listings\/[^/?]+$/, async (route) => {
+      if (route.request().method() !== "PATCH") return route.fallback();
+      await new Promise<void>((done) => (answer = done));
+      if (lost) return route.abort("connectionreset");
+      return route.fulfill({ status: 409, json: { error: "conflict" } });
+    });
+    await openToday(page);
+    const foot = '[data-slot="call-foot"]';
+    const save = page.locator(`${foot} [data-slot="call-save"]`);
+    const confirm = page.locator(foot).getByRole("button", { name: CALL_COPY.confirmPrice });
+    await page.getByRole("button", { name: /^Hạ giá/ }).click();
+    await priceBox(page).fill(FAR_OFF);
+    const pressed: Box[] = [];
+    /** «Thôi» stands clear of every spot pressed so far, the one that saves now among them. */
+    const look = async (when: string, by: "save" | "confirm" = "save") => {
+      await dungYen(page);
+      const all = await boxesOf(page, foot);
+      const next = all.find((b) =>
+        by === "save" ? b.slot === "call-save" : b.text === CALL_COPY.confirmPrice,
+      );
+      expect(next, `${when}: no button to press`).toBeDefined();
+      pressed.push(next!);
+      clear(
+        when,
+        all.find((b) => b.slot === "call-cancel")!,
+        pressed,
+      );
+    };
+    await look("before the first press");
+    for (const [kind, isLost] of [
+      ["lost", true],
+      ["refused", false],
+    ] as const) {
+      lost = isLost;
+      await readFirst(page);
+      await save.click();
+      await expect(confirm).toBeVisible();
+      await look("asked about the price", "confirm");
+      await readFirst(page);
+      await confirm.click();
+      await expect(save).toHaveText(CALL_COPY.busy);
+      await look("being saved");
+      answer();
+      await expect(page.locator('[data-slot="call-failed"]')).toBeVisible();
+      await look(kind);
+      await expect(priceBox(page), `${kind}: what was typed is gone`).toHaveValue(FAR_OFF);
+    }
+  });
+
+  test("chế độ gọi: nút lưu ở Hôm nay cao bằng nút ấy ở Bảng hàng", async ({ page }, info) => {
+    test.skip(!atRecordIsMode(info.project.name), "the call mode opens on a computer");
+    const heightAt = async (open: (page: Page) => Promise<void>) => {
+      await open(page);
+      const save = page.locator('[data-slot="call-foot"] [data-slot="call-save"]');
+      await expect(save).toBeVisible();
+      await dungYen(page);
+      return (await save.boundingBox())!.height;
+    };
+    const today = await heightAt(openToday);
+    // Decision 0051: 28 px in the record frame of a computer, 44 on a phone.
+    expect(today, "lower than the frame's buttons").toBeGreaterThanOrEqual(28);
+    expect(await heightAt(openRecord), "the two screens differ").toBe(today);
+  });
+
   // The sample company saves at once, so the call mode never waits here: its button is given the words of the wait.
   test("chế độ gọi", async ({ page }, info) => {
-    test.skip(info.project.name !== "1440", "the call mode opens at 1440 alone of the four widths");
+    test.skip(
+      info.project.name !== "1440",
+      "the call mode of the inventory, one width: Today's is measured above",
+    );
     await openRecord(page);
     const foot = '[data-slot="call-foot"]';
     await expect(page.locator(foot)).toBeVisible();

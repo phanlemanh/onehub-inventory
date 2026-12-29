@@ -186,9 +186,14 @@ export function placesOf(data: InventoryData): BuildingPlace[] {
 
 /**
  * The full record of every current listing (row 3b): its unit from the shared catalog and every listing of the company
- * on it, newest first, with the confirmation age counted for `now` on the Vietnam calendar.
+ * on it, newest first, with the confirmation age counted for `now` on the Vietnam calendar. With `only`, the records of
+ * those listings alone, each still with every listing of its unit: a page that opens a few does not carry the rest.
  */
-export function recordsOf(data: InventoryData, now: Date): Record<string, ListingRecordData> {
+export function recordsOf(
+  data: InventoryData,
+  now: Date,
+  only?: ReadonlySet<string>,
+): Record<string, ListingRecordData> {
   const all = [...data.current, ...data.earlier];
   const unitByUpi = new Map(data.units.map((u) => [u.upi, u]));
   // Row NT-D: a waiting unit's phân khu as the grid shows it, so the two never name two for one unit.
@@ -196,6 +201,7 @@ export function recordsOf(data: InventoryData, now: Date): Record<string, Listin
   const upiOf = new Map(data.listingUnits.map((x) => [x.listingId, x.upi]));
   const records: Record<string, ListingRecordData> = {};
   for (const l of data.current) {
+    if (only && !only.has(l.id)) continue;
     const upi = upiOf.get(l.id);
     const unit = upi === undefined ? undefined : unitByUpi.get(upi);
     if (!unit || upi === undefined) continue;
