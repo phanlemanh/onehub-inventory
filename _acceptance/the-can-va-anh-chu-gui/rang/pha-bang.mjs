@@ -361,7 +361,7 @@ export const BREAKS = [
     of: "E3",
     name: "the screen says nothing of what to do with the words of a card",
     want: "nothing says to attach the unit",
-    edits: [[`${UI}/write-box.tsx`, 'done.why === "has-units"', "false"]],
+    edits: [[`${UI}/write-box.tsx`, 'done.why === "has-units" && cards', "false && cards"]],
     check: [`${UI}/inbox-screen.test.tsx`, "words that are those of a message with a unit"],
   },
   {
@@ -1241,7 +1241,7 @@ export const BREAKS = [
   {
     of: "E2",
     name: "one message sent again takes the next one along",
-    edits: [[`${M}/ui/inbox/conversation-pane.tsx`, "    own.shown();\n    const carried", "    const carried"]],
+    edits: [[`${M}/ui/inbox/conversation-pane.tsx`, "    own.shown();\n    const end = await actions.resend(", "    const end = await actions.resend("]],
     check: [`${M}/ui/inbox/inbox-screen.test.tsx`, "while the first is on its way, the second is not under the same press"],
     want: "the second went by the press on the first",
   },
