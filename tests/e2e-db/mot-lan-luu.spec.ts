@@ -1,6 +1,7 @@
 // Row mot-lan-luu-mot-dong (E4, and the pictures of E8), signed in, on the lane's Postgres. The server really keeps the call and
-// only then is its answer cut off, so the table holds one call before «Lưu» is pressed again. The three places that record a
-// call: the call mode of a record (1440), the result sheet of a record (360) and the sheet of Today's reminders (1440, 360).
+// only then is its answer cut off, so the table holds one call before «Lưu» is pressed again. The places that record a call:
+// the call mode of a record (1440), the result sheet of a record (360), and Today's two lists, whose button opens the unit's
+// record in its call mode beside the list (1440) and the sheet on a phone (360).
 // Test data only: «[Tên]», «@example.test».
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
@@ -8,7 +9,6 @@ import { join } from "node:path";
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
 
 import type { OwnerCallOutcome } from "../../src/generated/ontology";
-import { label } from "../../src/modules/company-config";
 import { CALL_COPY as C } from "../../src/modules/listings/ui/record-parts/call-copy";
 import { CALL_MODE_COPY as M } from "../../src/modules/listings/ui/record-parts/call-mode-copy";
 import { HISTORY_COPY } from "../../src/modules/listings/ui/history-copy";
@@ -105,7 +105,7 @@ async function holds(where: string, id: string, calls: number): Promise<void> {
 const PLACES = {
   "the call mode, 1440": { width: 1440, height: 900, today: false, mode: true },
   "the sheet of the record, 360": { width: 360, height: 800, today: false, mode: false },
-  "Today, 1440": { width: 1440, height: 900, today: true, mode: false },
+  "Today, 1440": { width: 1440, height: 900, today: true, mode: true },
   "Today, 360": { width: 360, height: 800, today: true, mode: false },
 } as const;
 type Where = keyof typeof PLACES;
@@ -236,11 +236,11 @@ const RESULT: Record<What, (where: Where) => OwnerCallOutcome> = {
 const statusAt = (where: Where) => (PLACES[where].today ? "Hold" : "Active");
 
 for (const where of everywhere) {
-  // A paused unit takes no lower price; Today's own «Hạ giá» is no call and stands below.
+  // A paused unit takes no lower price and no price kept; Today's own «Hạ giá» stands below.
   const said: What[] = PLACES[where].today
     ? ["nobody answered", "a result that moves the unit"]
     : ["nobody answered", "a lower price", "a result that moves the unit"];
-  if (PLACES[where].mode) said.push("a floor price");
+  if (PLACES[where].mode && !PLACES[where].today) said.push("a floor price");
   for (const what of said)
     test(`${where} · ${what}: the answer is lost, pressed again it is one call`, async ({
       browser,
@@ -361,20 +361,16 @@ for (const where of everywhere.filter((w) => !PLACES[w].today))
   });
 
 for (const where of everywhere.filter((w) => PLACES[w].today))
-  test(`${where} · «Hạ giá» of «Gọi chỉnh giá», no call: its answer is lost, pressed again the price fell once`, async ({
+  test(`${where} · «Hạ giá» of «Gọi chỉnh giá»: its answer is lost, pressed again it is one call and the price fell once`, async ({
     browser,
   }) => {
     const id = await unit("Active");
     const page = await openPlace(browser, where, id);
-    await openCall(page, where, id);
-    await pick(page, where, "a lower price");
-    await loseNextAnswer(page);
+    await loseOne(page, where, id, "a lower price");
     await saveButton(page, where).click();
-    await expect(problem(page)).toContainText(C.failed("offline", label));
-    await readFirst(page);
-    await saveButton(page, where).click();
-    await expect(problem(page)).toContainText(LOOK);
-    expect(await kept(id)).toMatchObject({ calls: 0, prices: 1 });
+    await closed(page);
+    expect(await kept(id)).toMatchObject({ calls: 1, prices: 1 });
+    await historyShowsOne(page, id, "PriceLowered");
     await page.context().close();
   });
 

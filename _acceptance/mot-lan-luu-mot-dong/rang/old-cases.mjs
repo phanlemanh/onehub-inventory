@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 import ts from "typescript";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const BASE = "b07353580";
+const BASE = "d9f1e990d";
 const UNIT = [
   "tests/ghi-cuoc-goi-dau-ngan.test.ts",
   "tests/ghi-cuoc-goi-hien-ngay.test.tsx",
@@ -34,6 +34,9 @@ const UNIT = [
   "tests/don-mot-kieu/call-press.test.tsx",
   "tests/don-mot-kieu/call-today.test.tsx",
   "tests/mot-khoi-mot-kieu/page.test.tsx",
+  "tests/hom-nay-dung-khung-chung/leave-saving.test.tsx",
+  "tests/hom-nay-dung-khung-chung/today-record.test.tsx",
+  "tests/hom-nay-ngan.test.tsx",
 ];
 const DB = [
   "tests/db/ghi-cuoc-goi.db.test.ts",

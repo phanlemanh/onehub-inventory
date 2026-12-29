@@ -17,8 +17,9 @@
 // Row mot-lan-luu-mot-dong: every press of a call has a code of its own (`Press`), and the server keeps one call for one
 // code. So the same words pressed again after a lost answer go under the code they had, and only what the page cannot know
 // is asked. Which of the five cases a press is in, and what it then carries, is the table of
-// _acceptance/mot-lan-luu-mot-dong/design.md; `call` below is that table. Today's «Gọi chỉnh giá» saves a change of the
-// listing and no call: it has no code and keeps to `going`, `moved`, `failed` and `saved`.
+// _acceptance/mot-lan-luu-mot-dong/design.md; `call` below is that table. It holds wherever a call is recorded: the call
+// mode and the sheet, opened from a record or from Today. A save that is no call has no code and keeps to `going`, `moved`,
+// `failed` and `saved`.
 import {
   createContext,
   createElement,
@@ -93,7 +94,7 @@ interface Unsure {
   why: CallFailure;
   version: number;
   told: boolean;
-  /** Null for a change of the listing that Today sent: it names no press. */
+  /** Null for a save that is no call: it names no press. */
   call: Sent | null;
 }
 

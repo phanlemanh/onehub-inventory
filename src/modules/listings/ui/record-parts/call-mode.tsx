@@ -8,7 +8,6 @@
 // outcomes of the listing's status (callOptions) — an Active listing keeps H G B K and B's 1–3 and adds a second row on
 // keys 4…, any other status has one row on keys 1…n; a record-only outcome locks the details and the floor.
 import { PhoneIcon } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useContext, useEffect, useEffectEvent, useRef, useState, type KeyboardEvent } from "react";
 
 import { ChoiceButton } from "@/components/candidate/choice-button";
@@ -39,6 +38,7 @@ import {
   CallCalc,
   calcStart,
   follow,
+  grossAfter,
   grossTyped,
   typedNetOf,
   useFeeItems,
@@ -74,14 +74,18 @@ import {
   type CallPick,
   type CallProblem,
 } from "./call-mode-rules";
-import { leaveCallMode } from "./call-mode-store";
+import { callStart, leaveCallMode } from "./call-mode-store";
+import { CallSavedContext } from "./call-saved";
+import { callInWords } from "./call-words";
 import { CompareCompact } from "./compare-compact";
 import { COMPARE_COPY } from "./compare-copy";
 import { useComparables, useFloorPrices, type CompareReads } from "./compare-load";
 import { CompareTab } from "./compare-tab";
-import { OutcomeRow, SAVE_PLACE } from "./call-result";
+import { ANSWERS_WRAP, OutcomeRow, SAVE_PLACE } from "./call-result";
 import { CALL_CHOICES, CALL_KEYS, DEAL_KEYS, DEAL_PATHS } from "./call-rules";
 import { HistoryContent, useHistory, type Load } from "./history";
+import { useReadAgain } from "./read-again";
+import { RecordUnread } from "./record-unread";
 
 /** The tab's history where nothing is read: the same lines as Xem, none. */
 const NO_HISTORY: Load = {
@@ -109,6 +113,9 @@ type Failed = {
   /** An earlier answer was lost and this is not that call pressed again: the history comes first. */
   twice?: boolean;
 };
+
+/** The call is kept; the listing as the server answered, when this page holds nothing newer. */
+type Saved = { listing: Listing | undefined };
 
 /** What a refusal says beyond its kind: the not-ready parts (AC-5), or an outcome the status no longer takes. */
 function failedOf(why: CallFailure, refusal: Invalid | null | undefined): Failed {
@@ -141,6 +148,8 @@ export interface CallModeProps {
    * sample screen reads no server, so its tab shows the empty history instead of a failed read (S4 round 1, AC-3).
    */
   readsHistory?: boolean;
+  /** The page could not read the unit's record: a sentence stands in place of its details. */
+  unread?: boolean;
   /** Today, for the sold-here date and the day counts; a test fixes it. */
   now?: () => Date;
 }
@@ -192,16 +201,18 @@ export function CallMode({
   unit,
   door,
   readsHistory = true,
+  unread = false,
   now = () => new Date(),
 }: CallModeProps) {
-  const router = useRouter();
+  const readAgain = useReadAgain();
   const api = useContext(DetailsEditContext);
+  const onSaved = useContext(CallSavedContext);
   const { hold, release } = useRecordWidthHold();
   const root = useRef<HTMLDivElement>(null);
   const results = useRef<HTMLDivElement>(null);
   const width = useWidth(root);
   const lease = listing.transaction === "lease";
-  const fees = useFeeItems(!lease);
+  const fees = useFeeItems(!lease && !unread);
   // Row 14b: «So giá» on a sale only; its two reads made once here, shared by the tab and the compact view.
   const tabs = callTabs(lease ? "lease" : "sale");
   const comparing = tabs.includes("compare");
@@ -220,7 +231,7 @@ export function CallMode({
   // from that one, and compares with it. `price` is null until a price is typed, so the one shown is never sent by itself.
   const listPrice = api?.onWay?.(listing.id)?.listPrice ?? listing.listPrice;
   const [draft, setDraft] = useState<Omit<CallDraft, "price"> & { price: string | null }>(() => ({
-    outcome: null,
+    outcome: callStart()?.outcome ?? null,
     deal: null,
     price: null,
     closePrice: "",
@@ -243,7 +254,7 @@ export function CallMode({
   const [failed, setFailed] = useState<Failed | null>(null);
   const [busy, setBusy] = useState(false);
   const sending = useRef(false);
-  // A pick alone leaves at once, even while it is being saved: the answer then finds another call open, or none.
+  // A call being saved is left at once, whatever was typed: the answer then finds another call open, or none.
   const openings = useOpenings();
   const opening = useOpening(listing.id);
   const lost = useLostCall();
@@ -256,9 +267,14 @@ export function CallMode({
     return () => release();
   }, [hold, release]);
   const ready = fees.state === "ready" ? fees.items : null;
-  const calcNow = calc ?? (ready ? calcStart(listing.feeInclusion, ready) : null);
+  const calcFirst = ready ? calcStart(listing.feeInclusion, ready) : null;
+  const calcNow = calc ?? calcFirst;
   /** The net to seller while it is the price field typed last. */
   const typedNet = typedNetOf(calcNow, ready);
+  // Two boxes of the calculator, which the draft knows nothing of: the net typed last while it gives no asking price, and a
+  // rate for this sum only. The person's words all the same.
+  const netAlone = typedNet && calcNow && !grossAfter(calcNow, ready ?? []) ? typedNet.text : null;
+  const typedBroker = calcNow && calcNow.broker !== calcFirst?.broker ? calcNow.broker : null;
 
   const status = listing.standardStatus ?? "Active";
   const tx = listing.transaction;
@@ -282,7 +298,8 @@ export function CallMode({
     typedNet !== undefined ||
     (draft.price !== null && draft.price !== startPrice) ||
     draft.closePrice.trim() !== "" ||
-    draft.closeDate !== startDate;
+    draft.closeDate !== startDate ||
+    typedBroker !== null;
 
   const lookFirst = (why: CallFailure) => {
     setAsking(null);
@@ -307,12 +324,21 @@ export function CallMode({
   };
   const leaveWords = {
     dirty,
+    letGo: () => sending.current || failed?.why === "refused",
     question: FRAME_COPY.discard.title,
     why: FRAME_COPY.discard.why,
     confirm: FRAME_COPY.discard.discard,
     stay: FRAME_COPY.discard.stay,
     settle: true,
     onLeave: leaveCallMode,
+    typed: () => {
+      const result = pickedOutcome === null ? null : C.outcome(pickedOutcome, tx);
+      const closeDate = draft.closeDate === startDate ? null : draft.closeDate;
+      // The net took the place of the price before it: that one is no longer what the person means.
+      const said = netAlone === null ? draft.price : null;
+      const calculator = { price: said, net: netAlone, broker: typedBroker };
+      return callInWords({ ...draft, ...calculator, result, closeDate }, w);
+    },
   };
   useRecordLeave(leaveWords);
   const { ask, dialog } = useRecordAsk();
@@ -336,11 +362,11 @@ export function CallMode({
     c: ListingChange,
     /** `kept`: the server had kept this very press before, and says how the unit stands now. */
     turn: WriteTurn & { kept: () => boolean },
-  ): Promise<"saved" | Failed> => {
+  ): Promise<Saved | Failed> => {
     const at = new Date().toISOString();
     if (!door && api) {
       const out = await api.write(id, c, at, undefined, undefined, undefined, turn);
-      if (out === "saved") return out;
+      if (out === "saved" || turn.kept()) return { listing: api.saved(id) };
       const refusal = api.refusal?.(id);
       return failedOf(out === "fault" && refusal ? "invalid" : out, refusal);
     }
@@ -356,10 +382,15 @@ export function CallMode({
         : out.kind === "conflict" && turn.kept()
           ? out.current
           : undefined;
-    if (now) lost.left(id, now.version);
-    return out.kind === "saved"
-      ? "saved"
-      : failedOf(out.kind, out.kind === "invalid" ? out.why : null);
+    if (now) {
+      lost.left(id, now.version);
+      return { listing: now };
+    }
+    // Kept by the server: `now` has it, so what is left is a refusal or a failure.
+    return failedOf(
+      out.kind as Exclude<typeof out.kind, "saved">,
+      out.kind === "invalid" ? out.why : null,
+    );
   };
 
   /** `confirmed`: the price was asked about; `more`: so was one more call. */
@@ -415,7 +446,8 @@ export function CallMode({
           else handPress(listing.id, (gone.press = out.press));
           return kept === null;
         },
-      });
+        // What sends it may not load, or break: a save that failed, never one that goes on for good.
+      }).catch(() => failedOf(navigator.onLine ? "fault" : "offline", null));
       sending.current = false;
       setBusy(false);
       if (kept !== null) {
@@ -437,7 +469,7 @@ export function CallMode({
         });
         return;
       }
-      if (out !== "saved" && !gone.press?.kept) {
+      if ("why" in out) {
         const { why, again, look } = turn.failed(out.why);
         // Whatever was opened again from this call goes back to what is kept (row NQ-B), and the history the person may be
         // sent to reads again: the server may have kept the call.
@@ -450,10 +482,18 @@ export function CallMode({
       }
       turn.saved();
       changed();
-      notifyResult({ message: M.saved(unitName) });
       // Left before the answer came: the mode open now, if any, is of another call.
-      if (still()) back();
-      router.refresh();
+      const here = still();
+      // The screen around the record may go on from here by itself: Today, to its next row.
+      if (onSaved && out.listing) {
+        const { outcome } = built.change;
+        const said = onSaved({ kind: "called", outcome, listing: out.listing }, here);
+        if (here) leaveCallMode();
+        return notifyResult({ message: said ?? M.saved(unitName) });
+      }
+      notifyResult({ message: M.saved(unitName) });
+      if (here) back();
+      readAgain();
     } finally {
       turn.over();
     }
@@ -543,14 +583,19 @@ export function CallMode({
       name: M.head.confirmed,
       value: head.confirmedDays === null ? M.head.never : M.head.daysAgo(head.confirmedDays),
     },
-    {
-      name: w("Completeness"),
-      value: M.head.parts(
-        head.completeness.done,
-        head.completeness.need,
-        head.completeness.missing.map((p) => w(MISSING_PART_CONCEPT[p])),
-      ),
-    },
+    // Counted by the unit's kind, which only its record says.
+    ...(unread
+      ? []
+      : [
+          {
+            name: w("Completeness"),
+            value: M.head.parts(
+              head.completeness.done,
+              head.completeness.need,
+              head.completeness.missing.map((p) => w(MISSING_PART_CONCEPT[p])),
+            ),
+          },
+        ]),
   ];
 
   return (
@@ -565,12 +610,14 @@ export function CallMode({
             </div>
           ))}
         </dl>
-        <p data-slot="call-last" className="text-sm text-muted-foreground">
-          {last.kind === "none"
-            ? M.noCall
-            : M.lastCall(last.days, w(outcomeLabelCode(last.outcome)))}
-          {last.kind === "call" && last.note ? ` · «${last.note}»` : null}
-        </p>
+        {unread ? null : (
+          <p data-slot="call-last" className="text-sm text-muted-foreground">
+            {last.kind === "none"
+              ? M.noCall
+              : M.lastCall(last.days, w(outcomeLabelCode(last.outcome)))}
+            {last.kind === "call" && last.note ? ` · «${last.note}»` : null}
+          </p>
+        )}
       </header>
 
       <div
@@ -585,7 +632,7 @@ export function CallMode({
         {oneRow ? null : (
           <div
             data-call-columns={columns}
-            className={columns === 4 ? "grid grid-cols-4 gap-2" : "grid grid-cols-2 gap-2"}
+            className={`grid gap-2 ${columns === 4 ? "grid-cols-4" : "grid-cols-2"} ${ANSWERS_WRAP}`}
           >
             {CALL_CHOICES.map((c) => (
               <ChoiceButton
@@ -597,7 +644,7 @@ export function CallMode({
                 aria-keyshortcuts={C.key[c]}
                 onClick={() => pick(c)}
               >
-                <span className="flex w-full items-center justify-between gap-2">
+                <span className="flex w-full items-center justify-between gap-2 text-left">
                   <span data-call-name>{C.choice[c]}</span>
                   <span className="text-xs opacity-70">{C.key[c]}</span>
                 </span>
@@ -695,92 +742,101 @@ export function CallMode({
         ) : null}
       </div>
 
-      <Tabs value={tab} onValueChange={(v) => setTab(String(v))} data-slot="call-tabs">
-        <TabsList variant="line">
-          <TabsTrigger value="price">{M.tabs.price}</TabsTrigger>
-          <TabsTrigger value="missing" data-call-tab="missing">
-            {M.tabs.missing}
-            {missing.length > 0 ? (
-              <Badge variant="warning-light" size="sm" data-slot="call-missing-count">
-                {missing.length}
-              </Badge>
-            ) : null}
-          </TabsTrigger>
-          <TabsTrigger value="history">{w("ListingHistory")}</TabsTrigger>
-          {comparing ? (
-            <TabsTrigger value="compare" data-call-tab="compare">
-              {COMPARE_COPY.tab}
-            </TabsTrigger>
-          ) : null}
-        </TabsList>
-        <TabsContent value="price" keepMounted>
-          <div
-            data-slot="call-price-panel"
-            className={beside ? "grid grid-cols-2 items-start gap-6" : "flex flex-col gap-4"}
-          >
-            {calcNow ? (
-              <CallCalc
-                price={price}
-                typed={draft.price}
-                onPrice={(text) => change({ price: text })}
-                calc={calcNow}
-                onCalc={(next) => (sending.current ? undefined : setCalc(next))}
-                saving={busy}
-                items={fees}
-                lease={lease}
-                wide={!beside && width >= RESULT_ROW_MIN}
-                w={w}
-              />
-            ) : (
-              <CallCalc
-                price={price}
-                typed={draft.price}
-                onPrice={() => undefined}
-                calc={{ inclusion: "Included", broker: "", from: "gross", net: "" }}
-                onCalc={() => undefined}
-                items={fees}
-                lease={lease}
-                wide={false}
-                w={w}
-              />
-            )}
-            {beside ? <CompareCompact reads={reads} w={w} /> : null}
+      {unread ? (
+        <RecordUnread calling />
+      ) : (
+        <Tabs value={tab} onValueChange={(v) => setTab(String(v))} data-slot="call-tabs">
+          {/* A record 320 px wide has no room between the four names; their own edges keep them apart. */}
+          <div className="@container">
+            <div className="flex @max-xs:[&_[data-slot=tabs-list]]:gap-0">
+              <TabsList variant="line">
+                <TabsTrigger value="price">{M.tabs.price}</TabsTrigger>
+                <TabsTrigger value="missing" data-call-tab="missing">
+                  {M.tabs.missing}
+                  {missing.length > 0 ? (
+                    <Badge variant="warning-light" size="sm" data-slot="call-missing-count">
+                      {missing.length}
+                    </Badge>
+                  ) : null}
+                </TabsTrigger>
+                <TabsTrigger value="history">{w("ListingHistory")}</TabsTrigger>
+                {comparing ? (
+                  <TabsTrigger value="compare" data-call-tab="compare">
+                    {COMPARE_COPY.tab}
+                  </TabsTrigger>
+                ) : null}
+              </TabsList>
+            </div>
           </div>
-        </TabsContent>
-        <TabsContent value="missing" keepMounted>
-          <CallMissing
-            missing={missing}
-            answers={draft.answers}
-            locked={locked}
-            saving={busy}
-            onAnswer={(detail, value) =>
-              change({
-                answers: Object.fromEntries(
-                  Object.entries({ ...draft.answers, [detail]: value }).filter(
-                    ([, v]) => v !== undefined,
-                  ),
-                ),
-              })
-            }
-            w={lockW}
-          />
-        </TabsContent>
-        <TabsContent value="history" keepMounted>
-          <HistoryContent load={load} retry={retry} w={w} many={many} />
-        </TabsContent>
-        {comparing ? (
-          <TabsContent value="compare" keepMounted>
-            <CompareTab
-              reads={reads}
-              floorDraft={draft.floor}
-              onFloorDraft={(text) => change({ floor: text })}
+          <TabsContent value="price" keepMounted>
+            <div
+              data-slot="call-price-panel"
+              className={beside ? "grid grid-cols-2 items-start gap-6" : "flex flex-col gap-4"}
+            >
+              {calcNow ? (
+                <CallCalc
+                  price={price}
+                  typed={draft.price}
+                  onPrice={(text) => change({ price: text })}
+                  calc={calcNow}
+                  onCalc={(next) => (sending.current ? undefined : setCalc(next))}
+                  saving={busy}
+                  items={fees}
+                  lease={lease}
+                  wide={!beside && width >= RESULT_ROW_MIN}
+                  w={w}
+                />
+              ) : (
+                <CallCalc
+                  price={price}
+                  typed={draft.price}
+                  onPrice={() => undefined}
+                  calc={{ inclusion: "Included", broker: "", from: "gross", net: "" }}
+                  onCalc={() => undefined}
+                  items={fees}
+                  lease={lease}
+                  wide={false}
+                  w={w}
+                />
+              )}
+              {beside ? <CompareCompact reads={reads} w={w} /> : null}
+            </div>
+          </TabsContent>
+          <TabsContent value="missing" keepMounted>
+            <CallMissing
+              missing={missing}
+              answers={draft.answers}
               locked={locked}
               saving={busy}
+              onAnswer={(detail, value) =>
+                change({
+                  answers: Object.fromEntries(
+                    Object.entries({ ...draft.answers, [detail]: value }).filter(
+                      ([, v]) => v !== undefined,
+                    ),
+                  ),
+                })
+              }
               w={lockW}
             />
           </TabsContent>
-        ) : null}
-      </Tabs>
+          <TabsContent value="history" keepMounted>
+            <HistoryContent load={load} retry={retry} w={w} many={many} />
+          </TabsContent>
+          {comparing ? (
+            <TabsContent value="compare" keepMounted>
+              <CompareTab
+                reads={reads}
+                floorDraft={draft.floor}
+                onFloorDraft={(text) => change({ floor: text })}
+                locked={locked}
+                saving={busy}
+                w={lockW}
+              />
+            </TabsContent>
+          ) : null}
+        </Tabs>
+      )}
 
       <RecordFoot>
         <div data-slot="call-foot" className="flex flex-col gap-2 border-t bg-background p-4">
@@ -834,7 +890,7 @@ export function CallMode({
                     : callFailed(failed.why, w, failed.twice ?? false)}
               </p>
               {failed.why === "conflict" || failed.misfit ? (
-                <Button type="button" size="sm" variant="outline" onClick={() => router.refresh()}>
+                <Button type="button" size="sm" variant="outline" onClick={readAgain}>
                   {M.reload}
                 </Button>
               ) : null}

@@ -1,0 +1,27 @@
+{
+  "id": "chosen-inventory-16",
+  "kind": "chosen",
+  "item": "chosen:inventory",
+  "choices": [
+    {
+      "kind": "widths-and-checks",
+      "what": "Từ cửa sổ 768, ghi cuộc gọi mở ngay trong khung hồ sơ ở mọi bề rộng của bảng; không còn ngăn phải thứ hai khi bảng hẹp hơn 800.",
+      "where": "src/components/candidate/record-pin.ts:130",
+      "basis": "Quyết định 0110, điều 4"
+    },
+    {
+      "kind": "actions",
+      "what": "Đang gõ dở trong hồ sơ mà rời trang bằng thanh trái, ô tìm, menu tài khoản hay nút Lùi thì hỏi «Bỏ thay đổi?» trước. Trước đây chữ mất mà không hỏi.",
+      "where": "src/components/candidate/leave-page.ts:125",
+      "basis": "design/behaviors.md, luật hỏi trước khi bỏ thứ đã gõ"
+    },
+    {
+      "kind": "rules",
+      "what": "Không viết câu mới nào cho Bảng hàng ở lần đổi này, nên không dùng ux-copy.",
+      "where": "src/components/candidate/leave-page.ts:125",
+      "basis": "decision:plug-content"
+    }
+  ],
+  "chosen_on": "2026-12-28",
+  "filed": "b54153e564de74ef"
+}

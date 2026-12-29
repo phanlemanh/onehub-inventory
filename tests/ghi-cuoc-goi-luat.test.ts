@@ -27,13 +27,23 @@ import {
 
 describe("do-rong-15-o", () => {
   // The record before the call: floating, pinned at the default width, pinned at its widest. The call width depends on
-  // the area only, so the three give the same width. Below an area of 800 the call mode is not offered (row 14's result
-  // panel opens instead: the screen test holds that part).
+  // the area only, so the three give the same width. Below an area of 800 no record is pinned, and the call mode opens all
+  // the same (row hom-nay-dung-khung-chung, decision 0024: one frame), at its floor of 320 over the rows.
   const before = ["floating", "pinned", "pinned-widest"] as const;
   const wide = [800, 976, 1184, 1392].flatMap((area) =>
-    before.map((from) => ({ area, from, open: true })),
+    before.map((from) => ({ area, from, rows: CALL_GRID_FLOOR })),
   );
-  const narrow = [688, 700, 799].map((area) => ({ area, from: "floating" as const, open: false }));
+  // What is left of the rows beside the record: less than 480 there, and written out so that no width gives way unseen.
+  const narrow = (
+    [
+      [688, 368],
+      [700, 380],
+      [799, 479],
+    ] as const
+  ).map(([area, rows]) => ({
+    ...{ area, rows },
+    from: "floating" as const,
+  }));
   const cells = [...wide, ...narrow];
 
   it("has 15 cells", () => expect(cells).toHaveLength(15));
@@ -50,11 +60,12 @@ describe("do-rong-15-o", () => {
     room: area,
   });
 
-  it.each(cells)("area $area, from $from", ({ area, from, open }) => {
-    expect(callAvailable(area), `do-rong-15-o: Gọi ${open ? "không " : ""}mở ở vùng ${area}`).toBe(
-      open,
-    );
-    if (!open) return;
+  // The narrowest window with a record beside its rows, and one of each width of the approved design.
+  const WINDOWS = [768, 1024, 1280, 1440] as const;
+
+  it.each(cells)("area $area, from $from", ({ area, from, rows }) => {
+    for (const window of WINDOWS)
+      expect(callAvailable(window, area), `do-rong-15-o: Gọi không mở ở vùng ${area}`).toBe(true);
     const state = beforeOf(from, area);
     const w = recordWidth({ ...state, held: true });
     expect(w, `do-rong-15-o: độ rộng Gọi phụ thuộc trạng thái trước (${from})`).toBe(
@@ -65,9 +76,22 @@ describe("do-rong-15-o", () => {
       Math.round(area * PIN_MAX_SHARE),
     );
     expect(w, "do-rong-15-o: ngăn hẹp hơn 320").toBeGreaterThanOrEqual(PIN_MIN_WIDTH);
-    expect(area - w, "do-rong-15-o: bảng còn dưới 480").toBeGreaterThanOrEqual(CALL_GRID_FLOOR);
+    expect(area - w, `do-rong-15-o: bảng còn dưới ${rows}`).toBeGreaterThanOrEqual(rows);
+    if (area < 800) expect(w, "do-rong-15-o: vùng dưới 800 không ở sàn 320").toBe(PIN_MIN_WIDTH);
     // «Rời Gọi trả độ rộng cũ» is the panel's rule, not this pure function's: tests/e2e/ghi-cuoc-goi.spec.ts measures it
     // on the page (roi-goi-tra-do-rong). Compared here it would be a value against itself.
+  });
+
+  it("a phone records the call in its sheet: at 767 the call mode is not offered, at 768 it is", () => {
+    for (const { area } of cells) {
+      expect(callAvailable(767, area), `do-rong-15-o: Gọi mở ở cửa sổ 767, vùng ${area}`).toBe(
+        false,
+      );
+      expect(callAvailable(360, area)).toBe(false);
+      expect(callAvailable(768, area)).toBe(true);
+    }
+    // A record drawn without its frame has no rows beside it.
+    expect(callAvailable(1440, 0)).toBe(false);
   });
 
   it("gives the widths of the approved design", () => {

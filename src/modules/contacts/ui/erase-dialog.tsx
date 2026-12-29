@@ -181,6 +181,7 @@ export function EraseDialog({
 
   return (
     <FormDialog
+      box="answer"
       title={C.erase.title(w.erase)}
       description={[
         ...(!step.follows

@@ -125,7 +125,6 @@ async function sheet() {
       listing={LISTING}
       unitName="[Toà] · A-01"
       words={w}
-      writes="call"
       open
       onClose={() => {}}
       onDone={() => {}}

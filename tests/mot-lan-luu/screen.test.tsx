@@ -31,17 +31,30 @@ import {
 import { CallResultPanel } from "@/modules/listings/ui/record-parts/call-result";
 import { useLastCalls } from "@/modules/listings/ui/record-parts/last-calls";
 import { RECORD_CALL_MODE } from "@/modules/listings/ui/record-parts/order";
+import { openMove } from "@/modules/listings/ui/record-parts/draft-move";
+import { HISTORY_COPY } from "@/modules/listings/ui/history-copy";
+import { READY_COPY } from "@/modules/listings/ui/photos/copy";
 import { useListingCellEdit } from "@/modules/listings/ui/use-listing-cell-edit";
+import { TODAY_COPY as T } from "@/modules/workspace/ui/today-copy";
 import { TodayScreen } from "@/modules/workspace/ui/today-screen";
 
 import { pressesKeepTime } from "../event-clock";
 import { setWidth } from "../hom-nay-kho";
+import { emptyRecord, leaveRecord, unitsFor } from "../support/today-units";
 
 import { PressServer } from "./press-server";
 
 const page = vi.hoisted(() => ({ refresh: () => {} }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => page.refresh() }) }));
 vi.mock("@/components/templates/notify", () => ({ notify: vi.fn(), notifyResult: vi.fn() }));
+vi.mock("server-only", () => ({}));
+// What the page's reading of its units brings in beside the pure rules used here.
+vi.mock("../../src/modules/company-config/server", () => ({ myFeeSchedule: async () => null }));
+vi.mock("../../src/modules/identity/server", () => ({ currentSession: async () => null }));
+vi.mock("../../src/modules/sharing/server", () => ({ sentListingIds: async () => [] }));
+vi.mock("../../src/app/(app)/inventory-source", () => ({
+  inventorySource: async () => ({ kind: "unreadable" }),
+}));
 vi.setConfig({ testTimeout: 20_000 });
 pressesKeepTime();
 
@@ -55,17 +68,27 @@ const NO_ROWS: never[] = [];
 const onServerWork = () => {};
 const NO_HEADERS = {} as Record<InventoryField, string>;
 
-type Place =
-  | "the call mode"
-  | "the call mode, no grid"
-  | "the sheet of the record"
-  | "Today's reminders"
-  | "Today";
+type Place = "the call mode" | "the call mode, no grid" | "the sheet of the record" | TodayPlace;
+/**
+ * The two lists of Today, whose rows have one button: beside the list it opens the unit's record in its call mode, on a phone
+ * the sheet.
+ */
+type TodayPlace = `${"Today" | "Today's reminders"}, ${"beside the list" | "phone"}`;
+const TODAY: TodayPlace[] = [
+  "Today, beside the list",
+  "Today, phone",
+  "Today's reminders, beside the list",
+  "Today's reminders, phone",
+];
+const isToday = (place: Place): place is TodayPlace => place.startsWith("Today");
+/** The reminders hold a paused unit, which takes other results. */
+const isPaused = (place: Place) => place.startsWith("Today's reminders");
 /** The call mode; «no grid»: opened where no grid lends its write, so it saves through a door of its own. */
-const isMode = (place: Place) => place.startsWith("the call mode");
+const isMode = (place: Place) =>
+  place.startsWith("the call mode") || place.endsWith("beside the list");
 /** The two under the inventory page, which stay open while the page reads its data again; Today draws itself anew. */
 const RECORD: Place[] = ["the call mode", "the call mode, no grid", "the sheet of the record"];
-const PLACES: Place[] = [...RECORD, "Today's reminders"];
+const PLACES: Place[] = [...RECORD, ...TODAY];
 /** The name of the save button of each place, as its sentence calls it. */
 const BUTTON = (place: Place) => (isMode(place) ? M.save : C.save);
 
@@ -91,24 +114,24 @@ beforeEach(() => {
     init?.method === "PATCH"
       ? server.patch(String(input), init)
       : Promise.resolve(
-          Response.json(
-            String(input).includes("fee-schedule")
-              ? { items: defaultFeeSchedule() }
-              : { events: [], calls: [], startedOn: null, truncated: false, items: [] },
-          ),
+          String(input).includes("fee-schedule")
+            ? Response.json({ items: defaultFeeSchedule() })
+            : String(input).includes("/catalog/units")
+              ? Response.json({ ...OTHER_UNITS, code: "A-02" })
+              : emptyRecord(),
         ),
   );
 });
 afterEach(() => {
   cleanup();
-  leaveCallMode();
+  leaveRecord();
   vi.unstubAllGlobals();
   vi.useRealTimers();
 });
 const later = (ms: number) => vi.setSystemTime(Date.now() + ms);
 
 /** The unit as the server holds it when the case begins: on sale, or paused for Today's reminders. */
-function unit(place: Place) {
+function unit(place: Place, more: Partial<Listing> = {}) {
   server.listings.set(HERE, {
     id: HERE,
     companyId: "co-1",
@@ -116,12 +139,13 @@ function unit(place: Place) {
     unitNumber: "A-01",
     propertySubType: "Condominium",
     livingArea: 70,
-    standardStatus: place === "Today's reminders" ? "Hold" : "Active",
+    standardStatus: isPaused(place) ? "Hold" : "Active",
     listPrice: 3_000_000_000,
     feeInclusion: "Included",
     listAgentKey: "agent-a",
     originalEntryTimestamp: "2026-11-02T03:00:00Z",
     version: 4,
+    ...more,
   } as Listing);
 }
 
@@ -160,7 +184,6 @@ function Grid({ place, open, read }: { place: Place; open: boolean; read: number
           listing={listing}
           unitName={UNIT}
           words={w}
-          writes="call"
           calls={calls}
           open
           onClose={() => drive.close()}
@@ -184,11 +207,26 @@ function Today() {
     };
     return { kind: "ready" as const, data: { queue } };
   });
-  return <TodayScreen state={state} dial={() => {}} />;
+  const [units] = useState(() => {
+    const read = unitsFor(state.data.queue);
+    const record = read.fullRecord.records[HERE]!;
+    const unit = { ...record.unit, ...drive.catalog };
+    const records = { [HERE]: { ...record, unit } };
+    return { ...read, fullRecord: { ...read.fullRecord, records } };
+  });
+  return <TodayScreen state={state} units={units} dial={() => {}} />;
 }
 
 /** What the case does to the page: open and close the sheet, read the data again, load the page anew. */
-const drive = { close: () => {}, open: () => {}, read: () => {}, load: () => {}, owner: "" };
+const drive = {
+  close: () => {},
+  open: () => {},
+  read: () => {},
+  load: () => {},
+  owner: "",
+  /** What the catalog says of the unit, where the listing says another thing. */
+  catalog: {} as { livingArea?: number },
+};
 function App({ place }: { place: Place }) {
   const [open, setOpen] = useState(false);
   const [read, setRead] = useState(0);
@@ -207,7 +245,7 @@ function App({ place }: { place: Place }) {
   return (
     <SessionRoles roles={["ListAgent"]}>
       <LostCallMemory key={load} owner={drive.owner}>
-        {place.startsWith("Today") ? (
+        {isToday(place) ? (
           <Today key={read} />
         ) : (
           <RecordPanel
@@ -240,8 +278,10 @@ const type = async (el: Element | null, value: string) => {
   await settle();
 };
 
-async function start(place: Place) {
-  unit(place);
+async function start(place: Place, more?: Partial<Listing>, catalog = {}) {
+  unit(place, more);
+  drive.catalog = catalog;
+  setWidth(place.endsWith("phone"));
   drive.owner = "u-1 co-1";
   const view = render(<App place={place} />);
   await settle();
@@ -249,9 +289,10 @@ async function start(place: Place) {
 }
 /** Opens the call of the unit where this place opens it. */
 async function open(place: Place) {
-  if (isMode(place)) await act(async () => enterCallMode(HERE));
-  else if (place === "the sheet of the record") await act(async () => drive.open());
-  else await click(q(`[data-listing="${HERE}"]`)?.querySelector("button"), "the row's call button");
+  if (isToday(place))
+    await click(q(`[data-listing="${HERE}"]`)?.querySelector("button"), "the row's call button");
+  else if (isMode(place)) await act(async () => enterCallMode(HERE));
+  else await act(async () => drive.open());
   await settle();
 }
 const isOpen = () => q("[data-slot=call-save], [data-slot=call-result]") !== null;
@@ -303,6 +344,9 @@ const more = () => screen.queryByRole("button", { name: C.confirmOnceMore });
 const readIt = () => act(() => new Promise<void>((ok) => setTimeout(ok, OWN_PRESS_MS + 60)));
 const told = () =>
   vi.mocked(notifyResult).mock.calls.map(([x]) => (x as { message: string }).message);
+/** What is told of a call that was kept: Today says so of a unit that waits in its list for another call. */
+const SAVED = (place: Place, o: OwnerCallOutcome) =>
+  isToday(place) && o === "NoAnswer" ? T.stays(UNIT, w) : M.saved(UNIT);
 const word = (o: OwnerCallOutcome) => C.outcome(o, "sale");
 const QUESTION = (o: OwnerCallOutcome, hour = "14:05") =>
   `Bạn vừa ghi «${word(o)}» cho căn này lúc ${hour}. Ghi thêm một cuộc nữa?`;
@@ -322,9 +366,8 @@ const NEW_CODE = /^[0-9a-f-]{36}$/;
  */
 const SAY: Record<"noted" | "lower" | "moves", (place: Place) => Words | null> = {
   noted: () => ({ outcome: "NoAnswer" }),
-  lower: (place) =>
-    place === "Today's reminders" ? null : { outcome: "PriceLowered", price: "2,9 tỷ" },
-  moves: (place) => ({ outcome: place === "Today's reminders" ? "OwnerChangedMind" : "Deposited" }),
+  lower: (place) => (isPaused(place) ? null : { outcome: "PriceLowered", price: "2,9 tỷ" }),
+  moves: (place) => ({ outcome: isPaused(place) ? "OwnerChangedMind" : "Deposited" }),
 };
 const cells = PLACES.flatMap((place) =>
   (["noted", "lower", "moves"] as const).flatMap((what) => {
@@ -346,15 +389,108 @@ async function lose(place: Place, words: Words, fate: "lost" | "broken" | "never
   return view;
 }
 
+/** A way to change the unit from its record beside Today's list with no call recorded; `answer` settles what becomes of it. */
+interface Edit {
+  way: string;
+  sends: object;
+  /** What the unit must hold for this way to be there. */
+  unit?: Partial<Listing>;
+  /** What the catalog must say of it. */
+  catalog?: { livingArea: number };
+  only?: (place: Place) => boolean;
+  press: (answer: () => void, view: View) => Promise<void>;
+  close?: (view: View) => Promise<void>;
+}
+type View = Awaited<ReturnType<typeof start>>;
+const OTHER_UNIT = { kind: "unit", unitKey: "k-2", upi: "u-2", unitNumber: "A-02" };
+const OTHER_UNITS = { projects: [], buildings: [], units: [OTHER_UNIT], near: [], keepers: {} };
+/** The window turned narrow, or wide again, with the record still open. */
+const turn = async (view: View, narrow: boolean) => {
+  setWidth(narrow);
+  await act(async () => view.rerender(<App place="Today, beside the list" />));
+  await settle();
+};
+const EDITS: Edit[] = [
+  {
+    way: "the edit of the record",
+    sends: { listPrice: 2_900_000_000 },
+    press: async (answer) => {
+      await click(q("[data-slot=record-edit]"), "«Sửa»");
+      await type(q("#record-edit-listPrice"), "2,9 tỷ");
+      answer();
+      await click(q("[data-slot=record-edit-save]"), "the save of the edit");
+    },
+    close: () => click(q("[data-slot=record-edit-cancel]"), "«Thôi» of the edit"),
+  },
+  {
+    way: "confirmed with the owner",
+    sends: { field: "ownerConfirmed" },
+    press: async (answer) => {
+      answer();
+      await click(screen.queryByRole("button", { name: HISTORY_COPY.confirm }), "the confirmation");
+    },
+  },
+  {
+    way: "put on sale",
+    sends: { field: "standardStatus", standardStatus: "Active" },
+    unit: { legalStatus: "PinkBook", occupantType: "Vacant" },
+    // Only a unit that is not on sale has the button.
+    only: isPaused,
+    press: async (answer) => {
+      answer();
+      await click(screen.queryByRole("button", { name: READY_COPY.button("sale") }), "put on sale");
+    },
+  },
+  {
+    way: "one value taken from the catalog again",
+    sends: { field: "unitAttributes", livingArea: null },
+    catalog: { livingArea: 68 },
+    press: async (answer) => {
+      await click(q("[data-slot=attribute-differs]"), "the mark beside the value");
+      answer();
+      await click(q("[data-slot=attribute-revert]"), "the catalog's value");
+    },
+  },
+  {
+    way: "moved to another unit",
+    sends: { field: "unit", upi: OTHER_UNIT.upi },
+    press: async (answer) => {
+      await act(async () => openMove({ listingId: HERE, unitNumber: "A-01" }));
+      await settle();
+      await type(q("#move-unit-code"), "A-02");
+      await waitFor(() => expect(q("[data-slot=draft-place-text]")).toBeTruthy());
+      answer();
+      await click(q("[data-slot=move-to-other-unit] button[type=submit]"), "the move");
+    },
+  },
+  {
+    way: "the price tapped, the window now narrow",
+    sends: { listPrice: 2_900_000_000 },
+    press: async (answer, view) => {
+      await turn(view, true);
+      await click(q("[data-slot=quick-edit-price-tap]"), "the price");
+      await type(q("[data-slot=quick-edit-price-input]"), "2,9 tỷ");
+      answer();
+      await click(q("[data-slot=quick-edit-save]"), "the save of the price");
+    },
+    close: async (view) => {
+      await click(q("[data-slot=quick-edit-cancel]"), "«Thôi» of the price");
+      const drop = q('[data-slot="record-leave-drop"]');
+      if (drop) await click(drop);
+      await turn(view, false);
+    },
+  },
+];
+
 describe("what a place does not have, said out loud", () => {
-  it("results: a reminder of a paused unit has no lower price, so one cell fewer", async () => {
-    expect(cells).toHaveLength(PLACES.length * 3 - 1);
-    await start("Today's reminders");
-    await open("Today's reminders");
+  it("results: a reminder of a paused unit has no lower price, so one cell fewer at each width", async () => {
+    expect(cells).toHaveLength(PLACES.length * 3 - PLACES.filter(isPaused).length);
+    await start("Today's reminders, phone");
+    await open("Today's reminders, phone");
     expect(pickEl("PriceLowered")).toBeNull();
     expect(pickEl("OwnerChangedMind")).not.toBeNull();
   });
-  it.each(["the sheet of the record", "Today's reminders"] as const)(
+  it.each(PLACES.filter((place) => !isMode(place)))(
     "%s: no note, no floor price, no details",
     async (place) => {
       await start(place);
@@ -380,7 +516,7 @@ describe("2 · the call still open, the same words", () => {
     expect(server.sent[1]!.ask).not.toBe("yes");
     expect(server.calls, "sent again as another call").toHaveLength(1);
     expect(isOpen(), "saved, and still open").toBe(false);
-    expect(told()).toEqual([M.saved(UNIT)]);
+    expect(told()).toEqual([SAVED(place, words.outcome)]);
   });
 
   it.each(PLACES)(
@@ -503,7 +639,7 @@ describe("3 · left and opened again, or pressed while the first is on its way",
       await save(place);
       expect(more()).toBeNull();
       expect(server.calls).toHaveLength(1);
-      expect(told().at(-1)).toBe(M.saved(UNIT));
+      expect(told().at(-1)).toBe(SAVED(place, "NoAnswer"));
     },
   );
 
@@ -568,10 +704,10 @@ describe("4 · other words", () => {
  */
 describe("the lost call itself moved the unit", () => {
   const MOVED = (place: Place): Words => ({
-    outcome: place === "Today's reminders" ? "OwnerChangedMind" : "PriceKept",
+    outcome: isPaused(place) ? "OwnerChangedMind" : "PriceKept",
   });
   const NEXT = (place: Place): Words => ({
-    outcome: place === "Today's reminders" ? "NoAnswer" : "Deposited",
+    outcome: isPaused(place) ? "NoAnswer" : "Deposited",
   });
 
   it.each(PLACES)("%s, other words: told to look once, then kept", async (place) => {
@@ -608,7 +744,7 @@ describe("the lost call itself moved the unit", () => {
   );
 
   // An owner of a paused unit leaves once: one more of the same is no call that fits it.
-  it.each(PLACES.filter((p) => p !== "Today's reminders"))(
+  it.each(PLACES.filter((place) => !isPaused(place)))(
     "%s, left, opened again, one more agreed: kept",
     async (place) => {
       await lose(place, MOVED(place));
@@ -831,7 +967,7 @@ describe("5 · the old result is there no more", () => {
     },
   );
   it("lost in a reminder of Today, the unit then opened from its record: says look first by itself", async () => {
-    const view = await lose("Today's reminders", SAY.moves("Today's reminders")!);
+    const view = await lose("Today's reminders, phone", SAY.moves("Today's reminders, phone")!);
     await act(async () => view.rerender(<App place="the call mode" />));
     await settle();
     await open("the call mode");
@@ -1056,19 +1192,56 @@ describe("whose the memory is, and what is no call", () => {
     },
   );
 
-  it("Today's «Gọi chỉnh giá»: no code, no new sentence, no question", async () => {
-    const place = "Today";
-    await start(place);
-    await open(place);
-    await click(q('[data-call-choice="keep"]'));
-    server.fates = ["lost"];
-    await click(saveButton(place));
-    expect(server.sent[0]).toMatchObject({ key: null, ask: null });
-    expect(server.sent[0]!.body.change.field).not.toBe("call");
-    expect(says()).toBe(C.failed("offline", w));
-    await click(saveButton(place));
-    expect(server.sent[1]).toMatchObject({ key: null, ask: null });
-    expect(more()).toBeNull();
-    expect(says()).toBe(LOOK);
+  // Row hom-nay-dung-khung-chung (0110): Today's «Gọi chỉnh giá» records a call too, so it keeps to the same table.
+  it.each(TODAY)("%s: a call with a code of its own, one more place of the four", async (place) => {
+    await lose(place, SAY.moves(place)!);
+    expect(server.sent[0]!.body.change.field, "saved as a change of the unit").toBe("call");
+    expect(server.sent[0]!.key, "sent with no code").toMatch(NEW_CODE);
+    expect(server.sent[0]!.ask, "sent without asking of one like it").toBe("another");
+    expect(says()).toBe(AGAIN(place));
+    expect(server.calls).toHaveLength(1);
   });
+
+  // Beside the list the whole record stands open once its call is left, and these ways save the unit with no call.
+  it.each(
+    TODAY.filter(isMode).flatMap((place) =>
+      EDITS.filter((edit) => !edit.only || edit.only(place)).flatMap((edit) =>
+        (["never", "lost"] as const).map((fate) => ({ place, edit, way: edit.way, fate })),
+      ),
+    ),
+  )(
+    "$place: a change of the unit alone, its answer $fate, is no call that is unsure: the next call still asks ($way)",
+    async ({ place, edit, fate }) => {
+      const view = await start(place, edit.unit, edit.catalog);
+      await open(place);
+      await leave(place);
+      await edit.press(() => (server.fates = [fate]), view);
+      expect(server.sent, "nothing was saved").toHaveLength(1);
+      expect(server.sent[0]!.body.change, "this is another change").toMatchObject(edit.sends);
+      expect(server.sent[0]!.key).toBeNull();
+      await edit.close?.(view);
+      const drop = q('[data-slot="record-leave-drop"]');
+      if (drop) await click(drop);
+      await open(place);
+      await say(place, { outcome: "NoAnswer" });
+      await save(place);
+      expect(server.sent, "told to look at the history first").toHaveLength(2);
+      expect(server.sent[1]!.ask, "a lost change switched the question off").toBe("another");
+    },
+  );
+
+  it.each(TODAY)(
+    "%s, pressed again after someone else changed the unit: saved once, and the list goes on",
+    async (place) => {
+      const words = SAY.moves(place)!;
+      await lose(place, words);
+      server.elsewhere(HERE);
+      await save(place);
+      expect(server.calls).toHaveLength(1);
+      expect(isOpen(), "kept, and still open").toBe(false);
+      expect(told()).toEqual([M.saved(UNIT)]);
+      const row = q(`[data-listing="${HERE}"]`);
+      expect(row, "a call the server kept, and its unit still waits for one").toBeNull();
+    },
+  );
 });

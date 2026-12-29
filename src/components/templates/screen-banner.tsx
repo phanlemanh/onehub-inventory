@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 import { FRAME_COPY } from "./frame-copy";
 
@@ -14,6 +15,8 @@ export interface ScreenBannerState {
   title: string;
   detail: string;
   retry?: () => void;
+  /** Brings back what was not saved (row hop-hoi-mot-cach-tra-loi). */
+  press?: { label: string; onPress: () => void };
   /** Where the person can put it right. */
   action?: { label: string; href: string };
 }
@@ -46,23 +49,25 @@ export function getScreenBanner(): ScreenBannerState | null {
   return current ?? standing;
 }
 
-function subscribe(listener: () => void): () => void {
+/** Hears every change of the banner. */
+export function onScreenBanner(listener: () => void): () => void {
   listeners.add(listener);
-  return () => listeners.delete(listener);
+  return () => void listeners.delete(listener);
 }
 
 export function useScreenBanner(): ScreenBannerState | null {
-  return useSyncExternalStore(subscribe, getScreenBanner, () => null);
+  return useSyncExternalStore(onScreenBanner, getScreenBanner, () => null);
 }
 
 /**
  * Runs a save. When it fails because the device is offline, the banner says it was not saved and offers a retry;
- * the form is left alone, so what the person typed stays. Any other failure is the caller's to report.
+ * the form is left alone, so what the person typed stays. Any other failure is the caller's to report. Saved, it takes
+ * down what a failed save of this kind put up, and no other banner.
  */
 export async function saveWithBanner(save: () => Promise<void>): Promise<boolean> {
   try {
     await save();
-    clearScreenBanner();
+    if (current?.kind === "save-failed") clearScreenBanner();
     return true;
   } catch (error) {
     if (typeof navigator !== "undefined" && navigator.onLine === false) {
@@ -101,10 +106,31 @@ export function ConnectionWatcher() {
   return null;
 }
 
+/**
+ * A banner that brings back what was not saved stays in sight as the page scrolls, under the top bar: it is the only way
+ * back, and the person may be far down a list. What the keyboard reaches is scrolled clear of it. Any other banner stands
+ * at the head of the screen, as before.
+ */
 export function ScreenBanner() {
   const banner = useScreenBanner();
+  const place = useRef<HTMLDivElement>(null);
+  const stays = !!banner?.press;
+  useEffect(() => {
+    if (!stays) return;
+    const root = document.documentElement;
+    const clear = () => {
+      const bar = place.current!;
+      root.style.scrollPaddingTop = `${(parseFloat(getComputedStyle(bar).top) || 0) + bar.offsetHeight}px`;
+    };
+    clear();
+    window.addEventListener("resize", clear);
+    return () => {
+      window.removeEventListener("resize", clear);
+      root.style.scrollPaddingTop = "";
+    };
+  }, [stays]);
   if (!banner) return null;
-  return (
+  const shown = (
     <div
       role="alert"
       data-slot="screen-banner"
@@ -118,6 +144,11 @@ export function ScreenBanner() {
           {FRAME_COPY.retry}
         </Button>
       ) : null}
+      {banner.press ? (
+        <Button size="sm" variant="outline" onClick={banner.press.onPress}>
+          {banner.press.label}
+        </Button>
+      ) : null}
       {banner.action ? (
         <Button
           size="sm"
@@ -128,6 +159,12 @@ export function ScreenBanner() {
           {banner.action.label}
         </Button>
       ) : null}
+    </div>
+  );
+  // Its own ground: the banner's colour lets through what scrolls under it.
+  return (
+    <div ref={place} className={cn(stays && "sticky top-12 z-10 bg-background")}>
+      {shown}
     </div>
   );
 }

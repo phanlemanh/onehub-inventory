@@ -1,0 +1,9 @@
+ten: NoticeRegions
+tep: src/components/templates/notice-regions.tsx
+nguon: tao-tay
+nhu_cau: loi-bao-dung-cho-tra-loi
+mo_ta: Hai chỗ của lời báo góc màn — loại tự tắt ở chỗ cũ, và loại có nút thì đứng tới khi bấm hay gạt, trên thanh dưới của điện thoại, ẩn khi có hộp đang mở
+ho_so: hop-hoi-mot-cach-tra-loi
+duyet: 2026-12-27
+searched: toast notification region position; sonner toast action close button
+nearest: c-sonner-6

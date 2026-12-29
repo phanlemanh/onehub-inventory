@@ -325,8 +325,8 @@ test("the drawer on a low screen: whom it is with stays on the screen, and every
     await reach(page, name, state);
     for (const [wide, high] of LOW_SCREENS) {
       await page.setViewportSize({ width: wide, height: high });
-      // The sheet moves from the bottom to the side only once React has read the new width.
-      await expect(drawer(page)).toHaveAttribute("data-side", wide < 768 ? "bottom" : "right");
+      // Opened on a phone, it stays the sheet it opened as until it closes, whatever the width becomes.
+      await expect(drawer(page)).toHaveAttribute("data-side", "bottom");
       await dungYen(page);
       const gone = await outOfReach(page);
       if (gone.length > 0) lost.push(`${name} at ${wide}×${high}: ${gone.join(", ")}`);
@@ -355,7 +355,7 @@ test("two owners on a low screen: a press on the other one brings their conversa
   });
   for (const [wide, high] of LOW_SCREENS) {
     await page.setViewportSize({ width: wide, height: high });
-    await expect(drawer(page)).toHaveAttribute("data-side", wide < 768 ? "bottom" : "right");
+    await expect(drawer(page)).toHaveAttribute("data-side", "bottom");
     for (const owner of ["[Tên] B", "[Tên] A"]) {
       await dungYen(page);
       const at = `${owner} at ${wide}×${high}`;

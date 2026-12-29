@@ -5,22 +5,26 @@ import { useState } from "react";
 
 import { leaveOpenRecord } from "@/components/candidate/data-region";
 import { RowActions } from "@/components/candidate/row-actions";
+import type { WayBackProps } from "@/components/candidate/way-back";
 import { PermittedAction } from "@/modules/identity/ui";
 
 import { SAVED_VIEWS_BASE_PATH } from "../saved-view";
-import { JSON_HEADERS, SAVED_VIEW_PARAM, readOutcome } from "./saved-view-api";
+import { JSON_HEADERS, SAVED_VIEW_PARAM, readOutcome, viewThere } from "./saved-view-api";
 import { savedViewCopy, type SavedViewLabels } from "./saved-view-copy";
 import { ViewNameDialog } from "./view-name-dialog";
+import { useInventoryWaysBack, type ViewDraft } from "./ways-back-context";
 
 /** Renames one view; only the name changes (behind editView). */
-function RenameViewDialog({
+export function RenameViewDialog({
   id,
   name,
   taken,
   open,
   onOpenChange,
   copy,
-}: {
+  start,
+  onLeft,
+}: WayBackProps<ViewDraft> & {
   id: string;
   name: string;
   taken: readonly string[];
@@ -48,6 +52,18 @@ function RenameViewDialog({
         )
       }
       onDone={() => router.refresh()}
+      start={start}
+      onLeft={
+        onLeft &&
+        ((left) =>
+          onLeft({
+            ...left,
+            // Gone, it is said by the name the person knows it by.
+            name,
+            draft: { of: "rename", id, was: name, name: left.draft.name },
+            there: viewThere(id),
+          }))
+      }
     />
   );
 }
@@ -75,6 +91,7 @@ export function SavedViewMenu({
   const openId = useSearchParams().get(SAVED_VIEW_PARAM);
   const [renaming, setRenaming] = useState(false);
   const copy = savedViewCopy(labels);
+  const ways = useInventoryWaysBack();
   return (
     <>
       <RowActions
@@ -112,6 +129,7 @@ export function SavedViewMenu({
           open={renaming}
           onOpenChange={setRenaming}
           copy={copy}
+          onLeft={ways?.view}
         />
       </PermittedAction>
     </>
