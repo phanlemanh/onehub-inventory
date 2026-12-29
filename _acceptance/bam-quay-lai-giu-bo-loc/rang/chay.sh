@@ -51,7 +51,7 @@ case "${1:-}" in
     [ "$1" != walks ] || built
     web "$SPEC" "${2:-$1 · }"
     ;;
-  first-read) vt tests/bam-quay-lai/{page,visit,typing,orders,pace,draft-link,history,long-walks,first-draw}.test.tsx tests/bam-quay-lai/held.test.ts src/proxy.test.ts ;;
+  first-read) vt tests/bam-quay-lai/{page,visit,typing,orders,pace,draft-link,history,long-walks,first-draw}.test.tsx tests/bam-quay-lai/{held,open-in}.test.ts src/proxy.test.ts ;;
   tightened)
     vt tests/don-mot-kieu/call-memory.test.tsx tests/don-mot-kieu/pending-address.test.ts
     turn

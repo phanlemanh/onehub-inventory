@@ -433,10 +433,9 @@ const readAnswers = (answers: Locator): Promise<Answer[]> =>
   );
 
 /**
- * Presses every answer of a group in turn, and says which button moved, changed width or lost a letter. `leaves` counts
- * the answers at the end that record at once and close: they are never seen chosen, and are only read where they stand.
+ * Presses every answer of a group in turn, and says which button moved, changed width or lost a letter.
  */
-async function pressEach(where: string, answers: Locator, leaves = 0): Promise<string[]> {
+async function pressEach(where: string, answers: Locator): Promise<string[]> {
   await expect(answers.first()).toBeVisible();
   const page = answers.page();
   await dungYen(page);
@@ -445,7 +444,7 @@ async function pressEach(where: string, answers: Locator, leaves = 0): Promise<s
   const problems = before
     .filter((was) => was.cut)
     .map((was) => `answer cut: ${where}: «${was.name}», nothing chosen yet`);
-  for (let i = 0; i < before.length - leaves; i += 1) {
+  for (let i = 0; i < before.length; i += 1) {
     await answers.nth(i).click();
     await expect(answers.nth(i).locator("svg"), `${where}: ${before[i]!.name}`).toHaveCount(1);
     await dungYen(page);
@@ -476,12 +475,12 @@ async function openCall(browser: Browser, width: number, id = made.call): Promis
 async function openTodayCall(browser: Browser, width: number): Promise<Page> {
   const page = await openAs(browser, "ListAgent", width, "/");
   const card = page.locator('[data-slot="today-list"] [data-listing]').filter({ visible: true });
-  // At a desk the card says «Ghi cuộc gọi», on a phone «Gọi» or that there is no number yet; all open the same panel.
+  // At a desk the card says «Ghi cuộc gọi», on a phone «Gọi» or that there is no number yet; all open the same answers.
   await card
     .first()
     .getByRole("button", { name: /^(Ghi cuộc gọi|Gọi|Chưa có số chủ nhà) · / })
     .click();
-  await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(page.locator('[data-slot="call-result"]')).toBeVisible();
   return page;
 }
 
@@ -489,15 +488,14 @@ test("look · the answers of a call stay where they are", async ({ browser }) =>
   test.setTimeout(300_000);
   const problems: string[] = [];
   for (const width of [1440, 360])
-    // Today's sheet records «Không nghe máy», its last answer, and closes: nobody sees it chosen there.
-    for (const [place, open, leaves] of [
-      ["record", openCall, 0],
-      ["today", openTodayCall, 1],
+    for (const [place, open] of [
+      ["record", openCall],
+      ["today", openTodayCall],
     ] as const) {
       const page = await open(browser, width);
       const where = `${place} ${width}`;
       const scope = page.locator('[data-slot="call-result"]').filter({ visible: true });
-      problems.push(...(await pressEach(`${where} result`, scope.locator(RESULTS), leaves)));
+      problems.push(...(await pressEach(`${where} result`, scope.locator(RESULTS))));
       await scope.locator('[data-call-choice="deal"]').click();
       problems.push(...(await pressEach(`${where} branch`, scope.locator(BRANCHES))));
       await page.context().close();

@@ -14,8 +14,12 @@ import {
 } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { hearPageMoves } from "@/components/candidate/page-moves";
 import { usePlaceChange } from "@/components/templates/app-shell/place-change";
 import { GridVisits, useGridAddress } from "@/modules/listings/ui/grid-visit";
+
+// As src/instrumentation-client.ts does, before the router is there.
+hearPageMoves();
 
 interface Taken {
   search: string;
@@ -104,8 +108,8 @@ const WAYS = {
   "Back or Forward brings": (to: string) => {
     window.history.replaceState(null, "", `/inventory${to}`);
     const popped = () => take({ search: to, until });
-    // The router listens before the page does.
-    window.addEventListener("popstate", popped, { capture: true, once: true });
+    // The router hears after the frame, and with it the grid.
+    window.addEventListener("popstate", popped, { once: true });
     window.dispatchEvent(new PopStateEvent("popstate"));
   },
 };

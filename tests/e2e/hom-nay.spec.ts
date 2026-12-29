@@ -18,6 +18,16 @@ const AXE_SIZES = new Set(["360", "1024", "1440"]);
 /** The phone layout of Today runs below this width (the screen family's break, trang-chu.md). */
 const PHONE_BELOW = 768;
 
+/**
+ * Opens an address and waits for the page to be whole. Streamed, it holds a hidden copy of the screen until React swaps it in;
+ * when the frame draws the screen itself meanwhile, the same words stand there twice, and a read by words is red though nothing
+ * is wrong (CI of main, 29/12/2026). A copy that never leaves is still red: `pageReady` says how many are pending.
+ */
+const open = async (page: Page, address: string) => {
+  await page.goto(address);
+  await pageReady(page);
+};
+
 const axe = async (page: Page, ...scopes: string[]) => {
   await dungYen(page);
   let builder = new AxeBuilder({ page }).withTags(AXE_TAGS);
@@ -30,14 +40,14 @@ test.describe("Today (row 14)", () => {
     test.skip(info.project.name !== "1024", "1024");
     const seen: string[] = [];
 
-    await page.goto("/?state=loading");
+    await open(page, "/?state=loading");
     const waiting = page.locator('[data-slot="today-waiting"]');
     await expect(waiting, "trang-thai-4-o: không có khung chờ").toBeAttached();
     await expect(page.locator("[data-state=loading]")).toHaveAttribute("aria-busy", "true");
     const waitTop = (await waiting.boundingBox())?.y;
     seen.push("dang-tai");
 
-    await page.goto("/?state=empty");
+    await open(page, "/?state=empty");
     await expect(page.getByText("Hôm nay không còn việc")).toBeVisible();
     await expect(page.getByRole("link", { name: "Mở Bảng hàng" })).toHaveAttribute(
       "href",
@@ -46,12 +56,12 @@ test.describe("Today (row 14)", () => {
     await expect(page.getByRole("list", LIST)).toHaveCount(0);
     seen.push("trong");
 
-    await page.goto("/?state=error");
+    await open(page, "/?state=error");
     await expect(page.getByRole("button", { name: "Thử lại" })).toBeVisible();
     await expect(page.getByRole("list", LIST)).toHaveCount(0);
     seen.push("loi");
 
-    await page.goto("/");
+    await open(page, "/");
     const list = page.getByRole("list", LIST);
     const rows = await list.getByRole("listitem").count();
     expect(rows, "trang-thai-4-o: danh sách trống").toBeGreaterThan(0);
@@ -71,7 +81,7 @@ test.describe("Today (row 14)", () => {
   test("khong-dau-chu-man-3-o", async ({ page }) => {
     let held = 0;
     for (const role of NOT_LIST_AGENT) {
-      await page.goto(`/?role=${role}`);
+      await open(page, `/?role=${role}`);
       await expect(page.getByText("Hôm nay dành cho Đầu chủ"), role).toBeVisible();
       await expect(
         page.getByRole("list", LIST),
@@ -82,7 +92,7 @@ test.describe("Today (row 14)", () => {
     }
     expect(held).toBe(3);
     // The positive control: the list agent sees the frame and the line.
-    await page.goto("/?role=ListAgent");
+    await open(page, "/?role=ListAgent");
     await expect(page.getByRole("list", LIST)).toBeVisible();
     await expect(page.locator(RESULT)).toBeVisible();
   });

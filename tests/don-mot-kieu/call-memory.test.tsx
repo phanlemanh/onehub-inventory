@@ -3,6 +3,7 @@
 // grid anew when the person goes to another address (GridVisits), and Today is another page: a mark kept inside either was
 // lost on the way, the page then read the unit at the version the lost call left, and the server kept a second call without a
 // word. The memory stands in the frame of the signed-in pages; it goes with the person and the company.
+// From Today a call is recorded in the unit's record beside the list, and on a phone in a sheet (0110): both are places here.
 // Where the page is not read again for the address (row BL-1) the grid stays, and only its list is drawn anew.
 // The server here judges by version, as /api/v1 does.
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
@@ -40,6 +41,7 @@ import { useListingCellEdit } from "@/modules/listings/ui/use-listing-cell-edit"
 import { TodayScreen } from "@/modules/workspace/ui/today-screen";
 
 import { setWidth } from "../hom-nay-kho";
+import { emptyRecord, leaveRecord, unitsFor } from "../support/today-units";
 
 const news = vi.hoisted(() => ({ hear: new Set<() => void>() }));
 vi.mock("@/modules/identity", async (original) => ({
@@ -71,6 +73,11 @@ vi.mock("@/modules/identity/server", () => ({
 vi.mock("@/modules/company-config/server", () => ({
   myCompanyLayer: async () => null,
   myFeeSchedule: async () => null,
+}));
+// What the page's reading of its units brings in beside the pure rules used here.
+vi.mock("@/modules/sharing/server", () => ({ sentListingIds: async () => [] }));
+vi.mock("../../src/app/(app)/inventory-source", () => ({
+  inventorySource: async () => ({ kind: "unreadable" }),
 }));
 vi.setConfig({ testTimeout: 20_000 });
 
@@ -120,11 +127,9 @@ beforeEach(() => {
     "fetch",
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       if (init?.method !== "PATCH")
-        return Response.json(
-          String(input).includes("fee-schedule")
-            ? { items: defaultFeeSchedule() }
-            : { events: [], calls: [], startedOn: null, truncated: false, items: [] },
-        );
+        return String(input).includes("fee-schedule")
+          ? Response.json({ items: defaultFeeSchedule() })
+          : emptyRecord();
       server.sent += 1;
       const { version } = JSON.parse(String(init.body)) as { version: number };
       if (version !== server.version)
@@ -142,14 +147,25 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
-  leaveCallMode();
+  leaveRecord();
   vi.unstubAllGlobals();
 });
 
-type Place = "the call mode" | "the sheet of the record" | "Today" | "Today's reminders";
+type GridPlace = "the call mode" | "the sheet of the record";
+type TodayPlace = "Today" | "Today's reminders";
+type Place = GridPlace | TodayPlace | `${TodayPlace}, on a phone`;
 const GRID: Place[] = ["the call mode", "the sheet of the record"];
-const TODAY: Place[] = ["Today", "Today's reminders"];
+const TODAY: Place[] = [
+  "Today",
+  "Today's reminders",
+  "Today, on a phone",
+  "Today's reminders, on a phone",
+];
 const PLACES = [...GRID, ...TODAY];
+const isToday = (place: Place | null) => place?.startsWith("Today") === true;
+const isPhone = (place: Place | null) => place?.endsWith(", on a phone") === true;
+/** Recorded in the record's own call mode, beside a grid or a list; else in a sheet. */
+const inRecord = (place: Place) => place === "the call mode" || (isToday(place) && !isPhone(place));
 
 /** How many grids there were: a person who goes on in the same one has what it knows. */
 let grids = 0;
@@ -186,7 +202,6 @@ function Grid({ place }: { place: Place }) {
       listing={listings[0]!}
       unitName={UNIT}
       words={w}
-      writes="call"
       open
       onClose={() => {}}
       onDone={() => {}}
@@ -219,7 +234,8 @@ function Today() {
     };
     return { kind: "ready" as const, data: { queue } };
   });
-  return <TodayScreen state={state} dial={() => {}} />;
+  const [units] = useState(() => unitsFor(state.data.queue));
+  return <TodayScreen state={state} units={units} dial={() => {}} />;
 }
 
 interface At {
@@ -254,10 +270,11 @@ function filtersAt(search: string) {
   return read.filters;
 }
 
-/** The frame of the signed-in pages, and the page of the moment at its address. */
+/** The frame of the signed-in pages, and the page of the moment at its address and the width it is seen at. */
 function page({ owner = "u-1 co-1", search = "", place }: At) {
+  setWidth(isPhone(place));
   address.search = search;
-  const onGrid = place !== null && !place.startsWith("Today");
+  const onGrid = place !== null && !isToday(place);
   if (!onGrid) read = null;
   return (
     <SessionRoles roles={["ListAgent"]}>
@@ -269,7 +286,7 @@ function page({ owner = "u-1 co-1", search = "", place }: At) {
             <Grid place={place} />
           </GridVisits>
         ) : (
-          <Today />
+          <Today key={place} />
         )}
       </LostCallMemory>
     </SessionRoles>
@@ -282,13 +299,16 @@ const dialog = () => screen.getByRole("dialog", { name: C.title(UNIT) });
 /** Opens the call of the unit where it stands and picks «Giữ giá», or on a paused unit that the owner was talked to. */
 async function open(place: Place) {
   if (place === "the call mode") await act(async () => enterCallMode(HERE));
-  if (place.startsWith("Today"))
+  if (isToday(place))
     await click(document.querySelector(`[data-listing="${HERE}"]`)!.querySelector("button")!);
+  const modes = document.querySelectorAll('[data-slot="record-panel"] [data-record-mode="call"]');
+  if (isToday(place))
+    expect(modes, "the one place of the call").toHaveLength(isPhone(place) ? 0 : 1);
   await click(document.querySelector('[data-call-choice="keep"], [data-call-outcome="Talked"]')!);
 }
 const save = (place: Place) =>
   click(
-    place === "the call mode"
+    inRecord(place)
       ? document.querySelector("[data-slot=call-save]")!
       : within(dialog()).getByRole("button", { name: C.save }),
   );
@@ -324,6 +344,7 @@ const TURNS: Record<string, { places: Place[]; stays?: true; steps: (from: Place
     steps: (place) => [{ place: null }, { place }],
   },
   "goes to Today": { places: GRID, steps: () => [{ place: "Today" }] },
+  "goes to Today on a phone": { places: GRID, steps: () => [{ place: "Today, on a phone" }] },
   "goes to the inventory": { places: TODAY, steps: () => [{ place: "the call mode" }] },
 };
 const cells = Object.entries(TURNS).flatMap(([turn, { places }]) =>
@@ -332,7 +353,7 @@ const cells = Object.entries(TURNS).flatMap(([turn, { places }]) =>
 
 async function lose(from: Place) {
   read = null;
-  if (from === "Today's reminders") server.status = "Hold";
+  if (from.startsWith("Today's reminders")) server.status = "Hold";
   const view = render(page({ place: from }));
   await act(async () => {});
   await open(from);
@@ -368,7 +389,7 @@ async function go(view: ReturnType<typeof render>, steps: At[], stays?: boolean)
 
 describe("a lost answer is remembered when the screen is drawn again", () => {
   it("every place and everything a person does there is a case", () => {
-    expect(cells).toHaveLength(16);
+    expect(cells).toHaveLength(22);
   });
 
   it.each(cells)(

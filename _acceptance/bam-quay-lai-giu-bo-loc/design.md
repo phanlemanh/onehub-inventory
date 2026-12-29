@@ -123,10 +123,29 @@ Quét cả kho: mọi chỗ gọi `history.replaceState`, `history.pushState`, `
 - Đang mở góc nhìn đã lưu, hoặc góc nhìn không còn: khối không tính gì, như trang hôm nay.
 - Vào hoặc rời một góc nhìn đã lưu thì địa chỉ tới trước nội dung trang một nhịp. Trong nhịp ấy `GridVisits` chưa quyết gì; trang tới rồi mới
   dựng lưới. Bài trình duyệt tìm ra chỗ này: không đợi thì quay lại từ góc nhìn vẫn thấy đủ căn dù địa chỉ có lọc.
-- Bộ định tuyến nghe `popstate` trước mọi mã của trang rồi vẽ ngay, kể cả khi trang đăng ký `capture` (đo trên Chromium 158, 27/12). Vì vậy
-  `GridVisits` nghe tín hiệu trình duyệt phát trước đó (`navigation` `currententrychange`) và sửa địa chỉ của bước trước khi bộ định tuyến đọc.
-- Trình duyệt không có tín hiệu ấy (Safari trước 26.2) thì bộ định tuyến vẽ xong khối mới sửa được. Lưới chờ khối xem bước ấy có cùng đoạn không rồi mới
-  dựng mới, nên bộ lọc vừa chọn vẫn còn. Đo bằng Chrome tắt tín hiệu; chưa đo trên Safari thật.
+- Bộ định tuyến nghe `popstate` trước mọi mã của trang rồi vẽ ngay, kể cả khi trang đăng ký `capture` (đo trên Chromium 158, 27/12). Khung chung
+  (`src/components/candidate/page-moves.ts`) nghe trước nó. Vì vậy `GridVisits` nghe Lùi, Tiến qua `hearMovesFirst`, vai `address`, và sửa địa chỉ của
+  bước trước khi bộ định tuyến đọc. Mọi trình duyệt đi chung một đường; nhánh riêng cho trình duyệt không có Navigation API đã bỏ.
+- Hồ sơ còn chữ gõ dở thì khung hỏi, không phải khối này. Trình duyệt đã sang bước kia, khung đưa về rồi mới hỏi. Trong lúc ấy `isAwayFromPage()` là
+  thật và địa chỉ không phải của người dùng: khối không nghe bước ấy, không ghi dấu, không ghi bộ lọc. Khối chỉ còn tự hỏi khi hai bước cùng mở một hồ
+  sơ mà danh sách khác nhau, vì với khung đó là cùng một thứ đang mở.
+- `isAwayFromPage()` là `false` chỉ nói khung không còn đưa ai về, không nói họ đã về. Danh sách đọc thêm địa chỉ: còn ở
+  bước của người khác thì bộ lọc vừa chọn vẫn nợ lại, và ghi ở lần đầu cửa sổ đứng đúng bước của danh sách. Không thao tác
+  nào chờ lời báo ấy. Câu hỏi của danh sách, câu trả lời đến muộn và lời báo của khung hồ sơ cũng theo luật này.
+- Bấm một mục thì danh sách đổi ngay, còn địa chỉ đổi khi trang của mục tới. Quay lại trong khoảng ấy thì danh sách dùng địa chỉ có trước khi
+  bấm (`before` ở `grid-visit.tsx`) và mở lại theo bước về: đổi ý sớm hay muộn đều thấy bộ lọc cũ.
+- Khung quên việc «đang đưa về» khi khung hồ sơ được dựng lại, mà chọn một bộ lọc lúc ấy có thể dựng lại hồ sơ trước khi trình duyệt về tới nơi. Vì
+  vậy khối tự nhớ tới bước kế (`isTakenBack` ở `grid-visit.tsx`): không thì bộ lọc vừa chọn ghi đè lên bước kia.
+- Đổi bộ lọc đúng lúc khung đang đưa về thì `use-filter-address.ts` hoãn lần ghi và ghi bù khi đã về. Khung không báo «đã về»; khối nghe thêm ở vai
+  `step`, vai được gọi trước cả câu hỏi, rồi đợi mọi người nghe xong mới đọc lại. Chỉ ghi bù khi đủ ba điều: đã có một lần ghi bị hoãn, khung nói
+  người dùng không còn ở bước khác, và địa chỉ đúng là địa chỉ lưới ghi sau cùng. Thiếu điều thứ ba là người dùng đã đi tiếp: lần ghi bị bỏ.
+  Bảng hàng rời màn thì thôi nghe, lần ghi bị bỏ theo. Không việc nào khác chờ khung nói «đã về»: danh sách đổi ngay khi chọn.
+- Bấm Quay lại lần nữa khi câu hỏi đã hiện thì khung thả cho đi, chữ gõ dở mất. Khối không hỏi thêm: bước nào rời hồ sơ đang mở thì khung đã hỏi,
+  hoặc không có gì để hỏi. Nếu bước ấy vẫn mở đúng hồ sơ ấy trên một danh sách khác thì khung tưởng người dùng đã về và giữ bước lại, không báo ai.
+  Khối so địa chỉ với danh sách đang hiện; lệch thì báo lại bước ấy cho mọi người nghe, kể cả bộ định tuyến, rồi tự hỏi như ở bước cùng hồ sơ.
+- Trình duyệt không cho biết đang ở bước nào (Safari trước 26.2) thì khung coi mọi bước là một lần Lùi. Còn chữ gõ dở mà bấm Tiến, hoặc lùi nhiều bước
+  một lần, thì khung có thể đưa về sai bước; Bảng hàng có thể thôi ghi bộ lọc vào địa chỉ tới lần Lùi, Tiến hay tải lại kế tiếp. Đây là giới hạn khung
+  đã khai, hàng này nhận cùng giới hạn (giám sát phán ngày 29/12/2026).
 - `GridVisits` giữ trạng thái bằng `useReducer`, không bằng `useState`. React vẽ thử trang ở địa chỉ mới rồi có thể bỏ bản vẽ ấy khi người dùng bấm
   phím kế tiếp; `useState` tính sẵn lần đổi kế từ bản vẽ đã bỏ, nên địa chỉ lưới tự ghi bị coi là người dùng sang nơi khác và ô đang gõ mất.
   `make e2e` ngày 27/12/2026 tìm ra chỗ này ở `tests/e2e/sheet.spec.ts` (360, 414, 1024). `tests/bam-quay-lai/typing.test.tsx` tái hiện nó.
@@ -182,8 +201,9 @@ Bấm «Bảng hàng» lúc đang lọc tại chỗ thì trang không được �
 | Ô lọc đầu cột | chữ gõ là bộ lọc | bỏ cùng bộ lọc, đúng yêu cầu |
 | Nhiều dòng đang dán, các căn đang chọn để gửi khách | còn (đọc mã) | còn: nằm ngoài lưới (đọc mã) |
 
-Đang hỏi mà bấm Quay lại thì người dùng được đưa về đúng bước đang đứng, nên bước kia giữ nguyên bộ lọc. Trình duyệt không cho biết vị
-trí của bước thì bước kia bị ghi đè như lúc bấm «Ở lại» trong hồ sơ.
+Ô trong danh sách đang hỏi mà bấm Quay lại thì người dùng được đưa về đúng bước đang đứng, nên bước kia giữ nguyên bộ lọc. Trình duyệt không
+cho biết vị trí của bước thì bước kia bị ghi đè. Hồ sơ cũng có chữ gõ dở thì khung hỏi trước; chọn «Bỏ» là chữ trong hồ sơ mất, còn danh sách vẫn
+đứng yên tới khi ô ấy được trả lời.
 
 Bấm «Bảng hàng» xong, những gì danh sách đang có ra sao (đọc mã; chưa đo trên trình duyệt):
 

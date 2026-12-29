@@ -9,10 +9,11 @@ import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 
 import type { TypedColumn } from "@/components/candidate/column-kind";
 import type { ColumnFilters, GridView } from "@/components/candidate/grid-view";
+import { hearMovesFirst } from "@/components/candidate/page-moves";
 
 import { filtersDiffer, writeFilterAddress } from "./filter-address";
 import { GEO_PARAM, withoutPlace } from "./geo-tree";
-import { useGridAddress, useOpenedInPlace } from "./grid-visit";
+import { isTakenBack, useGridAddress, useOpenedInPlace } from "./grid-visit";
 
 /**
  * The place to write to `place=`, given the filters the grid opened with and the filters now (row
@@ -111,9 +112,17 @@ export function useFilterAddress({
     placeNow.current = place;
   }, [place]);
 
+  // A filter changed while the window is at a step that is not this list's: the frame is taking the person back from it, or
+  // has let them go there. That the frame takes nobody back does not say they are back: the address does. It is written at
+  // the step that is, and dropped with the list. Nothing else waits: an older browser may have the frame at it until the
+  // next step (design.md of row BL-1).
+  const owed = useRef(false);
+
   const write = useCallback(() => {
     const filters = latest.current;
-    if (!active || filters === null || held?.() === true || page?.leaving()) return;
+    if (!active || filters === null || held?.() === true) return;
+    owed.current = isTakenBack() || page?.own() === false;
+    if (owed.current) return;
     const url = new URL(window.location.href);
     const written = moved.current
       ? writeFilterAddress(url.searchParams, filters, columns)
@@ -128,6 +137,19 @@ export function useFilterAddress({
     window.history.replaceState(page?.state() ?? null, "", url);
     page?.wrote(url.search);
   }, [active, columns, held, page]);
+
+  // The step back is the frame's own: it is heard in the part before its question, and over once all of them have heard.
+  useEffect(
+    () =>
+      hearMovesFirst("step", () => {
+        queueMicrotask(() => {
+          // The person may have gone on instead of coming back, and may be told of again.
+          if (owed.current) write();
+        });
+        return false;
+      }),
+    [page, write],
+  );
 
   /** Writes now, the filters whole: after the «không áp được» note is removed. */
   const writeNow = useCallback(() => {

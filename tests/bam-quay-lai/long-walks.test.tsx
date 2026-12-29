@@ -19,7 +19,7 @@ afterEach(() => {
 });
 
 const LENGTH = 12;
-const WALKS = 2_000;
+const WALKS = 8_000;
 
 /** The same numbers for the same seed (mulberry32). */
 function chance(seed: number): () => number {
@@ -53,7 +53,14 @@ it.each(Object.entries(BROWSERS))(
     }
     const such = bad.slice(0, 2).join(" | ");
     expect(bad.length, `${bad.length} walks wrong, such as: ${such}`).toBe(0);
-    expect([walked, DID.size]).toEqual([WALKS, names.length]);
+    // An older browser: what the frame asks at Forward or over two steps is not walked (`canAsk`), and few walks happen
+    // on the grid's own question there: history.test.tsx has it.
+    // In either, three steps in a row with one unit open and other filters do not come by chance: history.test.tsx too.
+    const left = names.filter((name) =>
+      (own ? /asked by the list/ : /asked at (Forward|Back twice)|asked by the list/).test(name),
+    );
+    expect(walked).toBe(WALKS);
+    expect(names.filter((name) => !DID.has(name) && !left.includes(name))).toEqual([]);
   },
   60_000,
 );

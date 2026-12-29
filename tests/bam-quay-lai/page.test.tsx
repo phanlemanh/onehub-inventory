@@ -6,6 +6,9 @@ import { startTransition, useEffect } from "react";
 import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
+import { isAwayFromPage } from "@/components/candidate/leave-page";
+import { hearMovesFirst } from "@/components/candidate/page-moves";
+import { isTakenBack } from "@/modules/listings/ui/grid-visit";
 import { PlaceChangeProvider, usePlaceChange } from "@/components/templates/app-shell/place-change";
 import { SessionRoles } from "@/modules/identity/ui";
 import { linkHref } from "@/components/templates/nav-items";
@@ -118,6 +121,10 @@ beforeEach(() => {
 });
 afterEach(() => void (P.DATA.current = AS_READ));
 
+/** The browser knows its step before any page hears of it, the frame included: this one listens first. */
+let tells = () => {};
+window.addEventListener("popstate", () => tells(), true);
+
 let reopen = () => {};
 let take = (_: string) => false;
 function Column() {
@@ -150,6 +157,11 @@ async function back(first: string, now: string) {
   await P.settle();
   await P.frame();
   return {
+    /** Draws the page once more, at once: what it was read with is ready by then. */
+    redraw: async (query: string) => {
+      const tree = await drawn(query);
+      return () => act(() => view.rerender(framed(tree)));
+    },
     take: async (query: string) => {
       const tree = await drawn(query);
       await act(async () => view.rerender(framed(tree)));
@@ -199,6 +211,19 @@ async function stepBack() {
   });
   await P.settle();
   await P.frame();
+}
+/** The status menu opened, and what picks a status in it, at once. */
+async function statusMenu(status: string) {
+  const button = P.slot("status-menu")!;
+  await act(async () => {
+    fireEvent.pointerDown(button, { button: 0, pointerType: "mouse" });
+    fireEvent.mouseDown(button, { button: 0 });
+    fireEvent.click(button);
+  });
+  const other = (await screen.findAllByRole("menuitemradio")).find(
+    (el) => el.dataset.status === status,
+  )!;
+  return () => act(() => void fireEvent.click(other));
 }
 /** Picks a status in the menu above the list: in place, nothing is read. */
 async function pick(status: string) {
@@ -573,12 +598,16 @@ describe("the entry of the screen pressed, something typed in the open record", 
     [...document.querySelectorAll<HTMLInputElement>("input, textarea")].some(
       (el) => el.value === "123",
     );
-  const start = async () => {
+  const typing = async (ahead = false) => {
     const page = await back("", "status=Active");
     await P.press(
       document.querySelector(`[data-record-open="${P.HERE === TWO.id ? ONE.id : P.HERE}"]`),
       "a unit",
     );
+    if (ahead) {
+      window.history.pushState(null, "", "/inventory?status=Active");
+      await stepBack();
+    }
     await P.press(P.slot("record-edit"), "«Sửa»");
     await P.typeIn(
       [
@@ -589,6 +618,10 @@ describe("the entry of the screen pressed, something typed in the open record", 
       "123",
     );
     expect(typed()).toBe(true);
+    return page;
+  };
+  const start = async () => {
+    const page = await typing();
     const before = window.location.search;
     window.history.pushState(null, "", "/inventory");
     await page.take("");
@@ -603,6 +636,175 @@ describe("the entry of the screen pressed, something typed in the open record", 
     expect(lit()).toBe("Active");
     expect(window.location.search).toBe(before);
     expect(P.questions()).toHaveLength(0);
+  });
+  const holds = () => statusMenu("Hold");
+  /** Goes, and picks «Hold» at the step come to, before the frame has the person back; `then` comes at once after it. */
+  const picksOnTheWay = async (go: () => void, then = () => {}) => {
+    const pick = await holds();
+    const come: string[] = [];
+    const picked = new Promise<void>((done) => {
+      onTestFinished(
+        hearMovesFirst("step", () => {
+          if (come.push(window.location.search) > 1) return false;
+          queueMicrotask(() => {
+            expect(isAwayFromPage(), "control: the person is being taken back").toBe(true);
+            pick();
+            expect(window.location.search, "written over the step come to").toBe(come[0]);
+            then();
+            done();
+          });
+          return false;
+        }),
+      );
+    });
+    go();
+    await picked;
+    return come;
+  };
+  const SOON = { timeout: 5_000 };
+  const later = () => act(() => new Promise<void>((ok) => setTimeout(ok, 40)));
+  it("Back, and a status picked while the frame takes the person back: written once they are", async () => {
+    await typing();
+    const record = P.address().get("record");
+    const come = await picksOnTheWay(() => window.history.back());
+    await vi.waitFor(() => expect(come, "control: there and back").toHaveLength(2), SOON);
+    await later();
+    expect(isAwayFromPage()).toBe(false);
+    expect(P.address().get("record"), "control: the step the person was at").toBe(record);
+    expect(P.address().get("status"), "the status picked is not in the address").toBe("Hold");
+    expect(shown(), "control: the list has it").toEqual(ids(TWO));
+  });
+  it("the same, the page drawn once more on the way: that step is still not theirs", async () => {
+    const page = await typing();
+    const record = P.address().get("record");
+    const redraw = await page.redraw("");
+    let named: unknown = "not drawn there";
+    const come = await picksOnTheWay(
+      () => window.history.back(),
+      () => {
+        expect(isAwayFromPage(), "control: the frame has forgotten").toBe(false);
+        // As the router leaves a step of its own.
+        window.history.replaceState({}, "");
+        redraw();
+        named = window.history.state;
+      },
+    );
+    expect(named, "the step the person is not at was named").toEqual({});
+    await vi.waitFor(() => expect(come).toHaveLength(2), SOON);
+    await later();
+    expect(P.address().get("record"), "control: the step the person was at").toBe(record);
+    expect(P.address().get("status"), "the status picked is not in the address").toBe("Hold");
+  });
+  it("the same, gone back once more on the way: the step they are at then keeps its address", async () => {
+    window.history.replaceState(null, "", "/inventory?status=Incomplete");
+    window.history.pushState(null, "", "/inventory");
+    // The page opens at the second of them.
+    await typing();
+    // The browser joins the step of the frame and the one the person makes: they end two steps back.
+    const { go } = window.history;
+    const joined = vi.spyOn(window.history, "go");
+    joined.mockImplementationOnce(() => go.call(window.history, -1));
+    onTestFinished(() => joined.mockRestore());
+    const come = await picksOnTheWay(() => window.history.back());
+    await vi.waitFor(() => expect(come).toHaveLength(2), SOON);
+    await later();
+    expect(come, "control: gone on").toEqual(["?status=Active", "?status=Incomplete"]);
+    expect(isAwayFromPage()).toBe(false);
+    expect(window.location.search, "written at a step the person went on to").toBe(
+      "?status=Incomplete",
+    );
+  });
+  /** The step the person makes on the way is told first, and then the frame's own back to where they were. */
+  const toldTwice = () => {
+    const { go } = window.history;
+    const apart = vi.spyOn(window.history, "go");
+    apart.mockImplementationOnce(() => {
+      go.call(window.history, -1);
+      const stop = hearMovesFirst("step", () => {
+        stop();
+        setTimeout(() => go.call(window.history, 2));
+        return false;
+      });
+    });
+    onTestFinished(() => apart.mockRestore());
+  };
+  it("the same, told of another step before the one back: written once they are", async () => {
+    window.history.replaceState(null, "", "/inventory?status=Incomplete");
+    window.history.pushState(null, "", "/inventory");
+    await typing();
+    const own = window.location.search;
+    toldTwice();
+    const come = await picksOnTheWay(() => window.history.back());
+    await vi.waitFor(() => expect(come).toHaveLength(3), SOON);
+    await later();
+    expect(come, "control: elsewhere, then back").toEqual([
+      "?status=Active",
+      "?status=Incomplete",
+      own,
+    ]);
+    expect(shown(), "control: the list has it").toEqual(ids(TWO));
+    expect(P.address().get("status"), "the status picked is not in the address").toBe("Hold");
+  });
+  it("a status picked at the page the frame let them go to: not written there, but once they are back", async () => {
+    window.history.replaceState({}, "", "/");
+    window.history.pushState(null, "", "/inventory");
+    await typing();
+    const pick = await holds();
+    toldTwice();
+    const come: string[] = [];
+    onTestFinished(
+      hearMovesFirst("step", () => {
+        const there = window.location.pathname;
+        if (come.push(there) === 2)
+          queueMicrotask(() => {
+            expect(isAwayFromPage(), "control: let go").toBe(false);
+            pick();
+            expect(window.location.pathname + window.location.search, "written elsewhere").toBe(
+              "/",
+            );
+          });
+        return false;
+      }),
+    );
+    window.history.back();
+    await vi.waitFor(() => expect(come).toHaveLength(3), SOON);
+    await later();
+    expect(come, "control: elsewhere, then back").toEqual(["/inventory", "/", "/inventory"]);
+    expect(P.address().get("status"), "never written after that").toBe("Hold");
+  });
+  // Its own address too: another page may be there by then.
+  it.each(["another page", "its own address"])(
+    "the same, the list left on the way for %s: what it owed is dropped",
+    async (to) => {
+      await typing();
+      const here = to === "another page" ? "/" : at(window.location.search.slice(1));
+      await picksOnTheWay(
+        () => window.history.back(),
+        () => {
+          cleanup();
+          // A step of its own: the one the frame goes to is not there any more.
+          window.history.pushState(null, "", here);
+        },
+      );
+      window.dispatchEvent(new PopStateEvent("popstate"));
+      await later();
+      expect(window.location.pathname + window.location.search, "written with no list").toBe(here);
+    },
+  );
+  it("an older browser that says so until the next step: the list does not wait for it", async () => {
+    // Forward onto the last step of the tab: the frame takes it for Back and goes on, where there is no step.
+    await typing(true);
+    const record = P.address().get("record");
+    const come = await picksOnTheWay(() => window.history.forward());
+    await later();
+    expect(come, "control: no step back").toHaveLength(1);
+    expect(isTakenBack(), "control: still said to be away").toBe(true);
+    expect(shown(), "the list waits").toEqual(ids(TWO));
+    window.history.back();
+    await vi.waitFor(() => expect(come).toHaveLength(2), SOON);
+    await later();
+    expect(P.address().get("record"), "control: the step the person was at").toBe(record);
+    expect(P.address().get("status"), "never written after that").toBe("Hold");
   });
   it("asks; «Bỏ» opens every unit", async () => {
     const { page } = await start();
@@ -684,11 +886,25 @@ describe("the entry of the screen pressed over a filter, something begun in the 
     await server.answer(500);
     expect(cell().textContent, "a price refused still stands").toContain("2,71");
   });
-  it("Back while a cell still asks: the list waits, and the step come to keeps its filter", async () => {
-    // The steps of the browser, told as newer ones do (jsdom has no Navigation API).
+  it.each([
+    ["Back while a cell still asks: the list waits, and the step come to keeps its filter", false],
+    [
+      "Back while a cell still asks: a status picked before the person is back is written once they are",
+      true,
+    ],
+  ])("%s", async (_, picks) => {
+    // Which step the browser is at, as newer ones say (jsdom has no Navigation API).
     let index = 0;
     let by = 0;
-    const steps = Object.assign(new EventTarget(), { currentEntry: { key: "0", index: 0 } });
+    type Entry = { key: string; index: number };
+    type Hears = (event: { navigationType: string; from: Entry }) => void;
+    const hear = new Set<Hears>();
+    const steps = {
+      currentEntry: { key: "0", index: 0 } as Entry,
+      addEventListener: (_: string, hears: Hears) => void hear.add(hears),
+      removeEventListener: (_: string, hears: Hears) => void hear.delete(hears),
+    };
+    let choose = () => {};
     const { history } = window;
     const [put, go] = [history.pushState.bind(history), history.go.bind(history)];
     const moved = (to: number) => {
@@ -703,17 +919,16 @@ describe("the entry of the screen pressed over a filter, something begun in the 
     vi.spyOn(history, "go").mockImplementation((n = 0) => {
       by = n;
       go(n);
+      if (n > 0) queueMicrotask(choose);
     });
     vi.spyOn(history, "back").mockImplementation(() => history.go(-1));
-    const tells = () => {
+    tells = () => {
+      const from = steps.currentEntry;
       moved(index + by);
-      steps.dispatchEvent(
-        Object.assign(new Event("currententrychange"), { navigationType: "traverse" }),
-      );
+      for (const hears of [...hear]) hears({ navigationType: "traverse", from });
     };
-    window.addEventListener("popstate", tells, { capture: true });
     onTestFinished(() => {
-      window.removeEventListener("popstate", tells, { capture: true });
+      tells = () => {};
       vi.restoreAllMocks();
     });
 
@@ -722,15 +937,28 @@ describe("the entry of the screen pressed over a filter, something begun in the 
     await pick("Active");
     const was = shown();
     await price("abc");
+    if (picks) {
+      const incomplete = await statusMenu("Incomplete");
+      choose = () => {
+        choose = () => {};
+        incomplete();
+        expect(words(), "written over the step come to").toBe("status=Hold");
+      };
+    }
     await stepBack();
     await beat();
     // The page takes the person back to their step: the router hears of that one too.
     await act(async () => site.heard.forEach((again) => again()));
     await beat();
-    expect(editor()?.value, "what was typed in the cell went").toBe("abc");
-    expect(words(), "the address left the list").toBe("status=Active");
-    expect(shown()).toEqual(was);
-    await act(async () => void fireEvent.keyDown(editor()!, { key: "Escape" }));
+    if (picks) {
+      expect(shown(), "control: the list has it").not.toEqual(was);
+      expect(words(), "the status picked is not in the address").toBe("status=Incomplete");
+    } else {
+      expect(editor()?.value, "what was typed in the cell went").toBe("abc");
+      expect(words(), "the address left the list").toBe("status=Active");
+      expect(shown()).toEqual(was);
+      await act(async () => void fireEvent.keyDown(editor()!, { key: "Escape" }));
+    }
     await beat();
     await stepBack();
     expect(words(), "the step come to lost its filter").toBe("status=Hold");

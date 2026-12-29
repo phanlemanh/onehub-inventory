@@ -16,8 +16,12 @@ import { flushSync } from "react-dom";
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import type { ColumnFilters } from "@/components/candidate/grid-view";
+import { hearPageMoves } from "@/components/candidate/page-moves";
 import { usePlaceChange } from "@/components/templates/app-shell/place-change";
 import { GridVisits, useGridAddress } from "@/modules/listings/ui/grid-visit";
+
+// As src/instrumentation-client.ts does, before the router is there.
+hearPageMoves();
 
 /** What the router shows, and what the page gives the grid with it. */
 interface Shown {
@@ -340,6 +344,26 @@ describe("the same grid", () => {
     await act(async () => void window.dispatchEvent(new PopStateEvent("popstate")));
     expect(window.history.state, "the step of another screen was named").toEqual({});
   });
+  it("Back to another screen, the list drawn once more before it goes: its step gets nothing either", async () => {
+    const page = open();
+    await openRecord();
+    await page.closeRecord();
+    window.history.replaceState({}, "", `/${window.location.search}`);
+    await page.show();
+    expect(window.history.state, "the step of another screen was named").toEqual({});
+  });
+  it("Back from the step a lit entry made, before the page shows it: the step come to keeps its filter", async () => {
+    const page = open();
+    await page.write(A);
+    await page.show();
+    expect(window.history.state, "control: the grid's own step").toHaveProperty("gridStretch");
+    window.history.pushState({}, "", `/inventory${B}`);
+    wrote(B);
+    await page.closeRecord();
+    expect(window.location.search, "the step come to lost its filter").toBe(A);
+    await page.show();
+    expect(window.location.search).toBe(A);
+  });
   it("from one saved view to another", async () => {
     const page = open("?view=1");
     await page.go("?view=2");
@@ -363,6 +387,24 @@ describe("something typed in the open record, the entry of the screen pressed", 
     expect(window.location.search).toBe(`${A}&record=1`);
     await page.show();
     expect([drawn, record.asked]).toEqual([1, 1]);
+  });
+  it("answered once the list is gone: nothing is written on the screen come to", async () => {
+    await start();
+    cleanup();
+    window.history.pushState({}, "", "/");
+    record.go!();
+    expect(window.location.pathname + window.location.search).toBe("/");
+    expect(window.history.state).toEqual({});
+  });
+  it("the list's address drawn once the window is at another screen, nothing typed any more: nothing is written there", async () => {
+    const page = open();
+    await page.write(`${A}&record=1`);
+    await page.show();
+    window.history.pushState({}, "", "/");
+    await page.show(B);
+    expect(drawn, "control: that address was drawn").toBe(2);
+    expect(window.location.pathname + window.location.search).toBe("/");
+    expect(window.history.state).toEqual({});
   });
   it("let go: the grid of the address", async () => {
     const page = await start();

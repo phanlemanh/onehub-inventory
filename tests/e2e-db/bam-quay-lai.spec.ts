@@ -538,6 +538,202 @@ test("nav-entry · 1440: words typed in the open unit are asked about first", as
   expect((await still(page)).units, "list does not match the address").toBe(ALL_UNITS);
   await expect(record(page)).toHaveCount(0);
 });
+test("ways-on · 1440: words typed in the open unit, Back: asked, and what is left is the list the person had", async ({
+  browser,
+}) => {
+  const page = await open(browser, 1440, "/inventory");
+  await pick(page, statusLabel("Active"));
+  const field = await typeInRecord(page);
+  const left = await still(page);
+  await page.goBack();
+  await expect(question(page), "typed note lost").toBeVisible();
+  await page.locator('[data-slot="record-leave-stay"]').click();
+  await expect(question(page)).toHaveCount(0);
+  expect(await still(page), "«Ở lại»: not where the person was").toEqual(left);
+  await expect(field, "typed note lost").toHaveValue("123");
+  await page.goBack();
+  await pressAnswer(page.locator('[data-slot="record-leave-drop"]'));
+  await expect(record(page)).toHaveCount(0);
+  const now = await still(page);
+  expect(listOf(now), "«Bỏ»: another list").toBe(listOf(left));
+  expect(now.address, "the address and the list apart").toBe("?status=Active");
+});
+test("ways-on · 1440: words typed in the open unit, Back pressed twice: gone, and nothing is asked again", async ({
+  browser,
+}) => {
+  const page = await open(browser, 1440, "/inventory");
+  const left = await pick(page, statusLabel("Active"));
+  await entry(page).click();
+  await page.waitForURL((url) => url.search === "");
+  await still(page);
+  await typeInRecord(page);
+  // Two steps back is the list with the filter, no unit open: the same page, so the grid would ask if it did not know of the first question.
+  await page.evaluate(() => window.history.go(-2));
+  await expect(question(page), "typed note lost").toBeVisible();
+  await page.evaluate(() => window.history.go(-2));
+  await expect(record(page)).toHaveCount(0);
+  const now = await still(page);
+  await expect(question(page), "asked again").toHaveCount(0);
+  expect(now.address, "Back: not what was left").toBe("?status=Active");
+  expect(listOf(now), "Back: not what was left").toBe(listOf(left));
+});
+test("ways-on · 1440: words typed in the open unit, two Backs at once: the list is of the address the person ends at", async ({
+  browser,
+}) => {
+  const page = await open(browser, 1440, "/inventory");
+  const left = await pick(page, statusLabel("Active"));
+  await entry(page).click();
+  await page.waitForURL((url) => url.search === "");
+  const all = await still(page);
+  await typeInRecord(page);
+  // The second comes while the first is being taken back; where the browser ends then is its own.
+  await page.evaluate(() => {
+    window.history.back();
+    window.history.back();
+  });
+  await expect(record(page)).toHaveCount(0);
+  const now = await still(page);
+  await expect(question(page), "asked again").toHaveCount(0);
+  expect(["", "?status=Active"], "control: where the browser ends").toContain(now.address);
+  expect(listOf(now), "list does not match the address").toBe(
+    listOf(now.address === "" ? all : left),
+  );
+});
+test("ways-on · 1440: words typed in the open unit, Back on the way ends at the same unit over another list", async ({
+  browser,
+}) => {
+  const page = await open(browser, 1440, "/inventory");
+  await pick(page, statusLabel("Active"));
+  await page.locator("[data-record-open]:visible").first().click();
+  await expect(record(page)).toBeVisible();
+  const left = await still(page);
+  const unit = new URL(page.url()).searchParams.get("record")!;
+  await entry(page).click();
+  await page.waitForURL((url) => url.search === "");
+  await still(page);
+  await page.locator(`[data-row-id="${unit}"] [data-record-open]:visible`).first().click();
+  await expect(record(page)).toBeVisible();
+  await record(page).locator('[data-slot="record-edit"]').click();
+  await typeFloor(page);
+  const typed = await still(page);
+  // The browser joins the step the frame makes and the one the person makes on the way: they end two steps back.
+  await page.evaluate(() => {
+    const { go } = window.history;
+    window.history.go = (by) => {
+      window.history.go = go;
+      go.call(window.history, by === 1 ? -1 : by);
+    };
+  });
+  await page.goBack();
+  await expect(question(page), "typed note lost").toBeVisible();
+  const asked = await still(page);
+  expect(listOf(asked), "the list went before the answer").toBe(listOf(typed));
+  expect(asked.address, "list does not match the address").toBe(typed.address);
+  await pressAnswer(page.locator('[data-slot="record-leave-drop"]'));
+  await expect(question(page)).toHaveCount(0);
+  await expect.poll(async () => listOf(await still(page))).toBe(listOf(left));
+  expect((await still(page)).address, "the address and the list apart").toBe(left.address);
+});
+/**
+ * Opens a unit in the whole list, one step after the list with a filter, and types in it; the status menu stays open. At
+ * the next step the frame takes the person back from, «Incomplete» is picked at once, before they are back. `twice`: they
+ * go back once more on the way, and only then does the browser make the frame's own step.
+ */
+async function picksOnTheWay(page: Page, twice: boolean) {
+  const left = await pick(page, statusLabel("Active"));
+  await entry(page).click();
+  await page.waitForURL((url) => url.search === "");
+  await typeInRecord(page);
+  await button(page).click();
+  await expect(page.locator('[role="menuitemradio"][data-status="Incomplete"]')).toBeVisible();
+  await page.evaluate((twice) => {
+    const { go } = window.history;
+    const told: string[] = [];
+    Object.assign(window, { told });
+    const at = () => window.location.pathname + window.location.search;
+    window.history.go = (by) => {
+      window.history.go = go;
+      if (twice) {
+        const next = () => {
+          told.push(at());
+          setTimeout(() => go.call(window.history, 2));
+        };
+        window.addEventListener("popstate", next, { capture: true, once: true });
+      }
+      go.call(window.history, twice ? -1 : by);
+      queueMicrotask(() => {
+        const was = at();
+        document
+          .querySelector<HTMLElement>('[role="menuitemradio"][data-status="Incomplete"]')!
+          .click();
+        told.push(was, at());
+      });
+    };
+  }, twice);
+  await page.goBack();
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { told: string[] }).told.length))
+    .toBe(twice ? 3 : 2);
+  const told = await page.evaluate(() => (window as unknown as { told: string[] }).told);
+  expect(told[1], "written over the step come to").toBe(told[0]);
+  return { left, told };
+}
+test("ways-on · 1440: words typed in the open unit, a status picked while the page takes the person back: written once they are", async ({
+  browser,
+}) => {
+  const page = await open(browser, 1440, "/inventory");
+  await picksOnTheWay(page, false);
+  await expect(question(page), "typed note lost").toBeVisible();
+  await pressAnswer(page.locator('[data-slot="record-leave-stay"]'));
+  await expect(question(page)).toHaveCount(0);
+  const now = await still(page);
+  expect(query(page).get("record"), "control: the step the person was at").not.toBeNull();
+  expect(query(page).get("status"), "the status picked is not in the address").toBe("Incomplete");
+  expect(now.units, "control: the list has it").toBe(INCOMPLETE);
+});
+test("ways-on · 1440: the same, gone back once more on the way and forward again: the list and each address agree", async ({
+  browser,
+}) => {
+  const page = await open(browser, 1440, "/inventory");
+  const { left, told } = await picksOnTheWay(page, true);
+  expect(told[2], "control: the list with the filter").toBe("/inventory?status=Active");
+  await expect.poll(() => query(page).get("record"), "control: back at the unit").not.toBeNull();
+  const now = await still(page);
+  // The list of the step in between was opened on the way or not: what was picked is on the list and in the address, or
+  // in neither.
+  const status = query(page).get("status");
+  expect([null, "Incomplete"], "the status of another step").toContain(status);
+  expect(now.units, "list does not match the address").toBe(status ? INCOMPLETE : ALL_UNITS);
+  await page.evaluate(() => window.history.go(-2));
+  await expect
+    .poll(() => query(page).get("status"), "written at a step they passed")
+    .toBe("Active");
+  expect(listOf(await still(page)), LOST).toBe(listOf(left));
+});
+test("ways-on · 1440: a unit open, the entry, Back before its page has come: the filter is where it was left", async ({
+  browser,
+}) => {
+  const page = await open(browser, 1440, "/inventory");
+  const left = await pick(page, statusLabel("Active"));
+  await page.locator("[data-record-open]:visible").first().click();
+  await expect(record(page)).toBeVisible();
+  let release = () => {};
+  const released = new Promise<void>((ok) => (release = ok));
+  await page.route(/\/inventory\?_rsc=/, async (route) => {
+    await released;
+    await route.continue();
+  });
+  await entry(page).click();
+  await expect.poll(async () => (await look(page)).units, "control: whole at once").toBe(ALL_UNITS);
+  expect(query(page).get("record"), "control: its page has not come").not.toBeNull();
+  await page.evaluate(() => window.history.back());
+  await expect(record(page)).toHaveCount(0);
+  await expect.poll(async () => listOf(await look(page)), LOST).toBe(listOf(left));
+  expect(query(page).get("status"), LOST).toBe("Active");
+  release();
+  expect(listOf(await still(page)), "taken away by the page that came late").toBe(listOf(left));
+  expect(query(page).get("status"), "taken away by the page that came late").toBe("Active");
+});
 test("nav-entry · 1440: a unit open and nothing typed, nothing is asked", async ({ browser }) => {
   const page = await open(browser, 1440, "/inventory");
   await incomplete(page);

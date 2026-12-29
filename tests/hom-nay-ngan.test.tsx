@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 // Row 14 (hom-nay), E3 and the panel half of E4 – E6, E9: the call result panel shows four choices picked by mouse or by
-// H G B K, Esc closes it without a write, «Không nghe máy» writes nothing, «Hạ giá» reads the price like the grid cell,
-// «Đã cọc / bán» asks once more for three ways, and a refused save keeps what the person chose and typed.
+// H G B K, Esc closes it without a write, «Hạ giá» reads the price like the grid cell, «Đã cọc / bán» asks once more for
+// three ways, and a refused save keeps what the person chose and typed. Row hom-nay-dung-khung-chung: each result, «Không nghe
+// máy» too, is saved as one call of the unit, and the listing changes as it did.
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -11,7 +12,11 @@ import { notifyResult } from "@/components/templates/notify";
 import type { ListingSaveDoor, SaveOutcome, SaveRequest } from "@/modules/listings";
 import { CALL_COPY } from "@/modules/listings/ui/record-parts/call-copy";
 import { CallResultPanel, type CallOutcome } from "@/modules/listings/ui/record-parts/call-result";
-import { callChange } from "@/modules/listings/ui/record-parts/call-rules";
+import { CALL_MODE_COPY } from "@/modules/listings/ui/record-parts/call-mode-copy";
+import { sheetCall } from "@/modules/listings/ui/record-parts/call-mode-rules";
+import { vnDay } from "@/modules/listings/today-queue";
+
+import { leavesAs, savedOneCall } from "./support/one-call";
 
 vi.mock("@/components/templates/notify", () => ({ notify: vi.fn(), notifyResult: vi.fn() }));
 
@@ -41,7 +46,7 @@ function fakeDoor(outcome: SaveOutcome = { kind: "saved", listing: LISTING }) {
 
 function open(door: ListingSaveDoor) {
   const onClose = vi.fn();
-  const onDone = vi.fn<(o: CallOutcome) => void>();
+  const onDone = vi.fn<(o: CallOutcome, still: boolean) => void>();
   render(
     <CallResultPanel
       listing={LISTING}
@@ -87,10 +92,19 @@ describe("call result panel (row 14)", () => {
     const { door, saves } = fakeDoor();
     const { onDone, onClose } = open(door);
     press("k");
-    await waitFor(() => expect(onDone).toHaveBeenCalledWith({ kind: "no-answer" }));
+    // Picked like the others: nothing goes before «Lưu».
+    expect(choice("no-answer").getAttribute("aria-pressed")).toBe("true");
+    expect(saves, "khong-nghe-may: ghi ngay khi mới chọn").toHaveLength(0);
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: CALL_COPY.save }));
+    await waitFor(() =>
+      expect(onDone.mock.calls).toEqual([
+        [{ kind: "called", outcome: "NoAnswer", listing: LISTING }, true],
+      ]),
+    );
     expect(onClose).toHaveBeenCalled();
-    expect(saves, "khong-nghe-may: có câu ghi").toHaveLength(0);
-    expect(notifyResult).toHaveBeenCalledWith({ message: CALL_COPY.noAnswer(UNIT) });
+    savedOneCall(LISTING, saves, { field: "call", outcome: "NoAnswer" }, null);
+    expect(notifyResult).toHaveBeenCalledWith({ message: CALL_MODE_COPY.saved(UNIT) });
   });
 
   it("giu-gia-ghi-xac-nhan", async () => {
@@ -99,30 +113,29 @@ describe("call result panel (row 14)", () => {
     press("g");
     fireEvent.click(screen.getByRole("button", { name: CALL_COPY.save }));
     await waitFor(() => expect(onDone).toHaveBeenCalled());
-    expect(saves.map((s) => s.change)).toEqual([{ field: "ownerConfirmed" }]);
-    expect(saves[0]).toMatchObject({ id: LISTING.id, version: LISTING.version });
+    const kept = { field: "call", outcome: "PriceKept" } as const;
+    savedOneCall(LISTING, saves, kept, { field: "ownerConfirmed" });
   });
 
   it("ba-loi-dat-coc", async () => {
-    expect(callChange("deal", { deal: "deposit" })).toEqual({
-      field: "standardStatus",
-      standardStatus: "Pending",
-    });
-    expect(
-      callChange("deal", { deal: "sold-here", closePrice: 2_900_000_000, closeDate: "2026-12-09" }),
-    ).toEqual({
-      field: "standardStatus",
-      standardStatus: "Closed",
-      closePrice: 2_900_000_000,
-      closeDate: "2026-12-09",
-    });
-    expect(callChange("deal", { deal: "sold-here", closeDate: "2026-12-09" })).toBeNull();
-    expect(callChange("deal", { deal: "sold-elsewhere" })).toEqual({
+    const deposited = { field: "call", outcome: "Deposited" } as const;
+    expect(sheetCall("deal", { deal: "deposit" })).toEqual(deposited);
+    leavesAs(LISTING, deposited, { field: "standardStatus", standardStatus: "Pending" });
+    const close = { closePrice: 2_900_000_000, closeDate: "2026-12-09" };
+    const sold = { field: "call", outcome: "SoldHere", ...close } as const;
+    expect(sheetCall("deal", { deal: "sold-here", ...close })).toEqual(sold);
+    leavesAs(LISTING, sold, { field: "standardStatus", standardStatus: "Closed", ...close });
+    expect(sheetCall("deal", { deal: "sold-here", closeDate: "2026-12-09" })).toBeNull();
+    const elsewhere = { field: "call", outcome: "SoldElsewhere" } as const;
+    const withdrawn = {
       field: "standardStatus",
       standardStatus: "Withdrawn",
       withdrawnReason: "sold_elsewhere",
-    });
-    expect(callChange("no-answer")).toBeNull();
+    } as const;
+    expect(sheetCall("deal", { deal: "sold-elsewhere" })).toEqual(elsewhere);
+    leavesAs(LISTING, elsewhere, withdrawn);
+    expect(sheetCall("deal"), "ba-loi-dat-coc: chưa chọn lối mà đã có cuộc gọi").toBeNull();
+    expect(sheetCall("no-answer")).toEqual({ field: "call", outcome: "NoAnswer" });
 
     const { door, saves } = fakeDoor();
     open(door);
@@ -131,14 +144,11 @@ describe("call result panel (row 14)", () => {
     press("3");
     fireEvent.click(screen.getByRole("button", { name: CALL_COPY.save }));
     await waitFor(() => expect(saves).toHaveLength(1));
-    expect(saves[0]!.change).toEqual({
-      field: "standardStatus",
-      standardStatus: "Withdrawn",
-      withdrawnReason: "sold_elsewhere",
-    });
+    savedOneCall(LISTING, saves, elsewhere, withdrawn);
   });
 
   it("san-minh-ban-doi-gia-chot", async () => {
+    const today = vnDay(new Date());
     const { door, saves } = fakeDoor();
     open(door);
     press("b");
@@ -149,8 +159,14 @@ describe("call result panel (row 14)", () => {
     fireEvent.change(screen.getByLabelText(w("ClosePrice")), { target: { value: "2 tỷ 9" } });
     fireEvent.click(screen.getByRole("button", { name: CALL_COPY.save }));
     await waitFor(() => expect(saves).toHaveLength(1));
-    expect(saves[0]!.change).toMatchObject({ standardStatus: "Closed", closePrice: 2_900_000_000 });
-    expect((saves[0]!.change as { closeDate?: string }).closeDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    const close = { closePrice: 2_900_000_000, closeDate: today };
+    expect(close.closeDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    savedOneCall(
+      LISTING,
+      saves,
+      { field: "call", outcome: "SoldHere", ...close },
+      { field: "standardStatus", standardStatus: "Closed", ...close },
+    );
   });
 
   it("gia-hieu-la", async () => {
@@ -172,7 +188,13 @@ describe("call result panel (row 14)", () => {
     expect(saves).toHaveLength(0);
     fireEvent.click(screen.getByRole("button", { name: CALL_COPY.confirmPrice }));
     await waitFor(() => expect(saves).toHaveLength(1));
-    expect(saves[0]!.change).toEqual({ field: "listPrice", listPrice: 2_000_000_000 });
+    const price = { listPrice: 2_000_000_000 };
+    savedOneCall(
+      LISTING,
+      saves,
+      { field: "call", outcome: "PriceLowered", ...price },
+      { field: "listPrice", ...price },
+    );
   });
 
   it("luu-bi-tu-choi-giu-ngan", async () => {

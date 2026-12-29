@@ -23,10 +23,9 @@ import { RECORD_CALL_FOOTER, RECORD_CALL_MODE } from "@/modules/listings/ui/reco
 const refresh = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 vi.mock("@/components/templates/notify", () => ({ notify: vi.fn(), notifyResult: vi.fn() }));
-let room = 1200;
 vi.mock("@/components/candidate/record-pin", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/components/candidate/record-pin")>()),
-  regionRoom: () => room,
+  regionRoom: () => 1200,
 }));
 
 const w = (code: ConceptCode) => (LABELS[code] as { pref: string }).pref;
@@ -106,7 +105,6 @@ const LISTING: CallModeListing = {
 };
 
 beforeEach(() => {
-  room = 1200;
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL) => {
@@ -171,7 +169,6 @@ function sheet(
       listing={{ id: ID, version: 7, listPrice: 3_000_000_000, ...listing }}
       unitName={UNIT}
       words={w}
-      writes="call"
       door={door}
       open
       onClose={() => undefined}
@@ -304,8 +301,8 @@ describe("the foot button in every status (E2, AC-1, AC-6)", () => {
     }
     expect(cells).toBe(6);
 
-    // AC-6: the owner resumes, saved from the sheet; the listing is Active now and the button is still there, no reload.
-    room = 700;
+    // AC-6: the owner resumes, saved from the sheet of a phone; the listing is Active now and the button is still there, no reload.
+    vi.stubGlobal("innerWidth", 390);
     const { door, saves } = fakeDoor({
       kind: "saved",
       listing: { id: ID, version: 8, standardStatus: "Active" } as Listing,

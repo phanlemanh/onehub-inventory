@@ -4,9 +4,10 @@
 // unit was opened or closed, the ones the list has). orders.test.tsx has no open unit, so it cannot see a step that has
 // the address of another one and belongs to another visit.
 import { cleanup } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import {
+  AWAY,
   DID,
   DOES,
   NAVIGATION,
@@ -32,7 +33,7 @@ afterEach(() => {
 
 // Left to long-walks.test.tsx: a second status and two steps at once, which are no other kind of step; another screen,
 // which opens this one afresh as a reload does; and the question about typed words.
-const LONG_ONLY = /another status|twice|another screen|is asked/;
+const LONG_ONLY = /another status|twice|another screen|is asked|before its page/;
 const NAMES = Object.keys(DOES).filter((name) => !LONG_ONLY.test(name));
 const WALKS = NAMES.flatMap((a) =>
   NAMES.flatMap((b) => NAMES.flatMap((c) => NAMES.map((d) => [a, b, c, d]))),
@@ -119,6 +120,160 @@ describe("the list, the address and what was left agree after every step", () =>
       "control: nobody was asked",
     ).toEqual([]);
   });
+  it.each([
+    ["a newer browser", NAVIGATION],
+    ["an older browser", undefined],
+  ])("the grid's own question at Back, answered with staying, %s", async (_, own) => {
+    vi.stubGlobal("navigation", own);
+    DID.clear();
+    // The same unit is open at both steps, so the frame asks nothing. The page is read again at the step the person was
+    // stopped at: it is still of the list they kept, as the step two further on is.
+    const asked = "is asked at Back twice, and stays";
+    const two = [
+      "opens a unit",
+      "presses the entry",
+      "opens a unit",
+      "picks another status",
+      asked,
+    ];
+    const on = ["picks a status", "goes Forward twice"];
+    expect(await wrong([...two, "has the page read again", ...on])).toBeNull();
+    // The same, read again before the router has drawn the address the person stays at.
+    let heard = 0;
+    const reads = () => {
+      if (++heard === 1) queueMicrotask(() => void DOES["has the page read again"]!());
+    };
+    window.addEventListener("popstate", reads);
+    onTestFinished(() => window.removeEventListener("popstate", reads));
+    expect(await wrong([...two, ...on]), "read again at once").toBeNull();
+    expect(heard, "control: the page was not read again there").toBeGreaterThan(0);
+    expect(DID, "control: nobody was asked").toContain(asked);
+  });
+  describe.each([
+    ["a newer browser", NAVIGATION],
+    ["an older browser", undefined],
+  ])("Back once more after the frame's question, %s", (_, own) => {
+    beforeEach(() => void vi.stubGlobal("navigation", own));
+    const before = (first: string) => [first, ""].map((search) => ({ search, state: {} }));
+    it("on the way back: the person goes, and is not asked again", async () => {
+      const asked = "is asked at Back, and goes Back again on the way";
+      expect(await wrong(["opens a unit", asked], false, before("?status=Hold"))).toBeNull();
+      expect(seen()).toMatchObject({ holds: "status=Hold", address: "?status=Hold" });
+      // The page is the same there: without the frame the grid itself would ask.
+      expect(
+        await wrong(["picks a status", "presses the entry", "opens a unit", asked]),
+      ).toBeNull();
+      expect(seen()).toMatchObject({ holds: "status=Hold", address: "?status=Hold" });
+    });
+    it("while the question stands: the person goes, and is not asked again", async () => {
+      const asked = "is asked at Back, and goes Back again";
+      const walk = ["goes Back", "opens a unit", "goes on to another unit"];
+      expect(await wrong(["opens a unit", "picks a status", asked])).toBeNull();
+      expect(await wrong([...walk, asked], false, before("?status=Hold"))).toBeNull();
+    });
+    // The page read for that step is this one's, or another: there the grid goes without a question, as it does at any.
+    it.each([
+      ["is asked at Back, and goes Back again on the way", "", "status=Hold"],
+      ["is asked at Back, goes Back again on the way, and stays", "", ""],
+      ["is asked at Back, and goes Back again on the way", "status=Hold", "status=Hold"],
+    ])(
+      "on the way back, to a step with the same unit open and another list: %s, its page read for «%s»",
+      async (asked, read, holds) => {
+        const there = [
+          { search: "?record=1&status=Hold", state: { read } },
+          ...before("").slice(1),
+        ];
+        expect(await wrong(["opens a unit", asked], false, there)).toBeNull();
+        expect(seen().holds).toBe(holds);
+      },
+    );
+  });
+  it("a step the person once went to from a unit: at the entry they are asked all the same", async () => {
+    DID.clear();
+    const asked = "is asked at the entry, and stays";
+    const walk = ["picks a status", "opens a unit", "goes Back", "opens a unit", asked];
+    expect(await wrong(walk)).toBeNull();
+    expect(DID, "nobody was asked").toContain(asked);
+  });
+  it("a step once come to from another unit, and again from the same one over another list: they are asked", async () => {
+    DID.clear();
+    const asked = "is asked at Back twice, and stays";
+    const walk = ["picks a status", "opens a unit", "goes Back", "goes Forward"];
+    expect(await wrong([...walk, "presses the entry", "opens a unit", asked])).toBeNull();
+    expect(DID, "nobody was asked").toContain(asked);
+  });
+  it("the page drawn while the frame takes the person back: nothing is written there", async () => {
+    // The step come to has the filters of the list and no name yet: nothing but the frame tells it is not the person's.
+    const before = ["?record=2", ""].map((search) => ({ search, state: {} }));
+    const walk = ["opens a unit", "is asked at Back twice, the page drawn on the way"];
+    AWAY.told = false;
+    expect(await wrong(walk, false, before)).toBeNull();
+    expect(AWAY.told, "control: the page was not drawn there").toBe(true);
+    expect(AWAY.changed, "the step the person is not at was named").toBe(false);
+  });
+  it("the record panel says it moved while the frame takes the person back: that step is not the list's", async () => {
+    const before = ["?record=2", ""].map((search) => ({ search, state: {} }));
+    const walk = ["opens a unit", "is asked at Back twice, the panel's word on the way"];
+    expect(await wrong([...walk, "picks a status", "goes Back"], false, before)).toBeNull();
+    expect(AWAY.told, "control: nothing came there").toBe(true);
+    expect(AWAY.changed, "the step the person is not at was named").toBe(false);
+  });
+  it.each([
+    ["a newer browser", NAVIGATION],
+    ["an older browser", undefined],
+  ])(
+    "a step drawn only while the frame takes the person back from the next: nothing is written there, %s",
+    async (_, own) => {
+      vi.stubGlobal("navigation", own);
+      DID.clear();
+      const before = ["?status=Hold", "?record=1", "?record=1&status=Active"].map((search) => ({
+        search,
+        state: {},
+      }));
+      const two = "is asked at two Backs, the first not drawn before the second, and stays";
+      expect(await wrong([two, "goes Back"], false, before)).toBeNull();
+      expect(DID, "control: nobody was asked").toContain(two);
+    },
+  );
+  it.each([
+    ["a newer browser", NAVIGATION],
+    ["an older browser", undefined],
+  ])("the list's own question answered once the person is at another step, %s", async (_, own) => {
+    vi.stubGlobal("navigation", own);
+    DID.clear();
+    const steps = ["?record=1&status=Active", "?record=1", "?record=1&status=Active"];
+    const before = steps.map((search) => ({ search, state: {} }));
+    const late = "is asked by the list at Back, goes Back again, and lets go only then";
+    expect(await wrong([late], false, before)).toBeNull();
+    expect(DID, "control: nobody was asked").toContain(late);
+  });
+  it("a late answer at the step they were asked to leave agrees to no other step: they are asked there", async () => {
+    DID.clear();
+    const steps = ["?record=1&status=Active", "?record=1&status=Active", "?record=1"];
+    const before = steps.map((search) => ({ search, state: { read: "" } }));
+    const late = "is asked by the list at Back, comes Forward again, and lets go only then";
+    const again = "is asked at Back twice, and stays";
+    expect(await wrong([late, again], false, before)).toBeNull();
+    expect([...DID], "nobody was asked").toEqual([late, again]);
+  });
+  it.each([
+    ["Back", "Back", ["picks a status", "opens a unit"], []],
+    ["Back to a step of before that filter", "Back", ["opens a unit", "picks a status"], []],
+    [
+      "Back in a page read for it",
+      "Back",
+      ["picks a status", "loads the page again", "opens a unit"],
+      [],
+    ],
+    ["Forward", "Forward", ["picks a status", "opens a unit", "goes Back"], ["goes Back"]],
+  ])(
+    "«Tất cả hàng», then %s before its page has come: the step keeps its filter, in the list and in the address",
+    async (_, way, walk, after) => {
+      const presses = `presses «Tất cả hàng», and goes ${way} before its page has come`;
+      expect(await wrong([...walk, presses, ...after])).toBeNull();
+      expect(seen()).toMatchObject({ holds: "status=Hold" });
+    },
+  );
   it("the open record moves while the list goes: the step come to is not the list's", async () => {
     PANEL.follows = true;
     try {
@@ -127,8 +282,17 @@ describe("the list, the address and what was left agree after every step", () =>
       expect(seen(), "the list left stayed at the step come to").toMatchObject({
         holds: "status=Hold",
       });
+      // The same unit open there: the grid itself asks, and who stays is at the address left.
+      PANEL.to = "1";
+      DID.clear();
+      const asked = "is asked at Back twice, and stays";
+      expect(
+        await wrong([...search, "opens a unit", asked]),
+        "the address left is lost",
+      ).toBeNull();
+      expect(DID, "control: nobody was asked").toContain(asked);
     } finally {
-      PANEL.follows = false;
+      Object.assign(PANEL, { follows: false, to: "2" });
     }
   });
   const INSIDE = "follows the link inside the page";

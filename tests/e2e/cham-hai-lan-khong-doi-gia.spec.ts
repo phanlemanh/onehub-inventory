@@ -1,12 +1,15 @@
 // Record cham-hai-lan-khong-doi-gia, AC-1 – AC-5 and AC-7, in a real browser on the sample company: the press that brings a
-// question up never answers it. Three places ask: the box that closes a sale, the call result panel, the price sheet of a phone.
+// question up never answers it. Three places ask: the box that closes a sale, the call of a unit, the price sheet of a phone. A
+// call is noted in its sheet on a phone, and in the call mode of the one record frame on a computer (row hom-nay-dung-khung-chung).
 // Case titles start with the group («sold · », «call · », «sheet · »), the filter of rang/chay.sh; the message of each check is
 // the one the breaks of rang/pha-thu.mjs must turn red.
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { FRAME_COPY } from "../../src/components/templates/frame-copy";
+import { sampleUnits, subdivisionNameOf } from "../../src/modules/catalog/sample";
 import { label } from "../../src/modules/company-config";
 import { defaultFeeSchedule } from "../../src/modules/company-config/fee-schedule";
+import { SAMPLE_COMPANY, buildSampleListings } from "../../src/modules/listings/sample";
 import { CELL_EDIT_COPY } from "../../src/modules/listings/ui/cell-edit-copy";
 import { CALL_COPY } from "../../src/modules/listings/ui/record-parts/call-copy";
 
@@ -20,6 +23,10 @@ const UNIT = "1101";
 const UNIT_ID = "4d415500-0001-4000-8000-000000000002";
 /** A sample listing on offer, kept by the viewer (nut-luu-dung-cho.spec.ts). */
 const KEPT = "4d415500-0001-4000-8000-00000000001a";
+const { listings: SAMPLE } = buildSampleListings({
+  companyId: SAMPLE_COMPANY.id,
+  units: sampleUnits().map((u) => ({ ...u, subdivisionName: subdivisionNameOf(u) })),
+});
 /** Far from every sample price. The second one makes the call panel's question two lines long at 360. */
 const FAR = ["1 tỷ", "99 tỷ"] as const;
 /** The last one is past the 600 ms of `useOwnPress`: from there only the place of the buttons keeps the price. */
@@ -50,7 +57,8 @@ const saves = (page: Page) =>
   );
 
 /** Enter held down: the press, the pause of the system, then a repeat every 33 ms for a second. */
-async function holdEnter(page: Page): Promise<void> {
+async function holdEnter(page: Page, withControl = false): Promise<void> {
+  if (withControl) await page.keyboard.down("Control");
   await page.keyboard.down("Enter");
   await page.waitForTimeout(400);
   for (let i = 0; i < 30; i++) {
@@ -58,6 +66,7 @@ async function holdEnter(page: Page): Promise<void> {
     await page.waitForTimeout(33);
   }
   await page.keyboard.up("Enter");
+  if (withControl) await page.keyboard.up("Control");
 }
 
 interface Box {
@@ -291,6 +300,8 @@ test.describe("cham-hai-lan-khong-doi-gia", () => {
     question: Seen;
     cancel: Locator;
     writes: () => Promise<number>;
+    /** The call mode: the button that confirms stands apart from «Lưu cuộc gọi», which keeps the keys. */
+    mode: boolean;
   }
   interface Place {
     title: string;
@@ -306,12 +317,14 @@ test.describe("cham-hai-lan-khong-doi-gia", () => {
       writes += 1;
       if (answers === "broken") return route.fulfill({ status: 500, json: { error: "fault" } });
       const id = new URL(route.request().url()).pathname.split("/").at(-1);
+      // The whole unit, as the server answers a call: the list and the record take it over.
       return route.fulfill({
         json: {
           listing: {
-            ...{ id, companyId: "sample", buildingName: "[Toà]", unitNumber: "A-01" },
-            ...{ standardStatus: "Active", listPrice: 1_000_000_000, version: 2 },
+            ...SAMPLE.find((l) => l.id === id),
+            listPrice: 1_000_000_000,
             lastConfirmedAt: new Date().toISOString(),
+            version: 2,
           },
         },
       });
@@ -319,13 +332,17 @@ test.describe("cham-hai-lan-khong-doi-gia", () => {
     return () => Promise.resolve(writes);
   }
   async function callPanel(page: Page, writes: () => Promise<number>): Promise<Asking> {
-    const panel = page.locator('[data-slot="sheet-content"]');
+    const mode = !isPhone();
+    const panel = page.locator(mode ? '[data-slot="call-mode"]' : '[data-slot="sheet-content"]');
     await panel.getByRole("button", { name: /^Hạ giá/ }).click();
-    const button = (name: string) => panel.getByRole("button", { name, exact: true });
+    if (mode) await expect(page.locator('[data-slot="sheet-content"]')).toHaveCount(0);
+    const foot = mode ? page.locator('[data-slot="call-foot"]') : panel;
+    const button = (name: string) => foot.getByRole("button", { name, exact: true });
     return {
+      mode,
       name: "Kết quả cuộc gọi",
       typed: page.getByRole("textbox", { name: "Giá mới", includeHidden: true }),
-      save: button(CALL_COPY.save),
+      save: mode ? foot.locator('[data-slot="call-save"]') : button(CALL_COPY.save),
       confirm: button(CALL_COPY.confirmPrice),
       question: { selector: "button", text: CALL_COPY.confirmPrice },
       cancel: button(CALL_COPY.cancel),
@@ -384,6 +401,7 @@ test.describe("cham-hai-lan-khong-doi-gia", () => {
       await page.locator('[data-slot="quick-edit-price-tap"]').click();
       const at = (slot: string) => page.locator(`[data-slot="quick-edit-${slot}"]`);
       return {
+        mode: false,
         name: "Đổi giá",
         typed: at("price-input"),
         save: at("save"),
@@ -426,15 +444,20 @@ test.describe("cham-hai-lan-khong-doi-gia", () => {
 
     for (const from of ["save", "typed"] as const) {
       const where = `from the ${from === "save" ? "button" : "price"}`;
-      /** Asked about a far price by the keys: `press` is the Enter that asks. */
-      const asked = async (page: Page, press: () => Promise<void>) => {
+      /**
+       * Asked about a far price by the keys: `press` is the Enter that asks. In a box of the call mode Enter alone does
+       * nothing, and Control + Enter saves.
+       */
+      const asked = async (page: Page, press: (withControl: boolean) => Promise<void>) => {
         const at = await place.open(page);
         await at.typed.fill(FAR[0]);
         await at[from].focus();
         await watchFor(page, LEAVING);
-        await press();
+        await press(at.mode && from === "typed");
         return at;
       };
+      const enter = (page: Page, withControl: boolean) =>
+        page.keyboard.press(withControl ? "Control+Enter" : "Enter");
       const wroteNothing = async (page: Page, at: Asking, why: string) => {
         await page.waitForTimeout(SETTLE);
         expect(await at.writes(), `${why}: ${at.name}`).toBe(0);
@@ -451,24 +474,27 @@ test.describe("cham-hai-lan-khong-doi-gia", () => {
         page,
       }) => {
         only(place);
-        const at = await asked(page, () => page.keyboard.press("Enter"));
+        const at = await asked(page, (withControl) => enter(page, withControl));
         // The focus may pass over «Thôi» on its way out: looked at once all is still.
         await page.waitForTimeout(SETTLE);
         await stillAsked(page, at);
-        await expect(at.cancel, `tiêu điểm không ở «Thôi»: ${at.name}`).toBeFocused();
+        // The call mode leaves the keys where they were: pressed again they ask again, and the button that confirms is another.
+        if (at.mode) await expect(at[from], `tiêu điểm rời chỗ vừa bấm: ${at.name}`).toBeFocused();
+        else await expect(at.cancel, `tiêu điểm không ở «Thôi»: ${at.name}`).toBeFocused();
         expect(await at.writes(), `phím Enter vừa hỏi đã ghi giá: ${at.name}`).toBe(0);
       });
       // Nothing is waited for in between: where the focus is by then is what the case is about.
       for (const gap of KEY_GAPS)
         test(`${place.title} · Enter ${where}, then again after ${gap} ms`, async ({ page }) => {
           only(place);
-          const at = await asked(page, async () => {
-            await page.keyboard.press("Enter");
+          const at = await asked(page, async (withControl) => {
+            await enter(page, withControl);
             await page.waitForTimeout(gap);
-            await page.keyboard.press("Enter");
+            await enter(page, withControl);
           });
           // Past the 600 ms the second Enter is a press of its own. The price sheet has no such pause: «Thôi» hears it at once.
-          if (place !== PRICE_SHEET && gap < 600) {
+          // In the call mode it asks again, however late it comes.
+          if (place !== PRICE_SHEET && (at.mode || gap < 600)) {
             await page.waitForTimeout(SETTLE);
             await stillAsked(page, at);
           }
@@ -476,7 +502,7 @@ test.describe("cham-hai-lan-khong-doi-gia", () => {
         });
       test(`${place.title} · Enter ${where}, held`, async ({ page }) => {
         only(place);
-        const at = await asked(page, () => holdEnter(page));
+        const at = await asked(page, (withControl) => holdEnter(page, withControl));
         if (place !== PRICE_SHEET) {
           await page.waitForTimeout(SETTLE);
           await stillAsked(page, at);
@@ -535,7 +561,10 @@ test.describe("cham-hai-lan-khong-doi-gia", () => {
             expect(b.x < pressed.right && pressed.x < b.right, `nằm dưới ngón tay: ${when}`).toBe(
               false,
             );
-            expect(b.bottom - b.y, `thấp hơn ngón tay cần: ${when}`).toBeGreaterThanOrEqual(44);
+            // A finger needs 44; on a computer a button is as high as in the rest of the record (0051, design/behaviors.md).
+            expect(b.bottom - b.y, `thấp hơn ngón tay cần: ${when}`).toBeGreaterThanOrEqual(
+              at.mode ? 28 : 44,
+            );
             expect(b.x, `tràn khỏi màn: ${when}`).toBeGreaterThanOrEqual(0);
             expect(b.right, `tràn khỏi màn: ${when}`).toBeLessThanOrEqual(full.width);
           }
@@ -618,9 +647,11 @@ test.describe("cham-hai-lan-khong-doi-gia", () => {
       const at = await place.open(page);
       await at.typed.fill(FAR[0]);
       await at.save.click();
-      await expect(at.cancel).toBeFocused();
+      await expect(at.mode ? at.save : at.cancel).toBeFocused();
       await readFirst(page);
-      await page.keyboard.press("Tab");
+      // In the call mode the question stands above the two buttons of the foot: back over «Thôi».
+      for (const key of at.mode ? ["Shift+Tab", "Shift+Tab"] : ["Tab"])
+        await page.keyboard.press(key);
       await expect(at.confirm, `Tab không tới nút xác nhận: ${at.name}`).toBeFocused();
       await page.keyboard.press("Enter");
       await expect
@@ -642,7 +673,9 @@ test.describe("cham-hai-lan-khong-doi-gia", () => {
         await readFirst(page);
         const pressed = await boxOf(at.confirm);
         await at.confirm.click();
-        await expect(page.locator('[data-slot="call-problem"]')).toBeVisible();
+        await expect(
+          page.locator(at.mode ? '[data-slot="call-failed"]' : '[data-slot="call-problem"]'),
+        ).toBeVisible();
         await expect(at.save).toBeVisible();
         expect(overlaps(await boxOf(at.cancel), pressed), "«Thôi» ở dưới chỗ vừa xác nhận").toBe(
           false,
