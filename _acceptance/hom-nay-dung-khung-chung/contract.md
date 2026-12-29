@@ -344,6 +344,12 @@ Hàng này không đổi quyền của vai nào.
   - Cửa sổ 768, người chỉ thuộc một sàn có tên rộng quá chừng 320 điểm ảnh: tên đẩy thẻ trang lấn 7 trong 8 điểm lề phải (đo với tên 44
     ký tự), khung hồ sơ lệch theo. Tên dài hơn nữa thì trang có thể rộng quá màn: chưa đo. Có sẵn trên nhánh chính: đọc từ mã, khớp số đo trên ảnh
     của vòng hai. Giám sát xếp sau 31/12.
+  - Đang được đưa về trang cũ mà bấm Lùi thêm lần nữa thì đi luôn, không hỏi lại, chữ đang gõ mất. Đọc từ mã (`src/components/candidate/leave-page.ts`),
+    chưa có bài kiểm. Giám sát nhận ngày 29/12.
+  - `paths` của E4 chưa khai bốn tệp: `src/modules/sharing/ui/copy-panel.tsx`, `src/components/candidate/row-pick.tsx`,
+    `src/modules/listings/ui/record-parts/draft-unit.tsx`, `src/modules/listings/ui/listing-record-draft.tsx`. `paths` của E4B chưa khai hai tệp đầu.
+    Hàng nào sửa các tệp ấy thì chạy lại E4, E4B. (Ngoài-1.)
+  - Ngoài-3 đã chữa trước vòng ba (sổ dòng 68). Kiểm lại ngày 29/12: 78 lượt tệp mà cách phá đụng tới, không thiếu tệp nào.
 - Ngoài-1 (máy định tuyến 2026-12-29, đề xuất S4 known-limits): Hôm nay người dùng không gặp gì khác. Nhưng nếu sau này ai sửa ngăn «Gửi cho khách» hay phần nháp căn làm mất câu hỏi trước khi rời trang, bộ kiểm có thể không tự đo lại, và người dùng mất chữ đang gõ mà không ai biết trước. — `_acceptance/hom-nay-dung-khung-chung/evals.yaml`
 - Ngoài-2 (máy định tuyến 2026-12-29, đề xuất S4 known-limits): Khi đang đổi người giữ căn mà người khác vừa chuyển căn về chưa ai giữ, câu báo bị cụt, dạng «S1-0703 vừa được đổi cho .», nên người dùng không hiểu chuyện gì vừa xảy ra. — `src/modules/listings/ui/record-parts/keeper-change.tsx`
 - Ngoài-3 (máy định tuyến 2026-12-29, đề xuất S4 known-limits): Người dùng chưa gặp gì ngay lúc này. Rủi ro là sau một lần sửa sau, vài phần về ghi cuộc gọi và giá được coi là đã kiểm trong khi thật ra chưa kiểm lại. — `_acceptance/hom-nay-dung-khung-chung/evals.yaml`
