@@ -48,7 +48,7 @@ db() {
     E5) names="$G-luu-khach" ;;
     E6) names="$G-cua $G-luu" ;;
     E7) names="$G-da-gui" ;;
-    E8) names="$G-cua $G-luu $G-so-can $G-xoa-can $G-da-gui bang-quyen bang-quyen-api giao-quyen-tim-moi nhan-chu-nha-gat-ra" ;;
+    E8) names="$G-cua $G-luu $G-so-can $G-xoa-can $G-da-gui $G-hai-san bang-quyen bang-quyen-api giao-quyen-tim-moi nhan-chu-nha-gat-ra" ;;
   esac
   for name in $names; do echo "tests/db/$name.db.test.ts"; done
 }
