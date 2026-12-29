@@ -500,11 +500,23 @@ describe("a project left by «Tất cả hàng», a unit opened, then a status p
     await P.settle();
     await P.frame();
   };
+  /**
+   * «Tất cả hàng» as the real router follows it: what the press took is drawn first, and the push comes with the drawing of
+   * the address. The list never draws the project again in between (measured in the browser, on a slow page too).
+   */
+  const leave = async () => {
+    await act(async () => {
+      take("/inventory");
+      site.goes = "/inventory";
+      startTransition(() => site.heard.forEach((again) => again()));
+    });
+    await P.settle();
+  };
   it("the address tells the status", async () => {
     await back("", "");
     await press(geoHref("[Dự án] A"));
     expect(words(), "control: the project is on").toContain("[Dự án] A");
-    await press("/inventory");
+    await leave();
     expect(shown(), "control: every unit").toEqual(ids(ONE, TWO, THREE));
     await P.press(document.querySelector(`[data-record-open="${ONE.id}"]`), "a unit");
     expect(P.address().get("record"), "control: the unit is open").toBe(ONE.id);
@@ -515,13 +527,7 @@ describe("a project left by «Tất cả hàng», a unit opened, then a status p
   it("the same after Back to the project, no unit opened", async () => {
     await back("", "");
     await press(geoHref("[Dự án] A"));
-    // As the real router does: what the press took is drawn first, and the push comes with the drawing of the address.
-    await act(async () => {
-      take("/inventory");
-      site.goes = "/inventory";
-      startTransition(() => site.heard.forEach((again) => again()));
-    });
-    await P.settle();
+    await leave();
     expect(shown(), "control: every unit").toEqual(ids(ONE, TWO, THREE));
     await stepBack();
     expect(shown(), "control: the project again").toEqual(ids(ONE, TWO));
