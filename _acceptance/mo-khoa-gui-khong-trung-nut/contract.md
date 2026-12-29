@@ -7,7 +7,7 @@ risk_tier: T2
 surfaces: [ui]
 screens: [inbox]
 design_doc: docs/superpowers/specs/2026-12-27-mo-khoa-gui-khong-trung-nut-design.md
-status: verified
+status: signed-off
 approved_by: Phan Le Manh
 approved_at: 2026-12-28
 ---
@@ -70,6 +70,7 @@ Hàng này không đổi vai nào: chỉ Trưởng nhóm được mở khoá, nh
 - **Giới hạn đã biết:** bấm «Chưa chắc» rồi trong 0,6 giây bấm lại «Mở khoá gửi» ở gần như cùng một chỗ thì phải bấm thêm lần nữa. Đó là luật chống chạm hai lần dùng chung cho cả sản phẩm.
 - **Giới hạn đã biết:** trên điện thoại, các hộp khác vẫn xếp hai nút chồng lên nhau, nên hộp này trông khác chúng.
 - **Giới hạn đã biết, do hàng này gây ra:** chữ phóng to 200 % thì nút «Đúng là họ nhắn» tràn một phần khỏi hộp ở bề rộng 360 (51 điểm) và 393 (18 điểm); mã trước hàng này không tràn ở hai bề rộng ấy. Ở 320 mã trước đã tràn 35 điểm, nay 91. Từ 430 không tràn. Nút vẫn không nằm ở chỗ «Mở khoá gửi» (đo 28/12, `evidence/cong-1/do-chu-200.txt`). Đã thử hai lối chữa ngày 28/12 và bỏ cả hai: xếp dọc, hay ngắt chữ cả hai nút. Hết tràn ngang, nhưng hộp cao thêm và ở 360×616 cả hai nút nằm dưới mép màn; khung hộp dùng chung không cuộn được.
+- **Giới hạn đã biết, nêu trên thẻ ký 30/12:** chữ 200 %, máy cao 616, câu lý do dài nhất thì khoảng 45 trên 122 điểm chiều cao của nút «Đúng là họ nhắn» nằm dưới mép màn và không cuộn tới được; trước hàng này đáy nút còn trong màn. Đo bằng toạ độ, chưa bấm thử.
 - **Giới hạn đã biết:** chưa thử trên máy thật. Bề cao dưới 500 chỉ đo ở máy nằm ngang 640×360.
 - **Lỗi thứ hai, đã nằm ở nhánh chính từ khi ZL-3 gộp (27/12, `b2fa5ee9c`):** trong ca của AC-5, «Đúng là họ nhắn» hiện lại đè lên «Đóng». Chỉ gặp được khi `MESSAGING_SERVICE_KEY` đã bật, nên ràng buộc ở trên che cả lỗi này.
 - **Sửa bài của ZL-3, câu hứa giữ nguyên:** ca «nothing can be confirmed while the card is on its way» trong `unlock.test.tsx` nay chỉ đếm nút bấm được, và đòi thêm chỗ trống ở AC-3.
@@ -83,3 +84,10 @@ Hàng này không đổi vai nào: chỉ Trưởng nhóm được mở khoá, nh
 - Ngoài-4 (máy định tuyến 2026-12-29, đề xuất S4 known-limits): Người dùng chưa gặp gì. Nếu sau này phần kiểm đọc trọn khung tin bị hỏng, bài tự thử có thể vẫn báo đạt và một số điện thoại đầy đủ ở tin cũ có thể lọt qua mà không ai biết. — `tests/e2e/hop-thu.spec.ts`
 - Ngoài-5 (máy định tuyến 2026-12-29, đề xuất S4 known-limits): Người dùng sản phẩm không bị ảnh hưởng. Hồ sơ khai ít trường hợp hơn phép kiểm đang chạy, nên nếu sau này một trường hợp bị bỏ đi, hồ sơ vẫn trông như khớp. — `_acceptance/mo-khoa-gui-khong-trung-nut/evals.yaml`
 - Ngoài-6 (máy định tuyến 2026-12-29, đề xuất S4 known-limits): Người dùng chưa gặp gì. Nếu sau này phép kiểm không còn đọc được khung tin, nó vẫn báo đạt dù nội dung đáng lẽ phải ẩn còn hiện trong tin nhắn. — `tests/e2e/hop-thu.spec.ts`
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-30:
+  - Ngoài-1: câu mô tả của phép E9 ghi một bản phá, phép đo thật có hai; kiểm nhiều hơn lời khai.
+  - Ngoài-2: cùng chuyện với Ngoài-1: lượt chạy đạt không khớp câu mô tả cũ.
+  - Ngoài-3: chỗ của nút xác nhận so với «Đóng» chỉ có máy canh ở bốn khổ điện thoại, chữ thường; lệch ở màn rộng hay chữ phóng to thì máy không báo.
+  - Ngoài-4: ca gieo số giả vào tin cũ không nói rõ phép đọc nào trong hai phép đã bắt được số.
+  - Ngoài-5: câu mô tả của phép E9 ghi bốn số thử, phép đo thật dùng năm.
+  - Ngoài-6: chữ đáng lẽ đã ẩn mà còn sót trong tin chưa vẽ ra màn thì bài kiểm có thể không thấy.
