@@ -24,6 +24,7 @@ import { IMPORT_COPY as C } from "../../src/modules/imports/ui/copy";
 import { CELL_EDIT_COPY } from "../../src/modules/listings/ui/cell-edit-copy";
 
 import { dungYen } from "./dung-yen";
+import { pacedMouse } from "./hai-cu";
 import { regionReady } from "./phone-list";
 import { chupAnh, pageReady, themKieu } from "./sua-trang";
 
@@ -145,10 +146,11 @@ test.describe("the unit record asks about a far price, and a second press on «L
         await price(page).fill(FAR);
         await dungYen(page);
         const box = (await save(page).boundingBox())!;
-        const at = [box.x + box.width * part, box.y + box.height / 2] as const;
-        await page.mouse.click(...at);
+        const at = { x: box.x + box.width * part, y: box.y + box.height / 2 };
+        const press = await pacedMouse(page);
+        await press(at);
         await page.waitForTimeout(gap);
-        await page.mouse.click(...at);
+        await press(at, gap);
         await page.waitForTimeout(SETTLE);
         expect(await writes(page), when).toBe(0);
         await expect(ask(page), `the question went away unread: ${when}`).toBeVisible();

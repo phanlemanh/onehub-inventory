@@ -495,7 +495,7 @@ test.describe("sua-go-xoa-du-lieu (sàn mẫu)", () => {
     expect(removals).toEqual([]);
 
     await askRemove(page, KEPT.unit);
-    await confirmBox(page).getByRole("button", { name: W.removeListing }).click();
+    await pressAnswer(confirmBox(page).getByRole("button", { name: W.removeListing }));
     await expect(page.locator('[data-slot="listing-record"]')).toHaveCount(0);
     expect(removals).toEqual([
       { method: "DELETE", path: `/api/v1/listings/${KEPT.id}`, body: { version: 1 } },

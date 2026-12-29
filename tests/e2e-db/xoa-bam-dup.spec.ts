@@ -3,13 +3,14 @@
 // box, and again right after the box went on to the next person with the same number. A press made once the box could be
 // read erases, so the guard does not lock the button. Test data only.
 //   DB_LANE=<lane> DB_PORT=<port> npx playwright test -c playwright.db.config.ts tests/e2e-db/xoa-bam-dup.spec.ts
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
 import pg from "pg";
 
 import { DB_URL } from "../../playwright.db.config";
 import { OWN_PRESS_MS } from "../../src/components/candidate/own-press";
 import { label } from "../../src/modules/company-config";
 import { answerable, dungYen } from "../e2e/dung-yen";
+import { comesUp, pacedFinger, pacedMouse, slowed } from "../e2e/hai-cu";
 import { regionReady } from "../e2e/phone-list";
 import { pageReady, themKieu } from "../e2e/sua-trang";
 import { signInWithCode } from "./dang-nhap-vai";
@@ -68,8 +69,6 @@ const names = async (company: string) =>
     .map((r) => r.full_name)
     .sort();
 
-type Press = (page: Page, el: Locator, count: 1 | 2) => Promise<void>;
-
 /** The middle of `el`. What is pressed there has to be `el` itself. */
 async function spotOf(el: Locator): Promise<{ x: number; y: number }> {
   const hit = await el.evaluate((node) => {
@@ -80,20 +79,14 @@ async function spotOf(el: Locator): Promise<{ x: number; y: number }> {
   expect(hit.on, "something else lies over what is pressed").toBe(true);
   return hit;
 }
-/** Down and up, as the `count`-th press of one series. */
-const click: Press = async (page, el, count) => {
-  const { x, y } = await spotOf(el);
-  await page.mouse.move(x, y);
-  await page.mouse.down({ clickCount: count });
-  await page.mouse.up({ clickCount: count });
-};
-const tap: Press = async (page, el) => {
-  const { x, y } = await spotOf(el);
-  await page.touchscreen.tap(x, y);
-};
-
-async function neverErases(page: Page, tag: string, press: Press): Promise<void> {
+async function neverErases(
+  page: Page,
+  info: TestInfo,
+  tag: string,
+  hand: typeof pacedMouse,
+): Promise<void> {
   test.setTimeout(90_000);
+  await slowed(page, info);
   const w = await world(tag);
   await signInWithCode(page, w.email);
   await page.goto("/contacts");
@@ -122,10 +115,11 @@ async function neverErases(page: Page, tag: string, press: Press): Promise<void>
       .click();
     await expect(page.getByRole("menu")).toBeVisible();
     await dungYen(page);
-    await press(page, page.getByRole("menuitem", { name: ERASE }), 1);
+    const press = await hand(page);
+    await press(await spotOf(page.getByRole("menuitem", { name: ERASE })));
     await erase.waitFor();
     await page.waitForTimeout(gap);
-    await press(page, erase, 2);
+    await press(await spotOf(erase), gap);
     await settled();
     expect(sent, `the second press erased a person nobody had read about, ${gap} ms`).toEqual([]);
     await expect(box).toContainText(FIRST);
@@ -133,17 +127,23 @@ async function neverErases(page: Page, tag: string, press: Press): Promise<void>
   expect(await names(w.company)).toEqual([FIRST, NEXT].sort());
 
   await answerable(erase);
-  await press(page, erase, 1);
-  await box.getByText(NEXT).first().waitFor();
+  const next = await comesUp(page, '[data-slot="contact-erase"]', NEXT);
+  await (
+    await hand(page)
+  )(await spotOf(erase));
+  // Timed from when the next person came up, not from when the machine gets round to the second press.
+  const again = await hand(page, await next());
   await page.waitForTimeout(BETWEEN_MS[0]!);
-  await press(page, erase, 2);
+  await again(await spotOf(erase), BETWEEN_MS[0]);
   await settled();
   expect(sent, "the second press erased the next person too").toHaveLength(1);
   await expect(box).toContainText(NEXT);
   expect(await names(w.company)).toEqual([NEXT]);
 
   await answerable(erase);
-  await press(page, erase, 1);
+  await (
+    await hand(page)
+  )(await spotOf(erase));
   await expect(box).toHaveCount(0);
   expect(sent).toHaveLength(2);
   expect(await names(w.company)).toEqual([]);
@@ -153,7 +153,7 @@ test("a double click never erases the person the box has just come up with", asy
   page,
 }, info) => {
   test.skip(!["360", "414", "1440"].includes(info.project.name), "360, 414 and 1440");
-  await neverErases(page, info.project.name, click);
+  await neverErases(page, info, info.project.name, pacedMouse);
 });
 
 test.describe("with a finger", () => {
@@ -162,6 +162,6 @@ test.describe("with a finger", () => {
     page,
   }, info) => {
     test.skip(!["360", "414"].includes(info.project.name), "360 and 414");
-    await neverErases(page, `${info.project.name}-ngon-tay`, tap);
+    await neverErases(page, info, `${info.project.name}-ngon-tay`, pacedFinger);
   });
 });
