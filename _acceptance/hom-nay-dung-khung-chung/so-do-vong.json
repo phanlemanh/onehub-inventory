@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "slug": "hom-nay-dung-khung-chung",
-  "ghi_luc": "2026-12-28T10:38:53Z",
-  "vong_cham": 1,
+  "ghi_luc": "2026-12-28T18:33:26Z",
+  "vong_cham": 2,
   "luot": [
     {
       "vong": 1,
@@ -10,6 +10,13 @@
       "tang": [
         "bai-kiem-ha-tang",
         "trang-thai-hanh-vi"
+      ]
+    },
+    {
+      "vong": 2,
+      "verdict": "REJECT",
+      "tang": [
+        "bai-kiem-ha-tang"
       ]
     }
   ],
@@ -21,10 +28,14 @@
     {
       "nguon": "r1",
       "tang": "trang-thai-hanh-vi"
+    },
+    {
+      "nguon": "r2",
+      "tang": "bai-kiem-ha-tang"
     }
   ],
   "theo_tang": {
-    "bai-kiem-ha-tang": 1,
+    "bai-kiem-ha-tang": 2,
     "trang-thai-hanh-vi": 1,
     "du-lieu-api": 0,
     "nghiep-vu": 0,
@@ -39,18 +50,18 @@
   "chua_phan": [],
   "thuoc_vat": {
     "vat": [
-      0,
-      0
+      994,
+      71
     ],
     "thuoc": [
-      0,
-      0
+      189,
+      15
     ],
-    "nhat": 0
+    "nhat": 1
   },
   "gio_may": {
-    "gio_may": 14.45,
+    "gio_may": 23.23,
     "gio_cho": 0.36,
-    "phan_tram_tuan": 19.94
+    "phan_tram_tuan": 19.22
   }
 }

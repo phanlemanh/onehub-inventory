@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 3ec4f7037bb98840b864764c3657c181115a6de4
+verified_commit: 1814a2da46620c369b6d13f2c2113e9c0b4e5214
 human_signoff: Phan Le Manh 2026-12-25
 ---
 
@@ -226,3 +226,7 @@ sha: a666782acd43bdf26948705e1ef6627aba32db12 · suites: 3 lệnh exit 0 · eval
 ### Re-pin lần 2 — 2026-12-28, do hàng gia-chua-ro-don-vi đổi mã đọc giá và hai tệp đo của hồ sơ này; E2 nay cho phép đúng 9 dòng bài cũ mà ba commit 49b9350bf, fbf9305d2, 8fb58f358 đã đổi trên main, lệch chữ đã duyệt của E2, chờ chủ kho quyết ở thẻ gia-chua-ro-don-vi
 run_id: repin-20261228T074753Z-89883
 sha: 3ec4f7037bb98840b864764c3657c181115a6de4 · suites: 3 lệnh exit 0 · evals: 12/12 eval máy đạt kỳ vọng · ngoài làn máy: E6 · diff chạm vật đo ngoài làn máy: E6 — chưa chứng lại, đi vòng S4 delta · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · chạy lại theo phần đổi: E1 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/gia-so-tran-dung-don-vi/rang/chay.sh), E1b (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/gia-so-tran-dung-don-vi/rang/chay.sh), E1c (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/gia-so-tran-dung-don-vi/rang/chay.sh), E1d (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/gia-so-tran-dung-don-vi/rang/chay.sh), E1e (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/gia-so-tran-dung-don-vi/rang/chay.sh), E1f (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/gia-so-tran-dung-don-vi/rang/chay.sh), E2 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/gia-so-tran-dung-don-vi/rang/chay.sh), E3 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/gia-so-tran-dung-don-vi/rang/chay.sh), E4 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/gia-so-tran-dung-don-vi/rang/chay.sh), E5 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/gia-so-tran-dung-don-vi/rang/chay.sh), E5b (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/gia-so-tran-dung-don-vi/rang/chay.sh), E7 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/gia-so-tran-dung-don-vi/rang/chay.sh)
+
+### Re-pin lần 3 — 2026-12-28, do ghép ZL-5 (PR 463) và trần 150 phút của CI (PR 465) vào hàng gia-chua-ro-don-vi; E2 của gia-so-tran-dung-don-vi cho phép 15 dòng bài cũ theo lời chủ kho 28/12; E7 của gia-chua-ro-don-vi và E6 của gia-so-tran-dung-don-vi chưa có người chấm lại, chỉ so ảnh, ghi ở _acceptance/gia-chua-ro-don-vi/evidence/so-anh-ban-ghep.md
+run_id: repin-20261228T144907Z-68483
+sha: 1814a2da46620c369b6d13f2c2113e9c0b4e5214 · suites: 3 lệnh exit 0 · evals: 12/12 eval máy đạt kỳ vọng · ngoài làn máy: E6 · diff chạm vật đo ngoài làn máy: E6 — chưa chứng lại, đi vòng S4 delta · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)

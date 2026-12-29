@@ -3,7 +3,7 @@
 // which may be closed, or another one, by the time the way back is pressed; a view is sent as the grid was when it was
 // saved; and a box never comes back by itself.
 import { cleanup, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { openListingRefusal } from "@/modules/listings/messages";
@@ -30,6 +30,7 @@ import {
   why,
 } from "./boxes";
 import { inventory } from "./inventory-server";
+import { noticesDone } from "./notices-done";
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", async () => {
@@ -72,6 +73,7 @@ vi.mock("@/modules/sharing/server", () => ({ sentListingIds: async () => [] }));
 
 beforeEach(begin);
 afterEach(end);
+afterAll(noticesDone);
 
 const HERE = P.codeOf(P.HERE);
 /** A type tab of the toolbar (row BHH2), one the unit is not of; it filters the table and leaves the record alone. */
@@ -269,6 +271,19 @@ describe("who keeps a unit", () => {
     await submit();
     expect(JSON.parse(server.sent[1]!.body), "a way back that can never save").toEqual({
       from: "b2",
+      to: "b1",
+    });
+  });
+  it("the answer says nobody keeps it now: opened again, the change goes through", async () => {
+    await saving(named("Đổi người giữ căn"));
+    await leave();
+    inventory.keeper = null;
+    // As the server says it: a name that is empty, where reading it says no keeper.
+    await give({ status: 409, body: { error: "changed", keeper: { name: "" } } });
+    await reopen();
+    await submit();
+    expect(JSON.parse(server.sent[1]!.body), "a unit nobody keeps can never be given").toEqual({
+      from: null,
       to: "b1",
     });
   });

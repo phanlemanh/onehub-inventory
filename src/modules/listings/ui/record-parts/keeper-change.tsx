@@ -316,8 +316,10 @@ function ChangeBody({
       const { unitNumber, listingId } = at;
       const message = said.includes(unitNumber) ? said : `${unitNumber}: ${said}`;
       // Told who keeps it now, the person may change it from there; the keeper read first would be refused for ever.
+      // Nobody is an empty name in the answer, and no keeper when read.
       const now = outcome.kind === "changed" ? await read(listingId) : null;
-      const told = outcome.kind === "changed" && now?.keeper?.name === outcome.name;
+      const told =
+        outcome.kind === "changed" && now !== null && (now.keeper?.name ?? "") === outcome.name;
       if (!ways || OVER.has(outcome.kind)) notifyResult({ message });
       else
         ways.keeper({
