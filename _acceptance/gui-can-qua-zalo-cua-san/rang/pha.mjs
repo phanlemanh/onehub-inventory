@@ -188,6 +188,24 @@ const BREAKS = [
     live("can-doi", "1440: the price changes under the finger"),
   ],
   [
+    "E3",
+    "in the browser too, on a phone: a second press sends what came up under the finger",
+    ["a text nobody has read went to the customer"],
+    [`${SEND}/lane.tsx`, "{...own.guard}", ""],
+    live("can-doi", "360: the price changes under the finger"),
+  ],
+  // Beside a list the frame drops that press as well (second-press.ts): only both gone let it through.
+  [
+    "E3",
+    "in the browser too, on a wide screen: neither the button nor the frame holds the second press",
+    ["a text nobody has read went to the customer"],
+    [
+      [`${SEND}/lane.tsx`, "{...own.guard}", ""],
+      ["src/app/(app)/layout.tsx", "      <SecondPress />\n", ""],
+    ],
+    live("can-doi", "1440: the price changes under the finger"),
+  ],
+  [
     "E4",
     "a press is timed by when the page hears of it, not by when it was made",
     ["a press made before anything could be read was sent"],

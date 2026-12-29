@@ -4,6 +4,7 @@
 import { expect, test } from "@playwright/test";
 
 import { tickShown } from "../e2e/gui-link-chon";
+import { comesUp, pacedMouse } from "../e2e/hai-cu";
 import { regionReady } from "../e2e/phone-list";
 import { pageReady } from "../e2e/sua-trang";
 import { signInWithCode } from "./dang-nhap-vai";
@@ -13,9 +14,9 @@ import { allOver } from "./nhan-chu-nha-san";
 
 const world = unitsWorld();
 const { at } = world;
-/** As measured on row ZL-7, 2026-12-26: the answer comes between the two presses. */
+/** As measured on row ZL-7, 2026-12-26: the answer comes between the two presses, 157 ms apart, 80 ms after the first. */
 const ANSWER_MS = 80;
-const BETWEEN_MS = 157;
+const AFTER_THE_ANSWER_MS = 157 - ANSWER_MS;
 
 for (const width of [360, 1440])
   test(`${width}: the price changes under the finger, and two quick presses send nothing nobody has read`, async ({
@@ -48,11 +49,14 @@ for (const width of [360, 1440])
       await route.fulfill({ response: answer });
     });
     const box = (await go.boundingBox())!;
-    const spot = [box.x + box.width / 2, box.y + box.height / 2] as const;
+    const spot = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    const press = await pacedMouse(page);
     await page.waitForTimeout(700);
-    await page.mouse.click(...spot);
-    await page.waitForTimeout(BETWEEN_MS);
-    await page.mouse.click(...spot);
+    const answer = await comesUp(page, '[role="dialog"]', "vừa đổi. Xem lại tin");
+    await press(spot);
+    // Timed from the answer: a second press made before the button is back falls on nothing, and proves nothing.
+    const again = await pacedMouse(page, await answer());
+    await again(spot, AFTER_THE_ANSWER_MS);
     await page.waitForTimeout(700);
     expect(answered, "a text nobody has read went to the customer").toEqual([409]);
     await expect(
