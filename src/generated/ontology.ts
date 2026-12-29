@@ -1469,6 +1469,12 @@ export interface SendMessageInput {
 export interface AttachUnitCardInput {
 }
 
+export interface SendListingsInput {
+}
+
+export interface ListSentListingsInput {
+}
+
 export interface AddPhotoFromConversationInput {
 }
 
@@ -1639,6 +1645,10 @@ export interface ActionHandlers {
   sendMessage(input: SendMessageInput, ctx: ActionContext): Promise<void>;
   /** Attach one unit one keeps to a message to its owner, as words built from the redaction rule. */
   attachUnitCard(input: AttachUnitCardInput, ctx: ActionContext): Promise<void>;
+  /** Send up to ten units to one buyer in one message from the brokerage's Zalo, by pressing send; the text is built by the redaction rule. */
+  sendListings(input: SendListingsInput, ctx: ActionContext): Promise<void>;
+  /** See what was sent to buyers from the brokerage's Zalo, how each message ended and when the buyer first answered. */
+  listSentListings(input: ListSentListingsInput, ctx: ActionContext): Promise<void>;
   /** Put a photo an owner sent into the Private photos of a unit one keeps. */
   addPhotoFromConversation(input: AddPhotoFromConversationInput, ctx: ActionContext): Promise<void>;
   /** Write a note in a conversation that only the brokerage reads. */
@@ -3383,6 +3393,56 @@ export const ACTIONS: readonly ActionSpec[] = [
     },
   },
   {
+    name: "sendListings",
+    description: "Send up to ten units to one buyer in one message from the brokerage's Zalo, by pressing send; the text is built by the redaction rule.",
+    entity: "ConversationEntry",
+    kind: "create",
+    roles: ["BuyerAgent", "TeamLead"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      BuyerAgent: "own",
+      TeamLead: "company",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: ["POST /api/v1/messaging/conversations/[id]/listings", "POST /api/v1/messaging/buyers"],
+      db: ["function app.messaging_place_task(jsonb)", "table conversation_cards insert (company_id)", "table conversation_cards insert (entry_id)", "table conversation_cards insert (position)", "table conversation_cards insert (listing_id)", "table conversation_cards insert (text)", "table conversation_cards insert (mark)", "table conversation_cards insert (for_buyer)"],
+    },
+  },
+  {
+    name: "listSentListings",
+    description: "See what was sent to buyers from the brokerage's Zalo, how each message ended and when the buyer first answered.",
+    entity: "ConversationEntry",
+    kind: "query",
+    roles: ["BuyerAgent", "TeamLead"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      BuyerAgent: "own",
+      TeamLead: "company",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: ["GET /api/v1/messaging/sent", "GET /api/v1/messaging/sent/[entry]"],
+      db: ["table conversations select (id)", "table conversations select (contact_id)", "table conversation_entries select (id)", "table conversation_entries select (seq)", "table conversation_entries select (conversation_id)", "table conversation_entries select (kind)", "table conversation_entries select (author_user_id)", "table conversation_entries select (author_name)", "table conversation_entries select (text)", "table conversation_entries select (wrote_at)", "table conversation_entries select (delivery)", "table conversation_entries select (why)", "table conversation_entries select (request_id)", "table conversation_cards select"],
+    },
+  },
+  {
     name: "addPhotoFromConversation",
     description: "Put a photo an owner sent into the Private photos of a unit one keeps.",
     entity: "ConversationPhoto",
@@ -3763,6 +3823,11 @@ export const PERMISSION_EXEMPT: readonly ExemptDoor[] = [
   {
     door: "function app.listing_kept_by_me(uuid)",
     reason: "Reads whether the person of the session keeps a listing — the one «own» rule of the owner tables (row 13), run by their row rules and by the owners door as the caller, so the row rules of listings still apply.",
+    reads: ["table listings select"],
+  },
+  {
+    door: "function app.listing_read_by_me(uuid)",
+    reason: "Reads whether the person of the session may read a listing — asked by the row rule of the units a buyer is sent (row ZL-8) as the caller, so the row rules of listings still apply.",
     reads: ["table listings select"],
   },
   {

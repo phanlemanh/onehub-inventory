@@ -1,5 +1,4 @@
-// UI door of the sharing module: the Sent grid (roadmap row 6, _acceptance/da-gui-tren-luoi).
-export { SentGrid } from "./sent-grid";
+// UI door of the sharing module. Row ZL-8 took the grid of the share links away: the screen of what was sent is drawn by messaging.
 export { SentRecordBody, sentRecord } from "./sent-record";
 export {
   SENT_FIELDS,
@@ -21,3 +20,11 @@ export {
 export { SEND_COPY } from "./send-copy";
 export { SendStrip, type SendStripProps } from "./send-strip";
 export { InventorySend, type InventorySendProps, type SendUnit } from "./inventory-send";
+// Row ZL-8 (`gui-can-qua-zalo-cua-san`): a second lane in the drawer, drawn by another module.
+export {
+  SendDraftContext,
+  useSendDraft,
+  type DraftUnit,
+  type SendDraft,
+  type SendLane,
+} from "./send-lane";

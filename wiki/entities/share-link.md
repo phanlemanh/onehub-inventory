@@ -23,13 +23,15 @@ Số căn (`listingCount`) suy từ quan hệ «link gồm lần chào», không
 căn của một link, nên số quan tâm không vượt số căn. Link chưa mở lần nào không có lúc mở gần nhất; link đã mở thì lúc mở
 không sớm hơn lúc gửi.
 
-Người nhận hiện chỉ là tên hiển thị, đánh dấu dữ liệu cá nhân; nối hay không sang [Contact](contact.md) do hàng ZL-8
-(gửi từ hộp thư Zalo) quyết.
+Người nhận chỉ là tên hiển thị, đánh dấu dữ liệu cá nhân, và không nối sang [Contact](contact.md). Hàng ZL-8 đã quyết: thứ gửi
+cho một liên hệ là một tin có căn, không phải link (quyết định [0108](../decisions/0108-gui-can-cho-khach-qua-zalo-cua-san.md)).
 
 Từ hàng 16a (quyết định 0078): sản phẩm không tạo link mới nữa; gửi cho khách là chép phần công khai của căn, hoặc trên
 điện thoại mở bảng chia sẻ kèm ảnh «Gửi được». Link đã gửi giữ nguyên như lịch sử: không gì tắt chúng, vì chúng không còn
-mở ra trang nào. Cửa ghi vẫn còn nhưng sản phẩm không gọi; ZL-8 quyết số phận của nó. Màn Đã gửi rời trình đơn, địa chỉ
-vẫn mở, chỉ đọc.
+mở ra trang nào. Cửa ghi vẫn còn nhưng sản phẩm không gọi.
+
+Từ hàng ZL-8: Đã gửi không hiện link nữa mà hiện các tin có căn, và trở lại trình đơn. Bảng link giữ nguyên; căn nằm trong một
+link cũ vẫn không xoá được.
 
 Từ hàng 16: người gửi luôn là người đang đăng nhập. Một link gồm 1–30 căn của sàn, mỗi căn đang bán và Sẵn sàng bán lúc
 tạo, giữ đúng thứ tự người gửi chọn. Mã link dài 22 ký tự, lấy từ 16 byte ngẫu nhiên, không suy từ mã nào khác. Lời nhắn đi
@@ -60,3 +62,5 @@ làm sau khi lưới nhận luật ghim mới.
 
 Hàng 16a (`_acceptance/chep-cho-khach/`, 11/12/2026): bỏ tạo link; ô «gỡ» của vòng đời thành «không có» theo Hỏi-2 ở Cổng
 Phạm vi (link cũ giữ làm lịch sử), hàng 18 rời lộ trình, màn Đã gửi rời trình đơn.
+
+Hàng ZL-8 (`_acceptance/gui-can-qua-zalo-cua-san/`, duyệt 25/12/2026): Đã gửi thôi đọc link (Hỏi-4), quyết định 0108.

@@ -30,6 +30,9 @@ import {
 import { readReading } from "./reply/switch";
 import type { ReadingView } from "./reply/view";
 import { createSenderHandlers, type SenderHandlers } from "./sender-http";
+import { createSendUnitsHandlers, type SendUnitsHandlers } from "./send-units-http";
+import type { SentRow } from "./sent";
+import { readSent } from "./sent-store";
 import { createServiceHandler, errorCode } from "./service-http";
 import { createUnlockHandlers, type UnlockHandlers } from "./unlock-http";
 
@@ -156,6 +159,27 @@ export async function myZaloPeople(): Promise<ZaloPeople | null> {
     return await withCompany(door.pool, door.ctx, readZaloPeople);
   } catch (err) {
     console.error("[messaging] reading the owners of a page failed:", errorCode(err));
+    return null;
+  }
+}
+
+let units: SendUnitsHandlers | undefined;
+
+/** The handlers behind /api/v1/messaging/conversations/[id]/listings, buyers and sent (row ZL-8). */
+export function sendUnitsHandlers(): SendUnitsHandlers {
+  units ??= createSendUnitsHandlers({ door: actionDoor, withCompany });
+  return units;
+}
+
+/** What this person may read of what went to buyers, for the page «Sent». Null: it could not be read, which is not an empty list. */
+export async function mySentUnits(): Promise<"denied" | SentRow[] | null> {
+  try {
+    const door = await sessionDoor("listSentListings");
+    if (door === "server-error") return null;
+    if (typeof door === "string") return "denied";
+    return (await withCompany(door.pool, door.ctx, readSent)).sent;
+  } catch (err) {
+    console.error("[messaging] reading what was sent failed:", errorCode(err));
     return null;
   }
 }

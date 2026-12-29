@@ -36,7 +36,7 @@ export async function readPhotoMarks(
   );
 }
 
-/** The unit each of these messages carried; null for whoever may attach none, a former keeper too: only that there was one. */
+/** The unit each of these messages to an owner carried; null for whoever may attach none, a former keeper too: only that there was one. */
 export async function readCardUnits(
   client: DbClient,
   entries: readonly string[],
@@ -45,7 +45,7 @@ export async function readCardUnits(
   const { rows } = await client.query(
     `select entry_id::text as entry, case when app.allowed('attachUnitCard') = 'own' then listing_id::text end as listing
        from conversation_cards
-      where entry_id = any ($1::uuid[]) and position = 1`,
+      where entry_id = any ($1::uuid[]) and not for_buyer`,
     [[...entries]],
   );
   return new Map(

@@ -128,14 +128,16 @@ describe("cot them boi 073", () => {
         where table_schema = 'public' and table_name like 'conversation%' order by 1`,
     );
     // Those of 072, read from its two tables, the one 073 adds, those of row ZL-3 (074 to 077), the unit of a question of row
-    // ZL-5 (078), the card and the photos of row ZL-7 (081), and whose side a line is on (row ZL-8a, 082),
-    // listed here so that none comes in unseen.
+    // ZL-5 (078), the card and the photos of row ZL-7 (081), whose side a line is on (row ZL-8a, 082), and the units a buyer is
+    // sent (row ZL-8, 086), listed here so that none comes in unseen.
     expect(columns.map((r) => r.c)).toEqual([
       "conversation_cards.company_id",
       "conversation_cards.entry_id",
       "conversation_cards.entry_kind",
+      "conversation_cards.for_buyer",
       "conversation_cards.listing_id",
       "conversation_cards.mark",
+      "conversation_cards.moved",
       "conversation_cards.position",
       "conversation_cards.text",
       "conversation_entries.about_name",

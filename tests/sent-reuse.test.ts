@@ -90,6 +90,8 @@ const REFERENCE = read(join(ROOT, "src/modules/listings/ui/inventory-grid.tsx"))
 const SENT_FILES = Object.fromEntries(
   [
     ...filesUnder(join(ROOT, "src/modules/sharing/ui")),
+    // Row ZL-8: the list of what went to buyers.
+    ...filesUnder(join(ROOT, "src/modules/messaging/ui/sent")),
     ...filesUnder(join(ROOT, "src/app/(app)/sent")),
   ].map((p) => [p, read(p)]),
 );

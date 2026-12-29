@@ -180,7 +180,9 @@ describe("man-khai-hien", () => {
 
   it("a screen without hien is red", () => {
     const dir = copy();
-    breakFile(dir, "design/screens.yaml", (t) => t.replace("    hien: [ShareLink]\n", ""));
+    breakFile(dir, "design/screens.yaml", (t) =>
+      t.replace(/^ *hien: \[ConversationEntry, Contact, .*\n/m, ""),
+    );
     expectRed(dir, "sent: thieu khoa hien");
   });
 
@@ -233,7 +235,8 @@ describe("may-thay-man-hien", () => {
         "ShareLink",
         "Unit",
       ],
-      sent: ["ShareLink"],
+      // Row ZL-8: the messages that went to buyers and the units in them; the link is what its button makes.
+      sent: ["Contact", "ConversationEntry", "Listing", "ShareLink", "Unit"],
       // Row 13a: the «Chủ nhà căn» column and the reveal for the agent who holds the unit (viewOwnerPhone).
       // Row ZL-4: the lookup and the invitation of an owner on Zalo.
       contacts: ["Contact", "Conversation", "ListingOwner", "MessagingRelation"],
@@ -292,8 +295,10 @@ describe("may-thay-man-hien", () => {
 
   it("an entity read from the fields but not listed is red", () => {
     const dir = copy();
-    breakFile(dir, "design/screens.yaml", (t) => t.replace("hien: [ShareLink]", "hien: []"));
-    expectRed(dir, "sent: hien ShareLink ma chua khai (truong)");
+    breakFile(dir, "design/screens.yaml", (t) =>
+      t.replace("hien: [ConversationEntry, Contact, ", "hien: [ConversationEntry, "),
+    );
+    expectRed(dir, "sent: hien Contact ma chua khai (truong)");
   });
 
   it("an entity read from the button table but not listed is red", () => {
@@ -306,14 +311,14 @@ describe("may-thay-man-hien", () => {
     const dir = copy();
     writeFileSync(
       join(dir, "src/app/(app)/sent/extra-column.ts"),
-      'export const EXTRA = "Contact.fullName";\n',
+      'export const EXTRA = "Member.name";\n',
     );
     breakFile(
       dir,
       "src/app/(app)/sent/page.tsx",
       (t) => `import { EXTRA } from "./extra-column";\nvoid EXTRA;\n${t}`,
     );
-    expectRed(dir, "sent: hien Contact ma chua khai (truong)");
+    expectRed(dir, "sent: hien Member ma chua khai (truong)");
   });
 });
 
@@ -1171,8 +1176,8 @@ describe("xem-theo-vai", () => {
     const want: Record<string, string[]> = {
       khung: all,
       inventory: all,
-      // Row 16 d-74: Sent opens with listShareLinks, which the company admin does not hold (row 16 AC-4, AC-5).
-      sent: ["ListAgent", "BuyerAgent", "TeamLead"],
+      // Row ZL-8: Sent opens with listSentListings, of whoever sends units to buyers (AC-7, AC-8).
+      sent: ["BuyerAgent", "TeamLead"],
       "company-layer": all,
       members: ["CompanyAdmin"],
       contacts: ["ListAgent", "BuyerAgent", "TeamLead"],

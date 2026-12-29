@@ -350,10 +350,20 @@ UNION
    '(EXISTS ( SELECT
    FROM conversation_entries e
   WHERE (e.id = conversation_cards.entry_id)))'),
+  -- 086_gui_can_qua_zalo.sql, 086_hoi_khach_mot_lan.sql (hàng ZL-8): or a unit a buyer is sent, by who looks after that buyer or
+  -- sends for the whole brokerage.
   ('conversation_cards', 'conversation_cards_insert_by_permission',
    '((EXISTS ( SELECT
    FROM conversation_entries e
-  WHERE ((e.id = conversation_cards.entry_id) AND (e.kind = ''out''::text) AND (e.wrote_at = now()) AND ((e.author_user_id)::text = current_setting(''app.user_id''::text, true))))) AND (( SELECT app.allowed(''attachUnitCard''::text) AS allowed) = ''own''::text) AND app.listing_kept_by_me(listing_id))'),
+  WHERE ((e.id = conversation_cards.entry_id) AND (e.kind = ''out''::text) AND (e.wrote_at = now()) AND ((e.author_user_id)::text = current_setting(''app.user_id''::text, true))))) AND
+CASE
+    WHEN for_buyer THEN ((EXISTS ( SELECT
+       FROM ((conversation_entries e
+         JOIN conversations v ON ((v.id = e.conversation_id)))
+         JOIN contacts c ON ((c.id = v.contact_id)))
+      WHERE ((e.id = conversation_cards.entry_id) AND (c.contact_types && ''{Buyer,Tenant}''::text[]) AND ((( SELECT app.allowed(''sendListings''::text) AS allowed) = ''company''::text) OR ((( SELECT app.allowed(''sendListings''::text) AS allowed) = ''own''::text) AND (c.id = ANY (ARRAY( SELECT app.my_buyer_contacts() AS my_buyer_contacts)))))))) AND app.listing_read_by_me(listing_id))
+    ELSE ((( SELECT app.allowed(''attachUnitCard''::text) AS allowed) = ''own''::text) AND app.listing_kept_by_me(listing_id))
+END)'),
   ('conversation_entries', 'conversation_entries_update_by_permission',
    '((photo_key IS NOT NULL) AND (picture_gone_at IS NULL) AND (conversation_id IN ( SELECT c.id
    FROM conversations c)))'),
@@ -1059,7 +1069,9 @@ insert into ham_cho_phep values
   ('app.reply_names_to_hide', 'quy_hang_identity', 'tra-loi-thanh-ket-qua-goi#d-20261226T041414Z-110'),
   -- 086_moi_dong_deu_cua_chu_nha.sql (hàng ZL-8a over ZL-6): is all that was said between two lines the owner's, yes or no; only to who
   -- keeps a unit of that owner. WAITS FOR THE OWNER'S WORD. The case goi-y-tra-loi-theo-san holds it.
-  ('app.reply_all_owners', 'quy_hang_identity', 'ket-ban-va-nhan-tin-khach#___');
+  ('app.reply_all_owners', 'quy_hang_identity', 'ket-ban-va-nhan-tin-khach#___'),
+  -- 086_gui_can_qua_zalo.sql (hàng ZL-8, câu 1b): which unit kept a message from going, by trigger.
+  ('app.note_moved_units', 'quy_hang_identity', 'gui-can-qua-zalo-cua-san#d-20261225T143204Z-30');
 do $$
 declare r record; k int := 0;
 begin
@@ -4568,5 +4580,64 @@ begin
     'values (''00000000-0000-4000-8000-00000000000a'', ''00000000-0000-4000-8000-0000000000e1'', ''00000000-0000-4000-8000-0000000000e6'', '
     '''00000000-0000-4000-8000-0000000000c1'', 1, gen_random_uuid(), ''PriceKept'', false, ''00000000-0000-4000-8000-0000000000a4'', ''[Tên]'')', 'row-level security');
   raise notice 'ok goi-y-tra-loi-theo-san — năm bảng: sàn B và phiên chưa chọn sàn không thấy, không thêm, không đổi gì của sàn A';
+end $$;
+rollback;
+
+-- 52g. The units sent to a buyer (row ZL-8, hồ sơ gui-can-qua-zalo-cua-san, AC-1, AC-7; migration 086): a buyer's agent of A who works
+--      at B too attaches no unit of the other company and none to a message of the other company, reads none of either from the wrong
+--      side, and sees no message of A while at B; a unit of B is not called «sent» for a message of A. Positive control: at A, the same
+--      person writes that very message with that very unit, and reads it.
+begin;
+select pg_temp.dung_hai_san();
+select pg_temp.them_quan_tri_a();
+insert into identity.users (id, email, name) values ('00000000-0000-4000-8000-0000000000a2', 'dau-khach-a@example.test', '[Tên]');
+insert into company_members (company_id, user_id, name, roles) values
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000a2', '[Tên]', '{BuyerAgent}'),
+  ('00000000-0000-4000-8000-00000000000b', '00000000-0000-4000-8000-0000000000a2', '[Tên]', '{BuyerAgent,ListAgent}');
+insert into contacts (id, company_id, full_name, contact_types, phones, phone_key, owner_member, created_by) values
+  ('00000000-0000-4000-8000-0000000000d1', '00000000-0000-4000-8000-00000000000a', '[Tên]', '{Buyer}', '0900000001', '0900000001', '00000000-0000-4000-8000-0000000000a2', '00000000-0000-4000-8000-0000000000a2'),
+  ('00000000-0000-4000-8000-0000000000d2', '00000000-0000-4000-8000-00000000000b', '[Tên]', '{Buyer}', '0900000001', '0900000001', '00000000-0000-4000-8000-0000000000a2', '00000000-0000-4000-8000-0000000000a2');
+insert into listings (id, company_id, standard_status, list_agent_user_id, list_agent_full_name) values
+  ('00000000-0000-4000-8000-0000000000c1', '00000000-0000-4000-8000-00000000000a', 'Active', '00000000-0000-4000-8000-0000000000a1', '[Tên]'),
+  ('00000000-0000-4000-8000-0000000000c2', '00000000-0000-4000-8000-00000000000b', 'Active', '00000000-0000-4000-8000-0000000000a2', '[Tên]');
+insert into messaging_channels (id, company_id) values
+  ('00000000-0000-4000-8000-0000000000f1', '00000000-0000-4000-8000-00000000000a'),
+  ('00000000-0000-4000-8000-0000000000f2', '00000000-0000-4000-8000-00000000000b');
+insert into conversations (id, company_id, channel_id, account, zalo_user, contact_id) values
+  ('00000000-0000-4000-8000-0000000000e1', '00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000f1', 'x', 'u', '00000000-0000-4000-8000-0000000000d1'),
+  ('00000000-0000-4000-8000-0000000000e2', '00000000-0000-4000-8000-00000000000b', '00000000-0000-4000-8000-0000000000f2', 'x', 'u', '00000000-0000-4000-8000-0000000000d2');
+insert into conversation_entries (id, company_id, conversation_id, kind, text, author_user_id, author_name, delivery, request_id) values
+  ('00000000-0000-4000-8000-0000000000e5', '00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000e1', 'out', 'x', '00000000-0000-4000-8000-0000000000a2', '[Tên]', 'delivered', gen_random_uuid()),
+  ('00000000-0000-4000-8000-0000000000e6', '00000000-0000-4000-8000-00000000000b', '00000000-0000-4000-8000-0000000000e2', 'out', 'x', '00000000-0000-4000-8000-0000000000a2', '[Tên]', 'delivered', gen_random_uuid());
+create function pg_temp.the(san text, tin text, can text) returns text language sql as $f$
+  select format('insert into conversation_cards (company_id, entry_id, position, listing_id, text, mark, for_buyer) values '
+                '(%L, %L, 1, %L, ''x'', repeat(''0'', 64), true)',
+                '00000000-0000-4000-8000-00000000000' || san, '00000000-0000-4000-8000-0000000000' || tin, '00000000-0000-4000-8000-0000000000' || can)
+$f$;
+set local role quy_hang_app;
+do $$
+declare dong int; ma text;
+begin
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a2', true);
+  -- At B: the message or the unit of A, under either company's name.
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000b', true);
+  perform pg_temp.phai_loi('the-gui-khach-theo-san', pg_temp.the('a', 'e5', 'c1'), 'row-level security');
+  perform pg_temp.phai_loi('the-gui-khach-theo-san', pg_temp.the('b', 'e5', 'c2'), 'row-level security');
+  perform pg_temp.phai_loi('the-gui-khach-theo-san', pg_temp.the('b', 'e6', 'c1'), 'row-level security');
+  -- At A: its own message with a unit of B; then the control.
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000a', true);
+  perform pg_temp.phai_loi('the-gui-khach-theo-san', pg_temp.the('a', 'e5', 'c2'), 'row-level security');
+  execute pg_temp.the('a', 'e5', 'c1');
+  select count(*) into dong from conversation_cards where for_buyer;
+  if dong <> 1 then raise exception 'HỎNG the-gui-khach-theo-san: đối chứng — ở sàn A đọc % căn đã gửi', dong; end if;
+  -- Back at B: nothing of that message, and their own unit is removed as one never sent.
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000b', true);
+  select count(*) into dong from conversation_cards;
+  if dong <> 0 then raise exception 'HỎNG the-gui-khach-theo-san: ở sàn B đọc % căn mà sàn A đã gửi', dong; end if;
+  select code into ma from app.remove_listing('00000000-0000-4000-8000-0000000000c1', 1);
+  if ma is distinct from 'not-found' then raise exception 'HỎNG the-gui-khach-theo-san: xoá căn của sàn A từ sàn B trả «%»', ma; end if;
+  select code into ma from app.remove_listing('00000000-0000-4000-8000-0000000000c2', 1);
+  if ma is distinct from 'ok' then raise exception 'HỎNG the-gui-khach-theo-san: căn của sàn B không gửi cho ai mà xoá trả «%»', ma; end if;
+  raise notice 'ok the-gui-khach-theo-san — căn và tin của A không ghép được với sàn B, và ở B không ai thấy căn A đã gửi';
 end $$;
 rollback;

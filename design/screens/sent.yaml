@@ -4,10 +4,11 @@ title: Sent
 family: grid
 audience: staff
 status: built
-vao: listShareLinks
+vao: listSentListings
 nut: [createShareLink]
 nut_chung: [Lọc, Hiển thị, Toàn màn hình, Ghim]
-hien: [ShareLink]
+# Row ZL-8: what went to buyers from the brokerage's own account; a copy or a share leaves nothing here. ShareLink is that of the button.
+hien: [ConversationEntry, Contact, Listing, ShareLink, Unit]
 # The data region's states (src/components/candidate/data-region.tsx), as design/states.json requires them;
 # no-results is the region's «no-match» (a filter that leaves no row).
 states:

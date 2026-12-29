@@ -67,7 +67,7 @@ import { Notice } from "./notice";
 import { PhotoDoorsContext, type PhotoDoors } from "./photo-doors";
 import { PhotoGroup } from "./photo-group";
 import { nobodyKnows, type Ask } from "./press";
-import type { Done } from "./use-inbox";
+import type { Carried, Done } from "./use-inbox";
 import { SenderStrip } from "./sender-strip";
 import { SideMenu, SideTag, type Placed } from "./side-tag";
 import type { ChosenCard } from "./unit-card";
@@ -81,8 +81,7 @@ export type TalkActions = {
   send: (text: string, card?: ChosenCard) => Promise<Done>;
   readCard: Cards["read"];
   photos: PhotoDoors;
-  /** `again`: the message asked about a unit from Today (row ZL-5) or carried the card of one, and so does this one. */
-  resend: (entryId: string, text: string, again: boolean) => Promise<Done>;
+  resend: (entryId: string, text: string, carried?: Carried) => Promise<Done>;
   saveNote: (text: string) => Promise<Done>;
   /** Which side of a deal a line belongs to (row ZL-8a). */
   place: (entryId: string, side: Placed) => Promise<Done>;
@@ -237,6 +236,15 @@ function UnitStrip({ view, onOpen }: { view: ConversationView; onOpen: () => voi
 
 /** As they came: a group is drawn in the order its photos were picked. */
 const inOrder = (lines: readonly PhotoLine[]) => lines.toSorted((a, b) => a.seq - b.seq);
+
+const carriedBy = (entry: EntryView): Carried | undefined =>
+  entry.kind !== "out"
+    ? undefined
+    : entry.cards?.length
+      ? "units"
+      : entry.ask || entry.card
+        ? "again"
+        : undefined;
 const isPlaced = (side: EntryView["side"]): side is Placed => side === "list" || side === "buyer";
 const writtenAt = (entry: EntryView) => (entry.kind === "in" ? entry.wroteAt : entry.at);
 
@@ -328,14 +336,14 @@ function Said({ view, now, actions }: { view: ConversationView; now: Date; actio
     },
   };
   const resend = async (entry: EntryView, text: string) => {
-    const asked = entry.kind === "out" && entry.ask !== undefined;
     own.shown();
-    const carried = entry.kind === "out" && entry.card !== undefined;
-    const end = await actions.resend(entry.id, text, asked || carried);
+    const end = await actions.resend(entry.id, text, carriedBy(entry));
     own.shown();
-    // What the message carried reads otherwise now: said under it (row ZL-7).
+    // What the message carried reads otherwise now: said under it (rows ZL-7 and ZL-8).
     if (end.ok) return undefined;
-    if (end.why === "card-moved" || end.why === "has-units") return "card-moved";
+    if (end.units) return end.units;
+    const attaches = (entry.kind === "out" && entry.card) || view.myUnits?.length;
+    if (end.why === "card-moved" || (end.why === "has-units" && attaches)) return "card-moved";
     notifyResult({
       message: nobodyKnows(end)
         ? unsureSentence(end.why, INBOX_COPY.resentUnsure)

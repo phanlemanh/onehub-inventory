@@ -28,6 +28,7 @@ import { sharePhotoFiles } from "../public-unit";
 
 import { useCopyPanel } from "./copy-panel";
 import { SEND_COPY } from "./send-copy";
+import type { SendLane } from "./send-lane";
 import { SendStrip } from "./send-strip";
 
 /** One unit the grid shows, as the panel lists it: its code and building for the sender, and its public text. */
@@ -48,6 +49,8 @@ export interface InventorySendProps {
   unitWord: string;
   /** The company's real listings: their photos come through /api/v1. Otherwise the sample company's drawn photos. */
   live: boolean;
+  /** Another way to send the ticked units, drawn by the module that owns it (row ZL-8). */
+  lane?: SendLane | null;
   children: ReactNode;
 }
 
@@ -62,11 +65,24 @@ export function InventorySend(props: InventorySendProps) {
   );
 }
 
-function SendSession({ units, notSendable, unitWord: u, live, children }: InventorySendProps) {
+function SendSession({
+  units,
+  notSendable,
+  unitWord: u,
+  live,
+  lane,
+  children,
+}: InventorySendProps) {
   // The ticked listing ids, in the order they were ticked: the order of the copy.
   const [order, setOrder] = useState<string[]>([]);
   // Each press on «Gửi cho khách» opens the panel afresh (Review Focus 4).
   const [opening, setOpening] = useState(0);
+  // The text of a unit the server answered a press with, until the page itself reads another one (row ZL-8).
+  const [newer, setNewer] = useState<ReadonlyMap<string, { was: string; now: string }>>(new Map());
+  const textOf = ({ id, copyText = "" }: SendUnit) => {
+    const text = newer.get(id);
+    return text?.was === copyText ? text.now : copyText;
+  };
   const open = usePickOpen();
   const pick = useMemo(
     () =>
@@ -110,13 +126,16 @@ function SendSession({ units, notSendable, unitWord: u, live, children }: Invent
       id: x.id,
       code: x.code,
       label: [x.code, x.building].filter(Boolean).join(" · "),
-      copyText: x.copyText ?? "",
+      copyText: textOf(x),
     })),
     excluded,
     unitWord: u,
     onRemove: (id) => setOrder((o) => dropFromPick(o, [id])),
     loadPhotos,
     opening,
+    lane,
+    onReplaceText: (id, now) =>
+      setNewer((m) => new Map(m).set(id, { was: units[id]?.copyText ?? "", now })),
   });
 
   // The address opens the panel with nothing ticked (a reload, a link kept from before): close it, there is nothing to

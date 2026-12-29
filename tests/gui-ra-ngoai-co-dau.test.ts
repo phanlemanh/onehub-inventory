@@ -11,12 +11,15 @@ import { describe, expect, it } from "vitest";
 const ROOT = join(import.meta.dirname, "..");
 const INBOX = "src/modules/messaging/ui/inbox/inbox-screen.tsx";
 const GREETING = "src/modules/messaging/ui/person/greeting-box.tsx";
+const UNITS = "src/modules/messaging/ui/send/lane.tsx";
 /** The drawer of Today (row ZL-5) has the box of the inbox, outside the inbox. */
 const ASK = "src/modules/messaging/ui/ask/ask-panel.tsx";
 const ASK_FOLDER = "src/modules/messaging/ui/ask/";
 const LAYOUT = "src/app/(app)/layout.tsx";
 /** The end of the address of a door that sends to somebody. */
 const DOOR = /(^|\/)(invitations|messages)$/;
+/** Units to a buyer go by a door of the conversation (row ZL-8). `/listings` alone adds a unit to the inventory. */
+const UNITS_DOOR = /^\/conversations\/\$\{[^}]*\}\/listings$/;
 /** What is written into the drafts stays in this tab, though the word is the same. */
 const DRAFTS = /(^|\.)drafts$/;
 const MARK = "data-sends-out";
@@ -51,6 +54,10 @@ function walk(from: ts.Node, see: (node: ts.Node) => void): void {
 function used(node: ts.Node): string | null {
   if ((ts.isStringLiteralLike(node) || ts.isTemplateTail(node)) && DOOR.test(node.text))
     return "DOOR";
+  if (ts.isTemplateExpression(node) && UNITS_DOOR.test(node.getText().slice(1, -1))) return "DOOR";
+  // A component that takes its props whole calls them by the names they are given.
+  if (ts.isPropertyAccessExpression(node) && node.expression.getText() === "props")
+    return node.name.text;
   if (ts.isPropertyAccessExpression(node))
     return DRAFTS.test(node.expression.getText()) ? null : `.${node.name.text}`;
   if (!ts.isIdentifier(node)) return null;
@@ -161,9 +168,21 @@ describe("what sends to somebody outside is marked", () => {
         "src/modules/messaging/ui/inbox/entry.tsx",
         "src/modules/messaging/ui/inbox/write-box.tsx",
         GREETING,
+        UNITS,
       ]),
     );
     expect(bare, "a button that sends has no mark around it").toEqual([]);
+  });
+  it("a button that adds a unit to the inventory sends to nobody, and is asked for no mark", () => {
+    const file = "src/modules/listings/ui/planted.tsx";
+    const adds =
+      "export function Add() { const go = () => post(`/api/v1/listings`); return <Button onClick={go}>x</Button>; }";
+    expect(buttons(new Map(files).set(file, adds)).sends).not.toContain(file);
+    const talks = adds.replace("/api/v1/listings", "/conversations/${id}/listings");
+    expect(
+      buttons(new Map(files).set(file, talks)).bare,
+      "the door that does send is not seen",
+    ).toContain(file);
   });
   it("the lock listens in the frame of every internal screen", () => {
     expect(files.get(LAYOUT)).toContain("<SecondPress />");
@@ -179,6 +198,7 @@ describe("what sends to somebody outside is marked", () => {
     expect(buttons(without).bare).toContain("src/modules/messaging/ui/inbox/write-box.tsx");
   });
   it.each([
+    ["the units lose the mark", UNITS, (t: string) => t.replace(` ${MARK}`, ""), [UNITS]],
     ["the greeting loses the mark", GREETING, (t: string) => t.replace(` ${MARK}`, ""), [GREETING]],
     [
       "the inbox loses the mark",

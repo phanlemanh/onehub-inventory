@@ -47,8 +47,8 @@ describe("so-man-du-cua-vao", () => {
     expect(vao).toMatchObject({
       today: null,
       inventory: null,
-      // Row 16, lượt 3 (AC-5): Sent opens only for a role that may read sent links.
-      sent: "listShareLinks",
+      // Row ZL-8 (AC-7): Sent opens only for a role that may read what went to buyers; it was the links of row 16.
+      sent: "listSentListings",
       "sign-in": null,
       contacts: "viewContacts",
       members: "listMembers",
@@ -59,7 +59,11 @@ describe("so-man-du-cua-vao", () => {
     // Row 18a: «lock» shows on every working member's row as soon as the screen opens; «unlock» only on a locked one.
     expect(members.mo_san).toEqual(["inviteMember", "changeMemberRoles", "lockMember"]);
     // Row 16 (gui-link): «Gửi căn» on Sent opens Inventory, where the units are picked.
-    expect(t.screens.find((s) => s.id === "sent")!.actions).toEqual(["createShareLink"]);
+    // Row ZL-8 (AC-7): the page asks for its entry rule by name, as Contacts and Members do, so the tool lists it too; no button.
+    expect(t.screens.find((s) => s.id === "sent")!.actions).toEqual([
+      "listSentListings",
+      "createShareLink",
+    ]);
   });
 
   // One broken copy a test: each reads the register in a Python process of its own, about a second on an idle machine,
@@ -171,8 +175,9 @@ describe("tap-cap-bang-tich", () => {
       "roles×BuyerAgent",
       "roles×ListAgent",
       "roles×TeamLead",
-      // Row 16, lượt 3 (AC-5): the company admin holds no listShareLinks.
+      // Row ZL-8 (AC-8): neither of them reads what went to buyers.
       "sent×CompanyAdmin",
+      "sent×ListAgent",
     ]);
     expect(all.filter((p) => p.expect === "day-ve-hom-nay").map((p) => p.screen)).toEqual(
       Array(4).fill("sign-in"),
@@ -273,7 +278,8 @@ describe("thanh-ben-khop-so-man", () => {
       "/contacts",
       "/inventory",
       "/nhap-tep",
-      // Row 16a (Hỏi-3): «Đã gửi» left the menu; its screen keeps its address and its register row.
+      // Row ZL-8 (AC-7): «Đã gửi» is back, for whoever may read what went to buyers.
+      "/sent",
       "/settings/admin-log",
       "/settings/appearance",
       "/settings/companies",

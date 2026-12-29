@@ -12,23 +12,27 @@
 // «Chép tất cả» steps back. The message sits beside «Chép tất cả», the only button that takes it; on a phone it folds
 // to one line until opened.
 import { CheckIcon, CopyIcon, DownloadIcon, PlusIcon, SendIcon, XIcon } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 
 import {
   useRecordLeave,
   type RecordLeave,
   type RecordView,
 } from "@/components/candidate/data-region";
+import { TouchTarget } from "@/components/candidate/touch-target";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { Button } from "@/components/ui/button";
 import { Item, ItemContent, ItemGroup, ItemTitle } from "@/components/ui/item";
 import { Label } from "@/components/ui/label";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 
 import { photoFileName } from "../public-unit";
 import { SEND_MAX_LISTINGS, SEND_MESSAGE_MAX } from "../send";
+import { unitsMessage } from "../units-message";
 
-import { COPY_COPY, copyAllText, defaultCopyMessage } from "./copy-text";
+import { COPY_COPY, defaultCopyMessage } from "./copy-text";
+import { SendDraftContext, type SendDraft, type SendLane } from "./send-lane";
 
 /** One unit as the panel lists it: what the sender recognises it by, and the public text built on the server. */
 export interface CopyUnit {
@@ -57,7 +61,14 @@ export interface CopyPanelProps {
   loadPhotos?: (unitId: string, position: number) => Promise<File[]>;
   device?: CopyDevice;
   opening?: number;
+  /** Another way to send the same units and the same message (row ZL-8). Without one the panel is the copy alone. */
+  lane?: SendLane | null;
+  /** The server has a newer text of this unit than the page. */
+  onReplaceText?(id: string, copyText: string): void;
 }
+
+type Way = "lane" | "copy";
+const openWay = (lane: SendLane | null | undefined): Way => (lane?.opensFirst ? "lane" : "copy");
 
 type ShownPhotos = { files: File[]; urls: string[] } | "loi";
 
@@ -77,6 +88,13 @@ export function useCopyPanel(props: CopyPanelProps): RecordView {
   // The message «Chép tất cả» last put on the clipboard: only that button takes it, and only a copy that went through.
   const [taken, setTaken] = useState<string | null>(null);
   const [messageOpen, setMessageOpen] = useState(false);
+  // Row ZL-8. The lane that stands open: decided when the panel opens, then the person's, so a connection lost on the way moves nobody.
+  const [way, setWay] = useState<Way>(() => openWay(props.lane));
+  // How many units the message was written over, and the message last put away for somebody else, which can be taken back.
+  const [writtenOver, setWrittenOver] = useState(0);
+  const [putAway, setPutAway] = useState<string | null>(null);
+  const copyTab = useRef<HTMLButtonElement>(null);
+  const ids = useId();
   const [notice, setNotice] = useState<string | null>(null);
   const [copied, setCopied] = useState<ReadonlySet<string>>(new Set());
   const [manual, setManual] = useState<string | null>(null);
@@ -88,6 +106,8 @@ export function useCopyPanel(props: CopyPanelProps): RecordView {
     setMessage(null);
     setTaken(null);
     setMessageOpen(false);
+    setWay(openWay(props.lane));
+    setPutAway(null);
     setNotice(null);
     setCopied(new Set());
     setManual(null);
@@ -152,10 +172,65 @@ export function useCopyPanel(props: CopyPanelProps): RecordView {
     settle: true,
     onLeave: () => setMessage(null),
   };
-  const all = copyAllText(
+  const all = unitsMessage(
     greeting,
     units.map((x) => x.copyText),
   );
+
+  const edited = message !== null && message !== sample;
+  function write(words: string) {
+    setMessage(words);
+    setWrittenOver(units.length);
+  }
+  function resetWords() {
+    if (edited) setPutAway(message);
+    setMessage(null);
+  }
+  const draft: SendDraft = {
+    units: units.map(({ id, code, copyText }) => ({ id, code, copyText })),
+    words: greeting,
+    edited,
+    setWords: write,
+    resetWords,
+    wordsField: (
+      <section className="flex flex-col gap-2" data-slot="send-words">
+        <Label htmlFor={`${ids}-words`}>{COPY_COPY.message}</Label>
+        <Textarea
+          id={`${ids}-words`}
+          value={greeting}
+          maxLength={SEND_MESSAGE_MAX}
+          rows={2}
+          onChange={(e) => write(e.target.value)}
+        />
+        {edited && writtenOver !== units.length ? (
+          <div role="status" className="flex flex-wrap items-center gap-x-2 text-sm">
+            <span>{COPY_COPY.countChanged(units.length, u)}</span>
+            <TouchTarget phoneOnly>
+              <Button type="button" variant="link" size="sm" onClick={resetWords}>
+                {COPY_COPY.useSample}
+              </Button>
+            </TouchTarget>
+          </div>
+        ) : null}
+        {!edited && putAway !== null ? (
+          <div>
+            <TouchTarget phoneOnly>
+              <Button type="button" variant="link" size="sm" onClick={() => write(putAway)}>
+                {COPY_COPY.takeBack}
+              </Button>
+            </TouchTarget>
+          </div>
+        ) : null}
+      </section>
+    ),
+    drop: props.onRemove,
+    replaceText: (id, copyText) => props.onReplaceText?.(id, copyText),
+    toCopy: () => {
+      setWay("copy");
+      // The button that was pressed goes with its lane.
+      copyTab.current?.focus();
+    },
+  };
 
   function copy(text: string, ids: readonly string[], withMessage?: string) {
     const clip = device?.clipboard;
@@ -216,16 +291,19 @@ export function useCopyPanel(props: CopyPanelProps): RecordView {
     });
   }
 
-  const body: ReactNode = (
+  const left =
+    excluded.length > 0 ? (
+      <p
+        data-slot="send-excluded"
+        className="bg-muted text-muted-foreground rounded-md px-3 py-2 text-xs"
+      >
+        {COPY_COPY.excludedNotice(excluded)}
+      </p>
+    ) : null;
+  const { lane } = props;
+  const copyBody: ReactNode = (
     <div data-slot="copy-panel" className="flex flex-col gap-4">
-      {excluded.length > 0 ? (
-        <p
-          data-slot="send-excluded"
-          className="bg-muted text-muted-foreground rounded-md px-3 py-2 text-xs"
-        >
-          {COPY_COPY.excludedNotice(excluded)}
-        </p>
-      ) : null}
+      {lane ? null : left}
       <section aria-labelledby="copy-units-heading" className="flex flex-col gap-2">
         <h3 id="copy-units-heading" className="text-sm font-semibold">
           {COPY_COPY.unitsHeading(units.length, u)}
@@ -268,7 +346,7 @@ export function useCopyPanel(props: CopyPanelProps): RecordView {
 
   // On a phone the message folds to one line until opened; on a computer it stays open.
   const showMessage = !canShareFiles || messageOpen || message !== null;
-  const footer: ReactNode = (
+  const copyFooter: ReactNode = (
     <div className="border-border flex w-full flex-col gap-2 border-t">
       <MessageLeave leave={leave} />
       {/* The footer draws its button edge to edge; the message keeps the body's inset. */}
@@ -281,7 +359,7 @@ export function useCopyPanel(props: CopyPanelProps): RecordView {
               value={greeting}
               maxLength={SEND_MESSAGE_MAX}
               rows={1}
-              onChange={(e) => setMessage(e.target.value)}
+              onChange={(e) => write(e.target.value)}
             />
           </>
         ) : (
@@ -314,7 +392,49 @@ export function useCopyPanel(props: CopyPanelProps): RecordView {
     </div>
   );
 
-  return { title: COPY_COPY.panelTitle(units.length, u), mode: "draft", body, footer };
+  const title = COPY_COPY.panelTitle(units.length, u);
+  if (!lane) return { title, mode: "draft", body: copyBody, footer: copyFooter };
+  const body: ReactNode = (
+    <SendDraftContext value={draft}>
+      <Tabs
+        value={way}
+        onValueChange={(value) => setWay(value === "copy" ? "copy" : "lane")}
+        data-slot="send-ways"
+      >
+        <div className="flex flex-col gap-4">
+          {left}
+          <div className="flex flex-col gap-2">
+            <h3 id={`${ids}-via`} className="text-sm font-medium">
+              {COPY_COPY.via}
+            </h3>
+            {/* The supplier's list keeps 7 px around a tab: 52 px of list leave a finger its 44. */}
+            <div className="*:w-full max-md:*:h-13!">
+              <TabsList aria-labelledby={`${ids}-via`}>
+                <TabsTrigger value="lane">{lane.label}</TabsTrigger>
+                <TabsTrigger value="copy" ref={copyTab}>
+                  {COPY_COPY.copyLane}
+                </TabsTrigger>
+              </TabsList>
+            </div>
+          </div>
+          <TabsContent value="lane">{lane.body}</TabsContent>
+          <TabsContent value="copy">{copyBody}</TabsContent>
+        </div>
+      </Tabs>
+    </SendDraftContext>
+  );
+  const footer: ReactNode =
+    way === "copy" ? (
+      copyFooter
+    ) : (
+      <SendDraftContext value={draft}>
+        <div className="border-border w-full border-t px-4 py-3" data-slot="send-lane-foot">
+          <MessageLeave leave={leave} />
+          {lane.foot}
+        </div>
+      </SendDraftContext>
+    );
+  return { title, mode: "draft", body, footer };
 }
 
 /** One unit of the panel: its line for the sender, the box the customer gets, and the buttons for that box. */

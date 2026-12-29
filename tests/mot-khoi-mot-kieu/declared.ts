@@ -138,6 +138,12 @@ export const REASONS: readonly {
   },
   {
     check: "typed",
+    file: "src/modules/messaging/ui/send/buyer-picker.tsx",
+    what: "chosen?.name ?? typed",
+    why: "a search among the buyers: choosing one is the answer, the letters save nothing",
+  },
+  {
+    check: "typed",
     file: `${INBOX}/write-box.tsx`,
     what: "draft",
     why: "kept for its conversation through another screen and another conversation; when the session runs out here it is shown to be copied, and the screen says to copy it before signing in; lost when the page is loaded again, because it is never written to the device; dropped unasked when another tab signs out or moves to another company, or the session is another person's, so that whoever sits down next never reads it",

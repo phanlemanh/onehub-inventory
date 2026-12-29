@@ -38,7 +38,7 @@ export const HEAD_SCREENS: readonly HeadScreen[] = [
     file: "src/modules/contacts/ui/contacts-grid.tsx",
     role: "ListAgent",
   },
-  { name: "Đã gửi", path: "/sent", file: "src/app/(app)/sent/page.tsx", role: "ListAgent" },
+  { name: "Đã gửi", path: "/sent", file: "src/app/(app)/sent/page.tsx", role: "BuyerAgent" },
   layer("labels"),
   layer("fields"),
   layer("aliases"),

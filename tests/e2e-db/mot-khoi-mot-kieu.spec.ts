@@ -27,7 +27,7 @@ test.beforeEach(({}, info) => {
 });
 
 const RUN = `${process.env["E2E_DB_RUN"] ?? process.pid}-${process.env["TEST_WORKER_INDEX"] ?? 0}`;
-const PEOPLE: readonly Role[] = ["ListAgent", "CompanyAdmin"];
+const PEOPLE: readonly Role[] = ["ListAgent", "BuyerAgent", "CompanyAdmin"];
 const emailOf = (role: Role) => `nqb-${role.toLowerCase()}-${RUN}@example.test`;
 const stateOf = (role: Role) => join(tmpdir(), `onehub-e2e-db-nqb-${role}-${RUN}.json`);
 
