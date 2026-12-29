@@ -1,7 +1,8 @@
 // The browser runs of this record. ZALO_RANG names a file of this folder: the owner's trial with the real Zalo and its rehearsal
-// (thu-that.pw.ts), with nothing of a test in the product. Without it, eval E1: playwright.db.config.ts, and the product keeps a log that the scene of the marks
-// reads (tests/e2e-db/gui-can-zalo-dau-rieng.spec.ts). The log is written by the stand-in of row ZL-7, which this row does not need for
-// anything else. Run from the root of the tree: every path of that configuration starts there.
+// (thu-that.pw.ts), or the camera of the proof of screens (anh-man.pw.ts), with nothing of a test in the product. Without it, eval E1:
+// playwright.db.config.ts, and the product keeps a log that the scene of the marks reads (tests/e2e-db/gui-can-zalo-dau-rieng.spec.ts).
+// The log is written by the stand-in of row ZL-7, which this row does not need for anything else. Run from the root of the tree: every
+// path of that configuration starts there.
 import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";

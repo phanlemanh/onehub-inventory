@@ -131,8 +131,6 @@ case "${1:-}" in
     for file in tests/$G-*.test.ts tests/$G-*.test.tsx tests/db/$G-*.db.test.ts tests/e2e-db/$G-*.spec.ts tests/e2e/$G-*.spec.ts; do
       [ -e "$file" ] || continue
       [ "$file" != "tests/$G-lenh-cham.test.ts" ] || continue
-      # The camera of the proof of screens: it writes pictures and measures nothing.
-      [ "$file" != "tests/e2e-db/$G-anh.spec.ts" ] || continue
       case " $named " in *" $file "*) ;; *) echo "no case runs $file" >&2; bad=1 ;; esac
     done
     exit "$bad"

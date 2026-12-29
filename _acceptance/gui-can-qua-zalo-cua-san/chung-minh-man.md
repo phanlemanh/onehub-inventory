@@ -2,7 +2,7 @@
 
 Hàng ZL-8 thêm một lối gửi bằng chữ vào ngăn «Gửi cho khách» của Bảng hàng (`inventory`) và cho Đã gửi (`sent`) đọc các lần gửi thật. Ảnh lối khuyên ở `anh/`,
 nguồn bản mẫu ở `ban-mau/ngan.html`. Các bảng từ «Ma trận trạng thái» trở xuống điền ở vòng dựng; ảnh cạnh
-màn mẫu chụp bằng `GUI_CAN_ANH=1` với `tests/e2e-db/gui-can-zalo-anh.spec.ts`.
+màn mẫu chụp bằng `rang/anh-man.pw.ts`.
 
 ## Màn inventory
 
@@ -78,10 +78,10 @@ Không có khối mới trong `src/components`: `BuyerPicker`, `Relation` và `S
 
 | Khổ | Màn này | Màn mẫu | Dữ liệu |
 | --- | --- | --- | --- |
-| 360 | evidence/sent-360.png | evidence/inventory-360.png | sàn thử của `tests/e2e-db/gui-can-zalo-anh.spec.ts` (ba khách, ba lần gửi, một lần Zalo từ chối), vai Đầu khách, nền sáng |
-| 414 | evidence/sent-414.png | evidence/inventory-414.png | sàn thử của `tests/e2e-db/gui-can-zalo-anh.spec.ts` (ba khách, ba lần gửi, một lần Zalo từ chối), vai Đầu khách, nền sáng |
-| 1024 | evidence/sent-1024.png | evidence/inventory-1024.png | sàn thử của `tests/e2e-db/gui-can-zalo-anh.spec.ts` (ba khách, ba lần gửi, một lần Zalo từ chối), vai Đầu khách, nền sáng |
-| 1440 | evidence/sent-1440.png | evidence/inventory-1440.png | sàn thử của `tests/e2e-db/gui-can-zalo-anh.spec.ts` (ba khách, ba lần gửi, một lần Zalo từ chối), vai Đầu khách, nền sáng |
+| 360 | evidence/sent-360.png | evidence/inventory-360.png | sàn thử của `rang/anh-man.pw.ts` (ba khách, ba lần gửi, một lần Zalo từ chối), vai Đầu khách, nền sáng |
+| 414 | evidence/sent-414.png | evidence/inventory-414.png | sàn thử của `rang/anh-man.pw.ts` (ba khách, ba lần gửi, một lần Zalo từ chối), vai Đầu khách, nền sáng |
+| 1024 | evidence/sent-1024.png | evidence/inventory-1024.png | sàn thử của `rang/anh-man.pw.ts` (ba khách, ba lần gửi, một lần Zalo từ chối), vai Đầu khách, nền sáng |
+| 1440 | evidence/sent-1440.png | evidence/inventory-1440.png | sàn thử của `rang/anh-man.pw.ts` (ba khách, ba lần gửi, một lần Zalo từ chối), vai Đầu khách, nền sáng |
 
 ### Mặt so
 
