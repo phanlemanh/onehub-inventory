@@ -18,6 +18,7 @@
 >   giữa chừng rồi chạy lại lúc trang để yên thì 5/5 lần xong ngay; vẫn có người chuyển màn thì 28/28 lượt tới đích, nhiều nhất
 >   hai lần chạy lại. Kết quả giống hệt một lần nâng trơn. Không chạy lại liên tục khi vẫn còn người ghi.
 > - **Trong lúc dừng ở chỗ đứt:** bản cũ vẫn thêm căn, sửa giá và ghi cuộc gọi được; lùi hẳn về bản cũ cũng được. Không gấp.
+>   Lượt chạy trên GitHub thì chỉ chạy lại việc đỏ, để bản thử đứng yên; bản thật chờ người duyệt bấm thêm một lần.
 > - **Đã thử tới đâu:** 29/12/2026, trên dữ liệu mẫu ở máy dev, có độ trễ giả 200 ms như khi lệnh chạy xa cơ sở dữ liệu: khoảng
 >   2 hay 8 lần ghi mỗi giây thì cả 10 lượt đều đỏ, mỗi lượt đã thử lại 8 lần; khoảng một lần ghi mỗi 2 giây thì 2 trên 3 lượt
 >   xong ngay, lượt kia xong ở lần hai. Mọi lần ghi được báo đã lưu đều còn đúng một lần. **Không ai
