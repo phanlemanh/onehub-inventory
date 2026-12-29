@@ -239,6 +239,32 @@ export const BREAKS = [
   // AC-4
   {
     of: "roi",
+    name: "the send panel reads its address while the browser is on its way back",
+    edits: [
+      [
+        `${C}/record-panel.tsx`,
+        "const sendOpenNow = heldWhileAway(() => sendOpenIn(window.location.search));",
+        "const sendOpenNow = () => sendOpenIn(window.location.search);",
+      ],
+    ],
+    check: [`${T}/leave-page.test.tsx`, "a message typed in the send panel"],
+    want: "câu hỏi tự biến mất",
+  },
+  {
+    of: "roi",
+    name: "the draft reads its code while the browser is on its way back",
+    edits: [
+      [
+        `${C}/record-panel.tsx`,
+        "const draftSeedNow = heldWhileAway((): string =>",
+        "const draftSeedNow = ((read: () => string) => read)((): string =>",
+      ],
+    ],
+    check: [`${T}/leave-page.test.tsx`, "another code typed since"],
+    want: "chữ đang gõ mất",
+  },
+  {
+    of: "roi",
     name: "signing out asks nothing",
     edits: [
       [

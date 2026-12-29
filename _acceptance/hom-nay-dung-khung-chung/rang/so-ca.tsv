@@ -10,7 +10,7 @@ goi	unit	tests/hom-nay-dung-khung-chung/today-record.test.tsx	54	0
 luu-xong	unit	tests/hom-nay-dung-khung-chung/today-record.test.tsx	54	0
 luu-xong	unit	tests/hom-nay-dung-khung-chung/today-data.test.ts	20	0
 luu-xong	unit	tests/ghi-cuoc-goi-man.test.tsx	29	0
-roi	unit	tests/hom-nay-dung-khung-chung/leave-page.test.tsx	26	0
+roi	unit	tests/hom-nay-dung-khung-chung/leave-page.test.tsx	28	0
 roi	unit	tests/hom-nay-dung-khung-chung/leave-by-menu.test.tsx	16	0
 roi	unit	tests/hom-nay-dung-khung-chung/words-left.test.tsx	27	0
 roi	unit	tests/hom-nay-dung-khung-chung/left-while-saving.test.tsx	26	0
@@ -50,7 +50,7 @@ goi-that	that	tests/e2e-db/hom-nay.spec.ts	21	19
 goi-that	that	tests/e2e-db/nhac-coc-tam-ngung.spec.ts	6	0
 quyen-that	that	tests/e2e-db/hom-nay-quyen.spec.ts	20	20
 doc-lai-that	that	tests/e2e-db/hom-nay-doc-lai.spec.ts	3	3
-roi-that	mau	tests/e2e/roi-trang-hoi-truoc.spec.ts	26	78
+roi-that	mau	tests/e2e/roi-trang-hoi-truoc.spec.ts	49	127
 roi-that	that	tests/e2e-db/roi-trang-doi-phien.spec.ts	6	6
 roi-that	mau	tests/e2e/lui-va-toi.spec.ts	12	36
 roi-that	mau	tests/e2e/ngan-goi-hoi-truoc-khi-bo.spec.ts	9	27
