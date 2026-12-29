@@ -29,12 +29,17 @@ import {
 } from "./inventory-read";
 import { eventsOf } from "./events";
 import {
+  ASK_HEADER,
   NEEDS_READY,
   OWNER_CALL_NOTE_MAX,
   OWNER_CALL_OUTCOMES,
+  PRESS_HEADER,
   RECORD_ONLY_OUTCOMES,
+  UNHEARD_HEADER,
+  outcomeFits,
 } from "./owner-call";
 import { writeFloorPrice } from "./floor-price-write";
+import { callLikeIt, movedByOwnCalls, requestKeyOf, savedByPress } from "./owner-call-once";
 import { recordOwnerCall } from "./owner-calls";
 import { recordListingEvents } from "./record-events";
 import { readyToList, type ReadyCondition } from "./ready";
@@ -58,6 +63,7 @@ export type ListingsErrorCode =
   | "conflict"
   | "listing-not-ready"
   | "floor-with-no-answer"
+  | "call-recorded"
   | "matches-busy";
 
 const STATUS: Record<ListingsErrorCode, number> = {
@@ -69,6 +75,7 @@ const STATUS: Record<ListingsErrorCode, number> = {
   conflict: 409,
   "listing-not-ready": 400,
   "floor-with-no-answer": 400,
+  "call-recorded": 409,
   "server-error": 500,
   "matches-busy": 503,
 };
@@ -158,7 +165,8 @@ const PLACE_SAID = z
       .optional(),
   })
   .strict();
-const Change = z.discriminatedUnion("field", [
+/** Every change the door takes, by its field. */
+export const Change = z.discriminatedUnion("field", [
   z.object({ field: z.literal("listPrice"), listPrice: LIST_PRICE }).strict(),
   z
     .object({ field: z.literal("feeInclusion"), feeInclusion: z.enum(["Included", "Excluded"]) })
@@ -237,6 +245,17 @@ const Body = z
   })
   .strict();
 
+/**
+ * The press a call was sent by (row mot-lan-luu-mot-dong): its code, and when to ask the person before keeping it. «yes»:
+ * whenever a call like it is kept already, by this very press too. «own»: by this very press only. «another»: by another
+ * press only. `unheard`: how many calls of the person the page sent over this version and never heard the answer of.
+ */
+const Press = z.object({
+  code: z.uuid().optional(),
+  ask: z.enum(["yes", "own", "another"]).optional(),
+  unheard: z.coerce.number().int().min(0).max(99).default(0),
+});
+
 /** What the handler needs from the identity module: its shared door and its query door. */
 export interface ListingsDeps {
   door(req: Request, action: ActionName): Promise<OpenedDoor | DoorError>;
@@ -273,7 +292,11 @@ const NO_CUSTOM: CustomCheck = () => ({ ok: false, reason: "field-retired" });
 const INSUFFICIENT_PRIVILEGE = "42501";
 
 type Outcome =
-  | { kind: "saved"; listing: Listing; matched?: true }
+  /** `repeated`: this very press was kept before; nothing was written now. */
+  | { kind: "saved"; listing: Listing; matched?: true; repeated?: true }
+  /** Nothing was written: a call like it was saved then, and the person says whether this is another one. */
+  /** `once`: the unit takes that result no second time, so there is nothing to ask. */
+  | { kind: "recorded"; calledAt: string; once?: true }
   | { kind: "not-found" }
   | { kind: "conflict"; current: Listing }
   | { kind: "invalid"; why: unknown }
@@ -364,6 +387,17 @@ export function createListingsHandlers(deps: ListingsDeps): ListingsHandlers {
           return error("bad-request");
         }
         const change = input.change as ListingChange;
+        const press = Press.safeParse(
+          change.field === "call"
+            ? {
+                code: req.headers.get(PRESS_HEADER) ?? undefined,
+                ask: req.headers.get(ASK_HEADER) ?? undefined,
+                unheard: req.headers.get(UNHEARD_HEADER) ?? undefined,
+              }
+            : {},
+        );
+        if (!press.success) return error("bad-request");
+        const { code, ask, unheard } = press.data;
         // Row 14b (AC-6): a floor is said in a call that was answered; refused before anything is written.
         if (
           change.field === "call" &&
@@ -383,6 +417,10 @@ export function createListingsHandlers(deps: ListingsDeps): ListingsHandlers {
           change.field === "customField"
             ? ((await options.customCheck?.()) ?? NO_CUSTOM)
             : undefined;
+        const requestKey =
+          change.field === "call" && code
+            ? requestKeyOf(code, door.ctx.userId, id, change)
+            : undefined;
         const save = async (c: DbClient): Promise<Outcome> => {
           // A project may match the unit, and a move puts an open listing on another one: before the listing, the project
           // and the unit this writes, as every pass that matches many units takes it, so an open listing one makes at this
@@ -398,7 +436,38 @@ export function createListingsHandlers(deps: ListingsDeps): ListingsHandlers {
           const row = (rows as ListingRow[])[0];
           if (!row) return { kind: "not-found" };
           const listing = toListing(row, undefined);
-          if (listing.version !== input.version) return { kind: "conflict", current: listing };
+          // Row 14a (AC-10), row DT-2: only a list agent who keeps the listing saves a call on it, whatever its status; the
+          // database checks the keeper and the role again on insert, and the whole save rolls back if it refuses. Which
+          // outcome fits the status is the save door's rule (callParts), refused before anything is written.
+          const maySaveCall = async () => {
+            const roles = await c.query("select app.member_roles() as roles");
+            const mine = ((roles.rows[0] as { roles: string[] | null }).roles ?? []).includes(
+              "ListAgent",
+            );
+            return mine && listing.listAgentKey === door.ctx.userId;
+          };
+          // Row mot-lan-luu-mot-dong: a press kept before is answered from what it kept, whatever version it names: its
+          // own save moved the listing. Who may save no call here is told so before anything is looked up, kept or not.
+          if (requestKey && !(await maySaveCall())) return { kind: "forbidden" };
+          const kept = requestKey ? await savedByPress(c, requestKey) : null;
+          if (kept && change.field === "call")
+            return ask === "yes" || ask === "own"
+              ? {
+                  kind: "recorded",
+                  calledAt: kept.calledAt,
+                  ...(outcomeFits(listing.standardStatus!, change.outcome) ? {} : { once: true }),
+                }
+              : { kind: "saved", listing, repeated: true };
+          // A call goes over the person's own calls the page never heard the answer of; over anyone else's change, never.
+          if (
+            listing.version !== input.version &&
+            !(
+              requestKey &&
+              listing.version - input.version <= unheard &&
+              (await movedByOwnCalls(c, id, input.version, listing.version))
+            )
+          )
+            return { kind: "conflict", current: listing };
           // Own scope of activateListing: the unit one keeps, or one nobody keeps yet (the database checks it too).
           if (
             actionOf(change) === "activateListing" &&
@@ -407,16 +476,8 @@ export function createListingsHandlers(deps: ListingsDeps): ListingsHandlers {
             listing.listAgentKey !== door.ctx.userId
           )
             return { kind: "forbidden" };
-          // Row 14a (AC-10), row DT-2: only a list agent who keeps the listing saves a call on it, whatever its status; the
-          // database checks the keeper and the role again on insert, and the whole save rolls back if it refuses. Which
-          // outcome fits the status is the save door's rule (callParts), refused before anything is written.
-          if (change.field === "call") {
-            const roles = await c.query("select app.member_roles() as roles");
-            const mine = ((roles.rows[0] as { roles: string[] | null }).roles ?? []).includes(
-              "ListAgent",
-            );
-            if (!mine || listing.listAgentKey !== door.ctx.userId) return { kind: "forbidden" };
-          }
+          if (change.field === "call" && !requestKey && !(await maySaveCall()))
+            return { kind: "forbidden" };
           // Row 15 (AC-10): the button's move to Active passes the same rule the button showed, on the locked row.
           if (
             input.via === "record-ready" &&
@@ -460,10 +521,21 @@ export function createListingsHandlers(deps: ListingsDeps): ListingsHandlers {
                 );
           if (given && "conflict" in given) return { kind: "conflict", current: listing };
           if (given && "refused" in given) return { kind: "invalid", why: given.refused };
+          if (change.field === "call" && ask && ask !== "own") {
+            const like = await callLikeIt(c, id, {
+              outcome: change.outcome,
+              note: change.note ?? null,
+            });
+            if (like) return { kind: "recorded", calledAt: like.calledAt };
+          }
           // A record-only outcome (row 14a «no answer», row DT-2): the call only — the listing, its version and its
           // history stay as they are.
           if (change.field === "call" && RECORD_ONLY_OUTCOMES.has(change.outcome)) {
-            await recordOwnerCall(c, id, { outcome: change.outcome, note: change.note ?? null });
+            await recordOwnerCall(c, id, {
+              outcome: change.outcome,
+              note: change.note ?? null,
+              requestKey,
+            });
             return { kind: "saved", listing: l };
           }
           const r = await c.query(
@@ -479,7 +551,7 @@ export function createListingsHandlers(deps: ListingsDeps): ListingsHandlers {
             returning id`,
             [
               id,
-              input.version,
+              listing.version,
               l.listPrice ?? null,
               l.standardStatus,
               l.closePrice ?? null,
@@ -524,6 +596,8 @@ export function createListingsHandlers(deps: ListingsDeps): ListingsHandlers {
             const call = await recordOwnerCall(c, id, {
               outcome: change.outcome,
               note: change.note ?? null,
+              requestKey,
+              leftVersion: l.version,
             });
             if (change.floorPrice !== undefined)
               await writeFloorPrice(c, { listingId: id, call, netAmount: change.floorPrice });
@@ -547,6 +621,12 @@ export function createListingsHandlers(deps: ListingsDeps): ListingsHandlers {
             return Response.json({
               listing: outcome.listing,
               ...(outcome.matched ? { matched: true } : {}),
+              ...(outcome.repeated ? { repeated: true } : {}),
+            });
+          case "recorded":
+            return error("call-recorded", {
+              calledAt: outcome.calledAt,
+              ...(outcome.once ? { once: true } : {}),
             });
           case "conflict":
             return error("conflict", { current: outcome.current });
