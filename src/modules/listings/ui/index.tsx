@@ -52,6 +52,12 @@ export {
   type RecordLabels,
   type RecordListing,
 } from "./listing-record-full";
+// The unit record beside a list that is not the grid (Today), in the same frame.
+export {
+  ListingListRecord,
+  type ListRecordUnits,
+  type ListingRecordDoor,
+} from "./listing-list-record";
 export { RECORD_COPY, confirmationSentence } from "./record-copy";
 export {
   DetailsEditProvider,
@@ -78,6 +84,7 @@ export {
 export { SAVED_VIEW_PARAM, gridView, savedViewHref, storedView } from "./saved-view-api";
 export { savedViewCopy, type SavedViewCopy, type SavedViewLabels } from "./saved-view-copy";
 export { GridVisits } from "./grid-visit";
+export { InventoryWaysBack } from "./ways-back";
 export { MissingViewNote } from "./missing-view";
 export { VIEW_NAME_ON_BUTTON_MAX, ViewsButton, viewsButtonLabel } from "./views-button";
 export {
@@ -125,4 +132,5 @@ export { PasteAddOpener, type AddRowPasteColumn, type OpenPasteAdd } from "./add
 export { sharePhotos, type SampleRows, type SharePhoto } from "./photos/share-photos";
 export { LostCallMemory } from "./record-parts/call-lost";
 export { CallResultPanel, type CallOutcome } from "./record-parts/call-result";
+export type { CallPick } from "./record-parts/call-mode-rules";
 export { useLastCalls } from "./record-parts/last-calls";

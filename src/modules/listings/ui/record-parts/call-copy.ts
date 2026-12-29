@@ -93,14 +93,6 @@ export const CALL_COPY = {
   save: "Lưu",
   busy: "Đang lưu…",
   cancel: "Thôi",
-  /** «No answer»: nothing is written (Hỏi-3). */
-  noAnswer: (unit: string) => `Chưa ghi gì — ${unit} vẫn ở danh sách để gọi lại.`,
-  saved: (choice: CallChoice, unit: string) =>
-    choice === "lower"
-      ? `Đã ghi giá mới cho ${unit}.`
-      : choice === "keep"
-        ? `Đã ghi: chủ nhà giữ giá ${unit}.`
-        : `Đã ghi kết quả của ${unit}.`,
   failed: (why: CallFailure, w: Word): string =>
     why === "offline"
       ? "Chưa lưu — mất kết nối mạng. Lựa chọn vẫn giữ nguyên; có mạng lại thì bấm lưu lại."

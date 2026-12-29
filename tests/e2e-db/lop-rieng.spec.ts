@@ -37,6 +37,7 @@ import { readHeaders } from "./column-headers";
 import { ROLES, signInWithCode } from "./dang-nhap-vai";
 import { chupAnh } from "../e2e/sua-trang";
 import { laneVar } from "../support/lane";
+import { pressAnswer } from "../e2e/dung-yen";
 
 const RUN = process.env["E2E_DB_RUN"] ?? `${process.pid}`;
 /** A test that failed is tried again in a new worker, on the same database: that one makes people and companies of its own. */
@@ -375,10 +376,11 @@ test.describe("lop rieng tren bang hang", () => {
     await openPart(page, "fields");
     await page.locator(`[data-row-actions-for="${temp}"] [data-slot="row-actions"]`).click();
     await page.getByRole("menuitem", { name: label("RetireItem") }).click();
-    await page
-      .locator('[data-slot="confirm-change"]')
-      .getByRole("button", { name: new RegExp(`^${label("RetireItem")}`) })
-      .click();
+    await pressAnswer(
+      page
+        .locator('[data-slot="confirm-change"]')
+        .getByRole("button", { name: new RegExp(`^${label("RetireItem")}`) }),
+    );
     await expect(page.locator(`[data-row-actions-for="${temp}"]`)).toHaveCount(0);
     const kept = await owner<{ retired: boolean }>(
       "select retired_at is not null as retired from company_fields where company_id = $1 and code = $2",
@@ -624,10 +626,11 @@ test.describe("lop rieng tren bang hang", () => {
     await openPart(page, "fields");
     await page.locator('[data-row-actions-for="ghi_chu"] [data-slot="row-actions"]').click();
     await page.getByRole("menuitem", { name: label("RetireItem") }).click();
-    await page
-      .locator('[data-slot="confirm-change"]')
-      .getByRole("button", { name: new RegExp(`^${label("RetireItem")}`) })
-      .click();
+    await pressAnswer(
+      page
+        .locator('[data-slot="confirm-change"]')
+        .getByRole("button", { name: new RegExp(`^${label("RetireItem")}`) }),
+    );
     await expect(page.locator('[data-row-actions-for="ghi_chu"]')).toHaveCount(0);
     await page.goto("/inventory");
     expect(await headers(page)).not.toContain("Ghi chú");

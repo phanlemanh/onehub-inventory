@@ -127,7 +127,9 @@ export async function enterToday(page: Page, email: string): Promise<void> {
 export const drawer = (page: Page) => page.getByRole("dialog").filter({ visible: true });
 export const askBox = (page: Page) =>
   drawer(page).getByRole("textbox", { name: "Tin nhắn", exact: true });
-export const said = (page: Page) => drawer(page).getByRole("region");
+/** The messages in it, by the name of their region: the body of the record frame is a region too (row hom-nay-dung-khung-chung). */
+export const said = (page: Page) =>
+  drawer(page).getByRole("region", { name: /^Cuộc trò chuyện với / });
 export async function openAsk(page: Page, of: { listing: string; name: string }): Promise<void> {
   await writeOn(page, of).click();
   await expect(drawer(page)).toContainText(of.name);
@@ -226,15 +228,12 @@ export const questions = (w: Inbox, listing: string) =>
       where e.listing_id = $1 order by e.seq`,
     [listing],
   );
-/** Writes the result of a call down, in the panel that was there before this row. */
-const NO_ANSWER = /Không nghe máy/;
-/** A call kept from its row. «Không nghe máy» is one press: there is nothing more to say, so it is kept at once. */
+/** Notes a call from its row: the outcome is picked, «Không nghe máy» too, then kept (row hom-nay-dung-khung-chung). */
 export async function call(page: Page, of: { listing: string }, result: RegExp): Promise<void> {
   await rowOn(page, of)
     .getByRole("button", { name: /^Ghi cuộc gọi · / })
     .click();
   await drawer(page).getByRole("button", { name: result }).click();
-  if (result.source !== NO_ANSWER.source)
-    await drawer(page).getByRole("button", { name: /^Lưu/ }).click();
+  await drawer(page).getByRole("button", { name: /^Lưu/ }).click();
   await expect(drawer(page)).toHaveCount(0);
 }

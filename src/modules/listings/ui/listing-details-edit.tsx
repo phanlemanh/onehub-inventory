@@ -32,6 +32,8 @@ export interface WriteTurn {
   ahead?: Promise<void> | undefined;
   /** Told the version it leaves over. False keeps it here: nothing is sent, and the write answers «fault». */
   leaves: (version: number) => boolean;
+  /** The version the person had when what is sent was made, when that is not the press: a box opened again. */
+  seen?: number | undefined;
 }
 
 /** The project of a waiting unit: as its field shows it, and as an undo gives it back (row DT-5). */
@@ -92,8 +94,11 @@ export interface DetailsEditApi {
   matched?: (id: string) => boolean;
   /** The calls sent from the record's call sheet: the sheet and the record may be gone before their answer (row NQ-B). */
   calls?: LastCalls;
-  /** Tells the record a listing changed, so it shows the saved details. */
-  changed: () => void;
+  /**
+   * Tells the record a listing changed, so it shows the saved details. `now`: the listing the server answered to a save that did
+   * not go through `write`, a call recorded in the phone's sheet; the record goes on from it.
+   */
+  changed: (now?: Listing) => void;
   /** Moves on with every change: a new value of the context, so every open record reads `saved` again. */
   tick: number;
   /** Row 4's words of the grid's cells, for the record's quick edit on a phone (row 3d); without them it stays read-only. */

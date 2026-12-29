@@ -23,6 +23,7 @@ import { inventorySource } from "./inventory-source";
 import { placesOf, rowsOf, searchRowsOf } from "./inventory-view";
 import { entryRefused, NAV, navFor, searchShownFor } from "./nav";
 import { PROFILE_HREF, ZALO_HREF } from "./settings/routes";
+import { WaysBackEnd } from "./ways-back-end";
 
 /** Every internal screen stands in the frame; its error, loading and not-found states too. */
 export default async function FrameLayout({ children }: { children: React.ReactNode }) {
@@ -63,6 +64,7 @@ export default async function FrameLayout({ children }: { children: React.ReactN
   return (
     <SessionRoles roles={roles}>
       <SecondPress />
+      <WaysBackEnd owner={owner} />
       <PlaceChangeProvider>
         <AppShell
           nav={nav}

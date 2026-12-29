@@ -200,6 +200,8 @@ export function useListingCellEdit({
   dialogs: ReactNode;
   /** One write of a listing through the same door and versions (row 3g: the record's details). */
   writeListing: DetailsEditApi["write"];
+  /** Takes the listing a save made beside this hook left at the server. */
+  tookSaved: (listing: Listing) => void;
   /** The listing as the door last saved it, when it did (row 3g: the record shows it). */
   savedListing: (id: string) => Listing | undefined;
   /** The listing as its row shows it, the edits on their way included; undefined while the grid has not touched it. */
@@ -444,6 +446,33 @@ export function useListingCellEdit({
     },
     [knownVersion],
   );
+  /** The listing as the server keeps it after a save made from this page over the version `over`. */
+  const keep = useCallback(
+    (id: string, over: number, listing: Listing) => {
+      // A call that is only noted leaves the version as it is: no step (it would lead nowhere but back to itself).
+      if (listing.version > over) {
+        const own = ownSteps.current.get(id) ?? new Map<number, number>();
+        ownSteps.current.set(id, own.set(over, listing.version));
+      }
+      // The page may have read a newer version while this answer was on its way: the version never goes back.
+      versions.set(id, Math.max(knownVersion(id), listing.version));
+      saved.set(id, listing);
+    },
+    [versions, knownVersion, saved],
+  );
+  /**
+   * Takes what the server answered to a save that did not go through here, a call recorded in the phone's sheet: the row, the
+   * record and the next write start from it. An answer older than what is known here changes nothing.
+   */
+  const tookSaved = useCallback(
+    (listing: Listing) => {
+      const over = knownVersion(listing.id);
+      if (listing.version < over) return;
+      keep(listing.id, over, listing);
+      draw(listing.id);
+    },
+    [knownVersion, keep, draw],
+  );
   /** One write through the door; the row's version moves on when it saves. */
   const send = useCallback(
     async (
@@ -466,14 +495,7 @@ export function useListingCellEdit({
       if (outcome.kind === "saved" && outcome.matched) matches.current.add(id);
       else matches.current.delete(id);
       if (outcome.kind === "saved") {
-        // A call that is only noted leaves the version as it is: no step (it would lead nowhere but back to itself).
-        if (outcome.listing.version > version) {
-          const own = ownSteps.current.get(id) ?? new Map<number, number>();
-          ownSteps.current.set(id, own.set(version, outcome.listing.version));
-        }
-        // The page may have read a newer version while this answer was on its way: the version never goes back.
-        versions.set(id, Math.max(knownVersion(id), outcome.listing.version));
-        saved.set(id, outcome.listing);
+        keep(id, version, outcome.listing);
         onSaved?.();
         // The project is the unit's and the answer carries the listing: its name comes with the page (row DT-5).
         if (change.field === "record" && change.project !== undefined) onServerWork?.();
@@ -491,7 +513,7 @@ export function useListingCellEdit({
       // The cell never sends a change the rules refuse; if one slips through, the door refused it (row 4).
       return outcome.kind === "invalid" ? "refused" : outcome.kind;
     },
-    [door, versions, knownVersion, saved, onSaved, onServerWork],
+    [door, versions, knownVersion, saved, keep, onSaved, onServerWork],
   );
   /** An edit is made, and waits for its answer. */
   const waits = useCallback((id: string, edit: WaitingEdit) => {
@@ -1027,6 +1049,7 @@ export function useListingCellEdit({
           ready,
           edit,
           also: turn?.ahead,
+          ...(turn?.seen === undefined ? {} : { pressedAt: turn.seen }),
           ...(via ? { via } : {}),
         });
       } finally {
@@ -1056,6 +1079,7 @@ export function useListingCellEdit({
     cellEdit,
     dialogs,
     writeListing,
+    tookSaved,
     savedListing,
     shownListing: shownOf,
     listingOnWay,

@@ -49,6 +49,9 @@ const PLACES: Readonly<Record<string, { by: string } | { why: string }>> = {
   "src/modules/listings/ui/record-parts/call-mode.tsx": {
     by: "tests/e2e/nut-luu-dung-cho.spec.ts",
   },
+  "src/modules/listings/ui/listing-record-edit.tsx": {
+    by: "tests/e2e/gia-chua-ro-don-vi.spec.ts",
+  },
   "src/modules/listings/ui/listing-cell-edit.tsx": {
     why: "the cell of the grid, 1024 and 1440 (a phone has none): two presses or two Enters wrote no price, 0 of 12",
   },
@@ -292,7 +295,11 @@ describe("one press · a price that is not far from the one before", () => {
     await type(screen.getByRole("textbox", { name: "Giá mới" }), exactNumber(next));
     await save();
     await once(sent);
-    expect(sent[0]!.change).toMatchObject({ field: "listPrice", listPrice: next });
+    expect(sent[0]!.change).toMatchObject({
+      field: "call",
+      outcome: "PriceLowered",
+      listPrice: next,
+    });
   });
 
   it("the call panel saves a price that is kept at once", async () => {

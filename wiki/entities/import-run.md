@@ -84,7 +84,9 @@ nhiêu căn, sàn học được gì từ lựa chọn của người, ô nào g
 - Cửa nhập từ chối (422 `owner-column`) mọi lời gửi đưa cột chủ nhà vào bất kỳ trường nào, chuẩn hay riêng.
 - Giá viết số trần (hàng NT-C): trên nửa số ô của cột giá là số từ 1 tới 100 thì các số ấy đọc là tỷ; số trần khác dưới
   một triệu thì hỏi người. Máy xét trên cả tệp và ghim vào cột lúc mở, nên lô sau đọc giống lô đầu
-  (`src/modules/imports/column-facts.ts`).
+  (`src/modules/imports/column-facts.ts`). Riêng dưới tiêu đề trơn, khi người chưa chọn đơn vị và máy chưa nhớ gì hoặc nhớ
+  Đồng, cột mà mọi số nhỏ đều viết một nhóm ba chữ số sau dấu phẩy («8,000») không tự nói là tỷ: các số ấy
+  được đọc hay được hỏi y như khi viết chấm (hàng `gia-chua-ro-don-vi`).
 - Đơn vị ghi ở tiêu đề cột giá (`src/modules/imports/price-header.ts`): dưới «nghìn đồng», số trần nhân 1.000 ra từ 1 tới
   100 tỷ được ghi luôn và Xem trước nói rõ; cột gõ đủ đồng dưới tiêu đề ấy vì thế bị đọc cao gấp 1.000 lần. Số trần từ 1 tới
   100 triệu dưới tiêu đề triệu, tỷ, ngoại tệ hay có chữ lạ thì hỏi; dưới tiêu đề mỗi m², số trần và ô
@@ -209,3 +211,6 @@ qua cửa server của `src/modules/listings/`; phần học qua `src/modules/co
   từ để ngoài bảng.
 - 2026-12-25 — Hàng `man-ket-neu-dong-bi-bo` (`_acceptance/man-ket-neu-dong-bi-bo/`): màn kết và hộp dán nêu từng dòng đã
   hứa mà chưa thêm được; trước đó người nạp chỉ thấy con số «Đã thêm» nhỏ hơn số đã hứa.
+- 2026-12-26 — Hàng `gia-chua-ro-don-vi` (`_acceptance/gia-chua-ro-don-vi/`): ô có cả dấu chấm lẫn dấu phẩy luôn được hỏi; số
+  viết một nhóm ba chữ số sau dấu phẩy mà chưa ai nói đơn vị thì hỏi như viết chấm; các số nhỏ của một cột giá hỏi một câu
+  chung, trả lời một lần cho cả cột.

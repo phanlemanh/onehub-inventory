@@ -269,6 +269,7 @@ function PasteAddPreview({ columns, block, pickAgent, onApplied, onClose }: Past
   if (applied)
     return (
       <FormDialog
+        box={{ exempt: "the result of a paste: nothing is typed and nothing is sent" }}
         open
         onOpenChange={(next) => {
           if (next) return;
@@ -297,6 +298,7 @@ function PasteAddPreview({ columns, block, pickAgent, onApplied, onClose }: Past
 
   return (
     <FormDialog
+      box={{ exempt: "ticks of one paste, nothing typed: the paste can be made again" }}
       open
       onOpenChange={(next) => {
         // A write under way finishes before the dialog goes: closing it would drop the batches still to send.

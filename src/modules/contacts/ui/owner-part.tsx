@@ -538,7 +538,16 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
     closeDraft();
     closeEdit();
   });
-  useRecordLeave(draft || edit ? bothLeave : null);
+  const typedOwners = () => {
+    // Of an owner on file, only what the person typed: what the server showed of them goes with the right to see it.
+    const own = edit && ownWords(edit);
+    const said = [
+      ...(draft ? [draft.fullName, draft.phone] : []),
+      ...(own ? [own.fullName, ...own.phones] : []),
+    ];
+    return said.filter((word) => word.trim() !== "").join("\n");
+  };
+  useRecordLeave(draft || edit ? { ...bothLeave, typed: typedOwners } : null);
   const { ask, dialog } = useRecordAsk();
 
   // The page read what it knows of them before the owners were read here: somebody may have been edited in between.

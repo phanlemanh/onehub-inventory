@@ -73,6 +73,7 @@ vi.mock("@/components/templates/notify", () => ({
   notify: (_: string, { message, detail = "" }: { message: string; detail?: string }) =>
     bannered.push(`${message}. ${detail}`),
   notifyResult: ({ message }: { message: string }) => told.push(message),
+  dismissStaying: () => {},
 }));
 
 /** The answers still to come, oldest first; what was asked is kept to read. */

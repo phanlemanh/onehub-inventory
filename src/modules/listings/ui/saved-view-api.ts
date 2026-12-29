@@ -2,7 +2,12 @@
 // The requests themselves sit in the components that send them, each behind its row of the permission table (row 9e).
 import { sameView, type GridView } from "@/components/candidate/grid-view";
 
-import type { SavedView, SavedViewNameError, SavedViewState } from "../saved-view";
+import {
+  SAVED_VIEWS_BASE_PATH,
+  type SavedView,
+  type SavedViewNameError,
+  type SavedViewState,
+} from "../saved-view";
 
 import { QUERY_WORD } from "./query-words";
 
@@ -15,7 +20,12 @@ export function savedViewHref(id: string): string {
 
 export type SaveOutcome =
   | { ok: true; view: SavedView }
-  | { ok: false; error: SavedViewNameError | "refused" | "gone" | "failed" };
+  | {
+      ok: false;
+      error: SavedViewNameError | "refused" | "gone" | "failed";
+      /** Signed out: the same name sent again would fail again. */
+      over?: true;
+    };
 
 const NAME_ERRORS: readonly string[] = ["name-empty", "name-too-long", "name-taken"];
 
@@ -58,6 +68,7 @@ export async function readOutcome(request: Promise<Response>): Promise<SaveOutco
     }
     if (res.status === 403) return { ok: false, error: "refused" };
     if (res.status === 404) return { ok: false, error: "gone" };
+    if (res.status === 401) return { ok: false, error: "failed", over: true };
     if (res.status === 400) {
       const body = (await res.json().catch(() => ({}))) as { error?: string };
       if (body.error && NAME_ERRORS.includes(body.error))
@@ -68,5 +79,12 @@ export async function readOutcome(request: Promise<Response>): Promise<SaveOutco
     return { ok: false, error: "failed" };
   }
 }
+
+/** Whether the person still has a view of this screen; null when the server does not say. */
+export const viewThere = (id: string) => async (): Promise<boolean | null> => {
+  const res = await fetch(`${SAVED_VIEWS_BASE_PATH}?screen=inventory`, { cache: "no-store" });
+  if (!res.ok) return null;
+  return ((await res.json()) as { views: SavedView[] }).views.some((v) => v.id === id);
+};
 
 export const JSON_HEADERS = { "content-type": "application/json" };

@@ -12,9 +12,11 @@ import { useOpenings } from "@/components/candidate/late-answer";
 import type { RecordAction } from "@/components/candidate/row-actions";
 import type { RegionPhoneList } from "@/components/candidate/phone-list";
 import { RecordField } from "@/components/candidate/record-field";
+import { canSendAgain, useWayBack, type WayBackProps } from "@/components/candidate/way-back";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { notifyResult } from "@/components/templates/notify";
 import { PageHeader } from "@/components/templates/page-header";
+import { PermittedAction } from "@/modules/identity/ui";
 import { EMPTY } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -22,9 +24,9 @@ import { label } from "../index";
 import type { CompanyLayer, LayerPendingProject } from "../layer-types";
 
 import { LAYER_COPY, LINK_COPY as C, type ForcedState } from "./copy";
-import { LAYER_API, LayerForm } from "./layer-dialogs";
+import { LAYER_API, layerHas, LayerForm } from "./layer-dialogs";
 import { ProjectField } from "./project-field";
-import { NO_PROJECT, projectRefusal, projectToSend } from "./project-suggest";
+import { NO_PROJECT, projectRefusal, projectToSend, type ProjectDraft } from "./project-suggest";
 
 const unitWord = () => label("Unit").toLocaleLowerCase("vi");
 
@@ -58,6 +60,8 @@ type Answer<T> =
       stale?: boolean;
       /** No plain answer: the sentence speaks of the choice still in the dialog. */
       lost?: true;
+      /** The same press again would be refused again (`canSendAgain`). */
+      over?: boolean;
     };
 
 /** Sends one press for this project and turns the answer into what the dialog shows; never throws. */
@@ -80,7 +84,7 @@ async function press<T>(
     const unknown = projectRefusal(body?.error);
     return unknown
       ? { ok: false, error: unknown, at: "project" }
-      : { ok: false, error: copy.failed, lost: true };
+      : { ok: false, error: copy.failed, lost: true, over: !canSendAgain(res.status) };
   } catch {
     return { ok: false, error: copy.failed, lost: true };
   }
@@ -93,11 +97,27 @@ interface DialogProps {
   onAfter: (after: { message: string; read?: boolean } | { stale: true }) => void;
 }
 
+/** What the link's dialog held when it was left. */
+interface LinkDraft {
+  project: LayerPendingProject;
+  choice: ProjectDraft;
+}
+
 /** What both dialogs keep: the sentence of the last failure and whether a press is on its way. */
-function usePress({ project, onClose, onAfter }: DialogProps) {
+function usePress({
+  project,
+  onClose,
+  onAfter,
+  start,
+  onLeft,
+}: DialogProps & WayBackProps<LinkDraft>) {
   // Left while it is sent, with another project's dialog open since: the answer is told, and closes only its own.
   const openings = useOpenings();
-  const [failure, setFailure] = useState<Extract<Answer<never>, { ok: false }> | null>(null);
+  const [failure, setFailure] = useState<Extract<Answer<never>, { ok: false }> | null>(() => {
+    const at = start?.errors["project"] ? "project" : "form";
+    const error = start?.errors[at];
+    return error ? { ok: false, error, ...(at === "project" ? { at } : {}) } : null;
+  });
   const [busy, setBusy] = useState(false);
   return {
     failure,
@@ -115,7 +135,12 @@ function usePress({ project, onClose, onAfter }: DialogProps) {
         if (failure?.stale) onAfter({ stale: true });
       },
     },
-    run: async <T,>(send: () => Promise<Answer<T>>, done: (result: T) => string) => {
+    /** `choice`: what goes back to the screen when the dialog was left and the press failed; none where nothing is chosen. */
+    run: async <T,>(
+      send: () => Promise<Answer<T>>,
+      done: (result: T) => string,
+      choice?: ProjectDraft,
+    ) => {
       setBusy(true);
       const still = openings.sent();
       const answer = await send();
@@ -125,11 +150,18 @@ function usePress({ project, onClose, onAfter }: DialogProps) {
         else setFailure(answer);
       }
       if (answer.ok) onAfter({ message: done(answer.result), read: true });
-      else if (!still())
-        onAfter({
-          message: `${project.name}: ${answer.lost ? LAYER_COPY.failedLater : answer.error}`,
-          read: answer.stale ?? false,
-        });
+      else if (!still()) {
+        const message = `${project.name}: ${answer.lost ? LAYER_COPY.failedLater : answer.error}`;
+        if (choice && onLeft && !answer.refused && !answer.over)
+          onLeft({
+            name: project.name,
+            message,
+            draft: { project, choice },
+            errors: { [answer.at ?? "form"]: answer.error },
+            there: layerHas((layer) => layer.pendingProjects.some((p) => p.id === project.id)),
+          });
+        else onAfter({ message, read: answer.stale ?? false });
+      }
     },
   };
 }
@@ -138,12 +170,12 @@ function usePress({ project, onClose, onAfter }: DialogProps) {
  * Links one project: the units that will move, said first, and the catalog's projects to choose from, those close to the
  * company's name on top. Nothing is chosen for the person; a failed save keeps the choice.
  */
-function LinkDialog(props: DialogProps) {
+function LinkDialog({ onLeft, ...props }: DialogProps & WayBackProps<LinkDraft>) {
   const { project } = props;
   const id = useId();
   const u = unitWord();
-  const [draft, setDraft] = useState(NO_PROJECT);
-  const p = usePress(props);
+  const [draft, setDraft] = useState(props.start?.draft.choice ?? NO_PROJECT);
+  const p = usePress({ ...props, onLeft });
   const problem = p.form.errors["project"];
 
   function submit() {
@@ -170,13 +202,16 @@ function LinkDialog(props: DialogProps) {
           },
         ),
       (r) => C.link.done(r, catalogName(chosen ?? { name: draft.typed.trim() }), u),
+      draft,
     );
   }
 
   return (
     <LayerForm
+      box="typed"
       {...p.form}
       slot="link-dialog"
+      resumed={props.start !== undefined}
       title={C.link.open}
       description={C.link.what(project.units, project.name, u)}
       submitLabel={LAYER_COPY.save}
@@ -215,11 +250,13 @@ function UnlinkDialog(props: DialogProps) {
   const p = usePress(props);
   return (
     <LayerForm
+      box="answer"
       {...p.form}
       slot="unlink-dialog"
       title={C.unlink.title(project.name)}
       description={C.unlink.what(project.units, u)}
       submitLabel={C.unlink.open}
+      irreversible={project.id}
       busyLabel={C.unlink.busy}
       onSubmit={() =>
         void p.run<{ returned: number; stayed: number }>(
@@ -314,7 +351,11 @@ export function PendingProjectsPart({
     ];
   };
   const opened = projects.find((p) => p.id === open?.id);
-  const Dialog = open?.linked ? UnlinkDialog : LinkDialog;
+  const way = useWayBack<LinkDraft>();
+  const onAfter: DialogProps["onAfter"] = (after) => {
+    if ("message" in after) notifyResult({ message: after.message });
+    if (!("message" in after) || after.read) setTick((t) => t + 1);
+  };
 
   return (
     <div
@@ -348,15 +389,36 @@ export function PendingProjectsPart({
         resizeName="pending-projects"
       />
       {opened ? (
-        <Dialog
-          key={opened.id}
-          project={opened}
-          onClose={() => setOpen(null)}
-          onAfter={(after) => {
-            if ("message" in after) notifyResult({ message: after.message });
-            if (!("message" in after) || after.read) setTick((t) => t + 1);
-          }}
-        />
+        open?.linked ? (
+          <UnlinkDialog
+            key={opened.id}
+            project={opened}
+            onClose={() => setOpen(null)}
+            onAfter={onAfter}
+          />
+        ) : (
+          <LinkDialog
+            key={opened.id}
+            project={opened}
+            onClose={() => setOpen(null)}
+            onAfter={onAfter}
+            onLeft={way.offer}
+          />
+        )
+      ) : null}
+      {way.back ? (
+        <PermittedAction action="linkPendingSubdivision">
+          <LinkDialog
+            key={`again-${way.back.n}`}
+            project={
+              projects.find((p) => p.id === way.back?.draft.project.id) ?? way.back.draft.project
+            }
+            onClose={way.close}
+            onAfter={onAfter}
+            start={way.back}
+            onLeft={way.offer}
+          />
+        </PermittedAction>
       ) : null}
     </div>
   );

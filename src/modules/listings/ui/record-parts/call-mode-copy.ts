@@ -4,12 +4,24 @@
 // in call-copy.ts: one place each.
 import type { ConceptCode } from "../../../../generated/labels";
 
+import { hasMixedMarks } from "../../edit-rules";
+
+import { CALL_COPY } from "./call-copy";
 import type { CallDetail, CallProblem } from "./call-mode-rules";
 import { COMPARE_COPY } from "./compare-copy";
 
 type Word = (code: ConceptCode) => string;
 
-const lower = (text: string) => text.toLocaleLowerCase("vi");
+/**
+ * The sentence of a field whose words do not read, `usual`, unless they are a number with both marks: that one names
+ * itself, as in every other price field, for the person sees a price in it (row gia-chua-ro-don-vi, AC-1).
+ */
+const unreadAs = (typed: string, usual: string): string =>
+  hasMixedMarks(typed) ? CALL_COPY.notUnderstood(typed) : usual;
+
+/** Why the floor does not read. */
+export const floorUnread = (typed: string): string =>
+  unreadAs(typed, COMPARE_COPY.field.unreadable);
 
 export const CALL_MODE_COPY = {
   results: "Kết quả cuộc gọi",
@@ -70,16 +82,20 @@ export const CALL_MODE_COPY = {
         : p === "price"
           ? typed.trim() === ""
             ? `Cần giá mới để ghi «${w("OwnerCallPriceLowered")}».`
-            : `Chưa hiểu «${typed.trim()}» — gõ như 4,65 tỷ hoặc 950 triệu.`
+            : CALL_COPY.notUnderstood(typed)
           : p === "unchanged"
             ? "Giá mới bằng giá đang chào — không có gì để đổi."
             : p === "close-price"
-              ? `Cần ${lower(w("ClosePrice"))} để ghi.`
-              : p === "floor-unreadable"
-                ? COMPARE_COPY.field.unreadable
-                : p === "floor-range"
-                  ? COMPARE_COPY.field.range
-                  : "Ghi chú dài quá 500 ký tự.",
+              ? unreadAs(typed, CALL_COPY.closePriceNeeded(w))
+              : p === "net"
+                ? CALL_COPY.notUnderstood(typed)
+                : p === "broker"
+                  ? CALL_MODE_COPY.calc.brokerRange
+                  : p === "floor-unreadable"
+                    ? floorUnread(typed)
+                    : p === "floor-range"
+                      ? COMPARE_COPY.field.range
+                      : "Ghi chú dài quá 500 ký tự.",
   saved: (unit: string) => `Đã lưu cuộc gọi của ${unit}.`,
   reload: "Tải lại",
 } as const;

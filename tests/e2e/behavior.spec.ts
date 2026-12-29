@@ -7,7 +7,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { blocksGone, SHOWN_SKELETON } from "../../tools/e2e_templates/settle";
-import { dungYen } from "./dung-yen";
+import { dungYen, pressAnswer } from "./dung-yen";
 import { suaTrang } from "./sua-trang";
 
 const PROTO = "/proto/hanh-vi-trong-luoi-khung";
@@ -217,7 +217,7 @@ test.describe("behavior", () => {
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(openers(page).first()).toHaveText(firstCode ?? "");
     await page.getByRole("button", { name: "Gỡ căn đầu" }).click();
-    await page.getByRole("dialog").getByRole("button", { name: "Gỡ căn" }).click();
+    await pressAnswer(page.getByRole("dialog").getByRole("button", { name: "Gỡ căn" }));
     await expect(openers(page).first()).not.toHaveText(firstCode ?? "");
   });
 
