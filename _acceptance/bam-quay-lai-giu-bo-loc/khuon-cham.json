@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "den": "d181b76b51118936661da873f1e558f74a9dad65",
-  "base": "bcce9bece43d3c4ba0d9f6f226dc8e2104a17340",
+  "den": "2d246d0e650b1185c835417dadd34186b70cf16e",
+  "base": "d9f1e990d3fd6e7fc534c9d161558b23e2693610",
   "ghim": {
     "app-frame": "8cd466c89f57401bd8170356f6be83d5aa528975",
     "dang-nhap": "f38f955e60cb5db33bb5a3ed743f88d5565546d4",
@@ -14,26 +14,14 @@
     "trang-chu": "5c48f89124ce4c254ee247e5d6a885b8fa40cee6"
   },
   "theo_khuon": [
-    "src/app/(app)/contacts/page.tsx",
-    "src/app/(app)/layout.tsx",
-    "src/modules/contacts/ui/contacts-grid.tsx",
-    "src/modules/listings/ui/inventory-grid.tsx",
-    "src/modules/listings/ui/record-parts/keeper-change.tsx"
+    "src/modules/listings/ui/inventory-grid.tsx"
   ],
   "lech_moi": [],
-  "no_cu": [
-    {
-      "tep": "src/modules/listings/ui/record-parts/draft-move.tsx",
-      "khoi": "RecordPanel",
-      "loai": "khuon",
-      "so": 1,
-      "nhom": "ho-so-can"
-    }
-  ],
+  "no_cu": [],
   "khong_do": [
     "src/app/(app)/inventory/page.tsx — nhập động"
   ],
-  "ngoai_ban_do": 54,
+  "ngoai_ban_do": 15,
   "nhom": [
     "app-frame",
     "dang-nhap",
