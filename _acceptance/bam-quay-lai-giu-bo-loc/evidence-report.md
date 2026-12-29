@@ -2,12 +2,12 @@
 schema_version: 2
 feature_slug: bam-quay-lai-giu-bo-loc
 verdict: REJECT
-failed_evals: [E8]
+failed_evals: []
 reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 2d246d0e650b1185c835417dadd34186b70cf16e
+verified_commit: 4826e927e407668cf4f93ebcfda68c3974bc4717
 human_signoff:
 ---
 
@@ -17,23 +17,23 @@ lệnh eval chạy với môi trường của phiên chấm — kho chưa khai f
 
 | Eval | Criterion | Executor | Verdict |
 |---|---|---|---|
-| E1 | AC-1 | test | PASS |
-| E2 | AC-3 | test | PASS |
-| E3 | AC-5 | test | PASS |
-| E4 | AC-6 | test | PASS |
-| E5 | AC-7 | test | PASS |
+| E1 | AC-1 | test | PASS (mang từ vòng 4) |
+| E2 | AC-3 | test | PASS (mang từ vòng 4) |
+| E3 | AC-5 | test | PASS (mang từ vòng 4) |
+| E4 | AC-6 | test | PASS (mang từ vòng 4) |
+| E5 | AC-7 | test | PASS (mang từ vòng 4) |
 | E6 | AC-8 | test | PASS |
-| E7 | AC-9 | test | PASS |
-| E8 | AC-9 | script | FAIL |
-| E9 | AC-3 | ui-check | PASS |
-| E10 | AC-3 | script | PASS |
-| E11 | AC-3 | script | PASS |
-| E12 | AC-10 | test | PASS |
-| E13 | AC-10 | test | PASS |
+| E7 | AC-9 | test | PASS (mang từ vòng 4) |
+| E8 | AC-9 | script | PASS |
+| E9 | AC-3 | ui-check | PASS (mang từ vòng 4) |
+| E10 | AC-3 | script | PASS (mang từ vòng 4) |
+| E11 | AC-3 | script | PASS (mang từ vòng 4) |
+| E12 | AC-10 | test | PASS (mang từ vòng 4) |
+| E13 | AC-10 | test | PASS (mang từ vòng 4) |
 
-Lượt này bị trả lại vì một mục: phép tự kiểm độ nhạy của các bài đo (E8, AC-9). Phép này cố ý làm hỏng sản phẩm hoặc bài đo trên một bản sao rồi đòi bài tương ứng phải đỏ đúng lý do. Kết quả là 121 trên 124 lỗi cài vào làm bài đỏ đúng, còn 3 lỗi thì không. Các eval máy còn lại và ba lệnh chung đều đạt.
+Lượt này bị trả lại vì một mục không gắn với eval nào: bộ kiểm chung của cả kho (`make check`) có 1 bài đỏ. Trong 21407 bài có 21398 bài đạt và 8 bài bỏ qua; bài đỏ nằm ở 1 trong 706 tệp. Đoạn đầu ra còn lưu không nêu tên bài ấy, nên chưa biết nó thuộc tính năng này hay chỗ khác.
 
-Trong 3 lỗi ấy mới xác định được 1: dòng «Ngoài-4: một việc người dùng làm bị bỏ sót» vẫn đòi con số 16 ô, trong khi bài đo nay đếm 22 ô. Đây là lỗi của phép đo, không phải của sản phẩm. Đoạn đầu ra còn lưu không cho biết 2 lỗi còn lại là gì, nên sửa riêng con số này chưa chắc làm E8 đạt. Chi tiết nằm trong `review-findings.md`.
+Mọi eval đều đạt. E6 và E8 chạy lại ở lượt này; phép tự kiểm độ nhạy (E8) nay làm đỏ đúng 124 trên 124 lỗi cài vào. 11 eval còn lại mang sang từ lượt 4. Bản dựng sản phẩm và bộ bài trình duyệt (`DATABASE_URL= make e2e`) đều đạt.
 
 ## Evidence
 
@@ -43,8 +43,9 @@ Trong 3 lỗi ấy mới xác định được 1: dòng «Ngoài-4: một việc
   baseline: n-a
   verifier: _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh
   verified_at: 2026-12-29T13:11:17Z
+  carried_from_round: 4
   output: |
-    gac-hydration: 0 canh bao
+    carry-forward từ round 4 — delta không chạm paths của eval
 
 - eval: E2
   run_id: minted-bam-quay-lai-giu-bo-loc-E2-r4
@@ -52,8 +53,9 @@ Trong 3 lỗi ấy mới xác định được 1: dòng «Ngoài-4: một việc
   baseline: n-a
   verifier: _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh
   verified_at: 2026-12-29T13:11:17Z
+  carried_from_round: 4
   output: |
-    gac-hydration: 0 canh bao
+    carry-forward từ round 4 — delta không chạm paths của eval
 
 - eval: E3
   run_id: minted-bam-quay-lai-giu-bo-loc-E3-r4
@@ -61,8 +63,9 @@ Trong 3 lỗi ấy mới xác định được 1: dòng «Ngoài-4: một việc
   baseline: n-a
   verifier: _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh
   verified_at: 2026-12-29T13:11:17Z
+  carried_from_round: 4
   output: |
-    gac-hydration: 0 canh bao
+    carry-forward từ round 4 — delta không chạm paths của eval
 
 - eval: E4
   run_id: r4-l4-1-20261229131117
@@ -70,8 +73,9 @@ Trong 3 lỗi ấy mới xác định được 1: dòng «Ngoài-4: một việc
   baseline: n-a
   verifier: _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh
   verified_at: 2026-12-29T13:11:17Z
+  carried_from_round: 4
   output: |
-    gac-hydration: 0 canh bao
+    carry-forward từ round 4 — delta không chạm paths của eval
 
 - eval: E5
   run_id: r4-l5-1-20261229131117
@@ -79,15 +83,16 @@ Trong 3 lỗi ấy mới xác định được 1: dòng «Ngoài-4: một việc
   baseline: n-a
   verifier: _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh
   verified_at: 2026-12-29T13:11:17Z
+  carried_from_round: 4
   output: |
-    gac-hydration: 0 canh bao
+    carry-forward từ round 4 — delta không chạm paths của eval
 
 - eval: E6
-  run_id: minted-bam-quay-lai-giu-bo-loc-E6-r4
+  run_id: minted-bam-quay-lai-giu-bo-loc-E6-r5
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh
-  verified_at: 2026-12-29T13:11:17Z
+  verified_at: 2026-12-29T15:26:20Z
   output: |
     (lệnh chạy xong, đoạn cuối đầu ra không có dòng nào ngoài mã kết thúc)
 
@@ -97,21 +102,18 @@ Trong 3 lỗi ấy mới xác định được 1: dòng «Ngoài-4: một việc
   baseline: n-a
   verifier: _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh
   verified_at: 2026-12-29T13:11:17Z
+  carried_from_round: 4
   output: |
-    gac-bien-dich: 0 dong bien dich, 0 dong tai lai trong pha bai
+    carry-forward từ round 4 — delta không chạm paths của eval
 
 - eval: E8
-  run_id: minted-bam-quay-lai-giu-bo-loc-E8-r4
-  exit_code: 1
+  run_id: minted-bam-quay-lai-giu-bo-loc-E8-r5
+  exit_code: 0
   baseline: n-a
   verifier: _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh
-  verified_at: 2026-12-29T13:11:17Z
+  verified_at: 2026-12-29T15:26:20Z
   output: |
-    RED  | the page read again closes the open unit | Error: the open unit closed
-    RED  | the page read again makes a step | Error: after «has the page read again»: step 2 for 1, list «Trạng thái · 60», address «», left with «», which lists «Trạng thái · 60»
-    RED  | Ngoài-3: a double press saves the call | Error: saved: on «Lưu», 90 ms apart
-    RED  | Ngoài-5: the watch looks at another door | Error: expect(received).toEqual(expected) // deep equality
-    121 of 124 faults turn their case red
+    124 of 124 faults turn their case red
 
 - eval: E9
   run_id: 20261229131117
@@ -119,6 +121,7 @@ Trong 3 lỗi ấy mới xác định được 1: dòng «Ngoài-4: một việc
   baseline: n-a
   verifier: _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh
   verified_at: 2026-12-29T13:11:17Z
+  carried_from_round: 4
   screenshot: evidence/E9-step1.png
   observed: |
     Đã mở cả 12 ảnh bằng Read.
@@ -137,24 +140,28 @@ Trong 3 lỗi ấy mới xác định được 1: dòng «Ngoài-4: một việc
     dia-chi.txt: cả hai ảnh của mỗi cặp cùng địa chỉ. Căn chờ khớp: /settings/pending-units?match=waiting. Bảng hàng và góc nhìn: /inventory?status=Incomplete (không kèm view= hay tham số khác).
     Không ảnh nào có khung trống, không có chữ bị cắt mới ở ảnh quay lại.
   network_observed: n-a (driver)
+  output: |
+    carry-forward từ round 4 — delta không chạm paths của eval
 
 - eval: E10
   run_id: minted-bam-quay-lai-giu-bo-loc-E10-r4
   exit_code: 0
-  baseline: green
+  baseline: n-a
   verifier: config:executors.design.floor
   verified_at: 2026-12-29T13:11:17Z
+  carried_from_round: 4
   output: |
-    (lệnh chạy xong, đoạn cuối đầu ra không có dòng nào ngoài mã kết thúc)
+    carry-forward từ round 4 — delta không chạm paths của eval
 
 - eval: E11
   run_id: minted-bam-quay-lai-giu-bo-loc-E11-r4
   exit_code: 0
-  baseline: green
+  baseline: n-a
   verifier: config:executors.design.khuon
   verified_at: 2026-12-29T13:11:17Z
+  carried_from_round: 4
   output: |
-    15 tệp giao diện ngoài bản đồ
+    carry-forward từ round 4 — delta không chạm paths của eval
 
 - eval: E12
   run_id: minted-bam-quay-lai-giu-bo-loc-E12-r4
@@ -162,8 +169,9 @@ Trong 3 lỗi ấy mới xác định được 1: dòng «Ngoài-4: một việc
   baseline: n-a
   verifier: _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh
   verified_at: 2026-12-29T13:11:17Z
+  carried_from_round: 4
   output: |
-    gac-hydration: 0 canh bao
+    carry-forward từ round 4 — delta không chạm paths của eval
 
 - eval: E13
   run_id: minted-bam-quay-lai-giu-bo-loc-E13-r4
@@ -171,25 +179,30 @@ Trong 3 lỗi ấy mới xác định được 1: dòng «Ngoài-4: một việc
   baseline: n-a
   verifier: _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh
   verified_at: 2026-12-29T13:11:17Z
+  carried_from_round: 4
   output: |
-    gac-hydration: 0 canh bao
+    carry-forward từ round 4 — delta không chạm paths của eval
 
 ### Lệnh suite (hồi quy)
 
 - cmd: make check
-  run_id: minted-bam-quay-lai-giu-bo-loc-SUITE-make_check-r4
-  exit_code: 0
-  verified_at: 2026-12-29T13:11:17Z
+  run_id: minted-bam-quay-lai-giu-bo-loc-SUITE-make_check-r5
+  exit_code: 2
+  verified_at: 2026-12-29T15:26:20Z
+  output: |
+    Test Files  1 failed | 705 passed (706)
+          Tests  1 failed | 21398 passed | 8 skipped (21407)
+    make: *** [test] Error 1
 
 - cmd: npm run build
-  run_id: minted-bam-quay-lai-giu-bo-loc-SUITE-build-r4
+  run_id: minted-bam-quay-lai-giu-bo-loc-SUITE-build-r5
   exit_code: 0
-  verified_at: 2026-12-29T13:11:17Z
+  verified_at: 2026-12-29T15:26:20Z
 
 - cmd: DATABASE_URL= make e2e
-  run_id: minted-bam-quay-lai-giu-bo-loc-SUITE-DATABASE_URL_make_e2e-r4
+  run_id: r5-l5-1-20261229152620
   exit_code: 0
-  verified_at: 2026-12-29T13:11:17Z
+  verified_at: 2026-12-29T15:26:20Z
 
 ## Known limits
 
@@ -197,20 +210,9 @@ Trong 3 lỗi ấy mới xác định được 1: dòng «Ngoài-4: một việc
 
 ## Analyst
 
+carried từ round 4 — baseline không đo lại round này
+
 Eval không phân biệt (xanh trên cả nhánh lẫn mã nền, chứng minh lưới chung chứ không chứng minh tính năng): E10, E11. Cả hai là lưới giữ hồi quy về thiết kế, không phải bằng chứng riêng cho AC-3.
-
-### Baseline khong do
-
-- bash _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh pending: bo qua baseline: tep _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh co o cay dang kiem nhung chua co o merge-base d9f1e990d3fd6e7fc534c9d161558b23e2693610 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh inventory: bo qua baseline: tep _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh co o cay dang kiem nhung chua co o merge-base d9f1e990d3fd6e7fc534c9d161558b23e2693610 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh kinds: bo qua baseline: tep _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh co o cay dang kiem nhung chua co o merge-base d9f1e990d3fd6e7fc534c9d161558b23e2693610 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh same-screen: bo qua baseline: tep _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh co o cay dang kiem nhung chua co o merge-base d9f1e990d3fd6e7fc534c9d161558b23e2693610 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh ways-on: bo qua baseline: tep _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh co o cay dang kiem nhung chua co o merge-base d9f1e990d3fd6e7fc534c9d161558b23e2693610 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh first-read: bo qua baseline: tep _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh co o cay dang kiem nhung chua co o merge-base d9f1e990d3fd6e7fc534c9d161558b23e2693610 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh tightened: bo qua baseline: tep _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh co o cay dang kiem nhung chua co o merge-base d9f1e990d3fd6e7fc534c9d161558b23e2693610 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh faults: bo qua baseline: tep _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh co o cay dang kiem nhung chua co o merge-base d9f1e990d3fd6e7fc534c9d161558b23e2693610 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh nav-entry: bo qua baseline: tep _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh co o cay dang kiem nhung chua co o merge-base d9f1e990d3fd6e7fc534c9d161558b23e2693610 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh walks: bo qua baseline: tep _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh co o cay dang kiem nhung chua co o merge-base d9f1e990d3fd6e7fc534c9d161558b23e2693610 — eval moi, chay tren code cu khong phan biet gi
 
 ## Variance
 
@@ -224,4 +226,6 @@ Round 2: mọi eval đạt (E11 mang sang từ lượt 1), ba lệnh chung xanh.
 
 Round 3: chấm lại trên mã đã đổi, mọi eval đạt (có thêm E13; E11 chạy lại), ba lệnh chung xanh. Soát mã còn một mục mức vừa trong hợp đồng ở AC-9; chờ người quyết.
 
-Round 4: E8 failed — 3 trong 124 lỗi cài vào không làm bài đỏ đúng lý do; một trong số đó đã xác định là dòng «Ngoài-4» còn ghim số ô cũ (16 thay vì 22) sau khi ghép khung hồ sơ mới. Đã quá mức 3 lượt của khuôn hồ sơ, nên việc đi tiếp cần đưa lên người quyết.
+Round 4: E8 failed — 3 trong 124 lỗi cài vào không làm bài đỏ đúng lý do; một trong số đó đã xác định là dòng «Ngoài-4» còn ghim số ô cũ (16 thay vì 22) sau khi ghép khung hồ sơ mới.
+
+Round 5: mọi eval đạt (E8 làm đỏ đúng 124 trên 124), nhưng `make check` đỏ 1 bài. Đã quá mức 3 lượt của khuôn hồ sơ, nên việc đi tiếp cần đưa lên người quyết.
