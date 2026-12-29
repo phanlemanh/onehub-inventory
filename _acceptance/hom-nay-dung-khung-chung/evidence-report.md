@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: f1ff0716a5da6c4f6891c1f8860f0f92c8182091
+verified_commit: d0b29195b14238c471c1b5091d19c163bbb7cf2e
 human_signoff: Manh Phan 2026-12-29
 ---
 
@@ -316,3 +316,7 @@ Round 1: E4 failed — một ca trong `tests/hom-nay-dung-khung-chung/today-mess
 Round 2: E12 failed — chữ bị cắt ở thanh công cụ của lưới Bảng hàng (1024 và 768), ngoài khung. So với bản chính sau vòng: hai chỗ cắt ấy có sẵn trên nhánh chính. Returned to implementation.
 
 Round 3: mọi eval đạt. Từ vòng 2 đến vòng này: câu xem ảnh của E12 được thu hẹp theo lời duyệt của chủ kho; khai thêm `paths`; bài lưu lúc đang rời đòi đúng câu báo hỏng; sửa lỗi bấm Lùi làm mất câu hỏi ở ngăn gửi (record-panel.tsx).
+
+### Re-pin lần 1 — 2026-12-29, do test file of E2 waits for the record frame before a press (d0b29195b); product code unchanged
+run_id: repin-20261229T153929Z-94948
+sha: d0b29195b14238c471c1b5091d19c163bbb7cf2e · suites: 3 lệnh exit 0 · evals: 18/18 eval máy đạt kỳ vọng · ngoài làn máy: E12 · AC không có chốt máy: AC-12 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · giữ theo phần đổi từ f1ff071 (paths không giao phần đổi, không chạy lại): E1←minted-hom-nay-dung-khung-chung-E1-r3, E2A←minted-hom-nay-dung-khung-chung-E2A-r3, E3←minted-hom-nay-dung-khung-chung-E3-r3, E3B←minted-hom-nay-dung-khung-chung-E3B-r3, E4←minted-hom-nay-dung-khung-chung-E4-r3, E4B←minted-hom-nay-dung-khung-chung-E4B-r3, E5←minted-hom-nay-dung-khung-chung-E5-r3, E6←minted-hom-nay-dung-khung-chung-E6-r3, E7←minted-hom-nay-dung-khung-chung-E7-r3, E8←minted-hom-nay-dung-khung-chung-E8-r3, E9←minted-hom-nay-dung-khung-chung-E9-r3, E10←minted-hom-nay-dung-khung-chung-E10-r3, E13←minted-hom-nay-dung-khung-chung-E13-r3 · chạy lại theo phần đổi: E2 (vùng bị chạm: tests/e2e-db/hom-nay.spec.ts), E11 (vùng bị chạm: _acceptance/hom-nay-dung-khung-chung/decisions.jsonl), E14 (lệnh mang biến shell — không biết lệnh đọc tệp nào), E15 (lệnh mang biến shell — không biết lệnh đọc tệp nào), E16 (lệnh mang biến shell — không biết lệnh đọc tệp nào)
