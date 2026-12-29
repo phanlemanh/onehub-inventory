@@ -232,3 +232,12 @@ Bài cũ đổi lời đòi: `pending-address.test.ts` hôm nay đòi màn mở 
 - Bài đơn vị tự đưa bộ lọc đúng vào màn.
 
 Luật cho bài mới: ca nào cũng so ba thứ với nhau (địa chỉ, chữ trên nút, số dòng), và ca lỗi phải đỏ trên mã trước hàng này.
+
+## Hai bài của hàng khác đổi tên
+
+Tên đổi vì đòi hỏi của bài đổi theo sản phẩm. Hồ sơ nào so tên bài với một commit trước hàng này sẽ thấy hai tên cũ mất.
+
+| Tệp | Tên cũ | Tên mới |
+| --- | --- | --- |
+| `tests/don-mot-kieu/call-memory.test.tsx` | `$from · the person $turn: look first, nothing sent` | `$from · the person $turn: look first, nothing kept twice` |
+| `tests/don-mot-kieu/pending-address.test.ts` | `the page hands the word to the screen, the first of a repeated one` | `the screen opens with the word of the address on show, the first of a repeated one` |

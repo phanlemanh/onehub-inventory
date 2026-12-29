@@ -23,11 +23,15 @@ import { parseDataGridClipboardText } from "@/components/reui/data-grid/data-gri
 import { notifyResult } from "@/components/templates/notify";
 import { PermittedAction } from "@/modules/identity/ui";
 
-import type { UnitKeeper } from "../unit-search-types";
-
 import { ADD_ROW_COPY } from "./add-row-copy";
+import {
+  AddRowMemoryContext,
+  newAddRowMemory,
+  type AddRowMemory,
+  type RowMessage,
+} from "./add-row-memory";
 import { TypedCodeContext } from "./grid-visit";
-import { nextOnEnter, settleAdded, type AddRowStep, type WaitingAdd } from "./add-row-state";
+import { nextOnEnter, settleAdded, type AddRowStep } from "./add-row-state";
 import { useUnitSearch } from "./record-parts/draft-search";
 import { useListOpen } from "./record-parts/draft-asked";
 import { cursorIsFree } from "./record-parts/draft-cursor";
@@ -47,52 +51,6 @@ import { SuggestionList } from "./record-parts/draft-suggest-list";
 import { placeAt } from "./record-parts/draft-unit-code";
 import { RECORD_COPY } from "./record-copy";
 
-/** What the row says after an Enter: the unit already listed, the add that failed, or the unit just added. */
-type RowMessage =
-  | { kind: "listed"; listingId?: string; keeper?: UnitKeeper | null }
-  | { kind: "failed"; offline: boolean }
-  | { kind: "added"; code: string }
-  | null;
-
-/**
- * What the row keeps when the region draws it in another place: the first unit of an empty grid moves it from the line
- * under the empty words to the table's last row, a new mount of it (AC-3).
- */
-export interface AddRowKept {
-  /** What the row last said. */
-  message: RowMessage;
-  /** Units added that the rows do not hold yet. */
-  waiting: readonly WaitingAdd[];
-  /** The input had the focus when a unit was added: a new mount of the row takes it back. */
-  refocus: boolean;
-  /** A unit is on its way: a second Enter sends nothing, from a new mount of the row either. */
-  sending: boolean;
-}
-
-/** Where that is kept: the caller holds one for its grid, so it outlives a mount of the row. */
-export interface AddRowMemory {
-  read: () => AddRowKept;
-  write: (next: AddRowKept) => void;
-  /** Tells the row on show of a write: what was sent from a mount before it is answered there. */
-  subscribe: (hears: () => void) => () => void;
-}
-
-export function newAddRowMemory(): AddRowMemory {
-  let kept: AddRowKept = { message: null, waiting: [], refocus: false, sending: false };
-  const heard = new Set<() => void>();
-  return {
-    read: () => kept,
-    write: (next) => {
-      kept = next;
-      heard.forEach((hears) => hears());
-    },
-    subscribe: (hears) => {
-      heard.add(hears);
-      return () => heard.delete(hears);
-    },
-  };
-}
-
 export interface AddRowProps {
   /** The rows the region holds, the rows the filters leave and the columns shown (DataRegion's add-row slot). */
   ctx: AddRowContext;
@@ -108,6 +66,8 @@ export interface AddRowProps {
   /** Kept by the caller across the row's mounts; without one the row keeps its own. */
   memory?: AddRowMemory;
 }
+
+export { newAddRowMemory };
 
 /** A paste with a tab or a line break is a block, even one row (the paste preview's own rule, isBlock). */
 const BLOCK_PASTE = /[\t\r\n]/;
@@ -154,8 +114,9 @@ type Added =
 
 function AddRowField({ ctx, draftOnly, onAdded, onPasteBlock, memory: given }: AddRowProps) {
   const [own] = useState(newAddRowMemory);
-  const memory = given ?? own;
-  // On the inventory page the code outlives the row: another address of the screen draws the list anew (row BL-1).
+  // On the inventory page the code and what was sent outlive the row, and its grid: another address of the screen draws
+  // the list anew, or is given a new grid (row BL-1). The code left without its lock could be sent twice.
+  const memory = useContext(AddRowMemoryContext) ?? given ?? own;
   const ownTyped = useState("");
   const [typed, setTyped] = useContext(TypedCodeContext) ?? ownTyped;
   const { open, setOpen, again, onOpenChange } = useListOpen();

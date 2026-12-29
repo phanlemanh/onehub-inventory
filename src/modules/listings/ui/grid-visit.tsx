@@ -26,6 +26,7 @@ import { leaveOpenRecord, onRecordAddress } from "@/components/candidate/data-re
 import type { ColumnFilters } from "@/components/candidate/grid-view";
 import { PlaceReopened } from "@/components/templates/app-shell/place-change";
 
+import { AddRowMemoryContext, newAddRowMemory } from "./add-row-memory";
 import { QUERY_WORD } from "./query-words";
 
 /** The words of the address the grid opens its filters from; the others (the open record, the draft) are not. */
@@ -407,7 +408,8 @@ export const TypedCodeContext = createContext<
  * the person goes to another address the page is a new one, and so is the grid; or it stays as it was, for the filters
  * picked in the list never reach the server: then the grid stays too, and opens the address in place as it opens a lit
  * entry pressed again. So what was saved in it, or is on its way, is not lost for the numbers the page was read with
- * (row BL-1, AC-7). The list itself is drawn anew either way; the code typed in its add row is kept here.
+ * (row BL-1, AC-7). The list itself is drawn anew either way; the code typed in its add row is kept here, with what the
+ * row said and whether a unit is on its way.
  *
  * `filters` and `readFailed` are the ones the grid is given.
  */
@@ -422,14 +424,21 @@ export function GridVisits({
 }) {
   const { visit, inPlace, address, going } = useGridVisit(filters, readFailed);
   const typed = useState("");
+  const [addRow] = useState(newAddRowMemory);
+  // A unit added a moment before would take the cursor to the row of the list the person went to.
+  useLayoutEffect(() => {
+    if (addRow.read().refocus) addRow.write({ ...addRow.read(), refocus: false });
+  }, [addRow, visit]);
   return (
     <AddressContext value={address}>
       <GoingContext value={going}>
         <InPlaceContext value={inPlace}>
           <TypedCodeContext value={typed}>
-            <PlaceReopened times={inPlace}>
-              <Fragment key={visit - inPlace}>{children}</Fragment>
-            </PlaceReopened>
+            <AddRowMemoryContext value={addRow}>
+              <PlaceReopened times={inPlace}>
+                <Fragment key={visit - inPlace}>{children}</Fragment>
+              </PlaceReopened>
+            </AddRowMemoryContext>
           </TypedCodeContext>
         </InPlaceContext>
       </GoingContext>

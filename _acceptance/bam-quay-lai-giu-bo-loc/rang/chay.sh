@@ -49,7 +49,7 @@ case "${1:-}" in
   pending | inventory | kinds | same-screen | ways-on | nav-entry | walks)
     turn
     [ "$1" != walks ] || built
-    web "$SPEC" "$1 · "
+    web "$SPEC" "${2:-$1 · }"
     ;;
   first-read) vt tests/bam-quay-lai/{page,visit,typing,orders,pace,draft-link,history,long-walks,first-draw}.test.tsx tests/bam-quay-lai/held.test.ts src/proxy.test.ts ;;
   tightened)

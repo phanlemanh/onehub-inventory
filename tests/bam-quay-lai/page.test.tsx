@@ -845,6 +845,61 @@ describe("the entry of the screen pressed over a filter, something begun in the 
     await enter();
     expect(answers, "it cannot be sent again").toHaveLength(2);
   });
+  // The page is read again for a building, so the grid there is a new one: what was sent from the row is still its own.
+  it.each([
+    ["is refused", 500, {}, "loi", "ZZ-9"],
+    ["was listed since", 409, {}, "da-co-tin", "ZZ-9"],
+    ["is added", 201, { id: "l-9", code: "ZZ-9" }, "vua-them", ""],
+  ])(
+    "a unit being added when a building is gone to %s: sent once, and said there",
+    async (_, status, body, state, left) => {
+      const answers: ((answer: Response) => void)[] = [];
+      P.doors.add = () => new Promise((ok) => answers.push(ok));
+      P.doors.units = [{ kind: "unit", upi: "u-9", unitNumber: "ZZ-9" }] as never;
+      const page = await start();
+      await P.typeIn(addBox(), "ZZ-9");
+      await act(() => new Promise<void>((ok) => setTimeout(ok, 600)));
+      const enter = async () => {
+        await act(async () => void fireEvent.keyDown(addBox(), { key: "Enter" }));
+        await P.settle();
+      };
+      await enter();
+      expect(answers, "control: on its way").toHaveLength(1);
+      window.history.pushState(null, "", at("building=[Toà] B1"));
+      await page.take("building=[Toà] B1");
+      expect(shown(), "control: the building").toEqual(ids(THREE));
+      await act(() => new Promise<void>((ok) => setTimeout(ok, 600)));
+      await enter();
+      expect(answers, "the unit was sent twice").toHaveLength(1);
+      refresh.mockClear();
+      await act(async () => answers[0]!(Response.json(body, { status })));
+      await P.settle();
+      expect(
+        P.slot("them-can-dong-trong")!.querySelector(`[data-state="${state}"]`),
+        "nobody says what became of the unit",
+      ).toBeTruthy();
+      expect(addBox().value).toBe(left);
+      expect(refresh, "the page is read again for a unit added alone").toHaveBeenCalledTimes(
+        status === 201 ? 1 : 0,
+      );
+    },
+  );
+  it("a unit added just before a building is gone to: the cursor stays out of the add row there", async () => {
+    // The page is not read again for the unit yet.
+    refresh.mockImplementation(() => {});
+    P.doors.add = async () => Response.json({ id: "l-9", code: "ZZ-9" }, { status: 201 });
+    P.doors.units = [{ kind: "unit", upi: "u-9", unitNumber: "ZZ-9" }] as never;
+    const page = await start();
+    await P.typeIn(addBox(), "ZZ-9");
+    await act(() => new Promise<void>((ok) => setTimeout(ok, 600)));
+    await act(async () => void fireEvent.keyDown(addBox(), { key: "Enter" }));
+    await P.settle();
+    expect(P.slot("them-can-dong-trong")!.querySelector('[data-state="vua-them"]')).toBeTruthy();
+    window.history.pushState(null, "", at("building=[Toà] B1"));
+    await page.take("building=[Toà] B1");
+    expect(shown(), "control: the building").toEqual(ids(THREE));
+    expect(document.activeElement, "the add row took the cursor").not.toBe(addBox());
+  });
   it("a price saved before the entry is written over, not taken for someone else's", async () => {
     const server = P.keepServer();
     await start();

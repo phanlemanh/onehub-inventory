@@ -20,13 +20,15 @@ VISIT, GRID, WORDS, PLACE = L + "grid-visit.tsx", L + "addressed-grid.tsx", L + 
 PENDING = "src/modules/company-config/ui/addressed-layer-screen.tsx"
 SECOND = "src/components/candidate/second-press.ts"
 CALL = L + "record-parts/call-mode.tsx"
-ROW = L + "add-row.tsx"
+ROW, KEEPS = L + "add-row.tsx", L + "add-row-memory.ts"
+LOST_CALL = L + "record-parts/call-lost.ts"
 PAGE, UNIT = "tests/bam-quay-lai/page.test.tsx", "tests/bam-quay-lai/visit.test.tsx"
 TYPING, PACE, LINK, ORDERS, HISTORY, WALKS = (f"tests/bam-quay-lai/{name}.test.tsx" for name in ("typing", "pace", "draft-link", "orders", "history", "long-walks"))
 RECORD = "src/components/candidate/record-panel.tsx"
 PROXY, HELD = "src/proxy.ts", "src/modules/listings/inventory-address.ts"
 HELD_CASES, DRAW = "tests/bam-quay-lai/held.test.ts", "tests/bam-quay-lai/first-draw.test.tsx"
 ADDRESS, MEMORY = "tests/don-mot-kieu/pending-address.test.ts", "tests/don-mot-kieu/call-memory.test.tsx"
+WALKED = "_acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh"
 BACK, CALLS, SAVE = "tests/e2e-db/bam-quay-lai.spec.ts", "tests/e2e-db/don-mot-kieu.spec.ts", "tests/e2e/nut-luu-dung-cho.spec.ts"
 LOST = "Back: not what was left"
 TYPED_FAST = "words typed fast in the filter"
@@ -63,6 +65,9 @@ FAULTS = [
     ("the same, in the browser", [(GRID, "filters={own?.filters ?? filters}", "filters={filters}"),
      (GRID, "addressFilters={own?.addressFilters ?? addressFilters}", "addressFilters={addressFilters}")],
      BACK, "inventory · 1440: the filter picked", LOST),
+    ("the same, in the walks by chance on the built product", [(GRID, "filters={own?.filters ?? filters}", "filters={filters}"),
+     (GRID, "addressFilters={own?.addressFilters ?? addressFilters}", "addressFilters={addressFilters}")],
+     WALKED, "walks · 1440: ", "walks wrong, such as"),
     ("the opening leaves out the status", [(WORDS, "      ...inventoryFiltersFrom(word(QUERY_WORD.status)),\n", "")], PAGE, "a status, picked since", LOST),
     ("the opening leaves out the search", [(WORDS, "      ...search.filters,\n", "")], PAGE, "a building, picked since", LOST),
     ("the opening leaves out the place", [(WORDS, "      ...geoFiltersFor(tree, params.getAll(GEO_PARAM)),\n", "")], PAGE, "a project, picked since", LOST),
@@ -188,8 +193,12 @@ FAULTS = [
      PAGE, "the same where the page is not read again", "come to again and nobody says so"),
     ("a unit on its way is sent again from the new row", [(ROW, "busy: memory.read().sending,", "busy: false,")],
      PAGE, "a unit being added", "the unit was sent twice"),
-    ("the new row does not hear of a unit on its way", [(ROW, "      heard.forEach((hears) => hears());\n", "")],
+    ("the new row does not hear of a unit on its way", [(KEEPS, "      heard.forEach((hears) => hears());\n", "")],
      PAGE, "a unit being added", "nobody says it was not added"),
+    ("a unit on its way is forgotten with its grid", [(ROW, "useContext(AddRowMemoryContext) ?? given ?? own", "(void useContext(AddRowMemoryContext), given ?? own)")],
+     PAGE, "when a building is gone to", "the unit was sent twice", 3),
+    ("a unit just added takes the cursor in the next list", [(VISIT, "if (addRow.read().refocus) addRow.write(", "if ((false as boolean) && addRow.read().refocus) addRow.write(")],
+     PAGE, "the cursor stays out", "the add row took the cursor"),
     ("the page as it was brings a new grid, a price just saved", FORGOT, PAGE, "saved in its cell is the one", "the price saved went back"),
     ("the page as it was brings a new grid, each way there", FORGOT, UNIT,
      "a list opened anew.*(the entry of the screen pressed while|the same with a filter of a column|a filter changed and put back|the same, the page left with Back|Back to an address of the visit before|Back over)"
@@ -204,6 +213,9 @@ FAULTS = [
      PAGE, "two projects at once", "the address lost a project"),
     ("the filters of a failed read are kept", [(VISIT, " && !(now.unread && !readFailed)", "")], PAGE, "the first that works", "place filter lost after the failed read"),
     ("Ngoài-4: the screen is not drawn anew", [(VISIT, "<Fragment key={visit - inPlace}>", "<Fragment key={(visit - inPlace) * 0}>")], MEMORY, "looks a unit up", "the screen was not drawn again"),
+    ("the page as it was brings a new grid, between two calls", FORGOT, MEMORY, "goes to a building of the tree|presses a status shortcut", "the grid went, and the product keeps it", 8),
+    ("a lost answer is forgotten where the grid stays", [(LOST_CALL, "if (first === undefined || why !== \"conflict\")", "if ((true as boolean) || first === undefined || why !== \"conflict\")")],
+     MEMORY, "goes to a building of the tree: look|presses a status shortcut: look", "to contain"),
     ("Ngoài-4: one thing a person does is left out", [(MEMORY, '  "goes to Today": { places: GRID, steps: () => [{ place: "Today" }] },\n', "")], MEMORY,
      "every place and everything", "to have a length of 16"),
     ("«Tất cả hàng» beside an open unit leaves the filter", [(GRID, "kept ?? openingAt(lit)", "kept ?? openingAt(asked)")],
@@ -221,7 +233,7 @@ FAULTS = [
      SAVE, "chế độ gọi, 1440.*không bấm «Lưu»", "saved: on"),
     ("Ngoài-5: the watch looks at another door", [(CALLS, 'path.startsWith("/api/v1/")', 'path.startsWith("/api/v2/")')], CALLS, "call · control: ", "toEqual"),
 ]
-BROWSER = (BACK, CALLS, SAVE)
+BROWSER = (BACK, CALLS, SAVE, WALKED)
 
 
 def broken(edits: list) -> dict[str, tuple[str, str]]:
@@ -246,13 +258,18 @@ def write(folder: str, texts: dict[str, str]) -> None:
 
 def run(folder: str, test: str, cases: str) -> tuple[int, str]:
     env = dict(os.environ, NO_COLOR="1")
-    if test in BROWSER:
+    if test == WALKED:
+        # The product is built with the fault in it; a fifth of the walks is enough to meet one this plain.
+        args = ["bash", WALKED, "walks", cases]
+        env.setdefault("BL1_WALKS", "0.2")
+        env.pop("BL1_BUILT", None)
+    elif test in BROWSER:
         config = [] if test == SAVE else ["-c", "playwright.db.config.ts"]
         args = ["npx", "playwright", "test", *config, "--project=1440", "--reporter=list", test, "--grep", cases]
         args += ["--repeat-each=2"] if cases == TYPED_FAST else []
     else:
         args = ["npx", "vitest", "run", "--maxWorkers=1", "--coverage.enabled=false", test] + (["-t", cases] if cases else [])
-    if test not in (BACK, CALLS):
+    if test not in (BACK, CALLS, WALKED):
         env["DATABASE_URL"] = ""
     done = subprocess.run(args, capture_output=True, text=True, env=env, cwd=folder)
     out = done.stdout + done.stderr

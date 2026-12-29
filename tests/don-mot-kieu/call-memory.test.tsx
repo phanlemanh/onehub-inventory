@@ -3,18 +3,20 @@
 // grid anew when the person goes to another address (GridVisits), and Today is another page: a mark kept inside either was
 // lost on the way, the page then read the unit at the version the lost call left, and the server kept a second call without a
 // word. The memory stands in the frame of the signed-in pages; it goes with the person and the company.
+// Where the page is not read again for the address (row BL-1) the grid stays, and only its list is drawn anew.
 // The server here judges by version, as /api/v1 does.
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { isValidElement, useState, type ReactElement, type ReactNode } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { RecordPanel } from "@/components/candidate/record-panel";
+import { usePlaceChange } from "@/components/templates/app-shell/place-change";
 import { notifyResult } from "@/components/templates/notify";
 import { LABELS, type ConceptCode } from "@/generated/labels";
 import type { Listing } from "@/generated/ontology";
 import { defaultFeeSchedule } from "@/modules/company-config";
 import { SessionRoles } from "@/modules/identity/ui";
-import type { TodayQueue } from "@/modules/listings";
+import { holdBack, type TodayQueue } from "@/modules/listings";
 import { httpSaveDoor } from "@/modules/listings/ui/http-save-door";
 import { geoTree } from "@/modules/listings/ui/geo-tree";
 import { GridVisits } from "@/modules/listings/ui/grid-visit";
@@ -149,8 +151,15 @@ const GRID: Place[] = ["the call mode", "the sheet of the record"];
 const TODAY: Place[] = ["Today", "Today's reminders"];
 const PLACES = [...GRID, ...TODAY];
 
-/** The grid's side of the inventory page: it reads its listings as it is drawn, and lends its records its write. */
-function Grid({ place }: { place: Place | null }) {
+/** How many grids there were: a person who goes on in the same one has what it knows. */
+let grids = 0;
+/**
+ * The grid's side of the inventory page: it reads its listings as it is drawn, and lends its records its write. Its list,
+ * with the open record, is drawn anew at another address the grid opens in place; what the grid itself holds stays.
+ */
+function Grid({ place }: { place: Place }) {
+  useState(() => ++grids);
+  const { reopened } = usePlaceChange();
   const [listings] = useState(() => [listing()]);
   const [tick, setTick] = useState(0);
   const [door] = useState(() => httpSaveDoor());
@@ -170,21 +179,28 @@ function Grid({ place }: { place: Place | null }) {
   };
   const calling = useCallModeOf(HERE);
   const { Component } = RECORD_CALL_MODE;
+  const body = calling ? (
+    <Component listing={listings[0]!} unitName={UNIT} w={w} many={false} />
+  ) : place === "the sheet of the record" ? (
+    <CallResultPanel
+      listing={listings[0]!}
+      unitName={UNIT}
+      words={w}
+      writes="call"
+      open
+      onClose={() => {}}
+      onDone={() => {}}
+    />
+  ) : null;
   return (
     <DetailsEditProvider api={api}>
-      {calling ? (
-        <Component listing={listings[0]!} unitName={UNIT} w={w} many={false} />
-      ) : place === "the sheet of the record" ? (
-        <CallResultPanel
-          listing={listings[0]!}
-          unitName={UNIT}
-          words={w}
-          writes="call"
-          open
-          onClose={() => {}}
-          onDone={() => {}}
-        />
-      ) : null}
+      <RecordPanel
+        key={reopened}
+        ids={[HERE]}
+        openId={HERE}
+        onNavigate={() => {}}
+        render={(id) => ({ title: id, body })}
+      />
     </DetailsEditProvider>
   );
 }
@@ -224,31 +240,36 @@ const ROWS = [
 const TREE = geoTree(ROWS, []);
 const BUILDING = TREE[0]!.children[0]!.key;
 /** The filters the inventory page opens its grid with for an address, as the page reads them. */
-function openingOf(search: string) {
-  const at = new URLSearchParams(search);
+function openingOf(at: URLSearchParams) {
   if (at.has(QUERY_WORD.view)) return undefined;
   return inventoryOpening(at, ROWS, TREE).filters;
+}
+/** What Next was told when the page was last read, and the filters it was read with; null on another page. */
+let read: { told: string; filters: ReturnType<typeof openingOf> } | null = null;
+/** The page is read again only where Next is told another address (src/proxy.ts): a place or a status it never hears of. */
+function filtersAt(search: string) {
+  const at = new URLSearchParams(search);
+  const told = String(holdBack(at)?.told ?? at);
+  if (read?.told !== told) read = { told, filters: openingOf(at) };
+  return read.filters;
 }
 
 /** The frame of the signed-in pages, and the page of the moment at its address. */
 function page({ owner = "u-1 co-1", search = "", place }: At) {
   address.search = search;
+  const onGrid = place !== null && !place.startsWith("Today");
+  if (!onGrid) read = null;
   return (
     <SessionRoles roles={["ListAgent"]}>
       <LostCallMemory owner={owner}>
         {place === null ? (
           <p>[Trang khác]</p>
-        ) : place.startsWith("Today") ? (
-          <Today />
-        ) : (
-          <GridVisits filters={openingOf(search)}>
-            <RecordPanel
-              ids={[HERE]}
-              openId={HERE}
-              onNavigate={() => {}}
-              render={(id) => ({ title: id, body: <Grid place={place} /> })}
-            />
+        ) : onGrid ? (
+          <GridVisits filters={filtersAt(search)}>
+            <Grid place={place} />
           </GridVisits>
+        ) : (
+          <Today />
         )}
       </LostCallMemory>
     </SessionRoles>
@@ -275,18 +296,23 @@ const says = () =>
   document.querySelector("[data-slot=call-problem], [data-slot=call-failed]")?.textContent ?? "";
 
 const query = (word: string, value: string) => String(new URLSearchParams({ [word]: value }));
-/** What a person does between two calls, and where each takes the page: another address, another page, or both. */
-const TURNS: Record<string, { places: Place[]; steps: (from: Place) => At[] }> = {
+/**
+ * What a person does between two calls, and where each takes the page: another address, another page, or both. `stays`:
+ * the page is not read again, so the grid is the one it was and only its list is drawn anew.
+ */
+const TURNS: Record<string, { places: Place[]; stays?: true; steps: (from: Place) => At[] }> = {
   "looks a unit up": {
     places: GRID,
     steps: (place) => [{ place, search: query(QUERY_WORD.unit, "A-01") }],
   },
   "goes to a building of the tree": {
     places: GRID,
+    stays: true,
     steps: (place) => [{ place, search: query(QUERY_WORD.place, BUILDING) }],
   },
   "presses a status shortcut": {
     places: GRID,
+    stays: true,
     steps: (place) => [{ place, search: query(QUERY_WORD.status, "Active") }],
   },
   "opens a saved view": {
@@ -305,6 +331,7 @@ const cells = Object.entries(TURNS).flatMap(([turn, { places }]) =>
 );
 
 async function lose(from: Place) {
+  read = null;
   if (from === "Today's reminders") server.status = "Hold";
   const view = render(page({ place: from }));
   await act(async () => {});
@@ -313,13 +340,29 @@ async function lose(from: Place) {
   expect(server.kept).toBe(1);
   return view;
 }
+/**
+ * The press after the person was told to look. A new grid reads the unit anew, so it told without sending and this press
+ * keeps the call. The grid that stays has the version the call was sent over: its press went out, and the refusal told.
+ * That refusal gives the call mode the new version. The sheet does not take it, so there the person is told to load the
+ * page again, as in a sheet that was never left.
+ */
+async function saveAfterLooking(turn: string, to: Place) {
+  const { stays } = TURNS[turn]!;
+  await save(to);
+  const stuck = stays && to === "the sheet of the record";
+  expect(server.kept, "whoever has looked may still save").toBe(stuck ? 1 : 2);
+  if (stuck) expect(says(), "refused, and no way out said").toBe(callFailed("conflict", w, false));
+  expect(server.sent, "sent, and nothing said why").toBe(stays ? 3 : 2);
+}
 const drawn = () => document.querySelector('[data-slot="record-panel"], [data-listing]')!;
-async function go(view: ReturnType<typeof render>, steps: At[]) {
+async function go(view: ReturnType<typeof render>, steps: At[], stays?: boolean) {
   const before = drawn();
+  const had = grids;
   leaveCallMode();
   for (const step of steps) await act(async () => view.rerender(page(step)));
   // The ground of every case: the screen is a new one. On the same screen the place itself would still know.
   expect(before.isConnected, "the screen was not drawn again").toBe(false);
+  if (stays) expect(grids - had, "the grid went, and the product keeps it").toBe(0);
   return steps.at(-1)!.place!;
 }
 
@@ -328,30 +371,31 @@ describe("a lost answer is remembered when the screen is drawn again", () => {
     expect(cells).toHaveLength(16);
   });
 
-  it.each(cells)("$from · the person $turn: look first, nothing sent", async ({ from, turn }) => {
-    const view = await lose(from);
-    await act(async () => server.answer(true));
-    const to = await go(view, TURNS[turn]!.steps(from));
-    await open(to);
-    await save(to);
-    expect(server.kept, "the call was kept twice and nothing said so").toBe(1);
-    expect(says()).toContain(LOOK);
-    await save(to);
-    expect(server.sent, "whoever has looked may still save").toBe(2);
-  });
+  it.each(cells)(
+    "$from · the person $turn: look first, nothing kept twice",
+    async ({ from, turn }) => {
+      const view = await lose(from);
+      await act(async () => server.answer(true));
+      const to = await go(view, TURNS[turn]!.steps(from), TURNS[turn]!.stays);
+      await open(to);
+      await save(to);
+      expect(server.kept, "the call was kept twice and nothing said so").toBe(1);
+      expect(says()).toContain(LOOK);
+      await saveAfterLooking(turn, to);
+    },
+  );
 
   it.each(cells)(
     "$from · the person $turn while the call is being saved, then its answer is lost: look first",
     async ({ from, turn }) => {
       const view = await lose(from);
-      const to = await go(view, TURNS[turn]!.steps(from));
+      const to = await go(view, TURNS[turn]!.steps(from), TURNS[turn]!.stays);
       await open(to);
       await save(to);
       await act(async () => server.answer(true));
       expect(server.kept, "sent beside a call nobody knows of").toBe(1);
       expect(says()).toContain(LOOK);
-      await save(to);
-      expect(server.sent).toBe(2);
+      await saveAfterLooking(turn, to);
     },
   );
 
