@@ -93,7 +93,7 @@ Không đổi quyền hay đường vào của vai nào.
 | Ngăn kết quả cuộc gọi | hồ sơ căn, khối nhắc ở Hôm nay | đổi theo |
 | Ngăn kết quả, từ 768 là trạng thái Gọi: lối «Gọi chỉnh giá» | Hôm nay | đổi theo: lối này nay ghi cuộc gọi của căn (quyết định 0110) |
 | Trạng thái Gọi | hồ sơ căn, khối nhắc ở Hôm nay từ 768 | đổi theo |
-| Câu hỏi giá lệch quá 20% | hai khối trên | giữ; câu hỏi của AC-2 và AC-8 dùng đúng chỗ và kiểu nút của câu này |
+| Câu hỏi giá lệch quá 20% | hai khối trên | giữ; câu hỏi của AC-2 và AC-8 dùng đúng chỗ và kiểu nút của câu này. Trừ một cảnh, theo lời chủ kho sau khi duyệt: xem «Sửa sau duyệt» ở Notes |
 
 Ngăn kết quả chỉ có kết quả, giá mới, giá chốt và ngày chốt. Ghi chú, giá sàn và chi tiết còn thiếu chỉ có ở trạng thái Gọi.
 
@@ -119,3 +119,6 @@ Core: AC-1 tới AC-10. Later: ảnh căn, lần nạp tệp. Never: tự gửi 
 ## Notes
 
 - Mốc 10 phút là ước, chưa có số đo. Đổi được bằng một dòng.
+- Sửa sau duyệt, dòng «Câu hỏi giá lệch quá 20%» của bảng «Màn cùng khối»: đã đồng ý giá lệch xa rồi mất mạng, bấm «Lưu» lại cùng nội
+  dung mà giá và căn không đổi so với lần vừa xác nhận, thì không hỏi giá lần nữa. Đây là đổi một hành vi đang có: bản trước hàng
+  này có hỏi lại. Lời này chỉ nói cảnh ấy; ngoài cảnh ấy dòng «giữ» còn nguyên. Hỏi: «Khi lưu lại sau khi mất mạng mà giá không đổi, anh chọn «Không hỏi lại» hay «Vẫn hỏi lại»?» Chủ kho trả lời lúc 06:48:27 ngày 30/12, nguyên văn: «Không hỏi lại» (nguồn: phiên giám sát chuyển).
