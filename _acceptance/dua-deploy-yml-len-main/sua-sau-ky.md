@@ -51,3 +51,22 @@ Tám dòng khác nhau giữa khối tại `cea25104` và khối tại `969538a35
 +          IMPORT_AI_CALLS_PER_DAY: ${{ vars.IMPORT_AI_CALLS_PER_DAY }}
 +          IMPORT_AI_MAX_COLUMNS: ${{ vars.IMPORT_AI_MAX_COLUMNS }}
 ```
+
+## PR đưa khoá Zalo và khoá VNRE vào deploy.yml, 2026-12-29
+
+Đề xuất, chưa có phép. Chủ kho nhờ soạn sẵn PR này ngày 2026-12-29; việc dời mốc ký chỉ có hiệu lực khi chủ kho gộp. Kho cấm
+máy sửa `.github/workflows/`, nên bốn dòng dưới đây do chủ kho tự ghi vào `deploy.yml` trên nhánh của PR.
+
+| Chỗ | Người dùng thấy khác gì | Phép |
+| --- | --- | --- |
+| `rang/kiem.py`: hằng `SIGNED_AT` đổi từ `969538a35` sang `5e3b64e12`, cùng chú thích của nó; logic các phép và ca `--tu-kiem` không đổi. Lý do: hai hàng đã vào main thêm vào khối «Phần hai — tệp deploy.yml» của `docs/van-hanh/README.md` đúng 4 dòng (khoá Zalo qua PR #399, quyết định 0093; khoá VNRE qua PR #403, quyết định 0091), nên vế «khối không đổi sau mốc» của E1 đỏ. `5e3b64e12` là commit gộp của PR #403; khối tại đó bằng khối tại HEAD. | Không | Chờ chủ kho gộp PR |
+| `rang/kiem.py`, ca `--tu-kiem` «E3 đỏ · khoá không của môi trường»: bản phá nay tìm dòng `VERCEL_TOKEN` theo tên biến, không theo số khoảng trắng của bảng. Lý do: bảng biến đã rộng ra trên main nên câu thay cũ không khớp dòng nào, bản «phá» giống bản lành và ca ấy hỏng (26/27). Câu đỏ phải thấy không đổi; tìm không đúng một dòng thì ca dừng với lỗi. | Không | Chờ chủ kho gộp PR |
+
+Bốn dòng khác nhau giữa khối tại `969538a35` và khối tại `5e3b64e12` (hai việc staging và production, mỗi việc hai dòng):
+
+```text
++          VNRE_API_KEY: ${{ secrets.VNRE_API_KEY }}
++          MESSAGING_SERVICE_KEY: ${{ secrets.MESSAGING_SERVICE_KEY }}
++          VNRE_API_KEY: ${{ secrets.VNRE_API_KEY }}
++          MESSAGING_SERVICE_KEY: ${{ secrets.MESSAGING_SERVICE_KEY }}
+```

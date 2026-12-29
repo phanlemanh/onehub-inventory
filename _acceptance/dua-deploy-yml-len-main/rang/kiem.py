@@ -23,8 +23,9 @@ RELEASE = ROOT / ".github/workflows/release.yml"
 RUNBOOK = ROOT / "docs/van-hanh/README.md"
 # The runbook block as signed: dat-khoa-mot-lenh Gate 2 (2026-11-22) at 182ca5b3, moved to cea25104 (decision 0064,
 # two names for the photo store, 4 lines) by G-0912-32 on 2026-12-09, then to 969538a35 (decision 0084, four names for
-# the AI column guess, 8 lines) by the owner on 2026-12-17 — see sua-sau-ky.md.
-SIGNED_AT = "969538a35"
+# the AI column guess, 8 lines) by the owner on 2026-12-17, then to 5e3b64e12 (decisions 0091 and 0093, the VNRE and
+# Zalo keys, 4 lines), proposed on 2026-12-29 and decided by the owner's merge — see sua-sau-ky.md.
+SIGNED_AT = "5e3b64e12"
 REPO = "phanlemanh/onehub-inventory"
 OWNER_LOGIN = "phanlemanh"
 ALLOWED_OUTSIDE_RECORD = {".github/workflows/deploy.yml"}
@@ -180,6 +181,14 @@ def signed_runbook() -> str:
                           capture_output=True, text=True, check=True).stdout
 
 
+def token_row_of_repo(runbook: str) -> str:
+    # The table's padding follows its widest row, so the broken copy is made by the row's name, not by its spaces.
+    broken, n = re.subn(r"(?m)^(\|\s*`VERCEL_TOKEN`\s*\|)[^|]*\|", r"\1 GitHub, khoá của kho; máy chủ kho |", runbook)
+    if n != 1:
+        raise RuntimeError(f"bảng biến có {n} dòng VERCEL_TOKEN")
+    return broken
+
+
 def tu_kiem() -> None:
     dep, rel, rb = DEPLOY.read_text(), RELEASE.read_text(), RUNBOOK.read_text()
     signed = signed_runbook()
@@ -221,8 +230,7 @@ def tu_kiem() -> None:
         ("E3 đỏ · tên lạ", lambda: e3(dep.replace("secrets.AUTH_SECRET", "secrets.LOGIN_DATABASE_URL", 1), rb),
          "LOGIN_DATABASE_URL không có trong bảng biến"),
         ("E3 đỏ · khoá không của môi trường",
-         lambda: e3(dep, rb.replace("| GitHub, khoá của cả hai môi trường (`make dat-khoa`); máy chủ kho                           |",
-                                    "| GitHub, khoá của kho; máy chủ kho |", 1)),
+         lambda: e3(dep, token_row_of_repo(rb)),
          "VERCEL_TOKEN không phải khoá của môi trường"),
         ("E3 đỏ · biến của production đọc ở staging",
          lambda: e3(dep.replace("          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}\n\n",
