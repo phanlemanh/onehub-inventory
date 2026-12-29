@@ -80,6 +80,10 @@ ghi thành giới hạn. Nếu Hỏi-2 giữ câu cũ: AC-9 bỏ, các tiêu ch�
 Bài cũ đang đòi các câu ấy được sửa theo, từng ca kê trong phép đo E7. Bài ở cơ sở dữ liệu đòi giữ cả hai cuộc khi yêu cầu không
 mang mã vẫn đúng và không sửa.
 
+## Vai × Màn
+
+Không đổi quyền hay đường vào của vai nào.
+
 ## Màn cùng khối
 
 | Khối | Nơi dùng | Đổi theo? |
