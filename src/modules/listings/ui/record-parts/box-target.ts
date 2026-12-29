@@ -1,7 +1,7 @@
 "use client";
 // Which box of the record is open, and on what (rows 18d, 12): kept outside React, because the «…» item that opens it is
 // a pure function and the box stands elsewhere in the record.
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import type { Left } from "@/components/candidate/way-back";
 
@@ -16,25 +16,41 @@ export interface BoxTarget<D extends InRecord> {
 
 export interface BoxOf<D extends InRecord> {
   open: (at: BoxTarget<D> | null) => void;
-  /** What the box is open on, for the one place that draws it; null while it is closed. */
+  /**
+   * What the box is open on, for the one place that draws it; null while it is closed, and in every other place that could
+   * draw it. The place that came last has it: beside a conversation that is the record, over the owner's words.
+   */
   useTarget: () => BoxTarget<D> | null;
 }
 
 export function boxOf<D extends InRecord>(): BoxOf<D> {
   let target: BoxTarget<D> | null = null;
-  const listeners = new Set<() => void>();
+  /** The places that stand now, in the order they came, each with what tells it of a change. */
+  const places = new Map<object, () => void>();
+  /** The place that has the box. Two at once would hide each other from who hears the screen. */
+  let drawer: object | undefined;
   const open = (at: BoxTarget<D> | null) => {
     target = at;
-    for (const listener of listeners) listener();
-  };
-  const subscribe = (listener: () => void) => {
-    listeners.add(listener);
-    return () => void listeners.delete(listener);
+    drawer = [...places.keys()].at(-1);
+    for (const changed of places.values()) changed();
   };
   const useTarget = () => {
+    const [place] = useState(() => ({}));
+    const stand = useCallback(
+      (changed: () => void) => {
+        places.set(place, changed);
+        // Opened before any place stood for it, or in one that is gone since: the first to come has it.
+        if (target !== null && !(drawer && places.has(drawer))) {
+          drawer = place;
+          changed();
+        }
+        return () => void places.delete(place);
+      },
+      [place],
+    );
     const at = useSyncExternalStore(
-      subscribe,
-      () => target,
+      stand,
+      () => (drawer === place ? target : null),
       () => null,
     );
     // Opened again for a record that did not come: it goes, rather than open over another one.
