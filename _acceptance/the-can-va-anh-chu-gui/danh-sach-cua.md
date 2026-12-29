@@ -29,6 +29,7 @@ tim "attachUnitCard|addPhotoFromConversation" sendMessage addInternalNote saveSe
 | `tests/db/nhan-can-doi-nguoi-giu`: thao tác theo người giữ căn | hai thao tác bị câu lọc bỏ qua lặng lẽ | bắt được, và trỏ rõ tới `the-can-anh-cua`, nơi đo đổi người giữ khi có cuộc |
 | `tests/db/khoa-ban-giao-scene`: cửa của người bị khoá | hai thao tác | đủ từ r7 |
 | `tests/db/xoa-du-lieu-khong-sot`, `ket-ban-khong-sot`: nơi có dữ liệu cá nhân | hai bảng, các cột | đủ từ r7 |
+| Từng điều kiện về sàn trong hàm của 080, 081 | không bài nào bỏ đủ từng cái. Bản trước của tệp này còn ghi sai: bỏ riêng một điều kiện của `contact_photos_erased` thì không đổi gì | `tests/db/the-can-anh-hai-san`, chạy trong E5: 20 điều kiện của 12 hàm, bỏ từng cái một. Chín điều kiện không có gì đỡ, bỏ là lộ. Một trong số ấy là điều kiện đầu của `contact_photos_erased`: `conversations.contact_id` không có khoá ngoài, nên bỏ nó thì ảnh của sàn B mất theo người đã xoá ở sàn A. Hai điều kiện còn lại của hàm ấy có khoá `conversation_entries_conversation` đỡ |
 
 Cửa thứ tư, `photos.ofContact` (ảnh của một người, đọc trước khi xoá, sau lưng thao tác `eraseContactPersonalData`), vào sau ba cửa kia
 và đã có ở: `giao-cua-world`, `giao-san-khac` (Postgres và trình duyệt), `giao-cua-tra-loi`, `bang-quyen-api`, `permissions.test`,
@@ -43,9 +44,8 @@ và đã có ở: `giao-cua-world`, `giao-san-khac` (Postgres và trình duyệt
 
 | Danh sách | Vì sao |
 | --- | --- |
-| `giao-guong` (sàn kia là một bản y hệt) | đo điều kiện sàn trong hàm của 074 đến 079. Điều kiện của 080, 081 đo từng cái một: phép phá bỏ `company_id` trong `rang/pha-bang.mjs`. 081 thay thân `messaging_refusal` mà giữ nguyên điều kiện sàn duy nhất của nó |
+| `giao-guong` (sàn kia là một bản y hệt) | đo điều kiện sàn trong hàm của 074 đến 079. Điều kiện của 080, 081 đo từng cái một ở `tests/db/the-can-anh-hai-san`. 081 thay thân `messaging_refusal` mà giữ nguyên điều kiện sàn duy nhất của nó |
 | `giao-ma-tran` (tám việc với bảy cuộc) | bảng của ZL-3. Ai kèm thẻ, ai thêm ảnh: `the-can-anh-cua`, mục «who may», viết tay bảy hạng người |
 | `giao-chuyen-that` (`empty`), `hop-thu-san` (`stop`) | dọn cảnh; cảnh ấy không có thẻ hay ảnh, và hai bảng mất cùng tin của nó |
 | `zalo-cua-san` (cột của bảng `messaging%`) | hàng không thêm cột nào vào các bảng ấy |
 | `giao-nguon-so`, `giao-xoa-dua`, `giao-het-han`, `giao-dong-da-don`, `giao-mat-nguoi` | đo số điện thoại và người phụ trách; tên bảng cũ chỉ để dựng cảnh |
-| `contact_photos_erased`: ba điều kiện sàn | đứng cạnh mã cuộc, mã tin là mã duy nhất trong mọi sàn; bỏ riêng một điều kiện không đổi gì |
