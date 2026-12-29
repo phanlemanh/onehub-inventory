@@ -1,0 +1,27 @@
+{
+  "id": "chosen-contacts-8",
+  "kind": "chosen",
+  "item": "chosen:contacts",
+  "choices": [
+    {
+      "kind": "rules",
+      "what": "ux-copy đọc các câu về ảnh của hộp xoá như văn bản theo design/language.md, và nhìn hộp thật ở 1440 và 360 (evidence/contacts-box-1440.png, contacts-box-360.png): không câu nào sai, chữ giữ như chủ kho duyệt. Chưa nhìn ảnh của ba lúc: đang đọc, chưa đọc được, danh sách vừa đổi; phiên chấm nhìn.",
+      "where": "src/modules/contacts/ui/contacts-copy.ts:113",
+      "basis": "decision:plug-content"
+    },
+    {
+      "kind": "rules",
+      "what": "Bốn câu ngoài bảng chủ kho duyệt, người dựng tự viết: «Đang đọc ảnh người này gửi…», chữ thay ảnh «Ảnh Gửi được sẽ ở lại», và hai câu báo danh sách ảnh vừa đổi. Câu «nên chưa xoá gì» chỉ hiện khi máy chủ vừa trả lời là chưa xoá.",
+      "where": "src/modules/contacts/ui/contacts-copy.ts:120",
+      "basis": "the-can-va-anh-chu-gui, sổ quyết định d-20261225T213313Z-69"
+    },
+    {
+      "kind": "actions",
+      "what": "Trong lúc đọc ảnh thì chưa có nút xoá, chỉ giữ sẵn chỗ của nó, để «Thôi» không nhảy chỗ và không ai bấm nhầm vào xoá.",
+      "where": "src/modules/contacts/ui/erase-dialog.tsx:322",
+      "basis": "the-can-va-anh-chu-gui, sổ quyết định d-20261227T102715Z-94, d-20261227T114910Z-100"
+    }
+  ],
+  "chosen_on": "2026-12-28",
+  "filed": "0895c0fe4ca12f8b"
+}

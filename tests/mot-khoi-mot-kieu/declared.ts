@@ -296,6 +296,12 @@ export const REASONS: readonly {
   },
   {
     check: "openers",
+    file: "src/modules/listings/ui/photos/photo-part.tsx",
+    what: 'window.history.replaceState(null, "", `${pathname}?${query}${hash}`)',
+    why: "takes the photo the link named out of the address only; the open record stays (row ZL-7)",
+  },
+  {
+    check: "openers",
     file: "src/modules/company-config/ui/match-address.ts",
     what: 'window.history.replaceState(null, "", url)',
     why: "writes the filter only; no record opens on this screen",

@@ -63,6 +63,9 @@ export interface Scene {
   talk: string;
   /** The conversation of somebody nobody knows, given to LA by the team lead (row ZL-3). */
   unknown: string;
+  /** Row ZL-7: a message LA sent in that conversation some days ago, and the line `photo` came from. */
+  sent: string;
+  pictured: string;
 }
 
 /**
@@ -159,12 +162,13 @@ export async function scene(suffix: string, breakFile?: string): Promise<Scene> 
      values ($1, $2, 'NoAnswer', $3, '{ListAgent}')`,
     [w.A, L, w.id.LA],
   );
+  const photoKey = crypto.randomUUID();
   const photo = (
     await o.query<{ id: string }>(
       `insert into listing_photos (company_id, listing_id, permission, mime_type, width, height, thumb_width,
-                                   thumb_height, full_bytes, thumb_bytes, added_by)
-       values ($1, $2, 'Private', 'image/webp', 10, 10, 5, 5, 100, 50, $3) returning id`,
-      [w.A, L, w.id.LA],
+                                   thumb_height, full_bytes, thumb_bytes, added_by, source_key)
+       values ($1, $2, 'Private', 'image/webp', 10, 10, 5, 5, 100, 50, $3, $4) returning id`,
+      [w.A, L, w.id.LA, photoKey],
     )
   ).rows[0]!.id;
   // Row ZL-2 (migration 072): the brokerage's Zalo is connected, and the owner of the first unit wrote to it.
@@ -181,6 +185,23 @@ export async function scene(suffix: string, breakFile?: string): Promise<Scene> 
       `insert into conversations (company_id, channel_id, account, zalo_user, contact_id)
        values ($1, $2, 'tk-a', 'u-khoa', $3) returning id`,
       [w.A, channel, contacts[0]],
+    )
+  ).rows[0]!.id;
+  // Row ZL-7: before those words, LA had sent a message and the owner a photo, the one that is in the unit now.
+  const pictured = (
+    await o.query<{ id: string }>(
+      `insert into conversation_entries (company_id, conversation_id, kind, body, message_ref, picture_small, picture_large, photo_key)
+       values ($1, $2, 'in', 'photo', 'm-anh', 'https://example.zdn.vn/s', 'https://example.zdn.vn/l', $3) returning id`,
+      [w.A, talk, photoKey],
+    )
+  ).rows[0]!.id;
+  const sent = (
+    await o.query<{ id: string }>(
+      `insert into conversation_entries (company_id, conversation_id, kind, author_user_id, author_name, text, delivery,
+                                         request_id, wrote_at, arrived_at)
+       values ($1, $2, 'out', $3, '[Tên] LA', 'Chào', 'delivered', gen_random_uuid(), now() - interval '3 days',
+               now() - interval '3 days') returning id`,
+      [w.A, talk, w.id.LA],
     )
   ).rows[0]!.id;
   await o.query(
@@ -206,7 +227,7 @@ export async function scene(suffix: string, breakFile?: string): Promise<Scene> 
       [talk, w.id.LA, w.id.TL],
     )
   ).rows[0]!.id;
-  return { w, listings, contacts, unitKey, photo, run, talk, unknown };
+  return { w, listings, contacts, unitKey, photo, run, talk, unknown, sent, pictured };
 }
 
 /** Units kept by and contacts in charge of `user` in A, read as the owner. */
@@ -277,7 +298,14 @@ export const undo = (s: Scene, who: Person, company: string, id: string) =>
 // before the lock and after the unlock.
 // `shared` marks the one door that is not the company's: the shared catalog is read by every session, even one with no
 // company (its read rule is `true`), so the lock does not close it; the case proves it reads with no company at all.
-export type Door = { sql: string; params: (s: Scene) => unknown[]; seeded: boolean; shared?: true };
+// `first` is a statement of the same transaction that goes before; whoever is refused it still comes to the door itself.
+export type Door = {
+  sql: string;
+  params: (s: Scene) => unknown[];
+  seeded: boolean;
+  shared?: true;
+  first?: { sql: string; params: (s: Scene) => unknown[] };
+};
 export const DOORS: Record<string, Door> = {
   readOwnRoles: { sql: "select unnest(app.member_roles())", params: () => [], seeded: true },
   readCompany: { sql: "select id from companies", params: () => [], seeded: true },
@@ -500,6 +528,26 @@ export const DOORS: Record<string, Door> = {
     params: (s) => [s.unknown],
     seeded: true,
   },
+  // Row ZL-7 (migration 081). A card stands beside a message of the same transaction. Whoever may not write one tries it beside
+  // the message they sent before, so what refuses is the rule of the card and not a line that is missing.
+  attachUnitCard: {
+    first: {
+      sql: `select app.messaging_place_task(jsonb_build_object('kind', 'send-text', 'conversationId', $1::uuid,
+              'text', 'Dạ còn ạ', 'author', '[Tên] LA', 'requestId', gen_random_uuid()))`,
+      params: (s) => [s.talk],
+    },
+    sql: `insert into conversation_cards (company_id, entry_id, position, listing_id, text, mark)
+          values ($1, coalesce((select id from conversation_entries where kind = 'out' and wrote_at = now()), $2), 1, $3,
+                  'Căn hộ', repeat('0', 64))`,
+    params: (s) => [s.w.A, s.sent, s.listings[0]],
+    seeded: true,
+  },
+  // The photo stands in a unit LA keeps, also while LA is locked: what refuses is the rule of the record.
+  addPhotoFromConversation: {
+    sql: "insert into conversation_photos (company_id, entry_id, photo_id, added_by) values ($1, $2, $3, $4)",
+    params: (s) => [s.w.A, s.pictured, s.photo, s.w.id.LA],
+    seeded: true,
+  },
 };
 export const TABLES = ["listings", "contacts", "company_members"] as const;
 
@@ -511,6 +559,13 @@ export async function knock(
 ): Promise<{ n: number } | { error: string }> {
   try {
     return await asPerson(s.w, "LA", company, async (c: DbClient) => {
+      if (d.first) {
+        await c.query("savepoint first");
+        // Refused, it may raise: only that is taken back, and the door is still tried.
+        await c
+          .query(d.first.sql, d.first.params(s))
+          .catch(() => c.query("rollback to savepoint first"));
+      }
       const r = await c.query(d.sql, d.params(s));
       return { n: r.rowCount ?? r.rows.length };
     });

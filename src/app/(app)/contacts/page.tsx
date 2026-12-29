@@ -17,7 +17,7 @@ import {
 } from "@/modules/contacts/ui";
 import { allowedScope } from "@/modules/identity";
 import { readZaloPeople } from "@/modules/messaging/server";
-import { ZaloPeople } from "@/modules/messaging/ui";
+import { PhotosBeforeErase, ZaloPeople } from "@/modules/messaging/ui";
 
 import { inventorySource, standInRole } from "../inventory-source";
 import { samplePeople } from "../zalo-people";
@@ -88,14 +88,16 @@ export default async function ContactsPage({ searchParams }: Props) {
     return (
       <ContactsWaysBack>
         <ZaloPeople people={read.list.beside ?? null}>
-          <LiveContactsScreen
-            key={contactType ?? ""}
-            initial={read.list.contacts}
-            unitNames={unitNames}
-            {...common}
-            {...(read.list.team ? { team: read.list.team } : {})}
-            {...(read.list.due ? { due: read.list.due } : {})}
-          />
+          <PhotosBeforeErase>
+            <LiveContactsScreen
+              key={contactType ?? ""}
+              initial={read.list.contacts}
+              unitNames={unitNames}
+              {...common}
+              {...(read.list.team ? { team: read.list.team } : {})}
+              {...(read.list.due ? { due: read.list.due } : {})}
+            />
+          </PhotosBeforeErase>
         </ZaloPeople>
       </ContactsWaysBack>
     );
@@ -119,16 +121,22 @@ export default async function ContactsPage({ searchParams }: Props) {
   };
   const looksUp = allowedScope(roles, "findOwnerOnZalo");
   const people = looksUp && samplePeople(source.data, first(query.zalo), looksUp);
+  const screen = (
+    <SampleContactsScreen
+      key={`${role ?? ""}-${contactType ?? ""}`}
+      sample={sample}
+      roles={roles}
+      {...common}
+      {...(scope === "company" ? { team: SAMPLE_TEAM } : {})}
+    />
+  );
+  // The sample company has no photo of anybody: `?photos=1` has the erase box ask the door as signed in, for the browser
+  // tests to answer (row ZL-7).
+  const asks = first(query.photos) === "1";
   return (
     <ContactsWaysBack>
       <ZaloPeople people={people}>
-        <SampleContactsScreen
-          key={`${role ?? ""}-${contactType ?? ""}`}
-          sample={sample}
-          roles={roles}
-          {...common}
-          {...(scope === "company" ? { team: SAMPLE_TEAM } : {})}
-        />
+        {asks ? <PhotosBeforeErase>{screen}</PhotosBeforeErase> : screen}
       </ZaloPeople>
     </ContactsWaysBack>
   );

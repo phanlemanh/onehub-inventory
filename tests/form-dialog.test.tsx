@@ -27,7 +27,7 @@ function Harness({
   onSubmit: () => void;
   startOpen?: boolean;
   closeLabel?: string;
-  hideSubmit?: boolean;
+  hideSubmit?: boolean | "room";
   missing?: () => { message: string }[];
 }) {
   const [open, setOpen] = useState(startOpen);
@@ -154,6 +154,41 @@ describe("FormDialog", () => {
     });
     await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(submit).not.toHaveBeenCalled();
+  });
+
+  it("a dialog that does not ask for the room keeps the buttons of before: two of them, or «Thôi» alone", async () => {
+    const buttons = () => {
+      const foot = document.querySelector('[data-slot="dialog-footer"]')!;
+      expect(foot.querySelector("[aria-hidden], .invisible"), "a room nobody asked for").toBeNull();
+      return [...foot.children].map((el) => `${el.tagName} ${el.textContent}`);
+    };
+    const cancel = `BUTTON ${FRAME_COPY.confirm.cancel}`;
+    const { rerender } = render(<Harness onSubmit={vi.fn()} />);
+    await screen.findByLabelText("ô");
+    expect(buttons()).toEqual([cancel, "BUTTON Gửi"]);
+    rerender(<Harness hideSubmit={false} onSubmit={vi.fn()} />);
+    expect(buttons()).toEqual([cancel, "BUTTON Gửi"]);
+    rerender(<Harness hideSubmit onSubmit={vi.fn()} />);
+    expect(buttons()).toEqual([cancel]);
+  });
+
+  it("hideSubmit «room»: no main button either, but what stands in the foot does not change when it comes", async () => {
+    const submit = vi.fn();
+    const foot = () =>
+      [...document.querySelectorAll('[data-slot="dialog-footer"] button')].map(
+        (b) => `${b.textContent} ${b.closest(".invisible") ? "unseen" : "seen"}`,
+      );
+    const { rerender } = render(<Harness hideSubmit="room" onSubmit={submit} />);
+    const field = await screen.findByLabelText("ô");
+    expect(screen.queryByRole("button", { name: "Gửi" })).toBeNull();
+    expect(field.closest("form")!.querySelector("[type=submit]")).toBeNull();
+    expect(foot()).toEqual([`${FRAME_COPY.confirm.cancel} seen`, "Gửi unseen"]);
+    await act(async () => {
+      fireEvent.submit(field.closest("form")!);
+    });
+    expect(submit).not.toHaveBeenCalled();
+    rerender(<Harness onSubmit={submit} />);
+    expect(foot()).toEqual([`${FRAME_COPY.confirm.cancel} seen`, "Gửi seen"]);
   });
 
   it("hideSubmit: no main button, and Enter in a field neither sends nor says what is missing", async () => {

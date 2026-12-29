@@ -132,5 +132,7 @@ export { PasteAddOpener, type AddRowPasteColumn, type OpenPasteAdd } from "./add
 export { sharePhotos, type SampleRows, type SharePhoto } from "./photos/share-photos";
 export { LostCallMemory } from "./record-parts/call-lost";
 export { CallResultPanel, type CallOutcome } from "./record-parts/call-result";
+// Row ZL-7: a photo taken from a conversation is drawn again in the browser as one picked by hand is.
+export { redraw } from "./photos/redraw";
 export type { CallPick } from "./record-parts/call-mode-rules";
 export { useLastCalls } from "./record-parts/last-calls";

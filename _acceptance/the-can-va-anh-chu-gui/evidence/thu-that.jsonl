@@ -1,0 +1,10 @@
+{"step":"photo-then-words-sent","at":"2026-12-28T10:59:26.153Z","source":"person","host":null,"count":1,"env":"local","commit":"83097db4aedbc13bfffa748290d3b6027c3d25da"}
+{"step":"photo-shown","at":"2026-12-28T10:59:50.009Z","source":"screen","host":"photo-stal-15.zdn.vn","count":1,"env":"local","commit":"83097db4aedbc13bfffa748290d3b6027c3d25da"}
+{"step":"words-shown","at":"2026-12-28T10:59:50.009Z","source":"screen","host":null,"count":1,"env":"local","commit":"83097db4aedbc13bfffa748290d3b6027c3d25da"}
+{"step":"three-photos-sent","at":"2026-12-28T11:00:04.165Z","source":"person","host":null,"count":3,"env":"local","commit":"83097db4aedbc13bfffa748290d3b6027c3d25da"}
+{"step":"three-photos-shown","at":"2026-12-28T11:00:09.194Z","source":"screen","host":"photo-stal-29.zdn.vn","count":3,"env":"local","commit":"83097db4aedbc13bfffa748290d3b6027c3d25da"}
+{"step":"large-photo-shown","at":"2026-12-28T11:00:10.839Z","source":"screen","host":"photo-stal-29.zdn.vn","count":0,"env":"local","commit":"83097db4aedbc13bfffa748290d3b6027c3d25da"}
+{"step":"photo-added","at":"2026-12-28T11:00:33.516Z","source":"service of record","host":"photo-stal-15.zdn.vn","count":1,"env":"local","commit":"83097db4aedbc13bfffa748290d3b6027c3d25da"}
+{"step":"card-sent","at":"2026-12-28T11:05:22.731Z","source":"screen","host":null,"count":1,"env":"local","commit":"83097db4aedbc13bfffa748290d3b6027c3d25da"}
+{"step":"card-received-once","at":"2026-12-28T11:05:35.321Z","source":"person","host":null,"count":1,"env":"local","commit":"83097db4aedbc13bfffa748290d3b6027c3d25da"}
+{"step":"card-words-match","at":"2026-12-28T11:05:40.897Z","source":"person","host":null,"count":1,"env":"local","commit":"83097db4aedbc13bfffa748290d3b6027c3d25da"}
