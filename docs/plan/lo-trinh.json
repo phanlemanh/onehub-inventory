@@ -193,7 +193,6 @@
         "ZL-7",
         "ZL-8a",
         "ZL-8",
-        "ZL-8b",
         "14c"
       ]
     }
@@ -2980,7 +2979,7 @@
         "services/zalo/**",
         "db/**"
       ],
-      "ghi_chu": "Cần trước khi soạn phạm vi: một lần đo trên Zalo thử, khoảng 10 phút, chủ kho và MacBook làm: số ảnh, dung lượng, dạng ảnh, nhịp gửi, và trả lời của Zalo khi người nhận huỷ kết bạn. Chủ kho ngày 2026-12-25 chọn «Chia theo đề xuất»: Cụm MacStudio làm ZL-8a, ZL-8 và ZL-8b"
+      "ghi_chu": "Làm sau mốc 31/12, chưa gắn mốc nào: chủ kho chưa nêu ngày. Chủ kho ngày 2026-12-28: «ZL-8b: dời sau 31/12». Cần trước khi soạn phạm vi: một lần đo trên Zalo thử, khoảng 10 phút, chủ kho và MacBook làm: số ảnh, dung lượng, dạng ảnh, nhịp gửi, và trả lời của Zalo khi người nhận huỷ kết bạn. Chủ kho ngày 2026-12-25 chọn «Chia theo đề xuất»: Cụm MacStudio làm ZL-8a, ZL-8 và ZL-8b"
     },
     {
       "ma": "ZL-9",
