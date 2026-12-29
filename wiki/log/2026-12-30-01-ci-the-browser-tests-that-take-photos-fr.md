@@ -1,0 +1,1 @@
+CI: the browser tests that take photos from the stand-in for Zalo run on GitHub too, once, in one part of the signed-in step; before, all six files were skipped there and the count was red — PR 470, db/scripts/voi-anh-gia.sh

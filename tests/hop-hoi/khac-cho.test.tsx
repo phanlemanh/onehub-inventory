@@ -8,6 +8,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vites
 import ContactsPage from "@/app/(app)/contacts/page";
 import { NoticeRegions } from "@/components/templates/notice-regions";
 import { SessionRoles } from "@/modules/identity/ui";
+import { InboxDrafts } from "@/modules/messaging/ui";
 
 import * as P from "../support/inventory-page";
 import { begin, BOXES, end, give, holds, leave, reopen, saving, wayBack } from "./boxes";
@@ -114,7 +115,9 @@ it("another type of the Contacts", async () => {
   const page = async (query: Record<string, string>) => (
     <>
       <SessionRoles roles={["TeamLead"]}>
-        {await ContactsPage({ searchParams: Promise.resolve(query) })}
+        <InboxDrafts owner="u co-a">
+          {await ContactsPage({ searchParams: Promise.resolve(query) })}
+        </InboxDrafts>
       </SessionRoles>
       <NoticeRegions label="Thông báo" />
     </>

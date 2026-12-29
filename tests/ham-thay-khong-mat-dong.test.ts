@@ -153,6 +153,15 @@ const CHANGED: Record<string, readonly string[]> = {
     "return case when v_find.number_id is not null",
     `and app.messaging_still_allowed(v_company, v_user, v_find.contact_id, 'findOwnerOnZalo') then '{"find": true}'::jsonb end;`,
   ],
+  // Row ZL-7. The same line goes on: whoever is no list agent any more keeps the photo out of the units they are told of.
+  "081_hop_thu_the_can_va_anh_chu_gui app.photos_by_source": [
+    "case when l.list_agent_user_id::text = current_setting('app.user_id', true) then p.listing_id end",
+  ],
+  // The same two lines go on: six columns more, for what a photo of an owner carries.
+  "081_hop_thu_the_can_va_anh_chu_gui app.messaging_store_message": [
+    "insert into public.conversation_entries (company_id, conversation_id, kind, body, text, cut, message_ref, wrote_at)",
+    "coalesce((p_message -> 'body' ->> 'cut')::boolean, false), v_ref, v_wrote)",
+  ],
 };
 
 /**
@@ -290,17 +299,19 @@ it("a line left out by a migration of a later row is seen", () => {
 
 it("a line written down as put back that is not in the last body is seen", () => {
   const all = migrations();
-  const back = "079_xet_nguoi_chua_chac.sql";
+  /** The file that has the last word on a function. */
+  const lastOf = (fn: string) =>
+    all.findLast(({ sql }) => [...sql.matchAll(FUNCTION)].some(([, name]) => name === fn))!.name;
   const cut = (sql: string, line: string) =>
     sql
       .split("\n")
       .filter((l) => l.trim() !== line)
       .join("\n");
-  const without = (line: string) =>
+  const without = (back: string, line: string) =>
     faults(all.map((m) => (m.name === back ? { ...m, sql: cut(m.sql, line) } : m)));
   for (const [key, lines] of Object.entries(PUT_BACK))
     for (const line of lines.flatMap((l) => READS_NOW[l] ?? [l]))
-      expect(without(line), line).toContain(
+      expect(without(lastOf(key.split(" ")[1]!), line), line).toContain(
         `${key}: written down as put back, and not there: ${line}`,
       );
 });

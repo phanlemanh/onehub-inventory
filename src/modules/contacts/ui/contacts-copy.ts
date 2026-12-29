@@ -7,6 +7,7 @@ import type { Unfinished } from "./erase-steps";
 
 const contact = LABELS.Contact.pref.toLocaleLowerCase("vi");
 const company = LABELS.Company.pref.toLocaleLowerCase("vi");
+const unit = LABELS.Unit.pref.toLocaleLowerCase("vi");
 
 export const CONTACTS_COPY = {
   emptyWhy: `${LABELS.Company.pref} chưa có ${contact} nào. ${LABELS.Contact.pref} là người ${company} làm việc cùng: chủ nhà, khách mua, khách thuê.`,
@@ -105,6 +106,24 @@ export const CONTACTS_COPY = {
     /** Hỏi-2: free text elsewhere is not swept, and a call note is never changed or removed (OwnerCall, migration 034). */
     notesReminder:
       "Ghi chú cuộc gọi không sửa hay xoá được, nên có thể còn tên hay số của người này.",
+    /**
+     * Row ZL-7 (the-can-va-anh-chu-gui, AC-8): what the erase does to the photos this person sent over the chat app. The first
+     * six are word for word the table the owner approved.
+     */
+    photos: {
+      title: `Ảnh người này gửi qua ${LABELS.LeadSourceSocialZalo.pref}`,
+      gone: (n: number) => `${n} ảnh ${LABELS.PhotoPrivate.pref}: xoá hẳn.`,
+      kept: (n: number) => `${n} ảnh ${LABELS.PhotoPublic.pref}: giữ lại, vì ${unit} đang dùng.`,
+      open: (code: string) => `Mở ảnh ở ${unit} ${code || "chưa có mã"}`,
+      failed: "Chưa đọc được ảnh người này gửi.",
+      retry: "Thử lại",
+      stays: `Ảnh ${LABELS.PhotoPublic.pref} sẽ ở lại`,
+      reading: "Đang đọc ảnh người này gửi…",
+      /** Pressed, and the list was not what was looked at any more: nothing was erased. */
+      changed: "Ảnh người này gửi vừa đổi nên chưa xoá gì. Xem lại rồi bấm lần nữa.",
+      /** The same, and the server could not say whether anything was erased: only what is known. */
+      changedOnly: "Ảnh người này gửi vừa đổi. Xem lại rồi bấm lần nữa.",
+    },
     dateMissing: `Cần ${LABELS.EraseRequestedOn.pref.toLocaleLowerCase("vi")}.`,
     dateAfterToday: `${LABELS.EraseRequestedOn.pref} không được sau hôm nay.`,
     busy: "Đang gửi…",

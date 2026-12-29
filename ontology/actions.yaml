@@ -459,7 +459,7 @@ actions:
         ]
       # Row 15 (migration 026): the Public photos and their bytes too; the rule of the rows keeps Private ones to
       # viewInternalPhotos. Row 14 (hom-nay, migration 031): Today's mark «Đã mở số hôm nay», the person's own reveal
-      # marks of today.
+      # marks of today. Row ZL-7 (migration 080): whether the photo of a source is in a unit; the unit only to its keeper.
       db:
         [
           "table listings select",
@@ -470,6 +470,7 @@ actions:
           "table listing_photos select",
           "table photo_bytes select",
           "function app.my_reveals_today(uuid[])",
+          "function app.photos_by_source(uuid[])",
         ]
 
   - name: createListing
@@ -862,7 +863,13 @@ actions:
     # privileged function; the row and every row pointing at it stay.
     doors:
       # Row 18f (dong-hop-xoa-ca-lop, G-1812-8): GET asks, read-only, whether the contact was erased, behind this door.
-      api: ["POST /api/v1/contacts/[id]/erase", "GET /api/v1/contacts/[id]/erase"]
+      # Row ZL-7: the photos the person sent that the erase takes, and the ones it leaves, read before it is pressed.
+      api:
+        [
+          "POST /api/v1/contacts/[id]/erase",
+          "GET /api/v1/contacts/[id]/erase",
+          "GET /api/v1/messaging/contacts/[id]/photos",
+        ]
       # Hỏi-10 and Hỏi-12 (owner, 2026-12-14): a removed contact is reached by its whole number, an id only. Row 18e
       # (xoa-du-lieu-khong-sot): migration 049 replaces 045's function with one that answers every removed contact of the
       # number, and marks the removed contacts of the same numbers before the erase.
@@ -871,6 +878,7 @@ actions:
           "function app.erase_contact(uuid, integer, date)",
           "function app.removed_contacts_for_phone(text)",
           "function app.mark_same_number_for_erase(uuid, text, date)",
+          "function app.photo_keys_of_removed_contact(uuid)",
         ]
 
   - name: recordWebVitals
@@ -961,11 +969,15 @@ actions:
           "GET /api/v1/messaging/asks/[listing]",
           "GET /api/v1/messaging/next-tasks",
           "GET /api/v1/messaging/talks",
+          "GET /api/v1/messaging/photos/[entry]/[size]",
         ]
-      db:
-        [
+      db: [
           "table conversations select",
           "table conversation_entries select",
+          # Row ZL-7: the photos that went into units, the units that went as cards, and the first «Zalo no longer has it».
+          "table conversation_entries update (picture_gone_at)",
+          "table conversation_photos select",
+          "table conversation_cards select",
           "function app.messaging_state()",
           "function app.conversation_people()",
           "function app.conversation_units()",
@@ -988,6 +1000,44 @@ actions:
           "POST /api/v1/messaging/asks/[listing]",
         ]
       db: ["function app.messaging_place_task(jsonb)"]
+
+  # Row ZL-7 (the-can-va-anh-chu-gui, decision 0106): a right of its own, because a team lead and a company admin send
+  # messages and attach nothing. Written by the same press as the message.
+  - name: attachUnitCard
+    description: Attach one unit one keeps to a message to its owner, as words built from the redaction rule.
+    entity: ConversationCard
+    kind: create
+    status: live
+    scope: { ListAgent: own }
+    doors:
+      # The card to look at; it goes with the message, through the door of sendMessage.
+      api: ["GET /api/v1/messaging/conversations/[id]/cards/[listing]"]
+      db:
+        [
+          "table conversation_cards insert (company_id)",
+          "table conversation_cards insert (entry_id)",
+          "table conversation_cards insert (position)",
+          "table conversation_cards insert (listing_id)",
+          "table conversation_cards insert (text)",
+          "table conversation_cards insert (mark)",
+        ]
+
+  # Row ZL-7 (the-can-va-anh-chu-gui, decision 0106). The photo itself is added with addListingPhoto's own rule on the row.
+  - name: addPhotoFromConversation
+    description: Put a photo an owner sent into the Private photos of a unit one keeps.
+    entity: ConversationPhoto
+    kind: create
+    status: live
+    scope: { ListAgent: own }
+    doors:
+      api: ["POST /api/v1/messaging/photos/[entry]/listings"]
+      db:
+        [
+          "table conversation_photos insert (company_id)",
+          "table conversation_photos insert (entry_id)",
+          "table conversation_photos insert (photo_id)",
+          "table conversation_photos insert (added_by)",
+        ]
 
   - name: addInternalNote
     description: Write a note in a conversation that only the brokerage reads.
@@ -1170,3 +1220,25 @@ exempt:
   - door: function app.pending_units_moved(uuid[])
     reason: Reads which of these waiting units have a listing that moved onto the catalog unit for good, so taking a link back leaves them (row DT-11); runs as the caller as well.
     reads: ["table listing_pending_units select"]
+  - door: function app.unit_card_listing_mark(text, bigint, text, text, text, numeric, text, integer, text, text, text)
+    reason: Digests the row of a listing it is given, so that a changed unit is noticed (row ZL-7); reads no table and no session.
+  - door: function app.unit_card_mark(uuid, uuid)
+    reason: Digests a unit with its catalog names, so that a changed unit is noticed before a message goes (row ZL-7); runs as the caller, so the row rules of the listings still apply.
+    reads:
+      [
+        "table listings select",
+        "table listing_units select",
+        "table listing_pending_units select",
+        "table company_pending_units select",
+      ]
+  - door: function app.unit_card_listing_refusal(uuid, uuid, uuid, uuid, text)
+    reason: Says why the card of a unit cannot go, from the listing, its owner and its keeper (row ZL-7); runs as the caller, so the row rules of all three still apply.
+    reads: ["table listings select", "table company_members select", "table listing_owners select"]
+  - door: function app.unit_card_refusal(uuid, uuid, uuid, uuid, text)
+    reason: The same question at the press, with the unit's code and names (row ZL-7); runs as the caller as well.
+    reads:
+      [
+        "table listing_units select",
+        "table listing_pending_units select",
+        "table company_pending_units select",
+      ]

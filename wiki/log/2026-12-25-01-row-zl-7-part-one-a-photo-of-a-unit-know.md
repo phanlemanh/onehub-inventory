@@ -1,0 +1,1 @@
+Row ZL-7, part one: a photo of a unit knows the message it came from, and an erase of the sender's data takes it for good (migration 080); a photo Zalo has not made ready yet is asked for again — https://github.com/phanlemanh/onehub-inventory/pull/434

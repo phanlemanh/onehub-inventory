@@ -20,6 +20,27 @@ export type NotSentReason = NotDone | "number-changed" | "locked" | "unit-moved"
 export type AskOf =
   ({ unitCode: string } & ({ again: true } | { holder: string | null })) | { gone: true };
 
+/** Why a message with the card of a unit was stopped after the press: the unit is not what the person looked at (row ZL-7). */
+export type CardStop =
+  "unit-changed" | "unit-not-active" | "unit-not-ready" | "unit-not-kept" | "unit-not-theirs";
+
+/** What a message with a photo brings to the screen (row ZL-7). Never where the photo is: only the id of the message. */
+export type PhotoOnLine = {
+  /** The owner's words that came inside the same message. */
+  caption?: string;
+  /** The chat service said once that it no longer has it. */
+  gone?: true;
+  /** The units it is in, of those the reader keeps. */
+  units: { listingId: string; code: string }[];
+  /** It is in a unit the reader does not keep; which one is not said. */
+  elsewhere?: true;
+  /** Photos sent together carry the same set, and their place in it: they may arrive in another order. */
+  set?: { id: string; index: number };
+};
+
+/** Which press made it, said to the one who pressed alone: an answer that was lost is found again by it (row ZL-7). */
+type Pressed = { press?: string };
+
 export type EntryView =
   | {
       id: string;
@@ -28,9 +49,11 @@ export type EntryView =
       body: "text" | "photo" | "file" | "voice" | "sticker" | "other" | "unreadable";
       text?: string;
       cut?: true;
+      /** Of a photo that can be shown here; without it, it is seen on the phone. */
+      photo?: PhotoOnLine;
       wroteAt: string;
     }
-  | { id: string; seq: number; kind: "note"; text: string; author: string; at: string }
+  | ({ id: string; seq: number; kind: "note"; text: string; author: string; at: string } & Pressed)
   /** The conversation was given to somebody, or taken back when `to` is null (row ZL-3). */
   | {
       id: string;
@@ -42,7 +65,7 @@ export type EntryView =
     }
   /** Somebody called the owner, who said that it was them who wrote (row ZL-3). */
   | { id: string; seq: number; kind: "confirm"; author: string; at: string }
-  | {
+  | (Pressed & {
       id: string;
       seq: number;
       kind: "out";
@@ -50,10 +73,12 @@ export type EntryView =
       author: string;
       at: string;
       delivery: "sending" | "delivered" | "not-sent" | "unclear";
-      why?: NotSentReason;
+      why?: NotSentReason | CardStop;
       /** Only of a message sent from a row of Today. */
       ask?: AskOf;
-    };
+      /** It carried the card of a unit; which one is said to its keeper alone (row ZL-7). */
+      card?: { listingId?: string; code?: string };
+    });
 
 /** What was said or noted; the other lines say what was done about the conversation. */
 export type Words = Exclude<EntryView, { kind: "assign" | "confirm" }>;
@@ -162,6 +187,11 @@ export type ConversationView = Omit<ConversationRow, "last" | "lastAt" | "givenB
   entries: EntryView[];
   more: boolean;
   keptUnits: KeptUnit[];
+  /**
+   * The units of this owner that the reader keeps themself, and why the card of one may not go (row ZL-7). Absent or empty:
+   * they only read.
+   */
+  myUnits?: (KeptUnit & { notSendable?: "not-active" | "not-ready" })[];
 };
 
 /**
