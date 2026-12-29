@@ -21,5 +21,13 @@
     "luong-nhieu-buoc": "design/patterns/luong-nhieu-buoc.md",
     "trang-cai-dat": "design/patterns/trang-cai-dat.md",
     "trang-chu": "design/patterns/trang-chu.md"
+  },
+  "chon": {
+    "nhom": "ho-so-can",
+    "tep": "design/patterns/ho-so-can.md",
+    "mau": {
+      "tep": "src/modules/listings/ui/listing-record-full.tsx",
+      "bam": "bebdb53c33c046484e8242bf433b7e0c0c2efe9c"
+    }
   }
 }

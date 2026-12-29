@@ -41,7 +41,7 @@ Không đổi quyền, dữ liệu hay cửa máy chủ nào.
 - AC-1: Given Trưởng nhóm đang mở hồ sơ căn cạnh cuộc trò chuyện ở Hộp thư, khổ 1440, 1024 hay 768, When chọn «Đổi người giữ» trong «…» của hồ sơ, Then có
   đúng một hộp; tìm theo vai hộp thoại thì thấy hộp ấy, trong đó có ô chọn người và nút «Thôi»; bấm «Thôi» thì hộp đóng và không tự mở lại; chọn người rồi
   lưu, kể cả bấm đúp, thì căn đổi người giữ đúng một lần.
-- AC-2: Given một tin có nút «Đổi người giữ» ở dưới mà trang không có hồ sơ nào của căn ấy để vẽ hộp, When bấm nút, Then vẫn có đúng một hộp như AC-1.
+- AC-2: Given một tin có nút «Đổi người giữ» ở dưới mà trang không có hồ sơ nào của căn ấy để vẽ hộp, hay hồ sơ của một căn khác đang mở bên cạnh, When bấm nút, Then vẫn có đúng một hộp như AC-1, của đúng căn dưới tin.
 - AC-3: Given Bảng hàng ở 1440, 1024, 768 hay Hôm nay ở 1440, 1024, When mở «Đổi người giữ» từ hồ sơ căn, Then như hôm nay: một hộp, đổi đúng một lần; các
   câu báo trong hộp giữ nguyên.
 - AC-4: Given kết quả đã ghi từ một tin và căn ấy sau đó bị xoá, When mở lại cuộc trò chuyện, Then dòng đọc «Đã ghi cho một căn đã xoá: <kết quả> · <người>,
@@ -56,18 +56,22 @@ như vậy.
 
 Kê tay: nơi vẽ hộp × nơi mở × khổ.
 
-- Nơi vẽ hộp, đọc từ mã: hồ sơ căn và khối dưới tin. Cả hai cùng đứng → AC-1; chỉ khối dưới tin → AC-2; chỉ hồ sơ → AC-3.
+- Nơi vẽ hộp, đọc từ mã: hồ sơ căn và khối dưới tin. Cả hai cùng đứng → AC-1; chỉ khối dưới tin, hay hồ sơ của căn khác → AC-2; chỉ hồ sơ → AC-3.
 - Ngăn nhắn của Hôm nay cũng có khối dưới tin. Đọc mã và chạy thử: hồ sơ đứng trước ngăn ấy không có «…» (`src/components/candidate/list-record.tsx`,
   `beforeIt`), nên không có lối mở hộp từ hồ sơ và không có hai nơi vẽ cùng lúc → OOS-4.
-- Khổ: 1440, 1024, 768 → AC-1, AC-3 ở Bảng hàng; 1440, 1024 → AC-3 ở Hôm nay; 360 và 414 → OOS-2.
+- Khổ: 1440, 1024, 768 → AC-1, AC-3 ở Bảng hàng; 1440, 1024 → AC-3 ở Hôm nay; các khổ còn lại → OOS-2.
 - Căn của dòng «Đã ghi»: còn đó hay đã xoá → AC-4.
 
 ## Out of scope
 
 - OOS-1 — Nghe thử bằng trình đọc màn hình thật (VoiceOver): bài đo tìm hộp theo vai trong trình duyệt, chưa ai nghe thử.
 - OOS-2 — 360 và 414 ở Hộp thư: hồ sơ không đứng cạnh cuộc trò chuyện, không có hai nơi vẽ cùng lúc. Chưa có ca riêng ở hai khổ này.
+  Bảng hàng ở 360, 414 và Hôm nay ở 768, 414, 360 cũng không đo thêm: ở đó chỉ một nơi vẽ.
 - OOS-3 — Hộp «Gắn sang căn khác» dùng chung cách mở với hộp này, nhưng chỉ có một nơi vẽ. Không đổi, không đo thêm.
 - OOS-4 — Mở «Đổi người giữ» từ ngăn nhắn của Hôm nay: hôm nay chỉ một nơi vẽ. Không có cảnh trình duyệt riêng; luật «một nơi vẽ» của AC-1 cũng canh chỗ này.
+- OOS-5 — Dòng vừa ghi trong cuộc trò chuyện còn để mở: nếu người khác xoá căn đúng lúc ấy, dòng vẫn nêu mã và đường dẫn cũ tới khi mở lại trang.
+- OOS-6 — Câu báo khi vừa sang công ty khác. Hộp mở từ nút dưới tin mà do hồ sơ căn vẽ thì dùng câu báo chung của hồ sơ, không có lớp chặn riêng của
+  Hộp thư. Đang lưu mà người ấy đổi công ty ở thẻ khác thì câu «Đã đổi người giữ…» của công ty trước vẫn có thể hiện. Tìm ra bằng đọc mã, chưa chạy thử.
 
 ## Notes
 

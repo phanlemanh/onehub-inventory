@@ -43,21 +43,22 @@ async function picture(page: Page, name: string): Promise<void> {
 }
 
 const drawn = (page: Page) => page.locator('[data-slot="keeper-change"]');
-const heard = (page: Page) => page.getByRole("dialog", { name: `Đổi người giữ ${CODE}` });
+const heard = (page: Page, code = CODE) =>
+  page.getByRole("dialog", { name: `Đổi người giữ ${code}` });
 
-async function oneBox(page: Page): Promise<void> {
+async function oneBox(page: Page, code = CODE): Promise<void> {
   await expect(drawn(page).first(), "no box came up").toBeVisible();
   // The people to choose from are read once the box stands, and a second box would come with the first.
   await expect(drawn(page).first().locator("#keeper-change-agent")).toBeVisible();
   await dungYen(page);
   expect(await drawn(page).count(), "the box stands more than once").toBe(1);
-  await expect(heard(page), "a screen reader finds no box").toHaveCount(1);
+  await expect(heard(page, code), "a screen reader finds no box").toHaveCount(1);
   await expect(
-    heard(page).getByRole("combobox"),
+    heard(page, code).getByRole("combobox"),
     "a screen reader finds nobody to choose",
   ).toHaveCount(1);
   await expect(
-    heard(page).getByRole("button", { name: "Thôi", exact: true }),
+    heard(page, code).getByRole("button", { name: "Thôi", exact: true }),
     "a screen reader finds no way out",
   ).toHaveCount(1);
 }
@@ -79,14 +80,15 @@ async function changesOnce(
   page: Page,
   w: Parameters<Parameters<typeof scene>[2]>[1],
   listing: string,
+  code = CODE,
 ): Promise<void> {
   const sent: string[] = [];
   page.on("request", (r) => {
     if (r.method() === "PATCH" && r.url().includes("/list-agent")) sent.push(r.url());
   });
-  await heard(page).getByRole("combobox").click();
+  await heard(page, code).getByRole("combobox").click();
   await page.getByRole("option", { name: w.F.name }).click();
-  await heard(page).getByRole("button", { name: "Đổi người giữ", exact: true }).dblclick();
+  await heard(page, code).getByRole("button", { name: "Đổi người giữ", exact: true }).dblclick();
   await expect(drawn(page), "the box stays after the change").toHaveCount(0);
   const [kept] = await w.rows<{ id: string | null }>(
     "select list_agent_user_id::text as id from listings where id = $1",
@@ -122,9 +124,30 @@ scene("hộp thư: nút dưới tin vẫn mở hộp khi chưa có hồ sơ nào
   w.reads({ "để 4 tỷ 1": ["PriceLowered", "4 tỷ 1"] });
   await said(w, a, "Căn để 4 tỷ 1 nhé em");
   await enter(page, w.G.email, a);
-  await pressAnswer(page.getByRole("log").getByRole("button", { name: "Đổi người giữ" }));
+  const button = page.getByRole("log").getByRole("button", { name: "Đổi người giữ" });
+  await pressAnswer(button);
+  await oneBox(page);
+  await heard(page).getByRole("button", { name: "Thôi", exact: true }).click();
+  await gone(page);
+  await pressAnswer(button);
   await oneBox(page);
   await changesOnce(page, w, a.listing);
+});
+
+scene("hộp thư: nút dưới tin, khi hồ sơ của căn khác đang mở", 420_000, async (page, w) => {
+  const other = "S1.01-0906";
+  const a = await seller(w, 1, CODE);
+  const b = await w.unit(w.F, other, [a.contactId], { price: 4_200_000_000 });
+  await letGo(w, b);
+  await w.leads(w.D, true);
+  w.reads({ "để 4 tỷ 1": ["PriceLowered", "4 tỷ 1"] });
+  await said(w, a, `Căn ${CODE} để 4 tỷ 1 nhé em`);
+  await enter(page, w.D.email, a);
+  await offered(page, a, "Hạ giá: 4,2 tỷ còn 4,1 tỷ", "nothing offered");
+  await edit(page);
+  await pressAnswer(page.getByRole("log").getByRole("button", { name: "Đổi người giữ" }));
+  await oneBox(page, other);
+  await changesOnce(page, w, b, other);
 });
 
 for (const width of WIDTHS)

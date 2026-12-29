@@ -22,10 +22,10 @@ const GROUPS = {
       "tests/goi-y-tra-loi-hop-thu.test.tsx",
       "tests/goi-y-tra-loi-khoi.test.tsx",
     ],
-    grep: "the one place that draws the box|the box |who sees the box|under a message while a call is open|a unit that was removed has no name",
-    cases: 22,
+    grep: "the one place that draws the box|the box |changeWords|who sees the box|under a message while a call is open|a unit that was removed has no name",
+    cases: 23,
   },
-  E2: { spec: `tests/e2e-db/${SLUG}.spec.ts`, grep: ".", cases: 10 },
+  E2: { spec: `tests/e2e-db/${SLUG}.spec.ts`, grep: ".", cases: 11 },
 };
 
 const swap = (from, to) => (text) => {
@@ -56,8 +56,8 @@ const BREAKS = [
       [/^the box /, "Unable to find an element with the text"]] },
   { for: "E1", name: "căn đã xoá: lời như căn còn đó", file: COPY, edit: sameWords, red: [[/a unit that was removed/, "the removed unit is not said"]] },
   { for: "E1", name: "căn đã xoá: vẫn còn đường dẫn", file: BLOCK, edit: deadLink, red: [[/a unit that was removed/, "a way to a record nobody can open"]] },
-  { for: "E2", name: "mọi nơi cùng vẽ hộp, như trước hàng", file: STORE, edit: everyPlace, only: "^(hộp thư 1440|hộp thư 1024|hộp thư 768|bảng hàng 1440|hôm nay 1440)",
-    red: [[/^hộp thư (1440|1024|768)/, TWICE]] },
+  { for: "E2", name: "mọi nơi cùng vẽ hộp, như trước hàng", file: STORE, edit: everyPlace, only: "^(hộp thư 1440|hộp thư 1024|hộp thư 768|hộp thư: nút dưới tin, khi|bảng hàng 1440|hôm nay 1440)",
+    red: [[/^hộp thư (1440|1024|768)/, TWICE], [/^hộp thư: nút dưới tin, khi/, TWICE]] },
   { for: "E2", name: "không nơi nào vẽ hộp", file: STORE, edit: noPlace, only: "^(hộp thư: nút|bảng hàng|hôm nay|dòng đã ghi)",
     red: [[/^(hộp thư: nút|bảng hàng|hôm nay)/, "no box came up"]] },
   { for: "E2", name: "căn đã xoá: vẫn còn đường dẫn", file: BLOCK, edit: deadLink, only: "^(dòng đã ghi|bảng hàng 1440)",
