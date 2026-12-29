@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Bản nháp viết trước khi phạm vi được duyệt. Hỏi-1 hay Hỏi-2 chọn lối khác thì sửa Task 5 và 6 trước khi trình.
+- Phạm vi chủ kho duyệt ngày 29/12/2026: có hỏi lại, trong 10 phút; câu mới bảo bấm «Lưu» lại.
 - Viết mã ngay trên `main` `b07353580`; ghép `main` mới trước khi chấm.
 - Không sửa `listing-details-edit.tsx`, `use-listing-cell-edit.tsx`, `use-change.tsx`, `edit-rules.ts`, `tests/db/don-mot-kieu-goi.db.test.ts`.
 - `recordOwnerCall` nhận mã là trường TUỲ CHỌN. Không mã thì `request_key` là null và mọi thứ như hôm nay.
