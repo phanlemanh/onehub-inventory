@@ -1,0 +1,15 @@
+{
+  "id": "chosen-today-7",
+  "kind": "chosen",
+  "item": "chosen:today",
+  "choices": [
+    {
+      "kind": "rules",
+      "what": "Phiên làm hàng chọn, không phải chủ kho: không dùng ux-copy cho chữ của khối gợi ý trong ô nhắn của Hôm nay, vì đó là đúng khối và đúng câu của Hộp thư. Chủ kho đã duyệt nguyên văn các câu của bảng trạng thái ở Cổng Phạm vi. Ngoài bảng ấy còn ba câu do phiên làm hàng viết, chưa soát bằng ux-copy: «Chưa rõ đã ghi chưa. Mở căn xem kết quả rồi hãy ghi lại.», «Chưa bỏ qua được. Bạn thử lại.», và «Giá mới …» khi một tin khớp nhiều căn.",
+      "where": "src/modules/messaging/ui/reply/copy.ts:30",
+      "basis": "decision:plug-content"
+    }
+  ],
+  "chosen_on": "2026-12-29",
+  "filed": "dc683d0e457a188a"
+}
