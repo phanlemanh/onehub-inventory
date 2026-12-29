@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-12-29T15:26:20Z",
-  "generated_sha": "4826e927e407668cf4f93ebcfda68c3974bc4717",
+  "generated_at": "2026-12-29T19:13:05Z",
+  "generated_sha": "00086dc3d794a960e4be6b7a0b7740a060682c73",
   "mainBranchInfo": {
     "branch": "main",
     "source": "remote"
   },
   "slug": "bam-quay-lai-giu-bo-loc",
-  "round": 5,
+  "round": 6,
   "riskTier": "T2",
   "evals": [
     {
@@ -387,14 +387,14 @@
     }
   ],
   "suitesAfterEvals": true,
-  "diffBase": "d9f1e990d3fd6e7fc534c9d161558b23e2693610",
+  "diffBase": "3e879ac22db7fac6006ecc5544370429ab2f9c1f",
   "repoRoot": "/Users/manhphan/dev/onehub-inventory/.claude/worktrees/infallible-panini-26dc4c",
   "personasPath": "/Users/manhphan/.claude/plugins/cache/delivery-loop/acceptance-gate/3.9.0/skills/acceptance/references/judge-personas.md",
   "templatePath": "/Users/manhphan/.claude/plugins/cache/delivery-loop/acceptance-gate/3.9.0/skills/acceptance/references/evidence-report-template.md",
   "toolKillRule": "# TOOL-KILL-RULE — lệnh bị công cụ ngắt KHÔNG phải lệnh fail\n\n**Nguồn duy nhất** của luật «hết giờ không phải trượt» cho MỌI đường chạy lệnh\nkiểm của kit. Hai đường tiêu thụ, cùng đọc khối marker dưới đây, không chép tay:\n\n- **Vòng lặp tính năng** (plugin feature-loop): skill `feature-loop` đọc file này\n  (resolve qua `resolve-plugin.mjs --require skills/acceptance/references/tool-kill-rule.md`)\n  và truyền NGUYÊN VĂN vào `args.toolKillRule` của workflow\n  `acceptance-verify.js`; workflow rút khối marker và nội suy vào prompt của mọi\n  agent chạy lệnh (machine · ui-check · baseline). Thiếu args hoặc không rút\n  được marker → workflow trả BLOCKED có tên, không chạy không luật.\n- **Đường VERIFY độc lập** (skill `acceptance` Phase 3): phiên điều phối chép khối\n  marker VERBATIM vào prompt của phiên tươi VERIFY, cùng nếp «Network truth».\n\nVì sao có luật: verifier chạy lệnh qua Bash tool có trần thời gian mặc định\n(~120 s) NGẮN hơn nhiều suite; lệnh bị công cụ giết trả exit code CỦA CÔNG CỤ,\nkhông phải của lệnh (vấp thật release-2-2-0 S4 r5: suite 108 s đơn lẻ, dưới tải\nbị giết ở 118 s → REJECT giả 4 eval). Nhận diện là việc AGENT (nó thấy tool\nresult thật); phần máy chỉ phòng thủ trên field cấu trúc `killedByTool` —\nKHÔNG grep nội dung output trong engine (chuỗi tổng kết là của suite từng repo).\n\nLệnh dài hơn trần 600 s của công cụ thì KHÔNG bị giết: công cụ **đẩy nó sang\nnền** và nó chạy tiếp. Tệp đầu ra nền trống tới phút chót, vì khung bọc lệnh của\nkit chỉ in khi lệnh xong — đọc trống thành «bị giết» là đúng sự cố crm 07/10/2026\n(hồ sơ `lenh-dai-chay-rieng`: hai lượt BLOCKED giả). Dòng «chuyển sang nền» trong\nkhối dưới là lối LỜI cho mọi lệnh. Lối MÁY: eval khai `long_running: <phút>`\ntrong `evals.yaml` thì lượt chấm feature-loop tự chạy lệnh nền, ghi nhật ký ở\n`.acceptance-runs/<slug>/s4-lenh-dai/` và chờ bằng lệnh nó sinh ra\n(`eval-executors.md`, mục `long_running`).\n\n<!-- <<<TOOL-KILL-RULE -->\nTRAN THOI GIAN CONG CU: khi goi Bash chay lenh, LUON dat tham so timeout >= 600000 (ms) — tran mac dinh cua cong cu (~120s) NGAN hon nhieu suite; lenh vuot tran se bi CONG CU giet va exit code luc do la cua cong cu, KHONG phai cua lenh. Neu lenh van bi cong cu dung (tool result bao timeout/killed, hoac output bi CAT giua chung truoc dong tong ket cuoi cua lenh) → DO KHONG PHAI ket qua that: khai cannotRun=true + killedByTool=true + reason \"bi cong cu giet o <so giay> giay\" kem dau hieu (timeout tool / output cat). TUYET DOI khong bao exitCode nhu the lenh tu fail va khong doan PASS/FAIL tu output cut.\nDAU RA DAI: harness co the CAT DAU RA RA TEP (\"Output too large … saved to <tep>\") va chi hien doan DAU — do KHONG phai bi cong cu giet: doc DUOI tep do (tail) de lay dong tong ket va ma thoat; chi khai killedByTool khi tool result bao timeout/killed that.\nCHUYEN SANG NEN KHONG PHAI BI GIET: tool result bao lenh chua xong trong timeout va da duoc CHUYEN SANG NEN (\"moved to the background\", kem ID + tep dau ra) → lenh VAN DANG CHAY: KHONG khai killedByTool, KHONG ket luan tu tep dau ra luc do. Tep dau ra nen TRONG la binh thuong — khung boc lenh chi in duoi dau ra + dong __EXIT=<n> khi lenh XONG. Cho bang lenh Bash co gioi han (moi lan goi ≤ 100 giay, duoi tran mac dinh 120 giay cua cong cu; vd vong lap kiem tep do co dong __EXIT= chua, sleep vai giay, het 100 giay thi thoat) va goi lai toi khi tep co dong __EXIT=<n> → doc ma tu dong do nhu binh thuong. Tong thoi gian cho toi da = so phut eval khai o long_running (vang thi 30 phut), tinh tu luc chay lenh; qua ma chua co dong __EXIT → cannotRun=true + reason \"lenh chay qua <so> phut chua xong — khai long_running: <phut> cho eval trong evals.yaml\" (KHONG killedByTool), va dung tac vu nen neu cong cu cho phep.\n<!-- TOOL-KILL-RULE>>> -->\n\n## Hồ sơ cho lượt bị ngắt (đường độc lập)\n\nPhiên tươi VERIFY gặp lệnh bị công cụ ngắt thì:\n\n- dòng run-log của eval đó: `\"exit_code\": null, \"killed_by_tool\": true` (không\n  ghi mã thoát của công cụ như mã thoát của lệnh);\n- verdict báo cáo `BLOCKED`, `reason: bi cong cu giet o <so giay> giay — <eval ids>`\n  (kèm dấu hiệu: timeout tool / output cắt trước dòng tổng kết); `failed_evals`\n  rỗng — người đọc hồ sơ thấy đây là sự cố hạ tầng, chữa bằng chạy lại với trần\n  công cụ đủ dài, không phải sửa sản phẩm.\n\nLệnh bị đẩy sang nền rồi QUÁ trần chờ (`long_running`, vắng thì 30 phút) cũng\nlà sự cố hạ tầng chứ không phải lệnh hỏng: dòng run-log `\"exit_code\": null`,\n`\"cannot_run\": true` (KHÔNG `killed_by_tool` — công cụ không giết nó), verdict\n`BLOCKED`, reason gọi tên việc cần làm (khai `long_running: <phút>` cho eval).\n",
   "contractPath": "/Users/manhphan/dev/onehub-inventory/.claude/worktrees/infallible-panini-26dc4c/_acceptance/bam-quay-lai-giu-bo-loc/contract.md",
-  "invokedAt": "2026-12-29T15:26:20Z",
-  "invokedSha": "4826e927e407668cf4f93ebcfda68c3974bc4717",
+  "invokedAt": "2026-12-29T19:13:05Z",
+  "invokedSha": "00086dc3d794a960e4be6b7a0b7740a060682c73",
   "vungVat": [
     "DESIGN.md",
     "_acceptance/bam-quay-lai-giu-bo-loc/cong-pham-vi.html",
@@ -831,6 +831,26 @@
   ],
   "carriedFindings": [
     {
+      "file": "_acceptance/bam-quay-lai-giu-bo-loc/rang/faults.py",
+      "title": "Phép phá «the grid that goes says it too» ghim một câu nói ngược với điều nó làm hỏng; câu «Back says it twice» không còn phép phá nào canh",
+      "severity": "low",
+      "plain": "Người dùng không gặp gì khác. Chỉ là một phép tự kiểm ghi lời giải thích sai chiều (báo thừa mà ghi là không ai báo), và trường hợp báo thừa khi quay lại không còn phép tự kiểm nào canh riêng.",
+      "can_cu": "Đây là chỗ yếu của công cụ kiểm thử, không ảnh hưởng sản phẩm và không mất hay lộ dữ liệu, nên ghi là hạn chế đã biết để sửa khi có dịp.",
+      "proposal": "known-limits",
+      "fromRound": 5,
+      "tepDoi": true
+    },
+    {
+      "file": "_acceptance/bam-quay-lai-giu-bo-loc/rang/faults.py",
+      "title": "Hình dạng 4 (thông điệp ghim không phân biệt chiều sai): dòng phá «the grid that goes says it too» ghim câu «come to again and nobody says so», trong khi lỗi được gây là báo THỪA",
+      "severity": "low",
+      "plain": "Người dùng không gặp gì khác. Một phép tự kiểm đỏ với câu giải thích không phân biệt được thông báo «căn không còn» hiện thiếu hay hiện thừa.",
+      "can_cu": "Hậu quả chỉ nằm ở độ rõ của kiểm thử, không ảnh hưởng người dùng hay dữ liệu, sửa sau rẻ.",
+      "proposal": "known-limits",
+      "fromRound": 5,
+      "tepDoi": true
+    },
+    {
       "file": "_acceptance/bam-quay-lai-giu-bo-loc/evals.yaml",
       "title": "E7 paths omit the files its measure now depends on (inventory-address.ts, page-moves.ts, leave-page.ts)",
       "severity": "low",
@@ -848,7 +868,7 @@
       "can_cu": "Chỉ là một đường hiếm chưa được đo, chưa thấy lỗi thật hay mất dữ liệu; bổ sung bài đo sau thì rẻ.",
       "proposal": "known-limits",
       "fromRound": 4,
-      "tepDoi": false
+      "tepDoi": true
     },
     {
       "file": "_acceptance/bam-quay-lai-giu-bo-loc/evals.yaml",
@@ -918,7 +938,7 @@
       "can_cu": "Không gây lỗi hay mất dữ liệu cho người dùng, còn các phép thử khác về quay lại; ghi đúng giới hạn là đủ, sửa sau rẻ.",
       "proposal": "known-limits",
       "fromRound": 3,
-      "tepDoi": false
+      "tepDoi": true
     },
     {
       "file": "_acceptance/bam-quay-lai-giu-bo-loc/rang/faults.py",
@@ -1065,17 +1085,21 @@
     "_acceptance/bam-quay-lai-giu-bo-loc/khuon-cham.json",
     "_acceptance/bam-quay-lai-giu-bo-loc/rang/faults.py",
     "_acceptance/bam-quay-lai-giu-bo-loc/s4-args.json",
-    "tests/bam-quay-lai/page.test.tsx"
+    "_acceptance/hom-nay-dung-khung-chung/so-do-vong.json",
+    "tests/bam-quay-lai/history.test.tsx",
+    "tests/bam-quay-lai/long-walks.test.tsx",
+    "tests/bam-quay-lai/page.test.tsx",
+    "tests/e2e-db/hom-nay.spec.ts"
   ],
   "thuocChup": {
-    "sha": "4826e927e407668cf4f93ebcfda68c3974bc4717",
+    "sha": "00086dc3d794a960e4be6b7a0b7740a060682c73",
     "n": 1514,
-    "digest": "c578464bff4ea30533eab56340068f3f1847737908d165fc9c6a6197f8f741b4",
+    "digest": "e2485bf2bd00f877f3178ce196cb71e9e2a352497d43ea88b146399c18d23d98",
     "tep": {
       "_acceptance/bam-quay-lai-giu-bo-loc/evals.yaml": "d0d632238983d9ffaa5c3ba471221b967a9e525731b21e5457972f324049a854",
       "_acceptance/bam-quay-lai-giu-bo-loc/rang/__pycache__/faults.cpython-314.pyc": "8ca143028558049bbeb77a780fd726a1c8eef396e208d60356b6b3c39b19813f",
       "_acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh": "dbc318de06259f5d92c1678d24a4326dc60e0be3de7a05ca7663b76f37d579cd",
-      "_acceptance/bam-quay-lai-giu-bo-loc/rang/faults.py": "16e1b5c9e0272065035422750aa3cff03feb29a92b7adcc5d4c5630c19ef56a1",
+      "_acceptance/bam-quay-lai-giu-bo-loc/rang/faults.py": "6997653bc5988964892f6518c1a08a1015525654a58d80e3d0689d6137d18b67",
       "_acceptance/bo-truong-theo-loai-hinh/rang/chup-phan.spec.ts.txt": "18b86ba029616f48fb4dbe525a0be57d8355c991ef6d4867914f44e86450c011",
       "_acceptance/bo-truong-theo-loai-hinh/rang/chup-tieu-de.spec.ts.txt": "21b952460d0c8b8a7f9def9e66340a7a2c8f695b751d008d34b2c94f43b4e353",
       "_acceptance/config.yaml": "5689f888700bca0b7bad51c26728e8164b3ea5be90f679ef8b0f7483a2f3a937",
@@ -1310,12 +1334,12 @@
       "tests/bam-quay-lai/first-draw.test.tsx": "e21db205b17ab03eed69e8594a0acc19992c942f7c3af647d3883d4dc5fc9009",
       "tests/bam-quay-lai/held.test.ts": "67a2cdbb3a41fe520a594d86adb7475adfb9f622fb94a8e2279ccb1742999bf1",
       "tests/bam-quay-lai/history-page.tsx": "b6df46815953961506e76f96f1d7ca81017c199ab53b7ba258c83955ae69a004",
-      "tests/bam-quay-lai/history.test.tsx": "d44190ffdb7bf31bd1f744cfda162acc711aca4df084d7282496685621f60b3c",
-      "tests/bam-quay-lai/long-walks.test.tsx": "c889d4a6d96a28b3d6e802983ffa63cd10f224a92bca72546a52435a58fbdb77",
+      "tests/bam-quay-lai/history.test.tsx": "f8cf2e771329ec44270bc5c3ce1ce01959e1389e64d52d6dfc5bcc79884db0bc",
+      "tests/bam-quay-lai/long-walks.test.tsx": "cdde5673fdc61539643a5fb3474b9a2514b75d1bf58062f54b282231a16474f3",
       "tests/bam-quay-lai/open-in.test.ts": "3b240e1f0e52237a335a2a1d74391ec968bdc21516c75582b1b3f7090894c425",
       "tests/bam-quay-lai/orders.test.tsx": "7805042c3a0d0793c257adf08ad92062237740de7ee46f86b40abc0d3590b8c0",
       "tests/bam-quay-lai/pace.test.tsx": "791de7af8bf970dae451b6459d2361a00a5e5875f32db0c7d8cbc7f3a54ba68b",
-      "tests/bam-quay-lai/page.test.tsx": "84db05caa90c49bcd363bd84189dc79d236230560288656569d7a513005a3162",
+      "tests/bam-quay-lai/page.test.tsx": "eca33b4795477b93498640bdfb377a16fd0e62698719caa17ba2982901c9d51b",
       "tests/bam-quay-lai/typing.test.tsx": "ba8457baa9eba0b14e3b936ace70c612cf7210362ecbacd440ee146072293689",
       "tests/bam-quay-lai/visit.test.tsx": "d121a636257841202df140a1bf314a6df97a81a7e6fc5e6e9bb6a0f7df0b88b3",
       "tests/bang-hang-cot-trai-gap.test.ts": "6838da50b2012fef7233b83d828286dbaf8d1929fc40510bf0f7c9a16398cada",
@@ -1759,7 +1783,7 @@
       "tests/e2e-db/hom-nay-doc-lai.spec.ts": "4369aa9eab044cfa18bd5600932033d1b55c9cde8e72f912e1e7bef8eaa97ed7",
       "tests/e2e-db/hom-nay-quyen.spec.ts": "2978741dc45c696b65c285a1f28602ae98a58bbbf608168a9e3c2daf4b8c0f2c",
       "tests/e2e-db/hom-nay-san.ts": "9120a7df888794d0bf854a1c789cd29c2fe05f0a7a13404366136d801f2e82a4",
-      "tests/e2e-db/hom-nay.spec.ts": "33ae2773d9c443b3ed9138493b427699ff0c705ac6f4d097212f99fbcb0fc873",
+      "tests/e2e-db/hom-nay.spec.ts": "651dc4ba8c3a72cd36ef8f8e4c6bc9c08d03536cb2cc4fe26ea0a51ccdbda7cb",
       "tests/e2e-db/hop-hoi-loi-bao-goc.json": "04b8345006467b60dad9010979fda48f56fd0d2c552510a9507f06e515f92bbf",
       "tests/e2e-db/hop-hoi-san.ts": "39a78e8bab983f51fdae1215c18e3eba05fdbbe68e7582923522ca595661edff",
       "tests/e2e-db/hop-hoi.spec.ts": "cc8ce34f0600710608128d22969faf5deaf4ffebf338b7988edc3dc641a70c4d",
@@ -2589,7 +2613,7 @@
     }
   },
   "cayChup": {
-    "sha": "4826e927e407668cf4f93ebcfda68c3974bc4717",
+    "sha": "00086dc3d794a960e4be6b7a0b7740a060682c73",
     "ban": {},
     "chuaTheoDoi": []
   }

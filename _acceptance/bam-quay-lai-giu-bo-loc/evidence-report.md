@@ -1,13 +1,13 @@
 ---
 schema_version: 2
 feature_slug: bam-quay-lai-giu-bo-loc
-verdict: REJECT
+verdict: PASS
 failed_evals: []
 reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 4826e927e407668cf4f93ebcfda68c3974bc4717
+verified_commit: 00086dc3d794a960e4be6b7a0b7740a060682c73
 human_signoff:
 ---
 
@@ -31,9 +31,9 @@ lệnh eval chạy với môi trường của phiên chấm — kho chưa khai f
 | E12 | AC-10 | test | PASS (mang từ vòng 4) |
 | E13 | AC-10 | test | PASS (mang từ vòng 4) |
 
-Lượt này bị trả lại vì một mục không gắn với eval nào: bộ kiểm chung của cả kho (`make check`) có 1 bài đỏ. Trong 21407 bài có 21398 bài đạt và 8 bài bỏ qua; bài đỏ nằm ở 1 trong 706 tệp. Đoạn đầu ra còn lưu không nêu tên bài ấy, nên chưa biết nó thuộc tính năng này hay chỗ khác.
+Mọi eval đều đạt và ba lệnh chung đều xanh, gồm cả `make check` (lượt 5 còn đỏ một bài). E6 và E8 chạy lại ở lượt này; phép tự kiểm độ nhạy (E8) làm đỏ đúng 124 trên 124 lỗi cài vào. 11 eval còn lại mang sang từ lượt 4.
 
-Mọi eval đều đạt. E6 và E8 chạy lại ở lượt này; phép tự kiểm độ nhạy (E8) nay làm đỏ đúng 124 trên 124 lỗi cài vào. 11 eval còn lại mang sang từ lượt 4. Bản dựng sản phẩm và bộ bài trình duyệt (`DATABASE_URL= make e2e`) đều đạt.
+Soát mã lượt này không có mục nào trong hợp đồng. Có một mục mới ngoài hợp đồng, mức vừa, về sức bắt của một bài tự kiểm; mục này và các mục mang sang nằm ở `review-findings.md`, để người quyết ở Cổng Bằng chứng.
 
 ## Evidence
 
@@ -45,7 +45,7 @@ Mọi eval đều đạt. E6 và E8 chạy lại ở lượt này; phép tự ki
   verified_at: 2026-12-29T13:11:17Z
   carried_from_round: 4
   output: |
-    carry-forward từ round 4 — delta không chạm paths của eval
+    carry-forward tu round 4 — delta không chạm paths của eval
 
 - eval: E2
   run_id: minted-bam-quay-lai-giu-bo-loc-E2-r4
@@ -55,7 +55,7 @@ Mọi eval đều đạt. E6 và E8 chạy lại ở lượt này; phép tự ki
   verified_at: 2026-12-29T13:11:17Z
   carried_from_round: 4
   output: |
-    carry-forward từ round 4 — delta không chạm paths của eval
+    carry-forward tu round 4 — delta không chạm paths của eval
 
 - eval: E3
   run_id: minted-bam-quay-lai-giu-bo-loc-E3-r4
@@ -65,7 +65,7 @@ Mọi eval đều đạt. E6 và E8 chạy lại ở lượt này; phép tự ki
   verified_at: 2026-12-29T13:11:17Z
   carried_from_round: 4
   output: |
-    carry-forward từ round 4 — delta không chạm paths của eval
+    carry-forward tu round 4 — delta không chạm paths của eval
 
 - eval: E4
   run_id: r4-l4-1-20261229131117
@@ -75,7 +75,7 @@ Mọi eval đều đạt. E6 và E8 chạy lại ở lượt này; phép tự ki
   verified_at: 2026-12-29T13:11:17Z
   carried_from_round: 4
   output: |
-    carry-forward từ round 4 — delta không chạm paths của eval
+    carry-forward tu round 4 — delta không chạm paths của eval
 
 - eval: E5
   run_id: r4-l5-1-20261229131117
@@ -85,16 +85,16 @@ Mọi eval đều đạt. E6 và E8 chạy lại ở lượt này; phép tự ki
   verified_at: 2026-12-29T13:11:17Z
   carried_from_round: 4
   output: |
-    carry-forward từ round 4 — delta không chạm paths của eval
+    carry-forward tu round 4 — delta không chạm paths của eval
 
 - eval: E6
-  run_id: minted-bam-quay-lai-giu-bo-loc-E6-r5
+  run_id: minted-bam-quay-lai-giu-bo-loc-E6-r6
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh
-  verified_at: 2026-12-29T15:26:20Z
+  verified_at: 2026-12-29T19:13:05Z
   output: |
-    (lệnh chạy xong, đoạn cuối đầu ra không có dòng nào ngoài mã kết thúc)
+    (lệnh chạy xong, đoạn cuối đầu ra không có dòng nào khác ngoài dòng kết thúc)
 
 - eval: E7
   run_id: minted-bam-quay-lai-giu-bo-loc-E7-r4
@@ -104,14 +104,14 @@ Mọi eval đều đạt. E6 và E8 chạy lại ở lượt này; phép tự ki
   verified_at: 2026-12-29T13:11:17Z
   carried_from_round: 4
   output: |
-    carry-forward từ round 4 — delta không chạm paths của eval
+    carry-forward tu round 4 — delta không chạm paths của eval
 
 - eval: E8
-  run_id: minted-bam-quay-lai-giu-bo-loc-E8-r5
+  run_id: minted-bam-quay-lai-giu-bo-loc-E8-r6
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/bam-quay-lai-giu-bo-loc/rang/chay.sh
-  verified_at: 2026-12-29T15:26:20Z
+  verified_at: 2026-12-29T19:13:05Z
   output: |
     124 of 124 faults turn their case red
 
@@ -141,7 +141,7 @@ Mọi eval đều đạt. E6 và E8 chạy lại ở lượt này; phép tự ki
     Không ảnh nào có khung trống, không có chữ bị cắt mới ở ảnh quay lại.
   network_observed: n-a (driver)
   output: |
-    carry-forward từ round 4 — delta không chạm paths của eval
+    carry-forward tu round 4 — delta không chạm paths của eval
 
 - eval: E10
   run_id: minted-bam-quay-lai-giu-bo-loc-E10-r4
@@ -151,7 +151,7 @@ Mọi eval đều đạt. E6 và E8 chạy lại ở lượt này; phép tự ki
   verified_at: 2026-12-29T13:11:17Z
   carried_from_round: 4
   output: |
-    carry-forward từ round 4 — delta không chạm paths của eval
+    carry-forward tu round 4 — delta không chạm paths của eval
 
 - eval: E11
   run_id: minted-bam-quay-lai-giu-bo-loc-E11-r4
@@ -161,7 +161,7 @@ Mọi eval đều đạt. E6 và E8 chạy lại ở lượt này; phép tự ki
   verified_at: 2026-12-29T13:11:17Z
   carried_from_round: 4
   output: |
-    carry-forward từ round 4 — delta không chạm paths của eval
+    carry-forward tu round 4 — delta không chạm paths của eval
 
 - eval: E12
   run_id: minted-bam-quay-lai-giu-bo-loc-E12-r4
@@ -171,7 +171,7 @@ Mọi eval đều đạt. E6 và E8 chạy lại ở lượt này; phép tự ki
   verified_at: 2026-12-29T13:11:17Z
   carried_from_round: 4
   output: |
-    carry-forward từ round 4 — delta không chạm paths của eval
+    carry-forward tu round 4 — delta không chạm paths của eval
 
 - eval: E13
   run_id: minted-bam-quay-lai-giu-bo-loc-E13-r4
@@ -181,28 +181,28 @@ Mọi eval đều đạt. E6 và E8 chạy lại ở lượt này; phép tự ki
   verified_at: 2026-12-29T13:11:17Z
   carried_from_round: 4
   output: |
-    carry-forward từ round 4 — delta không chạm paths của eval
+    carry-forward tu round 4 — delta không chạm paths của eval
 
 ### Lệnh suite (hồi quy)
 
 - cmd: make check
-  run_id: minted-bam-quay-lai-giu-bo-loc-SUITE-make_check-r5
-  exit_code: 2
-  verified_at: 2026-12-29T15:26:20Z
+  run_id: minted-bam-quay-lai-giu-bo-loc-SUITE-make_check-r6
+  exit_code: 0
+  verified_at: 2026-12-29T19:13:05Z
   output: |
-    Test Files  1 failed | 705 passed (706)
-          Tests  1 failed | 21398 passed | 8 skipped (21407)
-    make: *** [test] Error 1
+    make check passed: upgrade lint typecheck test ontology boundaries coverage-matrix derived-untracked ledgers-check design-assembly design governance
 
 - cmd: npm run build
-  run_id: minted-bam-quay-lai-giu-bo-loc-SUITE-build-r5
+  run_id: minted-bam-quay-lai-giu-bo-loc-SUITE-build-r6
   exit_code: 0
-  verified_at: 2026-12-29T15:26:20Z
+  verified_at: 2026-12-29T19:13:05Z
 
 - cmd: DATABASE_URL= make e2e
-  run_id: r5-l5-1-20261229152620
+  run_id: minted-bam-quay-lai-giu-bo-loc-SUITE-DATABASE_URL_make_e2e-r6
   exit_code: 0
-  verified_at: 2026-12-29T15:26:20Z
+  verified_at: 2026-12-29T19:13:05Z
+  output: |
+    gac-bien-dich: 0 dong bien dich, 0 dong tai lai trong pha bai
 
 ## Known limits
 
@@ -210,7 +210,7 @@ Mọi eval đều đạt. E6 và E8 chạy lại ở lượt này; phép tự ki
 
 ## Analyst
 
-carried từ round 4 — baseline không đo lại round này
+carried tu round 4 — baseline không đo lại round này
 
 Eval không phân biệt (xanh trên cả nhánh lẫn mã nền, chứng minh lưới chung chứ không chứng minh tính năng): E10, E11. Cả hai là lưới giữ hồi quy về thiết kế, không phải bằng chứng riêng cho AC-3.
 
@@ -229,3 +229,5 @@ Round 3: chấm lại trên mã đã đổi, mọi eval đạt (có thêm E13; E
 Round 4: E8 failed — 3 trong 124 lỗi cài vào không làm bài đỏ đúng lý do; một trong số đó đã xác định là dòng «Ngoài-4» còn ghim số ô cũ (16 thay vì 22) sau khi ghép khung hồ sơ mới.
 
 Round 5: mọi eval đạt (E8 làm đỏ đúng 124 trên 124), nhưng `make check` đỏ 1 bài. Đã quá mức 3 lượt của khuôn hồ sơ, nên việc đi tiếp cần đưa lên người quyết.
+
+Round 6: E6 và E8 chạy lại và đạt, 11 eval mang sang từ lượt 4, ba lệnh chung xanh. Soát mã không còn mục trong hợp đồng; một mục mới ngoài hợp đồng mức vừa để người quyết.

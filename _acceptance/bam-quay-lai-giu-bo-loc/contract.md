@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
 screens: []
-status: implemented
+status: verified
 design_doc: _acceptance/bam-quay-lai-giu-bo-loc/design.md
 approved_by: Manh Phan
 approved_at: 2026-12-27
@@ -93,3 +93,27 @@ Không đổi quyền hay đường vào của vai nào.
   thái vẫn bị bỏ; vừa tải lại trang thì được giữ. Một hàng riêng sẽ làm cho lúc nào cũng giữ.
 - AC-10 là lỗi có từ trước, không do PR 438 đem vào: đo ngày 27/12/2026 trên `main` `5ef09a580` cũng đỏ. NQ-B đã ký luật «đi sang địa
   chỉ khác thì lưới vẫn mở lại như địa chỉ ấy nói» nhưng đo sót đường này.
+- Ngoài-1 (máy định tuyến 2026-12-29, đề xuất S4 known-limits): Người dùng chưa gặp lỗi gì. Chỉ là bài tự kiểm cho đoạn chọn ở lại rồi bấm quay lại hai lần sẽ không báo nếu sau này danh sách không còn khớp với địa chỉ ở bước cuối. — `tests/bam-quay-lai/history.test.tsx`
+- Ngoài-2 (máy định tuyến 2026-12-29, đề xuất S4 known-limits): Người dùng không gặp gì khác. Chỉ là một phép tự kiểm ghi lời giải thích sai chiều (báo thừa mà ghi là không ai báo), và trường hợp báo thừa khi quay lại không còn phép tự kiểm nào canh riêng. — `_acceptance/bam-quay-lai-giu-bo-loc/rang/faults.py`
+- Ngoài-3 (máy định tuyến 2026-12-29, đề xuất S4 known-limits): Người dùng không gặp gì khác. Một phép tự kiểm đỏ với câu giải thích không phân biệt được thông báo «căn không còn» hiện thiếu hay hiện thừa. — `_acceptance/bam-quay-lai-giu-bo-loc/rang/faults.py`
+- Ngoài-4 (máy định tuyến 2026-12-29, đề xuất S4 known-limits): Người dùng chưa thấy gì khác. Nhưng sau này nếu phần giữ bộ lọc khi quay lại bị sửa, một kết quả đo cũ vẫn có thể được tin là còn đúng. — `_acceptance/bam-quay-lai-giu-bo-loc/evals.yaml`
+- Ngoài-5 (máy định tuyến 2026-12-29, đề xuất S4 known-limits): Trường hợp được hỏi trước khi rời, chọn ở lại, rồi bấm quay lại hai lần chưa được kiểm thực. Nếu có lỗi ở đúng đường đó thì người dùng mới là người gặp đầu tiên. — `tests/bam-quay-lai/history.test.tsx`
+- Ngoài-6 (máy định tuyến 2026-12-29, đề xuất S4 known-limits): Người dùng sản phẩm không thấy gì. Người đọc hồ sơ nghiệm thu sẽ thấy vài con số khai không khớp với những gì thực sự được đo. — `_acceptance/bam-quay-lai-giu-bo-loc/evals.yaml`
+- Ngoài-7 (máy định tuyến 2026-12-29, đề xuất S4 known-limits): Trường hợp trên điện thoại gõ ghi chú trước rồi mới ghi cuộc gọi chưa được thử, và chưa kiểm rằng cuộc gọi chỉ được lưu đúng một lần. — `tests/e2e-db/bam-quay-lai.spec.ts`
+- Ngoài-8 (máy định tuyến 2026-12-29, đề xuất S4 known-limits): Bài thử chỉ xác nhận giá đã đổi và không bị trả về giá cũ sau khi quay lại, chưa xác nhận đó đúng là con số người dùng vừa gõ. — `tests/e2e-db/bam-quay-lai.spec.ts`
+- Ngoài-9 (máy định tuyến 2026-12-29, đề xuất S4 known-limits): Đang thêm một căn mà chuyển ngay sang toà hay góc nhìn khác thì mã căn vẫn nằm trong ô nhưng không báo thêm được hay hỏng. Bấm Enter lần nữa thì gửi thêm một lần, và có thể thấy câu «Căn này đã có trên Bảng hàng» cho chính căn mình vừa thêm. — `src/modules/listings/ui/grid-visit.tsx`
+- Ngoài-10 (máy định tuyến 2026-12-29, đề xuất S4 known-limits): Phép thử trên trình duyệt chỉ kiểm giá có đổi sau khi lưu, không kiểm đúng con số vừa gõ. Nếu màn hiện sai giá sau khi lưu và quay lại thì phép thử này không bắt được. — `tests/e2e-db/bam-quay-lai.spec.ts`
+- Ngoài-11 (máy định tuyến 2026-12-29, đề xuất S4 known-limits): Phép thử đi lại nhiều bước trên bản dựng thật chưa có ghi chép nào chứng tỏ nó bắt được lỗi. Người dùng không thấy gì khác, nhưng độ tin của lời «không chuỗi nào sai» thấp hơn hồ sơ nói. — `_acceptance/bam-quay-lai-giu-bo-loc/evals.yaml`
+- Ngoài-12 (máy định tuyến 2026-12-29, đề xuất S4 known-limits): Số tình huống quay lại mà hồ sơ nói đã thử lớn hơn số thực sự được thử, gần một nửa không làm thao tác nào. Người dùng không thấy gì khác, nhưng phạm vi đã kiểm hẹp hơn con số công bố. — `tests/bam-quay-lai/history.test.tsx`
+- Ngoài-13 (máy định tuyến 2026-12-29, đề xuất S4 known-limits): Người dùng không gặp gì. Lượt tự kiểm độ nhạy của các bài đo có thể báo đỏ vì môi trường máy chứ không phải vì sản phẩm. — `_acceptance/bam-quay-lai-giu-bo-loc/rang/faults.py`
+- Ngoài-14 (máy định tuyến 2026-12-29, đề xuất S4 known-limits): Chưa thấy lỗi nào với người dùng. Nếu sau này quay lại mà thẻ loại hình hay các cột hiển thị sai, bài kiểm tự động có thể không phát hiện. — `tests/e2e-db/bam-quay-lai.spec.ts`
+- Ngoài-17 (máy định tuyến 2026-12-29, đề xuất S4 known-limits): Chưa thấy lỗi nào với người dùng. Vài cách đổi danh sách khi đang gõ dở trong hồ sơ chưa được kiểm tự động, nên nếu về sau chúng làm mất chữ thì có thể không ai thấy. — `tests/e2e-db/bam-quay-lai.spec.ts`
+- Ngoài-18 (máy định tuyến 2026-12-29, đề xuất S4 known-limits): Chưa thấy lỗi nào với người dùng. Việc quay lại khi đang lọc theo một toà có thể chưa thật sự được kiểm riêng so với lọc theo dự án. — `tests/e2e-db/bam-quay-lai.spec.ts`
+- Ngoài-19 (máy định tuyến 2026-12-29, đề xuất S4 known-limits): Chưa thấy lỗi nào với người dùng. Trên điện thoại, trường hợp đang gõ dở rồi mới ghi cuộc gọi chưa được kiểm tự động, và số lần ghi cũng không được đếm. — `tests/e2e-db/bam-quay-lai.spec.ts`
+- Ngoài-20 (máy định tuyến 2026-12-29, đề xuất S4 known-limits): Người dùng không thấy khác gì. Về sau, nếu phần chống bấm đúp bị đổi, hai kết quả kiểm có thể không được đánh dấu phải chạy lại và bị tin là vẫn đúng. — `_acceptance/bam-quay-lai-giu-bo-loc/evals.yaml`
+- Ngoài-21 (máy định tuyến 2026-12-29, đề xuất S4 known-limits): Người dùng chưa gặp gì. Việc lọc đúng dự án sau khi tải lại một lần đọc hỏng chỉ còn một bài kiểm canh, nên nếu sau này hỏng thì dễ lọt hơn. — `tests/bam-quay-lai/visit.test.tsx`
+- Ngoài-22 (máy định tuyến 2026-12-29, đề xuất S4 known-limits): Người dùng chưa gặp gì. Nếu sau này lọc theo người giữ bị mất khi quay lại, bài kiểm này sẽ không phát hiện. — `tests/bam-quay-lai/page.test.tsx`
+- Ngoài-23 (máy định tuyến 2026-12-29, đề xuất S4 known-limits): Người dùng chưa gặp gì. Trường hợp lọc theo một toà rồi quay lại có thể chưa thật sự được kiểm, nên nếu hỏng thì không ai hay trước khi phát hành. — `tests/e2e-db/bam-quay-lai.spec.ts`
+- Ngoài-24 (máy định tuyến 2026-12-29, đề xuất S4 known-limits): Người dùng chưa gặp gì. Một số đường rời hồ sơ đang gõ dở chưa được kiểm, nên nếu đường nào bắt đầu làm mất chữ chưa lưu thì có thể không bị phát hiện. — `tests/e2e-db/bam-quay-lai.spec.ts`
+- Ngoài-25 (máy định tuyến 2026-12-29, đề xuất S4 known-limits): Người dùng không thấy khác gì. Hồ sơ nói đã đếm đủ số trường hợp lọc và đã chứng minh mỗi lỗi chỉ làm đỏ đúng bài của nó, nhưng hai điều này chưa được đo. — `_acceptance/bam-quay-lai-giu-bo-loc/evals.yaml`
+- Ngoài-26 (máy định tuyến 2026-12-29, đề xuất S4 known-limits): Người dùng chưa gặp gì. Trường hợp đang gõ dở rồi mới ghi cuộc gọi trên điện thoại chưa được kiểm, cũng chưa kiểm cuộc gọi chỉ được ghi đúng một lần. — `tests/e2e-db/bam-quay-lai.spec.ts`

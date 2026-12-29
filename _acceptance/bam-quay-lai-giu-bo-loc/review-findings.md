@@ -1,21 +1,28 @@
-# Review findings: bam-quay-lai-giu-bo-loc (round 5)
+# Review findings: bam-quay-lai-giu-bo-loc (round 6)
 
 ## Trong hợp đồng
 
-Không có mục mới ở lượt này.
+Không có mục nào ở lượt này.
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-- **Phép phá «the grid that goes says it too» ghim một câu nói ngược với điều nó làm hỏng; câu «Back says it twice» không còn phép phá nào canh**
+- **Hình dạng 4 (đối chứng không phân biệt được): bước cuối «goes Back twice» của ca «a question answered with staying» nay có chạy, nhưng bước tới mang đúng bộ lọc của bước vừa rời nên không thể đỏ khi danh sách không mở lại**
+  Người dùng thấy gì: Người dùng chưa gặp lỗi gì. Chỉ là bài tự kiểm cho đoạn chọn ở lại rồi bấm quay lại hai lần sẽ không báo nếu sau này danh sách không còn khớp với địa chỉ ở bước cuối.
+  Căn cứ: Đây là khoảng trống của một bài tự kiểm, không làm mất hay lộ dữ liệu và không đổi gì người dùng thấy hôm nay, nên ghi lại là giới hạn đã biết rồi phát hành như hiện tại.
+  file: `tests/bam-quay-lai/history.test.tsx`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Phép phá «the grid that goes says it too» ghim một câu nói ngược với điều nó làm hỏng; câu «Back says it twice» không còn phép phá nào canh (r5 · tệp đã đổi)**
   Người dùng thấy gì: Người dùng không gặp gì khác. Chỉ là một phép tự kiểm ghi lời giải thích sai chiều (báo thừa mà ghi là không ai báo), và trường hợp báo thừa khi quay lại không còn phép tự kiểm nào canh riêng.
   Căn cứ: Đây là chỗ yếu của công cụ kiểm thử, không ảnh hưởng sản phẩm và không mất hay lộ dữ liệu, nên ghi là hạn chế đã biết để sửa khi có dịp.
   file: `_acceptance/bam-quay-lai-giu-bo-loc/rang/faults.py`
   severity: low
   Đề xuất: known-limits
 
-- **Hình dạng 4 (thông điệp ghim không phân biệt chiều sai): dòng phá «the grid that goes says it too» ghim câu «come to again and nobody says so», trong khi lỗi được gây là báo THỪA**
+- **Hình dạng 4 (thông điệp ghim không phân biệt chiều sai): dòng phá «the grid that goes says it too» ghim câu «come to again and nobody says so», trong khi lỗi được gây là báo THỪA (r5 · tệp đã đổi)**
   Người dùng thấy gì: Người dùng không gặp gì khác. Một phép tự kiểm đỏ với câu giải thích không phân biệt được thông báo «căn không còn» hiện thiếu hay hiện thừa.
   Căn cứ: Hậu quả chỉ nằm ở độ rõ của kiểm thử, không ảnh hưởng người dùng hay dữ liệu, sửa sau rẻ.
   file: `_acceptance/bam-quay-lai-giu-bo-loc/rang/faults.py`
@@ -29,7 +36,7 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: low
   Đề xuất: known-limits
 
-- **Hình dạng 4 (chỉ khẳng định «không có gì sai», không đối chứng việc đã làm): bước cuối «goes Back twice» của ca «a question answered with staying» không bao giờ chạy mà ca vẫn xanh (r4)**
+- **Hình dạng 4 (chỉ khẳng định «không có gì sai», không đối chứng việc đã làm): bước cuối «goes Back twice» của ca «a question answered with staying» không bao giờ chạy mà ca vẫn xanh (r4 · tệp đã đổi)**
   Người dùng thấy gì: Trường hợp được hỏi trước khi rời, chọn ở lại, rồi bấm quay lại hai lần chưa được kiểm thực. Nếu có lỗi ở đúng đường đó thì người dùng mới là người gặp đầu tiên.
   Căn cứ: Chỉ là một đường hiếm chưa được đo, chưa thấy lỗi thật hay mất dữ liệu; bổ sung bài đo sau thì rẻ.
   file: `tests/bam-quay-lai/history.test.tsx`
@@ -78,7 +85,7 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: medium
   Đề xuất: known-limits
 
-- **Hình dạng 5 (phép đếm lớp không đếm thứ đã đo): history.test.tsx khẳng định 28.561 chuỗi nhưng 6 trong 13 ca «first: …» không làm việc nào; E6 lại ghi 12 việc và 20.736 chuỗi (r3)**
+- **Hình dạng 5 (phép đếm lớp không đếm thứ đã đo): history.test.tsx khẳng định 28.561 chuỗi nhưng 6 trong 13 ca «first: …» không làm việc nào; E6 lại ghi 12 việc và 20.736 chuỗi (r3 · tệp đã đổi)**
   Người dùng thấy gì: Số tình huống quay lại mà hồ sơ nói đã thử lớn hơn số thực sự được thử, gần một nửa không làm thao tác nào. Người dùng không thấy gì khác, nhưng phạm vi đã kiểm hẹp hơn con số công bố.
   Căn cứ: Không gây lỗi hay mất dữ liệu cho người dùng, còn các phép thử khác về quay lại; ghi đúng giới hạn là đủ, sửa sau rẻ.
   file: `tests/bam-quay-lai/history.test.tsx`

@@ -174,3 +174,33 @@ wall: 4615s
 - **claude-haiku-5-5**: 5 agent · 50 calls · out 49,268 · in 100 · cache_read 1,975,299 · cache_create 222,705
 - **claude-sonnet-5-6**: 3 agent · 9 calls · out 10,492 · in 18 · cache_read 293,239 · cache_create 136,852
 - **claude-opus-5-6**: 3 agent · 19 calls · out 17,065 · in 38 · cache_read 843,885 · cache_create 468,938
+### S4 round 6 — wf_2f218e54-935 (11 agent, 73,411 out-tok)
+
+| label | model | calls | out | in | cache_read | s |
+|---|---|--:|--:|--:|--:|--:|
+| machine:DATABASE_URL= make e2e | claude-haiku-5-5 | 25 | 28,268 | 50 | 1,151,917 | 2416 |
+| machine:bash _acceptance/bam-quay-lai-giu-bo-loc | claude-haiku-5-5 | 18 | 17,418 | 36 | 697,271 | 1681 |
+| synthesize:report | claude-sonnet-5-6 | 5 | 9,571 | 10 | 284,333 | 55 |
+| review:measurement | claude-opus-5-6 | 7 | 7,223 | 14 | 437,888 | 526 |
+| review:bugs | claude-opus-5-6 | 6 | 3,917 | 14 | 337,708 | 257 |
+| review:conventions | claude-opus-5-6 | 4 | 2,342 | 8 | 127,600 | 25 |
+| machine:make check | claude-haiku-5-5 | 2 | 1,668 | 4 | 3,536 | 404 |
+| machine:npm run build | claude-haiku-5-5 | 2 | 1,129 | 4 | 27,069 | 13 |
+| triage | claude-sonnet-5-6 | 2 | 708 | 4 | 25,285 | 6 |
+| machine:bash _acceptance/bam-quay-lai-giu-bo-loc | claude-haiku-5-5 | 2 | 661 | 4 | 23,587 | 32 |
+| capture:provenance | claude-sonnet-5-6 | 2 | 506 | 4 | 22,316 | 4 |
+
+
+wall: 4612s
+
+| vai tro | agents | out | cache_read | wall s | bat dau | ket thuc |
+|---|--:|--:|--:|--:|---|---|
+| machine | 5 | 49,144 | 1,903,380 | 4547 | 19:13:15 | 20:29:02 |
+| review | 3 | 13,482 | 903,196 | 528 | 19:13:15 | 19:22:03 |
+| triage | 1 | 708 | 25,285 | 6 | 20:29:02 | 20:29:07 |
+| capture | 1 | 506 | 22,316 | 4 | 20:29:07 | 20:29:12 |
+| synthesize | 1 | 9,571 | 284,333 | 55 | 20:29:12 | 20:30:07 |
+
+- **claude-haiku-5-5**: 5 agent · 49 calls · out 49,144 · in 98 · cache_read 1,903,380 · cache_create 224,806
+- **claude-sonnet-5-6**: 3 agent · 9 calls · out 10,785 · in 18 · cache_read 331,934 · cache_create 185,522
+- **claude-opus-5-6**: 3 agent · 17 calls · out 13,482 · in 36 · cache_read 903,196 · cache_create 418,033
