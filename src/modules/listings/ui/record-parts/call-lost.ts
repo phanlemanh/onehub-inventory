@@ -85,6 +85,8 @@ interface Sent {
   key: string | null;
   at: number;
   ask: Press["ask"];
+  /** The list price that stood when it was pressed, which its own price was judged by. */
+  standing: number | undefined;
 }
 /** One whose answer never came. `told`: the person was sent to the history for it. */
 interface Unsure {
@@ -101,15 +103,27 @@ export interface LostCall {
    * here; undefined when there is none. `over`: this one is.
    */
   going: (listingId: string) => { ahead: Promise<void> | undefined; over: () => void };
-  /** The press of a call. `opening`: the open mode or sheet it is pressed in. `agreed`: to keep one more, when asked. */
-  call: (listingId: string, change: CallChange, opening: object, agreed?: boolean) => CallTurn;
+  /**
+   * The press of a call. `opening`: the open mode or sheet it is pressed in. `agreed`: to keep one more, when asked.
+   * `standing`: the list price that stands at the press.
+   */
+  call: (
+    listingId: string,
+    change: CallChange,
+    opening: object,
+    agreed?: boolean,
+    standing?: number,
+  ) => CallTurn;
   /**
    * Asked at the press: the lost answer to tell first, when the unit has one of other words. Told once: the press after it
    * sends.
    */
   lookFirst: (listingId: string, change: CallChange, version: number) => CallFailure | null;
-  /** These very words were sent before and never answered: what was asked about them then is answered. */
-  sentBefore: (listingId: string, change: CallChange) => boolean;
+  /**
+   * These very words were sent before over the same list price and never answered: what was asked about their price then is
+   * answered. Over another price that stands now it is a new question.
+   */
+  sentBefore: (listingId: string, change: CallChange, standing: number | undefined) => boolean;
   /** The lost answer to tell of a call whose outcome no longer `fits` the unit, once; null while a call is on its way. */
   unsure: (listingId: string, fits: (outcome: OwnerCallOutcome) => boolean) => CallFailure | null;
   saved: (listingId: string) => void;
@@ -177,7 +191,7 @@ export function newLostCall(): LostCall {
 
   return {
     going,
-    call: (id, change, opening, agreed = false) => {
+    call: (id, change, opening, agreed = false, standing) => {
       const content = callContent(change);
       const like = `${id} ${likeOf(change)}`;
       const mine: Sent = {
@@ -187,6 +201,7 @@ export function newLostCall(): LostCall {
         key: null,
         at: 0,
         ask: false,
+        standing,
       };
       const beside = [...(pressed.get(id) ?? [])];
       pressed.set(id, [...beside, mine]);
@@ -273,7 +288,10 @@ export function newLostCall(): LostCall {
       };
     },
     lookFirst: (id, change, version) => look(id, callContent(change), version),
-    sentBefore: (id, change) => of(id).some((one) => one.call?.content === callContent(change)),
+    sentBefore: (id, change, standing) =>
+      of(id).some(
+        ({ call }) => call?.content === callContent(change) && call.standing === standing,
+      ),
     unsure: (id, fits) =>
       (pressed.get(id) ?? []).length > 0
         ? null

@@ -319,7 +319,7 @@ export function CallResultPanel(props: CallResultPanelProps) {
           : lost.lookFirst(listing.id, change, over);
     if (unsure) return lookFirst(unsure);
     const asks = inputOf(
-      confirmed || (change.field === "call" && lost.sentBefore(listing.id, change)),
+      confirmed || (change.field === "call" && lost.sentBefore(listing.id, change, standing)),
     );
     if ("kind" in asks) return show(asks);
     setBusy(true);
@@ -336,7 +336,9 @@ export function CallResultPanel(props: CallResultPanelProps) {
     let kept: CallFailure | null = null;
     /** Only a call has a press; a change of the listing goes as before. */
     const turn =
-      change.field === "call" ? lost.call(listing.id, change, opening.current, more) : null;
+      change.field === "call"
+        ? lost.call(listing.id, change, opening.current, more, standing)
+        : null;
     const going = turn ?? lost.going(listing.id);
     const gone: { press?: Press } = {};
     const send = async (): Promise<SaveOutcome> => {

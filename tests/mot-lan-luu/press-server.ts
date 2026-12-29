@@ -115,8 +115,8 @@ export class PressServer {
   }
 
   /** Someone else's change of the unit, which no page has read. */
-  elsewhere(id: string) {
+  elsewhere(id: string, change: Partial<Listing> = {}) {
     const listing = this.listings.get(id)!;
-    this.listings.set(id, { ...listing, version: listing.version + 1 });
+    this.listings.set(id, { ...listing, ...change, version: listing.version + 1 });
   }
 }

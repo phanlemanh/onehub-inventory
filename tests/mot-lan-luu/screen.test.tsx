@@ -51,6 +51,8 @@ const UNIT = "[Toà] · A-01";
 const START = new Date("2026-12-29T07:05:00Z");
 const MINUTE = 60_000;
 const NO_ROWS: never[] = [];
+/** Given on the inventory page, so the grid takes the versions of a page read again. */
+const onServerWork = () => {};
 const NO_HEADERS = {} as Record<InventoryField, string>;
 
 type Place =
@@ -135,6 +137,7 @@ function Grid({ place, open, read }: { place: Place; open: boolean; read: number
     headers: NO_HEADERS,
     labels: undefined,
     door,
+    onServerWork,
   });
   const api: DetailsEditApi = {
     write: edit.writeListing,
@@ -716,6 +719,59 @@ describe("a price far off, whose answer was lost", () => {
       expect(asks(), "the price was asked about twice").toBe("");
       expect(server.calls).toHaveLength(1);
       expect(isOpen()).toBe(false);
+    },
+  );
+
+  // What was asked, or was near enough not to be, was the price against the one that stood then.
+  const LOWER = PLACES.filter((place) => SAY.lower(place) !== null);
+  const RAISED = 4_000_000_000;
+  const raised = async () => {
+    server.elsewhere(HERE, { listPrice: RAISED });
+    await act(async () => drive.read());
+    await settle();
+  };
+  it.each(
+    [
+      ...LOWER.filter((place) => RECORD.includes(place)).map((place) => ({ place, how: "open" })),
+      ...LOWER.map((place) => ({ place, how: "left and opened again" })),
+    ].flatMap((at) => (["never", "lost"] as const).map((fate) => ({ ...at, fate }))),
+  )(
+    "$place, $how, its answer $fate: the unit read again at another price is asked about, and is one call",
+    async ({ place, how, fate }) => {
+      const words = SAY.lower(place)!;
+      await lose(place, words, fate);
+      if (how !== "open") await leave(place);
+      await raised();
+      if (how !== "open") {
+        await open(place);
+        await say(place, words);
+      }
+      await save(place);
+      expect(asks(), "saved far under the price that stands, and nobody was asked").toContain(
+        C.askAgain(RAISED, 2_900_000_000),
+      );
+      expect(server.sent, "sent before the answer").toHaveLength(1);
+      await readIt();
+      await click(screen.getByRole("button", { name: C.confirmPrice }));
+      expect(server.sent[1]!.key, "sent again as another call").toBe(server.sent[0]!.key);
+      expect(server.calls).toHaveLength(1);
+      expect(now().listPrice).toBe(fate === "never" ? 2_900_000_000 : RAISED);
+    },
+  );
+  it.each(LOWER.filter((place) => RECORD.includes(place)))(
+    "%s: lost once more after that question, the same price standing: not asked again",
+    async (place) => {
+      await lose(place, SAY.lower(place)!, "never");
+      await raised();
+      await save(place);
+      await readIt();
+      server.fates = ["never"];
+      await click(screen.getByRole("button", { name: C.confirmPrice }));
+      expect(says()).toBe(AGAIN(place));
+      await save(place);
+      expect(asks(), "the price was asked about twice").toBe("");
+      expect(server.calls).toHaveLength(1);
+      expect(now().listPrice).toBe(2_900_000_000);
     },
   );
 });

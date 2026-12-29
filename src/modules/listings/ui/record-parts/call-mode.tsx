@@ -385,7 +385,7 @@ export function CallMode({
     if (unsure) return lookFirst(unsure);
     if (
       !confirmed &&
-      !lost.sentBefore(listing.id, built.change) &&
+      !lost.sentBefore(listing.id, built.change, listPrice) &&
       built.price !== undefined &&
       listPrice &&
       priceAsksAgain(listPrice, built.price)
@@ -403,7 +403,7 @@ export function CallMode({
     const gone: { press?: Press } = {};
     /** Kept here as its turn came: the answer of the call before it was lost meanwhile. */
     let kept: CallFailure | null = null;
-    const turn = lost.call(listing.id, built.change, opening.current, more);
+    const turn = lost.call(listing.id, built.change, opening.current, more, listPrice);
     // Over only once what became of it is told: the next call of this unit asks right after.
     try {
       const out = await write(listing.id, built.change, {

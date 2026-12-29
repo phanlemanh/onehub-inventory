@@ -71,12 +71,17 @@ Hai lượt soát độc lập trước khi chấm thấy vài chỗ chưa giữ
 - **Dấu hỏi có thêm một giá trị: chỉ hỏi về đúng lần bấm này.** Dùng ở dòng 3 khi trang đã báo lưu một cuộc giống thế trước đó, để cuộc
   chưa ghi thì ghi luôn, không hỏi về cuộc người gọi đã biết.
 - **Quyền được kiểm trước khi tìm lần bấm cũ**, nên người không còn quyền ghi nhận cùng một câu từ chối dù cuộc cũ đã ghi hay chưa.
-- **Giá lệch quá 20% đã được trả lời thì bấm lại không hỏi giá nữa.**
+- **Giá lệch quá 20% đã được trả lời thì bấm lại không hỏi giá nữa**, khi giá đang đứng vẫn là giá lúc bấm trước. Trang đã đọc lại căn
+  ở một giá khác thì hỏi giá như một lần ghi mới, ở cả trạng thái Gọi và ngăn kết quả; đồng ý thì vẫn là lần bấm cũ, một cuộc.
 - **Ngăn kết quả nhận bản mới của căn sau lần bấm lại được báo đã lưu**, như Bảng hàng đã làm.
 - **Migration 089 chờ khoá tối đa 5 giây**, chỉ trong giao dịch của nó; tệp nâng kế tiếp giữ giới hạn như cũ.
 
 **Người đưa bản lên cần biết:** nếu lúc nâng có người dùng bảng cuộc gọi lâu hơn 5 giây, bước `migration` đỏ với dòng «lỗi khi áp
 089_…» và dừng ở đó: 089 chưa đổi gì, các tệp trước nó đã xong, bản đang chạy vẫn dùng được; chạy lại đúng lệnh đưa bản lên là nó đi tiếp.
+
+**Người lùi bản cần biết:** lùi máy chủ về trước hàng này khi có người còn mở trang mới thì trang ấy vẫn ghi được cuộc gọi, nhưng không còn
+được bảo vệ khỏi ghi hai lần. Bấm lại sau khi mất câu trả lời, màn có thể nói «vừa đổi từ chỗ khác» cho một cuộc đã ghi, và một cuộc chỉ ghi
+thì có thể thành hai. Người dùng tải lại trang và xem «Lịch sử» của căn trước khi ghi lại. Cuộc đã ghi không mất.
 
 ## Chỗ chồng với ZL-6
 
