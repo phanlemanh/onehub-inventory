@@ -141,8 +141,6 @@ case "${1:-}" in
       [ -e "$file" ] || continue
       # The test of this very script is not run by it.
       [ "$file" != tests/khach-lenh-cham.test.ts ] || continue
-      # The camera of the proof of screens: it writes pictures and measures nothing.
-      [ "$file" != tests/e2e-db/khach-anh-man.spec.ts ] || continue
       case " $named " in *" $file "*) ;; *) echo "no case runs $file" >&2; bad=1 ;; esac
     done
     exit "$bad"
