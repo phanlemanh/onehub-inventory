@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "den": "dbd58a3936ee01a5848662806900e781930c9a5a",
-  "base": "d72c4fd1b476167ccc0811b25d5588debf69db58",
+  "den": "7dc65ef6ec009203de6f2f72dd4c95eb6f7946f9",
+  "base": "a2ef351173416e2ffe6bf3bdf18cefb49c2496cb",
   "ghim": {
     "app-frame": "8cd466c89f57401bd8170356f6be83d5aa528975",
     "dang-nhap": "f38f955e60cb5db33bb5a3ed743f88d5565546d4",
@@ -14,12 +14,26 @@
     "trang-chu": "5c48f89124ce4c254ee247e5d6a885b8fa40cee6"
   },
   "theo_khuon": [
+    "src/app/(app)/contacts/page.tsx",
+    "src/app/(app)/inbox/[[...contact]]/page.tsx",
+    "src/modules/listings/ui/record-parts/keeper-change.tsx",
+    "src/modules/listings/ui/record-parts/record-gone.tsx",
     "src/modules/workspace/ui/today-screen.tsx"
   ],
   "lech_moi": [],
-  "no_cu": [],
-  "khong_do": [],
-  "ngoai_ban_do": 50,
+  "no_cu": [
+    {
+      "tep": "src/modules/listings/ui/record-parts/call-result.tsx",
+      "khoi": "RecordPanel",
+      "loai": "khuon",
+      "so": 1,
+      "nhom": "ho-so-can"
+    }
+  ],
+  "khong_do": [
+    "src/modules/listings/ui/record-parts/call-mode.tsx — nhập động"
+  ],
+  "ngoai_ban_do": 99,
   "nhom": [
     "app-frame",
     "dang-nhap",

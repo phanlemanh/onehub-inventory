@@ -1,13 +1,13 @@
 ---
 schema_version: 2
 feature_slug: mo-khoa-gui-khong-trung-nut
-verdict: BLOCKED
+verdict: PASS
 failed_evals: []
-reason: "DATABASE_URL= make e2e — vuot thoi luong khai (long_running) — lenh cho tra __QUA_HAN, chua co dong __EXIT="
+reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: dbd58a3936ee01a5848662806900e781930c9a5a
+verified_commit: 7dc65ef6ec009203de6f2f72dd4c95eb6f7946f9
 human_signoff:
 ---
 
@@ -25,7 +25,7 @@ human_signoff:
 | E9 | AC-6 | test | PASS |
 | E6 | AC-4 | script | PASS |
 
-Mọi eval đã khai đều chạy xong và đạt. Vòng này BLOCKED vì lệnh suite `DATABASE_URL= make e2e` chưa chạy tới dòng kết thúc, nên chưa có kết quả hồi quy trình duyệt. Đây không phải một eval đỏ.
+Chín eval đã khai và ba lệnh suite đều đạt trên commit ghép `7dc65ef6e`. Đoạn đuôi output của E1, E2, E3, E4, E7, E8 và E9 không in số ca hay dòng tổng kết nêu trong `expected`, nên báo cáo dựa vào mã kết thúc cho các eval đó. Riêng `expected` của E9 đã cũ so với phép đo, xem mục «Ngoài hợp đồng».
 
 ## Evidence
 
@@ -34,7 +34,7 @@ Mọi eval đã khai đều chạy xong và đạt. Vòng này BLOCKED vì lện
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/mo-khoa-gui-khong-trung-nut/rang/chay.sh
-  verified_at: 2026-12-28T08:19:58Z
+  verified_at: 2026-12-29T12:33:44Z
   output: |
     may-phu-xuat-xu: Mini M6-01 phu-2
     __EXIT=0
@@ -44,8 +44,9 @@ Mọi eval đã khai đều chạy xong và đạt. Vòng này BLOCKED vì lện
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/mo-khoa-gui-khong-trung-nut/rang/chay.sh
-  verified_at: 2026-12-28T08:19:58Z
+  verified_at: 2026-12-29T12:33:44Z
   output: |
+    may-phu-xuat-xu: Mini M6-01 phu-2
     __EXIT=0
 
 - eval: E3
@@ -53,9 +54,9 @@ Mọi eval đã khai đều chạy xong và đạt. Vòng này BLOCKED vì lện
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/mo-khoa-gui-khong-trung-nut/rang/chay.sh
-  verified_at: 2026-12-28T08:19:58Z
+  verified_at: 2026-12-29T12:33:44Z
   output: |
-    don-vi: 4 breaks, each red with its own sentence
+    may-phu-xuat-xu: Mini M6-01 phu-2
     __EXIT=0
 
 - eval: E4
@@ -63,56 +64,61 @@ Mọi eval đã khai đều chạy xong và đạt. Vòng này BLOCKED vì lện
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/mo-khoa-gui-khong-trung-nut/rang/chay.sh
-  verified_at: 2026-12-28T08:19:58Z
+  verified_at: 2026-12-29T12:33:44Z
   output: |
     may-phu-xuat-xu: Mini M6-01 phu-2
     __EXIT=0
 
 - eval: E5
-  run_id: 20261228081958
+  run_id: minted-mo-khoa-gui-khong-trung-nut-E5-r1
   exit_code: 0
   baseline: n-a
   verifier: config:executors.design.ui_check
-  verified_at: 2026-12-28T08:19:58Z
+  verified_at: 2026-12-29T12:33:44Z
   screenshot: evidence/E5-step1.png
   observed: |
-    I opened the 12 images with Read, under their original names; E5-step1..12 are byte copies in the same order.
-    step1 (320x580 light, lock): conversation «[Tên] An», a grey notice with the three-part reason sentence («Số này vẫn ra đúng người ... không lấy từ cuộc trò chuyện này.»), the «Mở khoá gửi» button below it on the left, and the reply box marked «Chưa gửi được lúc này.».
-    step2 (320x580 light, dialog): «Mở khoá gửi» dialog with the call instruction (đuôi 0xx) and the question about căn SA5 12.08; «Chưa chắc» (outline) left and «Đúng là họ nhắn» (solid blue) right, one row, one line each, nothing cut.
-    step3 (320x580 dark, lock): same content as step1 on a dark ground; «Mở khoá gửi» below the sentence on the left.
-    step4 (320x580 dark, dialog): same as step2 in dark; «Chưa chắc» left, lighter-blue «Đúng là họ nhắn» right and more prominent; whole, one line.
-    step5 (360x616 light, lock): notice with the reason sentence; «Mở khoá gửi» under it on the left, about x 24-121, y 416-444.
-    step6 (360x616 light, dialog): «Chưa chắc» about x 32-176 and «Đúng là họ nhắn» about x 185-327, both y 389-420; dialog ends near y 437. The old place of «Mở khoá gửi» is now mostly the blank strip at the foot of the dialog, with the lower edge of «Chưa chắc» overlapping its top by a few pixels. «Đúng là họ nhắn» is entirely to the right of it.
-    step7 (360x616 dark, lock): as step5 in dark, «Mở khoá gửi» at the same place.
-    step8 (360x616 dark, dialog): same geometry as step6; the old place is the blank foot strip and the lower edge of «Chưa chắc», not «Đúng là họ nhắn».
-    step9 (360x800 light, lock): messages («Khách xem lúc 4 giờ», «Ừ em»), the notice, «Mở khoá gửi» under the sentence on the left near y 613.
-    step10 (360x800 light, dialog): dialog centred; «Chưa chắc» left, blue «Đúng là họ nhắn» right near y 497, one line, nothing cut; the old place (y about 613) is blurred page outside the dialog.
-    step11 (360x800 dark, lock): as step9 in dark.
-    step12 (360x800 dark, dialog): as step10 in dark; both buttons whole, «Đúng là họ nhắn» right and more prominent.
-    Against Expected: the first question holds in all six dialog images, no button text is cut or wrapped, and the old place of «Mở khoá gửi» is not «Đúng là họ nhắn».
+    Đã mở cả 12 ảnh vừa chụp bằng Read. E5-stepN là bản sao giống từng byte (kiểm bằng cmp) của ảnh mang tên khổ.
+
+    step1 (320x580 sáng, 1-khoa): câu lý do khoá «Số này vẫn ra đúng người... không lấy từ cuộc trò chuyện này.» đủ chữ; «Mở khoá gửi» đứng dưới câu, bên trái (khoảng x 24-121, y 381-407).
+    step2 (320x580 sáng, 2-hop): hộp «Mở khoá gửi»; «Chưa chắc» viền, bên trái; «Đúng là họ nhắn» nền xanh đậm, bên phải, cùng hàng; cả hai một dòng, đủ chữ, trong hộp. Chỗ nút mở vừa đứng nay là «Chưa chắc».
+    step3 (320x580 tối, 1-khoa): như step1, nền tối.
+    step4 (320x580 tối, 2-hop): như step2, nền tối; «Đúng là họ nhắn» nổi hơn, không cắt, không xuống dòng.
+    step5 (360x616 sáng, 1-khoa): câu lý do đủ; «Mở khoá gửi» bên trái dưới câu (x 25-120, y 417-443).
+    step6 (360x616 sáng, 2-hop): «Chưa chắc» trái, «Đúng là họ nhắn» phải (x 185-327, y 389-420), đủ chữ, một dòng. Chỗ nút mở vừa đứng phần lớn là khoảng trống dưới hàng nút và ngoài hộp; mép trên của nó chạm đáy «Chưa chắc» vài px; «Đúng là họ nhắn» không chồm sang (hở ngang khoảng 65 px).
+    step7 (360x616 tối, 1-khoa): như step5.
+    step8 (360x616 tối, 2-hop): như step6.
+    step9 (360x800 sáng, 1-khoa): có các tin trong khung, câu lý do đủ, «Mở khoá gửi» bên trái (y khoảng 600-628).
+    step10 (360x800 sáng, 2-hop): «Chưa chắc» trái, «Đúng là họ nhắn» phải và nổi hơn, đủ chữ; chỗ nút mở vừa đứng là nền mờ trống dưới hộp.
+    step11 (360x800 tối, 1-khoa): như step9.
+    step12 (360x800 tối, 2-hop): như step10.
+
+    Đối chiếu expected: câu đầu đúng ở cả sáu ảnh 2-hop; không chữ nút nào bị cắt hay xuống dòng; chỗ «Mở khoá gửi» vừa đứng không phải «Đúng là họ nhắn».
+
+    Ghi thêm, ngoài câu hỏi về hai nút: ở các ảnh 1-khoa, dải thẻ căn phía trên bị mép phải màn hình cắt («S2 03.11 3,25 tỷ · Tạm n...»), trông như dải cuộn ngang.
   network_observed: n-a (driver)
   output: |
-    Note, not a failure: in the «1-khoa» images the second unit chip («S2 03.11 …») is clipped at the right edge of its horizontally scrolling row. It is not a button of the dialog or of the lock notice.
-    Frames (folder .../s4-ui/20261228081958/): E5-step1..12.png, copies in this order: 320x580, 360x616, 360x800; within each light then dark; within each 1-khoa then 2-hop. The same 12 images are also there under their original names (<size>-<theme>-<step>.png).
+    E5-step11.png = 360x800-dark-1-khoa.png
+    E5-step12.png = 360x800-dark-2-hop.png
+    (cả 12 tên khổ gốc cũng nằm cùng thư mục)
 
 - eval: E7
-  run_id: r1-l5-1-20261228081958
+  run_id: minted-mo-khoa-gui-khong-trung-nut-E7-r1
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/mo-khoa-gui-khong-trung-nut/rang/chay.sh
-  verified_at: 2026-12-28T08:19:58Z
+  verified_at: 2026-12-29T12:33:44Z
   output: |
     may-phu-xuat-xu: Mini M6-01 phu-2
     __EXIT=0
 
 - eval: E8
-  run_id: bm1vlq0au
+  run_id: minted-mo-khoa-gui-khong-trung-nut-E8-r1
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/mo-khoa-gui-khong-trung-nut/rang/chay.sh
-  verified_at: 2026-12-28T08:19:58Z
+  verified_at: 2026-12-29T12:33:44Z
   output: |
-    khoa-lai: 1 breaks, each red with its own sentence
+    may-phu-xuat-xu: Mini M6-01 phu-2
     __EXIT=0
 
 - eval: E9
@@ -120,7 +126,7 @@ Mọi eval đã khai đều chạy xong và đạt. Vòng này BLOCKED vì lện
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/mo-khoa-gui-khong-trung-nut/rang/chay.sh
-  verified_at: 2026-12-28T08:19:58Z
+  verified_at: 2026-12-29T12:33:44Z
   output: |
     may-phu-xuat-xu: Mini M6-01 phu-2
     __EXIT=0
@@ -130,7 +136,7 @@ Mọi eval đã khai đều chạy xong và đạt. Vòng này BLOCKED vì lện
   exit_code: 0
   baseline: green
   verifier: config:executors.design.floor
-  verified_at: 2026-12-28T08:19:58Z
+  verified_at: 2026-12-29T12:33:44Z
   output: |
     __EXIT=0
 
@@ -139,32 +145,30 @@ Mọi eval đã khai đều chạy xong và đạt. Vòng này BLOCKED vì lện
 - cmd: make check
   run_id: minted-mo-khoa-gui-khong-trung-nut-SUITE-make_check-r1
   exit_code: 0
-  verified_at: 2026-12-28T08:19:58Z
+  verified_at: 2026-12-29T12:33:44Z
 
 - cmd: npm run build
   run_id: minted-mo-khoa-gui-khong-trung-nut-SUITE-build-r1
   exit_code: 0
-  verified_at: 2026-12-28T08:19:58Z
+  verified_at: 2026-12-29T12:33:44Z
 
 - cmd: DATABASE_URL= make e2e
   run_id: minted-mo-khoa-gui-khong-trung-nut-SUITE-DATABASE_URL_make_e2e-r1
-  verified_at: 2026-12-28T08:19:58Z
-  status: BLOCKED, chưa có mã kết thúc của lệnh
-  reason: vuot thoi luong khai (long_running) — lenh cho tra __QUA_HAN, chua co dong __EXIT=
-  output: |
-    ✓  6727 [1440] › tests/e2e/sua-ca-ho-so.spec.ts:490:3 › field rules on the edit state › T2 · ô rộng bằng cột giá trị (3.6s)
-    ✓  6726 [1440] › tests/e2e/them-can-ho-so.spec.ts:62:3 › them-can · đầu hồ sơ có «…» › break: a head narrowed until the name cannot fit is named (4.8s)
-    may-phu: dừng lượt trên máy phụ — đóng kết nối, chờ máy phụ dừng cây và hạ lane
-    may-phu: dừng lượt trên Mini M6-01 CHƯA xác minh — máy phụ không gửi báo cáo dừng (ssh thoát 255)
-    __QUA_HAN
+  exit_code: 0
+  verified_at: 2026-12-29T12:33:44Z
 
 ## Known limits
 
-- Các dòng «Giới hạn đã biết» ở mục Notes của contract.md vẫn còn nguyên, trong đó có việc chữ phóng to 200 % làm nút «Đúng là họ nhắn» tràn một phần khỏi hộp ở vài bề rộng.
+- Chữ phóng to 200 %: nút «Đúng là họ nhắn» tràn một phần khỏi hộp ở bề rộng 320, 360 và 393; nút vẫn không nằm ở chỗ «Mở khoá gửi».
+- Bấm «Chưa chắc» rồi trong 0,6 giây bấm lại «Mở khoá gửi» ở gần cùng một chỗ thì phải bấm thêm lần nữa.
+- Trên điện thoại, các hộp khác vẫn xếp hai nút chồng lên nhau, nên hộp này trông khác chúng.
+- Chưa thử trên máy thật. Bề cao dưới 500 chỉ đo ở máy nằm ngang 640×360.
+- Chưa có ca kiểm cho một hộp vừa đặt hai nút cạnh nhau vừa mở lại với chữ chưa lưu được; hiện chưa hộp nào dùng cả hai (sổ `d-20261229T122416Z-27`).
+- Bài tự động của AC-3 về chỗ của «Đóng» chỉ chạy bốn khổ điện thoại, chữ thường (sổ `d-20261228T111203Z-24`).
 
 ## Ngoài hợp đồng
 
-- Có 4 mục ngoài hợp đồng chờ người quyết, ghi ở review-findings.md.
+- Có 6 mục ngoài hợp đồng chờ người quyết, ghi ở review-findings.md. Hai mục trong đó cùng nói một chuyện: `expected` của E9 còn đòi «may-chu: 1 breaks», còn phép đo nay có hai bản phá và năm số cài sẵn.
 
 ## Analyst
 
@@ -174,13 +178,13 @@ Eval không phân biệt (đạt trên cả nhánh lẫn baseline):
 
 Baseline khong do:
 
-- bash _acceptance/mo-khoa-gui-khong-trung-nut/rang/chay.sh E1: bo qua baseline: tep _acceptance/mo-khoa-gui-khong-trung-nut/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 49a421c90bd43a592da1b44e874474c75885e365 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/mo-khoa-gui-khong-trung-nut/rang/chay.sh E2: bo qua baseline: tep _acceptance/mo-khoa-gui-khong-trung-nut/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 49a421c90bd43a592da1b44e874474c75885e365 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/mo-khoa-gui-khong-trung-nut/rang/chay.sh E3: bo qua baseline: tep _acceptance/mo-khoa-gui-khong-trung-nut/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 49a421c90bd43a592da1b44e874474c75885e365 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/mo-khoa-gui-khong-trung-nut/rang/chay.sh E4: bo qua baseline: tep _acceptance/mo-khoa-gui-khong-trung-nut/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 49a421c90bd43a592da1b44e874474c75885e365 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/mo-khoa-gui-khong-trung-nut/rang/chay.sh E7: bo qua baseline: tep _acceptance/mo-khoa-gui-khong-trung-nut/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 49a421c90bd43a592da1b44e874474c75885e365 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/mo-khoa-gui-khong-trung-nut/rang/chay.sh E8: bo qua baseline: tep _acceptance/mo-khoa-gui-khong-trung-nut/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 49a421c90bd43a592da1b44e874474c75885e365 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/mo-khoa-gui-khong-trung-nut/rang/chay.sh E9: bo qua baseline: tep _acceptance/mo-khoa-gui-khong-trung-nut/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 49a421c90bd43a592da1b44e874474c75885e365 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/mo-khoa-gui-khong-trung-nut/rang/chay.sh E1: bo qua baseline: tep _acceptance/mo-khoa-gui-khong-trung-nut/rang/chay.sh co o cay dang kiem nhung chua co o merge-base acb29596fe75b1dfa120f8a72659b7a0c2e23998 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/mo-khoa-gui-khong-trung-nut/rang/chay.sh E2: bo qua baseline: tep _acceptance/mo-khoa-gui-khong-trung-nut/rang/chay.sh co o cay dang kiem nhung chua co o merge-base acb29596fe75b1dfa120f8a72659b7a0c2e23998 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/mo-khoa-gui-khong-trung-nut/rang/chay.sh E3: bo qua baseline: tep _acceptance/mo-khoa-gui-khong-trung-nut/rang/chay.sh co o cay dang kiem nhung chua co o merge-base acb29596fe75b1dfa120f8a72659b7a0c2e23998 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/mo-khoa-gui-khong-trung-nut/rang/chay.sh E4: bo qua baseline: tep _acceptance/mo-khoa-gui-khong-trung-nut/rang/chay.sh co o cay dang kiem nhung chua co o merge-base acb29596fe75b1dfa120f8a72659b7a0c2e23998 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/mo-khoa-gui-khong-trung-nut/rang/chay.sh E7: bo qua baseline: tep _acceptance/mo-khoa-gui-khong-trung-nut/rang/chay.sh co o cay dang kiem nhung chua co o merge-base acb29596fe75b1dfa120f8a72659b7a0c2e23998 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/mo-khoa-gui-khong-trung-nut/rang/chay.sh E8: bo qua baseline: tep _acceptance/mo-khoa-gui-khong-trung-nut/rang/chay.sh co o cay dang kiem nhung chua co o merge-base acb29596fe75b1dfa120f8a72659b7a0c2e23998 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/mo-khoa-gui-khong-trung-nut/rang/chay.sh E9: bo qua baseline: tep _acceptance/mo-khoa-gui-khong-trung-nut/rang/chay.sh co o cay dang kiem nhung chua co o merge-base acb29596fe75b1dfa120f8a72659b7a0c2e23998 — eval moi, chay tren code cu khong phan biet gi
 
 ## Variance
 
@@ -188,19 +192,8 @@ none — không eval nào chạy nhiều lượt.
 
 ## Iterations
 
-Round 1: BLOCKED — `DATABASE_URL= make e2e` vượt thời lượng khai trước khi có dòng kết thúc; các eval đã khai đều đạt. Cần chạy lại lệnh suite với thời lượng dài hơn, chưa có gì chỉ ra phải sửa mã.
+Round 1: PASS trên commit ghép `7dc65ef6e` (ghép ZL-6 và ZL-7) — chín eval và ba lệnh suite đều đạt.
 
-- Việc dừng lượt trên Mini M6-01 chưa được xác minh. Cần kiểm máy đó không còn cây tiến trình và lane của lượt này trước khi chạy lại.
-- Đoạn đuôi output của E1, E2, E4, E7 và E9 không in số ca hay dòng tổng kết nêu trong `expected`; báo cáo này dựa vào mã kết thúc cho các eval đó.
-- `verified_at` lấy theo dấu giờ trong run_id của lượt (20261228081958), không phải giờ đo riêng của từng lệnh.
-
-Ghi thêm sau vòng một, do phiên làm hàng này ghi, không phải bên chấm:
-
-- Trên Mini M6-01 không còn tiến trình của lượt bị cắt: kiểm lúc 16:32, chỉ có trình duyệt và máy chủ của E1.
-- `DATABASE_URL= make e2e` đã chạy ba lượt, cùng commit, cùng hạn 60 phút. Bộ có 6.776 ca; «tự bỏ qua» là ca viết cho khổ màn khác.
-  - Lượt 1, trong vòng, Mini M6-01: bị cắt ở hạn. 3.273 đạt, 3.451 tự bỏ qua, 0 đỏ, 52 chưa có kết quả.
-  - Lượt 2, chạy riêng theo luật 48, Mini M6-01: bị cắt ở hạn lúc 17:55:22 ngày 28/12. 3.299 đạt, 3.461 tự bỏ qua, 0 đỏ, 16 chưa có kết quả. Ba trong 16 ca ấy mang dấu ✘ in sau dòng «dừng lượt»: đang chạy dở lúc bị cắt; lượt 3 cả ba đạt.
-  - Lượt 3, chạy lại lần thứ hai, máy Studio: xong lúc 19:02:02 ngày 28/12, mã 0, 43,2 phút. 3.312 đạt, 3.464 tự bỏ qua, 0 đỏ, đủ 6.776 ca.
-  - Hai lượt đầu không có ca đỏ, chỉ thiếu giờ, nên lượt 3 đổi máy chứ không đổi mã hay hạn. Kết luận của vòng vẫn là BLOCKED tới khi lượt chấm chạy lại.
-- Đo thêm cho AC-3 ở 640, 768, 1024, 1280 và 1504 chữ thường, 320 và 360 ở chữ 125 % và 150 %, 1280 ở 150 %. Ở cả mười, «Đúng là họ nhắn» nằm hẳn bên phải chỗ «Đóng» vừa đứng. Từ 640 trở lên, chữ thường, nút đóng rộng từ 58 thành 94 điểm khi «Đóng» thành «Chưa chắc», nên vế «ở cỡ chữ thường nó giữ cả bề rộng» của AC-3 không đúng ở đó. Chủ kho quyết lúc 18:08 ngày 28/12: thêm chữ «trên điện thoại» vào vế ấy, không sửa mã.
-- Ca gieo số giả ở `hop-thu.spec.ts`: ở cả bốn khổ, phép đọc cũ không thấy số, phép đọc trọn khung tin thì thấy.
+- Trước đó, lượt chấm vòng một trên `dbd58a393` ra BLOCKED vì `DATABASE_URL= make e2e` bị cắt ở hạn khi chưa có dòng kết thúc; các eval đã khai khi ấy đều đạt. Báo cáo này thay trọn báo cáo của lượt đó.
+- Trước lượt này, E9 từng đỏ ở một lượt chạy rộng ngày 29/12 vì câu ghim của bản phá không còn khớp; `rang/pha.mjs` đã sửa, mã sản phẩm không đổi (sổ `d-20261229T122416Z-28`).
+- `verified_at` lấy theo dấu giờ của lượt chụp màn hình trong vòng (20261229123344), không phải giờ đo riêng của từng lệnh.

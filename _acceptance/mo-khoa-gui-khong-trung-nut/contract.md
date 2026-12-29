@@ -7,7 +7,7 @@ risk_tier: T2
 surfaces: [ui]
 screens: [inbox]
 design_doc: docs/superpowers/specs/2026-12-27-mo-khoa-gui-khong-trung-nut-design.md
-status: implemented
+status: verified
 approved_by: Phan Le Manh
 approved_at: 2026-12-28
 ---
@@ -77,3 +77,9 @@ Hàng này không đổi vai nào: chỉ Trưởng nhóm được mở khoá, nh
 - Lời gọi tới máy chủ được đếm ở trình duyệt. Hàng này không đổi máy chủ; một lời gọi ghi đúng một dòng là phép đo đã ký của ZL-3.
 - **Đi kèm, không đổi màn hay mã sản phẩm (AC-6):** hai bài kiểm riêng tư của ZL-2 và ZL-3 nay đọc trọn khung tin. Chạy trên nhánh chính `b2fa5ee9c` ngày 28/12: không có số nào lộ. Hồ sơ đã ký của hai hàng ấy giữ nguyên, ghim lại ở cuối đợt.
 - Hồ sơ và ảnh chỉ lên GitHub cùng lượt với bản chữa.
+- Ngoài-1 (máy định tuyến 2026-12-29, đề xuất S4 known-limits): Người dùng sản phẩm không gặp gì khác. Người duyệt hồ sơ sẽ thấy phần mô tả của phép kiểm lộ số điện thoại ghi ít trường hợp hơn thực tế đang kiểm, nên một lần chạy đạt trông như bị lệch. — `_acceptance/mo-khoa-gui-khong-trung-nut/evals.yaml`
+- Ngoài-2 (máy định tuyến 2026-12-29, đề xuất S4 known-limits): Người dùng sản phẩm không bị ảnh hưởng. Người duyệt hồ sơ sẽ thấy một lần chạy đạt không khớp với kết quả đã khai trước. — `_acceptance/mo-khoa-gui-khong-trung-nut/evals.yaml`
+- Ngoài-3 (máy định tuyến 2026-12-29, đề xuất S4 known-limits): Trên màn rộng hoặc khi phóng to chữ, chưa có phép kiểm tự động nào xác nhận nút «Đúng là họ nhắn» không hiện ra đúng chỗ nút «Đóng» vừa đứng. Nếu sau này bố cục đổi làm hai nút trùng chỗ ở đó, người dùng có thể bấm nhầm xác nhận mà không ai được báo trước. — `tests/e2e/mo-khoa-cho-bam.spec.ts`
+- Ngoài-4 (máy định tuyến 2026-12-29, đề xuất S4 known-limits): Người dùng chưa gặp gì. Nếu sau này phần kiểm đọc trọn khung tin bị hỏng, bài tự thử có thể vẫn báo đạt và một số điện thoại đầy đủ ở tin cũ có thể lọt qua mà không ai biết. — `tests/e2e/hop-thu.spec.ts`
+- Ngoài-5 (máy định tuyến 2026-12-29, đề xuất S4 known-limits): Người dùng sản phẩm không bị ảnh hưởng. Hồ sơ khai ít trường hợp hơn phép kiểm đang chạy, nên nếu sau này một trường hợp bị bỏ đi, hồ sơ vẫn trông như khớp. — `_acceptance/mo-khoa-gui-khong-trung-nut/evals.yaml`
+- Ngoài-6 (máy định tuyến 2026-12-29, đề xuất S4 known-limits): Người dùng chưa gặp gì. Nếu sau này phép kiểm không còn đọc được khung tin, nó vẫn báo đạt dù nội dung đáng lẽ phải ẩn còn hiện trong tin nhắn. — `tests/e2e/hop-thu.spec.ts`
