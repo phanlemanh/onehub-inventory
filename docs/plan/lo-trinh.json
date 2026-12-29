@@ -4506,6 +4506,50 @@
       "ghi_chu": "Làm sau mốc 31/12, chưa gắn mốc nào: chủ kho chưa nêu ngày. Chưa duyệt phạm vi. Hạng và số tiêu chí là dự kiến"
     },
     {
+      "ma": "NQ-J",
+      "cau_giao": "Đầu chủ ghi cuộc gọi mà mất câu trả lời thì bấm «Lưu» lại vẫn chỉ có một cuộc trong Lịch sử",
+      "vai": "Đầu chủ",
+      "tieu_chi": 10,
+      "vi_sao": "Một trong ba hàng riêng của thẻ ký NQ-C ngày 2026-12-27, «một lần lưu không thành hai dòng», mở theo lời khuyên trên thẻ mà chủ kho ký, và làm trước khi phát hành. Cuộc gọi đã ghi không sửa, không xoá được. Chủ kho duyệt phạm vi ngày 2026-12-29",
+      "hang": "T3",
+      "dung_tren": [
+        "NQ-C"
+      ],
+      "slug": "mot-lan-luu-mot-dong",
+      "bat_khi": "Theo hợp đồng của hàng",
+      "nhom": "bang-hang",
+      "dot": "phat-sinh-1612",
+      "vung": [
+        "src/modules/listings/**",
+        "db/**",
+        "ontology/entities/OwnerCall.yaml",
+        "tests/mot-lan-luu/**"
+      ],
+      "ghi_chu": "Phạm vi đã duyệt ngày 29/12, đang làm (PR #468). Để ngoài mốc 31/12: làm trước khi phát hành nếu kịp, không kịp thì không chặn bản chính thức. Căn cứ: ngày 2026-12-29 chủ kho gõ «Đồng ý, làm theo tất cả khuyến nghị đã điền sẵn», trong đó có dòng «PR 459 và hàng chống ghi trùng, không kịp 12:00 ngày 31/12 thì bản thật vẫn lên: đồng ý». Lát này chỉ có cuộc gọi; ảnh căn và lần nạp tệp để lát sau"
+    },
+    {
+      "ma": "BL-1",
+      "cau_giao": "Đầu chủ bấm nút quay lại của trình duyệt thì Bảng hàng và Căn chờ khớp hiện đúng bộ lọc đang ghi trong địa chỉ",
+      "vai": "Đầu chủ",
+      "tieu_chi": 11,
+      "vi_sao": "Một trong ba hàng riêng của thẻ ký NQ-C ngày 2026-12-27, «nút quay lại của trình duyệt giữ bộ lọc ở Căn chờ khớp và Bảng hàng», mở theo lời khuyên trên thẻ mà chủ kho ký, và làm trước khi phát hành. Người dùng tưởng đang xem danh sách đã lọc, hoặc tưởng đang xem đủ căn. Chủ kho duyệt phạm vi ngày 2026-12-27",
+      "hang": "T2",
+      "dung_tren": [
+        "NQ-C"
+      ],
+      "slug": "bam-quay-lai-giu-bo-loc",
+      "bat_khi": "Theo hợp đồng của hàng",
+      "nhom": "bang-hang",
+      "dot": "phat-sinh-1612",
+      "vung": [
+        "src/modules/listings/ui/**",
+        "src/modules/company-config/ui/**",
+        "src/components/candidate/**",
+        "src/app/(app)/**"
+      ],
+      "ghi_chu": "Phạm vi đã duyệt ngày 27/12, đang làm (PR #459). Để ngoài mốc 31/12: làm trước khi phát hành nếu kịp, không kịp thì không chặn bản chính thức. Căn cứ: ngày 2026-12-29 chủ kho gõ «Đồng ý, làm theo tất cả khuyến nghị đã điền sẵn», trong đó có dòng «PR 459 và hàng chống ghi trùng, không kịp 12:00 ngày 31/12 thì bản thật vẫn lên: đồng ý»"
+    },
+    {
       "ma": "BH-9",
       "cau_giao": "Đầu chủ mở Bảng hàng trên điện thoại và thấy nút nào cũng có chữ, vì nhóm theo Toà, góc nhìn và lưu góc nhìn đã gom vào «Hiển thị»",
       "vai": "Đầu chủ",
