@@ -70,3 +70,5 @@ Bốn dòng khác nhau giữa khối tại `969538a35` và khối tại `5e3b64e
 +          VNRE_API_KEY: ${{ secrets.VNRE_API_KEY }}
 +          MESSAGING_SERVICE_KEY: ${{ secrets.MESSAGING_SERVICE_KEY }}
 ```
+
+Trần thời gian của lượt ghim đêm 2026-12-29: chủ kho trả lời «Cho 180 phút» tại phiên giám sát lúc 21:03 (sổ đợt, mục 2246). Chỉ áp cho một lượt ghim của PR #467, qua `--tran-phut 180`; `repin_budget_min` trong `_acceptance/config.yaml` giữ nguyên 140.
