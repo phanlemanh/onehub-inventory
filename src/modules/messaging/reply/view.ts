@@ -27,6 +27,7 @@ export interface ReplyAnswer {
 /** «Đã ghi cho …»: nothing of the call's note and nothing of the owner's floor, for more people see this line than those. */
 export interface RecordedLine extends OfTransaction {
   listingId: string;
+  /** Empty once the unit was removed: no list and no record shows it any more. */
   unitCode: string;
   outcome: OwnerCallOutcome;
   /** The asking price once it was recorded. */
