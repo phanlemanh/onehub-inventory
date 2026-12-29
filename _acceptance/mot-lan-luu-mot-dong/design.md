@@ -91,6 +91,20 @@ mã trên `main` `b07353580`, không xếp chồng lên ZL-6. Trước khi chấ
 - **Bỏ qua cuộc ghi từ tin nhắn** khi tìm cuộc giống: chỉ thêm được khi cột nguồn đã có. ZL-6 chưa vào thì chưa có cuộc nào như vậy.
 - Phần chèn vào chỗ lưu căn chỉ vài dòng vì luật nằm ở tệp mới. Không tệp nào của hàng này nằm trong phần đọc tin mà ZL-6 đã đo và khoá.
 
+## Khi hàng khác vào trước hay vào sau
+
+Soát ngày 29/12, có ghép thử với «Quay lại giữ bộ lọc» (BL-1) và #460:
+
+- **Không phép đo nào đếm trên cả kho.** Số ghi cứng là số của chính bài. Phép đọc các chỗ tạo dòng chỉ có ngưỡng «nhiều hơn».
+- **Phép E6 đỏ có chủ ý khi hàng khác thêm, bỏ hay đổi tên một chỗ tạo dòng.** Hàng ấy khai một dòng ở `tests/mot-lan-luu/doors.yaml`.
+- **Phép E7 so với một điểm gốc cố định.** Ghép `main` mới thì dời điểm gốc ở `rang/old-cases.mjs` tới bản `main` vừa ghép. Sau khi hàng này
+  vào `main`, hàng khác đổi bài cuộc gọi thì chạy lại phần so này sẽ đỏ; đó không phải lỗi sản phẩm.
+- **BL-1 vào trước:** chỉ xung đột ở `tests/don-mot-kieu/call-memory.test.tsx`. Ở bốn ca mà Bảng hàng giữ nguyên lưới, người gọi được hỏi rồi ghi
+  được, thay cho câu bảo nạp lại trang ở ngăn kết quả. Một ca phá trong hồ sơ BL-1 hết bài để cắn; bài của hàng này giữ đúng điều đó.
+
+**Bài trình duyệt cũ có ghi cuộc gọi, chạy ngày 29/12:** 91 xanh, 48 tự bỏ qua, 1 đỏ (`nhan-can-doi-nguoi-giu`, `nut-theo-vai`, khổ 1440). Ca đỏ hỏng ở
+bước mở trang đăng nhập, đúng lúc một commit đang cất tạm tệp trên cùng cây. Chạy lại trên cây đứng yên: khổ 1440 xanh 1/1, khổ 360 xanh 2/2.
+
 <!-- <<<UX-SPEC-TEMPLATE -->
 ## Đặc tả UX
 
