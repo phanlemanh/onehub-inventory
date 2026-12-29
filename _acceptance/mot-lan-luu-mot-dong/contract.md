@@ -26,14 +26,15 @@ Lát này chỉ có cuộc gọi. Ảnh căn và lần nạp tệp làm ở lát
 
 Hạng T3: có migration và đổi mô hình dữ liệu (`db/**`, `ontology/**`).
 
-**Ba chỗ ghi cuộc gọi**, dùng ở mọi tiêu chí dưới: trạng thái Gọi của hồ sơ căn; ngăn kết quả mở từ hồ sơ căn; ngăn kết quả mở
-từ khối nhắc cọc và tạm ngừng ở Hôm nay. Danh sách «Gọi chỉnh giá» ở Hôm nay lưu thay đổi của căn, không tạo cuộc gọi.
+**Bốn chỗ ghi cuộc gọi**, dùng ở mọi tiêu chí dưới: trạng thái Gọi của hồ sơ căn; ngăn kết quả mở từ hồ sơ căn; ngăn kết quả mở
+từ khối nhắc cọc và tạm ngừng ở Hôm nay; ngăn kết quả mở từ danh sách «Gọi chỉnh giá» ở Hôm nay, vì lối này nay
+cũng ghi cuộc gọi của căn (quyết định 0110).
 
 **Cùng nội dung** nghĩa là cùng căn và cùng mọi phần được gửi đi: kết quả, giá, giá chốt, ngày chốt, giá sàn, chi tiết, ghi chú.
 
 ## Criteria
 
-- AC-1: Given một cuộc gọi với bất kỳ kết quả nào đã được ghi mà màn không nhận được câu trả lời, ở một trong ba chỗ, When câu báo
+- AC-1: Given một cuộc gọi với bất kỳ kết quả nào đã được ghi mà màn không nhận được câu trả lời, ở một trong bốn chỗ, When câu báo
   còn trên màn và bấm «Lưu» lại với cùng nội dung trong 10 phút, Then Lịch sử có đúng một cuộc, có giá sàn thì đúng một giá sàn,
   căn đổi đúng một lần, và màn báo đã lưu như lần lưu thường. (cross-layer)
 - AC-2 (Hỏi-1, theo lối khuyên): Given một cuộc gọi chưa có câu trả lời, kể cả đang gửi, When rời màn rồi mở lại, hoặc để quá 10
@@ -89,7 +90,7 @@ Không đổi quyền hay đường vào của vai nào.
 | Khối | Nơi dùng | Đổi theo? |
 | --- | --- | --- |
 | Ngăn kết quả cuộc gọi | hồ sơ căn, khối nhắc ở Hôm nay | đổi theo |
-| Ngăn kết quả cuộc gọi, lối «Gọi chỉnh giá» | Hôm nay | không đổi gì: lối này lưu thay đổi của căn, không tạo cuộc gọi, nên câu mới không đúng với nó |
+| Ngăn kết quả cuộc gọi, lối «Gọi chỉnh giá» | Hôm nay | đổi theo: lối này nay ghi cuộc gọi của căn (quyết định 0110) |
 | Trạng thái Gọi | hồ sơ căn | đổi theo |
 | Câu hỏi giá lệch quá 20% | hai khối trên | giữ; câu hỏi của AC-2 và AC-8 dùng đúng chỗ và kiểu nút của câu này |
 
@@ -100,7 +101,7 @@ Ngăn kết quả chỉ có kết quả, giá mới, giá chốt và ngày chố
 Quét theo ma trận kiểm thử:
 
 - Trục kết quả: mọi kết quả của mọi trạng thái căn, lấy từ luật [SUY-TỪ-REPO: src/modules/listings/owner-call.ts] [thước CE: đếm từ luật lúc chạy, không ghi cứng số]
-- Trục chỗ ghi: trạng thái Gọi | ngăn ở hồ sơ | ngăn ở Hôm nay [SUY-TỪ-REPO: src/modules/workspace/ui/today-screen.tsx] [thước CE: tìm mọi nơi mở ngăn kết quả trong src ngày 29/12]
+- Trục chỗ ghi: trạng thái Gọi | ngăn ở hồ sơ | ngăn ở khối nhắc của Hôm nay | ngăn ở «Gọi chỉnh giá» của Hôm nay [SUY-TỪ-REPO: src/modules/workspace/ui/today-screen.tsx] [thước CE: tìm mọi nơi mở ngăn kết quả trong src ngày 29/12]
 - Trục đường quay lại: còn mở | rời rồi mở lại | trang đọc lại | tải lại trang | đổi nội dung | đổi rồi trả về | quá 10 phút [CE chưa kiểm chứng: suy từ đường đi của người dùng]
 - Trục số phận lần gửi đầu: đã ghi | bị từ chối | hỏng nửa chừng | đang chạy | chưa rời máy [SUY-TỪ-REPO: src/modules/listings/ui/http-save-door.ts] [thước CE: đủ các câu trả lời của cửa lưu]
 
