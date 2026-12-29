@@ -60,6 +60,7 @@ import { Face } from "./face";
 import { InChargeBox } from "./in-charge";
 import { confirmedLine, lockSentence, STILL_THEM } from "./lock-copy";
 import { InviteFoot, useInviting } from "./invite";
+import { useKeptNames } from "./kept-names";
 import { LeftWords } from "./left-words";
 import type { Lookups } from "./lookup";
 import { MergeNotice } from "./merge-notice";
@@ -392,6 +393,7 @@ function Said({ view, now, actions }: { view: ConversationView; now: Date; actio
   // Sent again, or written again: the same words went out after it, and the last of them says what became of them.
   const last = new Map(view.entries.map((entry) => [entry.kind === "out" && entry.text, entry.id]));
   const drawn = groupPhotos(view.entries);
+  const names = useKeptNames(drawn);
   const days = drawn.map((one) =>
     dayName(one.kind === "photos" ? one.lines[0]!.wroteAt : writtenAt(one.entry), now),
   );
@@ -406,7 +408,7 @@ function Said({ view, now, actions }: { view: ConversationView; now: Date; actio
           <MessageScrollerContent aria-relevant="additions text">
             {view.more ? <Older onPress={actions.older} /> : null}
             {drawn.map((one, n) => (
-              <Fragment key={one.id}>
+              <Fragment key={names[n]}>
                 {n === 0 || days[n] !== days[n - 1] ? (
                   <MessageScrollerItem>
                     <Centred>{days[n]}</Centred>
