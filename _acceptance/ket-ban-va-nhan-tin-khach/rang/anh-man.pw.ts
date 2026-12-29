@@ -1,23 +1,23 @@
 // Row ZL-8a (ket-ban-va-nhan-tin-khach): the pictures of its proof of screens. Contacts as a buyer's agent sees it, with the column
 // «Zalo» in its states, beside Bảng hàng (the model screen of the family), at the four widths, light, the same brokerage on both
-// sides. Behind KHACH_ANH=1: it writes into the record's evidence folder.
+// sides. It measures nothing and writes into the record's evidence folder, so it stands here and not among the browser tests:
+//   DB_LANE=… DB_PORT=… ZALO_RANG=anh-man.pw.ts npx playwright test -c _acceptance/ket-ban-va-nhan-tin-khach/rang/playwright.config.ts
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { expect, test } from "@playwright/test";
 
-import { seedSampleInventory } from "../db/can-mau";
-import { dungYen } from "../e2e/dung-yen";
-import { regionReady } from "../e2e/phone-list";
-import { chupAnh, pageReady, themKieu } from "../e2e/sua-trang";
-import { signInWithCode } from "./dang-nhap-vai";
-import { buyersWorld, known } from "./khach-san";
+import { seedSampleInventory } from "../../../tests/db/can-mau";
+import { dungYen } from "../../../tests/e2e/dung-yen";
+import { regionReady } from "../../../tests/e2e/phone-list";
+import { chupAnh, pageReady, themKieu } from "../../../tests/e2e/sua-trang";
+import { signInWithCode } from "../../../tests/e2e-db/dang-nhap-vai";
+import { buyersWorld, known } from "../../../tests/e2e-db/khach-san";
 
 const world = buyersWorld();
 const { at } = world;
 
 test("Contacts of a buyer's agent beside Bảng hàng, at the four widths", async ({ page }) => {
-  test.skip(process.env["KHACH_ANH"] !== "1", "KHACH_ANH=1");
   test.setTimeout(300_000);
   const dir = join(process.cwd(), "_acceptance", "ket-ban-va-nhan-tin-khach", "evidence");
   mkdirSync(dir, { recursive: true });

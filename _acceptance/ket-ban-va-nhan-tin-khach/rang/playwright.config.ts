@@ -1,6 +1,6 @@
-// Browser runs of this record only: the owner's trial with the real Zalo and its rehearsal (thu-that.pw.ts). The
-// database, the dev server and the sign-in are those of playwright.db.config.ts. Run from the root of the tree: every path of that
-// configuration starts there.
+// Browser runs of this record only: the owner's trial with the real Zalo and its rehearsal (thu-that.pw.ts), and the camera of its
+// proof of screens (ZALO_RANG=anh-man.pw.ts). The database, the dev server and the sign-in are those of playwright.db.config.ts. Run
+// from the root of the tree: every path of that configuration starts there.
 import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";

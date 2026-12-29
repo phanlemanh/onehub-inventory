@@ -21,10 +21,10 @@ Hàng ZL-8a mở cột «Zalo» và phần Zalo của hồ sơ liên hệ cho Đ
 
 | Khổ | Màn này | Màn mẫu | Dữ liệu |
 | --- | --- | --- | --- |
-| 360 | evidence/contacts-360.png | evidence/inventory-360.png | sàn thử của `tests/e2e-db/khach-anh-man.spec.ts` (kho căn mẫu, ba khách mua: đã là bạn, chưa kết bạn, chưa tìm), vai Đầu khách, nền sáng |
-| 414 | evidence/contacts-414.png | evidence/inventory-414.png | sàn thử của `tests/e2e-db/khach-anh-man.spec.ts` (kho căn mẫu, ba khách mua: đã là bạn, chưa kết bạn, chưa tìm), vai Đầu khách, nền sáng |
-| 1024 | evidence/contacts-1024.png | evidence/inventory-1024.png | sàn thử của `tests/e2e-db/khach-anh-man.spec.ts` (kho căn mẫu, ba khách mua: đã là bạn, chưa kết bạn, chưa tìm), vai Đầu khách, nền sáng |
-| 1440 | evidence/contacts-1440.png | evidence/inventory-1440.png | sàn thử của `tests/e2e-db/khach-anh-man.spec.ts` (kho căn mẫu, ba khách mua: đã là bạn, chưa kết bạn, chưa tìm), vai Đầu khách, nền sáng |
+| 360 | evidence/contacts-360.png | evidence/inventory-360.png | sàn thử của `rang/anh-man.pw.ts` (kho căn mẫu, ba khách mua: đã là bạn, chưa kết bạn, chưa tìm), vai Đầu khách, nền sáng |
+| 414 | evidence/contacts-414.png | evidence/inventory-414.png | sàn thử của `rang/anh-man.pw.ts` (kho căn mẫu, ba khách mua: đã là bạn, chưa kết bạn, chưa tìm), vai Đầu khách, nền sáng |
+| 1024 | evidence/contacts-1024.png | evidence/inventory-1024.png | sàn thử của `rang/anh-man.pw.ts` (kho căn mẫu, ba khách mua: đã là bạn, chưa kết bạn, chưa tìm), vai Đầu khách, nền sáng |
+| 1440 | evidence/contacts-1440.png | evidence/inventory-1440.png | sàn thử của `rang/anh-man.pw.ts` (kho căn mẫu, ba khách mua: đã là bạn, chưa kết bạn, chưa tìm), vai Đầu khách, nền sáng |
 
 ### Mặt so
 
