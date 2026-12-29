@@ -108,16 +108,26 @@ describe("the list, the address and what was left agree after every step", () =>
 
   it("a question answered with staying: the step is this list's, and what was read is known of", async () => {
     const [stays, forward] = ["is asked at the entry, and stays", "is asked at Forward, and stays"];
+    const twice = "goes Back twice";
+    // Opened a step further on, so that Back twice has somewhere to go.
+    const began = [
+      { search: "?status=Hold", state: {} },
+      { search: "", state: {} },
+    ];
     const open = ["picks another status", "has the page read again", "opens a unit", stays];
     const gone = ["opens a unit", "is asked at the entry, and goes", "goes Back"];
     DID.clear();
     expect(await wrong([...open, "has the page read again", stays])).toBeNull();
     expect(
-      await wrong([...gone, "picks a status", "loads the page again", forward, "goes Back twice"]),
+      await wrong(
+        [...gone, "picks a status", "loads the page again", forward, twice],
+        false,
+        began,
+      ),
     ).toBeNull();
     expect(
-      [stays, forward].filter((it) => !DID.has(it)),
-      "control: nobody was asked",
+      [stays, forward, twice].filter((it) => !DID.has(it)),
+      "control: not done, or nobody was asked",
     ).toEqual([]);
   });
   it.each([

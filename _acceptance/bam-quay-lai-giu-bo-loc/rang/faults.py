@@ -125,7 +125,7 @@ FAULTS = [
     ("a unit that goes while its record is open is not told of", [(GRID, "const gone = !going && unit !== null && !grid.rows.some((row) => row.id === unit);", "const [gone] = useState(!going && unit !== null && !grid.rows.some((row) => row.id === unit));")],
      PAGE, "while its record is open", "the unit went and nobody says so"),
     ("the grid that goes says it too", [(GRID, "const gone = !going && unit", "void going;\n  const gone = unit")],
-     PAGE, "the same where the page is not read again", "come to again and nobody says so"),
+     PAGE, "the same where the page is not read again", "come to again and told more than once"),
     ("a project picked is taken for one the grid added", [(GRID, "if (SEARCHED.some((word) => asked.has(word))) searched.delete", "void SEARCHED;\n    searched.delete")],
      PAGE, "a project picked from", "the project went"),
     ("the window is read, not the router", [(GRID, "  const shown = useSearchParams();", "  void useSearchParams;\n  const shown = new URLSearchParams(globalThis.window?.location.search);")],

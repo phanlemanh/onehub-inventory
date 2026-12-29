@@ -580,7 +580,8 @@ describe("a link to a unit that left the inventory", () => {
     await P.settle();
     expect(said(), "control: once where it was opened").toBe(1);
     await stepBack();
-    expect(said(), "come to again and nobody says so").toBe(2);
+    expect(said(), "come to again and nobody says so").toBeGreaterThan(1);
+    expect(said(), "come to again and told more than once").toBeLessThan(3);
   });
   it("is not told at an address with no unit", async () => {
     await back(GONE, "");
