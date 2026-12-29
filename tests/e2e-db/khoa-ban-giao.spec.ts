@@ -30,6 +30,7 @@ import { expect, test } from "../../tools/e2e_templates/fixture";
 import { openSheet } from "../../tools/e2e_templates/settle";
 import { chupAnh } from "../e2e/sua-trang";
 import { shellReady, signInWithCode } from "./dang-nhap-vai";
+import { pressAnswer } from "../e2e/dung-yen";
 
 const MEMBERS = "/settings/members";
 const HANDOVER = "/settings/handover";
@@ -222,7 +223,7 @@ test("khoa-tren-man-thanh-vien", async ({ page }, info) => {
   await expect(points).toHaveCount(3);
   const said = (await points.allInnerTexts()).join(" ");
   expect(said, "khoa-tren-man-thanh-vien: hộp xác nhận nêu số").not.toMatch(/\d/);
-  await dialog(page).getByRole("button", { name: CONFIRM_LOCK, exact: true }).click();
+  await pressAnswer(dialog(page).getByRole("button", { name: CONFIRM_LOCK, exact: true }));
   await expect(dialog(page)).toHaveCount(0);
   for (const pass of ["sau-khi-khoa", "sau-khi-tai-lai"]) {
     if (pass === "sau-khi-tai-lai") await page.reload();
@@ -240,7 +241,7 @@ test("loi-khoa-tren-hop", async ({ page }, info) => {
   const c = await company(info, "tu-khoa", { AD: ["CompanyAdmin"], AE: ["CompanyAdmin"] });
   await signIn(page, c.p["AD"]!, MEMBERS);
   await chooseItem(page, LOCK, c.p["AD"]!);
-  await dialog(page).getByRole("button", { name: CONFIRM_LOCK, exact: true }).click();
+  await pressAnswer(dialog(page).getByRole("button", { name: CONFIRM_LOCK, exact: true }));
   await expect(dialog(page).locator('[data-slot="form-error"]')).toHaveText(MEMBERS_COPY.lockSelf);
   const text = await page.locator("body").innerText();
   expect(text, "loi-khoa-tren-hop: hộp hiện mã lỗi thô").not.toMatch(/\b(self|last-admin)\b/);
@@ -425,7 +426,7 @@ test("hoan-tac-tren-man", async ({ page }, info) => {
     [c.id, c.p["LC"]!.id, c.p["LD"]!.id, c.p["LD"]!.name],
   );
   await button(page, UNDO, c.p["LA"]!).click();
-  await dialog(page).getByRole("button", { name: CONFIRM_UNDO, exact: true }).click();
+  await pressAnswer(dialog(page).getByRole("button", { name: CONFIRM_UNDO, exact: true }));
   await expect(
     page.getByText(HANDOVER_COPY.kept(1)).first(),
     "hoan-tac-tren-man: thiếu lời báo mục đã đổi",
@@ -593,7 +594,7 @@ test("axe-sang-toi", async ({ page }, info) => {
   await chooseItem(page, LOCK, c.p["LA"]!);
   await expect(dialog(page)).toBeVisible();
   drawn.push(...(await state(page, info, "members, hộp Khoá", "thanh-vien-khoa")));
-  await dialog(page).getByRole("button", { name: CONFIRM_LOCK, exact: true }).click();
+  await pressAnswer(dialog(page).getByRole("button", { name: CONFIRM_LOCK, exact: true }));
   await expect(dialog(page)).toHaveCount(0);
 
   // Handover refused for the company admin.

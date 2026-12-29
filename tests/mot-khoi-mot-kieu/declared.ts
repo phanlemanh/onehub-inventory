@@ -166,6 +166,13 @@ export const REASONS: readonly {
   },
   {
     check: "openers",
+    file: PANEL,
+    what: "openRecordAsked: replaceWithRecord",
+    why: "the way back to a box asks before it calls this; asked here as well, the question would come twice",
+    proof: [["tests/hop-hoi/bang-hang.test.tsx", "typing in another record: asked once"]],
+  },
+  {
+    check: "openers",
     file: "src/components/candidate/data-region.tsx",
     what: "useRecordAddress",
     why: "the region that draws the panel: its open buttons and the panel's own ways go through the panel's question",

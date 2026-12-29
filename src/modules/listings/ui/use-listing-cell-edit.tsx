@@ -1027,6 +1027,7 @@ export function useListingCellEdit({
           ready,
           edit,
           also: turn?.ahead,
+          ...(turn?.seen === undefined ? {} : { pressedAt: turn.seen }),
           ...(via ? { via } : {}),
         });
       } finally {

@@ -10,6 +10,7 @@ import {
 } from "@/modules/contacts";
 import { myContacts } from "@/modules/contacts/server";
 import {
+  ContactsWaysBack,
   LiveContactsScreen,
   SampleContactsScreen,
   type ContactsState,
@@ -74,25 +75,29 @@ export default async function ContactsPage({ searchParams }: Props) {
     if (read.kind === "forbidden") return <PageState kind="forbidden" homeHref="/" />;
     if (read.kind === "unreadable")
       return (
-        <LiveContactsScreen
-          key="unreadable"
-          initial={[]}
-          unitNames={{}}
-          {...common}
-          state="error"
-        />
+        <ContactsWaysBack>
+          <LiveContactsScreen
+            key="unreadable"
+            initial={[]}
+            unitNames={{}}
+            {...common}
+            state="error"
+          />
+        </ContactsWaysBack>
       );
     return (
-      <ZaloPeople people={read.list.beside ?? null}>
-        <LiveContactsScreen
-          key={contactType ?? ""}
-          initial={read.list.contacts}
-          unitNames={unitNames}
-          {...common}
-          {...(read.list.team ? { team: read.list.team } : {})}
-          {...(read.list.due ? { due: read.list.due } : {})}
-        />
-      </ZaloPeople>
+      <ContactsWaysBack>
+        <ZaloPeople people={read.list.beside ?? null}>
+          <LiveContactsScreen
+            key={contactType ?? ""}
+            initial={read.list.contacts}
+            unitNames={unitNames}
+            {...common}
+            {...(read.list.team ? { team: read.list.team } : {})}
+            {...(read.list.due ? { due: read.list.due } : {})}
+          />
+        </ZaloPeople>
+      </ContactsWaysBack>
     );
   }
 
@@ -115,14 +120,16 @@ export default async function ContactsPage({ searchParams }: Props) {
   const looksUp = allowedScope(roles, "findOwnerOnZalo");
   const people = looksUp && samplePeople(source.data, first(query.zalo), looksUp);
   return (
-    <ZaloPeople people={people}>
-      <SampleContactsScreen
-        key={`${role ?? ""}-${contactType ?? ""}`}
-        sample={sample}
-        roles={roles}
-        {...common}
-        {...(scope === "company" ? { team: SAMPLE_TEAM } : {})}
-      />
-    </ZaloPeople>
+    <ContactsWaysBack>
+      <ZaloPeople people={people}>
+        <SampleContactsScreen
+          key={`${role ?? ""}-${contactType ?? ""}`}
+          sample={sample}
+          roles={roles}
+          {...common}
+          {...(scope === "company" ? { team: SAMPLE_TEAM } : {})}
+        />
+      </ZaloPeople>
+    </ContactsWaysBack>
   );
 }

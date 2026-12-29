@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 
+import { useWayBack } from "@/components/candidate/way-back";
 import { PageHeader } from "@/components/templates/page-header";
 import { Button } from "@/components/ui/button";
 import { PageState } from "@/components/templates/page-state";
@@ -18,7 +19,7 @@ import {
 } from "@/modules/identity/ui";
 
 import { HANDOVER_COPY as COPY } from "./copy";
-import { HandoverDialog, UndoHandoverDialog } from "./handover-dialog";
+import { HandoverDialog, UndoHandoverDialog, type HandoverDraft } from "./handover-dialog";
 
 /**
  * The place of an action this row does not offer, as wide as that action's button and never seen or reached: when one
@@ -112,6 +113,8 @@ export function HandoverScreen({ labels }: { labels: HandoverLabels }) {
     };
   }, [tick]);
 
+  const way = useWayBack<HandoverDraft>();
+  const { back } = way;
   const words = listWords(labels);
   const reload = () => setTick((t) => t + 1);
   const header = <PageHeader title={labels.screen} />;
@@ -169,7 +172,13 @@ export function HandoverScreen({ labels }: { labels: HandoverLabels }) {
             ) : null}
             {waitsForHandover(h) ? (
               <PermittedAction action="handOverMember">
-                <HandoverDialog row={h} recipients={recipients} labels={labels} onDone={reload} />
+                <HandoverDialog
+                  row={h}
+                  recipients={recipients}
+                  labels={labels}
+                  onDone={reload}
+                  onLeft={way.offer}
+                />
               </PermittedAction>
             ) : both ? (
               <EmptySlot label={labels.handOver} />
@@ -177,6 +186,20 @@ export function HandoverScreen({ labels }: { labels: HandoverLabels }) {
           </>
         )}
       />
+      {back ? (
+        <PermittedAction action="handOverMember">
+          <HandoverDialog
+            key={back.n}
+            row={load.rows.find((h) => h.userId === back.draft.row.userId) ?? back.draft.row}
+            recipients={recipients}
+            labels={labels}
+            onDone={reload}
+            start={back}
+            onLeft={way.offer}
+            onClose={way.close}
+          />
+        </PermittedAction>
+      ) : null}
     </div>
   );
 }

@@ -8,6 +8,9 @@ import { PencilIcon, PlusIcon, XIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import {
+  createContext,
+  useCallback,
+  useContext,
   useEffect,
   useId,
   useMemo,
@@ -41,6 +44,7 @@ import { ChangeRefused } from "@/components/candidate/use-change";
 import { FormDialog } from "@/components/candidate/form-dialog";
 import { untouchedTo, useOpenings, useSends, type Sends } from "@/components/candidate/late-answer";
 import { useOwnPress } from "@/components/candidate/own-press";
+import { useWayBack, type WayBackProps } from "@/components/candidate/way-back";
 import { RecordField } from "@/components/candidate/record-field";
 import { useActionPermission } from "@/components/candidate/action-permission";
 import { RowActions, type RecordAction } from "@/components/candidate/row-actions";
@@ -84,6 +88,7 @@ import {
   type ContactInputProblem,
   type ContactListItem,
   type ContactMember,
+  type ContactRefusal,
   type ContactRow,
   type ContactType,
   type LeadSource,
@@ -1081,6 +1086,14 @@ function ContactRecordBody({
   );
 }
 
+/** What the merge's box held when it was left. */
+interface MergeDraft {
+  keep: ContactRow;
+  picked: ContactRow;
+}
+/** The refusals after which the same merge can never go through. */
+const MERGE_OVER = new Set<ContactRefusal>(["forbidden", "expired", "not-found", "erased"]);
+
 /** Merge with another: pick the duplicate, see what stays, then merge (not undone, so it asks first by its own words). */
 function MergeDialog({
   w,
@@ -1089,7 +1102,9 @@ function MergeDialog({
   door,
   onClose,
   onMerged,
-}: {
+  start,
+  onLeft,
+}: WayBackProps<MergeDraft> & {
   w: ContactsWords;
   keep: ContactRow;
   others: readonly ContactRow[];
@@ -1098,9 +1113,12 @@ function MergeDialog({
   /** `still`: whether this box is the one open; another may have been opened since. */
   onMerged: (still: boolean) => void;
 }) {
-  const [picked, setPicked] = useState<ContactRow | null>(null);
+  // The row as the list holds it now: the preview says what the merge would really keep.
+  const [picked, setPicked] = useState<ContactRow | null>(
+    () => others.find((o) => o.id === start?.draft.picked.id) ?? start?.draft.picked ?? null,
+  );
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | undefined>();
+  const [error, setError] = useState<string | undefined>(start?.errors["form"]);
   const openings = useOpenings();
   const submit = async () => {
     if (!picked) return;
@@ -1111,14 +1129,36 @@ function MergeDialog({
     if (result.kind === "saved") {
       onMerged(still());
       notifyResult({ message: C.merge.done(result.row.fullName) });
-    } else if (!still()) {
-      // Erased meanwhile: the screen said so (hearingErased).
-      if (result.why !== "erased")
-        notifyResult({ message: `${keep.fullName}: ${toldLater(result)}` });
-    } else setError(result.why === "offline" ? FRAME_COPY.saveFailedOffline.title : C.editFailed);
+      return;
+    }
+    const why =
+      result.why === "offline"
+        ? FRAME_COPY.saveFailedOffline.title
+        : result.why === "conflict"
+          ? C.conflict.why(result.by ?? "")
+          : C.editFailed;
+    if (still()) {
+      setError(why);
+      return;
+    }
+    // Erased meanwhile: the screen said so (hearingErased).
+    if (result.why === "erased") return;
+    const message = `${keep.fullName}: ${toldLater(result)}`;
+    if (!onLeft || MERGE_OVER.has(result.why)) notifyResult({ message });
+    else
+      onLeft({
+        name: keep.fullName,
+        message,
+        draft: { keep, picked },
+        errors: { form: why },
+        ...(door.has
+          ? { there: async () => (await door.has?.([keep.id, picked.id])) ?? null }
+          : {}),
+      });
   };
   return (
     <FormDialog
+      box="typed"
       title={w.merge}
       description={C.merge.description(keep.fullName)}
       submitLabel={w.merge}
@@ -1366,6 +1406,16 @@ function ContactNameEditor({
   );
 }
 
+const MergeWay = createContext<ReturnType<typeof useWayBack<MergeDraft>> | null>(null);
+
+/**
+ * Holds the way back to a merge that was left (row hop-hoi-mot-cach-tra-loi) around the Contacts screen: another type of
+ * the second column draws a new grid on the same screen, and the words stay. A grid drawn without it holds its own.
+ */
+export function ContactsWaysBack({ children }: { children: ReactNode }) {
+  return <MergeWay value={useWayBack<MergeDraft>()}>{children}</MergeWay>;
+}
+
 export function ContactsGrid({
   words: w,
   door: lent,
@@ -1397,6 +1447,15 @@ export function ContactsGrid({
   const [contacts, setContacts] = useState<ContactRow[]>(() => lent.rows());
   const [current, setCurrent] = useState<ContactsState>(state);
   const [merging, setMerging] = useState<ContactRow | null>(null);
+  const alone = useWayBack<MergeDraft>();
+  const merge = useContext(MergeWay) ?? alone;
+  const { forget } = merge;
+  /** A merge left while it was sent keeps two contacts: once one of them is erased, it goes, notice and all. */
+  const forgetErased = useCallback(
+    (ids: readonly string[]) =>
+      forget(({ keep, picked }) => ids.includes(keep.id) || ids.includes(picked.id)),
+    [forget],
+  );
   const [erasing, setErasing] = useState<EraseStep | null>(null);
   // Row 18b: who may erase is the permission table's cell (TeamLead, company); a page or a door without it draws none.
   const permitted = useActionPermission();
@@ -1413,6 +1472,7 @@ export function ContactsGrid({
     () =>
       hearingErased(lent, (ids) => {
         setMerging(null);
+        forgetErased(ids);
         // Others of the same request still wait: the next one opens, as it does after one's own erase. An erase open on
         // another contact stays open, and so do the rows an erase left to do: nothing was erased there.
         setErasing((step) =>
@@ -1421,8 +1481,20 @@ export function ContactsGrid({
         setContacts(lent.rows());
         notifyResult({ message: C.erase.already(w.erase) });
       }),
-    [lent, w.erase],
+    [lent, w.erase, forgetErased],
   );
+  const eraseDoor = useMemo(() => {
+    const { erase } = lent;
+    if (!erase) return lent;
+    return {
+      ...lent,
+      erase: async (...a: Parameters<typeof erase>) => {
+        const got = await erase(...a);
+        if (got.kind === "erased" || got.why === "erased") forgetErased([a[0]]);
+        return got;
+      },
+    };
+  }, [lent, forgetErased]);
   const eraseWords =
     w.erase && w.requestedOn && door.erase ? { erase: w.erase, requestedOn: w.requestedOn } : null;
   const editNext = useRef<string | null>(null);
@@ -1829,6 +1901,23 @@ export function ContactsGrid({
             if (still) setMerging(null);
             refresh();
           }}
+          onLeft={merge.offer}
+        />
+      ) : null}
+      {merge.back ? (
+        <MergeDialog
+          key={merge.back.n}
+          w={w}
+          keep={byId.get(merge.back.draft.keep.id) ?? merge.back.draft.keep}
+          others={contacts.filter((o) => o.id !== merge.back?.draft.keep.id)}
+          door={door}
+          onClose={merge.close}
+          onMerged={(still) => {
+            if (still) merge.close();
+            refresh();
+          }}
+          start={merge.back}
+          onLeft={merge.offer}
         />
       ) : null}
       {erasing && eraseWords ? (
@@ -1839,7 +1928,7 @@ export function ContactsGrid({
           row={erasing.row}
           // Not the screen's door: the dialog tells by itself that the person was erased before, with the day it sent, and
           // the line also says what its request leaves, which only this step knows.
-          door={lent}
+          door={eraseDoor}
           onAlready={(requestedOn) => {
             const heard = heardAlready(erasing, requestedOn);
             const next = nextStep(heard);
