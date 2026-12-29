@@ -4,6 +4,7 @@ import { ChevronsUpDownIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { askOpenRecord } from "@/components/candidate/record-leave";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -33,8 +34,7 @@ export type SwitchOutcome = "done" | "not-member" | "signed-out" | "server" | "o
 export function useSwitchCompany(currentId: string | undefined) {
   const router = useRouter();
   const [switching, setSwitching] = useState(false);
-  async function switchTo(companyId: string): Promise<SwitchOutcome> {
-    if (companyId === currentId) return "done";
+  async function move(companyId: string): Promise<SwitchOutcome> {
     setSwitching(true);
     try {
       const res = await fetch(`${AUTH_BASE_PATH}/session/company`, {
@@ -56,6 +56,15 @@ export function useSwitchCompany(currentId: string | undefined) {
       setSwitching(false);
     }
   }
+  /**
+   * What is typed in the record open on the page is asked about first. A person who stays has changed nothing, so nothing is
+   * answered then.
+   */
+  const switchTo = (companyId: string) =>
+    new Promise<SwitchOutcome>((resolve) => {
+      if (companyId === currentId) resolve("done");
+      else askOpenRecord(() => void move(companyId).then(resolve));
+    });
   return { switching, switchTo };
 }
 
@@ -92,7 +101,7 @@ export function CompanySwitch({
             onValueChange={(value) => void switchTo(String(value))}
           >
             {companies.map((c) => (
-              <DropdownMenuRadioItem key={c.id} value={c.id}>
+              <DropdownMenuRadioItem key={c.id} value={c.id} closeOnClick>
                 {c.name}
               </DropdownMenuRadioItem>
             ))}

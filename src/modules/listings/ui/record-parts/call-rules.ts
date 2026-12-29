@@ -1,7 +1,5 @@
-// Row 14 (hom-nay), AC-3 – AC-6: what each outcome of a call to the owner writes. One rule for the Today list and the
-// record's footer (Task 7): the panel never builds a change by itself. «no answer» writes nothing (Hỏi-3).
-import type { ListingChange } from "../../save-door";
-
+// Row 14 (hom-nay), AC-3 – AC-6: the four choices of a call to an owner, their keys and what they ask for. What a pick
+// writes is one rule for every place that records a call, a kept call and nothing else: `sheetCall` (./call-mode-rules.ts).
 export type CallChoice = "lower" | "keep" | "deal" | "no-answer";
 /** The three ways of «deposit / sold» (Hỏi-8). */
 export type DealPath = "deposit" | "sold-here" | "sold-elsewhere";
@@ -29,38 +27,4 @@ export interface CallInput {
   /** The close price and date of the sold-here path: the price is required, the date defaults to today. */
   closePrice?: number;
   closeDate?: string;
-}
-
-/** The one change an outcome writes, or null when it writes nothing (no answer, or a choice still missing its input). */
-export function callChange(choice: CallChoice, input: CallInput = {}): ListingChange | null {
-  switch (choice) {
-    case "no-answer":
-      return null;
-    case "keep":
-      return { field: "ownerConfirmed" };
-    case "lower":
-      return input.price === undefined ? null : { field: "listPrice", listPrice: input.price };
-    case "deal":
-      switch (input.deal) {
-        case "deposit":
-          return { field: "standardStatus", standardStatus: "Pending" };
-        case "sold-here":
-          return input.closePrice === undefined || input.closeDate === undefined
-            ? null
-            : {
-                field: "standardStatus",
-                standardStatus: "Closed",
-                closePrice: input.closePrice,
-                closeDate: input.closeDate,
-              };
-        case "sold-elsewhere":
-          return {
-            field: "standardStatus",
-            standardStatus: "Withdrawn",
-            withdrawnReason: "sold_elsewhere",
-          };
-        default:
-          return null;
-      }
-  }
 }

@@ -295,7 +295,11 @@ describe("one press · a price that is not far from the one before", () => {
     await type(screen.getByRole("textbox", { name: "Giá mới" }), exactNumber(next));
     await save();
     await once(sent);
-    expect(sent[0]!.change).toMatchObject({ field: "listPrice", listPrice: next });
+    expect(sent[0]!.change).toMatchObject({
+      field: "call",
+      outcome: "PriceLowered",
+      listPrice: next,
+    });
   });
 
   it("the call panel saves a price that is kept at once", async () => {

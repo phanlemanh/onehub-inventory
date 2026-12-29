@@ -68,8 +68,8 @@ export function pinAvailable(room: number): boolean {
 
 /** The call mode's widest record, in px (row 14a, AC-1): wider than this the calc block gains nothing. */
 export const CALL_MAX_WIDTH = 768;
-/** The narrowest work area the call mode opens in: a 320 px record beside a 480 px grid. */
-export const CALL_MIN_AREA = PIN_MIN_AREA;
+/** The window the record stands beside its rows from: the stylesheet's `md` edge, below it the record is the whole screen. */
+export const RECORD_BESIDE_FROM = 768;
 /** The narrowest grid the call mode leaves beside the record. */
 export const CALL_GRID_FLOOR = PIN_MIN_GRID;
 
@@ -105,21 +105,30 @@ export function recordWidth(x: RecordWidthInput): number {
   return x.pinned ? x.pinnedWidth : x.floatingWidth;
 }
 
+/** What the record stands beside: the data region of a grid, or the list of a screen that has no grid (list-record.tsx). */
+export const RECORD_REGION = '[data-slot="data-region"], [data-record-region]';
+
+/** What ends 16 px short of a floating record: the toolbar of a region, or the whole of such a list. */
+export const RECORD_CLEARS = '[data-slot="region-toolbar"], [data-record-clears]';
+
 /**
- * The data region's width without a pinned column: its own width plus the margin it gives up to the column. Here, not in
- * the record panel, so a screen's part (the record's footer) reads it without importing the panel itself.
+ * The region's width without a pinned column: its own width plus the margin it gives up to the column. Here, not in the
+ * record panel, so a screen's part (the record's footer) reads it without importing the panel itself.
  */
 export function regionRoom(): number {
-  const region = document.querySelector<HTMLElement>('[data-slot="data-region"]');
+  const region = document.querySelector<HTMLElement>(RECORD_REGION);
   if (!region) return 0;
   return (
     region.getBoundingClientRect().width + (parseFloat(getComputedStyle(region).marginRight) || 0)
   );
 }
 
-/** Whether the call mode is offered: the data region holds a 320 px record beside a 480 px grid. */
-export function callAvailable(room: number): boolean {
-  return room >= CALL_MIN_AREA;
+/**
+ * Whether a call is recorded in the record itself: wherever the record stands beside its rows, however narrow they are
+ * (decision 0024: one frame, no second panel over it). On a phone, and for a record drawn without its frame, it is not.
+ */
+export function callAvailable(windowWidth: number, room: number): boolean {
+  return windowWidth >= RECORD_BESIDE_FROM && room > 0;
 }
 
 function cookieValue(): string | undefined {

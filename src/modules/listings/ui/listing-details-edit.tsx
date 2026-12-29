@@ -94,8 +94,11 @@ export interface DetailsEditApi {
   matched?: (id: string) => boolean;
   /** The calls sent from the record's call sheet: the sheet and the record may be gone before their answer (row NQ-B). */
   calls?: LastCalls;
-  /** Tells the record a listing changed, so it shows the saved details. */
-  changed: () => void;
+  /**
+   * Tells the record a listing changed, so it shows the saved details. `now`: the listing the server answered to a save that did
+   * not go through `write`, a call recorded in the phone's sheet; the record goes on from it.
+   */
+  changed: (now?: Listing) => void;
   /** Moves on with every change: a new value of the context, so every open record reads `saved` again. */
   tick: number;
   /** Row 4's words of the grid's cells, for the record's quick edit on a phone (row 3d); without them it stays read-only. */

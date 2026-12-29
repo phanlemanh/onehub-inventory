@@ -3,7 +3,6 @@ import { redirect } from "next/navigation";
 
 import { PageHeader } from "@/components/templates/page-header";
 import { PageState, loginHref } from "@/components/templates/page-state";
-import { LABELS, type ConceptCode } from "@/generated/labels";
 import { TEXT_VALUE_LIMIT, customColumnsOf, label, labelOverrides } from "@/modules/company-config";
 import { myCompanyLayer, myFeeSchedule } from "@/modules/company-config/server";
 import { allowedScope } from "@/modules/identity";
@@ -21,6 +20,14 @@ import { inventorySendInput } from "../inventory-send-input";
 import { inventorySource, standInRole } from "../inventory-source";
 import { catalogAttributesOf, placesOf, recordsOf, rowsOf } from "../inventory-view";
 import { entryAction, entryRefused, NAV } from "../nav";
+import {
+  ASK_WORDS,
+  EDIT_LABELS,
+  headersFor,
+  noActivateOf,
+  RECORD_LABELS,
+  recordWords,
+} from "../record-words";
 import { savedViewLabels } from "../saved-view-labels";
 import { samplePeople } from "../zalo-people";
 import {
@@ -30,7 +37,6 @@ import {
   InventoryWaysBack,
   InventoryHeadAction,
   MissingViewNote,
-  cellEditLabels,
   SAVED_VIEW_PARAM,
   GEO_PARAM,
   QUERY_WORD,
@@ -45,8 +51,6 @@ import {
   inventoryEdgeRowsFrom,
   keeperLabels,
   markLookFrom,
-  type InventoryHeaders,
-  type RecordLabels,
 } from "@/modules/listings/ui";
 
 import { ATTRIBUTE_WORDS } from "../unit-attribute-words";
@@ -66,32 +70,6 @@ const DRAFT_WORDS = {
   discard: label("DiscardDraft"),
 };
 
-/** Words of the record's AskListAgent and ReportUnitError buttons (row 3e), from the label table. */
-const ASK_WORDS = {
-  ask: label("AskListAgent"),
-  report: label("ReportUnitError"),
-  unit: label("Unit"),
-  listAgent: label("ListAgent"),
-};
-
-/**
- * Headers of the nine inventory columns, from the label table (approved at the scope gate, Hỏi-2; the complex of row
- * NT-G), with the company's own words where it chose some (row 7e).
- */
-function headersFor(overrides: Parameters<typeof label>[1]): InventoryHeaders {
-  return {
-    "Listing.unitNumber": label("Unit", overrides),
-    "Listing.buildingName": label("Building", overrides),
-    "Listing.subdivisionName": label("Subdivision", overrides),
-    "Listing.complexName": label("Complex", overrides),
-    "Listing.standardStatus": label("StandardStatus", overrides),
-    "Listing.listPrice": label("ListPrice", overrides),
-    "Unit.livingArea": label("LivingArea", overrides),
-    "Unit.bedroomsTotal": label("BedroomsTotal", overrides),
-    "Listing.lastConfirmedAt": label("LastConfirmedAt", overrides),
-  };
-}
-
 /** Words of the record's owner part (row 13), from the label table. */
 const OWNER_WORDS: OwnerWords = {
   title: label("OwnersOfListing"),
@@ -105,63 +83,6 @@ const OWNER_WORDS: OwnerWords = {
   erased: label("ErasedOnRequest"),
   edit: label("Edit"),
   unit: label("Unit"),
-};
-
-/** Labels of the full unit record (row 3b), from the label table. */
-/**
- * The words of the record's slots: every concept's label as this company shows it, and its lease variant under
- * `lease:<code>` when the label table has one (record-parts/types.ts, RecordWords). Plain data for the client record.
- */
-function recordWords(overrides: Partial<Record<ConceptCode, string>>): Record<string, string> {
-  const out: Record<string, string> = {};
-  for (const code of Object.keys(LABELS) as ConceptCode[]) {
-    out[code] = label(code, { overrides });
-    if ((LABELS[code] as { lease?: string }).lease)
-      out[`lease:${code}`] = label(code, { overrides, transaction: "lease" });
-  }
-  return out;
-}
-
-const RECORD_LABELS: RecordLabels = {
-  unit: label("Unit"),
-  unitKind: label("UnitKind"),
-  livingArea: label("LivingArea"),
-  bedrooms: label("BedroomsTotal"),
-  floor: label("UnitFloorLocation"),
-  direction: label("DirectionFaces"),
-  building: label("Building"),
-  subdivision: label("Subdivision"),
-  propertyType: label("PropertySubType"),
-  listPrice: label("ListPrice"),
-  completeness: label("Completeness"),
-  currentListing: label("CurrentListing"),
-  viewedListing: label("ViewedListing"),
-  listingsOfUnit: label("ListingsOfUnit"),
-  edit: label("Edit"),
-  parts: {
-    listPrice: label("ListPrice"),
-    furnished: label("Furnished"),
-    legalStatus: label("LegalStatus"),
-    financing: label("Financing"),
-    occupantType: label("OccupantType"),
-  },
-  furnishedValues: {
-    Furnished: label("FurnishedFull"),
-    Partially: label("FurnishedPartial"),
-    Unfurnished: label("FurnishedNone"),
-  },
-  occupantValues: {
-    Owner: label("OccupantOwner"),
-    Tenant: label("OccupantTenant"),
-    Vacant: label("OccupantVacant"),
-  },
-  propertyTypeValues: {
-    Condominium: label("SubTypeCondominium"),
-    Townhouse: label("SubTypeTownhouse"),
-    "Single Family Residence": label("SubTypeSingleFamily"),
-    "Unimproved Land": label("SubTypeLand"),
-  },
-  attributes: ATTRIBUTE_WORDS,
 };
 
 const FEE_HEADERS = feeHeaders();
@@ -279,12 +200,7 @@ export default async function Page({ searchParams }: Props) {
       live ? ((await currentSession())?.roles ?? []) : (standIn ?? []),
       "createListing",
     ) !== null;
-  const noActivate =
-    activate === "company"
-      ? []
-      : listings
-          .filter((l) => activate === null || data?.keepers[l.id]?.kind === "other")
-          .map((l) => l.id);
+  const noActivate = data ? noActivateOf(data, activate) : [];
   // One button, chosen by one condition (VP10-4, Hỏi-2): import (ImportScreen) until the draft record's save slot is filled
   // (row 12, `record-parts/draft-save.tsx`; the showcase's stand-in on /proto/ho-so-can), then add a unit (CreateListing),
   // which opens the record panel as a draft on this same page. It stands in the page head and, in full screen, on the
@@ -331,7 +247,7 @@ export default async function Page({ searchParams }: Props) {
             }}
             rows={rows}
             listings={listings}
-            editLabels={cellEditLabels((concept, transaction) => label(concept, { transaction }))}
+            editLabels={EDIT_LABELS}
             state={
               source.kind === "unreadable"
                 ? "error"
