@@ -616,8 +616,8 @@ describe("3 · left and opened again, or pressed while the first is on its way",
       await open(place);
       await say(place, { outcome: "NoAnswer" });
       await save(place);
-      expect(server.sent[1]).toMatchObject({ key: server.sent[0]!.key, ask: "yes" });
       expect(more(), "a later call was taken for the lost one").not.toBeNull();
+      expect(server.sent[1]).toMatchObject({ key: server.sent[0]!.key, ask: "yes" });
       expect(asks()).toContain(QUESTION("NoAnswer"));
       expect(server.calls).toHaveLength(1);
       await readIt();

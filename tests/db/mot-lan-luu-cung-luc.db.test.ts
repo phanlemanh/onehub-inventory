@@ -100,6 +100,11 @@ describe("one press, twice at once", () => {
         [w.A, id, w.id.LA, "a".repeat(64)],
       );
     await row();
-    await expect(row(), "the table took one press twice").rejects.toThrow("owner_calls_one_press");
+    // Not `rejects`: a promise that is kept leaves the sentence out of what the case says.
+    const again = await row().then(
+      () => "kept",
+      (error: Error) => error.message,
+    );
+    expect(again, "the table took one press twice").toContain("owner_calls_one_press");
   });
 });
