@@ -113,7 +113,17 @@ const open = async () => {
   return page;
 };
 const text = () => screen.getByRole("dialog").textContent ?? "";
-const buttons = () => footer().map((button) => button.textContent);
+const kept = (button: Element) => button.closest("[aria-hidden]") !== null;
+/** What stands in the foot for somebody to press. */
+const buttons = () =>
+  footer()
+    .filter((button) => !kept(button))
+    .map((button) => button.textContent);
+/** The room kept there for a button that has not come yet. */
+const room = () =>
+  footer()
+    .filter(kept)
+    .map((button) => button.textContent);
 const posts = () => calls.filter((call) => call.method === "POST");
 
 describe("the dialog", () => {
@@ -162,11 +172,13 @@ describe("the dialog", () => {
     card = () => new Promise((done) => (come = done));
     await open();
     expect(buttons()).toEqual([UNLOCK_COPY.close]);
+    expect(room(), "«Đóng» moves as the number comes").toEqual([UNLOCK_COPY.yes]);
     await press();
     expect(posts()).toEqual([]);
     await act(async () => come(Response.json(CARD)));
     await pass();
     expect(buttons()).toEqual([UNLOCK_COPY.unsure, UNLOCK_COPY.yes]);
+    expect(room()).toEqual([]);
   });
 
   // «Đúng là họ nhắn» comes up where «Đóng» stood, over the finger that was on its way there.
@@ -306,6 +318,7 @@ describe("no call settles it", () => {
     await open();
     expect(text()).toContain(sentence);
     expect(buttons()).toEqual([UNLOCK_COPY.close]);
+    expect(room(), "room kept for a button that will not come").toEqual([]);
   });
 });
 
@@ -321,6 +334,27 @@ describe("a colleague opens the conversation while the dialog is up", () => {
     expect(posts()).toEqual([]);
     await click(UNLOCK_COPY.close);
     expect(onOpen).toHaveBeenLastCalledWith(false);
+  });
+  it.each([
+    ["the number had come", false],
+    ["the number was still on its way", true],
+  ])("locked once more meanwhile, %s: nothing to confirm comes back", async (_, late) => {
+    let come = (_: Response) => {};
+    if (late) card = () => new Promise((done) => (come = done));
+    const page = await open();
+    page.rerender(drawn("TeamLead", false));
+    page.rerender(drawn("TeamLead", true));
+    await act(async () => come(Response.json(CARD)));
+    await pass();
+    expect(buttons(), "the button that confirms came up over «Đóng»").toEqual([UNLOCK_COPY.close]);
+    expect(text()).toContain(UNLOCK_COPY.changed);
+    await click(UNLOCK_COPY.close);
+    card = says(CARD);
+    await click(UNLOCK_COPY.open);
+    expect(buttons(), "the next opening does not read again").toEqual([
+      UNLOCK_COPY.unsure,
+      UNLOCK_COPY.yes,
+    ]);
   });
   it("said of no press of one's own that is on its way", async () => {
     const page = await open();

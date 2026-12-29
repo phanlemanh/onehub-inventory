@@ -165,7 +165,10 @@ describe("FormDialog", () => {
     const cancel = `BUTTON ${FRAME_COPY.confirm.cancel}`;
     const { rerender } = render(<Harness onSubmit={vi.fn()} />);
     await screen.findByLabelText("ô");
-    expect(buttons()).toEqual([cancel, "BUTTON Gửi"]);
+    expect(buttons(), "another dialog lost the place of its buttons").toEqual([
+      cancel,
+      "BUTTON Gửi",
+    ]);
     rerender(<Harness hideSubmit={false} onSubmit={vi.fn()} />);
     expect(buttons()).toEqual([cancel, "BUTTON Gửi"]);
     rerender(<Harness hideSubmit onSubmit={vi.fn()} />);
