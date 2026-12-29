@@ -912,6 +912,33 @@ describe("a price far off, whose answer was lost", () => {
   );
 });
 
+describe("a price far off, lost, then refused as it was sent again", () => {
+  it.each(PLACES.filter((place) => SAY.lower(place) !== null))(
+    "%s: the press after the refusal is a new one, and the price is asked about again",
+    async (place) => {
+      await start(place);
+      await open(place);
+      await say(place, { outcome: "PriceLowered", price: "2 tỷ" });
+      await save(place);
+      server.fates = ["never"];
+      await readIt();
+      await click(screen.getByRole("button", { name: C.confirmPrice }));
+      expect(says()).toBe(AGAIN(place));
+      server.elsewhere(HERE);
+      await save(place);
+      const refusal = says();
+      expect(server.sent, "sent again without a question").toHaveLength(2);
+      await save(place);
+      expect(asks(), "sent once more after a refusal, and nobody was asked").toContain(
+        C.askAgain(3_000_000_000, 2_000_000_000),
+      );
+      expect(refusal).toContain(C.failed("conflict", w));
+      expect(server.sent).toHaveLength(2);
+      expect(server.calls).toHaveLength(0);
+    },
+  );
+});
+
 describe("the same words were saved before, and this time never arrived", () => {
   it.each(PLACES)("%s, pressed again while it is on its way: kept, no question", async (place) => {
     const words: Words = { outcome: "NoAnswer" };

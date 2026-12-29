@@ -215,5 +215,26 @@
     "was": "«Chưa lưu…», mời bấm lưu lại",
     "is": "«Chưa rõ cuộc gọi đã lưu chưa vì … Bấm «Lưu» lại là được, không bị ghi thành hai cuộc.» khi mất mạng; hai lỗi khác giữ câu cũ",
     "row": "dòng 2 của bảng: mất câu trả lời, kết quả làm đổi căn (AC-9)"
+  },
+  {
+    "file": "tests/e2e/nut-luu-dung-cho.spec.ts",
+    "case": "nut-luu-dung-cho",
+    "was": "hai lần lưu, «mất» rồi «bị từ chối», lần nào cũng hỏi giá trước rồi mới lưu",
+    "is": "ba lần lưu: «mất» (hỏi giá), «bị từ chối» (bấm lại, đi thẳng sang «Đang lưu…»), «bị từ chối» (hỏi giá lại). Vẫn đo chỗ đứng của «Thôi» ở mọi lần bấm, và cỡ nút ở ngăn kết quả",
+    "row": "dòng 2 của bảng: bấm lại sau khi mất câu trả lời là cùng một cuộc; giá đã được trả lời và giá đang đứng chưa đổi thì không hỏi giá lần nữa (thêm sau khi duyệt phạm vi, trình riêng trên thẻ)"
+  },
+  {
+    "file": "tests/e2e/nut-luu-dung-cho.spec.ts",
+    "case": "chế độ gọi từ Hôm nay",
+    "was": "hai lần lưu, «mất» rồi «bị từ chối», lần nào cũng hỏi giá trước rồi mới lưu",
+    "is": "ba lần lưu: «mất» (hỏi giá), «bị từ chối» (bấm lại, đi thẳng sang «Đang lưu…»), «bị từ chối» (hỏi giá lại). Vẫn đo chỗ đứng của «Thôi» ở mọi lần bấm, và cỡ nút ở ngăn kết quả",
+    "row": "dòng 2 của bảng: bấm lại sau khi mất câu trả lời là cùng một cuộc; giá đã được trả lời và giá đang đứng chưa đổi thì không hỏi giá lần nữa (thêm sau khi duyệt phạm vi, trình riêng trên thẻ)"
+  },
+  {
+    "file": "tests/e2e/nut-luu-dung-cho.spec.ts",
+    "case": "(shared by the cases)",
+    "was": "hai ca «ngăn kết quả từ Hôm nay» và «ngăn kết quả từ hồ sơ» tự kê hai lần lưu, lần nào cũng hỏi giá",
+    "is": "ba lần lưu ấy kê một chỗ (SAVES) cho cả ba ca; hai ca ngăn kết quả vẫn đo cỡ nút như trước",
+    "row": "dòng 2 của bảng: bấm lại sau khi mất câu trả lời là cùng một cuộc; giá đã được trả lời và giá đang đứng chưa đổi thì không hỏi giá lần nữa (thêm sau khi duyệt phạm vi, trình riêng trên thẻ)"
   }
 ]

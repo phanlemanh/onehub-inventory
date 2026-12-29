@@ -44,6 +44,8 @@ const DB = [
   "tests/db/don-mot-kieu-goi.db.test.ts",
   "tests/db/nhac-coc-tam-ngung-gia.db.test.ts",
 ];
+/** Compared here, and run by the browser tests of the repository (`make e2e`). */
+const WEB = ["tests/e2e/nut-luu-dung-cho.spec.ts"];
 const UNTOUCHED = "tests/db/don-mot-kieu-goi.db.test.ts";
 /** The part of a file that stands in no case: what the cases share. */
 const SHARED = "(shared by the cases)";
@@ -99,7 +101,7 @@ const listed = JSON.parse(readFileSync(join(HERE, "changed-cases.json"), "utf8")
 const red = [];
 const differs = [];
 let cases = 0;
-for (const path of [...UNIT, ...DB]) {
+for (const path of [...UNIT, ...DB, ...WEB]) {
   const was = git("show", `${BASE}:${path}`);
   if (!existsSync(path)) {
     red.push(`${path}: gone`);
@@ -128,6 +130,6 @@ for (const c of differs) {
     red.push(`${key(c)}: listed without its old words, its new words or its line of the table`);
 }
 for (const name of said.keys()) red.push(`${name}: listed, and not changed`);
-console.log(`old cases: ${cases} on the base in ${UNIT.length + DB.length} files, ${differs.length} changed, all listed: ${red.length === 0}`);
+console.log(`old cases: ${cases} on the base in ${UNIT.length + DB.length + WEB.length} files, ${differs.length} changed, all listed: ${red.length === 0}`);
 for (const line of red) console.error(line);
 process.exit(red.length === 0 ? 0 : 1);
