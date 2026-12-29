@@ -12,6 +12,7 @@ import { dungYen, pressAnswer } from "./dung-yen";
 import { pressed } from "./hop-thu-du-lieu";
 import { regionReady } from "./phone-list";
 import { chupAnh, pageReady, suaTrang } from "./sua-trang";
+import { waitingProblems } from "./the-can-anh-cho";
 import { LOW, over, rollToSend, sendShows } from "./the-can-anh-man-thap";
 import {
   ADD,
@@ -27,6 +28,7 @@ import {
   MANY_PHOTOS,
   openDoors,
   openErase,
+  openLarge,
   STATES,
   TALK,
 } from "./the-can-anh-trang-thai";
@@ -126,6 +128,36 @@ test("every state says its words and stands still", async ({ page }) => {
       );
     });
 });
+
+for (const colorScheme of ["light", "dark"] as const)
+  test(`a photo on its way has a place that is seen, ${colorScheme}`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await reach(page, "photo-loading");
+    const small = groups(page).locator('[data-slot="skeleton"]');
+    expect(
+      await waitingProblems(small, true),
+      "a photo on its way is unseen or out of shape: in the group",
+    ).toEqual([]);
+    // Break: the place is of the grey of the talk behind it, as it was before the first round.
+    await suaTrang(small.first(), (el) => {
+      el.parentElement!.style.cssText = "background-color: var(--muted); border: 0";
+    });
+    expect((await waitingProblems(small, true)).join()).toContain("waiting photo 1 unseen");
+
+    await open(page, {
+      change: (talk, doors) => {
+        STATES["photos"]!.change(talk, doors);
+        doors.photos["p21/large"] = "never";
+      },
+    });
+    await openLarge(page);
+    const large = page.getByRole("dialog").locator('[data-slot="skeleton"]');
+    await expect(large).toHaveCount(1);
+    expect(
+      await waitingProblems(large, false),
+      "a photo on its way is unseen or out of shape: the large one",
+    ).toEqual([]);
+  });
 
 test("break: an element wider than the window is caught", async ({ page }) => {
   await open(page, STATES["photos"]!);

@@ -225,6 +225,7 @@
 | E8 | thêm | xoá mà không hỏi lại danh sách ảnh | «erased on a list nobody saw» | `tests/e2e-db/the-can-anh-hop-xoa.ts` |
 | E8 | thêm | có nút xoá khi chưa đọc được danh sách | «erase before the list is read» | `tests/e2e-db/the-can-anh-hop-xoa.ts` |
 | E9 | thêm | a photo without a name | «axe button-name» | `tests/e2e/the-can-anh.spec.ts` |
+| E9 | thêm | the place of a photo on its way is of the grey behind it | «a photo on its way is unseen or out of shape» | `tests/e2e/the-can-anh.spec.ts` |
 | E9 | thêm | the column of a conversation does not scroll where it has no room | ««Gửi» is out of reach» | `tests/e2e/the-can-anh.spec.ts` |
 | E9 | thêm | the erase box grows when the list of photos comes | «the button that erases comes to where «Thôi» stood» | `tests/e2e/the-can-anh.spec.ts` |
 | E9 | một lớp | a short conversation moves «Gửi lại» without a word: without the height of the lines still blocked | vẫn bị chặn | `tests/e2e/the-can-anh.spec.ts` |

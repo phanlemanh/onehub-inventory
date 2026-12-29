@@ -55,6 +55,19 @@ export const STATE_BREAKS = [
   },
   {
     of: "E9",
+    name: "the place of a photo on its way is of the grey behind it",
+    want: "a photo on its way is unseen or out of shape",
+    edits: [
+      [
+        "src/components/candidate/pane-state.tsx",
+        "grid size-full rounded-lg border bg-background p-1.5",
+        "grid size-full",
+      ],
+    ],
+    only: "a photo on its way has a place that is seen",
+  },
+  {
+    of: "E9",
     name: "the column of a conversation does not scroll where it has no room",
     want: "«Gửi» is out of reach",
     edits: [

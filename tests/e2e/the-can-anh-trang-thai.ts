@@ -137,7 +137,7 @@ const ADD_ANY = "Thêm 3 ảnh vào căn…";
 /** Any button that puts photos into a unit; the frame of the product has a «Thêm …» of its own. */
 const ANY_ADD = /^Thêm .*ảnh/m;
 const LARGE = /^Ảnh 1\/3 chủ nhà gửi lúc \d\d:\d\d/;
-const openLarge = (page: Page) => page.getByRole("button", { name: LARGE }).click();
+export const openLarge = (page: Page) => page.getByRole("button", { name: LARGE }).click();
 const ALL_THREE = [1, 2, 3].map((n) => new RegExp(`^Ảnh ${n}/3 chủ nhà gửi lúc \\d\\d:\\d\\d$`));
 const REASONS = {
   "not-active": "Không còn đang chào",
