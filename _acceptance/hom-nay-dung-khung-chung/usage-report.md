@@ -98,3 +98,53 @@ wall: 4399s
 - **claude-sonnet-5-6**: 5 agent · 29 calls · out 58,345 · in 58 · cache_read 3,483,007 · cache_create 543,298
 - **claude-haiku-5-5**: 20 agent · 76 calls · out 72,642 · in 152 · cache_read 2,994,434 · cache_create 999,690
 - **claude-opus-5-6**: 3 agent · 30 calls · out 40,839 · in 60 · cache_read 4,319,959 · cache_create 764,587
+### S4 round 3 — wf_b5556627-e05 (28 agent, 149,423 out-tok)
+
+| label | model | calls | out | in | cache_read | s |
+|---|---|--:|--:|--:|--:|--:|
+| machine:DATABASE_URL= make e2e | claude-haiku-5-5 | 27 | 28,277 | 54 | 1,712,410 | 2646 |
+| synthesize:report | claude-sonnet-5-6 | 6 | 18,212 | 12 | 446,638 | 104 |
+| ui:E12 | claude-sonnet-5-6 | 12 | 17,863 | 24 | 1,708,113 | 213 |
+| baseline:diffBase | claude-sonnet-5-6 | 3 | 11,686 | 6 | 118,701 | 70 |
+| review:conventions | claude-opus-5-6 | 9 | 9,101 | 18 | 773,085 | 105 |
+| review:bugs | claude-opus-5-6 | 9 | 8,692 | 18 | 943,809 | 103 |
+| review:measurement | claude-opus-5-6 | 6 | 7,756 | 14 | 422,017 | 77 |
+| machine:bash _acceptance/hom-nay-dung-khung-chun | claude-haiku-5-5 | 5 | 5,613 | 10 | 195,506 | 317 |
+| machine:bash _acceptance/hom-nay-dung-khung-chun | claude-haiku-5-5 | 5 | 4,981 | 10 | 194,789 | 260 |
+| machine:bash _acceptance/hom-nay-dung-khung-chun | claude-haiku-5-5 | 4 | 4,828 | 8 | 143,256 | 185 |
+| machine:bash _acceptance/hom-nay-dung-khung-chun | claude-haiku-5-5 | 5 | 4,772 | 10 | 195,483 | 257 |
+| machine:bash _acceptance/hom-nay-dung-khung-chun | claude-haiku-5-5 | 3 | 3,593 | 6 | 93,274 | 79 |
+| machine:bash _acceptance/hom-nay-dung-khung-chun | claude-haiku-5-5 | 3 | 3,570 | 6 | 93,272 | 95 |
+| machine:bash _acceptance/hom-nay-dung-khung-chun | claude-haiku-5-5 | 2 | 2,584 | 4 | 42,550 | 68 |
+| machine:bash _acceptance/hom-nay-dung-khung-chun | claude-haiku-5-5 | 2 | 2,535 | 4 | 42,550 | 115 |
+| machine:bash _acceptance/hom-nay-dung-khung-chun | claude-haiku-5-5 | 2 | 1,967 | 4 | 42,553 | 56 |
+| machine:bash _acceptance/hom-nay-dung-khung-chun | claude-haiku-5-5 | 2 | 1,925 | 4 | 42,550 | 55 |
+| machine:bash _acceptance/hom-nay-dung-khung-chun | claude-haiku-5-5 | 2 | 1,891 | 4 | 42,551 | 50 |
+| machine:bash _acceptance/hom-nay-dung-khung-chun | claude-haiku-5-5 | 2 | 1,450 | 4 | 42,552 | 38 |
+| triage | claude-sonnet-5-6 | 2 | 1,349 | 4 | 42,355 | 10 |
+| machine:bash _acceptance/hom-nay-dung-khung-chun | claude-haiku-5-5 | 2 | 1,172 | 4 | 39,014 | 51 |
+| machine:npm run build | claude-haiku-5-5 | 2 | 1,134 | 4 | 42,503 | 14 |
+| machine:bash _acceptance/hom-nay-dung-khung-chun | claude-haiku-5-5 | 2 | 1,057 | 4 | 42,553 | 44 |
+| machine:R="${CLAUDE_PLUGIN_ROOT:-$(node tools/ki | claude-haiku-5-5 | 2 | 1,001 | 4 | 42,596 | 9 |
+| machine:bash _acceptance/hom-nay-dung-khung-chun | claude-haiku-5-5 | 2 | 899 | 4 | 42,554 | 9 |
+| chep-anh:ui | claude-haiku-5-5 | 1 | 570 | 2 | 0 | 5 |
+| capture:provenance | claude-sonnet-5-6 | 2 | 499 | 4 | 38,879 | 8 |
+| machine:make check | claude-haiku-5-5 | 2 | 446 | 4 | 3,536 | 549 |
+
+
+wall: 4555s
+
+| vai tro | agents | out | cache_read | wall s | bat dau | ket thuc |
+|---|--:|--:|--:|--:|---|---|
+| ui | 1 | 17,863 | 1,708,113 | 213 | 06:17:27 | 06:21:00 |
+| baseline | 1 | 11,686 | 118,701 | 70 | 06:17:27 | 06:18:37 |
+| machine | 19 | 73,695 | 3,096,052 | 4424 | 06:17:27 | 07:31:11 |
+| review | 3 | 25,549 | 2,138,911 | 123 | 06:17:47 | 06:19:50 |
+| chep-anh | 1 | 570 | 0 | 5 | 07:31:11 | 07:31:16 |
+| triage | 1 | 1,349 | 42,355 | 10 | 07:31:18 | 07:31:29 |
+| capture | 1 | 499 | 38,879 | 9 | 07:31:29 | 07:31:37 |
+| synthesize | 1 | 18,212 | 446,638 | 104 | 07:31:37 | 07:33:22 |
+
+- **claude-haiku-5-5**: 20 agent · 77 calls · out 74,265 · in 154 · cache_read 3,096,052 · cache_create 994,342
+- **claude-sonnet-5-6**: 5 agent · 25 calls · out 49,609 · in 50 · cache_read 2,354,686 · cache_create 501,741
+- **claude-opus-5-6**: 3 agent · 24 calls · out 25,549 · in 50 · cache_read 2,138,911 · cache_create 470,697
