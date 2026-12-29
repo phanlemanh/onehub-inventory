@@ -1,19 +1,46 @@
 // «Đổi người giữ» of a unit's record is one box, and who hears the screen finds it. Beside a conversation two places stand for it:
 // the record and the owner's words (row ZL-6). Drawn in both, the boxes lay one on the other and hid each other from a
 // screen reader, while the eye saw one. A role is asked of the page here on purpose: what is hidden from a reader has none.
+import { join } from "node:path";
+
 import { expect, type Page } from "@playwright/test";
 
 import { dungYen, pressAnswer } from "../e2e/dung-yen";
 import { pageReady } from "../e2e/sua-trang";
 import { letGo, runAll, type Scenes } from "./giao-san";
-import { desk, edit, offered, said, seller } from "./goi-y-tra-loi-san";
-import { enter } from "./hop-thu-san";
+import {
+  desk,
+  due,
+  edit,
+  offered,
+  openToday,
+  press,
+  RECORD,
+  said,
+  says,
+  seller,
+  unitOf,
+  workOf,
+} from "./goi-y-tra-loi-san";
+import { enter, openInbox } from "./hop-thu-san";
 
 const SCENES: Scenes = {};
 const scene = desk(SCENES);
 const CODE = "S1.01-0905";
 const HEIGHT = { 1440: 900, 1024: 768, 768: 1024 } as const;
 const WIDTHS = [1440, 1024, 768] as const;
+
+/** The pictures of the record of this row are taken on the way, when they are asked for. */
+const PICTURES = process.env["MOT_HOP_ANH"];
+async function picture(page: Page, name: string): Promise<void> {
+  if (!PICTURES) return;
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+    await dungYen(page);
+    await page.screenshot({ path: join(PICTURES, `${name}-${colorScheme}.png`) });
+  }
+  await page.emulateMedia({ colorScheme: "light" });
+}
 
 const drawn = (page: Page) => page.locator('[data-slot="keeper-change"]');
 const heard = (page: Page) => page.getByRole("dialog", { name: `Đổi người giữ ${CODE}` });
@@ -81,6 +108,7 @@ for (const width of WIDTHS)
     await edit(page);
     await fromTheRecord(page);
     await oneBox(page);
+    await picture(page, `hop-thu-${width}`);
     await heard(page).getByRole("button", { name: "Thôi", exact: true }).click();
     await gone(page);
     await fromTheRecord(page);
@@ -111,5 +139,45 @@ for (const width of WIDTHS)
     await oneBox(page);
     await changesOnce(page, w, a.listing);
   });
+
+for (const width of [1440, 1024] as const)
+  scene(`hôm nay ${width}: một hộp, trình đọc màn tìm được`, 420_000, async (page, w) => {
+    await page.setViewportSize({ width, height: HEIGHT[width] });
+    const a = await seller(w, 1, CODE);
+    await w.leads(w.D, true);
+    await due(w);
+    await enter(page, w.D.email, a);
+    await openToday(page);
+    await pressAnswer(workOf(page, a).getByRole("button", { name: /^Ghi cuộc gọi/ }));
+    await fromTheRecord(page);
+    await oneBox(page);
+    await changesOnce(page, w, a.listing);
+  });
+
+// The last that is left to read of a call, once the unit is gone from every list.
+scene("dòng đã ghi của một căn đã xoá: nói đã xoá, không dẫn đi đâu", 420_000, async (page, w) => {
+  const a = await seller(w, 1, CODE);
+  await w.leads(w.D, true);
+  w.reads({ "4 tỷ 1": ["PriceLowered", "4 tỷ 1"] });
+  await said(w, a, "Để 4 tỷ 1 nhé em");
+  await enter(page, w.D.email, a);
+  await offered(page, a, "Hạ giá: 4,2 tỷ còn 4,1 tỷ", "nothing offered");
+  await pressAnswer(press(page, RECORD));
+  const recorded = page.getByRole("log").locator('[data-slot="reply-block"]');
+  await says(page, /Đã ghi cho S1\.01-0905: Hạ giá còn 4,1 tỷ/);
+  await expect(recorded.getByRole("link", { name: CODE }), "no way to the unit").toHaveCount(1);
+
+  const { version } = await unitOf(w, a.listing);
+  const gone = await page.request.delete(`/api/v1/listings/${a.listing}`, { data: { version } });
+  expect(gone.status(), await gone.text()).toBe(204);
+  await openInbox(page, a);
+  await says(
+    page,
+    /Đã ghi cho một căn đã xoá: Hạ giá còn 4,1 tỷ · \[Tên\] D, \d\d:\d\d/,
+    "the removed unit is not said",
+  );
+  await expect(recorded.getByRole("link"), "a way to a record nobody can open").toHaveCount(0);
+  await picture(page, "can-da-xoa-1440");
+});
 
 runAll(SCENES);

@@ -4,8 +4,8 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import type { InRecord } from "../ways-back-context";
-import { boxOf } from "./box-target";
+import type { InRecord } from "@/modules/listings/ui/ways-back-context";
+import { boxOf } from "@/modules/listings/ui/record-parts/box-target";
 
 const box = boxOf<InRecord>();
 const UNIT = { listingId: "l1", unitNumber: "S1.01-0905" };
