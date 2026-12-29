@@ -34,6 +34,12 @@ ngoai_le:
   - tep: "src/modules/listings/ui/record-parts/draft-open-unit.tsx"
     khoi: RecordPanel
     ly_do: "phần con: lối đi tiếp của căn đã có tin đặt trong khe draft-unit của RecordPanel, dùng chung với dòng thêm; thu hẹp nhan_dien là hàng riêng (#370); chủ kho 23/12: «Cho qua bốn phần»"
+  - tep: "src/modules/listings/ui/record-parts/record-gone.tsx"
+    khoi: RecordPanel
+    ly_do: "phần con: lời báo khi căn đang mở không còn đọc được, là thân mà listing-list-record.tsx đưa vào khung chung (ListRecord vẽ RecordPanel); thu hẹp nhan_dien là hàng riêng (#370); chủ kho 28/12: «Cho hai tệp này», lúc 15:53:10"
+  - tep: "src/modules/listings/ui/record-parts/record-unread.tsx"
+    khoi: RecordPanel
+    ly_do: "phần con: lời báo khi hồ sơ của căn chưa đọc được, đặt trong khe record-unread của hồ sơ và trong chế độ gọi (call-mode.tsx), đều trong khung chung (ListRecord vẽ RecordPanel); thu hẹp nhan_dien là hàng riêng (#370); chủ kho 28/12: «Cho hai tệp này», lúc 15:53:10"
 nhan_viec: Đầu chủ mở một căn cạnh Bảng hàng, đọc đủ thông tin của căn và lần chào, sửa cả hồ sơ một lần, xác nhận và xem lịch sử
 ---
 

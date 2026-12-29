@@ -55,6 +55,7 @@ const misses = missesOf(
 );
 if (pha === undefined) {
   console.log(`${report.model}, ${report.at}, ${report.calls} calls, ${report.usd} USD`);
+  console.log(`price rule edit-rules.ts: ${report.priceRules ?? "not told"}`);
   console.log(`labels checked by: ${checked?.by ?? "nobody"}`);
   const earlier = readdirSync(EVIDENCE).filter((f) => /^do-may-.+\.json$/.test(f));
   console.log(`earlier whole runs, kept beside this one: ${earlier.join(", ") || "none"}`);

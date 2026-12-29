@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui, api]
 screens: [today, inventory, contacts, inbox]
-status: verified
+status: signed-off
 approved_by: Phan Le Manh
 approved_at: 2026-12-24
 design_doc: _acceptance/nhan-chu-nha-tu-hom-nay/design.md
@@ -240,3 +240,7 @@ không có việc kế. Đây là lối chặt nhất khớp lời đã duyệt:
   - `expected` của E12 viết «tại đúng commit đang chấm»; bộ đọc nhận nhật ký của commit trước, miễn là không tệp nào trong danh sách của
     `rang/doc-thu-that.mjs` đổi từ đó tới bản đang chấm.
   - Trang riêng của khách chưa có trong kho: AC-9 đo link khách, danh sách link và chữ chép. Hàng làm trang ấy phải đo.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-28:
+  - Ngoài-1: nếu sau này một màn bị lỗi với người không được xem, thay vì từ chối đúng cách, bài kiểm trên trình duyệt có thể không báo. Hai
+    cửa của Hôm nay đã có bài kiểm khác giữ.
+  - Ngoài-3: căn đã xoá khỏi kho thì mã căn vẫn đọc được trong chữ của câu hỏi đã gửi, với người vốn được đọc cuộc trò chuyện ấy.

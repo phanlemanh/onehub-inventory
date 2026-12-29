@@ -150,6 +150,9 @@ function UnlockDialog({ conversationId, name, ask, now, offered, onOpen, onChang
       onClickCapture={ofYes(guard.onClickCapture)}
     >
       <FormDialog
+        box={{
+          exempt: "its own guard, just outside, holds the button for 0.6 seconds: nothing is typed",
+        }}
         trigger={{ render: <Button variant="outline" size="sm" />, label: UNLOCK_COPY.open }}
         title={UNLOCK_COPY.open}
         description={

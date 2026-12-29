@@ -201,8 +201,8 @@ const cells = new Map<string, number>();
 let mistakes = 0;
 /** The states that were asked to the end, by their place in the list. */
 const asked: number[] = [];
-/** One long case was cut by its time on a busy machine. Neighbours in the list are alike, so a group takes every sixth state. */
-const GROUPS = [0, 1, 2, 3, 4, 5];
+/** One long case was cut by its time on a busy machine, and so was a sixth of it. Neighbours in the list are alike, so a group takes every twelfth state. */
+const GROUPS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
 
 it.for(GROUPS)(
   "every state is asked before and after each change, group %i",

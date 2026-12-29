@@ -663,6 +663,9 @@ describe("vai cua dich vu", () => {
       "app.messaging_task_still_stands(uuid)",
       // Row ZL-3 (a second file 077): which of these people still read this conversation, asked by somebody who reads it.
       "app.messaging_who_may_read(uuid,uuid[])",
+      // Row ZL-7 (migration 081): whether the units of a message are still what they were at the press; nothing, or a reason of a
+      // closed list, never a value (the owner's word of 2026-12-26, the-can-va-anh-chu-gui#d-20261226T005548Z-75).
+      "app.unit_card_refusal_at_grant(uuid,uuid,uuid,uuid)",
       "identity.session_user_id()",
     ]);
   });

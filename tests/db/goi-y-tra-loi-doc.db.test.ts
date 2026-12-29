@@ -328,6 +328,51 @@ describe("who has it read", () => {
     ).toHaveLength(1);
   });
 
+  it("the id of a conversation of the brokerage beside is answered to the byte as one that is nowhere, and reads nothing", async () => {
+    const w = await make("nhu_khong_co");
+    const a = await owner(w);
+    await a.says(LOWER);
+    await neighbour(w, LOWER);
+    const y = doors(w, "Y", fake, { company: "B" });
+    const nowhere = randomUUID();
+    const kept = async () =>
+      JSON.stringify(
+        await Promise.all(
+          [...OF_A_REPLY, "owner_reply_call_days", "messaging_tasks"].map((table) =>
+            rows(w, `select to_jsonb(t) as row from ${table} t order by to_jsonb(t)::text`),
+          ),
+        ),
+      );
+    /** With reading on there and off, and with a unit of here named or not. */
+    const same = async (when: string) => {
+      for (const on of [true, false]) {
+        await w.db.owner.query(
+          "update owner_reply_switches set reading = $1 where company_id = $2",
+          [on, w.B],
+        );
+        const [before, calls] = [await kept(), asked()];
+        for (const about of [null, a.unit.id]) {
+          const real = await y.openRaw(a.talk, about);
+          expect(real, `told that it is there, ${when}, reading ${on}`).toEqual(
+            await y.openRaw(nowhere, about),
+          );
+          expect(real.status, `${when}, reading ${on}`).toBe(on ? 404 : 200);
+        }
+        expect(asked(), `asked across companies, ${when}`).toBe(calls);
+        expect(await kept(), `written across companies, ${when}`).toBe(before);
+      }
+    };
+    await same("before anybody had it read");
+    // The very same id, to who keeps the unit: the door does its work, so the silence above is about the company.
+    const mine = (await by(w, "LA").open(a.talk)).body.suggestion;
+    expect(
+      offersIn(mine).map((o) => o.listingId),
+      "nothing for the keeper either",
+    ).toEqual([a.unit.id]);
+    expect(asked()).toBe(1);
+    await same("with a suggestion there");
+  });
+
   it("somebody of the brokerage beside, who has all it takes there, finds, sets aside and records nothing here", async () => {
     const w = await make("san_ben");
     const a = await owner(w);

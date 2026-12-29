@@ -1,0 +1,1 @@
+gia-chua-ro-don-vi: a price with two readings is asked, never written, in every price field and in an import; one answer settles a price column; the unit record reads the price back and asks before a big change

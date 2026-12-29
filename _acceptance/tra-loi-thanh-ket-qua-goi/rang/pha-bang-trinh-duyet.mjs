@@ -45,11 +45,18 @@ const ALWAYS = (sheet) => [
   ],
 ];
 /** The call is over, and the record it stood in goes back to being read instead of closing. */
+// Two things take the record of the inbox away after its call: it is closed, and it is drawn for a call only. Either is enough,
+// so a scene can see it stay only with both gone.
 const RECORD_STAYS = [
   [
     "src/modules/listings/ui/listing-list-record.tsx",
     "onLeft: (dropped) => (close(), message.onLeft(dropped)),",
     "onLeft: (dropped) => message.onLeft(dropped),",
+  ],
+  [
+    "src/modules/listings/ui/listing-list-record.tsx",
+    "if (callsOnly && front !== id) return null;",
+    "",
   ],
 ];
 
@@ -120,22 +127,26 @@ export const BROWSER_BREAKS = [
     words: CALL,
   },
   {
-    // The list is drawn as high as the screen, whatever stands in it: a line that comes moves the button, and nobody is told.
+    // The list is drawn as high as the screen, whatever stands in it: a line that comes moves the button, and nobody is told. It is
+    // seen at the first press only, however long after, and that one is lost.
     of: "E4",
-    name: "a short conversation moves «Gửi lại» without a word",
+    name: "a short conversation moves «Gửi lại» without a word: without both layers",
     edits: [
       [
         "src/modules/messaging/ui/inbox/conversation-pane.tsx",
         " [&_[data-slot=message-scroller-content]]:min-h-0",
         "",
       ],
+      // The look at where each message ends sees it as well: either of the two is enough.
+      ["src/modules/messaging/ui/inbox/conversation-pane.tsx", "      words.observe(list, { childList: true, characterData: true, subtree: true });\n", ""],
     ],
-    scene: ["ghi", "E4 · gợi ý hiện ra lúc đang bấm"],
-    want: "sent again by a press on its way to what stood there",
+    scene: ["ghi", "E4 · gợi ý hiện ra đã lâu"],
+    want: "held long after it moved",
   },
   {
-    ...same("E11", "«Gửi lại» is not held as the list gets another height"),
     of: "E4",
+    name: "«Gửi lại» is not held as the list moves",
+    edits: [["src/modules/messaging/ui/inbox/conversation-pane.tsx", "  const { shown } = own;\n", "  const shown = useCallback(() => {}, []);\n"]],
     scene: ["ghi", "E4 · gợi ý hiện ra lúc đang bấm"],
     want: "sent again by a press on its way to what stood there",
   },
@@ -213,6 +224,20 @@ export const BROWSER_BREAKS = [
     want: "call note leaked",
   },
   {
+    // Where nothing is drawn `innerText` says nothing: only the reading of the whole page can find it.
+    of: "E8",
+    name: "the note of the call is on the page where nothing is drawn",
+    edits: [
+      [
+        "src/modules/messaging/ui/inbox/conversation-pane.tsx",
+        "      <MessageScroller>\n",
+        '      <div style={{ contentVisibility: "hidden" }}>chuoi-ghi-chu-cuoc-goi</div>\n      <MessageScroller>\n',
+      ],
+    ],
+    scene: ["quyen", "E8 · dòng «Đã ghi»"],
+    want: "call note held on the page",
+  },
+  {
     ...same("E8", "a team lead is refused by the name of the role"),
     scene: ["quyen", "E8 · Trưởng nhóm kiêm"],
     want: "keeper refused by role",
@@ -272,8 +297,8 @@ export const BROWSER_BREAKS = [
     edits: [
       [
         "src/modules/messaging/ui/reply/reply-block.tsx",
-        "offered={{ outcome: offer.outcome, price: offer.to }}",
-        "offered={{ outcome: offer.outcome, price: null }}",
+        "offered: { outcome: offer.outcome, price: offer.to },",
+        "offered: { outcome: offer.outcome, price: null },",
       ],
     ],
     scene: ["hom-nay", "E4 · khung điền sẵn"],
@@ -283,6 +308,43 @@ export const BROWSER_BREAKS = [
     ...same("E5", "a newer message is asked about before what was recorded"),
     scene: ["hom-nay", "E5 · đứt mạng"],
     want: "said not recorded after recording",
+  },
+  {
+    // Two places leave such a unit out, and either is enough. With that of judge.ts alone gone the scene stayed green, because
+    // store.ts never hands the unit over (seen in a run of 2026-12-29). With that of store.ts alone gone judge.ts makes no offer of
+    // it: that was read in the code, and not run.
+    of: "E5",
+    name: "a unit whose price moved is suggested again: without both layers",
+    edits: [
+      [
+        "src/modules/messaging/reply/store.ts",
+        "(unit.changedAt === null || unit.changedAt.getTime() <= burst.wroteAt.getTime()),",
+        "burst !== null,",
+      ],
+      [
+        "src/modules/messaging/reply/judge.ts",
+        "  if (unit.changedAt !== null && unit.changedAt.getTime() > burst.wroteAt.getTime()) return null;\n",
+        "",
+      ],
+    ],
+    scene: ["dut", "E5 · căn vừa đổi"],
+    want: "suggested on a price that moved",
+  },
+  {
+    of: "E5",
+    name: "what was refused once is not suggested again",
+    edits: [
+      [
+        "src/modules/messaging/ui/reply/reply-feed.ts",
+        "    const next = suggestion && !this.of.aside.has(suggestion.id) ? suggestion : null;\n    const { refused } = this.shown;\n",
+        `    const { refused } = this.shown;
+    const next =
+      suggestion && refused?.of !== suggestion.id && !this.of.aside.has(suggestion.id) ? suggestion : null;
+`,
+      ],
+    ],
+    scene: ["dut", "E5 · căn vừa đổi"],
+    want: "not offered again",
   },
   {
     of: "E5",
@@ -351,6 +413,19 @@ export const BROWSER_BREAKS = [
     scene: ["hom-nay", "E11 · ngăn của Hôm nay"],
     want: '"in the record"',
     words: CALL,
+  },
+  {
+    of: "E11",
+    name: "the page leaves no room for the bar at its foot",
+    edits: [
+      [
+        "src/components/templates/app-shell/bottom-bar.tsx",
+        'className={cn("h-16 shrink-0 md:hidden", FILLED.bar)}',
+        'className={cn("h-0 shrink-0 md:hidden", FILLED.bar)}',
+      ],
+    ],
+    scene: ["cong-tac", "E11 · điện thoại"],
+    want: "under the bar at the foot: Tắt thì không tin nào được gửi đi.",
   },
   {
     ...same("E11", "a suggestion takes the focus as it comes"),

@@ -8,6 +8,7 @@ import pg from "pg";
 
 import { DB_URL } from "../../playwright.db.config";
 import { dungYen, readFirst } from "../e2e/dung-yen";
+import { pacedMouse, slowed } from "../e2e/hai-cu";
 import { regionReady } from "../e2e/phone-list";
 import { pageReady, themKieu } from "../e2e/sua-trang";
 import { seedSampleInventory } from "../db/can-mau";
@@ -51,6 +52,7 @@ const bySlot = (page: Page, slot: string) =>
 test("a double tap on a status never overwrites the open view", async ({ page }, info) => {
   test.skip(!["360", "414"].includes(info.project.name), "360 and 414");
   test.setTimeout(120_000);
+  await slowed(page, info);
   await signInWithCode(page, await agent(info.project.name));
   await page.goto("/inventory");
   await regionReady(page);
@@ -119,9 +121,10 @@ test("a double tap on a status never overwrites the open view", async ({ page },
   for (const gap of GAPS) {
     await openView();
     await openMenu();
-    await page.mouse.click(x, y);
+    const press = await pacedMouse(page);
+    await press({ x, y });
     await page.waitForTimeout(gap);
-    await page.mouse.click(x, y);
+    await press({ x, y }, gap);
     await expect(save, "the first tap did not pick a status").toBeVisible();
     // The next press is one of its own, and an overwrite that left has been seen by then.
     await readFirst(page);

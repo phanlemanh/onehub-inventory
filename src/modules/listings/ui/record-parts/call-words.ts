@@ -17,6 +17,10 @@ export type TypedCall = Omit<CallDraft, "outcome" | "deal" | "price" | "closeDat
   result: string | null;
   price: string | null;
   closeDate: string | null;
+  /** The net typed last while it gives no asking price; null once it does, or while another price was typed last. */
+  net: string | null;
+  /** The rate typed for this sum, read or not; null for the one it opened with. */
+  broker: string | null;
 };
 
 /** One line for each thing said, by the name its field has on the screen; the note stands last, as it was written. */
@@ -29,6 +33,8 @@ export function callInWords(typed: TypedCall, w: Word): string {
   const named: readonly [string, string | null | undefined][] = [
     [CALL_MODE_COPY.results, typed.result],
     [CALL_COPY.newPrice, typed.price],
+    [w("NetToSeller"), typed.net],
+    [`${w("BrokerageFee")} %`, typed.broker],
     [w("ClosePrice"), typed.closePrice],
     [w("CloseDate"), typed.closeDate],
     ...answers,

@@ -6,7 +6,7 @@
 // repository holds, so it is taken in a run of its own, with E2E_OWNER_REPLY_MARKS=''.
 import { mkdirSync } from "node:fs";
 
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Locator, test, type Page } from "@playwright/test";
 import pg from "pg";
 
 import { DB_URL } from "../../../playwright.db.config";
@@ -18,12 +18,15 @@ import {
   due,
   edit,
   ended,
+  legalTo,
   LOOKED_MS,
   offer,
   offeredToday,
   onPress,
   openToday,
   press,
+  priceTo,
+  readAfter,
   RECORD,
   said,
   says,
@@ -32,8 +35,8 @@ import {
   turn,
   ty,
 } from "../../../tests/e2e-db/goi-y-tra-loi-san";
-import { unanswered } from "../../../tests/e2e-db/goi-y-tra-loi-cong-tac";
-import { enter, entryOf, openInbox } from "../../../tests/e2e-db/hop-thu-san";
+import { toTheFoot, unanswered } from "../../../tests/e2e-db/goi-y-tra-loi-cong-tac";
+import { enter, entryOf, openInbox, send, talk } from "../../../tests/e2e-db/hop-thu-san";
 import { button, openPage } from "../../../tests/e2e-db/zalo-san";
 import { dungYen, pressAnswer } from "../../../tests/e2e/dung-yen";
 import { panel, saveCall } from "../../../tests/e2e/goi-y-tra-loi-cuoc-goi";
@@ -50,20 +53,98 @@ const SIZES = [
   { width: 1440, height: 900, settings: [[1024, 768], [1440, 900]] },
 ] as const;
 type Size = (typeof SIZES)[number];
+/**
+ * Words at the edge of a region that scrolls are not cut, as long as a frame shows them after scrolling (E11U). So every region that
+ * ends in the middle of its words is taken again: `<state>-end` at its foot, `<state>-top` at its head, `<state>-right` at its right.
+ */
+const isPhone = (page: Page) => page.viewportSize()!.width < 768;
 
-/** The page as it was opened: no frame is taken at a size the state was not opened at. */
-async function shot(page: Page, name: string, part = '[data-slot="reply-block"]') {
+type Side = "top" | "foot" | "right";
+/** How far a region still scrolls to that side. */
+const leftTo = (region: Locator, side: Side) =>
+  region.evaluate((el, to) => {
+    if (to === "top") return el.scrollTop;
+    if (to === "right") return el.scrollWidth - el.clientWidth - el.scrollLeft;
+    return el.scrollHeight - el.clientHeight - el.scrollTop;
+  }, side);
+const atEnd = (region: Locator, side: Side) =>
+  expect.poll(() => leftTo(region, side), `it never comes to the ${side}`).toBeLessThan(2);
+/** What the messages scroll in: the list of them never does. */
+const lane = (page: Page) =>
+  page.locator('[data-slot="message-scroller-viewport"]').filter({ has: talk(page) });
+
+/** How often a pair is taken before a page that keeps changing is red. */
+const PAIRS = 3;
+/** Every word a person can meet on the page. The hidden copy that comes while the page streams in is not one of them. */
+const wordsOf = (page: Page) =>
+  page.evaluate(() => {
+    const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const words: string[] = [];
+    while (walk.nextNode()) {
+      const { parentElement: around, textContent } = walk.currentNode;
+      if (textContent?.trim() && around?.checkVisibility()) words.push(textContent.trim());
+    }
+    return words;
+  });
+
+/** The page as it was opened: no frame is taken at a size the state was not opened at. With no `part` nothing is scrolled to. The `foot` of a region is taken only with nothing left below it. */
+async function shot(
+  page: Page,
+  name: string,
+  part: string | null = '[data-slot="reply-block"]',
+  foot?: Locator,
+) {
   const { width } = page.viewportSize()!;
-  for (const colorScheme of ["light", "dark"] as const) {
+  const take = async (colorScheme: "light" | "dark") => {
     await page.emulateMedia({ colorScheme });
     // Not the hidden copy that stands at the end of the body while the page streams in.
-    const shown = page.locator(part).filter({ visible: true });
-    if ((await shown.count()) > 0) await shown.last().scrollIntoViewIfNeeded();
+    const shown = part === null ? null : page.locator(part).filter({ visible: true });
+    if (shown && (await shown.count()) > 0) await shown.last().scrollIntoViewIfNeeded();
     await dungYen(page);
+    if (foot) await atEnd(foot, "foot");
+    const words = await wordsOf(page);
     const dark = colorScheme === "dark" ? "-dark" : "";
     await chupAnh(page, { path: `${DIR}/${name}-${width}${dark}.png`, style: NO_BADGE });
+    return words;
+  };
+  // One state, twice: a page that was still reading gives two states under one name. Then both are taken again.
+  for (let left = PAIRS; ; left -= 1) {
+    const light = await take("light");
+    await take("dark");
+    const after = await wordsOf(page);
+    if (left > 1 && after.join("\n") !== light.join("\n")) {
+      const came = after.filter((word) => !light.includes(word));
+      const went = light.filter((word) => !after.includes(word));
+      console.log(`[pair again] ${name}-${width}`, JSON.stringify({ came, went }));
+      continue;
+    }
+    expect(after, `${name}: its light and its dark frame are not one state`).toEqual(light);
+    break;
   }
   await page.emulateMedia({ colorScheme: "light" });
+}
+/** By the wheel over the region, as a person does it: a script could also move one that nobody can scroll. */
+async function wheelTo(page: Page, region: Locator, side: Side) {
+  const far = Math.round(await leftTo(region, side));
+  expect(far, `nothing to scroll to the ${side}`).toBeGreaterThan(1);
+  const { x, y, width } = (await region.boundingBox())!;
+  await page.mouse.move(x + width / 2, y + 4);
+  await page.mouse.wheel(side === "right" ? far : 0, side === "right" ? 0 : side === "top" ? -far : far);
+  await atEnd(region, side);
+  // Off what is under it now, which would be drawn as pointed at.
+  await page.mouse.move(0, 0);
+}
+/** The line of units on a phone, until the second of them stands whole: the third is not in sight yet, the first was before. */
+async function secondUnit(page: Page, code: string) {
+  const strip = page.locator('[data-slot="unit-strip"]');
+  const unit = strip.locator("button").filter({ hasText: code });
+  const [line, box] = [(await strip.boundingBox())!, (await unit.boundingBox())!];
+  const over = Math.ceil(box.x + box.width - line.x - line.width);
+  expect(over, `${code} was not cut`).toBeGreaterThan(1);
+  await page.mouse.move(line.x + line.width / 2, line.y + 4);
+  await page.mouse.wheel(over + 2, 0);
+  await expect(unit).toBeInViewport({ ratio: 1 });
+  await page.mouse.move(0, 0);
 }
 const reading = async (page: Page, state: string) => {
   await openPage(page);
@@ -71,6 +152,9 @@ const reading = async (page: Page, state: string) => {
   // While the page streams in, a hidden copy of it stands at the end of the body: only the one people see counts.
   await expect(page.locator(part).filter({ visible: true })).toHaveAttribute("data-state", state);
   await shot(page, `reading-${state}`, part);
+  if (!isPhone(page)) return;
+  await toTheFoot(page);
+  await shot(page, `reading-${state}-end`, null, page.locator("html"));
 };
 
 /** The settings page of this row beside the reference of its family, the same person and brokerage, at the four sizes of the family. */
@@ -104,7 +188,17 @@ async function today(page: Page, w: Desk) {
   await shot(page, "today-suggest");
   await edit(page);
   await expect(panel(page).getByRole("textbox", { name: "Giá mới" })).toHaveValue(/^4,1( tỷ)?$/);
+  // Beside the call stand two figures that are read on their own, after it is open.
+  if (!isPhone(page))
+    await expect(
+      panel(page).getByRole("tabpanel", { name: "Tính giá" }).getByText("chưa thành dải"),
+    ).toBeVisible({ timeout: LOOKED_MS });
   await shot(page, "today-prefilled", "[data-call-choice=lower]");
+  if (isPhone(page)) return;
+  const body = panel(page).locator('[data-slot="record-panel-body"]');
+  await wheelTo(page, body, "foot");
+  await expect(panel(page).getByText("Về tay", { exact: true })).toBeInViewport({ ratio: 1 });
+  await shot(page, "today-prefilled-end", null, body);
 }
 
 async function inbox(first: Page, w: Desk, pages: Record<"D" | "F" | "G" | "Q", Page>) {
@@ -143,9 +237,18 @@ async function inbox(first: Page, w: Desk, pages: Record<"D" | "F" | "G" | "Q", 
   await openInbox(D, many);
   await expect(offer(D)).toBeVisible({ timeout: LOOKED_MS });
   await shot(D, "pick");
+  if (isPhone(D)) {
+    await secondUnit(D, "S2.05-0202");
+    await shot(D, "pick-right", null);
+  }
 
   await lowered();
   await shot(D, "price");
+  // What the brokerage says next stands beside the suggestion, which stays under the owner's words.
+  await send(D, "Dạ để em ghi lại rồi báo chị ạ");
+  await expect(offer(D), "a line of the brokerage took it away").toBeVisible();
+  await shot(D, "beside-sent");
+  await lowered();
   let go = () => {};
   const held = new Promise<void>((resolve) => (go = resolve));
   const line = await cutPresses(D, false);
@@ -187,31 +290,72 @@ async function inbox(first: Page, w: Desk, pages: Record<"D" | "F" | "G" | "Q", 
   await shot(second, "saved-before");
   await second.close();
 
-  const refusals: [string, RegExp, (a: Awaited<ReturnType<typeof lowered>>) => Promise<unknown>][] =
+  type Lowered = Awaited<ReturnType<typeof lowered>>;
+  // Each with what the page shows of it once it has read the conversation again: a frame before that is of neither state.
+  const refusals: [
+    string,
+    RegExp,
+    (a: Lowered) => Promise<unknown>,
+    (a: Lowered) => Promise<void>,
+  ][] = [
     [
-      ["newer", /chủ nhà vừa nhắn thêm/, (a) => writes(w, a.user, "Thôi để chị nghĩ lại")],
-      [
-        "changed",
-        /căn vừa đổi/,
-        (a) => w.owner.query("update listings set version = version + 1 where id = $1", [a.listing]),
-      ],
-      ["not-keeper", /bạn không còn giữ căn này/, (a) => w.handOver(a.listing, w.E)],
-      [
-        "locked",
-        /cuộc này đang khoá gửi/,
-        (a) => w.owner.query("update conversations set phone_changed_at = now() where id = $1", [a.id]),
-      ],
-    ];
-  for (const [name, sentence, meanwhile] of refusals) {
+      "newer",
+      /chủ nhà vừa nhắn thêm/,
+      (a) => writes(w, a.user, "Thôi để chị nghĩ lại"),
+      () => expect(entryOf(D, "Thôi để chị nghĩ lại")).toBeAttached({ timeout: LOOKED_MS }),
+    ],
+    [
+      "not-keeper",
+      /bạn không còn giữ căn này/,
+      (a) => w.handOver(a.listing, w.E),
+      (a) => expect(shownCode(a.code)).toHaveCount(0, { timeout: LOOKED_MS }),
+    ],
+    [
+      "locked",
+      /cuộc này đang khoá gửi/,
+      (a) => w.owner.query("update conversations set phone_changed_at = now() where id = $1", [a.id]),
+      () => expect(D.getByText("Chưa gửi được lúc này.")).toBeVisible({ timeout: LOOKED_MS }),
+    ],
+  ];
+  const shownCode = (code: string) => D.getByText(code, { exact: true }).filter({ visible: true });
+  for (const [name, sentence, meanwhile, readAgain] of refusals) {
     const a = await lowered();
     // Another unit stays with D, so that the conversation stays theirs to read.
-    await w.unit(w.D, `S9.01-${2000 + n}`, [a.contactId], { price: ty(9) });
+    const other = `S9.01-${2000 + n}`;
+    await w.unit(w.D, other, [a.contactId], { price: ty(9) });
     await onPress(D, async (route) => {
       await meanwhile(a);
       await route.continue();
     });
     await pressAnswer(press(D, RECORD));
     await says(D, sentence);
+    await readAgain(a);
+    await expect(shownCode(other).first()).toBeVisible({ timeout: LOOKED_MS });
+    await shot(D, name);
+    if (name === "not-keeper" || !isPhone(D)) continue;
+    // Two units stand in a line longer than the screen: each state shows its own second one whole.
+    if (name === "newer") await wheelTo(D, lane(D), "top");
+    await secondUnit(D, other);
+    if (name === "locked") {
+      await shot(D, "locked-right", null);
+      continue;
+    }
+    // And its day above the words.
+    await expect(talk(D).getByText("Hôm nay", { exact: true })).toBeInViewport({ ratio: 1 });
+    await shot(D, "newer-top", null);
+  }
+
+  // The unit changed while the press was on its way: a price that moved leaves nothing to suggest, anything else of the unit does.
+  for (const [name, change, left] of [
+    ["changed", (a) => priceTo(D, a.listing, 1, ty(4.15)), 0],
+    ["changed-other", (a) => legalTo(D, a.listing, 1), 1],
+  ] as [string, (a: Awaited<ReturnType<typeof lowered>>) => Promise<void>, number][]) {
+    const a = await lowered();
+    const told = readAfter(D, () => change(a));
+    await pressAnswer(press(D, RECORD));
+    await says(D, /căn vừa đổi/);
+    await told;
+    await expect(offer(D), name).toHaveCount(left);
     await shot(D, name);
   }
 
@@ -219,10 +363,20 @@ async function inbox(first: Page, w: Desk, pages: Record<"D" | "F" | "G" | "Q", 
   const typed = await lowered();
   await edit(D);
   await panel(D).getByRole("textbox", { name: "Giá mới" }).fill("4,15 tỷ");
-  await onPress(D, (route) => route.fulfill({ json: { notRecorded: "newer" } }));
+  await onPress(D, async (route) => {
+    await writes(w, typed.user, "Thôi để chị nghĩ lại");
+    await route.continue();
+  });
   await saveCall(D).click();
   await says(D, /chủ nhà vừa nhắn thêm/);
-  await shot(D, "newer-written");
+  await expect(entryOf(D, "Thôi để chị nghĩ lại")).toBeAttached({ timeout: LOOKED_MS });
+  // As it stands before whoever saved: nothing is scrolled to.
+  await shot(D, "newer-written", null);
+  if (isPhone(D)) {
+    await wheelTo(D, lane(D), "foot");
+    await expect(D.locator('[data-slot="reply-left"]')).toBeInViewport({ ratio: 1 });
+    await shot(D, "newer-written-end", null, lane(D));
+  }
   const door = "**/api/v1/messaging/**";
   await D.route(door, (route) => route.fulfill({ status: 401, json: {} }));
   await expect(D.getByText("chép lại trước khi đăng nhập lại")).toBeVisible({ timeout: LOOKED_MS });
@@ -237,6 +391,13 @@ async function inbox(first: Page, w: Desk, pages: Record<"D" | "F" | "G" | "Q", 
   await ended(w, none, "none", "never read");
   await expect(entryOf(D, "mai chị về")).toBeVisible();
   await shot(D, "none");
+  if (!isPhone(D)) {
+    const rows = D.locator("[data-contact]");
+    const list = D.locator("div.overflow-y-auto").filter({ has: rows }).last();
+    await wheelTo(D, list, "foot");
+    await expect(rows.last()).toBeInViewport({ ratio: 1 });
+    await shot(D, "none-end", null, list);
+  }
 
   n += 1;
   const left = await seller(w, n, `S1.01-${1000 + n}`);

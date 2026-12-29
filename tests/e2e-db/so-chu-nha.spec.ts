@@ -16,6 +16,7 @@ import { companyListingId, seedSampleInventory } from "../db/can-mau";
 import { regionReady } from "../e2e/phone-list";
 import { pageReady, themKieu } from "../e2e/sua-trang";
 import { shellReady } from "./dang-nhap-vai";
+import { pressAnswer } from "../e2e/dung-yen";
 
 let owner: pg.Client;
 test.beforeAll(async () => {
@@ -314,7 +315,7 @@ test.describe("so-chu-nha (Postgres của dãy)", () => {
     await page.getByRole("menuitem", { name: W.remove }).click();
     const dialog = page.locator('[data-slot="confirm-change"]');
     await expect(dialog.locator('[data-part="what"]')).toHaveText(C.removeWhat(NAME, W.unit));
-    await dialog.getByRole("button", { name: W.remove }).click();
+    await pressAnswer(dialog.getByRole("button", { name: W.remove }));
     await expect(lines(page)).toHaveCount(0);
     expect(sent).toEqual([`DELETE /api/v1/listings/${w.x}/owners/${link}`]);
     const row = (
@@ -363,7 +364,7 @@ test.describe("so-chu-nha (Postgres của dãy)", () => {
       .click();
     await page.getByRole("menuitem", { name: W.remove }).click();
     const dialog = page.locator('[data-slot="confirm-change"]');
-    await dialog.getByRole("button", { name: W.remove }).click();
+    await pressAnswer(dialog.getByRole("button", { name: W.remove }));
     await expect(lines(page)).toHaveCount(1);
     expect(await gone(), "the part stayed on the page through the reload after a removal").toBe(
       false,

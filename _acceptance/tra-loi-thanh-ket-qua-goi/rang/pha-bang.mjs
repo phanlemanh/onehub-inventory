@@ -85,6 +85,48 @@ const UNITS_EACH_TIME = `alter policy owner_reply_records_read_by_permission on 
                              and u.listing_id = owner_reply_records.listing_id offset 0)))
          or (select app.allowed('viewConversations')) = 'company');`;
 
+/** Whoever kept a unit when it came in goes on being asked for as its keeper, after the unit went to somebody else. */
+const FIRST_KEEPER = `alter table public.listings add column if not exists kept_first uuid;
+create or replace function app.keep_first() returns trigger language plpgsql as $f$
+begin new.kept_first := new.list_agent_user_id; return new; end $f$;
+drop trigger if exists keep_first on public.listings;
+create trigger keep_first before insert on public.listings for each row execute function app.keep_first();
+grant select (kept_first) on public.listings to public;`;
+const KEEPS_OR_KEPT = "current_setting('app.user_id', true) in (l.list_agent_user_id::text, l.kept_first::text)";
+/** This function goes on counting the first keeper of a unit too. It fails where the function no longer asks who keeps it so. */
+const REMEMBERED = (name, from, to) => `do $do$ declare
+  was text := pg_get_functiondef('${name}'::regproc); said text := $said$${from}$said$;
+begin
+  if position(said in was) = 0 then raise exception '${name} no longer says it so'; end if;
+  execute replace(was, said, $now$${to}$now$);
+end $do$;`;
+const OWNERS_REMEMBERED = [
+  FIRST_KEEPER,
+  REMEMBERED(
+    "app.my_owner_contacts",
+    "l.list_agent_user_id::text = current_setting('app.user_id', true)",
+    KEEPS_OR_KEPT,
+  ),
+  REMEMBERED(
+    "app.messaging_in_charge",
+    "l.list_agent_user_id = w.user_id",
+    "w.user_id in (l.list_agent_user_id, l.kept_first)",
+  ),
+  // The rule of the owners of a unit (022) and the rule of a record ask this one.
+  REMEMBERED(
+    "app.listing_kept_by_me",
+    "(l.list_agent_user_id)::text = current_setting('app.user_id', true)",
+    KEEPS_OR_KEPT,
+  ),
+  // Asked before a reply is shown: it refuses whoever keeps no unit of the owner.
+  REMEMBERED(
+    "app.owner_has_unit_elsewhere",
+    "l.list_agent_user_id::text = v_user)",
+    "v_user in (l.list_agent_user_id::text, l.kept_first::text))",
+  ),
+].join("\n");
+const HANDED_OVER = "the unit goes to somebody else: the new keeper";
+
 /** The rule that keeps a table to the company of the session, for everybody. */
 const ANY_COMPANY = (table, right) => `drop policy ${table}_${right} on ${table};
 create policy ${table}_${right} on ${table} for ${right === "insert" ? "insert with check" : "select using"} (true);`;
@@ -397,13 +439,27 @@ export const BREAKS = [
     check: [unit("khoi.test.tsx"), "a change of keeper ended to whoever sent it: in another"],
     want: "a unit of the company before is named",
   },
-  {
+  // The block puts the box away as it goes, and so does the store of the boxes of a record.
+  ...layers({
     of: "E4",
-    name: "the box that changes the keeper outlives its conversation",
-    edits: [[`${UI}/reply-block.tsx`, "  useEffect(() => closeChangeKeeper, []);\n", ""]],
+    thing: "the box that changes the keeper outlives its conversation",
+    one: {
+      what: "the block",
+      edits: [[`${UI}/reply-block.tsx`, "  useEffect(() => closeChangeKeeper, []);\n", ""]],
+    },
+    two: {
+      what: "the store",
+      edits: [
+        [
+          "src/modules/listings/ui/record-parts/box-target.ts",
+          "if (!here.current && at !== null && target === at) open(null);",
+          "void here.current;",
+        ],
+      ],
+    },
     check: [unit("khoi.test.tsx"), "no other screen opens it again"],
     want: "the box of the conversation before came up",
-  },
+  }),
   {
     of: "E4",
     name: "the box that changes the keeper stands under the owner's last words",
@@ -938,7 +994,7 @@ export const BREAKS = [
   {
     of: "E7",
     name: "a press does not say for whom its page was drawn",
-    edits: [[`${M}/ui/inbox/inbox-api.ts`, "headers: { [TAB_OWNER]: owner, ...(", "headers: { ...("]],
+    edits: [[`${M}/ui/inbox/inbox-api.ts`, "        [TAB_OWNER]: owner,\n", ""]],
     check: [SWITCH, "every call says for whom the page was drawn"],
     want: "the door cannot tell whose switch was pressed",
   },
@@ -956,7 +1012,7 @@ export const BREAKS = [
   {
     of: "E11",
     name: "«Gửi lại» is not held as the list gets another height",
-    edits: [[`${M}/ui/inbox/conversation-pane.tsx`, "    if (list) lines.observe(list);\n", ""]],
+    edits: [[`${M}/ui/inbox/conversation-pane.tsx`, "      lines.observe(list);\n", ""]],
     check: [INBOX, "a press on its way there sends nothing, and the next one does"],
     want: "sent again by a press on its way to what stood there",
   },
@@ -984,8 +1040,8 @@ export const BREAKS = [
       ],
       [
         `${M}/ui/inbox/conversation-pane.tsx`,
-        "    if (list) lines.observe(list);\n",
-        "    if (list) lines.observe(list);\n    lines.observe(box.current);\n",
+        "      lines.observe(list);\n",
+        "      lines.observe(list);\n      lines.observe(box.current);\n",
       ],
     ],
     check: [INBOX, "the frame around a list that never stops growing gets lower"],
@@ -1046,6 +1102,14 @@ export const BREAKS = [
   },
   // Between two brokerages. A list agent beside who leads a team there reads every conversation there is but for the company, and
   // what was recorded from it: one rule each. The messages stand behind the conversation too, the readings behind the unit kept.
+  {
+    // The row is found then, and the door answers «not yours» where it answers «not there» for an id that is nowhere.
+    of: "E8",
+    name: "the opening door tells the id of a conversation of the brokerage beside from one that is nowhere",
+    sql: ANY_COMPANY("conversations", "read"),
+    check: [db("doc"), "answered to the byte as one that is nowhere"],
+    want: "told that it is there",
+  },
   {
     of: "E8",
     name: "a conversation is read from the brokerage beside",
@@ -1122,6 +1186,53 @@ export const BREAKS = [
     rules: [RECORDED_BY(OF_THIS_OWNER)],
     check: [db("bang"), "only of a unit of the owner who wrote"],
     want: "recorded on a unit of another owner",
+  },
+  // Row 18d leaves the hand-over of this row's two actions to these: at the door, and under the API role.
+  {
+    of: "E8",
+    name: "a hand-over: the door records without asking who keeps the unit",
+    edits: [KEEPER_ASKED],
+    check: [db("ghi"), HANDED_OVER],
+    want: "recorded by who keeps none",
+  },
+  ...layers({
+    of: "E8",
+    thing: "a hand-over: the old keeper is still shown the reply",
+    one: { what: "by the rules of the database", sql: OWNERS_REMEMBERED },
+    two: {
+      what: "by the units the door reads",
+      sql: FIRST_KEEPER,
+      edits: [
+        [
+          "src/modules/listings/reply-units.ts",
+          "where l.list_agent_user_id::text = current_setting('app.user_id', true)\n     and exists",
+          `where ${KEEPS_OR_KEPT}\n     and exists`,
+        ],
+      ],
+    },
+    check: [db("ghi"), HANDED_OVER],
+    want: "shown to who keeps the unit no more",
+  }),
+  {
+    of: "E8",
+    name: "a hand-over: a reply is read by whoever asks the database",
+    sql: "drop policy owner_reply_suggestions_read_by_permission on owner_reply_suggestions;",
+    check: [db("bang"), HANDED_OVER],
+    want: "read by who keeps none",
+  },
+  {
+    of: "E8",
+    name: "a hand-over: the database still reads the reply to the old keeper",
+    sql: OWNERS_REMEMBERED,
+    check: [db("bang"), HANDED_OVER],
+    want: "read by who keeps it no more",
+  },
+  {
+    of: "E8",
+    name: "a hand-over: the database still takes a record from the old keeper",
+    sql: OWNERS_REMEMBERED,
+    check: [db("bang"), HANDED_OVER],
+    want: "recorded by who keeps it no more",
   },
   {
     of: "E8",

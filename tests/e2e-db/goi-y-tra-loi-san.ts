@@ -214,6 +214,20 @@ export const RECORDS = /\/api\/v1\/messaging\/conversations\/[^/]+\/reply\/recor
 /** What happens to the next press on its way; those after it go through. */
 export const onPress = (page: Page, run: (route: Route) => Promise<void>) =>
   page.route(RECORDS, run, { times: 1 });
+/** `change` happens while the next press is on its way; gives what the page is told there is to suggest after it. */
+export const readAfter = (page: Page, change: () => Promise<unknown>) =>
+  new Promise<{ suggestion: object | null }>((told, broken) => {
+    void onPress(page, async (route) => {
+      try {
+        await change();
+        const read = page.waitForResponse(READS, { timeout: LOOKED_MS });
+        await route.continue();
+        told((await (await read).json()) as { suggestion: object | null });
+      } catch (error) {
+        broken(error as Error);
+      }
+    });
+  });
 /** The connection is gone for every press until `back` is called: the first one was heard by the server, or was not. */
 export async function cutPresses(page: Page, heard: boolean): Promise<{ back(): Promise<void> }> {
   let first = true;
@@ -306,6 +320,19 @@ export async function offeredToday(
   // «Bỏ qua» comes up right where «Nhắn» was: pressed at once it is the second click of a double click, which is dropped.
   await readFirst(page);
 }
+
+/** Changes the unit as its keeper does from another screen. */
+async function changeUnit(page: Page, listing: string, version: number, change: object) {
+  const answer = await page.request.patch(`/api/v1/listings/${listing}`, {
+    data: { version, change },
+  });
+  expect(answer.status(), await answer.text()).toBe(200);
+}
+export const priceTo = (page: Page, listing: string, version: number, listPrice: number) =>
+  changeUnit(page, listing, version, { field: "call", outcome: "PriceLowered", listPrice });
+/** Something of the unit that says nothing of its price: the papers it has. */
+export const legalTo = (page: Page, listing: string, version: number) =>
+  changeUnit(page, listing, version, { field: "details", legalStatus: "Sổ hồng [MAU]" });
 
 // The book
 

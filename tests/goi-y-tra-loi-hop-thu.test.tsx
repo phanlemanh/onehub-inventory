@@ -602,6 +602,54 @@ describe("«Sửa» beside a conversation", () => {
   });
 });
 
+// Photos are drawn together, apart from the words (row ZL-7). What belongs under the owner's last message has to stand
+// there all the same, whichever photo of the group it is said of.
+describe("the owner's last message is a photo", () => {
+  const photo = (seq: number, index: number) => ({
+    ...{ id: `p${seq}`, seq, kind: "in", body: "photo", wroteAt: AT },
+    photo: { units: [], set: { id: "sent-together", index } },
+  });
+  // Come in another order than they were picked, so the last one that came is not the last one drawn.
+  const PHOTOS = [photo(2, 1), photo(3, 0)];
+  const talksOf = (more: object) => {
+    answers["GET /inbox/a"] = [{ ...talk("a"), entries: [wrote, ...PHOTOS], ...more }];
+  };
+  const group = () => document.querySelector('[data-kind="photos"]')!;
+  /** Below the photos, not under the words before them. */
+  const below = (element: Element) =>
+    Boolean(group().compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+  it("a unit nobody keeps can be taken there", async () => {
+    talksOf({ unkept: [{ listingId: TWO, unitCode: CODE_TWO, way: "claim" }] });
+    await open();
+    const claim = screen.getAllByRole("button", { name: /Nhận căn/ });
+    expect(claim, "not once").toHaveLength(1);
+    expect(below(claim[0]!), "not under the photos").toBe(true);
+  });
+
+  it("what was typed and not recorded is there to copy", async () => {
+    talksOf({});
+    answers["POST /conversations/t-a/reply/record"] = [{ notRecorded: "changed" }];
+    await open();
+    await press("Sửa");
+    type(field("price"), "4,15 tỷ");
+    await save();
+    await pass(400);
+    expect(copied(), "chữ đang gõ mất").toContain("4,15");
+    const left = slots("reply-left");
+    expect(left, "not once").toHaveLength(1);
+    expect(below(left[0]!), "not under the photos").toBe(true);
+  });
+
+  it.each([2, 3])("what was recorded under photo %i stands there, once", async (under) => {
+    talksOf({ recorded: [{ ...LINE, under }] });
+    await open();
+    const said = [...slots("reply-block")].filter((one) => one.textContent!.includes("Đã ghi"));
+    expect(said, "not once").toHaveLength(1);
+    expect(below(said[0]!), "not under the photos").toBe(true);
+  });
+});
+
 describe("a unit the page has no record of", () => {
   const UNREAD = "Chưa đọc được hồ sơ của căn này. Bạn vẫn ghi và lưu cuộc gọi được.";
   const unread = () => slots("record-unread")[0] ?? null;

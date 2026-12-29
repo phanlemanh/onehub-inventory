@@ -195,6 +195,11 @@ export function doors(
     return { status, body: (await (await res).json()) as T };
   };
   return {
+    /** All that the caller is told: the status, the headers and the body to the byte. */
+    openRaw: async (talk: string, about: string | null = null) => {
+      const res = await reply.open(request("POST", { about }), talk);
+      return { status: res.status, headers: [...res.headers].sort(), text: await res.text() };
+    },
     open: (talk: string, about: string | null = null) =>
       said<ReplyAnswer>(reply.open(request("POST", { about }), talk)),
     dismiss: (talk: string, suggestionId: string) =>

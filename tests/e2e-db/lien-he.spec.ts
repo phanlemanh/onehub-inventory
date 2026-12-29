@@ -19,6 +19,7 @@ import { regionReady } from "../e2e/phone-list";
 import { pageReady, themKieu } from "../e2e/sua-trang";
 import { shellReady } from "./dang-nhap-vai";
 import { sampleCodeOf } from "./ma-can-mau";
+import { pressAnswer } from "../e2e/dung-yen";
 
 let owner: pg.Client;
 test.beforeAll(async () => {
@@ -555,7 +556,7 @@ test.describe("lien-he (Postgres của dãy)", () => {
     await openMenu(page, N.name);
     await page.getByRole("menuitem", { name: W.remove }).click();
     const ask = page.locator('[data-slot="confirm-change"]');
-    await ask.getByRole("button", { name: W.remove }).click();
+    await pressAnswer(ask.getByRole("button", { name: W.remove }));
     await expect(page.getByText(C.stillOwner.why(N.name, 1))).toBeVisible();
     await expect(page.getByText(C.removed(N.name))).toHaveCount(0);
     await expect(row(page, w.n)).toHaveCount(1);

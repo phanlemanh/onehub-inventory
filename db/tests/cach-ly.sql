@@ -325,6 +325,31 @@ insert into luat_thu_hep values
    '((( SELECT app.allowed(''findOwnerOnZalo''::text) AS allowed) = ''company''::text) OR ((( SELECT app.allowed(''findOwnerOnZalo''::text) AS allowed) = ''own''::text) AND ((contact_id = ANY (ARRAY( SELECT app.my_owner_contacts() AS my_owner_contacts))) OR (conversation_id = ANY (ARRAY( SELECT c.id
    FROM conversations c
   WHERE (c.contact_id = ANY (ARRAY( SELECT app.my_owner_contacts() AS my_owner_contacts)))))))))'),
+  -- 081_hop_thu_the_can_va_anh_chu_gui.sql (hàng ZL-7): the card of a unit and where a photo came from are read by who reads the
+  -- line; each is written by a list agent for a unit in their own name, the card only on the message of this very press.
+  ('conversation_cards', 'conversation_cards_read_by_permission',
+   '(EXISTS ( SELECT
+   FROM conversation_entries e
+  WHERE (e.id = conversation_cards.entry_id)))'),
+  ('conversation_cards', 'conversation_cards_insert_by_permission',
+   '((EXISTS ( SELECT
+   FROM conversation_entries e
+  WHERE ((e.id = conversation_cards.entry_id) AND (e.kind = ''out''::text) AND (e.wrote_at = now()) AND ((e.author_user_id)::text = current_setting(''app.user_id''::text, true))))) AND (( SELECT app.allowed(''attachUnitCard''::text) AS allowed) = ''own''::text) AND app.listing_kept_by_me(listing_id))'),
+  ('conversation_entries', 'conversation_entries_update_by_permission',
+   '((photo_key IS NOT NULL) AND (picture_gone_at IS NULL) AND (conversation_id IN ( SELECT c.id
+   FROM conversations c)))'),
+  ('conversation_entries', 'conversation_entries_update_by_permission',
+   '((picture_gone_at IS NOT NULL) AND (conversation_id IN ( SELECT c.id
+   FROM conversations c)))'),
+  ('conversation_photos', 'conversation_photos_read_by_permission',
+   '(EXISTS ( SELECT
+   FROM conversation_entries e
+  WHERE (e.id = conversation_photos.entry_id)))'),
+  ('conversation_photos', 'conversation_photos_insert_by_permission',
+   '((( SELECT app.allowed(''addPhotoFromConversation''::text) AS allowed) = ''own''::text) AND ((added_by)::text = current_setting(''app.user_id''::text, true)) AND (EXISTS ( SELECT
+   FROM (conversation_entries e
+     JOIN listing_photos p ON ((p.source_key = e.photo_key)))
+  WHERE ((e.id = conversation_photos.entry_id) AND (p.id = conversation_photos.photo_id) AND (p.removed_at IS NULL) AND app.listing_kept_by_me(p.listing_id)))))'),
   -- 085_tra_loi_thanh_ket_qua_goi.sql (hàng ZL-6): what was understood of a reply is read, claimed and set aside by who keeps a
   -- unit of that owner; what was recorded by the list agent who keeps that very unit or recorded it, or who reads every conversation; the
   -- count of a day by who has a reply read; the switch is the company admin's, in the own name.
@@ -837,9 +862,9 @@ end $$;
 --     Gate 1.5, lock and handover) and row 18b (sua-go-xoa-du-lieu#d-20261213T205504Z-37 scope gate,
 --     #d-20261213T220258Z-42 Gate 1.5: erasing a contact's name and number, removing a listing) and row 18c
 --     (go-thanh-vien#d-20261217T115247Z-24, Gate 1.5: removing a member). Row ZL-1 is the second exception, for the messaging
---     service (noi-zalo-cua-san#d-20261222T034708Z-34, Gate 1.5; decision 0093), and row ZL-2 widens it to the inbox
---     (hop-thu-doc-va-tra-loi#d-20261224T044759Z-29, Gate 1.5; decision 0101). A further function needs the owner's word
---     first.
+--     service (noi-zalo-cua-san#d-20261222T034708Z-34, Gate 1.5; decision 0093), row ZL-2 widens it to the inbox
+--     (hop-thu-doc-va-tra-loi#d-20261224T044759Z-29, Gate 1.5; decision 0101), and row ZL-7 to where the photos of a source
+--     are (the-can-va-anh-chu-gui#d-20261225T001345Z-54, Gate 1.5). A further function needs the owner's word first.
 create temp table ham_cho_phep (lich text not null, chu name not null, duyet text not null);
 insert into ham_cho_phep values
   ('app.login_request_code', 'quy_hang_identity', 'dang-nhap-ma-email#d-20261111T052230Z-14'),
@@ -904,6 +929,16 @@ insert into ham_cho_phep values
   -- (the owner approved the plan that names them at Gate 1.5, 2026-12-18).
   ('app.claim_listing', 'quy_hang_identity', 'nhan-can-va-doi-nguoi-giu#d-20261218T133740Z-22'),
   ('app.change_list_agent', 'quy_hang_identity', 'nhan-can-va-doi-nguoi-giu#d-20261218T133740Z-22'),
+  -- 080_nguon_anh_the_can_va_anh_chu_gui.sql (hàng ZL-7): for keys of a source, one row per photo in use in the session's
+  -- company, with the listing only when the caller keeps it (the owner's word at Gate 1.5, 2026-12-25). Case 33 holds it.
+  -- app.erase_photos_by_source of the same migration is not here: no role may call it. The trigger below calls it (081): the
+  -- photos of an erased person go as their conversation is deleted, which the API role cannot do. The third function of 081,
+  -- app.unit_card_refusal_at_grant, is not here either: only the messaging service may ask it.
+  ('app.photos_by_source', 'quy_hang_identity', 'the-can-va-anh-chu-gui#d-20261225T001345Z-54'),
+  ('app.contact_photos_erased', 'quy_hang_identity', 'the-can-va-anh-chu-gui#d-20261225T001345Z-54'),
+  -- 081 again: the keys of the photos a removed contact sent, to whoever may erase them, in the session's company only (the
+  -- owner's word of 2026-12-26).
+  ('app.photo_keys_of_removed_contact', 'quy_hang_identity', 'the-can-va-anh-chu-gui#d-20261226T005548Z-77'),
   -- 064_zalo_cua_san.sql (hàng ZL-1): the messaging service, no person and no company, says how its connections are and asks
   -- what to do. They run as quy_hang_messaging, which reads and changes the messaging tables and nothing else; the
   -- company comes from the row; a signed-in session is refused (the owner approved the plan that names them at Gate 1.5,
@@ -2177,6 +2212,8 @@ insert into photo_bytes (company_id, photo_id, variant, bytes) values
   ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000f0011', 'full', '\x010203'),
   ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000f0012', 'full', '\x010203'),
   ('00000000-0000-4000-8000-00000000000b', '00000000-0000-4000-8000-0000000f0021', 'full', '\x010203');
+update listing_photos set source_key = '00000000-0000-4000-8000-0000000f00a1'
+ where id = '00000000-0000-4000-8000-0000000f0012';
 set local role quy_hang_app;
 do $$
 declare n int;
@@ -2234,8 +2271,22 @@ begin
     'set constraints all immediate; insert into photo_bytes (company_id, photo_id, variant, bytes) values '
     '(''00000000-0000-4000-8000-00000000000b'', ''00000000-0000-4000-8000-0000000f0011'', ''thumb'', ''\x01'')',
     'photo_bytes_photo');
+  -- Row ZL-7 (migration 080): where the photos of a source are, asked from the other company with A's key; and the erase,
+  -- which no session may call.
+  select count(*) into n from app.photos_by_source('{00000000-0000-4000-8000-0000000f00a1}');
+  if n <> 0 then raise exception 'HỎNG anh-can-theo-san: sàn B biết % ảnh của A theo nguồn', n; end if;
+  perform pg_temp.phai_loi('anh-can-theo-san',
+    'select app.erase_photos_by_source(''00000000-0000-4000-8000-00000000000a'', '
+    '''{00000000-0000-4000-8000-0000000f00a1}'', null)', 'permission denied');
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a2', true);
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000a', true);
+  select count(*) into n from app.photos_by_source('{00000000-0000-4000-8000-0000000f00a1}') s
+   where s.listing_id = '00000000-0000-4000-8000-0000000f0001';
+  if n <> 1 then raise exception 'HỎNG anh-can-theo-san: đối chứng — người giữ căn sàn A thấy % ảnh theo nguồn', n; end if;
   -- No company chosen: nothing.
   perform set_config('app.company_id', '', true);
+  select count(*) into n from app.photos_by_source('{00000000-0000-4000-8000-0000000f00a1}');
+  if n <> 0 then raise exception 'HỎNG anh-can-theo-san: phiên chưa chọn sàn biết % ảnh theo nguồn', n; end if;
   select count(*) into n from listing_photos;
   if n <> 0 then raise exception 'HỎNG anh-can-theo-san: phiên chưa chọn sàn thấy % ảnh', n; end if;
   select count(*) into n from photo_bytes;
@@ -3798,6 +3849,106 @@ begin
   if dong <> 1 then raise exception 'HỎNG hop-thu-theo-san: đối chứng — Đầu chủ sàn A đổi % cuộc', dong; end if;
   if app.messaging_read_task('00000000-0000-4000-8000-0000000000e3') is null then raise exception 'HỎNG hop-thu-theo-san: đối chứng — không đọc được việc của mình'; end if;
   raise notice 'ok hop-thu-theo-san — chỉ Đầu chủ giữ căn của sàn A đọc, ghi chú và gửi được';
+end $$;
+rollback;
+
+-- 52d. The unit a message carried (row ZL-7, hồ sơ the-can-va-anh-chu-gui, AC-3; migration 081). The person of B is the very
+--     person who sent it in A, in B list agent and team lead: they read no card of A, write none in either company's name, get
+--     no mark and no «may go» for A's unit. The keys carry the company: even the owner of the tables cannot cross them.
+--     Positive control: in A the same person writes the card, reads it, and the unit has a mark.
+begin;
+select pg_temp.dung_hai_san();
+insert into identity.users (id, email, name) values
+  ('00000000-0000-4000-8000-0000000000a2', 'hai-san@example.test', '[Tên]');
+insert into company_members (company_id, user_id, name, roles) values
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000a2', '[Tên]', '{ListAgent}'),
+  ('00000000-0000-4000-8000-00000000000b', '00000000-0000-4000-8000-0000000000a2', '[Tên]', '{ListAgent,TeamLead}');
+insert into listings (id, company_id, standard_status, list_price, list_agent_user_id, list_agent_full_name) values
+  ('00000000-0000-4000-8000-0000000000c1', '00000000-0000-4000-8000-00000000000a', 'Active', 3000000000, '00000000-0000-4000-8000-0000000000a2', '[Tên]'),
+  ('00000000-0000-4000-8000-0000000000c2', '00000000-0000-4000-8000-00000000000b', 'Active', 3000000000, '00000000-0000-4000-8000-0000000000a2', '[Tên]');
+insert into contacts (id, company_id, full_name, contact_types, phones, phone_key, created_by) values
+  ('00000000-0000-4000-8000-0000000000d1', '00000000-0000-4000-8000-00000000000a', '[Tên]', '{Seller}', '0900000001', '0900000001', '00000000-0000-4000-8000-0000000000a2'),
+  ('00000000-0000-4000-8000-0000000000d2', '00000000-0000-4000-8000-00000000000b', '[Tên]', '{Seller}', '0900000001', '0900000001', '00000000-0000-4000-8000-0000000000a2');
+insert into listing_owners (company_id, contact_id, listing_id, contact_type, created_by) values
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000d1', '00000000-0000-4000-8000-0000000000c1', 'Seller', '00000000-0000-4000-8000-0000000000a2'),
+  ('00000000-0000-4000-8000-00000000000b', '00000000-0000-4000-8000-0000000000d2', '00000000-0000-4000-8000-0000000000c2', 'Seller', '00000000-0000-4000-8000-0000000000a2');
+insert into messaging_channels (id, company_id, state, connected_by, connected_at, account, account_generation, account_since, can,
+                                service_seen_at) values
+  ('00000000-0000-4000-8000-0000000000f1', '00000000-0000-4000-8000-00000000000a', 'connected', '00000000-0000-4000-8000-0000000000a1', now(), 'x', 0, now(), '{send-text,find-user}', now());
+insert into conversations (id, company_id, channel_id, account, zalo_user, contact_id, last_in_seq) values
+  ('00000000-0000-4000-8000-0000000000e1', '00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000f1', 'x', 'u', '00000000-0000-4000-8000-0000000000d1', 1);
+insert into conversation_entries (id, company_id, conversation_id, kind, author_user_id, author_name, text, delivery, request_id) values
+  ('00000000-0000-4000-8000-0000000000e2', '00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000e1', 'out', '00000000-0000-4000-8000-0000000000a2', '[Tên]', 'Chào', 'sending', gen_random_uuid());
+do $$
+begin
+  perform pg_temp.phai_loi('the-can-tin-theo-san',
+    'insert into conversation_cards (company_id, entry_id, listing_id, text, mark) values (''00000000-0000-4000-8000-00000000000b'', '
+    '''00000000-0000-4000-8000-0000000000e2'', ''00000000-0000-4000-8000-0000000000c2'', ''x'', repeat(''0'', 64))', 'conversation_cards_entry');
+  perform pg_temp.phai_loi('the-can-tin-theo-san',
+    'insert into conversation_cards (company_id, entry_id, listing_id, text, mark) values (''00000000-0000-4000-8000-00000000000a'', '
+    '''00000000-0000-4000-8000-0000000000e2'', ''00000000-0000-4000-8000-0000000000c2'', ''x'', repeat(''0'', 64))', 'conversation_cards_listing');
+end $$;
+insert into identity.users (id, email, name) values ('00000000-0000-4000-8000-0000000000a9', 'truong-nhom-go@example.test', '[Tên]');
+insert into company_members (company_id, user_id, name, roles)
+  values ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000a9', '[Tên]', '{TeamLead}');
+insert into contacts (id, company_id, full_name, contact_types, phones, phone_key, created_by, removed_at, removed_by) values
+  ('00000000-0000-4000-8000-0000000000d9', '00000000-0000-4000-8000-00000000000a', '[Tên]', '{Seller}', '0900000009', '0900000009',
+   '00000000-0000-4000-8000-0000000000a2', now(), '00000000-0000-4000-8000-0000000000a2');
+insert into conversations (id, company_id, channel_id, account, zalo_user, contact_id, last_in_seq) values
+  ('00000000-0000-4000-8000-0000000000e9', '00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000f1', 'x', 'u9', '00000000-0000-4000-8000-0000000000d9', 1);
+insert into conversation_entries (company_id, conversation_id, kind, body, message_ref, picture_small, picture_large, photo_key) values
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000e9', 'in', 'photo', 'm9', 'https://example.zdn.vn/s', 'https://example.zdn.vn/l', gen_random_uuid());
+set local role quy_hang_app;
+do $$
+declare n int; san text;
+begin
+  -- Positive control first: the card B must not see is really there.
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a2', true);
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000a', true);
+  insert into conversation_cards (company_id, entry_id, listing_id, text, mark) values
+    ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000e2', '00000000-0000-4000-8000-0000000000c1', 'x', repeat('0', 64));
+  select count(*) into n from conversation_cards;
+  if n <> 1 then raise exception 'HỎNG the-can-tin-theo-san: đối chứng — người gửi ở sàn A thấy % thẻ', n; end if;
+  if app.unit_card_mark('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000c1') is null then
+    raise exception 'HỎNG the-can-tin-theo-san: đối chứng — căn của sàn A không có dấu';
+  end if;
+
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000b', true);
+  -- The widest reader there is (074: a team lead reads every conversation of the company), and still no card of A.
+  if app.allowed('viewConversations') is distinct from 'company' then
+    raise exception 'HỎNG the-can-tin-theo-san: người của sàn B không đọc được cả sàn B, ca này không đo được gì';
+  end if;
+  select count(*) into n from conversation_cards;
+  if n <> 0 then raise exception 'HỎNG the-can-tin-theo-san: sàn B thấy % thẻ của A', n; end if;
+  foreach san in array array['00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-00000000000b'] loop
+    perform pg_temp.phai_loi('the-can-tin-theo-san',
+      format('insert into conversation_cards (company_id, entry_id, listing_id, text, mark) values (%L, '
+             '''00000000-0000-4000-8000-0000000000e2'', ''00000000-0000-4000-8000-0000000000c1'', ''x'', repeat(''0'', 64))', san), 'row-level security');
+    if app.unit_card_mark(san::uuid, '00000000-0000-4000-8000-0000000000c1') is not null then
+      raise exception 'HỎNG the-can-tin-theo-san: sàn B có dấu căn của A, hỏi tên sàn %', san;
+    end if;
+    if app.unit_card_refusal(san::uuid, '00000000-0000-4000-8000-0000000000a2', '00000000-0000-4000-8000-0000000000d1',
+                             '00000000-0000-4000-8000-0000000000c1', repeat('0', 64)) is distinct from 'unit-not-kept' then
+      raise exception 'HỎNG the-can-tin-theo-san: sàn B biết tình trạng căn của A, hỏi tên sàn %', san;
+    end if;
+  end loop;
+
+  -- What a removed contact of A sent (081): A's team lead is told, the same person at B is not, and neither is a session without a company.
+  if exists (select from app.photo_keys_of_removed_contact('00000000-0000-4000-8000-0000000000d9')) then
+    raise exception 'HỎNG the-can-tin-theo-san: sàn B biết ảnh của liên hệ đã gỡ ở sàn A';
+  end if;
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a9', true);
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000a', true);
+  select count(*) into n from app.photo_keys_of_removed_contact('00000000-0000-4000-8000-0000000000d9');
+  if n <> 1 then raise exception 'HỎNG the-can-tin-theo-san: đối chứng — trưởng nhóm sàn A thấy % ảnh của liên hệ đã gỡ', n; end if;
+
+  perform set_config('app.company_id', '', true);
+  if exists (select from app.photo_keys_of_removed_contact('00000000-0000-4000-8000-0000000000d9')) then
+    raise exception 'HỎNG the-can-tin-theo-san: phiên chưa chọn sàn biết ảnh của liên hệ đã gỡ';
+  end if;
+  select count(*) into n from conversation_cards;
+  if n <> 0 then raise exception 'HỎNG the-can-tin-theo-san: phiên chưa chọn sàn thấy % thẻ', n; end if;
+  raise notice 'ok the-can-tin-theo-san — thẻ, dấu và lý do của căn sàn A không tới sàn B, dù cùng một người';
 end $$;
 rollback;
 

@@ -638,6 +638,32 @@ describe("the right unit, by the right person", () => {
     );
   });
 
+  // The hand-over of the two actions of this row, which tests/db/nhan-can-doi-nguoi-giu.db.test.ts leaves to this file.
+  it("the unit goes to somebody else: the new keeper is shown the reply and records it, the old one neither", async () => {
+    const w = await make("doi_nguoi_giu");
+    const { a, la, shown } = await scene(w);
+    const x = doors(w, "X", fake);
+    const press = pressOf(shown);
+    // Refused in so many words: a page that fell over shows nothing either, and is no refusal.
+    const opened = async (who: typeof la) => {
+      const { status, body } = await who.open(a.talk);
+      if (status === 200) return offersIn(body.suggestion).length;
+      return status === 403 || status === 404 ? "refused" : status;
+    };
+    expect(await opened(la), "the keeper is shown nothing").toBe(1);
+    expect(await opened(x), "shown to who keeps no unit of the owner").toBe("refused");
+    expect((await x.record(a.talk, press)).status, "recorded by who keeps none").toBe(403);
+
+    await handOver(w, a.unit.id, "X");
+    expect(await opened(la), "shown to who keeps the unit no more").toBe("refused");
+    expect((await la.record(a.talk, press)).status, "recorded by who keeps it no more").toBe(403);
+    expect(await recordsOf(w, a.talk), "a refused press wrote").toEqual([]);
+    const now = (await x.open(a.talk)).body.suggestion;
+    expect(offersIn(now), "the new keeper is shown nothing").toHaveLength(1);
+    expect((await x.record(a.talk, pressOf(now))).body).toHaveProperty("recorded");
+    expect(await recordsOf(w, a.talk)).toHaveLength(1);
+  });
+
   it("each keeper records their own unit from one reply; who keeps none is refused, whatever their role", async () => {
     const w = await make("moi_nguoi");
     const a = await owner(w);

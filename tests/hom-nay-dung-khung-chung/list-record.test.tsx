@@ -14,6 +14,7 @@ import { closeRecordAddress, useRecordLeave } from "@/components/candidate/recor
 
 import { setWidth } from "../hom-nay-kho";
 import { withRouter } from "../support/browser-moves";
+import { holdFade } from "./held-fade";
 
 beforeAll(() => {
   Element.prototype.getAnimations ??= () => [];
@@ -749,6 +750,7 @@ describe("the frame that fades away", () => {
     show();
     await press("Hỏi về a");
     await type("hỏi a", "[Tên] còn bán không?");
+    const fadeAway = holdFade();
     await press("Đóng");
     await press("Bỏ");
     expect(fading(), "khung không còn mờ dần").not.toBeNull();
@@ -756,6 +758,7 @@ describe("the frame that fades away", () => {
     expect(screen.queryByLabelText("Ghi chú hỏi a"), "ô đã đóng vẫn sống trong khung").toBeNull();
     await press("Hỏi về a");
     expect(note("hỏi a").value).toBe("");
+    await fadeAway();
   });
 });
 

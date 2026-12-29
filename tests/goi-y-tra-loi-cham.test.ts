@@ -1,7 +1,14 @@
 // Row ZL-6 (tra-loi-thanh-ket-qua-goi, AC-10): how the paid measure is judged, and that it cannot spend past what the
 // owner allowed. Every call here goes to a stand-in server.
-import { execFile } from "node:child_process";
-import { appendFileSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { execFile, spawn } from "node:child_process";
+import {
+  appendFileSync,
+  existsSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { join, resolve } from "node:path";
 import { promisify } from "node:util";
 
@@ -443,4 +450,49 @@ it("takes every clear sample as an answer to read", () => {
   const now = new Date("2026-12-25T02:00:00Z");
   const lost = samples.filter((s) => !silent(s) && wordsOfSample(s, now) === null);
   expect(lost.map((s) => s.id)).toEqual([]);
+});
+
+describe("the command, cut off in the middle by the person who runs it", () => {
+  const root = resolve(__dirname, "..");
+  const folder = `ngat-${process.pid}-${Date.now()}`;
+  const out = join(root, ".acceptance-runs/tra-loi-thanh-ket-qua-goi", folder);
+  afterEach(() => rmSync(out, { recursive: true, force: true }));
+
+  /** @param cut stopped, as Ctrl-C does, once so many answers are written down */
+  const command = (cut?: number) =>
+    new Promise<{ code: number | null; said: string }>((done) => {
+      const file = "evals/tra-loi-thanh-ket-qua-goi/run.ts";
+      const child = spawn(
+        process.execPath,
+        ["--conditions=react-server", "--import", "tsx", file, "--may-gia", "--vao", folder],
+        { cwd: root, env: { ...process.env, ANTHROPIC_API_KEY: "", NODE_OPTIONS: "" } },
+      );
+      let said = "";
+      child.stdout.on("data", (text: Buffer) => (said += text.toString()));
+      const lines = join(out, "dang-do-whole.jsonl");
+      const watch = setInterval(() => {
+        if (cut === undefined || !existsSync(lines)) return;
+        if (readFileSync(lines, "utf8").split("\n").length <= cut) return;
+        // Once, as one Ctrl-C: a second one ends the process before it can give its code.
+        clearInterval(watch);
+        child.kill("SIGINT");
+      }, 5);
+      child.on("close", (code) => {
+        clearInterval(watch);
+        done({ code, said });
+      });
+    });
+
+  it("tells what was spent, leaves its ledger whole and free, and goes on when run again", async () => {
+    const first = await command(40);
+    expect(first.code).toBe(130);
+    expect(first.said).toContain("Đã tiêu tới nay");
+    expect(readdirSync(out)).not.toContain("so-lan-do.jsonl.khoa");
+    const again = await command();
+    expect(again.code).toBe(0);
+    expect(again.said).toMatch(/whole: goes on after \d+ answers/);
+    const { priceRules } = JSON.parse(readFileSync(join(out, "do-may.json"), "utf8"));
+    expect(priceRules).toMatch(/^[0-9a-f]{64}$/);
+    expect(again.said).toContain(priceRules);
+  }, 60_000);
 });

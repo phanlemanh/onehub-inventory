@@ -1066,7 +1066,7 @@ const HAND_WAITS: readonly (readonly [string, number, string])[] = [
   ],
   [
     "tests/e2e-db/hoi-dau-chu-bao-sai.spec.ts",
-    369,
+    385,
     "async function seriousViolations(page: Page): Promise<string[]> {",
   ],
   ["tests/e2e-db/luoi-mot-kieu.spec.ts", 393, "}"],

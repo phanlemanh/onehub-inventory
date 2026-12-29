@@ -11,6 +11,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { openSeededDraftAddress } from "@/components/candidate/data-region";
 import { UnitJump } from "@/modules/listings/ui";
 import { CALL_COPY, callNotSaved } from "@/modules/listings/ui/record-parts/call-copy";
 import { CALL_MODE_COPY } from "@/modules/listings/ui/record-parts/call-mode-copy";
@@ -300,9 +301,64 @@ describe("the inventory page · leaving it with words typed in the open record",
     await P.press(link);
     await P.frame();
     expect(P.questions(), LOST).toHaveLength(1);
-    expect(screen.queryByRole("menuitem"), "bảng chọn còn mở dưới câu hỏi").toBeNull();
+    // Not by its role: the question hides what is under it, and such a query passes it over.
+    expect(document.querySelector('[role="menu"]'), "bảng chọn còn mở dưới câu hỏi").toBeNull();
     expect(went, LOST).toEqual([]);
     await P.drop();
     expect(went, "đồng ý rồi mà không đi").toEqual(["/login"]);
+  });
+});
+
+// The browser is on its way back to the page's own entry for a moment, and shows another address meanwhile. What a browser
+// draws then (React draws at once in a move of the browser) must be the page as it was. `act` holds every drawing until the
+// browser is back, so these moves are made outside it.
+describe("the inventory page · drawn while the browser is on its way back", () => {
+  const backAtOnce = async () => {
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", false);
+    window.history.back();
+    await new Promise((done) => setTimeout(done, 50));
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    await P.settle();
+  };
+  /** Back, and the browser is on the page's own entry again: the question still stands. */
+  const backAsks = async () => {
+    const at = window.location.href;
+    await backAtOnce();
+    expect(window.location.href, "địa chỉ không về chỗ cũ").toBe(at);
+    expect(P.questions(), "câu hỏi tự biến mất").toHaveLength(1);
+  };
+  /** Another page lies under this one. */
+  const openOver = async (under: string, query: string) => {
+    window.history.replaceState(null, "", under);
+    window.history.pushState(null, "", "/inventory");
+    await P.openPage(Page as never, query);
+  };
+
+  it("a message typed in the send panel: asks, keeps the words, and goes once the person agreed", async () => {
+    await openOver("/", "");
+    await P.tick(P.HERE);
+    await P.press(P.strip().querySelector("button"), "«Gửi cho khách»");
+    const message = () => document.querySelector<HTMLTextAreaElement>("#copy-message");
+    await P.typeIn(message(), SAID);
+    await backAsks();
+    await P.stay();
+    expect(message()?.value, LOST).toBe(SAID);
+    await backAsks();
+    await P.drop();
+    await act(() => new Promise<void>((done) => setTimeout(done, 20)));
+    expect([message(), P.address().get("gui")], "đồng ý rồi mà không đi").toEqual([null, null]);
+  });
+
+  it("a draft opened with a code, and another code typed since: the typed one stays", async () => {
+    await openOver("/", "");
+    await act(async () => openSeededDraftAddress("ZZ-9"));
+    await P.settle();
+    const code = () => document.querySelector<HTMLInputElement>("#draft-unit-code");
+    expect(code()?.value).toBe("ZZ-9");
+    await P.typeIn(code(), "YY-1");
+    await P.typeIn(priceField("draft-list-price"), "7,77");
+    await backAsks();
+    await P.stay();
+    expect([code()?.value, priceField("draft-list-price")?.value], LOST).toEqual(["YY-1", "7,77"]);
   });
 });

@@ -9,6 +9,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { answerable, dungYen } from "./dung-yen";
 import { callGone, panel, saveCall } from "./goi-y-tra-loi-cuoc-goi";
+import { heldOn } from "./goi-y-tra-loi-doc-trang";
 import {
   callOfUnit,
   four,
@@ -19,7 +20,7 @@ import {
   STATES,
   suggests,
 } from "./goi-y-tra-loi-trang-thai";
-import { doors, pressed, said, type Said } from "./hop-thu-du-lieu";
+import { came, doors, pressed, said, type Said } from "./hop-thu-du-lieu";
 import type { State } from "./hop-thu-trang-thai";
 import { chupAnh, pageReady, suaTrang } from "./sua-trang";
 
@@ -39,6 +40,19 @@ async function open(page: Page, all: Said, path = "/inbox/c0") {
   return got;
 }
 
+/** What goes may fade for a moment; held longer than this, it is still there. */
+const GONE_MS = 5_000;
+/** No element of the page says one of these alone, drawn or not. */
+async function goneFrom(page: Page, name: string, words: readonly string[]) {
+  for (const gone of words)
+    await expect
+      .poll(async () => (await heldOn(page)).includes(gone), {
+        message: `${name} still holds ${gone}`,
+        timeout: GONE_MS,
+      })
+      .toBe(false);
+}
+
 /** Comes to a state of the table and reads its words. */
 async function reach(page: Page, name: string, state: State) {
   await page.unrouteAll({ behavior: "ignoreErrors" });
@@ -52,6 +66,7 @@ async function reach(page: Page, name: string, state: State) {
       [typeof sentence === "string" ? "toContain" : "toMatch"](sentence as string & RegExp);
   for (const gone of state.hides ?? [])
     expect((await words()).split("\n"), `${name} still shows ${gone}`).not.toContain(gone);
+  await goneFrom(page, name, state.hides ?? []);
   await expect(
     page.locator('[data-slot="fill-frame"]').locator("button:disabled, [aria-disabled=true]"),
     `${name}: a dimmed button`,
@@ -105,6 +120,18 @@ test("break: a line under the message wider than the window is caught", async ({
     el.style.width = "3000px";
   });
   expect((await frame(page)).wide).toBeGreaterThan(0);
+});
+
+// The oldest of fifty messages: `innerText` does not read it.
+test("break: a word that must be gone, in a message far above the window, is caught", async ({
+  page,
+}) => {
+  const all = said(({ talks }) => void (talks["c9"]!.entries[0] = came(1, "Bỏ qua", 3599)));
+  await open(page, all, "/inbox/c9");
+  const oldest = log(page).getByText("Bỏ qua", { exact: true });
+  await expect(oldest).toHaveCount(1);
+  await expect(oldest).not.toBeInViewport();
+  await expect(goneFrom(page, "c9", ["Bỏ qua"])).rejects.toThrow("c9 still holds Bỏ qua");
 });
 
 /** Goes there by the keyboard, as somebody without a mouse does. */

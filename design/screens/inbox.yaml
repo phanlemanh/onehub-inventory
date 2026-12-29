@@ -143,6 +143,7 @@ states:
   - suggest-saved-before
   - suggest-newer
   - suggest-changed
+  - suggest-changed-other
   - suggest-not-keeper
   - suggest-locked
   - suggest-unkept

@@ -9,6 +9,7 @@ import {
   withCompany,
   type DbClient,
 } from "@/modules/identity/server";
+import { photoStore } from "@/modules/listings/server";
 
 import type { AsksView } from "./ask";
 import { createAskHandlers, type AskHandlers } from "./ask-http";
@@ -16,6 +17,7 @@ import { readAsks } from "./ask-store";
 import { createAssignHandlers, type AssignHandlers } from "./assign-http";
 import { createChannelHandlers, type ChannelHandlers } from "./channel-http";
 import { createInboxHandlers, type ConversationDeps, type InboxHandlers } from "./inbox-http";
+import { createPhotosHandlers, type PhotosHandlers } from "./photos-http";
 import { createPeopleHandlers, type PeopleHandlers } from "./people-http";
 import type { ZaloPeople } from "./relation";
 import { readZaloPeople } from "./relation-store";
@@ -109,6 +111,14 @@ let people: PeopleHandlers | undefined;
 export function peopleHandlers(): PeopleHandlers {
   people ??= createPeopleHandlers({ door: actionDoor, withCompany });
   return people;
+}
+
+let photos: PhotosHandlers | undefined;
+
+/** The handlers behind /api/v1/messaging/photos (row ZL-7). */
+export function photosHandlers(): PhotosHandlers {
+  photos ??= createPhotosHandlers({ door: actionDoor, withCompany, store: photoStore });
+  return photos;
 }
 
 let assigning: AssignHandlers | undefined;

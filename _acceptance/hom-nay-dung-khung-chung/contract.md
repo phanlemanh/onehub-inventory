@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
 screens: [today, inventory]
-status: approved
+status: signed-off
 approved_by: Manh Phan
 approved_at: 2026-12-27
 design_doc: _acceptance/hom-nay-dung-khung-chung/design.md
@@ -305,6 +305,17 @@ Hàng này không đổi quyền của vai nào.
   - Rời khung lúc cuộc gọi đang lưu mà lần lưu hỏng: máy báo đúng căn và vì sao, còn chữ vừa gõ thì mất, như ngăn đáy của điện thoại.
   - Khung chung xét «đang lưu» ngay lúc bấm. Ngăn đáy ghi cuộc gọi và «Đổi giá» trên điện thoại, phần chủ nhà và các hộp nhập thì còn theo lần vẽ cuối: bấm rời đúng khoảnh khắc lần lưu vừa hỏng
     mà màn chưa vẽ lại thì đóng luôn, không hỏi. Có sẵn trên nhánh chính, đọc mã mà thấy, chưa tái hiện; hàng này không đổi.
+  - Hôm nay chưa có nút «Mở lại» khi đóng hộp «Gắn sang căn khác» hay «Đổi người giữ căn» lúc đang lưu mà lần lưu hỏng: máy báo chưa lưu, người
+    dùng phải mở lại hộp và chọn lại. Bảng hàng thì có. Giám sát nhận ngày 28/12, chữa sau 31/12.
+  - Đổi người giữ căn mà mất mạng rồi đóng hộp: lời báo bảo «kiểm tra mạng rồi bấm lại» dù hộp không còn; phải mở lại hộp từ hồ sơ căn.
+    Câu ấy có sẵn ở Bảng hàng trên nhánh chính; hàng này đưa hộp sang thêm Hôm nay. Giám sát nhận ngày 28/12, chữa sau 31/12.
+  - Hồ sơ đã ký `canh-mot-khoi-mot-kieu`: cách phá «Today moves the cursor for a sheet left meanwhile» không còn khớp mã, vì hàng này đổi câu
+    trong `today-screen.tsx`. Chạy trọn bảng phá của hồ sơ ấy thì nó dừng ngay, mã 2, và đã dừng từ PR 460, vì ba mẫu khác cũng lệch; chạy từng
+    cách theo tên thì vẫn được. Tệp bài cũ vẫn chạy; luật «trả lời tới muộn không dời con trỏ» nay do hai cách phá của nhóm `bai-cu` ở hàng này
+    chứng minh, trên đúng tệp bài ấy. Viết lại mẫu cũ sau 31/12.
+  - Cách phá «a person who stays loses the focus with the field that is gone» có hai ca canh, khung hồ sơ và ngăn đáy điện thoại, và đạt khi có ít
+    nhất một ca đỏ. Đã đo tám lượt ngày 28/12: sáu lượt đỏ cả hai ca, hai lượt chỉ đỏ một ca. Trong sáu lượt có ghi tên ca, ca ở khung đỏ cả sáu,
+    ca ở ngăn đáy đỏ năm. Vậy bài kiểm chưa chắc luôn bắt được lỗi mất tiêu điểm ở ngăn đáy. Giám sát quyết để nguyên tới khi khung vào `main`.
   - Đóng thẻ trình duyệt hay tải lại trang thì chữ đang gõ mất, không hỏi. Cuộc gọi dở trên điện thoại thì tải lại chỉ giữ kết quả đã chọn,
     không giữ giá đã gõ.
   - Trên điện thoại, nút Lùi khi ngăn đáy đang mở thì không hỏi, như trước.
@@ -316,3 +327,47 @@ Hàng này không đổi quyền của vai nào.
   - Căn có một lần chào cũ còn mở và một lần chào nhập sau đã đóng: menu «…» ở đầu hồ sơ vẫn làm trên lần chào nhập sau, như ở Bảng hàng.
   - Ô nhắn mở trong khung: phím Tab dừng thêm một lần ở thân khung, như ở mọi hồ sơ, rồi mới tới danh sách tin. Ngăn đáy trên điện thoại không
     có chỗ dừng ấy.
+  - Ô nhắn ở màn thấp (điện thoại xoay ngang): bấm Tab tới «Gửi» thì cạnh dưới của vòng tiêu điểm bị che hết ở 1 trên 10 lúc tại 844×390 và
+    5 trên 10 lúc tại 667×375 (mất 3 trên 3 điểm). Ba cạnh kia thấy đủ, nút vẫn thấy trọn và bấm được. Câu «thấy trọn bốn cạnh» của AC-12 mới
+    đúng ở năm khổ đã đo, chưa đúng ở màn thấp. Ảnh ở `evidence/man-thap/`: hai ảnh bị che, một ảnh đủ. Giám sát nhận ngày 28/12, chữa sau 31/12.
+  - Ở 844×390, khi có hai chủ nhà hoặc chữ dài, «Gửi» của ô nhắn nằm dưới mép và phải cuộn mới thấy.
+  - Bảng hàng ở cửa sổ 768, khi hồ sơ mở bên cạnh: nút «Trạng thái» mất hẳn chữ, chỉ còn mũi tên, và bị nhóm nút bên cạnh đè 7 điểm ảnh; «Toàn màn
+    hình» nằm gần hết dưới khung. Có sẵn trên nhánh chính `bcce9bece`, số đo như nhau (`evidence/so-main-bang-hang.md`). Khung chung bỏ lớp mờ, nên
+    chỗ cắt ấy nay nhìn thấy được cả lúc ghi cuộc gọi. Chưa có quyết định nào nhận chỗ này. Giám sát quyết ngày 29/12: hàng nhỏ riêng sau 31/12.
+  - Đang gõ dở mà chọn sàn khác, bấm «Bỏ thay đổi», rồi việc đổi sàn hỏng (như mất mạng): vẫn ở sàn cũ, chữ đã bỏ, không có câu báo. Đổi sàn hỏng
+    mà im lặng là lỗi có sẵn trên nhánh chính; chữ mất trước khi biết đổi được là do hàng này. Đọc mã mà thấy, chưa chạy. Giám sát quyết ngày
+    29/12: hàng nhỏ riêng sau 31/12.
+  - Các cách phá trong trình duyệt (`rang/pha-trinh-duyet.md`), và cách phá câu báo hỏng (`evidence/bao-hong-dung-cau.md`), chạy bằng tay một lần.
+    Với bảng thứ nhất máy chỉ đếm đủ số dòng; cách thứ hai chưa vào bảng phá nào. Các lần đo sau không tự phá lại. Giám sát nhận ngày 29/12.
+  - Ở điện thoại 360, tên căn dài ở đầu khung bị rút bằng dấu ba chấm: «S1.02-1406» còn «S1.02-1…». Có sẵn trên nhánh chính: so bằng mã, chưa chụp.
+    Chủ kho đã nhận chỗ này ở hồ sơ `bo-truong-theo-loai-hinh` (`d-20261218T235706Z-36`). Hàng riêng cho tiêu đề xuống dòng chưa mở; giám sát xếp sau 31/12.
+  - Cửa sổ 768, người chỉ thuộc một sàn có tên rộng quá chừng 320 điểm ảnh: tên đẩy thẻ trang lấn 7 trong 8 điểm lề phải (đo với tên 44
+    ký tự), khung hồ sơ lệch theo. Tên dài hơn nữa thì trang có thể rộng quá màn: chưa đo. Có sẵn trên nhánh chính: đọc từ mã, khớp số đo trên ảnh
+    của vòng hai. Giám sát xếp sau 31/12.
+  - Đang được đưa về trang cũ mà bấm Lùi thêm lần nữa thì đi luôn, không hỏi lại, chữ đang gõ mất. Đọc từ mã (`src/components/candidate/leave-page.ts`),
+    chưa có bài kiểm. Giám sát nhận ngày 29/12.
+  - `paths` của E4 chưa khai bốn tệp: `src/modules/sharing/ui/copy-panel.tsx`, `src/components/candidate/row-pick.tsx`,
+    `src/modules/listings/ui/record-parts/draft-unit.tsx`, `src/modules/listings/ui/listing-record-draft.tsx`. `paths` của E4B chưa khai hai tệp đầu.
+    Hàng nào sửa các tệp ấy thì chạy lại E4, E4B. (Ngoài-1.)
+  - Ngoài-3 đã chữa trước vòng ba (sổ dòng 68). Kiểm lại ngày 29/12: 78 lượt tệp mà cách phá đụng tới, không thiếu tệp nào.
+- Ngoài-1 (máy định tuyến 2026-12-29, đề xuất S4 known-limits): Hôm nay người dùng không gặp gì khác. Nhưng nếu sau này ai sửa ngăn «Gửi cho khách» hay phần nháp căn làm mất câu hỏi trước khi rời trang, bộ kiểm có thể không tự đo lại, và người dùng mất chữ đang gõ mà không ai biết trước. — `_acceptance/hom-nay-dung-khung-chung/evals.yaml`
+- Ngoài-2 (máy định tuyến 2026-12-29, đề xuất S4 known-limits): Khi đang đổi người giữ căn mà người khác vừa chuyển căn về chưa ai giữ, câu báo bị cụt, dạng «S1-0703 vừa được đổi cho .», nên người dùng không hiểu chuyện gì vừa xảy ra. — `src/modules/listings/ui/record-parts/keeper-change.tsx`
+- Ngoài-3 (máy định tuyến 2026-12-29, đề xuất S4 known-limits): Người dùng chưa gặp gì ngay lúc này. Rủi ro là sau một lần sửa sau, vài phần về ghi cuộc gọi và giá được coi là đã kiểm trong khi thật ra chưa kiểm lại. — `_acceptance/hom-nay-dung-khung-chung/evals.yaml`
+- Ngoài-4 (máy định tuyến 2026-12-29, đề xuất S4 known-limits): Đang gõ dở mà đổi sàn, chọn «Bỏ thay đổi» rồi việc đổi sàn bị hỏng (mất mạng, lỗi máy chủ, hết phiên), thì chữ đã mất, sàn vẫn như cũ và không có câu nào cho biết vì sao. — `src/app/(app)/company-switch.tsx`
+- Ngoài-5 (máy định tuyến 2026-12-29, đề xuất S4 known-limits): Hiện người dùng chưa gặp gì từ điểm này. Nếu sau này lần lưu hỏng bị báo nhầm là đã lưu khi người dùng đã đóng hộp, bộ kiểm có thể không phát hiện ra. — `tests/hom-nay-dung-khung-chung/left-while-saving.test.tsx`
+- Ngoài-6 (máy định tuyến 2026-12-29, đề xuất S4 known-limits): Người dùng không thấy gì trực tiếp. Một phần kiểm trên trình duyệt chỉ được thử làm hỏng bằng tay một lần, nên về sau nó có thể không còn bắt được lỗi mà không ai biết. — `_acceptance/hom-nay-dung-khung-chung/rang/chay.mjs`
+- Ngoài-7 (máy định tuyến 2026-12-29, đề xuất S4 known-limits): Người dùng không thấy gì khác. Rủi ro chỉ ở người sửa sản phẩm sau này: hai phần khác việc mang cùng một tên nên dễ lấy nhầm. — `src/modules/listings/ui/use-record-edit.tsx`
+- Ngoài-8 (máy định tuyến 2026-12-29, đề xuất S4 known-limits): Khi căn đang mở đã rời danh sách từ trước rồi mới ghi cuộc gọi, lưu xong con trỏ có thể nhảy sang khung việc kia hoặc lên đầu trang, dù khung cũ còn dòng cần gọi. — `src/modules/workspace/ui/today-state.ts`
+- Ngoài-9 (máy định tuyến 2026-12-29, đề xuất S4 known-limits): Chưa thấy lỗi nào với người dùng. Nhưng nếu sau này chọn «Bỏ thay đổi» chỉ đóng khung mà không đi tới nơi đã bấm, bộ kiểm tự động có thể không phát hiện. — `tests/e2e/roi-trang-hoi-truoc.spec.ts`
+- Ngoài-10 (máy định tuyến 2026-12-29, đề xuất S4 known-limits): Chưa thấy lỗi nào với người dùng. Bài kiểm trên trình duyệt có thể báo đạt mà chưa thật sự xem các phần hồ sơ của căn còn hay đã mất khi trang đọc lại. — `tests/e2e-db/hom-nay-doc-lai.spec.ts`
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-29:
+  - Ngoài-1: phép đo việc rời trang chưa tự chạy lại khi ai đó sửa ngăn «Gửi cho khách» hay phần nháp căn; người sửa phải nhớ chạy lại E4, E4B.
+  - Ngoài-2: đổi người giữ căn mà người khác vừa để căn ấy không ai giữ thì câu báo bị cụt, thiếu tên.
+  - Ngoài-3: năm phép đo từng thiếu tên tệp sản phẩm; đã khai thêm trước vòng ba, ghi lại vì dáng lỗi này đã lặp.
+  - Ngoài-4: đang gõ dở mà đổi sàn, bấm «Bỏ thay đổi» rồi đổi sàn hỏng: vẫn ở sàn cũ, chữ đã mất, không có câu báo.
+  - Ngoài-5: lần lưu hỏng bị báo nhầm là đã lưu, sau khi hộp đã đóng, thì bài kiểm này có thể không thấy.
+  - Ngoài-6: vài cách phá trong trình duyệt mới thử bằng tay một lần; máy chỉ đếm đủ dòng.
+  - Ngoài-7: hai hàm khác việc cùng mang tên `useRecordEdit`; người dùng không thấy gì khác.
+  - Ngoài-8: căn đã rời danh sách rồi mới ghi cuộc gọi: lưu xong con trỏ có thể sang khung việc khác hoặc lên đầu trang.
+  - Ngoài-9: sau «Bỏ thay đổi», bài kiểm ở ô tìm, phím tắt và nút Lùi chưa đo nơi tới.
+  - Ngoài-10: bài kiểm lúc trang đọc lại có thể báo đạt khi chưa xem phần nào của hồ sơ căn.

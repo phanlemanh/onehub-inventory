@@ -1,0 +1,207 @@
+{
+ "feature_plain": "Trong Hộp thư, Đầu chủ gửi được thẻ căn cho chủ nhà kiểm lại, và đưa được ảnh chủ nhà gửi vào ảnh của căn mà không phải lưu về điện thoại.",
+ "will_do": [
+  {
+   "id": "AC-1",
+   "p": "Sẽ dựng thẻ căn từ đúng luật của «Gửi cho khách». Mã căn, tầng chính xác, giá đáy, tên và số chủ nhà, ghi chú, pháp lý không bao giờ nằm trong tin."
+  },
+  {
+   "id": "AC-2",
+   "p": "Sẽ cho thấy nguyên văn thẻ trước khi gửi và bỏ ra được. Mỗi lần bấm «Gửi» là một tin tới đúng một người."
+  },
+  {
+   "id": "AC-4",
+   "p": "Sẽ hiện ảnh chủ nhà gửi ngay trong cuộc trò chuyện, trong vòng 30 giây, cho ai đọc được cuộc ấy: Đầu chủ giữ căn của chủ nhà, người được giao, Trưởng nhóm và Quản trị sàn, kể cả ảnh giấy tờ chưa ai thêm vào căn. Chỉ người giữ căn thêm được ảnh vào căn mình."
+  },
+  {
+   "id": "AC-5",
+   "p": "Sẽ đưa ảnh vào đúng căn, luôn vào ngăn Nội bộ. Chủ nhà có nhiều căn thì hỏi căn nào. Ảnh đã đưa mang dấu và không vào trùng; mã căn chỉ hiện với người giữ căn ấy."
+  },
+  {
+   "id": "AC-8",
+   "p": "Sẽ xoá hẳn ảnh còn ở ngăn Nội bộ khi chủ nhà đòi xoá dữ liệu cá nhân. Ảnh đã sang «Gửi được» ở lại, và Trưởng nhóm thấy từng ảnh ấy trước khi bấm xoá (theo lối khuyên của câu hỏi về xoá)."
+  },
+  {
+   "id": "AC-9",
+   "p": "Sẽ chạy đúng ở bốn khổ màn, sáng và tối, làm được trọn bằng bàn phím."
+  },
+  {
+   "id": "AC-10",
+   "p": "Sẽ được chủ kho thử với Zalo thật: gửi thẻ, nhận ảnh, mở một ảnh lớn trên bản thử, và mở lại một ảnh sau ít nhất 24 giờ. Ảnh mất sớm hơn thế thì chủ kho quyết lại việc sàn không tự giữ ảnh."
+  }
+ ],
+ "wont_do": [
+  {
+   "id": "AC-3",
+   "p": "Chặn gửi khi căn đã khác lúc xem thẻ: đổi giá, thôi chào, đổi người giữ. Tin không đi và màn nói lý do; chữ đang viết còn nguyên."
+  },
+  {
+   "id": "AC-6",
+   "p": "Sẽ KHÔNG để ảnh chủ nhà tự ra tới khách. Chỉ người giữ căn và Trưởng nhóm chuyển sang «Gửi được», ở hồ sơ căn. Điều kiện Sẵn sàng bán không đổi."
+  },
+  {
+   "id": "AC-7",
+   "p": "Sẽ KHÔNG im lặng khi ảnh không lấy được: Zalo không còn giữ, quá cỡ, hỏng, hết chỗ. Mỗi trường hợp có một câu nói rõ, ảnh tốt vẫn vào."
+  },
+  {
+   "id": "OOS-1",
+   "p": "Không gửi ảnh từ sản phẩm ra Zalo; việc ấy ở hàng gửi căn cho khách mua qua Zalo, trừ khi chủ kho chọn thẻ kèm ảnh bìa."
+  },
+  {
+   "id": "OOS-2",
+   "p": "Không gửi căn cho khách mua, không nhắn từ màn Hôm nay, không đọc tin để gợi ý ghi. Mỗi việc có hàng riêng."
+  },
+  {
+   "id": "OOS-3",
+   "p": "Ảnh gửi dạng tệp, video, ghi âm và ảnh cũ trước khi có tính năng này vẫn phải mở trên điện thoại."
+  },
+  {
+   "id": "OOS-4",
+   "p": "Không đưa ảnh thẳng vào «Gửi được», không tự đưa ảnh vào căn khi không ai bấm, không đoán căn từ lời nhắn."
+  },
+  {
+   "id": "OOS-5",
+   "p": "Không tự nhận ra ảnh trùng theo hình, không tự nhận ra ảnh giấy tờ."
+  },
+  {
+   "id": "OOS-6",
+   "p": "Không đổi điều kiện Sẵn sàng bán để tính ảnh."
+  },
+  {
+   "id": "OOS-7",
+   "p": "Không tìm lại ảnh tải tay khi xoá dữ liệu của một người, vì ảnh tải tay không ghi ai chụp."
+  }
+ ],
+ "coverage_plain": [
+  {
+   "i": 0,
+   "p": "Mỗi thông tin của căn: gửi được, nội bộ, còn thiếu (AC-1, thẻ chỉ mang phần gửi được)."
+  },
+  {
+   "i": 1,
+   "p": "Đời của thẻ: chọn, bỏ, căn đổi trước hoặc sau khi bấm, gửi lại, căn đổi sau khi tin đã đi (AC-2, AC-3)."
+  },
+  {
+   "i": 2,
+   "p": "Căn trong danh sách chọn: gửi được, chưa gửi được, người khác giữ, chủ khác, sàn khác (AC-2, AC-3)."
+  },
+  {
+   "i": 3,
+   "p": "Tin đi: chỉ chữ, chỉ thẻ, cả hai, quá dài, đang ở ngăn ghi chú (AC-2, một bấm một tin)."
+  },
+  {
+   "i": 4,
+   "p": "Ảnh tới: một ảnh, nhiều ảnh, kèm lời, gửi dạng tệp, tin cũ (AC-4, AC-7)."
+  },
+  {
+   "i": 5,
+   "p": "Nơi chứa ảnh: đúng của Zalo, hay địa chỉ lạ thì không mở (AC-4, xem ảnh)."
+  },
+  {
+   "i": 6,
+   "p": "Lấy ảnh: được, không còn, quá chậm, đứt, quá cỡ, không phải ảnh, hỏng, hết chỗ, được một phần (AC-5, AC-7)."
+  },
+  {
+   "i": 7,
+   "p": "Chủ nhà một căn hay nhiều căn, và dấu của nhóm ảnh trong sáu tình huống (AC-5, đưa ảnh vào căn)."
+  },
+  {
+   "i": 8,
+   "p": "Bấm trùng: bấm đúp, hai người cùng bấm, gỡ rồi thêm lại, hoàn tác, sang căn khác (AC-5)."
+  },
+  {
+   "i": 9,
+   "p": "Bốn vai, người được giao cuộc và người của sàn khác, với từng việc xem, thêm, kèm thẻ, chuyển ngăn (AC-4, AC-5, AC-6)."
+  },
+  {
+   "i": 10,
+   "p": "Mọi lối ra tới khách, và sáu tình huống xoá dữ liệu (AC-6, AC-8)."
+  },
+  {
+   "i": 11,
+   "p": "Bốn khổ màn, mọi trạng thái, sáng và tối (AC-9)."
+  },
+  {
+   "i": 12,
+   "p": "Zalo giả ở mọi tiêu chí, Zalo thật ở AC-10. Chưa kiểm chứng: Zalo giữ ảnh bao lâu, ảnh nằm ở đâu, nhiều ảnh tới thành mấy tin."
+  }
+ ],
+ "gap_probe_plain": [
+  {
+   "i": 0,
+   "p": "Hai Đầu chủ cùng giữ căn của một chủ nhà: chỗ ghi xem được ảnh, chỗ ghi không. Đã sửa theo luật của Hộp thư: ai giữ một căn của chủ nhà ấy thì xem được."
+  },
+  {
+   "i": 1,
+   "p": "Chưa nói «Gửi lại» khi căn đã đổi. Đã sửa: căn khác thứ đã xem thì tin không đi."
+  },
+  {
+   "i": 2,
+   "p": "Hoàn tác một lần gỡ ảnh có thể ra ảnh trùng. Đã sửa: từ chối và nói ảnh đã có lại trong căn."
+  },
+  {
+   "i": 3,
+   "p": "Dấu của nhóm ảnh chưa rõ khi ảnh nằm ở nhiều căn hoặc bị cố ý bỏ lại. Đã sửa: dấu nêu căn; nút cả nhóm chỉ hiện khi chưa ảnh nào vào căn."
+  },
+  {
+   "i": 4,
+   "p": "Xoá dữ liệu xong, ảnh «Gửi được» ở lại mà không ai biết là ảnh nào. Đã sửa: hộp xoá cho thấy từng ảnh trước khi bấm."
+  },
+  {
+   "i": 5,
+   "p": "Sàn không tự giữ ảnh nên có thể mất ảnh, mà chủ kho chưa được nghe. Đã sửa: nói thẳng trên trang; mất trước 24 giờ thì chủ kho quyết lại."
+  },
+  {
+   "i": 6,
+   "p": "Ảnh rất lớn có thể không mở được trên bản chạy thật. Đã sửa cách trả ảnh; lần thử thật phải mở và thêm một ảnh lớn trên bản thử thì mới tính là xong."
+  },
+  {
+   "i": 7,
+   "p": "Số đo một tuần lẫn với mốc 27/12. Đã tách làm hai."
+  },
+  {
+   "i": 8,
+   "p": "Lý do ở câu hỏi về xoá nói khách đang xem sẽ mất ảnh, mà sản phẩm không còn trang khách. Đã viết lại đúng giá của từng lối."
+  },
+  {
+   "i": 9,
+   "p": "Trang nói gỡ ảnh rồi hoàn tác được 30 ngày. Thật ra chỉ ngay lúc gỡ; 30 ngày là thời gian sàn còn giữ. Đã sửa."
+  },
+  {
+   "i": 10,
+   "p": "Chưa nói nhiều khả năng xong sau 27/12. Đã nói thẳng trên trang."
+  },
+  {
+   "i": 11,
+   "p": "Dấu của ảnh có thể để lộ mã căn người khác giữ. Đã sửa: họ chỉ thấy «Đã vào ảnh của một căn khác»."
+  },
+  {
+   "i": 12,
+   "p": "Chưa nói cách chặn tin khi căn đổi sau lúc bấm. Đã chọn: sàn hỏi lại một câu hẹp, dịch vụ Zalo không đọc được gì của căn."
+  },
+  {
+   "i": 13,
+   "p": "Phần ảnh trong hộp xoá chưa có bài kiểm. Đã thêm; Trưởng nhóm đọc được danh sách ảnh khi phần giao và quyền của Hộp thư đã vào."
+  },
+  {
+   "i": 14,
+   "p": "Ảnh lớn mới chỉ được kiểm tại máy, nơi không có giới hạn ấy. Đã buộc thử trên bản thử."
+  },
+  {
+   "i": 15,
+   "p": "Hai trường hợp chặn gửi chưa có câu nói lý do. Đã viết đủ."
+  },
+  {
+   "i": 16,
+   "p": "Căn chưa gửi được trong danh sách: chỗ ghi bấm được, chỗ ghi không. Đã chốt là không."
+  },
+  {
+   "i": 17,
+   "p": "Chưa có chỗ lưu lời kèm ảnh. Đã thêm."
+  },
+  {
+   "i": 18,
+   "p": "Chưa có bài kiểm sàn khác đọc thẳng ảnh. Đã thêm."
+  }
+ ]
+}

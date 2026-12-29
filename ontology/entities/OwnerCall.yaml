@@ -99,6 +99,16 @@ rules:
       Undoing an import keeps a listing that has a call, as it keeps a listing someone changed, and names it; its calls
       stay.
     implemented_in: src/modules/listings/create.ts
+  - id: call-waits-for-the-net-typed
+    description: >-
+      While the net to seller is the price typed last and gives no asking price — its words are not understood, or the
+      brokerage rate is out of range — the call is not sent, whatever its outcome, and a sentence says why. The asking
+      price the net had given goes, and the one that stood before it comes back: a price a person typed is never dropped
+      in silence (row gia-chua-ro-don-vi).
+    implemented_in: src/modules/listings/ui/record-parts/call-mode-rules.ts
+    functions:
+      - src/modules/listings/ui/record-parts/call-mode-rules.ts#buildCall
+      - src/modules/listings/ui/record-parts/call-calc.tsx#follow
 
 lifecycle:
   create: { action: recordOwnerCall }

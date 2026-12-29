@@ -59,7 +59,7 @@ thì năm lối rời hồ sơ vẫn hỏi, kể cả lúc câu trả lời hỏ
 
 ## Chỉ bỏ một thiết lập không còn
 
-`tests/don-mot-kieu/call.test.tsx` (2 chỗ), `choice.test.tsx`, và hàm mở ngăn của `ghi-cuoc-goi-moi-trang-thai.test.tsx`: bỏ `writes="call"`. Ngăn nay
+`tests/don-mot-kieu/call.test.tsx` (2 chỗ), `choice.test.tsx`, hàm mở ngăn của `ghi-cuoc-goi-moi-trang-thai.test.tsx`, và hàm mở ngăn của `gia-chua-ro-don-vi-man.test.tsx` (khi ghép hàng giá): bỏ `writes="call"`. Ngăn nay
 chỉ có một cách ghi là cuộc gọi, nên không còn gì để chọn. Không ca nào đổi vì việc này. `call-memory.test.tsx` cũng bỏ thiết lập ấy; các ca của nó đổi
 thêm theo mục dưới.
 

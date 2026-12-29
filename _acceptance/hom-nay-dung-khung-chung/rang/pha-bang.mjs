@@ -12,6 +12,8 @@ const GUARD = "tests/behavior-guard.test.ts";
 const STATE = "src/modules/workspace/ui/today-state.ts";
 const LEFT = "tests/mot-khoi-mot-kieu/today.test.tsx";
 const LOST = "tests/don-mot-kieu/call-memory.test.tsx";
+const SWITCH = "src/app/(app)/company-switch.tsx";
+const ASKS_FIRST = "askOpenRecord(() => void move(companyId).then(resolve));";
 /** The finder sees nothing in a sample that opens a panel on the right. */
 const MISSED = "expected [] to deeply equal [ Array(1) ]";
 
@@ -235,6 +237,110 @@ export const BREAKS = [
     all: true,
   },
   // AC-4
+  {
+    of: "roi",
+    name: "the send panel reads its address while the browser is on its way back",
+    edits: [
+      [
+        `${C}/record-panel.tsx`,
+        "const sendOpenNow = heldWhileAway(() => sendOpenIn(window.location.search));",
+        "const sendOpenNow = () => sendOpenIn(window.location.search);",
+      ],
+    ],
+    check: [`${T}/leave-page.test.tsx`, "a message typed in the send panel"],
+    want: "câu hỏi tự biến mất",
+  },
+  {
+    of: "roi",
+    name: "the draft reads its code while the browser is on its way back",
+    edits: [
+      [
+        `${C}/record-panel.tsx`,
+        "const draftSeedNow = heldWhileAway((): string =>",
+        "const draftSeedNow = ((read: () => string) => read)((): string =>",
+      ],
+    ],
+    check: [`${T}/leave-page.test.tsx`, "another code typed since"],
+    want: "chữ đang gõ mất",
+  },
+  {
+    of: "roi",
+    name: "signing out asks nothing",
+    edits: [
+      [
+        "src/app/(app)/account-menu.tsx",
+        "askOpenRecord(() => void signOutHere())",
+        "void [askOpenRecord, signOutHere()]",
+      ],
+    ],
+    check: [`${T}/leave-by-menu.test.tsx`, "«Đăng xuất»: asks"],
+    want: "đã gọi máy chủ khi chưa hỏi",
+    all: true,
+  },
+  {
+    of: "roi",
+    name: "another company of the account menu asks nothing",
+    edits: [[SWITCH, ASKS_FIRST, "void [askOpenRecord, move(companyId).then(resolve)];"]],
+    check: [`${T}/leave-by-menu.test.tsx`, "«Đổi sàn» của menu tài khoản: asks"],
+    want: "đã gọi máy chủ khi chưa hỏi",
+    all: true,
+  },
+  {
+    of: "roi",
+    name: "another company of the top bar asks nothing",
+    edits: [[SWITCH, ASKS_FIRST, "void [askOpenRecord, move(companyId).then(resolve)];"]],
+    check: [`${T}/leave-by-menu.test.tsx`, "tên sàn trên thanh đầu: asks"],
+    want: "đã gọi máy chủ khi chưa hỏi",
+    all: true,
+  },
+  {
+    of: "roi",
+    name: "the companies of the top bar stay open under the question",
+    edits: [[SWITCH, "value={c.id} closeOnClick>", "value={c.id}>"]],
+    check: [`${T}/leave-by-menu.test.tsx`, "tên sàn trên thanh đầu: asks"],
+    want: "bảng chọn còn mở dưới câu hỏi",
+    all: true,
+  },
+  {
+    of: "roi",
+    name: "the company being worked in is asked about as another is",
+    edits: [[SWITCH, 'if (companyId === currentId) resolve("done");\n      else ', ""]],
+    check: [`${T}/leave-by-menu.test.tsx`, "the company being worked in"],
+    want: "hỏi khi không rời gì",
+    all: true,
+  },
+  // Each box of the call, no longer counted as typed on its own.
+  ...[
+    ["price", "(draft.price !== null && draft.price !== startPrice) ||", ""],
+    ["gross", "(draft.price !== null && draft.price !== startPrice) ||", ""],
+    ["net", "typedNet !== undefined ||", ""],
+    ["broker", "draft.closeDate !== startDate ||\n    typedBroker !== null;", "draft.closeDate !== startDate;"],
+    ["close-price", 'draft.closePrice.trim() !== "" ||', ""],
+    ["close-date", "draft.closeDate !== startDate ||\n", ""],
+    ["legalStatus", "Object.keys(draft.answers).length > 0 ||", ""],
+    ["financing", "Object.keys(draft.answers).length > 0 ||", ""],
+    ["floor", 'draft.floor.trim() !== "" ||', ""],
+    ["note", 'draft.note.trim() !== "" ||', ""],
+  ].map(([box, was, now]) => ({
+    of: "roi",
+    name: `the box «${box}» typed in alone is dropped without a question`,
+    edits: [[`${P}/call-mode.tsx`, was, now]],
+    check: [`${T}/words-left.test.tsx`, `asks before the words of «${box}»`],
+    want: `đóng mà không hỏi: ${box}`,
+  })),
+  {
+    of: "roi",
+    name: "a rate as the machine filled it is asked about",
+    edits: [
+      [
+        `${P}/call-mode.tsx`,
+        "calcNow && calcNow.broker !== calcFirst?.broker ? calcNow.broker : null",
+        "calc ? calc.broker : null",
+      ],
+    ],
+    check: [`${T}/words-left.test.tsx`, "does not ask about «broker»"],
+    want: "chữ như máy điền mà vẫn hỏi: broker",
+  },
   {
     of: "roi",
     name: "links are not heard",
@@ -922,6 +1028,63 @@ export const BREAKS = [
     ],
     check: [`${T}/record-stays.test.tsx`, "says why, draws nothing of the unit"],
     want: "không nói vì sao căn không còn",
+  },
+  // Each box of the call, left out of the words to copy on its own.
+  ...[
+    ["price", "[CALL_COPY.newPrice, typed.price],", ""],
+    ["gross", "[CALL_COPY.newPrice, typed.price],", ""],
+    ["net", '[w("NetToSeller"), typed.net],', ""],
+    ["broker", '[`${w("BrokerageFee")} %`, typed.broker],', ""],
+    ["close-price", '[w("ClosePrice"), typed.closePrice],', ""],
+    ["close-date", '[w("CloseDate"), typed.closeDate],', ""],
+    ...["legalStatus", "financing"].map((detail) => [
+      detail,
+      "const said = typed.answers[detail];",
+      `const said = detail === "${detail}" ? undefined : typed.answers[detail];`,
+    ]),
+    ["floor", "[COMPARE_COPY.field.label, typed.floor],", ""],
+    ["note", "return [...lines, typed.note.trim()]", "return [...lines]"],
+  ].map(([box, was, now]) => ({
+    of: "doc-lai-that",
+    name: `the words of the box «${box}» are not there to be copied`,
+    edits: [[`${P}/call-words.ts`, was, now]],
+    check: [`${T}/words-left.test.tsx`, `keeps what stood in the box «${box}»`],
+    want: `chữ đang gõ mất: ${box}`,
+  })),
+  {
+    of: "doc-lai-that",
+    name: "a box of the call comes that no case knows",
+    edits: [[`${P}/call-calc.tsx`, 'data-call-field="broker"', 'data-call-field="rate"']],
+    check: [`${T}/words-left.test.tsx`, "has no box beside these"],
+    want: "một ô của cuộc gọi chưa có ca",
+  },
+  {
+    of: "doc-lai-that",
+    // Two guards hold it since PR 464: the words leave the price out, and the calculator puts the price of before back. With the
+    // first alone gone, one case of the three turns red and the second guard covers the other two; the tests are no weaker. The
+    // second has a break of its own: «E1 · the price of the earlier keys stays», _acceptance/gia-chua-ro-don-vi/rang/pha-thu.sh.
+    name: "the price before the net is copied beside it",
+    edits: [
+      [`${P}/call-mode.tsx`, "netAlone === null ? draft.price : null", "draft.price"],
+      [
+        `${P}/call-calc.tsx`,
+        "return { calc, typed: before === undefined ? typed : before };",
+        "return { calc, typed };",
+      ],
+    ],
+    check: [`${T}/words-left.test.tsx`, "leaves out the price"],
+    want: "chép cả giá người dùng đã thay",
+    all: true,
+  },
+  {
+    of: "doc-lai-that",
+    name: "the net is copied beside the price it gave",
+    edits: [
+      [`${P}/call-mode.tsx`, "netAlone === null ? draft.price : null", "draft.price"],
+      [`${P}/call-mode.tsx`, " && !grossAfter(calcNow, ready ?? [])", ""],
+    ],
+    check: [`${T}/words-left.test.tsx`, "says the price a net gives"],
+    want: "một giá mà chép hai dòng",
   },
   {
     of: "doc-lai-that",

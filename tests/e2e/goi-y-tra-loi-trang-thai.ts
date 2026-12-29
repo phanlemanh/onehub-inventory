@@ -1,4 +1,4 @@
-// The fifteen rows of the inbox that row ZL-6 adds, from the state table the owner approved
+// The sixteen rows of the inbox that row ZL-6 adds, from the state table the owner approved
 // (_acceptance/tra-loi-thanh-ket-qua-goi/design.md): how to come to each, and the words that must be read there, written by hand
 // from the table and never read from the code. The four rows of the settings page are in tests/e2e-db/goi-y-tra-loi-cong-tac.ts,
 // where there is a company admin; the two of Today wait for row ZL-5.
@@ -196,6 +196,22 @@ export const STATES: Record<string, State> = {
     hides: NEXT,
   },
   changed: refused("changed", "Chưa ghi: căn vừa đổi. Xem lại căn rồi ghi."),
+  // Its price did not move: what the machine read still holds, and is offered again with the unit as it is now.
+  "changed-other": {
+    path: TALK,
+    change: both(one(lowered), (all) => {
+      all.told = { notRecorded: "changed" };
+      const again = offer({ ...lowered, version: 2 });
+      all.after = { suggestion: { id: "s1", under: UNDER, offers: { kind: "one", offer: again } } };
+    }),
+    then: pressed("Ghi kết quả", "Chưa ghi: căn vừa đổi."),
+    says: [
+      "Chưa ghi: căn vừa đổi. Xem lại căn rồi ghi.",
+      FROM,
+      "Hạ giá: 4,2 tỷ còn 4,1 tỷ",
+      ...NEXT,
+    ],
+  },
   "not-keeper": refused("not-keeper", "Chưa ghi: bạn không còn giữ căn này."),
   locked: refused("locked", "Chưa ghi: cuộc này đang khoá gửi, chưa chắc người nhắn là chủ nhà."),
   "unkept-claim": unkept("claim", { says: ["Nhận căn"], hides: ["Đổi người giữ"] }),

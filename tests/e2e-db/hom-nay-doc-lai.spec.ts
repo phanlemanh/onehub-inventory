@@ -108,6 +108,8 @@ async function start(browser: Browser, info: TestInfo, tag: string) {
   await note(page).fill(NOTE);
   await page.locator('[data-call-choice="keep"]').click();
   await dungYen(page);
+  // Read by the names they have now: a name that changed would let «nothing of it is left» pass with everything there.
+  expect(await parts(page), "the scene: no part of the record is found").not.toEqual([]);
   return { context, page, id, listed };
 }
 

@@ -3,8 +3,9 @@
 // written out (language.test.ts).
 import { readFileSync } from "node:fs";
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
+import { readingLimits } from "@/modules/messaging/reply-http";
 import type { RecordedLine, ShownOffer } from "@/modules/messaging/reply/view";
 import { CALL_COPY } from "@/modules/listings/ui/record-parts/call-copy";
 import { READING_COPY, readingLine } from "@/modules/messaging/ui/copy";
@@ -18,6 +19,8 @@ import {
 } from "@/modules/messaging/ui/reply/copy";
 
 import { STATES } from "./e2e/goi-y-tra-loi-trang-thai";
+
+vi.mock("server-only", () => ({}));
 
 const view = { on: false, shut: null, spent: false, perDay: 200 } as const;
 const on = { ...view, on: true, by: "[Tên] Q", since: "2026-12-24T03:00:00.000Z" } as const;
@@ -51,6 +54,18 @@ describe("the switch for reading what owners reply", () => {
     [{ ...on, shut: "no-key" }, "Chưa bật được: máy chủ chưa nối Claude."],
   ] as const)("%o", (of, sentence) => {
     expect(readingLine(of), "state sentence differs").toBe(sentence);
+  });
+
+  it.each([[{}], [{ ANTHROPIC_API_KEY: "" }]])("says so on a server without a key: %o", (env) => {
+    const { shut, perDay } = readingLimits(env);
+    expect(readingLine({ ...view, shut, perDay })).toBe("Chưa bật được: máy chủ chưa nối Claude.");
+  });
+
+  it("never names a setting of the server in what a person reads", () => {
+    const ofTheServer = /[A-Z]{2,}_|_[A-Z]|\benv\b|https?:|no-key|not-measured|file-not-reviewed/;
+    expect("ANTHROPIC_API_KEY").toMatch(ofTheServer);
+    for (const sentence of Object.values(READING_COPY.shut))
+      expect(sentence).not.toMatch(ofTheServer);
   });
 });
 
@@ -212,7 +227,7 @@ describe("the scenes of the inbox", () => {
     const table = readFileSync("_acceptance/tra-loi-thanh-ket-qua-goi/design.md", "utf8");
     const rows = [...table.matchAll(/^\| ST-inbox-suggest-(\S+) \|/gm)].map(([, id]) => id!);
     const walked = new Set(Object.entries(STATES).map(([name, { row }]) => row ?? name));
-    expect(rows).toHaveLength(15);
+    expect(rows).toHaveLength(16);
     expect([...walked].sort(), "a row of the table is not walked").toEqual([...rows].sort());
   });
 });

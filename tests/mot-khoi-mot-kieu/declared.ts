@@ -103,12 +103,6 @@ export const REASONS: readonly {
   {
     check: "typed",
     file: "src/modules/imports/ui/value-questions.tsx",
-    what: 'choices.values[q.key]?.value ?? ""',
-    why: WHOLE_PAGE,
-  },
-  {
-    check: "typed",
-    file: "src/modules/imports/ui/value-questions.tsx",
     what: "shown",
     why: WHOLE_PAGE,
   },
@@ -174,6 +168,13 @@ export const REASONS: readonly {
     what: "openSeededDraftAddress: go",
     why: "a draft already open takes the code and keeps its words; over anything else it asks",
     proof: [[FRAME_TEST, "openSeededDraftAddress while the draft is open gives it the code"]],
+  },
+  {
+    check: "openers",
+    file: PANEL,
+    what: "openRecordAsked: replaceWithRecord",
+    why: "the way back to a box asks before it calls this; asked here as well, the question would come twice",
+    proof: [["tests/hop-hoi/bang-hang.test.tsx", "typing in another record: asked once"]],
   },
   {
     check: "openers",
@@ -310,6 +311,12 @@ export const REASONS: readonly {
     file: "src/modules/listings/ui/use-filter-address.ts",
     what: 'window.history.replaceState(null, "", url)',
     why: "writes the filters only; the open record stays",
+  },
+  {
+    check: "openers",
+    file: "src/modules/listings/ui/photos/photo-part.tsx",
+    what: 'window.history.replaceState(null, "", `${pathname}?${query}${hash}`)',
+    why: "takes the photo the link named out of the address only; the open record stays (row ZL-7)",
   },
   {
     check: "openers",

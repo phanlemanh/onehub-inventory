@@ -16,9 +16,11 @@ import { LABELS } from "@/generated/labels";
 import { recordPath } from "@/modules/listings";
 
 import type { ConversationRow, ConversationView, EntryView, InboxView } from "../../conversation";
+import { CARD_WORDS } from "./card-copy";
 import { blockSentence, INBOX_COPY, noFindSentence, notConnectedSentence } from "./copy";
 import { InboxDrafts } from "./drafts";
 import { InboxScreen } from "./inbox-screen";
+import { PHOTO_WORDS } from "./photo-copy";
 import { FRAME_MS, pressesKeepTime } from "../../../../../tests/event-clock";
 
 pressesKeepTime();
@@ -148,6 +150,9 @@ const API = "/api/v1/messaging";
 const asked = (method: string, path: string) =>
   calls.filter((c) => c.method === method && c.path === path);
 
+/** A rule of ours that refuses. */
+const conflict = (why: string) => () => Response.json({ error: "conflict", why }, { status: 409 });
+
 const goTo = (path: string) => {
   address.path = path;
   for (const changed of address.listeners) changed();
@@ -176,6 +181,7 @@ beforeEach(() => {
     const known = answers[door] ?? answers[door.replace(/\?conversation=[^&]*$/, "")] ?? 404;
     const answer = await (typeof known === "function" ? known() : known);
     if (answer === "broken") throw new TypeError("Failed to fetch");
+    if (answer instanceof Response) return answer;
     return typeof answer === "number"
       ? Response.json({ error: "x" }, { status: answer })
       : Response.json(answer);
@@ -183,6 +189,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  sessionStorage.clear();
   clearScreenBanner();
   vi.useRealTimers();
   vi.unstubAllGlobals();
@@ -1034,6 +1041,32 @@ describe("one conversation, then another", () => {
     expect(screen.getAllByRole("button", { name: INBOX_COPY.resend })).toHaveLength(1);
   });
 
+  it("«Gửi lại» of a message with a card names that message, and a changed unit is said under it", async () => {
+    answers["GET /inbox/a"] = talk("a", { entries: [went(1, "unclear", { card: {} })] });
+    answers["POST /conversations/t-a/messages"] = conflict("card-moved");
+    await open("/inbox/a");
+    write("đang viết dở");
+    await press(INBOX_COPY.resend);
+    const [sent] = asked("POST", "/conversations/t-a/messages");
+    expect(sent!.body?.again).toBe(went(1, "unclear").id);
+    expect(screen.getByRole("log").textContent).toContain(CARD_WORDS.stale);
+    expect(told).not.toHaveBeenCalled();
+    expect(box().value).toBe("đang viết dở");
+  });
+
+  it("words that are those of a message with a unit: what to do is said, in the box and under a message", async () => {
+    answers["GET /inbox/a"] = talk("a", { entries: [went(1, "unclear")] });
+    answers["POST /conversations/t-a/messages"] = conflict("has-units");
+    await open("/inbox/a");
+    write("Chào anh");
+    await press(INBOX_COPY.send);
+    expect(screen.queryByText(CARD_WORDS.stale), "nothing says to attach the unit").toBeTruthy();
+    expect(box().value).toBe("Chào anh");
+    await press(INBOX_COPY.resend);
+    expect(screen.getByRole("log").textContent).toContain(CARD_WORDS.stale);
+    expect(told).not.toHaveBeenCalled();
+  });
+
   it("«Gửi lại» moved by a message that comes in: a press on its way there sends nothing", async () => {
     const lost = (seq: number, words: string) =>
       went(seq, "not-sent", { why: "offline", text: words } as Partial<Out>);
@@ -1118,6 +1151,65 @@ describe("one conversation, then another", () => {
       await pass(OWN_PRESS_MS + FRAME_MS);
       await finger();
       expect(sent()).toHaveLength(1);
+    });
+
+    it("a press in the frame before the browser tells of it sends nothing, and the next one does", async () => {
+      const grows = await opened();
+      const list = document.querySelector<HTMLElement>("[data-slot=message-scroller-content]")!;
+      vi.spyOn(list, "offsetHeight", "get").mockReturnValue(140);
+      await finger();
+      expect(sent(), "sent again before the browser told that the list moved").toEqual([]);
+      grows();
+      await pass(OWN_PRESS_MS + FRAME_MS);
+      await finger();
+      expect(sent()).toHaveLength(1);
+    });
+
+    /** One line gets as much higher as another gets lower: the list keeps its height, and nothing tells of it. */
+    const trades = (by: number) => {
+      const list = document.querySelector<HTMLElement>("[data-slot=message-scroller-content]")!;
+      vi.spyOn(list.children[1] as HTMLElement, "offsetTop", "get").mockReturnValue(by);
+      return list;
+    };
+
+    it("a list that keeps its height while the messages in it move: a press on its way there sends nothing", async () => {
+      await opened();
+      trades(151);
+      await finger();
+      expect(sent(), "sent again though the message moved in a list of the same height").toEqual(
+        [],
+      );
+      await pass(OWN_PRESS_MS + FRAME_MS);
+      await finger();
+      expect(sent()).toHaveLength(1);
+    });
+
+    it("messages that moved a while ago in a list of the same height: the first press goes", async () => {
+      await opened();
+      trades(151).lastElementChild!.append(document.createElement("i"));
+      await pass(OWN_PRESS_MS + FRAME_MS);
+      await finger();
+      expect(sent(), "a press long after the messages moved is lost").toHaveLength(1);
+    });
+
+    it("a list that takes itself to its end: no press goes while it moves, and the first one after that does", async () => {
+      await opened();
+      const view = document.querySelector("[data-slot=message-scroller-viewport]")!;
+      view.setAttribute("data-autoscrolling", "");
+      fireEvent.scroll(view);
+      await finger();
+      expect(sent(), "sent again by a press while the list went to its end").toEqual([]);
+      view.removeAttribute("data-autoscrolling");
+      await pass(OWN_PRESS_MS + FRAME_MS);
+      await finger();
+      expect(sent()).toHaveLength(1);
+    });
+
+    it("a list that the person scrolls: the press goes", async () => {
+      await opened();
+      fireEvent.scroll(document.querySelector("[data-slot=message-scroller-viewport]")!);
+      await finger();
+      expect(sent(), "held by a scroll of the person").toHaveLength(1);
     });
 
     it("a list that grew for long, stood still and grows again: held anew", async () => {
@@ -1523,3 +1615,95 @@ it.each(["old-account", "number-changed"] as const)(
     for (const said of await foundElsewhere(closed, true)) expect(text()).toContain(said);
   },
 );
+
+// Row ZL-7: the photos of the owner stand as one group, and a card goes with the words, each for whoever keeps a unit here.
+describe("photos and cards in a conversation", () => {
+  const UNIT = {
+    listingId: "00000000-0000-4000-8000-000000000001",
+    unitCode: "S1.01-0905",
+    status: "Active" as const,
+    listPrice: 3_250_000_000,
+    lastConfirmedAt: AT,
+  };
+  const photo = (seq: number): EntryView => ({
+    id: `e${seq}`,
+    seq,
+    kind: "in",
+    body: "photo",
+    wroteAt: AT,
+    photo: { units: [] },
+  });
+  const said = [came(1), photo(2), photo(3), photo(4), went(5, "delivered"), photo(6)];
+  const groups = () => document.querySelectorAll("[data-kind=photos]");
+  it("three together and one after an answer: two groups, in their places among the words", async () => {
+    answers["GET /inbox/a"] = talk("a", { entries: said, myUnits: [UNIT] });
+    await open("/inbox/a");
+    expect(groups()).toHaveLength(2);
+    expect(within(groups()[0] as HTMLElement).getAllByRole("listitem")).toHaveLength(3);
+    const order = [...document.querySelectorAll("[data-kind]")].map((e) =>
+      e.getAttribute("data-kind"),
+    );
+    expect(order).toEqual(["in", "photos", "out", "photos"]);
+    expect(screen.getByRole("button", { name: PHOTO_WORDS.addAll(3, UNIT.unitCode) })).toBeTruthy();
+    expect(asked("GET", "/photos/e2/small")).toHaveLength(1);
+  });
+  it("who reads and keeps no unit of this owner: the photos, and no way to add or attach", async () => {
+    answers["GET /inbox/a"] = talk("a", { entries: said, myUnits: [] });
+    await open("/inbox/a");
+    expect(groups()).toHaveLength(2);
+    expect(screen.queryByRole("button", { name: /^Thêm / })).toBeNull();
+    expect(screen.queryByRole("button", { name: CARD_WORDS.attach })).toBeNull();
+  });
+  it("a photo from before stays the sentence it was", async () => {
+    answers["GET /inbox/a"] = talk("a", {
+      entries: [{ id: "old", seq: 1, kind: "in", body: "photo", wroteAt: AT }],
+      myUnits: [UNIT],
+    });
+    await open("/inbox/a");
+    expect(groups()).toHaveLength(0);
+    expect(text()).toContain("trên điện thoại để xem");
+  });
+  it("a card is read, shown and sent; in another conversation it is not there, and here it still is", async () => {
+    answers["GET /inbox/a"] = talk("a", { myUnits: [UNIT] });
+    answers["GET /inbox/b"] = talk("b", { myUnits: [UNIT] });
+    const card = { listingId: UNIT.listingId, code: UNIT.unitCode, text: "[Thẻ]", digest: "d" };
+    answers[`GET /conversations/t-a/cards/${UNIT.listingId}`] = card;
+    await open("/inbox/a");
+    await press(CARD_WORDS.attach);
+    fireEvent.click(screen.getByRole("menuitem"));
+    await pass();
+    expect(text()).toContain("[Thẻ]");
+    act(() => goTo("/inbox/b"));
+    await pass();
+    expect(text()).not.toContain("[Thẻ]");
+    act(() => goTo("/inbox/a"));
+    await pass();
+    expect(text()).toContain("[Thẻ]");
+    answers["POST /conversations/t-a/messages"] = went(2, "sending", { text: "[Thẻ]" });
+    await press(INBOX_COPY.send);
+    expect(asked("POST", "/conversations/t-a/messages")[0]!.body).toMatchObject({
+      text: "",
+      card: { listingId: UNIT.listingId, digest: "d" },
+    });
+    expect(document.querySelector("[data-slot=card-on-box]")).toBeNull();
+  });
+  it("«Gửi lại» about a unit that has changed: the words and the card chosen since stay on the box", async () => {
+    answers["GET /inbox/a"] = talk("a", {
+      entries: [went(1, "unclear", { card: {} })],
+      myUnits: [UNIT],
+    });
+    const card = { listingId: UNIT.listingId, code: UNIT.unitCode, text: "[Thẻ]", digest: "d" };
+    answers[`GET /conversations/t-a/cards/${UNIT.listingId}`] = card;
+    answers["POST /conversations/t-a/messages"] = conflict("card-moved");
+    await open("/inbox/a");
+    await press(CARD_WORDS.attach);
+    fireEvent.click(screen.getByRole("menuitem"));
+    await pass();
+    write("đang viết dở");
+    await press(INBOX_COPY.resend);
+    expect(asked("POST", "/conversations/t-a/messages")).toHaveLength(1);
+    expect(screen.getByRole("log").textContent).toContain(CARD_WORDS.stale);
+    expect(box().value).toBe("đang viết dở");
+    expect(document.querySelector("[data-slot=card-on-box]")?.textContent).toContain("[Thẻ]");
+  });
+});

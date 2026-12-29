@@ -151,6 +151,29 @@ describe("one row for one reply", () => {
     expect([await fill("X"), await fill("LA"), await fill("LA")]).toEqual([0, 1, 0]);
   });
 
+  it("the unit goes to somebody else: the new keeper reads the reply and records it, the old one neither", async () => {
+    const w = await make("doi_nguoi_giu");
+    const a = await owner(w);
+    const of = { talk: a.talk, suggestion: await read(w, a.talk), unit: a.unit.id };
+    const seen = async (who: Person) =>
+      (
+        await as(w, who, (c) =>
+          c.query("select id from owner_reply_suggestions where conversation_id = $1", [a.talk]),
+        )
+      ).rows.length;
+    expect(await seen("LA"), "the keeper does not read the reply").toBe(1);
+    expect(await seen("X"), "read by who keeps none").toBe(0);
+    expect(await record(w, "X", of), "recorded by who keeps none").toBe("42501");
+    await handOver(w, a.unit.id, "X");
+    // Each is said, whatever the others came to.
+    expect.soft(await record(w, "LA", of), "recorded by who keeps it no more").toBe("42501");
+    expect.soft(await seen("LA"), "read by who keeps it no more").toBe(0);
+    expect.soft(await claim(w, "LA", a.talk, 2), "claimed by who keeps it no more").toBe("42501");
+    expect(await seen("X"), "the new keeper does not read the reply").toBe(1);
+    expect(await claim(w, "X", a.talk, 2)).toBe(1);
+    expect(await record(w, "X", of)).toBe(1);
+  });
+
   // The door asks the same first; this is the database alone, as anything else in the API could write to it.
   it("only of a unit of the owner who wrote: keeping one of another owner writes nothing on this conversation", async () => {
     const w = await make("chu_khac");

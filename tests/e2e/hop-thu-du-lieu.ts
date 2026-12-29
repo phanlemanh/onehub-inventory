@@ -75,6 +75,8 @@ export type Said = {
   /** What the machine reads in the owner's last words (row ZL-6), and what a press on it is told; nothing when not said. */
   reply?: ReplyAnswer;
   told?: Pressed | "forbidden";
+  /** What is suggested after that press; nothing when not said. */
+  after?: ReplyAnswer;
   /** Whose the number is that somebody writes down for a stranger; nobody's when nothing is said. */
   known?: Known;
   /** Whom to call before sending again; without one, no number is surely the owner's. */
@@ -220,8 +222,9 @@ export async function doors(page: Page, all: Said): Promise<{ path: string; body
       return route.fulfill({ json: all.reply ?? ({ suggestion: null } satisfies ReplyAnswer) });
     if (path.endsWith("/reply/dismiss")) return route.fulfill({ json: { dismissed: true } });
     if (path.endsWith("/reply/record") && all.told) {
-      // What was recorded, or refused, is suggested no more.
-      delete all.reply;
+      // What was recorded, or refused, is suggested no more, unless the state says what is.
+      if (all.after) all.reply = all.after;
+      else delete all.reply;
       return all.told === "forbidden"
         ? route.fulfill({ status: 403, json: { error: "forbidden" } })
         : route.fulfill({ json: all.told });

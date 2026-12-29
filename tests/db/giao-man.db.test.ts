@@ -111,16 +111,29 @@ it("nothing is left out in silence: whoever may read a conversation gets the sam
   await named(w, listing, "MAU-01");
   await named(w, second, "MAU-02");
   await give(w, conversation, F, null);
+  const requestId = randomUUID();
   const note = await doors(w, "TL").note(
     new Request("http://127.0.0.1/x", {
       method: "POST",
-      body: JSON.stringify({ requestId: randomUUID(), text: "ghi chú" }),
+      body: JSON.stringify({ requestId, text: "ghi chú" }),
     }),
     conversation,
   );
   expect(note.status).toBeLessThan(300);
 
-  const lead = sorted((await open(w, "TL", owner)).body);
+  // Two things are said to one reader alone (row ZL-7): which press made what they wrote, and which units they keep themself.
+  const told = async (who: Person) => {
+    const { myUnits, ...body } = sorted((await open(w, who, owner)).body);
+    const presses = body.entries.flatMap((e) => ("press" in e ? [e.press] : []));
+    const entries = body.entries.map((e) => {
+      const { press: _, ...rest } = { press: undefined, ...e };
+      return rest;
+    });
+    return { all: { ...body, entries }, presses, mine: myUnits?.map((unit) => unit.unitCode) };
+  };
+  const { all: lead, presses, mine } = await told("TL");
+  expect(presses, "who wrote the note is not told of the press").toEqual([requestId]);
+  expect(mine, "a unit is named as theirs that they do not keep").toEqual([]);
   // The answer itself is whole, so that four empty ones do not pass for the same.
   expect(lead.units).toEqual(["MAU-01", "MAU-02"]);
   expect(lead.keptUnits).toHaveLength(2);
@@ -128,9 +141,16 @@ it("nothing is left out in silence: whoever may read a conversation gets the sam
   expect(lead.keptUnits.map((u) => u.keeper)).toEqual(["other", "other"]);
   expect(lead.inCharge).toHaveLength(3);
   expect(lead.entries.map((e) => e.kind)).toEqual(["in", "assign", "note"]);
-  for (const who of [F, "CA"] as const)
-    expect(sorted((await open(w, who, owner)).body), who).toEqual(lead);
-  expect(sorted((await open(w, "LA", owner)).body)).toEqual({
+  for (const who of [F, "CA"] as const) {
+    const said = await told(who);
+    expect(said.presses, "the press of somebody else is said").toEqual([]);
+    expect(said.mine, "a unit is named as theirs that they do not keep").toEqual([]);
+    expect(said.all, who).toEqual(lead);
+  }
+  const keeper = await told("LA");
+  expect(keeper.presses, "the press of somebody else is said").toEqual([]);
+  expect(keeper.mine, "a unit is named as theirs that they do not keep").toEqual(["MAU-01"]);
+  expect(keeper.all).toEqual({
     ...lead,
     units: ["MAU-01"],
     keptUnits: lead.keptUnits
@@ -200,6 +220,7 @@ it("whoever it was given to is told the name of the owner and nothing else about
       "inCharge",
       "keptUnits",
       "more",
+      "myUnits",
       "name",
       "recorded",
       "unkept",
@@ -208,6 +229,8 @@ it("whoever it was given to is told the name of the owner and nothing else about
       "waiting",
     ].sort(),
   );
+  // They keep none of the units: the field of ZL-7 is there, and says nothing.
+  expect(body.myUnits, "a unit is named as theirs that they do not keep").toEqual([]);
   expect(body.keptUnits.map((u) => Object.keys(u).sort())).toEqual([
     ["keeper", "lastConfirmedAt", "listPrice", "listingId", "status", "unitCode"],
   ]);

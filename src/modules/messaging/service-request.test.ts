@@ -163,6 +163,56 @@ describe("messages and tasks", () => {
     expect(await read({ ...TASKS, ...more })).toBeNull();
   });
 
+  const PICTURE = {
+    small: "https://a.example.test/s.jpg",
+    large: "https://a.example.test/l.jpg",
+    caption: "Phòng khách",
+  };
+  it("bring a photo with its addresses and its words, or without", async () => {
+    const some = [
+      message({ body: { kind: "photo", picture: PICTURE } }),
+      message({ body: { kind: "photo", picture: { ...PICTURE, caption: undefined } } }),
+      message({ body: { kind: "photo", picture: { ...PICTURE, set: { id: "7", index: 0 } } } }),
+      message({ body: { kind: "photo" } }),
+    ];
+    expect(await messages(...some)).toEqual(some);
+  });
+
+  it.each([
+    ["a field we do not know", { ...PICTURE, name: "x" }],
+    ["one address", { small: PICTURE.small }],
+    ["an address that is none", { ...PICTURE, large: "x" }],
+    ["an address of another kind", { ...PICTURE, large: "http://a.example.test/l.jpg" }],
+    ["an address no row can hold", { ...PICTURE, large: `${PICTURE.large}${"a".repeat(2_048)}` }],
+    ["an address with a zero in it", { ...PICTURE, large: `${PICTURE.large}\u0000` }],
+    ["half an emoji in an address", { ...PICTURE, large: `${PICTURE.large}\ud83d` }],
+    ["no picture at all", null],
+  ])("keep a photo without its picture when that has %s", async (_, picture) => {
+    expect(await messages(message({ body: { kind: "photo", picture } }))).toEqual([
+      message({ body: { kind: "photo" } }),
+    ]);
+  });
+
+  it.each([
+    ["are empty", "", undefined],
+    ["are longer than a row", "a".repeat(2_001), undefined],
+    ["hold what the database refuses", "a\u0000b\ud83d", "ab\ufffd"],
+  ])("keep a photo whose words %s", async (_, caption, kept) => {
+    expect(
+      await messages(message({ body: { kind: "photo", picture: { ...PICTURE, caption } } })),
+    ).toEqual([message({ body: { kind: "photo", picture: { ...PICTURE, caption: kept } } })]);
+  });
+
+  it.each([
+    ["no place", { id: "7" }],
+    ["a place no row can hold", { id: "7", index: 40_000 }],
+    ["an id no row can hold", { id: "\u0000", index: 0 }],
+  ])("keep a photo and its picture when its set has %s", async (_, set) => {
+    expect(
+      await messages(message({ body: { kind: "photo", picture: { ...PICTURE, set } } })),
+    ).toEqual([message({ body: { kind: "photo", picture: PICTURE } })]);
+  });
+
   it("keep one odd message from blocking the others", async () => {
     expect(
       await messages(

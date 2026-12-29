@@ -297,7 +297,11 @@ export function CallResultPanel(props: CallResultPanelProps) {
     if (choice !== null && outcomeOf(choice, deal) === "SoldHere") {
       const read = readPrice(closePriceText);
       if (!read.ok)
-        return { kind: "message", text: C.closePriceNeeded(words), field: ids.closePrice };
+        return {
+          kind: "message",
+          text: M.problem("close-price", words, closePriceText),
+          field: ids.closePrice,
+        };
       if (closeDate === "")
         return { kind: "message", text: C.closeDateNeeded(words), field: ids.closeDate };
       input = { ...input, closePrice: read.value, closeDate };

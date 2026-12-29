@@ -2,7 +2,7 @@
 # The grading commands of tra-loi-thanh-ket-qua-goi (row ZL-6), one branch for each eval that is a script. A branch runs its test
 # files whole; when all of them are green it runs the red side: pha.mjs breaks the product in a copy of the tree and asks for the
 # pinned words.
-#   bash …/rang/chay.sh E1..E11 | anh          each has its lane of Postgres (postgres_of); DB_LANE and DB_PORT name another
+#   bash …/rang/chay.sh E1..E11 | anh          on the lane of Postgres zl6, port 5606; DB_LANE and DB_PORT name another
 # No command here reaches the real Claude API: the key is empty for all of them.
 # Exit: 0 when the branch gave what its eval expects, 1 otherwise, 2 for a call that measures nothing.
 #
@@ -11,21 +11,10 @@
 # thu-chay.sh makes each of them fail once and asks this script to say so.
 set -uo pipefail
 cd "$(dirname "$0")/../../.." || exit 2
-# A grading round starts the measures side by side, and two runs of one test file drop each other's scratch database: so there are
-# five Postgres, and the measures of one of them wait for each other (the lock below). A database given in the environment is one for
-# all: then they all wait. The dev server and the stand-in for Claude need nothing: every run claims ports of its own.
-postgres_of() {
-  case "$1" in
-    E2 | E5 | E7) echo "zl6b 5771" ;;
-    E1 | E4) echo "zl6c 5772" ;;
-    E3 | E9 | E11 | E6) echo "zl6d 5773" ;; # E6 runs after every other one
-    # The frames of E11U: whoever looks at them does so while the measures run, and may not wait for one of them.
-    anh) echo "zl6e 5774" ;;
-    *) echo "zl6 5606" ;; # E8, the longest
-  esac
-}
-read -r lane port <<<"$(postgres_of "${1:-}")"
-export ANTHROPIC_API_KEY= NO_COLOR=1 DB_LANE="${DB_LANE:-$lane}" DB_PORT="${DB_PORT:-$port}"
+# One Postgres for all: a grading round runs the measures one after another (chay_rieng in evals.yaml), and whoever starts several by
+# hand sees them wait for each other (the lock below). The dev server and the stand-in for Claude need nothing: every run claims
+# ports of its own.
+export ANTHROPIC_API_KEY= NO_COLOR=1 DB_LANE="${DB_LANE:-zl6}" DB_PORT="${DB_PORT:-5606}"
 RANG=_acceptance/tra-loi-thanh-ket-qua-goi/rang
 fail=0
 
@@ -188,7 +177,7 @@ case "${1:-}" in
     ;;
   # The sample pages open without a sign-in only when no database is named.
   E11)
-    xanh don_vi $T-chu.test.ts $T-khoi.test.tsx src/modules/messaging/reply-http.test.ts src/modules/messaging/ui/inbox/inbox-api.test.ts src/modules/messaging/ui/reading-switch.test.tsx tests/link-types.test.ts tests/ghi-cuoc-goi-mo-hinh.test.ts
+    xanh don_vi $T-anh.test.ts $T-chu.test.ts $T-khoi.test.tsx src/modules/messaging/reply-http.test.ts src/modules/messaging/ui/inbox/inbox-api.test.ts src/modules/messaging/ui/reading-switch.test.tsx tests/link-types.test.ts tests/ghi-cuoc-goi-mo-hinh.test.ts
     # The App Shell loads the doors of the inbox, and with them those of this row.
     xanh don_vi tests/mot-lan-doc.test.tsx tests/bang-hang-khong-du-quyen.test.tsx tests/bang-hang-khong-du-quyen-doi-chung.test.tsx
     # What a person wrote in the panel outlives the conversation on the screen: the whole inbox around it.
@@ -204,11 +193,13 @@ case "${1:-}" in
     do_ pha trinh-duyet E11
     xanh node "$RANG/du-cho.mjs" E11
     ;;
-  # The frames E11U judges.
+  # The frames E11U judges, taken before the round: kiem-anh.sh writes down which version they are of, and says it at the round.
   anh)
     export ZL6_ANH="$PWD/.acceptance-runs/tra-loi-thanh-ket-qua-goi/e11u" ZL6_RANG=anh.pw.ts
+    xanh bash "$RANG/kiem-anh.sh" don
     xanh npx playwright test -c "$RANG/playwright.config.ts"
     xanh env E2E_OWNER_REPLY_MARKS= npx playwright test -c "$RANG/playwright.config.ts"
+    do_ bash "$RANG/kiem-anh.sh" dong
     ;;
   *) echo "usage: chay.sh E1..E11 | anh (E11U is a ui-check, E12 is a command of the kit)" >&2; exit 2 ;;
 esac

@@ -85,6 +85,7 @@ export {
 export { SAVED_VIEW_PARAM, gridView, savedViewHref, storedView } from "./saved-view-api";
 export { savedViewCopy, type SavedViewCopy, type SavedViewLabels } from "./saved-view-copy";
 export { GridVisits } from "./grid-visit";
+export { InventoryWaysBack } from "./ways-back";
 export { MissingViewNote } from "./missing-view";
 export { VIEW_NAME_ON_BUTTON_MAX, ViewsButton, viewsButtonLabel } from "./views-button";
 export {
@@ -145,5 +146,7 @@ export {
   closeChangeKeeper,
   openChangeKeeper,
 } from "./record-parts/keeper-change";
+// Row ZL-7: a photo taken from a conversation is drawn again in the browser as one picked by hand is.
+export { redraw } from "./photos/redraw";
 export type { CallPick } from "./record-parts/call-mode-rules";
 export { useLastCalls } from "./record-parts/last-calls";

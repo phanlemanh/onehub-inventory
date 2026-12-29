@@ -71,6 +71,13 @@ export function useInDialog(): boolean {
 }
 
 /**
+ * How a box answers, read from the source by tests/hop-hoi/canh.test.ts (row hop-hoi-mot-cach-tra-loi). `typed`: left while
+ * it saves, its words go to the screen (`onLeft`, way-back.ts). `answer`: nothing is typed, and its button waits until it
+ * can have been read (`irreversible`). `exempt`: neither, and why.
+ */
+export type HowABoxAnswers = "typed" | "answer" | { exempt: string };
+
+/**
  * A short form in a dialog (row 9, the one way a screen asks for a few fields): title, one sentence of what happens,
  * the fields, «Thôi» and the submit button. Enter submits, Esc closes and focus returns to the button that opened
  * it. The submit button is disabled only while `busy` (it then says `busyLabel`): pressed while `missing` returns
@@ -97,11 +104,14 @@ export function FormDialog({
   focusSubmit = false,
   focusCancel = false,
   askBeforeDiscard = true,
+  resumed = false,
   irreversible,
   closeLabel = FRAME_COPY.confirm.cancel,
   hideSubmit = false,
   children,
 }: {
+  /** How it keeps what is typed and how it takes an answer; every use in the product says it (`HowABoxAnswers`). */
+  box?: HowABoxAnswers;
   /**
    * The button that opens the dialog (e.g. `<Button />`) and its label. Absent when something else opens it through
    * `open` (an item of a «…» menu, row 2c); focus then goes back to what had it before the dialog opened.
@@ -141,6 +151,11 @@ export function FormDialog({
    */
   askBeforeDiscard?: boolean;
   /**
+   * The box came back with words an earlier one could not save (way-back.ts): it opens on them, and they are unsaved all
+   * the same, so leaving asks though nothing was typed since (row hop-hoi-mot-cach-tra-loi).
+   */
+  resumed?: boolean;
+  /**
    * For a send that cannot be taken back and is ready as the dialog opens: what it is about, as a key. The submit button
    * takes no press that comes too soon for anyone to have read the dialog, such as the second one of a double click; the
    * pause begins again when the key changes (row NQ-B). Absent, the button takes every press.
@@ -151,8 +166,10 @@ export function FormDialog({
   /**
    * There is nothing to send now: the submit button goes and only the closing button stays. Enter in a field then sends
    * nothing and asks for nothing missing, though a browser still submits a form of one field without that button.
+   * `"room"`: it comes by itself in a moment, so its room is kept, empty, and the closing button does not move when it does: a
+   * press meant for that one never lands on this one (row ZL-7).
    */
-  hideSubmit?: boolean;
+  hideSubmit?: boolean | "room";
   children: ReactNode;
 }) {
   const submitRef = useRef<HTMLButtonElement>(null);
@@ -187,9 +204,10 @@ export function FormDialog({
     opened.current = form ? formState(form) : null;
   }, []);
   const changed = () =>
-    formRef.current !== null &&
-    opened.current !== null &&
-    formState(formRef.current) !== opened.current;
+    resumed ||
+    (formRef.current !== null &&
+      opened.current !== null &&
+      formState(formRef.current) !== opened.current);
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (busy || refused || hideSubmit) return;
@@ -296,6 +314,11 @@ export function FormDialog({
             <DialogClose ref={cancelRef} render={<Button type="button" variant="outline" />}>
               {closeLabel}
             </DialogClose>
+            {!refused && hideSubmit === "room" ? (
+              <div aria-hidden className="invisible flex flex-col">
+                <Button type="button">{submitLabel}</Button>
+              </div>
+            ) : null}
             {refused || hideSubmit ? null : (
               <Button {...unread} ref={submitRef} type="submit" disabled={busy}>
                 {busy ? busyLabel : formError ? FRAME_COPY.retry : submitLabel}

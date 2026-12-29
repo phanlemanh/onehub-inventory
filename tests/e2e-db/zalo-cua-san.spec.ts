@@ -10,7 +10,7 @@ import pg from "pg";
 import type { CodeView } from "@/modules/messaging/channel";
 import { DB_URL } from "../../playwright.db.config";
 import { expect, test } from "../../tools/e2e_templates/fixture";
-import { dungYen } from "../e2e/dung-yen";
+import { answerable, dungYen } from "../e2e/dung-yen";
 import { chupAnh } from "../e2e/sua-trang";
 import { signInWithCode } from "./dang-nhap-vai";
 import {
@@ -248,6 +248,7 @@ test("E10 · chỉ bằng bàn phím", async ({ page }, info) => {
   await page.keyboard.press("Enter");
   await expect(button(page, "Giữ kết nối")).toBeFocused();
   await reach("Ngắt");
+  await answerable(button(page, "Ngắt"));
   await page.keyboard.press("Enter");
   await expect(settings(page)).toHaveAttribute("data-state", "disconnected");
   await until(() => w.keyHash() === null, "key file left", 10_000);

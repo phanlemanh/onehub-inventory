@@ -5,6 +5,7 @@ import { randomUUID } from "node:crypto";
 import { expect, type Page } from "@playwright/test";
 
 import { pressAnswer } from "../e2e/dung-yen";
+import { heldOn } from "../e2e/goi-y-tra-loi-doc-trang";
 import { give, hidden, letGo, openTalk, pagesOf, type Scenes, writes } from "./giao-san";
 import { door, enter, entryOf, openInbox, PHONE } from "./hop-thu-san";
 import {
@@ -230,6 +231,11 @@ scene("E8 · dòng «Đã ghi» không mang ghi chú hay giá đáy", 600_000, a
       expect(text, `call note leaked to ${who}`).not.toContain(NOTE);
       expect(text, `floor price leaked to ${who}`).not.toMatch(/3987654321|3,98|3,99/);
     }
+    // Nor in a part of the page that is not drawn; the owner's words say that the page was read at all.
+    const held = (await heldOn(pages[who])).join("\n");
+    expect(held, `the page of ${who} was not read`).toContain("để 4 tỷ 1");
+    expect(held, `call note held on the page of ${who}`).not.toContain(NOTE);
+    expect(held, `floor price held on the page of ${who}`).not.toMatch(/3987654321|3,98|3,99/);
     // What the owner wrote names the unit; the answer itself must not.
     if (who === "E") {
       const { entries: _entries, ...rest } = told.body;

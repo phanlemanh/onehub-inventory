@@ -39,7 +39,8 @@ const FACTS = [
   "Claude xoá trong 30 ngày, trừ khi luật đòi giữ hay tin bị gắn cờ vi phạm.",
   "Tắt thì không tin nào được gửi đi.",
 ];
-const part = (page: Page) => page.locator('[data-slot="reading-switch"]');
+/** The one people see: while the page streams in, a hidden copy of it stands at the end of the body. */
+const part = (page: Page) => page.locator('[data-slot="reading-switch"]').filter({ visible: true });
 const lever = (page: Page) => page.getByRole("switch", { name: NAME });
 const READING_DOOR = "**/api/v1/messaging/reading";
 /** Whoever asks which side the switch is on gets no answer. */
@@ -79,6 +80,21 @@ async function moveTo(page: Page, company: string) {
   await expect(NOW_IN(page)).toContainText(company);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("menu")).toHaveCount(0);
+}
+
+/** To the foot of the page by the wheel, and no further: past the end macOS lets a page bounce, and a frame shows it there. */
+export async function toTheFoot(page: Page): Promise<void> {
+  const place = () =>
+    page.evaluate(() => {
+      const { scrollHeight, clientHeight, scrollTop } = document.documentElement;
+      return { gone: scrollTop, left: Math.round(scrollHeight - clientHeight - scrollTop) };
+    });
+  const { width, height } = page.viewportSize()!;
+  await page.mouse.move(width / 2, height / 2);
+  await page.mouse.wheel(0, (await place()).left);
+  await expect.poll(async () => (await place()).left, "it never comes to the foot").toBeLessThan(2);
+  expect((await place()).gone, "the page fits the screen: nothing was scrolled").toBeGreaterThan(0);
+  await dungYen(page);
 }
 
 /** One row of the state table: its words, at the four sizes, in light and dark. */
@@ -183,6 +199,41 @@ if (MARKED) {
       await expect(entryOf(theirs.D, "Để 4 tỷ 1")).toBeVisible();
       await nothingOffered(theirs.D, w, "still suggested with reading off");
       expect(w.machine.requests, "asked with reading off").toHaveLength(1);
+    },
+    { reading: false },
+  );
+
+  // A bar stands over the foot of the page on a phone: what is said of the data that leaves may not end under it.
+  scene(
+    "E11 · điện thoại: cuộn hết trang thì đọc trọn bốn câu trên thanh đáy",
+    240_000,
+    async (page, w) => {
+      await page.setViewportSize({ width: 360, height: 800 });
+      await enter(page, w.Q.email);
+      for (const on of [false, true]) {
+        await turn(w, on);
+        await openPage(page);
+        await expect(part(page)).toHaveAttribute("data-state", on ? "on" : "off");
+        await toTheFoot(page);
+        const boxOf = async (slot: string) =>
+          (await page.locator(`[data-slot="${slot}"]`).filter({ visible: true }).boundingBox())!;
+        const [above, below] = [
+          await boxOf("app-shell-top-bar"),
+          await boxOf("app-shell-bottom-bar"),
+        ];
+        for (const fact of FACTS) {
+          const line = await part(page)
+            .getByRole("listitem")
+            .filter({ hasText: fact })
+            .boundingBox();
+          expect(line!.y + line!.height, `under the bar at the foot: ${fact}`).toBeLessThanOrEqual(
+            below.y,
+          );
+          expect(line!.y, `under the bar at the top: ${fact}`).toBeGreaterThanOrEqual(
+            above.y + above.height,
+          );
+        }
+      }
     },
     { reading: false },
   );

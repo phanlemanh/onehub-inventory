@@ -19,14 +19,14 @@ case "${1:-}" in
   khung | goi | luu-xong | roi | qua-768 | nhan | vung-hep | rao | bai-cu) vua && node "$R/chay.mjs" "$1" && node "$R/pha.mjs" "$1" ;;
   # In a browser on the sample company: only the tests. Their red side is that of the unit groups above, and what only a browser sees
   # was broken once in a copy: pha-trinh-duyet.md says how, when and what the tests said.
-  roi-that | khung-that) vua && node "$R/chay.mjs" "$1" ;;
+  khung-that) vua && node "$R/chay.mjs" "$1" ;;
   # Signed in, on Postgres: the lane's own database, started before with `make db-up`. The red side of goi-that is in pha-trinh-duyet.md
-  # and in the group goi.
-  goi-that | quyen-that | doc-lai-that)
+  # and in the group goi; that of roi-that, the half of it on the sample company too, is in the group roi.
+  goi-that | quyen-that | doc-lai-that | roi-that)
     export DB_LANE="${DB_LANE:-khung}" DB_PORT="${DB_PORT:-5742}"
     vua
     node "$R/chay.mjs" "$1"
-    if [ "$1" != goi-that ]; then node "$R/pha.mjs" "$1"; fi
+    case "$1" in quyen-that | doc-lai-that) node "$R/pha.mjs" "$1" ;; esac
     ;;
   # The pictures E12 judges, signed in. They go outside the record: a picture in it would make the record count as changed.
   anh)

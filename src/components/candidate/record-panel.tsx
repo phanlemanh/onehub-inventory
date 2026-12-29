@@ -37,9 +37,10 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { Dialog } from "@base-ui/react/dialog";
 
 import { GRID_COPY } from "./grid-copy";
-import { useAskBeforeLeavingPage, type PlaceOf } from "./leave-page";
+import { isAwayFromPage, useAskBeforeLeavingPage, type PlaceOf } from "./leave-page";
 import { InDialog } from "./form-dialog";
 import { useOwnPress } from "./own-press";
+import { useHeightVar } from "./height-var";
 import { RECORD_FOOTER_VAR } from "./record-footer";
 import { askBeforeLeaving, askOpenRecord } from "./record-leave";
 import {
@@ -60,20 +61,7 @@ import {
 
 /** The record's footer, measured into RECORD_FOOTER_VAR (./record-footer.ts) while it is shown (row 3g). */
 export function RecordFooter({ children }: { children: ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const root = document.documentElement;
-    const set = () => root.style.setProperty(RECORD_FOOTER_VAR, `${el.offsetHeight}px`);
-    set();
-    const watch = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(set);
-    watch?.observe(el);
-    return () => {
-      watch?.disconnect();
-      root.style.removeProperty(RECORD_FOOTER_VAR);
-    };
-  }, []);
+  const ref = useHeightVar(RECORD_FOOTER_VAR);
   return (
     <div ref={ref} data-slot="record-panel-footer">
       {children}
@@ -165,7 +153,7 @@ export function recordHref(pathname: string, search: string, id: string): string
 export function useRecordHref(): (id: string) => string {
   // The address as the page reads it, like the panel does (window, not the router): a render after any navigation
   // reads it again; the server and the first client render give a link that keeps the page and adds the record.
-  const address = useSyncExternalStore(subscribeAddress, readAddress, () => "");
+  const address = useSyncExternalStore(subscribeAddress, addressNow, () => "");
   return useCallback(
     (id: string) => {
       const at = address.indexOf("?");
@@ -191,16 +179,31 @@ function subscribeAddress(change: () => void): () => void {
   };
 }
 
+/**
+ * `read` of the page's address, for whoever draws from it. What is drawn while the browser is only on its way back to the
+ * page's own entry (leave-page.ts) would read the address of another page, so until it is there the last one read holds.
+ */
+function heldWhileAway<T>(read: () => T): () => T {
+  let last: { value: T } | null = null;
+  return () => {
+    if (last === null || !isAwayFromPage()) last = { value: read() };
+    return last.value;
+  };
+}
+
+const addressNow = heldWhileAway(readAddress);
+
 /** The code the draft is open with (DRAFT_SEED_PARAM), trimmed; empty for the plain draft. */
-const readDraftSeed = (): string =>
-  (new URLSearchParams(window.location.search).get(DRAFT_SEED_PARAM) ?? "").trim();
+const draftSeedNow = heldWhileAway((): string =>
+  (new URLSearchParams(window.location.search).get(DRAFT_SEED_PARAM) ?? "").trim(),
+);
 
 /**
  * Row 12b: the code the draft is open with, read again whenever the page moves its address — the add row stays usable
  * beside the open draft, and Enter there on another code gives the open draft that code.
  */
 export function useDraftSeed(): string {
-  return useSyncExternalStore(subscribeAddress, readDraftSeed, () => "");
+  return useSyncExternalStore(subscribeAddress, draftSeedNow, () => "");
 }
 
 /**
@@ -295,7 +298,7 @@ export function closeRecordAddress(id: string): void {
   window.dispatchEvent(new Event(ADDRESS_EVENT));
 }
 
-const sendOpenNow = () => sendOpenIn(window.location.search);
+const sendOpenNow = heldWhileAway(() => sendOpenIn(window.location.search));
 const sendClosedOnServer = () => false;
 
 /** Row 16: whether the address has the send panel open, read again on every move of the page's address. */
@@ -306,6 +309,14 @@ export function useSendOpen(): boolean {
 /** Opens a record in place of what the panel shows, asking first about what is typed there. */
 export function openRecordAddress(id: string): void {
   leaveOpenRecord(() => replaceWithRecord(id));
+}
+
+/**
+ * Opens a record for a box that stands in it, once the question has been asked (way-back.ts asks it): asked again here
+ * it would come twice. The record that is open already stays as it is.
+ */
+export function openRecordAsked(id: string): void {
+  if (recordIdIn(window.location.search) !== id) replaceWithRecord(id);
 }
 
 /**

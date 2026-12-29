@@ -192,13 +192,14 @@ Trả lời về muộn, khi người dùng đã sang cuộc khác hay đóng ng
 | ST-inbox-suggest-saved-before | inbox | «Đã ghi trước đó: Giữ giá 4,2 tỷ. Bản sửa chưa lưu.» | Mở hồ sơ căn, ghi lại nếu cần |
 | ST-inbox-suggest-newer | inbox | «Chưa ghi: chủ nhà vừa nhắn thêm. Xem tin mới rồi ghi.» | Đọc tin mới |
 | ST-inbox-suggest-changed | inbox | «Chưa ghi: căn vừa đổi. Xem lại căn rồi ghi.» | Mở hồ sơ căn, ghi tay |
+| ST-inbox-suggest-changed-other | inbox | Căn vừa được sửa chỗ khác, giá không đổi: «Chưa ghi: căn vừa đổi. Xem lại căn rồi ghi.», rồi gợi ý hiện lại đủ ba nút | Xem lại căn, bấm ghi lần nữa |
 | ST-inbox-suggest-not-keeper | inbox | «Chưa ghi: bạn không còn giữ căn này.» | Đọc, trả lời như quyền đang có |
 | ST-inbox-suggest-locked | inbox | Bấm lúc cuộc vừa bị khoá: «Chưa ghi: cuộc này đang khoá gửi, chưa chắc người nhắn là chủ nhà.» | Theo lối mở khoá của Hộp thư |
 | ST-inbox-suggest-unkept | inbox | Người thấy căn ấy cạnh cuộc: «Căn S1.01-0905 chưa ai giữ, nên chưa ghi được kết quả từ tin này.»; Đầu chủ có nút «Nhận căn»; Trưởng nhóm có «Đổi người giữ»; Quản trị sàn thấy «Nhờ Trưởng nhóm chọn người giữ.» | Nhận căn hay chọn người giữ, rồi người giữ ghi |
 | ST-inbox-suggest-failed | inbox | «Chưa ghi: sản phẩm đang lỗi.», nút «Ghi lại» | Ghi lại, hoặc ghi tay |
 | ST-inbox-suggest-none | inbox | Không có gì dưới tin: máy không chắc, lỗi, từ chối, hết lượt, tắt | Ghi tay |
 | ST-today-suggest | today | Trong ngăn nhắn, cùng khối và cùng mọi trạng thái như ở Hộp thư; ghi xong thì dòng việc rời khung khi đóng ngăn | Ghi, đóng ngăn |
-| ST-today-prefilled | today | Hồ sơ của căn ở chế độ gọi (điện thoại: ngăn «Kết quả cuộc gọi») mở với kết quả và giá điền sẵn | Sửa, «Lưu» |
+| ST-today-prefilled | today | Hồ sơ của căn ở chế độ gọi (điện thoại: ngăn «Kết quả cuộc gọi») mở với kết quả và giá điền sẵn | Sửa, «Lưu» (trong hồ sơ của căn: «Lưu cuộc gọi») |
 | ST-company-zalo-reading-off | company-zalo | Công tắc «Gợi ý kết quả từ tin của chủ nhà» tắt, bốn câu ở mục «Chữ ra khỏi sàn» | Bật |
 | ST-company-zalo-reading-on | company-zalo | Công tắc bật, cùng bốn câu ấy, «[Tên] Q bật ngày 24/12/2026.» | Tắt |
 | ST-company-zalo-reading-spent | company-zalo | «Hôm nay sàn đã hết 200 lượt đọc tin. Mai máy đọc tiếp.» | Ghi tay tới hết ngày |

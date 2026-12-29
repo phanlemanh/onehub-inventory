@@ -1,6 +1,6 @@
 // Nothing is written until the person presses, and then the unit is as after a call (row ZL-6, E4), through the screen. That each
 // result leaves the unit just as the same call by hand does is measured in tests/db/goi-y-tra-loi-ghi.db.test.ts.
-import { expect } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 import { OWN_PRESS_MS } from "../../src/components/candidate/own-press";
 import { pressAnswer } from "../e2e/dung-yen";
@@ -8,6 +8,7 @@ import { callGone, panel, saveCall } from "../e2e/goi-y-tra-loi-cuoc-goi";
 import { type Scenes, writes } from "./giao-san";
 import { another, enter, entryOf, openInbox, send } from "./hop-thu-san";
 import {
+  type Desk,
   book,
   callsOf,
   desk,
@@ -183,22 +184,28 @@ scene("E4 · bỏ qua là của riêng người bỏ", 420_000, async (page, w, 
   expect(w.calls("send-text"), "a message was sent").toEqual([]);
 });
 
+/** Under the owner's message stands an answer that did not go: what is suggested for that message comes up above it. */
+async function failedUnder(page: Page, w: Desk): Promise<Locator> {
+  const a = await seller(w, 1, "S1.01-0905");
+  w.reads({ "4 tỷ 1": ["PriceLowered", "4 tỷ 1"] });
+  await said(w, a, "Em ơi");
+  await enter(page, w.D.email, a);
+  await expect(entryOf(page, "Em ơi")).toBeVisible();
+  // The answer to it stands under the owner's message: what is suggested there comes up above, and moves it down.
+  await writes(w, a.user, "Để 4 tỷ 1 nhé em");
+  await expect(entryOf(page, "Để 4 tỷ 1")).toBeVisible({ timeout: LOOKED_MS });
+  w.zalo.answerNext({ refuse: 221 });
+  await send(page, "Dạ em nghe");
+  const resend = entryOf(page, "Dạ em nghe").getByRole("button", { name: "Gửi lại" });
+  await expect(resend).toBeVisible({ timeout: LOOKED_MS });
+  return resend;
+}
+
 scene(
   "E4 · gợi ý hiện ra lúc đang bấm «Gửi lại»: không tin nào đi nhầm",
   420_000,
   async (page, w) => {
-    const a = await seller(w, 1, "S1.01-0905");
-    w.reads({ "4 tỷ 1": ["PriceLowered", "4 tỷ 1"] });
-    await said(w, a, "Em ơi");
-    await enter(page, w.D.email, a);
-    await expect(entryOf(page, "Em ơi")).toBeVisible();
-    // The answer to it stands under the owner's message: what is suggested there comes up above, and moves it down.
-    await writes(w, a.user, "Để 4 tỷ 1 nhé em");
-    await expect(entryOf(page, "Để 4 tỷ 1")).toBeVisible({ timeout: LOOKED_MS });
-    w.zalo.answerNext({ refuse: 221 });
-    await send(page, "Dạ em nghe");
-    const resend = entryOf(page, "Dạ em nghe").getByRole("button", { name: "Gửi lại" });
-    await expect(resend).toBeVisible({ timeout: LOOKED_MS });
+    const resend = await failedUnder(page, w);
     const sent = () => w.calls("send-text").length;
     expect(sent()).toBe(1);
     // What the message itself moved is long past: from here on only the suggestion moves anything.
@@ -232,5 +239,20 @@ scene(
 
     await pressOnceRead(resend);
     await until(() => sent() === 2, "the next press was lost too", LOOKED_MS);
+  },
+);
+scene(
+  "E4 · gợi ý hiện ra đã lâu, nút «Gửi lại» đứng yên: bấm một lần là đi",
+  420_000,
+  async (page, w) => {
+    const resend = await failedUnder(page, w);
+    const top = async () => (await resend.boundingBox())!.y;
+    const before = await top();
+    await w.pass(25);
+    await expect(offer(page), "nothing was suggested").toBeVisible({ timeout: LOOKED_MS });
+    expect(await top(), "the scene: the button stays where it was").toBeGreaterThan(before + 20);
+    await page.waitForTimeout(2 * OWN_PRESS_MS);
+    await resend.click();
+    await until(() => w.calls("send-text").length === 2, "held long after it moved", LOOKED_MS);
   },
 );

@@ -7,6 +7,7 @@
 - Số điện thoại, số tài khoản có chữ cái viết thay chữ số vì trông giống: che như số thật. Còn sót hai dạng. Một, số tài khoản hay giấy tờ dùng chữ giống số mà quanh đó không có chữ nào chỉ tài khoản, nhất là khi ngắt thành nhiều nhóm. Hai, số viết trùng khuôn một mã căn có tên toà.
 - Mã cửa, mã cổng, mật khẩu: quanh câu trả lời có chữ nói tới (trong câu hỏi, trong câu trả lời, hay ba tin ngay trên) thì không gửi gì cả, nên không có gợi ý, dù mã viết kiểu gì và đứng ở đâu. Vài chữ còn nghĩa khác, như cửa, cổng, khoá, mã: máy không gửi khi gần đó còn một số không rõ là giá, diện tích, ngày, số căn hay số điện thoại. Còn sót khi không có chữ nào trong danh sách ở gần, hay khi chữ ấy còn nghĩa khác mà mã không có dạng một số như vậy. Chiều ngược lại: câu viết không dấu có chữ trùng mặt chữ cũng có thể không được gửi; chỉ mất gợi ý. Trong 160 tin mẫu, một tin không được gửi (m-150, hỏi mã cửa), và đáp án của nó vốn là không có gợi ý.
 - Tên người của sàn trùng một chữ thường thì chữ ấy trong câu cũng có thể bị che, và nay danh sách tên gồm cả người đã rời sàn. Thử với một sàn mang 116 tên, ghép từ 58 tên phổ biến: 21 trong 160 tin mẫu bị che thêm một hai chữ, giá trong tin vẫn còn, một tin (m-093) mất chữ nói lên kết quả. Chỉ mất gợi ý. Với tên người dùng trong lượt đo thì không tin nào đổi.
+- Người bị gỡ khỏi sàn rồi được mời lại bằng tên khác: sổ thành viên chỉ giữ tên mới. Tên cũ chỉ được che khi còn là tên người viết ở một tin trong chính cuộc ấy.
 - Tên toà gồm toàn chữ cái giống chữ số, viết cách số căn bằng dấu cách, mà số căn có thêm chữ «A»: giá đứng sau có thể bị che nhầm. Chỉ mất gợi ý.
 - Số tài khoản, số giấy tờ dưới tám chữ số hoặc viết giống giá, khi quanh đó không có chữ nào trong danh sách chữ chỉ tài khoản và giấy tờ: không che. Máy nhìn 20 dòng phía trên câu trả lời.
 - Số bàn không kèm mã vùng: đếm theo số chữ số, ngắt nhóm kiểu nào cũng vậy. Từ tám chữ số thì che, trừ khi viết đúng kiểu giá tròn chục nghìn. Bảy chữ số bắt đầu bằng 2 tới 9 thì che. Đứng ngay sau chữ và gạch nối thì từ bảy chữ số là che.
@@ -29,6 +30,10 @@
 
 - Chủ nhà gửi ảnh, ghi âm, tệp hay sticker rồi nhắn chữ ngay sau thì không có gợi ý, dù câu chữ đọc rõ: máy không xem được thứ gửi kèm, mà nó có thể nói khác câu chữ. Zalo trên điện thoại tách ảnh và chữ thành hai tin (chủ kho xác nhận ngày 28/12/2026), nên «gửi ảnh kèm một câu» luôn rơi vào ca này. Đầu chủ ghi tay như thường. Đây là lời AC-2 đã duyệt; ca giữ nó ở `tests/goi-y-tra-loi-loat.test.ts` và `tests/db/goi-y-tra-loi-doc.db.test.ts`.
 
+**Chủ nhà nhắn chuyện mua (đọc từ mã ngày 28/12, chưa đo):**
+
+- Người được ghi là chủ nhà của một căn mà nhắn về việc họ đi mua căn khác: máy vẫn đọc tin ấy như tin về căn của họ. Giá họ trả cho căn khác có thể thành gợi ý sai. Lời dặn máy bảo bỏ qua giá khách trả và giá nhà khác, và Đầu chủ phải bấm mới ghi; bộ 160 tin mẫu không có tin nào kiểu này. Cửa gửi còn khoá nên nay chưa có chữ nào tới Claude. Câu quyết nằm ở hàng ZL-8a.
+
 **Công tắc của sàn:**
 
 - Quản trị sàn tắt khi gợi ý đã hiện trên màn của người giữ căn: người ấy bấm thì kết quả vẫn được ghi. Lần bấm không gửi chữ nào ra ngoài; gợi ý biến mất ở lần đọc sau.
@@ -50,9 +55,11 @@
 - **Tìm thấy ở lượt thử, đã sửa trước vòng chấm.** Bấm «Bỏ qua» rồi đóng và mở lại ngăn ngay: gợi ý hiện lại vì máy chủ chưa ghi xong. Nay màn nhớ việc bỏ qua cho tới khi máy chủ trả lời; máy chủ từ chối thì gợi ý hiện lại kèm lời báo.
 - Bấm «Ghi kết quả» rồi đóng và mở lại ngăn trước khi máy chủ trả lời: nút có thể hiện lại trong lúc chờ. Bấm lần nữa không ghi hai lần: máy chủ chỉ nhận một kết quả cho mỗi gợi ý và căn. Đo ở `tests/db/goi-y-tra-loi-ghi.db.test.ts`, ca «twenty presses at once, of two screens».
 - **Tìm thấy ở lượt thử, đã sửa trước vòng chấm.** Ghi xong một căn thì nút của căn kế hiện đúng chỗ ngón tay, và cú chạm thừa ghi luôn căn ấy; «Căn khác» cũng vậy khi bấm Enter hai lần. Nay nút vừa hiện không nhận cú bấm trong 0,6 giây đầu.
-- **Tìm thấy ở lượt thử, đã sửa trước vòng chấm.** Gợi ý hiện hay mất làm nút «Gửi lại» của tin hỏng xê dịch mà không được giữ. Nay danh sách đổi chiều cao thì đếm lại 0,6 giây; danh sách đổi liên tục thì giữ tối đa 1,8 giây.
-- Khối gợi ý giữ nguyên mà cả danh sách xê dịch vì một tin phía trên đổi chiều cao: nút trong khối không được giữ. Chỉ «Gửi lại» theo dõi chiều cao danh sách.
-- Danh sách tin đổi chiều cao liên tục, mỗi lần cách nhau dưới 0,6 giây: khoảng 2,4 giây sau lần đổi đầu thì «Gửi lại» nhận bấm dù nút còn có thể xê dịch. Yên đủ 0,6 giây rồi đổi lại thì giữ như mới.
+- **Tìm thấy ở lượt thử, đã sửa trước vòng chấm.** Gợi ý hiện hay mất làm nút «Gửi lại» của tin hỏng xê dịch. Dùng phần giữ của hàng ZL-7: danh sách tin hay khung quanh nó vừa đổi thì nút chờ khoảng 0,6 giây, dù nút có dời hay không.
+- Khối gợi ý giữ nguyên mà cả danh sách xê dịch vì một tin phía trên đổi chiều cao: nút trong khối không được giữ. Chỉ «Gửi lại» được giữ khi danh sách đổi.
+- Bấm «Gửi lại» trong khoảng 0,6 giây sau khi danh sách đổi: tin không đi và màn không báo gì, phải bấm lại.
+- Danh sách đổi không dừng quá khoảng 2,4 giây thì nút nhận bấm lại, dù còn dời: cú bấm lúc ấy có thể gửi lại một tin hỏng khác trong cùng cuộc. Cảnh dựng: 20 trên 20 lượt. Chưa thấy lúc dùng thật.
+- Bấm «Gửi lại» bằng phím Enter hay phím cách cũng phải chờ như bấm bằng tay.
 - Lần đầu kéo lên tin cũ, trình duyệt mới tính chiều cao thật của từng tin: bấm «Gửi lại» ngay lúc vừa dừng tay có thể không ăn. Bấm lần nữa là được.
 - **Tìm thấy ở lượt thử, đã sửa trước vòng chấm.** Bấm «Nhận căn» hai lần thì nhận luôn căn kế; đóng khung «Sửa» rồi chạm thêm một lần thì ghi luôn kết quả nằm bên dưới. Nay mọi nút dưới câu trả lời của chủ nhà đều chờ 0,6 giây sau mỗi lần khối ấy đổi, kể cả gợi ý hiện lần đầu. Ai bấm nhanh hơn thì phải bấm lại một lần.
 - Câu trả lời có đường dẫn mà trong đó chữ dính liền số, đọc giống tên một toà nhà: tin ấy không có gợi ý, vì máy coi như chủ nhà nói về căn khác. Môi giới tự ghi kết quả như trước.

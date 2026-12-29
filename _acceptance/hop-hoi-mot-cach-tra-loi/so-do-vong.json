@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "slug": "hop-hoi-mot-cach-tra-loi",
+  "ghi_luc": "2026-12-28T11:17:53Z",
+  "vong_cham": 2,
+  "luot": [
+    {
+      "vong": 1,
+      "verdict": "PENDING-JUDGMENT",
+      "tang": []
+    },
+    {
+      "vong": 3,
+      "verdict": "PASS",
+      "tang": []
+    }
+  ],
+  "lam_lai": [],
+  "theo_tang": {
+    "bai-kiem-ha-tang": 0,
+    "trang-thai-hanh-vi": 0,
+    "du-lieu-api": 0,
+    "nghiep-vu": 0,
+    "thanh-phan": 0,
+    "bo-cuc": 0,
+    "hop-dong-yeu-cau": 0,
+    "link": 0,
+    "chu-dinh-dang": 0,
+    "mau-token": 0,
+    "truy-cap": 0
+  },
+  "chua_phan": [],
+  "thuoc_vat": {
+    "vat": [
+      926,
+      304
+    ],
+    "thuoc": [
+      133,
+      36
+    ],
+    "nhat": 0
+  },
+  "gio_may": {
+    "gio_may": 17.76,
+    "gio_cho": 10.94,
+    "phan_tram_tuan": 4.81
+  }
+}

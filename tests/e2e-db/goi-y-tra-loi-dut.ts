@@ -1,7 +1,7 @@
 // One reply gives one record for each unit, whatever is pressed twice, lost on its way or changed meanwhile (row ZL-6, E5), through
 // the screen. Presses at the very same moment are measured in the database, in tests/db/goi-y-tra-loi-{bang,ghi}.db.test.ts.
 // What comes late to the drawer of Today is in goi-y-tra-loi-hom-nay.ts.
-import { expect, type Page } from "@playwright/test";
+import { expect } from "@playwright/test";
 
 import { answerable, dungYen, pressAnswer } from "../e2e/dung-yen";
 import { type Scenes, writes } from "./giao-san";
@@ -15,11 +15,14 @@ import {
   edit,
   ended,
   late,
+  legalTo,
   LOOKED_MS,
   offer,
   offered,
   onPress,
   press,
+  priceTo,
+  readAfter,
   READS,
   RECORD,
   RECORDS,
@@ -43,13 +46,6 @@ async function lowering(w: Desk, n: number, code: string) {
   return a;
 }
 const LOWERED = "Hạ giá: 4,2 tỷ còn 4,1 tỷ";
-/** Changes the price as the keeper does from another screen. */
-async function priceTo(page: Page, listing: string, version: number, listPrice: number) {
-  const answer = await page.request.patch(`/api/v1/listings/${listing}`, {
-    data: { version, change: { field: "call", outcome: "PriceLowered", listPrice } },
-  });
-  expect(answer.status(), await answer.text()).toBe(200);
-}
 
 scene("E5 · bấm đúp và bấm ở hai thẻ", 420_000, async (page, w) => {
   const [a, b] = [await lowering(w, 1, "S1.01-0905"), await lowering(w, 2, "S1.01-0906")];
@@ -242,6 +238,47 @@ scene("E5 · bốn việc xảy ra giữa lúc thấy và lúc ghi", 900_000, as
     ).toEqual([]);
   }
 });
+
+scene(
+  "E5 · căn vừa đổi: giá đổi thì hết gợi ý, sửa chỗ khác thì bấm lại được",
+  420_000,
+  async (page, w) => {
+    const [moved, edited] = [
+      await lowering(w, 1, "S1.01-0905"),
+      await lowering(w, 2, "S1.01-0906"),
+    ];
+    await enter(page, w.D.email);
+    const records = (listing: string) =>
+      w.rows("select 1 from owner_reply_records where listing_id = $1", [listing]);
+    /** The unit changes while the press is on its way; gives what the page is told there is to suggest after that. */
+    const refusedAfter = async (a: typeof moved, change: () => Promise<void>) => {
+      await offered(page, a, LOWERED, "nothing was suggested");
+      const told = readAfter(page, change);
+      await pressAnswer(press(page, RECORD));
+      await says(page, "Chưa ghi: căn vừa đổi. Xem lại căn rồi ghi.");
+      expect(await records(a.listing), `recorded on a changed listing: ${a.code}`).toEqual([]);
+      return (await told).suggestion;
+    };
+
+    const gone = await refusedAfter(moved, () => priceTo(page, moved.listing, 1, ty(4.15)));
+    expect(gone, "suggested on a price that moved").toBeNull();
+    await dungYen(page);
+    await expect(offer(page), "suggested on a price that moved").toHaveCount(0);
+    expect(await unitOf(w, moved.listing)).toMatchObject({ price: ty(4.15) });
+
+    const back = await refusedAfter(edited, () => legalTo(page, edited.listing, 1));
+    expect(back, "not offered again").not.toBeNull();
+    await expect(offer(page), "not offered again").toContainText(LOWERED, { timeout: LOOKED_MS });
+    await says(page, "Chưa ghi: căn vừa đổi. Xem lại căn rồi ghi.", "the reason went with it");
+    await pressAnswer(press(page, RECORD));
+    await says(page, /Đã ghi cho S1\.01-0906: Hạ giá còn 4,1 tỷ/);
+    await expect(page.getByRole("log").getByText("Chưa ghi:")).toHaveCount(0);
+    await expect(offer(page)).toHaveCount(0);
+    expect(await callsOf(w, edited.listing), "recorded twice").toHaveLength(1);
+    expect(await records(edited.listing), "recorded twice").toHaveLength(1);
+    expect(await unitOf(w, edited.listing)).toMatchObject({ price: ty(4.1), version: 3 });
+  },
+);
 
 scene("E5 · đã ghi rồi chủ nhà đổi ý", 420_000, async (page, w) => {
   const a = await seller(w, 1, "S1.01-0905");

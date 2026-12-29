@@ -24,11 +24,12 @@ export async function secondPress(el: Element | null | undefined, what = "the bu
  */
 export function clockAhead() {
   pressesKeepTime();
-  const real = performance.now.bind(performance);
-  let ahead = 0;
-  vi.spyOn(performance, "now").mockImplementation(() => real() + ahead);
+  // It stands still in between: on a busy machine two presses made at once would come apart by themselves.
+  // Whole milliseconds: exactly the pause later must not come out a hair short.
+  let now = Math.ceil(performance.now());
+  vi.spyOn(performance, "now").mockImplementation(() => now);
   return async (ms: number) => {
     await act(async () => void (await new Promise((ok) => requestAnimationFrame(ok))));
-    ahead += ms;
+    now += ms;
   };
 }

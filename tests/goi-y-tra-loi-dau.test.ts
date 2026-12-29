@@ -73,7 +73,11 @@ describe("whether a reply may be read", () => {
     ).toBeNull();
     const committed = marksOf({ NODE_ENV: "production" });
     expect(committed).toEqual({ measured: MEASURED, reviewed: TRANSFER_REVIEWED });
-    expect(shutBy({ hasKey: true, model: modelName(), ...committed })).not.toBeNull();
+    // Measured or not, no call goes out: only the word of the owner on the transfer file is missing, and it stays missing.
+    expect(
+      shutBy({ hasKey: true, model: modelName(), ...committed }),
+      "reading opened by the measure alone",
+    ).toBe("file-not-reviewed");
   });
 
   it("takes marks from the environment in a test, and never in production", () => {

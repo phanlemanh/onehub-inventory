@@ -1,0 +1,9 @@
+ten: PictureDialog
+tep: src/components/candidate/picture-dialog.tsx
+nguon: tao-tay
+nhu_cau: xem-anh-lon
+mo_ta: Một ảnh trong nhiều ảnh, xem lớn trong hộp — tên ảnh, phím trái phải sang ảnh trước sau, nút đóng và chỗ trả tiêu điểm; ảnh, chữ và nút là của màn
+ho_so: the-can-va-anh-chu-gui
+duyet: 2026-12-24
+searched: image lightbox; image gallery; carousel; media preview; khối ảnh căn trong kho
+nearest: c-popover-8
