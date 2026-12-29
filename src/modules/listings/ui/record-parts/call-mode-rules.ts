@@ -8,6 +8,7 @@ import type {
 } from "../../../../generated/ontology";
 import { floorInRange } from "@/modules/contacts";
 import { priceUnchanged, readPrice } from "../../edit-rules";
+import { formatMoneyPrecise } from "../../../../lib/format";
 import { OUTCOMES_BY_STATUS, OWNER_CALL_NOTE_MAX, RECORD_ONLY_OUTCOMES } from "../../owner-call";
 import {
   completeness,
@@ -140,6 +141,10 @@ export type CallProblem =
   | "unchanged"
   | "close-price"
   | "note"
+  /** The net to seller was typed last and does not read, so the asking price it would give is unknown. */
+  | "net"
+  /** The net to seller was typed last and the brokerage rate is not one that gives an asking price from it. */
+  | "broker"
   | "floor-unreadable"
   | "floor-range";
 
@@ -202,10 +207,59 @@ export function callOptions(
   });
 }
 
+/** An outcome and price read in an owner's message, which the result sheet opens with (row ZL-6). */
+export interface FromMessage {
+  outcome: OwnerCallOutcome;
+  price: number | null;
+}
+
+/**
+ * The results the sheet offers for a message: those of a call, and on an Active listing «price raised», which only a
+ * message may record (owner-call.ts).
+ */
+export function messageOptions(options: readonly CallOption[], status: ListingStandardStatus) {
+  if (status !== "Active") return options;
+  const next = ACTIVE_ROW_TWO_FIRST_KEY + options.filter((o) => o.row === 2).length;
+  return [...options, { outcome: "PriceRaised", key: String(next), row: 2 } satisfies CallOption];
+}
+
+/** How the sheet picks an outcome on a listing of `status`: by row 14's choices where those stand for it. */
+export function pickOf(
+  outcome: OwnerCallOutcome,
+  status: ListingStandardStatus,
+): { choice: CallPick; deal: DealPath | null } {
+  if (status !== "Active") return { choice: outcome, deal: null };
+  if (outcome === "PriceLowered") return { choice: "lower", deal: null };
+  if (outcome === "PriceKept") return { choice: "keep", deal: null };
+  if (outcome === "NoAnswer") return { choice: "no-answer", deal: null };
+  if (outcome === "Deposited") return { choice: "deal", deal: "deposit" };
+  if (outcome === "SoldHere") return { choice: "deal", deal: "sold-here" };
+  if (outcome === "SoldElsewhere") return { choice: "deal", deal: "sold-elsewhere" };
+  return { choice: outcome, deal: null };
+}
+
+/** A price as a person would type it, which reads back as the very same one; in full đồng when the short form rounds. */
+export function priceTyped(price: number | null): string {
+  if (price === null) return "";
+  const short = formatMoneyPrecise(price);
+  const read = readPrice(short);
+  return read.ok && read.value === price ? short : String(price);
+}
+
+/** Whether a pick asks for a new price. */
+export const asksPrice = (pick: CallPick | null): boolean =>
+  pick === "lower" || pick === "PriceRaised";
+
+/** Lower or higher is told by the price, whichever of the two was picked before the price was edited. */
+export function byPrice(change: CallChange, previous: number | undefined): CallChange {
+  if (change.outcome !== "PriceLowered" && change.outcome !== "PriceRaised") return change;
+  if (change.listPrice === undefined || previous === undefined) return change;
+  return { ...change, outcome: change.listPrice < previous ? "PriceLowered" : "PriceRaised" };
+}
+
 const CHOICES: readonly string[] = ["lower", "keep", "deal", "no-answer"];
 /** Whether a pick is one of row 14's four choices, not an outcome picked by itself. */
-export const isCallChoice = (pick: CallPick): pick is CallChoice => CHOICES.includes(pick);
-const isChoice = isCallChoice;
+const isChoice = (pick: CallPick): pick is CallChoice => CHOICES.includes(pick);
 
 /** Whether a pick is one of the results of a listing of `status`. */
 export function pickFits(pick: CallPick, status: ListingStandardStatus): boolean {
@@ -237,13 +291,14 @@ export function recordsOnly(pick: CallPick | null, deal: DealPath | null): boole
 }
 
 /**
- * The call the result sheet of the record writes (row DT-2, Hỏi-3): the outcome of the pick with what it needs — the new
- * price of «price lowered», the close price and date of «sold here» — and nothing else; null while it misses one.
+ * The call the result sheet writes, opened from the record or from Today (row DT-2, Hỏi-3): the outcome of the pick with what it
+ * needs — the new price of «price lowered» and «price raised», the
+ * close price and date of «sold here» — and nothing else; null while it misses one.
  */
 export function sheetCall(pick: CallPick, input: CallInput = {}): CallChange | null {
   const outcome = outcomeOf(pick, input.deal ?? null);
   if (!outcome) return null;
-  if (outcome === "PriceLowered")
+  if (outcome === "PriceLowered" || outcome === "PriceRaised")
     return input.price === undefined ? null : { field: "call", outcome, listPrice: input.price };
   if (outcome === "SoldHere")
     return input.closePrice === undefined || input.closeDate === undefined
@@ -282,17 +337,22 @@ function completedPrice(
 
 /**
  * The one change of kind `call` a draft sends (AC-7), or why it cannot be sent. A record-only outcome (row DT-2,
- * Hỏi-4) carries the note only: the answers and the floor stay on screen and are not sent.
+ * Hỏi-4) carries the note only: the answers and the floor stay on screen and are not sent. `net` is the net to seller
+ * when it is the price field typed last: while it does not read, or the brokerage rate gives no asking price from it, no
+ * call is sent, whatever the outcome: it would go without the price just typed (row gia-chua-ro-don-vi, AC-1).
  */
 export function buildCall(
   draft: CallDraft,
   listPrice: number | null | undefined,
+  net?: { text: string; rated: boolean },
 ): { ok: true; change: CallChange; price?: number } | { ok: false; problem: CallProblem } {
   if (!draft.outcome) return { ok: false, problem: "no-outcome" };
   const outcome = outcomeOf(draft.outcome, draft.deal);
   if (!outcome) return { ok: false, problem: "deal" };
   const note = noteOf(draft.note);
   if (note === "too-long") return { ok: false, problem: "note" };
+  if (net !== undefined && !readPrice(net.text).ok) return { ok: false, problem: "net" };
+  if (net !== undefined && !net.rated) return { ok: false, problem: "broker" };
   const base = { field: "call" as const, outcome, ...(note === null ? {} : { note }) };
   // A record-only outcome carries no floor and no detail, whatever the fields hold; they are locked on screen.
   if (RECORD_ONLY_OUTCOMES.has(outcome)) return { ok: true, change: base };
@@ -301,7 +361,7 @@ export function buildCall(
   const withFloor = floor ? { ...base, floorPrice: floor.value } : base;
   const details = detailsOf(draft.answers);
   const withDetails = details ? { ...withFloor, details } : withFloor;
-  if (outcome === "PriceLowered") {
+  if (outcome === "PriceLowered" || outcome === "PriceRaised") {
     const read = readPrice(draft.price);
     if (!read.ok) return { ok: false, problem: "price" };
     if (priceUnchanged(listPrice, read.value)) return { ok: false, problem: "unchanged" };

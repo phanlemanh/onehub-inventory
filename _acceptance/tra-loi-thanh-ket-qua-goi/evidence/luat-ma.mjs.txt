@@ -1,0 +1,21 @@
+// Checks of row ZL-6 that code can make after the model answered, tried on the 160 sample messages with a model that is always right
+// (does a check silence a good answer?) and with a model that turns every price it sees into a new asking price (does a check stop it?).
+import fs from "node:fs";
+const fold=s=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d");
+const P=/(?<![\d.,])(\d+(?:[.,]\d+)?) ?(ty|ti|toi|trieu|tr|cu)(?![a-z])(?: ?(\d{1,3}|ruoi)(?![\d]| ?tr))?|(?<![\d.,])(\d+)(ty|ti|tr)(\d{1,3})(?!\d)|(?<![\d.])(\d{1,3}(?:\.\d{3}){2,})(?!\d)/g;
+export const prices=s=>[...fold(s).matchAll(P)].map(m=>{if(m[7])return Number(m[7].replace(/\./g,""));const n=Number((m[1]??m[4]).replace(",",".")),u=/^t(y|i|oi)$/.test(m[2]??m[5])?1e9:1e6,t=m[3]??m[6];return Math.round((n+(t==="ruoi"?.5:t?Number("0."+t):0))*u)});
+const GUARD=/\b(duoi|it nhat|toi thieu|thap nhat|neu|hoac|hay|khoang|tam|tro len|tren|gia cuoi|gia day|thi (a|anh|chi|c|co|chu|bac) (moi )?ban)\b/;
+const TAIL=/\d ?(ty|ti|toi|trieu|tr|cu) ?(mot|hai|ba|bon|tu|nam|lam|sau|bay|tam|chin|kem|may)(?![a-z])/;
+const D=JSON.parse(fs.readFileSync(process.argv[2]??"mau-tin.json","utf8"));
+const why=(m,o,p)=>{const t=m.reply.join(" . "),ps=[...new Set(prices(t))],L=m.unit.listPrice,a=prices(m.asked??"");
+ if(/^Price[LR]/.test(o)){if(!ps.includes(p))return"price not read";if(ps.some(x=>x!==p&&x!==L))return"other price";if(GUARD.test(fold(t)))return"guard word";if(TAIL.test(fold(t)))return"number goes on in words"}
+ if(o==="PriceKept"){if(ps.some(x=>x!==L))return"kept, but another price said";if(a.some(x=>x!==L)&&!ps.includes(L))return"answers a price the company offered"}
+ return null};
+let g=0,cut=[];for(const m of D){if(m.expect.outcome==="none")continue;g++;const w=why(m,m.expect.outcome,m.expect.price);if(w)cut.push([m.id,w,m.reply.join(" // ")])}
+console.log("always-right model: clear",g,"silenced",cut.length);for(const c of cut)console.log("  ",...c);
+let tries=0,through=[];for(const m of D){if(m.expect.outcome!=="none"||m.unit.status!=="Active")continue;for(const p of new Set(prices(m.reply.join(" . ")))){if(p===m.unit.listPrice)continue;tries++;if(!why(m,p<m.unit.listPrice?"PriceLowered":"PriceRaised",p))through.push([m.id,m.group,m.reply.join(" // ")])}}
+console.log("model that takes every price: tries",tries,"through",through.length);for(const c of through)console.log("  ",...c);
+let k=0,kt=[];for(const m of D){if(m.expect.outcome!=="none"||m.unit.status!=="Active")continue;k++;if(!why(m,"PriceKept"))kt.push(m.id)}
+console.log("model that always says kept: tries",k,"through",kt.length);
+let c=0,ct=[];for(const m of D){const e=m.expect;if(!e.price)continue;const s=String(e.price/1e9>=1?Math.floor(e.price/1e9)*1e9:Math.floor(e.price/1e6)*1e6);if(Number(s)===e.price)continue;c++;if(!why(m,"PriceLowered",Number(s)))ct.push(m.id)}
+console.log("price cut short by the model: tries",c,"through",ct.length,ct.join(" "));

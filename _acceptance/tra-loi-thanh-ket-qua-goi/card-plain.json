@@ -1,0 +1,235 @@
+{
+ "feature_plain": "Chủ nhà trả lời qua Zalo thì ngay dưới tin có một gợi ý kết quả. Đầu chủ bấm một lần để ghi vào đúng căn, như sau một cuộc gọi.",
+ "will_do": [
+  {
+   "id": "AC-1",
+   "p": "Sẽ hiện một gợi ý ngay dưới câu trả lời của chủ nhà, nêu đúng căn, đúng kết quả, giá cũ và giá mới; ở Hộp thư và ở Hôm nay đều thấy như nhau. Căn cho thuê cũng vậy."
+  },
+  {
+   "id": "AC-3",
+   "p": "Sẽ để người chọn khi chủ nhà có nhiều căn mà không nói căn nào. Mỗi nút nói rõ mã, việc và giá của căn ấy; ghi xong căn này vẫn ghi tiếp được căn kia."
+  },
+  {
+   "id": "AC-5",
+   "p": "Sẽ ghi nhiều nhất một dòng cho mỗi căn, dù bấm hai lần hay mất mạng rồi bấm lại. Chủ nhà nhắn thêm hay căn vừa đổi thì không ghi, và nói vì sao."
+  },
+  {
+   "id": "AC-8",
+   "p": "Sẽ chỉ cho người đang giữ căn thấy gợi ý và ghi cho đúng căn ấy; được giao cuộc mà không giữ căn thì không ghi được. Căn chưa ai giữ thì nhận căn rồi mới ghi. Cuộc đang khoá gửi thì không gợi ý. Dòng «Đã ghi» không có ghi chú hay giá đáy."
+  },
+  {
+   "id": "AC-9",
+   "p": "Sẽ giữ câu của chủ nhà khỏi nhật ký, sổ căn và trang khách; xoá dữ liệu cá nhân của chủ nhà thì gợi ý mất theo."
+  },
+  {
+   "id": "AC-10",
+   "p": "Sẽ chỉ cho bật khi máy đọc đúng tới mức chọn ở Hỏi-3, đo trên 160 tin mẫu, ba lượt."
+  },
+  {
+   "id": "AC-11",
+   "p": "Sẽ dùng được trên điện thoại và máy tính, sáng và tối, bằng bàn phím và trình đọc màn. Gợi ý hiện ra không làm gián đoạn người đang gõ."
+  }
+ ],
+ "wont_do": [
+  {
+   "id": "AC-2",
+   "p": "Sẽ KHÔNG gợi ý khi giá không nằm trọn trong tin, khi là giá đáy viết bằng «dưới» hay «ít nhất», khi chủ nhà chỉ đáp «ok em» với giá sàn đề nghị, khi tin quá 3 ngày, hay khi căn đã đổi từ lúc tin tới."
+  },
+  {
+   "id": "AC-4",
+   "p": "Sẽ KHÔNG ghi gì khi chưa ai bấm, và không gửi gì ra Zalo. Bấm thì ghi như một cuộc gọi; sửa trước khi ghi hay bỏ qua đều được."
+  },
+  {
+   "id": "AC-6",
+   "p": "Sẽ KHÔNG làm chậm hay che tin khi máy lỗi, hết lượt hay đang tắt; ghi tay như hôm nay."
+  },
+  {
+   "id": "AC-7",
+   "p": "Sẽ KHÔNG gửi chữ nào cho Claude khi chủ kho chưa nói riêng là cho bật, khi bản đang chạy chưa đo đạt, hay khi Quản trị sàn chưa bật. Khi bật thì chỉ gửi câu trả lời và câu hỏi ngay trước, đã che số và tên biết trước."
+  },
+  {
+   "id": "OOS-1",
+   "p": "Chưa tự ghi, tự trả lời hay viết sẵn câu trả lời cho chủ nhà."
+  },
+  {
+   "id": "OOS-2",
+   "p": "Chưa đọc tin của khách mua, ghi chú nội bộ, ảnh, ghi âm hay tin quá 3 ngày."
+  },
+  {
+   "id": "OOS-3",
+   "p": "Chưa gợi ý sửa pháp lý, diện tích, nội thất hay giá đáy từ tin nhắn."
+  },
+  {
+   "id": "OOS-4",
+   "p": "Chưa có nút ghi ngay trên dòng việc của Hôm nay, trừ khi chọn lối C ở Hỏi-2."
+  },
+  {
+   "id": "OOS-5",
+   "p": "Chưa thêm «Tăng giá» vào màn ghi cuộc gọi thường, và chưa xoá được một dòng đã ghi."
+  },
+  {
+   "id": "OOS-6",
+   "p": "Không dùng tin thật của sàn để đo hay chỉnh máy."
+  }
+ ],
+ "coverage_plain": [
+  {
+   "i": 0,
+   "p": "Đủ mọi kết quả ở mọi trạng thái của căn (AC-1, gợi ý đúng), cả căn bán lẫn căn thuê."
+  },
+  {
+   "i": 1,
+   "p": "Đủ các cách chủ nhà nói, từ rõ tới mơ hồ (AC-1, AC-2, AC-10). Tin mẫu do máy viết, chưa so với tin thật."
+  },
+  {
+   "i": 2,
+   "p": "Đủ các kiểu chủ nhà một căn, nhiều căn, căn do người khác giữ, căn chưa ai giữ (AC-3, AC-8), và cuộc đang khoá gửi hay của người lạ (AC-8)."
+  },
+  {
+   "i": 3,
+   "p": "Đủ năm việc người dùng làm với một gợi ý (AC-4, bấm mới ghi)."
+  },
+  {
+   "i": 4,
+   "p": "Đủ các ca bấm hai lần, mất mạng, tin mới, căn vừa đổi (AC-5, không ghi hai lần)."
+  },
+  {
+   "i": 5,
+   "p": "Đủ các kiểu máy hỏng, hết lượt, đang tắt (AC-6, ghi tay như thường)."
+  },
+  {
+   "i": 6,
+   "p": "Đủ các nơi chữ của chủ nhà có thể đi tới (AC-7, AC-9), và đủ các vai (AC-8)."
+  },
+  {
+   "i": 7,
+   "p": "Đủ bốn khổ màn hình, sáng và tối (AC-11)."
+  }
+ ],
+ "gap_probe_plain": [
+  {
+   "i": 0,
+   "p": "Hồ sơ hứa máy chặn được cả giá đáy viết kiểu lạ, điều chỉ đo được chứ không hứa được. Đã tách hai phần và thử trên tin mẫu."
+  },
+  {
+   "i": 1,
+   "p": "Máy có thể lấy cụt «4 tỷ» từ «4 tỷ 1». Đã thêm bước đọc lại mọi giá trong tin gốc; 20 ca thử đều bị chặn."
+  },
+  {
+   "i": 2,
+   "p": "Trang nói giá đáy không bao giờ được gửi, trong khi chủ nhà có thể tự viết ra. Đã nói lại cho đúng."
+  },
+  {
+   "i": 3,
+   "p": "Lối khuyên trái một câu của lộ trình mà trang không báo. Đã đưa vào Hỏi-1."
+  },
+  {
+   "i": 4,
+   "p": "Giá đổi trước khi mở cuộc thì căn có thể mang lời xác nhận chủ nhà chưa nói. Đã cho máy im ở ca ấy."
+  },
+  {
+   "i": 5,
+   "p": "Chủ nhà chỉ đáp «ok em» với giá sàn đề nghị thì dễ ghi ngược ý. Đã cho máy im."
+  },
+  {
+   "i": 6,
+   "p": "Sửa giá trước khi ghi có thể bị từ chối. Đã tách ghi nguyên và ghi đã sửa."
+  },
+  {
+   "i": 7,
+   "p": "Nút chọn căn chưa nói đủ việc của từng căn. Đã nêu mã, việc và giá trên mỗi nút."
+  },
+  {
+   "i": 8,
+   "p": "Ghi một căn thì căn kia hết đường ghi. Đã cho ghi từng căn."
+  },
+  {
+   "i": 9,
+   "p": "Dòng «Đã ghi» có thể lộ căn của người khác giữ. Người không giữ căn nay không thấy gì."
+  },
+  {
+   "i": 10,
+   "p": "Chưa rõ khi nào gợi ý còn hay mất lúc hai bên nhắn tiếp. Đã định rõ từng ca."
+  },
+  {
+   "i": 11,
+   "p": "Chưa có gì bảo đảm «chưa đạt thì không bật được». Đã thêm khoá ở máy chủ."
+  },
+  {
+   "i": 12,
+   "p": "Có thể đo một bản Claude rồi chạy bản khác. Nay đổi bản thì khoá tới khi đo lại."
+  },
+  {
+   "i": 13,
+   "p": "Báo «Giữ giá» khi căn đã bán từng nằm trong mức sai cho phép. Đã chuyển sang không được sai lần nào."
+  },
+  {
+   "i": 14,
+   "p": "Con số che sót nghe chắc hơn thực tế. Đã bỏ con số và nói chưa biết."
+  },
+  {
+   "i": 15,
+   "p": "Người bật công tắc không được biết đủ. Đã viết trọn bốn câu ngay dưới công tắc."
+  },
+  {
+   "i": 16,
+   "p": "Hồ sơ không nói tới căn cho thuê. Đã nói rõ là có hỗ trợ và cách đọc giá thuê."
+  },
+  {
+   "i": 17,
+   "p": "Mất mạng rồi chủ nhà nhắn thêm thì màn có thể nói sai là chưa ghi. Đã xét «đã ghi» trước."
+  },
+  {
+   "i": 18,
+   "p": "Mức «0 sai căn» không đo được gì vì tin mẫu chỉ có chủ nhà một căn. Đã chuyển sang bài kiểm riêng."
+  },
+  {
+   "i": 19,
+   "p": "Vài con số lệch, và trang chưa nói sẽ quá hạn 27/12. Đã sửa."
+  },
+  {
+   "i": 20,
+   "p": "Tên viết không dấu vừa phải che vừa phải giữ. Nay chỉ che sau tiếng xưng hô, phần sót nói rõ ở công tắc."
+  },
+  {
+   "i": 21,
+   "p": "Lấy giá nhà hàng xóm từng nằm trong mức sai cho phép. Đã chuyển sang không được sai lần nào."
+  },
+  {
+   "i": 22,
+   "p": "Chủ nhà nhắn thêm «ok em» làm mất gợi ý. Nay lời đáp lễ không làm mất."
+  },
+  {
+   "i": 23,
+   "p": "Phép chặn sẵn chỉ bắt được một phần gợi ý «Giữ giá» sai mà trang chưa nói. Đã nói rõ."
+  },
+  {
+   "i": 24,
+   "p": "Sàn đã cảm ơn rồi mới mở cuộc thì máy có thể hiểu nhầm «ok em». Đã sửa cách so."
+  },
+  {
+   "i": 25,
+   "p": "Ghi căn này có thể làm nút căn kia báo nhầm. Đã sửa."
+  },
+  {
+   "i": 26,
+   "p": "Hai tiêu chí đếm số lần đọc khác nhau. Đã thống nhất."
+  },
+  {
+   "i": 27,
+   "p": "Chưa nói sửa phần nào thì phải đo lại. Đã nói rõ kèm cái giá."
+  },
+  {
+   "i": 28,
+   "p": "Lúc bị khoá thì không tắt được công tắc. Nay luôn tắt được."
+  },
+  {
+   "i": 29,
+   "p": "Bản sửa có thể bị bỏ mà không ai biết. Nay màn nói rõ là chưa lưu."
+  },
+  {
+   "i": 30,
+   "p": "Căn cho thuê chưa rõ hiện chữ gì. Nay dùng đúng chữ của căn thuê."
+  }
+ ]
+}

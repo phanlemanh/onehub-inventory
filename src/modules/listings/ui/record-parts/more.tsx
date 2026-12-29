@@ -8,7 +8,6 @@
 // listing: a sold or withdrawn one stays on the unit it was sold on. The item opens the dialog of draft-move.tsx, whose
 // body is the draft's own unit-code search. A «…» slot asks for items and draws nothing, so the record's «…»
 // (record-more-menu.tsx) places that dialog once, next to the menu.
-import { useRouter } from "next/navigation";
 
 import { closeRecordAddress, openDraftAddress } from "@/components/candidate/data-region";
 import { ChangeRefused } from "@/components/candidate/use-change";
@@ -23,6 +22,7 @@ import { useAsLastSaved } from "../listing-details-edit";
 import { DRAFT_COPY } from "./draft-copy";
 import { openMove } from "./draft-move";
 import { inViewProps, usePickedListingId } from "./more-in-view";
+import { useReadAgain } from "./read-again";
 import { REMOVE_COPY } from "./remove-copy";
 import type { RecordAction, RecordMenuItem, RecordPartProps, RecordRemoval } from "./types";
 
@@ -182,11 +182,11 @@ export function useMoreActions(frame: RecordPartProps): readonly RecordMenuItem[
         openMove({ listingId, unitNumber: props.view.unitNumber }),
       )
     : null;
-  const router = useRouter();
+  const refresh = useReadAgain();
   const remove = removeListingAction(props, {
     // The record this was pressed in, by the listing its address names; the person may have opened another meanwhile.
     close: () => closeRecordAddress(frame.view.id),
-    refresh: () => router.refresh(),
+    refresh,
   });
   return [
     ...(move ? [move] : []),

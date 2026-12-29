@@ -16,6 +16,8 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 
+import { QUERY_WORD } from "../query-words";
+
 import { PHOTO_COPY } from "./copy";
 import { PhotoGrid, type PhotoMenu } from "./photo-grid";
 import { AddPhotosButton, filesOf, useUploads } from "./photo-upload";
@@ -57,11 +59,22 @@ function useChanges(listingId: string, source: PhotoSource, photos: readonly Pho
   return {
     remove: (photo: PhotoView) => {
       showPhotos(source, listingId, changedLocally(photos, photo.id, null));
+      let again = false;
       return runDoorChange({
         done: PHOTO_COPY.removed,
         write: write(photo.id, { action: "remove" }),
-        undo: write(photo.id, { action: "restore" }),
-        undone: PHOTO_COPY.removeUndone,
+        // The same picture is back in the unit already (row ZL-7): nothing to try again, so the undo is over, and its
+        // toast, read after the undo, says what the page now shows.
+        undo: async () => {
+          const answer = await source.change(photo.id, { action: "restore" });
+          again = answer.again === true;
+          if (again) await reloadPhotos(source, listingId);
+          else if (answer.photos) showPhotos(source, listingId, answer.photos);
+          return again ? "saved" : answer.outcome;
+        },
+        get undone() {
+          return again ? PHOTO_COPY.backAlready : PHOTO_COPY.removeUndone;
+        },
         failed: () => PHOTO_COPY.removeFailed,
         undoFailed: () => PHOTO_COPY.removeUndoFailed,
       }).then(settle);
@@ -217,6 +230,31 @@ export function PhotoPart({
   const uploads = useUploads({ listingId, source, counts });
   const changes = useChanges(listingId, source, list.photos);
   const open = tab;
+
+  // A link may name one photo (row ZL-7): once the photos are read its tab opens and it takes the focus, and the address
+  // forgets it, so a reload or another record does not jump again. One that is not there leaves the record as it opens.
+  const { status, photos } = list;
+  useEffect(() => {
+    if (status !== "ready") return;
+    const { pathname, search, hash } = window.location;
+    const query = new URLSearchParams(search);
+    const asked = query.get(QUERY_WORD.photo);
+    if (asked === null || query.get(QUERY_WORD.record) !== listingId) return;
+    query.delete(QUERY_WORD.photo);
+    window.history.replaceState(null, "", `${pathname}?${query}${hash}`);
+    const photo = photos.find(({ id }) => id === asked);
+    if (!photo) return;
+    requestAnimationFrame(() => {
+      setTab(photo.permission);
+      requestAnimationFrame(() => {
+        const tile = body.current?.querySelector<HTMLElement>(
+          `[data-photo-id="${CSS.escape(photo.id)}"]`,
+        );
+        tile?.focus({ preventScroll: true });
+        tile?.scrollIntoView({ block: "center" });
+      });
+    });
+  }, [listingId, photos, status]);
 
   // A paste anywhere on the page goes into the open tab, unless the person is typing in a field (design.md §4).
   const pick = uploads.pick;

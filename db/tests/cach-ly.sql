@@ -324,7 +324,80 @@ insert into luat_thu_hep values
   ('messaging_relations', 'messaging_relations_read_by_permission',
    '((( SELECT app.allowed(''findOwnerOnZalo''::text) AS allowed) = ''company''::text) OR ((( SELECT app.allowed(''findOwnerOnZalo''::text) AS allowed) = ''own''::text) AND ((contact_id = ANY (ARRAY( SELECT app.my_owner_contacts() AS my_owner_contacts))) OR (conversation_id = ANY (ARRAY( SELECT c.id
    FROM conversations c
-  WHERE (c.contact_id = ANY (ARRAY( SELECT app.my_owner_contacts() AS my_owner_contacts)))))))))');
+  WHERE (c.contact_id = ANY (ARRAY( SELECT app.my_owner_contacts() AS my_owner_contacts)))))))))'),
+  -- 081_hop_thu_the_can_va_anh_chu_gui.sql (hàng ZL-7): the card of a unit and where a photo came from are read by who reads the
+  -- line; each is written by a list agent for a unit in their own name, the card only on the message of this very press.
+  ('conversation_cards', 'conversation_cards_read_by_permission',
+   '(EXISTS ( SELECT
+   FROM conversation_entries e
+  WHERE (e.id = conversation_cards.entry_id)))'),
+  ('conversation_cards', 'conversation_cards_insert_by_permission',
+   '((EXISTS ( SELECT
+   FROM conversation_entries e
+  WHERE ((e.id = conversation_cards.entry_id) AND (e.kind = ''out''::text) AND (e.wrote_at = now()) AND ((e.author_user_id)::text = current_setting(''app.user_id''::text, true))))) AND (( SELECT app.allowed(''attachUnitCard''::text) AS allowed) = ''own''::text) AND app.listing_kept_by_me(listing_id))'),
+  ('conversation_entries', 'conversation_entries_update_by_permission',
+   '((photo_key IS NOT NULL) AND (picture_gone_at IS NULL) AND (conversation_id IN ( SELECT c.id
+   FROM conversations c)))'),
+  ('conversation_entries', 'conversation_entries_update_by_permission',
+   '((picture_gone_at IS NOT NULL) AND (conversation_id IN ( SELECT c.id
+   FROM conversations c)))'),
+  ('conversation_photos', 'conversation_photos_read_by_permission',
+   '(EXISTS ( SELECT
+   FROM conversation_entries e
+  WHERE (e.id = conversation_photos.entry_id)))'),
+  ('conversation_photos', 'conversation_photos_insert_by_permission',
+   '((( SELECT app.allowed(''addPhotoFromConversation''::text) AS allowed) = ''own''::text) AND ((added_by)::text = current_setting(''app.user_id''::text, true)) AND (EXISTS ( SELECT
+   FROM (conversation_entries e
+     JOIN listing_photos p ON ((p.source_key = e.photo_key)))
+  WHERE ((e.id = conversation_photos.entry_id) AND (p.id = conversation_photos.photo_id) AND (p.removed_at IS NULL) AND app.listing_kept_by_me(p.listing_id)))))'),
+  -- 085_tra_loi_thanh_ket_qua_goi.sql (hàng ZL-6): what was understood of a reply is read, claimed and set aside by who keeps a
+  -- unit of that owner; what was recorded by the list agent who keeps that very unit or recorded it, or who reads every conversation; the
+  -- count of a day by who has a reply read; the switch is the company admin's, in the own name.
+  ('owner_reply_suggestions', 'owner_reply_suggestions_read_by_permission',
+   '((( SELECT app.allowed(''readOwnerReply''::text) AS allowed) = ''own''::text) AND (conversation_id = ANY (ARRAY( SELECT c.id
+   FROM conversations c
+  WHERE (c.contact_id = ANY (ARRAY( SELECT app.my_owner_contacts() AS my_owner_contacts)))))))'),
+  ('owner_reply_suggestions', 'owner_reply_suggestions_insert_by_permission',
+   '((( SELECT app.allowed(''readOwnerReply''::text) AS allowed) = ''own''::text) AND (conversation_id = ANY (ARRAY( SELECT c.id
+   FROM conversations c
+  WHERE (c.contact_id = ANY (ARRAY( SELECT app.my_owner_contacts() AS my_owner_contacts)))))))'),
+  ('owner_reply_suggestions', 'owner_reply_suggestions_update_by_permission',
+   '((( SELECT app.allowed(''readOwnerReply''::text) AS allowed) = ''own''::text) AND (conversation_id = ANY (ARRAY( SELECT c.id
+   FROM conversations c
+  WHERE (c.contact_id = ANY (ARRAY( SELECT app.my_owner_contacts() AS my_owner_contacts)))))))'),
+  ('owner_reply_dismissals', 'owner_reply_dismissals_read_by_permission',
+   '((user_id)::text = current_setting(''app.user_id''::text, true))'),
+  ('owner_reply_dismissals', 'owner_reply_dismissals_insert_by_permission',
+   '((( SELECT app.allowed(''readOwnerReply''::text) AS allowed) = ''own''::text) AND ((user_id)::text = current_setting(''app.user_id''::text, true)) AND (conversation_id = ANY (ARRAY( SELECT c.id
+   FROM conversations c
+  WHERE (c.contact_id = ANY (ARRAY( SELECT app.my_owner_contacts() AS my_owner_contacts)))))))'),
+  ('owner_reply_records', 'owner_reply_records_read_by_permission',
+   '(((( SELECT app.allowed(''recordOwnerReply''::text) AS allowed) = ''own''::text) AND (app.listing_kept_by_me(listing_id) OR ((recorded_by)::text = current_setting(''app.user_id''::text, true)) OR ((conversation_id, listing_id) IN ( SELECT u.conversation_id,
+    u.listing_id
+   FROM app.conversation_units() u(conversation_id, listing_id))))) OR (( SELECT app.allowed(''viewConversations''::text) AS allowed) = ''company''::text))'),
+  ('owner_reply_records', 'owner_reply_records_insert_by_permission',
+   '((( SELECT app.allowed(''recordOwnerReply''::text) AS allowed) = ''own''::text) AND ((recorded_by)::text = current_setting(''app.user_id''::text, true)) AND app.listing_kept_by_me(listing_id) AND (EXISTS ( SELECT
+   FROM (conversations c
+     JOIN listing_owners o ON (((o.contact_id = c.contact_id) AND (o.removed_at IS NULL))))
+  WHERE ((c.id = owner_reply_records.conversation_id) AND (o.listing_id = owner_reply_records.listing_id)))))'),
+  ('owner_reply_records', 'owner_reply_records_update_by_permission',
+   '((( SELECT app.allowed(''recordOwnerReply''::text) AS allowed) = ''own''::text) AND ((recorded_by)::text = current_setting(''app.user_id''::text, true)) AND (call_id IS NULL))'),
+  ('owner_reply_records', 'owner_reply_records_update_by_permission',
+   '((( SELECT app.allowed(''recordOwnerReply''::text) AS allowed) = ''own''::text) AND ((recorded_by)::text = current_setting(''app.user_id''::text, true)) AND (call_id IS NOT NULL))'),
+  ('owner_reply_call_days', 'owner_reply_call_days_read_by_permission',
+   '((( SELECT app.allowed(''readOwnerReply''::text) AS allowed) IS NOT NULL) OR (( SELECT app.allowed(''setReplyReading''::text) AS allowed) IS NOT NULL))'),
+  ('owner_reply_call_days', 'owner_reply_call_days_insert_by_permission',
+   '(( SELECT app.allowed(''readOwnerReply''::text) AS allowed) IS NOT NULL)'),
+  ('owner_reply_call_days', 'owner_reply_call_days_update_by_permission',
+   '(( SELECT app.allowed(''readOwnerReply''::text) AS allowed) IS NOT NULL)'),
+  ('owner_reply_switches', 'owner_reply_switches_read_by_permission',
+   '((( SELECT app.allowed(''viewConversations''::text) AS allowed) IS NOT NULL) OR (( SELECT app.allowed(''viewMessagingChannel''::text) AS allowed) IS NOT NULL))'),
+  ('owner_reply_switches', 'owner_reply_switches_insert_by_permission',
+   '((( SELECT app.allowed(''setReplyReading''::text) AS allowed) = ''company''::text) AND ((changed_by)::text = current_setting(''app.user_id''::text, true)))'),
+  ('owner_reply_switches', 'owner_reply_switches_update_by_permission',
+   '(( SELECT app.allowed(''setReplyReading''::text) AS allowed) = ''company''::text)'),
+  ('owner_reply_switches', 'owner_reply_switches_update_by_permission',
+   '((( SELECT app.allowed(''setReplyReading''::text) AS allowed) = ''company''::text) AND ((changed_by)::text = current_setting(''app.user_id''::text, true)))');
 
 create function pg_temp.dung_dang(bang name, luat name, lenh text, bieu_thuc text, cot text,
                                   kieu text default 'PERMISSIVE') returns boolean
@@ -789,9 +862,9 @@ end $$;
 --     Gate 1.5, lock and handover) and row 18b (sua-go-xoa-du-lieu#d-20261213T205504Z-37 scope gate,
 --     #d-20261213T220258Z-42 Gate 1.5: erasing a contact's name and number, removing a listing) and row 18c
 --     (go-thanh-vien#d-20261217T115247Z-24, Gate 1.5: removing a member). Row ZL-1 is the second exception, for the messaging
---     service (noi-zalo-cua-san#d-20261222T034708Z-34, Gate 1.5; decision 0093), and row ZL-2 widens it to the inbox
---     (hop-thu-doc-va-tra-loi#d-20261224T044759Z-29, Gate 1.5; decision 0101). A further function needs the owner's word
---     first.
+--     service (noi-zalo-cua-san#d-20261222T034708Z-34, Gate 1.5; decision 0093), row ZL-2 widens it to the inbox
+--     (hop-thu-doc-va-tra-loi#d-20261224T044759Z-29, Gate 1.5; decision 0101), and row ZL-7 to where the photos of a source
+--     are (the-can-va-anh-chu-gui#d-20261225T001345Z-54, Gate 1.5). A further function needs the owner's word first.
 create temp table ham_cho_phep (lich text not null, chu name not null, duyet text not null);
 insert into ham_cho_phep values
   ('app.login_request_code', 'quy_hang_identity', 'dang-nhap-ma-email#d-20261111T052230Z-14'),
@@ -856,6 +929,16 @@ insert into ham_cho_phep values
   -- (the owner approved the plan that names them at Gate 1.5, 2026-12-18).
   ('app.claim_listing', 'quy_hang_identity', 'nhan-can-va-doi-nguoi-giu#d-20261218T133740Z-22'),
   ('app.change_list_agent', 'quy_hang_identity', 'nhan-can-va-doi-nguoi-giu#d-20261218T133740Z-22'),
+  -- 080_nguon_anh_the_can_va_anh_chu_gui.sql (hàng ZL-7): for keys of a source, one row per photo in use in the session's
+  -- company, with the listing only when the caller keeps it (the owner's word at Gate 1.5, 2026-12-25). Case 33 holds it.
+  -- app.erase_photos_by_source of the same migration is not here: no role may call it. The trigger below calls it (081): the
+  -- photos of an erased person go as their conversation is deleted, which the API role cannot do. The third function of 081,
+  -- app.unit_card_refusal_at_grant, is not here either: only the messaging service may ask it.
+  ('app.photos_by_source', 'quy_hang_identity', 'the-can-va-anh-chu-gui#d-20261225T001345Z-54'),
+  ('app.contact_photos_erased', 'quy_hang_identity', 'the-can-va-anh-chu-gui#d-20261225T001345Z-54'),
+  -- 081 again: the keys of the photos a removed contact sent, to whoever may erase them, in the session's company only (the
+  -- owner's word of 2026-12-26).
+  ('app.photo_keys_of_removed_contact', 'quy_hang_identity', 'the-can-va-anh-chu-gui#d-20261226T005548Z-77'),
   -- 064_zalo_cua_san.sql (hàng ZL-1): the messaging service, no person and no company, says how its connections are and asks
   -- what to do. They run as quy_hang_messaging, which reads and changes the messaging tables and nothing else; the
   -- company comes from the row; a signed-in session is refused (the owner approved the plan that names them at Gate 1.5,
@@ -921,7 +1004,13 @@ insert into ham_cho_phep values
   -- 079_lan_bam_mat_cau_tra_loi.sql (hàng ZL-5): whether a press of send whose answer was lost was stored. Only a press of the person of
   -- the session, in the company of the session; ids only, no word of a message, and it changes nothing. The owner's word of 2026-12-26,
   -- 18:22. tests/db/nhan-chu-nha-doc-lai.db.test.ts and nhan-chu-nha-cua.db.test.ts hold it.
-  ('app.messaging_stored', 'quy_hang_messaging', 'nhan-chu-nha-tu-hom-nay#d-20261226T112257Z-150');
+  ('app.messaging_stored', 'quy_hang_messaging', 'nhan-chu-nha-tu-hom-nay#d-20261226T112257Z-150'),
+  -- 085_tra_loi_thanh_ket_qua_goi.sql (hàng ZL-6): has an owner of a unit the caller keeps another unit the caller does not
+  -- keep, yes or no; the owner said yes to it at Gate 1.5 (2026-12-25). The case goi-y-tra-loi-theo-san holds it.
+  ('app.owner_has_unit_elsewhere', 'quy_hang_identity', 'tra-loi-thanh-ket-qua-goi#d-20261224T230822Z-42'),
+  -- 085_xin_ten_theo_cuoc.sql: the names of everybody who ever was of the brokerage, for hiding them before an owner's
+  -- reply is sent; only for who keeps a unit of that owner. The owner said yes on 2026-12-26. The same case holds it.
+  ('app.reply_names_to_hide', 'quy_hang_identity', 'tra-loi-thanh-ket-qua-goi#d-20261226T041414Z-110');
 do $$
 declare r record; k int := 0;
 begin
@@ -2123,6 +2212,8 @@ insert into photo_bytes (company_id, photo_id, variant, bytes) values
   ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000f0011', 'full', '\x010203'),
   ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000f0012', 'full', '\x010203'),
   ('00000000-0000-4000-8000-00000000000b', '00000000-0000-4000-8000-0000000f0021', 'full', '\x010203');
+update listing_photos set source_key = '00000000-0000-4000-8000-0000000f00a1'
+ where id = '00000000-0000-4000-8000-0000000f0012';
 set local role quy_hang_app;
 do $$
 declare n int;
@@ -2180,8 +2271,22 @@ begin
     'set constraints all immediate; insert into photo_bytes (company_id, photo_id, variant, bytes) values '
     '(''00000000-0000-4000-8000-00000000000b'', ''00000000-0000-4000-8000-0000000f0011'', ''thumb'', ''\x01'')',
     'photo_bytes_photo');
+  -- Row ZL-7 (migration 080): where the photos of a source are, asked from the other company with A's key; and the erase,
+  -- which no session may call.
+  select count(*) into n from app.photos_by_source('{00000000-0000-4000-8000-0000000f00a1}');
+  if n <> 0 then raise exception 'HỎNG anh-can-theo-san: sàn B biết % ảnh của A theo nguồn', n; end if;
+  perform pg_temp.phai_loi('anh-can-theo-san',
+    'select app.erase_photos_by_source(''00000000-0000-4000-8000-00000000000a'', '
+    '''{00000000-0000-4000-8000-0000000f00a1}'', null)', 'permission denied');
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a2', true);
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000a', true);
+  select count(*) into n from app.photos_by_source('{00000000-0000-4000-8000-0000000f00a1}') s
+   where s.listing_id = '00000000-0000-4000-8000-0000000f0001';
+  if n <> 1 then raise exception 'HỎNG anh-can-theo-san: đối chứng — người giữ căn sàn A thấy % ảnh theo nguồn', n; end if;
   -- No company chosen: nothing.
   perform set_config('app.company_id', '', true);
+  select count(*) into n from app.photos_by_source('{00000000-0000-4000-8000-0000000f00a1}');
+  if n <> 0 then raise exception 'HỎNG anh-can-theo-san: phiên chưa chọn sàn biết % ảnh theo nguồn', n; end if;
   select count(*) into n from listing_photos;
   if n <> 0 then raise exception 'HỎNG anh-can-theo-san: phiên chưa chọn sàn thấy % ảnh', n; end if;
   select count(*) into n from photo_bytes;
@@ -3747,6 +3852,106 @@ begin
 end $$;
 rollback;
 
+-- 52d. The unit a message carried (row ZL-7, hồ sơ the-can-va-anh-chu-gui, AC-3; migration 081). The person of B is the very
+--     person who sent it in A, in B list agent and team lead: they read no card of A, write none in either company's name, get
+--     no mark and no «may go» for A's unit. The keys carry the company: even the owner of the tables cannot cross them.
+--     Positive control: in A the same person writes the card, reads it, and the unit has a mark.
+begin;
+select pg_temp.dung_hai_san();
+insert into identity.users (id, email, name) values
+  ('00000000-0000-4000-8000-0000000000a2', 'hai-san@example.test', '[Tên]');
+insert into company_members (company_id, user_id, name, roles) values
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000a2', '[Tên]', '{ListAgent}'),
+  ('00000000-0000-4000-8000-00000000000b', '00000000-0000-4000-8000-0000000000a2', '[Tên]', '{ListAgent,TeamLead}');
+insert into listings (id, company_id, standard_status, list_price, list_agent_user_id, list_agent_full_name) values
+  ('00000000-0000-4000-8000-0000000000c1', '00000000-0000-4000-8000-00000000000a', 'Active', 3000000000, '00000000-0000-4000-8000-0000000000a2', '[Tên]'),
+  ('00000000-0000-4000-8000-0000000000c2', '00000000-0000-4000-8000-00000000000b', 'Active', 3000000000, '00000000-0000-4000-8000-0000000000a2', '[Tên]');
+insert into contacts (id, company_id, full_name, contact_types, phones, phone_key, created_by) values
+  ('00000000-0000-4000-8000-0000000000d1', '00000000-0000-4000-8000-00000000000a', '[Tên]', '{Seller}', '0900000001', '0900000001', '00000000-0000-4000-8000-0000000000a2'),
+  ('00000000-0000-4000-8000-0000000000d2', '00000000-0000-4000-8000-00000000000b', '[Tên]', '{Seller}', '0900000001', '0900000001', '00000000-0000-4000-8000-0000000000a2');
+insert into listing_owners (company_id, contact_id, listing_id, contact_type, created_by) values
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000d1', '00000000-0000-4000-8000-0000000000c1', 'Seller', '00000000-0000-4000-8000-0000000000a2'),
+  ('00000000-0000-4000-8000-00000000000b', '00000000-0000-4000-8000-0000000000d2', '00000000-0000-4000-8000-0000000000c2', 'Seller', '00000000-0000-4000-8000-0000000000a2');
+insert into messaging_channels (id, company_id, state, connected_by, connected_at, account, account_generation, account_since, can,
+                                service_seen_at) values
+  ('00000000-0000-4000-8000-0000000000f1', '00000000-0000-4000-8000-00000000000a', 'connected', '00000000-0000-4000-8000-0000000000a1', now(), 'x', 0, now(), '{send-text,find-user}', now());
+insert into conversations (id, company_id, channel_id, account, zalo_user, contact_id, last_in_seq) values
+  ('00000000-0000-4000-8000-0000000000e1', '00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000f1', 'x', 'u', '00000000-0000-4000-8000-0000000000d1', 1);
+insert into conversation_entries (id, company_id, conversation_id, kind, author_user_id, author_name, text, delivery, request_id) values
+  ('00000000-0000-4000-8000-0000000000e2', '00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000e1', 'out', '00000000-0000-4000-8000-0000000000a2', '[Tên]', 'Chào', 'sending', gen_random_uuid());
+do $$
+begin
+  perform pg_temp.phai_loi('the-can-tin-theo-san',
+    'insert into conversation_cards (company_id, entry_id, listing_id, text, mark) values (''00000000-0000-4000-8000-00000000000b'', '
+    '''00000000-0000-4000-8000-0000000000e2'', ''00000000-0000-4000-8000-0000000000c2'', ''x'', repeat(''0'', 64))', 'conversation_cards_entry');
+  perform pg_temp.phai_loi('the-can-tin-theo-san',
+    'insert into conversation_cards (company_id, entry_id, listing_id, text, mark) values (''00000000-0000-4000-8000-00000000000a'', '
+    '''00000000-0000-4000-8000-0000000000e2'', ''00000000-0000-4000-8000-0000000000c2'', ''x'', repeat(''0'', 64))', 'conversation_cards_listing');
+end $$;
+insert into identity.users (id, email, name) values ('00000000-0000-4000-8000-0000000000a9', 'truong-nhom-go@example.test', '[Tên]');
+insert into company_members (company_id, user_id, name, roles)
+  values ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000a9', '[Tên]', '{TeamLead}');
+insert into contacts (id, company_id, full_name, contact_types, phones, phone_key, created_by, removed_at, removed_by) values
+  ('00000000-0000-4000-8000-0000000000d9', '00000000-0000-4000-8000-00000000000a', '[Tên]', '{Seller}', '0900000009', '0900000009',
+   '00000000-0000-4000-8000-0000000000a2', now(), '00000000-0000-4000-8000-0000000000a2');
+insert into conversations (id, company_id, channel_id, account, zalo_user, contact_id, last_in_seq) values
+  ('00000000-0000-4000-8000-0000000000e9', '00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000f1', 'x', 'u9', '00000000-0000-4000-8000-0000000000d9', 1);
+insert into conversation_entries (company_id, conversation_id, kind, body, message_ref, picture_small, picture_large, photo_key) values
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000e9', 'in', 'photo', 'm9', 'https://example.zdn.vn/s', 'https://example.zdn.vn/l', gen_random_uuid());
+set local role quy_hang_app;
+do $$
+declare n int; san text;
+begin
+  -- Positive control first: the card B must not see is really there.
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a2', true);
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000a', true);
+  insert into conversation_cards (company_id, entry_id, listing_id, text, mark) values
+    ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000e2', '00000000-0000-4000-8000-0000000000c1', 'x', repeat('0', 64));
+  select count(*) into n from conversation_cards;
+  if n <> 1 then raise exception 'HỎNG the-can-tin-theo-san: đối chứng — người gửi ở sàn A thấy % thẻ', n; end if;
+  if app.unit_card_mark('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000c1') is null then
+    raise exception 'HỎNG the-can-tin-theo-san: đối chứng — căn của sàn A không có dấu';
+  end if;
+
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000b', true);
+  -- The widest reader there is (074: a team lead reads every conversation of the company), and still no card of A.
+  if app.allowed('viewConversations') is distinct from 'company' then
+    raise exception 'HỎNG the-can-tin-theo-san: người của sàn B không đọc được cả sàn B, ca này không đo được gì';
+  end if;
+  select count(*) into n from conversation_cards;
+  if n <> 0 then raise exception 'HỎNG the-can-tin-theo-san: sàn B thấy % thẻ của A', n; end if;
+  foreach san in array array['00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-00000000000b'] loop
+    perform pg_temp.phai_loi('the-can-tin-theo-san',
+      format('insert into conversation_cards (company_id, entry_id, listing_id, text, mark) values (%L, '
+             '''00000000-0000-4000-8000-0000000000e2'', ''00000000-0000-4000-8000-0000000000c1'', ''x'', repeat(''0'', 64))', san), 'row-level security');
+    if app.unit_card_mark(san::uuid, '00000000-0000-4000-8000-0000000000c1') is not null then
+      raise exception 'HỎNG the-can-tin-theo-san: sàn B có dấu căn của A, hỏi tên sàn %', san;
+    end if;
+    if app.unit_card_refusal(san::uuid, '00000000-0000-4000-8000-0000000000a2', '00000000-0000-4000-8000-0000000000d1',
+                             '00000000-0000-4000-8000-0000000000c1', repeat('0', 64)) is distinct from 'unit-not-kept' then
+      raise exception 'HỎNG the-can-tin-theo-san: sàn B biết tình trạng căn của A, hỏi tên sàn %', san;
+    end if;
+  end loop;
+
+  -- What a removed contact of A sent (081): A's team lead is told, the same person at B is not, and neither is a session without a company.
+  if exists (select from app.photo_keys_of_removed_contact('00000000-0000-4000-8000-0000000000d9')) then
+    raise exception 'HỎNG the-can-tin-theo-san: sàn B biết ảnh của liên hệ đã gỡ ở sàn A';
+  end if;
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a9', true);
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000a', true);
+  select count(*) into n from app.photo_keys_of_removed_contact('00000000-0000-4000-8000-0000000000d9');
+  if n <> 1 then raise exception 'HỎNG the-can-tin-theo-san: đối chứng — trưởng nhóm sàn A thấy % ảnh của liên hệ đã gỡ', n; end if;
+
+  perform set_config('app.company_id', '', true);
+  if exists (select from app.photo_keys_of_removed_contact('00000000-0000-4000-8000-0000000000d9')) then
+    raise exception 'HỎNG the-can-tin-theo-san: phiên chưa chọn sàn biết ảnh của liên hệ đã gỡ';
+  end if;
+  select count(*) into n from conversation_cards;
+  if n <> 0 then raise exception 'HỎNG the-can-tin-theo-san: phiên chưa chọn sàn thấy % thẻ', n; end if;
+  raise notice 'ok the-can-tin-theo-san — thẻ, dấu và lý do của căn sàn A không tới sàn B, dù cùng một người';
+end $$;
+rollback;
+
 -- 52c. What is known of an owner on Zalo (row ZL-4, hồ sơ so-co-zalo-va-ket-ban, AC-7, AC-8; migration 073): A's relation, of a
 --     person and of a contact, shows to A's list agent who keeps a unit of the owner and to nobody of B; the API role writes
 --     none; B does not invite A's owner and reads no name of A's members; no relation of B points at a conversation or a task
@@ -4063,5 +4268,136 @@ begin
     raise exception 'HỎNG tin-hoi-can-theo-san: đối chứng — sàn A không hỏi được căn của mình';
   end if;
   raise notice 'ok tin-hoi-can-theo-san — người làm ở hai sàn hỏi về một căn từ đúng sàn giữ nó';
+end $$;
+rollback;
+
+-- 52f. What was understood of an owner's reply (row ZL-6, hồ sơ tra-loi-thanh-ket-qua-goi, AC-7, AC-8; migration 085): of its five
+--      tables, B and a session with no company read, change and add nothing of A's; no row of B points at a conversation, a
+--      suggestion or a unit of A, whoever writes it; the narrow question answers nobody of B about an owner of A; nothing is
+--      deleted. Positive control: A's list agent who keeps the unit reads them and records. Another list agent of A reads
+--      nothing recorded until the conversation is given to them, and then reads it and writes nothing; given to a person who works
+--      at B, it shows them nothing.
+begin;
+select pg_temp.dung_hai_san();
+insert into identity.users (id, email, name) values
+  ('00000000-0000-4000-8000-0000000000a2', 'dau-chu-a@example.test', '[Tên]'), ('00000000-0000-4000-8000-0000000000b2', 'dau-chu-b@example.test', '[Tên]'),
+  ('00000000-0000-4000-8000-0000000000a4', 'dau-chu-a-khac@example.test', '[Tên]');
+insert into company_members (company_id, user_id, name, roles) values
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000a2', '[Tên]', '{ListAgent}'), ('00000000-0000-4000-8000-00000000000b', '00000000-0000-4000-8000-0000000000b2', '[Tên]', '{ListAgent}'),
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000a4', '[Tên]', '{ListAgent}');
+insert into listings (id, company_id, standard_status, list_price, list_agent_user_id, list_agent_full_name) values
+  ('00000000-0000-4000-8000-0000000000c1', '00000000-0000-4000-8000-00000000000a', 'Incomplete', 3000000000, '00000000-0000-4000-8000-0000000000a2', '[Tên]'),
+  ('00000000-0000-4000-8000-0000000000c2', '00000000-0000-4000-8000-00000000000b', 'Incomplete', 3000000000, '00000000-0000-4000-8000-0000000000b2', '[Tên]');
+insert into contacts (id, company_id, full_name, contact_types, phones, phone_key, created_by) values
+  ('00000000-0000-4000-8000-0000000000d1', '00000000-0000-4000-8000-00000000000a', '[Tên]', '{Seller}', '0900000001', '0900000001', '00000000-0000-4000-8000-0000000000a2'),
+  ('00000000-0000-4000-8000-0000000000d2', '00000000-0000-4000-8000-00000000000b', '[Tên]', '{Seller}', '0900000001', '0900000001', '00000000-0000-4000-8000-0000000000b2');
+insert into listing_owners (company_id, contact_id, listing_id, contact_type, created_by) values
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000d1', '00000000-0000-4000-8000-0000000000c1', 'Seller', '00000000-0000-4000-8000-0000000000a2'),
+  ('00000000-0000-4000-8000-00000000000b', '00000000-0000-4000-8000-0000000000d2', '00000000-0000-4000-8000-0000000000c2', 'Seller', '00000000-0000-4000-8000-0000000000b2');
+insert into messaging_channels (id, company_id, state, connected_by, connected_at) values
+  ('00000000-0000-4000-8000-0000000000f1', '00000000-0000-4000-8000-00000000000a', 'connected', '00000000-0000-4000-8000-0000000000a1', now()),
+  ('00000000-0000-4000-8000-0000000000f2', '00000000-0000-4000-8000-00000000000b', 'connected', '00000000-0000-4000-8000-0000000000b1', now());
+insert into conversations (id, company_id, channel_id, account, zalo_user, contact_id) values
+  ('00000000-0000-4000-8000-0000000000e1', '00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000f1', 'x', 'u', '00000000-0000-4000-8000-0000000000d1'),
+  ('00000000-0000-4000-8000-0000000000e2', '00000000-0000-4000-8000-00000000000b', '00000000-0000-4000-8000-0000000000f2', 'x', 'v', '00000000-0000-4000-8000-0000000000d2');
+update conversations set assigned_to = '00000000-0000-4000-8000-0000000000b2', assigned_by = '00000000-0000-4000-8000-0000000000a1',
+                         assigned_at = now(), assignment = gen_random_uuid() where id = '00000000-0000-4000-8000-0000000000e1';
+insert into owner_reply_suggestions (id, company_id, conversation_id, from_seq, to_seq, state, outcome) values
+  ('00000000-0000-4000-8000-0000000000e6', '00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000e1', 1, 1, 'suggested', 'PriceKept'),
+  ('00000000-0000-4000-8000-0000000000e7', '00000000-0000-4000-8000-00000000000b', '00000000-0000-4000-8000-0000000000e2', 1, 1, 'suggested', 'PriceKept');
+-- The keys carry the company: even the owner of the tables cannot cross them.
+do $$
+begin
+  perform pg_temp.phai_loi('goi-y-tra-loi-theo-san',
+    'insert into owner_reply_suggestions (company_id, conversation_id, from_seq, to_seq) values '
+    '(''00000000-0000-4000-8000-00000000000b'', ''00000000-0000-4000-8000-0000000000e1'', 2, 2)', 'owner_reply_suggestions_conversation');
+  perform pg_temp.phai_loi('goi-y-tra-loi-theo-san',
+    'insert into owner_reply_dismissals (company_id, conversation_id, suggestion_id, user_id) values (''00000000-0000-4000-8000-00000000000b'', '
+    '''00000000-0000-4000-8000-0000000000e2'', ''00000000-0000-4000-8000-0000000000e6'', ''00000000-0000-4000-8000-0000000000b2'')', 'owner_reply_dismissals_suggestion');
+  perform pg_temp.phai_loi('goi-y-tra-loi-theo-san',
+    'insert into owner_reply_records (company_id, conversation_id, suggestion_id, listing_id, to_seq, request_id, outcome, edited, recorded_by, recorded_name) '
+    'values (''00000000-0000-4000-8000-00000000000b'', ''00000000-0000-4000-8000-0000000000e2'', ''00000000-0000-4000-8000-0000000000e7'', '
+    '''00000000-0000-4000-8000-0000000000c1'', 1, gen_random_uuid(), ''PriceKept'', false, ''00000000-0000-4000-8000-0000000000b2'', ''[Tên]'')', 'owner_reply_records_3_listing');
+end $$;
+insert into owner_reply_records (company_id, conversation_id, suggestion_id, listing_id, to_seq, request_id, outcome, edited, recorded_by, recorded_name) values
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000e1', '00000000-0000-4000-8000-0000000000e6', '00000000-0000-4000-8000-0000000000c1', 1,
+   gen_random_uuid(), 'PriceKept', false, '00000000-0000-4000-8000-0000000000a2', '[Tên]');
+insert into owner_reply_dismissals (company_id, conversation_id, suggestion_id, user_id) values
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000e1', '00000000-0000-4000-8000-0000000000e6', '00000000-0000-4000-8000-0000000000a2');
+insert into owner_reply_call_days (company_id, day, calls) values
+  ('00000000-0000-4000-8000-00000000000a', '2026-12-25', 3), ('00000000-0000-4000-8000-00000000000b', '2026-12-25', 7);
+insert into owner_reply_switches (company_id, reading, changed_by, changed_name) values
+  ('00000000-0000-4000-8000-00000000000a', true, '00000000-0000-4000-8000-0000000000a1', '[Tên]');
+set local role quy_hang_app;
+do $$
+declare dong int; bang text; nguoi text; san text;
+begin
+  -- B's two people, then a session with no company.
+  foreach nguoi in array array['b1', 'b2', 'a2'] loop
+    san := case nguoi when 'a2' then '' else '00000000-0000-4000-8000-00000000000b' end;
+    perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000' || nguoi, true);
+    perform set_config('app.company_id', san, true);
+    foreach bang in array array['suggestions', 'records', 'dismissals', 'call_days', 'switches'] loop
+      execute format('select count(*) from owner_reply_%s where company_id = ''00000000-0000-4000-8000-00000000000a'' or %L = ''''', bang, san) into dong;
+      if dong <> 0 then raise exception 'HỎNG goi-y-tra-loi-theo-san: % thấy % dòng của owner_reply_%', nguoi, dong, bang; end if;
+    end loop;
+    perform pg_temp.phai_loi('goi-y-tra-loi-theo-san',
+      'insert into owner_reply_suggestions (company_id, conversation_id, from_seq, to_seq) values '
+      '(''00000000-0000-4000-8000-00000000000a'', ''00000000-0000-4000-8000-0000000000e1'', 2, 2)', 'row-level security');
+    perform pg_temp.phai_loi('goi-y-tra-loi-theo-san',
+      'insert into owner_reply_call_days (company_id, day, calls) values (''00000000-0000-4000-8000-00000000000a'', ''2026-12-26'', 1)', 'row-level security');
+    perform pg_temp.phai_loi('goi-y-tra-loi-theo-san',
+      'insert into owner_reply_switches (company_id, reading, changed_by, changed_name) values (''00000000-0000-4000-8000-00000000000a'', true, '
+      || quote_literal('00000000-0000-4000-8000-0000000000' || nguoi) || ', ''[Tên]'')', 'row-level security');
+    perform pg_temp.phai_loi('goi-y-tra-loi-theo-san',
+      'select app.owner_has_unit_elsewhere(''00000000-0000-4000-8000-0000000000d1'')', 'only for an owner of a unit you keep');
+    select count(*) into dong from app.reply_names_to_hide('00000000-0000-4000-8000-0000000000e1');
+    if dong <> 0 then raise exception 'HỎNG goi-y-tra-loi-theo-san: % đọc % tên người của sàn A', nguoi, dong; end if;
+    update owner_reply_switches set reading = false, changed_by = ('00000000-0000-4000-8000-0000000000' || nguoi)::uuid;
+    get diagnostics dong = row_count;
+    if dong <> 0 then raise exception 'HỎNG goi-y-tra-loi-theo-san: % đổi công tắc của sàn A', nguoi; end if;
+  end loop;
+
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a2', true);
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000a', true);
+  foreach bang in array array['suggestions', 'records', 'dismissals', 'call_days', 'switches'] loop
+    execute format('select count(*) from owner_reply_%s', bang) into dong;
+    if dong <> 1 then raise exception 'HỎNG goi-y-tra-loi-theo-san: đối chứng — Đầu chủ sàn A thấy % dòng của owner_reply_%', dong, bang; end if;
+    perform pg_temp.phai_loi('goi-y-tra-loi-theo-san', 'delete from owner_reply_' || bang, 'permission denied');
+  end loop;
+  if app.owner_has_unit_elsewhere('00000000-0000-4000-8000-0000000000d1') then
+    raise exception 'HỎNG goi-y-tra-loi-theo-san: đối chứng — chủ nhà chỉ có một căn mà nói còn căn khác'; end if;
+  select count(*) into dong from app.reply_names_to_hide('00000000-0000-4000-8000-0000000000e1');
+  if dong = 0 then raise exception 'HỎNG goi-y-tra-loi-theo-san: đối chứng — Đầu chủ giữ căn không đọc được tên nào để che'; end if;
+  update owner_reply_records set call_id = gen_random_uuid();
+  get diagnostics dong = row_count;
+  if dong <> 1 then raise exception 'HỎNG goi-y-tra-loi-theo-san: đối chứng — Đầu chủ sàn A điền % dòng đã ghi', dong; end if;
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a4', true);
+  select count(*) into dong from owner_reply_records;
+  if dong <> 0 then raise exception 'HỎNG goi-y-tra-loi-theo-san: Đầu chủ không giữ căn, không được giao thấy % dòng đã ghi', dong; end if;
+  select count(*) into dong from app.reply_names_to_hide('00000000-0000-4000-8000-0000000000e1');
+  if dong <> 0 then raise exception 'HỎNG goi-y-tra-loi-theo-san: Đầu chủ không giữ căn của chủ nhà đọc % tên', dong; end if;
+end $$;
+reset role;
+update owner_reply_records set call_id = null;
+update conversations set assigned_to = '00000000-0000-4000-8000-0000000000a4' where id = '00000000-0000-4000-8000-0000000000e1';
+set local role quy_hang_app;
+do $$
+declare dong int; bang text;
+begin
+  select count(*) into dong from owner_reply_records;
+  if dong <> 1 then raise exception 'HỎNG goi-y-tra-loi-theo-san: đối chứng — người được giao thấy % dòng đã ghi', dong; end if;
+  foreach bang in array array['suggestions', 'dismissals'] loop
+    execute format('select count(*) from owner_reply_%s', bang) into dong;
+    if dong <> 0 then raise exception 'HỎNG goi-y-tra-loi-theo-san: người được giao thấy % dòng của owner_reply_%', dong, bang; end if;
+  end loop;
+  update owner_reply_records set call_id = gen_random_uuid();
+  get diagnostics dong = row_count;
+  if dong <> 0 then raise exception 'HỎNG goi-y-tra-loi-theo-san: người được giao điền % dòng đã ghi', dong; end if;
+  perform pg_temp.phai_loi('goi-y-tra-loi-theo-san',
+    'insert into owner_reply_records (company_id, conversation_id, suggestion_id, listing_id, to_seq, request_id, outcome, edited, recorded_by, recorded_name) '
+    'values (''00000000-0000-4000-8000-00000000000a'', ''00000000-0000-4000-8000-0000000000e1'', ''00000000-0000-4000-8000-0000000000e6'', '
+    '''00000000-0000-4000-8000-0000000000c1'', 1, gen_random_uuid(), ''PriceKept'', false, ''00000000-0000-4000-8000-0000000000a4'', ''[Tên]'')', 'row-level security');
+  raise notice 'ok goi-y-tra-loi-theo-san — năm bảng: sàn B và phiên chưa chọn sàn không thấy, không thêm, không đổi gì của sàn A';
 end $$;
 rollback;

@@ -24,7 +24,9 @@ import {
 import pg from "pg";
 
 import type { Role } from "../../src/generated/ontology";
+import { OWN_PRESS_MS } from "../../src/components/candidate/own-press";
 import { label } from "../../src/modules/company-config";
+import { CELL_EDIT_COPY } from "../../src/modules/listings/ui/cell-edit-copy";
 
 import { seedSampleInventory } from "../db/can-mau";
 import {
@@ -253,6 +255,21 @@ async function startEdit(page: Page): Promise<void> {
 
 const isPatch = (r: Request) => r.method() === "PATCH" && r.url().includes("/api/v1/listings/");
 
+/**
+ * «Lưu» after a price more than 20 percent away, then «Đổi giá» once: the record asks before it sends any part since row
+ * gia-chua-ro-don-vi (AC-3, approved by the owner 2026-12-26). `sent` counts the requests so far.
+ */
+async function saveAsked(page: Page, sent: () => number): Promise<void> {
+  const before = sent();
+  await page.locator('[data-slot="record-edit-save"]').click();
+  const ask = page.locator('[data-slot="record-price-ask"]');
+  await expect(ask, "a big change of price was not asked about").toBeVisible();
+  expect(sent(), "a part was sent before the answer").toBe(before);
+  // Any sooner is still the press on «Lưu», which is no answer.
+  await page.waitForTimeout(OWN_PRESS_MS + 50);
+  await ask.getByRole("button", { name: CELL_EDIT_COPY.changePrice, exact: true }).click();
+}
+
 test.describe("một Lưu", () => {
   test("one PATCH with three parts; a reload reads them; «Hoàn tác» is one PATCH; a refused part and a cut request", async ({
     browser,
@@ -276,7 +293,7 @@ test.describe("một Lưu", () => {
     await input(page, "listPrice").fill("3,15 tỷ");
     await input(page, "bedroomsTotal").fill("3");
     await input(page, "legalStatus").fill("Sổ hồng [MAU]");
-    await page.locator('[data-slot="record-edit-save"]').click();
+    await saveAsked(page, () => patches.length);
     await expect(foot(page)).toBeHidden();
     expect(
       oneRequestProblems(

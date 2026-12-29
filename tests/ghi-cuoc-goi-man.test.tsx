@@ -648,19 +648,27 @@ describe("foot button (E10)", () => {
     expect(cells).toBe(48);
   });
 
-  it("nut-hep-mo-ngan-ket-qua", () => {
-    for (const narrow of [688, 700, 799]) {
-      room = narrow;
+  // Row hom-nay-dung-khung-chung (decision 0024): one frame at every width beside the rows, the sheet on a phone alone.
+  it("nut-hep-mo-trong-khung", () => {
+    for (const beside of [768, 1024])
+      for (const narrow of [688, 700, 799, 800]) {
+        vi.stubGlobal("innerWidth", beside);
+        room = narrow;
+        footer("ListAgent", { kind: "viewer" }, "Active");
+        fireEvent.click(buttons()[0]!);
+        expect(inMode(), `vùng ${narrow} không mở Gọi trong khung`).toBe(true);
+        expect(screen.queryByRole("dialog"), `vùng ${narrow} mở ngăn thứ hai`).toBeNull();
+        cleanup();
+        leaveCallMode();
+      }
+    for (const phone of [360, 767]) {
+      vi.stubGlobal("innerWidth", phone);
       footer("ListAgent", { kind: "viewer" }, "Active");
       fireEvent.click(buttons()[0]!);
-      expect(inMode(), `vùng ${narrow} mở Gọi`).toBe(false);
+      expect(inMode(), `cửa sổ ${phone} mở Gọi`).toBe(false);
       expect(screen.getByRole("dialog").textContent).toContain(UNIT);
       cleanup();
     }
-    room = 800;
-    footer("ListAgent", { kind: "viewer" }, "Active");
-    fireEvent.click(buttons()[0]!);
-    expect(inMode()).toBe(true);
   });
 
   it("khe-dung-hook-la-client", () => {

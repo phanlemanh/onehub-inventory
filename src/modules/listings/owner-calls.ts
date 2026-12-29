@@ -7,6 +7,8 @@
 // a person without that permission never receives it, not even hidden.
 import type { OwnerCallOutcome } from "../../generated/ontology";
 
+import type { OwnerCallSource } from "./owner-call";
+
 import type { Queryable } from "./create";
 
 /** The call just written: its id and the moment the database gave it (row 14b: a floor said in it takes its day). */
@@ -15,17 +17,17 @@ export interface RecordedCall {
   calledAt: string;
 }
 
-/** Write one call for `listingId` in the caller's transaction. */
+/** Write one call for `listingId` in the caller's transaction: a phone call, unless the source says otherwise (row ZL-6). */
 export async function recordOwnerCall(
   c: Queryable,
   listingId: string,
-  call: { outcome: OwnerCallOutcome; note: string | null },
+  call: { outcome: OwnerCallOutcome; note: string | null; source?: OwnerCallSource },
 ): Promise<RecordedCall> {
   const { rows } = await c.query(
-    `insert into owner_calls (company_id, listing_id, outcome, note, caller_user_id, caller_roles)
-     values (app.current_company_id(), $1, $2, $3, current_setting('app.user_id')::uuid, app.member_roles())
+    `insert into owner_calls (company_id, listing_id, outcome, note, source, caller_user_id, caller_roles)
+     values (app.current_company_id(), $1, $2, $3, $4, current_setting('app.user_id')::uuid, app.member_roles())
      returning id::text as id, called_at`,
-    [listingId, call.outcome, call.note],
+    [listingId, call.outcome, call.note, call.source ?? "Call"],
   );
   const row = rows[0] as { id: string; called_at: Date | string };
   return { id: row.id, calledAt: new Date(row.called_at).toISOString() };
@@ -34,6 +36,8 @@ export async function recordOwnerCall(
 /** One call as read, before the history numbers its listing. */
 export interface OwnerCallRead {
   outcome: OwnerCallOutcome;
+  /** On the phone, or read in a message the owner wrote (row ZL-6). */
+  source: OwnerCallSource;
   /** Null when there is none, or when the reader may not see the owner's phone for this listing. */
   note: string | null;
   actorRoles: string[];
@@ -50,7 +54,7 @@ export async function readOwnerCalls(
   limit: number,
 ): Promise<OwnerCallRead[]> {
   const { rows } = await c.query(
-    `select listing_id::text, outcome, caller_roles, called_at,
+    `select listing_id::text, outcome, source, caller_roles, called_at,
             caller_user_id::text = current_setting('app.user_id', true) as is_me,
             case when app.allowed('viewOwnerPhone') = 'company'
                    or (app.allowed('viewOwnerPhone') = 'own' and app.listing_kept_by_me(listing_id))
@@ -64,6 +68,7 @@ export async function readOwnerCalls(
     rows as {
       listing_id: string;
       outcome: OwnerCallOutcome;
+      source: OwnerCallSource;
       caller_roles: string[];
       called_at: Date;
       is_me: boolean;
@@ -71,6 +76,7 @@ export async function readOwnerCalls(
     }[]
   ).map((r) => ({
     outcome: r.outcome,
+    source: r.source,
     note: r.note,
     actorRoles: r.caller_roles,
     isMe: r.is_me,

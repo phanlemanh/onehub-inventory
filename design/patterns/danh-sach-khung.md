@@ -26,6 +26,9 @@ danh sách vài chục dòng nhìn là thấy. Các cột co theo bề rộng c�
 
 Khuôn là `FramedList` (`src/components/candidate/framed-list.tsx`); màn của họ chỉ điền khe, không thêm lớp kiểu.
 
+Màn cần mở chi tiết một dòng thì nối khung hồ sơ chung của ứng dụng bằng `ListRecord` (`src/components/candidate/list-record.tsx`; quyết
+định 0024 và 0110), không dựng ngăn riêng.
+
 ## Khe
 
 | Chỗ        | Khe                                                                                   | Bắt buộc | Ví dụ                               |

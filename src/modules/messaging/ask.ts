@@ -59,6 +59,8 @@ export type AskView = {
     block: SendBlock | "unit-moved";
     /** Only the connection is missing: once it is back a message can be sent, so what is written waits in its box. */
     waits?: true;
+    /** What stands beside an owner's replies (row ZL-6), as in the inbox; absent as long as there is no conversation. */
+    replies?: Pick<ConversationView, "keptUnits" | "recorded" | "unkept">;
   } & Pick<
     ConversationView,
     "entries" | "lock" | "lateNumber" | "closed" | "wroteElsewhere" | "find"

@@ -1,9 +1,10 @@
 # Components
 
-Written from the design ledgers at f92c23a8c944. Do not change it here: change a ledger, then write it again with make design-exports.
+Written from the design ledgers at d18cbf2fa2b5. Do not change it here: change a ledger, then write it again with make design-exports.
 
 - **ActionPermissionProvider** (atom), `src/components/candidate/action-permission.tsx`: permitted
-- **BottomSheet** (organism), `src/components/candidate/bottom-sheet.tsx`: open, onClose, title, returnFocus, side
+- **BottomSheet** (organism), `src/components/candidate/bottom-sheet.tsx`: open, onClose, title, returnFocus
+- **BottomSheetBody** (organism), `src/components/candidate/bottom-sheet.tsx`
 - **BottomSheetFoot** (organism), `src/components/candidate/bottom-sheet.tsx`
 - **CellEditor** (atom), `src/components/candidate/cell-editor.tsx`: anchor, find, label, onClose
 - **ChoiceButton** (molecule), `src/components/candidate/choice-button.tsx`: chosen, wraps
@@ -18,18 +19,21 @@ Written from the design ledgers at f92c23a8c944. Do not change it here: change a
 - **FilterMark** (organism), `src/components/candidate/filter-strip.tsx`: column
 - **FieldMissing** (organism), `src/components/candidate/form-dialog.tsx`: field
 - **InDialog** (organism), `src/components/candidate/form-dialog.tsx`: value
-- **FormDialog** (organism), `src/components/candidate/form-dialog.tsx`: trigger, title, description, submitLabel, busyLabel, busy, open, onOpenChange, onSubmit, formError, refused, slot, badge, missing, focusSubmit, focusCancel, askBeforeDiscard, irreversible, closeLabel, hideSubmit, sideBySide
+- **FormDialog** (organism), `src/components/candidate/form-dialog.tsx`: trigger, title, description, submitLabel, busyLabel, busy, open, onOpenChange, onSubmit, formError, refused, slot, badge, missing, focusSubmit, focusCancel, askBeforeDiscard, resumed, irreversible, closeLabel, hideSubmit, sideBySide
 - **ListFace** (organism), `src/components/candidate/framed-list.tsx`: name, sub, avatar
 - **FramedList** (template), `src/components/candidate/framed-list.tsx`: title, count, headAction, rows, footer, slot, controlWidth, controlBesideName, waiting, empty
 - **HistoryTimeline** (molecule), `src/components/candidate/history-timeline.tsx`: items
+- **ListRecord** (organism), `src/components/candidate/list-record.tsx`: ids, render, returnFocus, instead, front, fill, door, onOpen, onDraft
 - **PaneSheet** (organism), `src/components/candidate/pane-sheet.tsx`: open, onOpenChange, title, about
 - **PaneState** (molecule), `src/components/candidate/pane-state.tsx`: icon, title, action
 - **PaneWaiting** (molecule), `src/components/candidate/pane-state.tsx`: rows
+- **PictureWaiting** (molecule), `src/components/candidate/pane-state.tsx`
 - **Working** (molecule), `src/components/candidate/pane-state.tsx`
 - **PastePreviewBody** (organism), `src/components/candidate/paste-preview.tsx`: changes, skipped, wrong, picked, setPicked, busy
 - **PastePreview** (organism), `src/components/candidate/paste-preview.tsx`: open, title, changes, skipped, wrong, same, busy, onApply, onClose
 - **OutsidePhoneToolbar** (organism), `src/components/candidate/phone-list.tsx`
 - **PhoneList** (organism), `src/components/candidate/phone-list.tsx`: list, data, columns, column, options, strip, filterCount, count, group, more, rowAction, sort, onOpen, noMatch
+- **PictureDialog** (organism), `src/components/candidate/picture-dialog.tsx`: open, onClose, title, onStep, focusAfter
 - **RecordField** (organism), `src/components/candidate/record-field.tsx`: label, mode, field, htmlFor, readOnly, optional, missing, error
 - **RecordFooter** (organism), `src/components/candidate/record-panel.tsx`
 - **RecordFoot** (organism), `src/components/candidate/record-panel.tsx`
@@ -210,6 +214,7 @@ Written from the design ledgers at f92c23a8c944. Do not change it here: change a
 - **FillFrame** (template), `src/components/templates/fill-frame.tsx`: covers
 - **LoginLayout** (template), `src/components/templates/login-layout.tsx`: heading, lead, footer
 - **NavMenu** (template), `src/components/templates/nav-menu.tsx`: items, roles
+- **NoticeRegions** (template), `src/components/templates/notice-regions.tsx`: label
 - **PageHeader** (template), `src/components/templates/page-header.tsx`: title, action
 - **PageSkeleton** (template), `src/components/templates/page-skeleton.tsx`
 - **PageState** (template), `src/components/templates/page-state.tsx`: kind, onRetry, busy, returnTo, homeHref

@@ -2,17 +2,33 @@ import "server-only";
 
 // Server API of the messaging module (row ZL-1, decision 0093): the doors of a company admin on the brokerage's channel and
 // the door of the messaging service; the inbox of a list agent and the tasks it places (row ZL-2, decision 0101).
-import { actionDoor, serverPool, sessionDoor, withCompany } from "@/modules/identity/server";
+import {
+  actionDoor,
+  serverPool,
+  sessionDoor,
+  withCompany,
+  type DbClient,
+} from "@/modules/identity/server";
+import { photoStore } from "@/modules/listings/server";
 
 import type { AsksView } from "./ask";
 import { createAskHandlers, type AskHandlers } from "./ask-http";
 import { readAsks } from "./ask-store";
 import { createAssignHandlers, type AssignHandlers } from "./assign-http";
 import { createChannelHandlers, type ChannelHandlers } from "./channel-http";
-import { createInboxHandlers, type InboxHandlers } from "./inbox-http";
+import { createInboxHandlers, type ConversationDeps, type InboxHandlers } from "./inbox-http";
+import { createPhotosHandlers, type PhotosHandlers } from "./photos-http";
 import { createPeopleHandlers, type PeopleHandlers } from "./people-http";
 import type { ZaloPeople } from "./relation";
 import { readZaloPeople } from "./relation-store";
+import {
+  createReplyHandlers,
+  readingLimits,
+  replyDefaults,
+  type ReplyHandlers,
+} from "./reply-http";
+import { readReading } from "./reply/switch";
+import type { ReadingView } from "./reply/view";
 import { createSenderHandlers, type SenderHandlers } from "./sender-http";
 import { createServiceHandler, errorCode } from "./service-http";
 import { createUnlockHandlers, type UnlockHandlers } from "./unlock-http";
@@ -41,11 +57,18 @@ export function channelHandlers(): ChannelHandlers {
   return channel;
 }
 
+/** For every door that opens a conversation: one that forgets it would never tell of a unit nobody keeps (row ZL-6). */
+const conversationDeps = (): ConversationDeps => ({
+  door: actionDoor,
+  withCompany,
+  replies: () => ({ limits: readingLimits(), now: () => new Date() }),
+});
+
 let inbox: InboxHandlers | undefined;
 
 /** The handlers behind /api/v1/messaging/inbox, conversations, find and tasks. */
 export function inboxHandlers(): InboxHandlers {
-  inbox ??= createInboxHandlers({ door: actionDoor, withCompany });
+  inbox ??= createInboxHandlers(conversationDeps());
   return inbox;
 }
 
@@ -53,7 +76,7 @@ let asks: AskHandlers | undefined;
 
 /** The handlers behind /api/v1/messaging/asks, next-tasks and talks (row ZL-5). */
 export function askHandlers(): AskHandlers {
-  asks ??= createAskHandlers({ door: actionDoor, withCompany });
+  asks ??= createAskHandlers(conversationDeps());
   return asks;
 }
 
@@ -70,12 +93,32 @@ export async function myAsks(): Promise<AsksView | null> {
   }
 }
 
+let replies: ReplyHandlers | undefined;
+
+/** The handlers behind /api/v1/messaging/conversations/[id]/reply and /reading (row ZL-6). */
+export function replyHandlers(): ReplyHandlers {
+  replies ??= createReplyHandlers({ door: actionDoor, withCompany, ...replyDefaults() });
+  return replies;
+}
+
+/** The switch of the brokerage as its page first shows it, by the same query as GET /api/v1/messaging/reading. */
+export const readReplyReading = (client: DbClient): Promise<ReadingView> =>
+  readReading(client, readingLimits(), new Date());
+
 let people: PeopleHandlers | undefined;
 
 /** The handlers behind /api/v1/messaging/lookups, invitations and relations (row ZL-4). */
 export function peopleHandlers(): PeopleHandlers {
   people ??= createPeopleHandlers({ door: actionDoor, withCompany });
   return people;
+}
+
+let photos: PhotosHandlers | undefined;
+
+/** The handlers behind /api/v1/messaging/photos (row ZL-7). */
+export function photosHandlers(): PhotosHandlers {
+  photos ??= createPhotosHandlers({ door: actionDoor, withCompany, store: photoStore });
+  return photos;
 }
 
 let assigning: AssignHandlers | undefined;

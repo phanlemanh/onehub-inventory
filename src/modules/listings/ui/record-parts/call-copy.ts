@@ -24,6 +24,11 @@ const percent = (previous: number, next: number) => {
   return `${z > 0 ? "+" : z < 0 ? "−" : ""}${Math.abs(z).toLocaleString("vi-VN")}%`;
 };
 
+/** The box of the new price, wherever it is named. */
+export const NEW_PRICE = "Giá mới";
+/** The box of the note of a call, wherever it is named. */
+export const CALL_NOTE = "Ghi chú cuộc gọi";
+
 /** The reason alone, for the failures a person can do nothing about by saving again: one place for both sentences. */
 const REASON = {
   conflict: "lần chào này vừa đổi từ chỗ khác",
@@ -76,7 +81,7 @@ export const CALL_COPY = {
   dealTo: (path: DealPath, w: Word): string =>
     `→ ${w(path === "deposit" ? "StatusPending" : path === "sold-here" ? "StatusClosed" : "StatusWithdrawn")}`,
   dealAsk: "Chọn một trong ba (phím 1–3).",
-  newPrice: "Giá mới",
+  newPrice: NEW_PRICE,
   priceHint: "Gõ như 4,65 tỷ hoặc 950 triệu",
   notUnderstood: (text: string) => `Chưa hiểu «${text.trim()}» — gõ như 4,65 tỷ hoặc 950 triệu.`,
   /** «Hiểu là X · trước Y · −z%» (spec §3.2). */
@@ -93,14 +98,6 @@ export const CALL_COPY = {
   save: "Lưu",
   busy: "Đang lưu…",
   cancel: "Thôi",
-  /** «No answer»: nothing is written (Hỏi-3). */
-  noAnswer: (unit: string) => `Chưa ghi gì — ${unit} vẫn ở danh sách để gọi lại.`,
-  saved: (choice: CallChoice, unit: string) =>
-    choice === "lower"
-      ? `Đã ghi giá mới cho ${unit}.`
-      : choice === "keep"
-        ? `Đã ghi: chủ nhà giữ giá ${unit}.`
-        : `Đã ghi kết quả của ${unit}.`,
   failed: (why: CallFailure, w: Word): string =>
     why === "offline"
       ? "Chưa lưu — mất kết nối mạng. Lựa chọn vẫn giữ nguyên; có mạng lại thì bấm lưu lại."

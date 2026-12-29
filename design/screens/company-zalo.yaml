@@ -7,9 +7,10 @@ family: settings-page
 audience: staff
 status: built
 vao: viewMessagingChannel
-nut: [connectMessagingChannel, disconnectMessagingChannel]
+nut: [connectMessagingChannel, disconnectMessagingChannel, setReplyReading]
 nut_chung: []
-hien: [MessagingChannel]
+# OwnerReplyReading: whether what owners reply is read by a machine (row ZL-6).
+hien: [MessagingChannel, OwnerReplyReading]
 # The states of the state table of _acceptance/noi-zalo-cua-san/design.md.
 states:
   - empty
@@ -26,3 +27,8 @@ states:
   - error
   - no-results
   - forbidden
+  # The switch of row ZL-6, the state table of _acceptance/tra-loi-thanh-ket-qua-goi/design.md.
+  - reading-off
+  - reading-on
+  - reading-spent
+  - reading-unavailable

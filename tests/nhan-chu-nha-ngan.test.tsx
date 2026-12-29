@@ -26,6 +26,9 @@ import { TodayScreen, type TodayState } from "@/modules/workspace/ui/today-scree
 import { FRAME_MS, pressesKeepTime } from "./event-clock";
 import { setWidth } from "./hom-nay-kho";
 
+/** Why a question did not go: it carries no card, so none of the reasons of a card. */
+type AskedWhy = NonNullable<NonNullable<AskView["last"]>["why"]>;
+
 pressesKeepTime();
 
 const { refresh, notifyResult } = vi.hoisted(() => ({ refresh: vi.fn(), notifyResult: vi.fn() }));
@@ -424,7 +427,9 @@ describe("one press, one message", () => {
         lost.includes(id) ? { stored: [{ requestId: id, taskId: "t-1", entry }] } : {};
       const { delivery, why } = entry as Extract<EntryView, { kind: "out" }>;
       const last =
-        delivery === "not-sent" ? { last: { text: PRICE, delivery, ...(why && { why }) } } : {};
+        delivery === "not-sent"
+          ? { last: { text: PRICE, delivery, ...(why && { why: why as AskedWhy }) } }
+          : {};
       answers["GET /asks/l-001"] = (lost) =>
         Response.json({ ...view(last, { entries: [entry] }), ...heard(lost) });
       answers["GET /asks"] = (lost) => Response.json({ ...ASKS, ...heard(lost) });

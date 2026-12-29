@@ -71,6 +71,19 @@ export function PaneWaiting({ rows = 6 }: { rows?: number }) {
   );
 }
 
+/**
+ * A picture on its way: its whole place, in the shape the screen gives that place (row ZL-7). It stands on the grey of a
+ * talk or of the large picture's frame, the very grey of a skeleton: so it has a ground and a line of its own, like the
+ * place that says why a picture did not come.
+ */
+export function PictureWaiting() {
+  return (
+    <span className="grid size-full rounded-lg border bg-background p-1.5">
+      <Skeleton />
+    </span>
+  );
+}
+
 /** Something is being done right now, said in words beside the turning mark. */
 export function Working({ children }: { children: ReactNode }) {
   return (

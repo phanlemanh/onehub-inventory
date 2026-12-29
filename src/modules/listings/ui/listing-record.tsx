@@ -470,7 +470,7 @@ export function listingRecord(
         // Row 3f: the record's link, so a colleague opens the same listing on the inventory.
         // The template's head slot (VP10 slice 2): row 12's «…» before the link, only when the viewer has an action.
         actions:
-          data && full ? (
+          data && !data.unread && full ? (
             <>
               <RecordMoreMenu
                 key={`more:${view.id}`}

@@ -6,6 +6,7 @@ import "server-only";
 // keep» are the sample's own (sampleKeeperOf). Real data and the sample never stand side by side.
 import type { Role } from "@/generated/ontology";
 import type { SampleOwnerSeed } from "@/modules/contacts/ui";
+import { allowedScope } from "@/modules/identity";
 import { currentSession, databaseConfigured } from "@/modules/identity/server";
 import {
   TODAY_ROLE,
@@ -16,11 +17,12 @@ import {
   type InventoryData,
   type TodayData,
 } from "@/modules/listings";
-import { sampleAsks, type AsksView } from "@/modules/messaging";
-import { myAsks } from "@/modules/messaging/server";
+import { sampleAsks, type AsksView, type ZaloPeople } from "@/modules/messaging";
+import { myAsks, myZaloPeople } from "@/modules/messaging/server";
 import { myToday, type MyToday } from "@/modules/listings/server";
 
 import { inventorySource, sourceKind, standInRole } from "../inventory-source";
+import { samplePeople } from "../zalo-people";
 
 /** The person the sample company's «viewer» stands for: the keeper of its own units. */
 const SAMPLE_VIEWER = "[MAU]-viewer";
@@ -78,6 +80,8 @@ export interface TodayRead {
   asks?: AsksView | null;
   /** The brokerage as its own members read it, for the question to an owner. */
   company?: string;
+  /** Rows ZL-4 and ZL-3: the owners this person may look up on the network, in the record of a unit as on the inventory. */
+  people?: ZaloPeople | null;
 }
 
 function sampleOwners(data: InventoryData): TodayOwners {
@@ -114,8 +118,9 @@ export async function todaySource(query: Query): Promise<TodayRead> {
   if (kind === "database") {
     const source = await myToday();
     if (source.kind !== "ready") return { source, standIn: null, owners: { live: true } };
-    const company = (await currentSession())?.company?.name ?? "";
-    return { source, standIn: null, owners: { live: true }, asks: await myAsks(), company };
+    const [session, asks, people] = await Promise.all([currentSession(), myAsks(), myZaloPeople()]);
+    const company = session?.company?.name ?? "";
+    return { source, standIn: null, owners: { live: true }, asks, company, people };
   }
   const inventory = await inventorySource();
   if (inventory.kind !== "ready")
@@ -124,8 +129,10 @@ export async function todaySource(query: Query): Promise<TodayRead> {
   const roles: readonly Role[] = role ? [role] : [TODAY_ROLE];
   const source = sampleSource(inventory.data, roles, first(query.state));
   const asks = source.kind === "ready" ? askingOn(source.data, first(query.zalo)) : null;
+  const looksUp = allowedScope(roles, "findOwnerOnZalo");
   return {
     ...{ source, standIn: roles, owners: sampleOwners(inventory.data) },
+    ...(looksUp && { people: samplePeople(inventory.data, first(query.zalo), looksUp) }),
     ...(asks && { asks, company: "[Tên sàn]" }),
   };
 }

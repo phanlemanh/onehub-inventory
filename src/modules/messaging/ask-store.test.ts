@@ -97,7 +97,9 @@ beforeEach(() => {
     [A, FORMER].filter(({ id }) => ids.includes(id)),
   );
   deep.readRoundStarts.mockResolvedValue(new Map([["l-1", null]]));
-  deep.readConversation.mockResolvedValue({ id: "v-a", entries: [] });
+  deep.readConversation.mockResolvedValue({
+    ...{ id: "v-a", entries: [], keptUnits: [], recorded: [], unkept: [] },
+  });
 });
 
 describe("why nothing goes now", () => {
@@ -182,9 +184,9 @@ describe("a press about a conversation that cannot be read any more", () => {
 describe("the conversation the drawer shows", () => {
   it("is the one that is read, and nobody is chosen again", async () => {
     await readAsk(client, "l-1", { owner: "c-a", talk: "v-b" });
-    expect(deep.readConversation).toHaveBeenCalledExactlyOnceWith(client, "c-a", {
-      conversation: "v-b",
-    });
+    expect(deep.readConversation).toHaveBeenCalledExactlyOnceWith(
+      ...[client, "c-a", { conversation: "v-b" }, undefined],
+    );
   });
 
   it("is this owner's no longer: the box is closed, and nobody else takes its place", async () => {
@@ -296,6 +298,40 @@ it("a question to somebody who is no longer an owner of the unit leaves no mark 
   expect(await marks(), "a former owner leaves a mark").toEqual({});
   asked = [question("c-a", 2), question("c-f", 3)];
   expect(await marks()).toEqual({ "l-1": { kind: "waiting", at: AT.toISOString() } });
+});
+
+describe("what stands beside an owner's replies", () => {
+  const replies = async () => {
+    const view = await readAsk(client, "l-1", {});
+    return typeof view === "object" && "talk" in view ? view.talk : view;
+  };
+
+  it("it is passed on as the inbox reads it, with the conversation it is of", async () => {
+    const beside = { keptUnits: ["unit"], recorded: ["line"], unkept: ["nobody's"] };
+    deep.readConversation.mockResolvedValue({ id: "v-a", entries: [], ...beside });
+    expect(await replies()).toMatchObject({ conversationId: "v-a", replies: beside });
+  });
+
+  it("whether replies are read is asked with the limits of the door", async () => {
+    const limits = { limits: { shut: null, perDay: 200 }, now: () => AT };
+    await readAsk(client, "l-1", {}, limits);
+    expect(deep.readConversation).toHaveBeenCalledExactlyOnceWith(
+      ...[client, "c-a", { conversation: "v-a" }, limits],
+    );
+  });
+
+  it("so is the conversation the drawer already shows", async () => {
+    const limits = { limits: { shut: null, perDay: 200 }, now: () => AT };
+    await readAsk(client, "l-1", { owner: "c-a", talk: "v-b" }, limits);
+    expect(deep.readConversation, "the replies of the shown talk").toHaveBeenCalledExactlyOnceWith(
+      ...[client, "c-a", { conversation: "v-b" }, limits],
+    );
+  });
+
+  it("there is none before the first message", async () => {
+    deep.readConversation.mockResolvedValue("not-found");
+    expect(await replies()).toEqual({ conversationId: null, entries: [], block: "never-wrote" });
+  });
 });
 
 it("the channel is asked for by whoever keeps a unit, or has a press on its way, and by nobody else", async () => {

@@ -6,11 +6,12 @@
 // it read as `from`, so a keeper changed meanwhile is said in the box and nothing is overwritten
 // (_acceptance/nhan-can-va-doi-nguoi-giu/design.md §3, ST-inventory-doi-nguoi-giu*). The «…» item opens the box through
 // a small store, as the move dialog does (draft-move.tsx): the box stands in the record (listing-record.tsx).
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { FormDialog, useFieldMissing } from "@/components/candidate/form-dialog";
 import { useOpenings } from "@/components/candidate/late-answer";
 import { RecordField } from "@/components/candidate/record-field";
+import { recordIdIn } from "@/components/candidate/data-region";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { notifyResult } from "@/components/templates/notify";
 import {
@@ -23,37 +24,18 @@ import {
 import { failureOfStatus } from "@/lib/write-failure";
 import { PermittedAction } from "@/modules/identity/ui";
 
+import { listingThere, useInventoryWaysBack, type KeeperDraft } from "../ways-back-context";
+import { boxOf, type BoxTarget } from "./box-target";
 import { useReadAgain } from "./claim";
 import { KEEPER_COPY } from "./keeper-copy";
 import type { RecordAction, RecordMenuItem } from "./types";
 
-/** The listing whose keeper changes and the unit it is on; null while no box is open. */
-export interface KeeperTarget {
-  listingId: string;
-  unitNumber: string;
-}
-
-let target: KeeperTarget | null = null;
-const listeners = new Set<() => void>();
-
-function setTarget(next: KeeperTarget | null): void {
-  target = next;
-  for (const listener of listeners) listener();
-}
-
-/** Opens the box on one listing (the «…» item calls it with the listing in view). */
-export function openChangeKeeper(next: KeeperTarget): void {
-  setTarget(next);
-}
-
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-}
-
-const readTarget = (): KeeperTarget | null => target;
+/** The listing whose keeper changes and the unit it is on. The «…» item opens the box with the listing in view. */
+export type KeeperTarget = BoxTarget<KeeperDraft>;
+const dialog = boxOf<KeeperDraft>();
+export const openChangeKeeper = dialog.open;
+/** Puts it away without a word: the screen it was opened on is gone, and the next one with such a box would show it. */
+export const closeChangeKeeper = (): void => dialog.open(null);
 
 export interface Person {
   userId: string;
@@ -250,22 +232,44 @@ function Chooser({
   );
 }
 
+/** The answers after which the same change can never go through. */
+const OVER = new Set<ChangeOutcome["kind"]>(["refused", "gone", "expired", "closed"]);
+
+/**
+ * The choices for a box opened again: the keeper is the one it was first read with, so the server still sees that someone
+ * else changed it meanwhile, and the person chosen stays among the choices, even when they could not be read again.
+ */
+function asLeft(read: KeeperChoices | null, { from, to }: KeeperDraft): KeeperChoices {
+  const agents = read?.agents ?? [];
+  const known = [from, ...agents].some((p) => p?.userId === to?.userId);
+  return { keeper: from, agents: to && !known ? [...agents, to] : agents };
+}
+
 function ChangeBody({
   at,
   onClose,
   read,
   change,
+  tell,
 }: {
   at: KeeperTarget;
   onClose: () => void;
   read: (id: string) => Promise<KeeperChoices | null>;
   change: (id: string, from: string | null, to: string | null) => Promise<ChangeOutcome>;
+  tell: typeof notifyResult;
 }) {
   const readAgain = useReadAgain();
-  const [choices, setChoices] = useState<KeeperChoices | null | "loading">("loading");
-  const [chosen, setChosen] = useState<string>(NOBODY);
+  const ways = useInventoryWaysBack();
+  const { again } = at;
+  // Opened again it shows at once what it held, and the other choices when they are read.
+  const [choices, setChoices] = useState<KeeperChoices | null | "loading">(
+    again ? asLeft(null, again.draft) : "loading",
+  );
+  const [chosen, setChosen] = useState<string>(again?.draft.to?.userId ?? NOBODY);
   const [busy, setBusy] = useState(false);
-  const [formError, setFormError] = useState<{ message: string; refused: boolean } | null>(null);
+  const [formError, setFormError] = useState<{ message: string; refused: boolean } | null>(
+    again ? { message: again.errors["form"] ?? "", refused: false } : null,
+  );
   // A unit removed meanwhile leaves the record once the page reads again, and the box with it: the page reads again only
   // when the box closes, so the sentence stays in the box until the person has read it (E6, «hộp vẫn mở»).
   const readOnClose = useRef(false);
@@ -280,15 +284,15 @@ function ChangeBody({
     let live = true;
     void read(at.listingId).then((got) => {
       if (!live) return;
-      setChoices(got);
-      if (got?.keeper) setChosen(got.keeper.userId);
+      setChoices(again ? asLeft(got, again.draft) : got);
+      if (got?.keeper && !again) setChosen(got.keeper.userId);
       if (got === null)
         setFormError({ message: KEEPER_COPY.readFailed(at.unitNumber), refused: false });
     });
     return () => {
       live = false;
     };
-  }, [at, read]);
+  }, [at, again, read]);
 
   const ready = choices !== "loading" && choices !== null ? choices : null;
   const from = ready?.keeper?.userId ?? null;
@@ -301,19 +305,40 @@ function ChangeBody({
     if (!ready) return;
     setBusy(true);
     const still = openings.sent();
+    const record = recordIdIn(window.location.search) ?? at.listingId;
     const outcome = await change(at.listingId, from, to);
     setBusy(false);
     const said = changeWords(outcome, at.unitNumber, person);
     if (outcome.kind === "ok") {
-      notifyResult({ message: said });
+      tell({ message: said });
       readAgain();
       if (still()) onClose();
       return;
     }
     if (!still()) {
       // The box was left: said by its unit, never in the box open now.
-      const { unitNumber } = at;
-      notifyResult({ message: said.includes(unitNumber) ? said : `${unitNumber}: ${said}` });
+      const { unitNumber, listingId } = at;
+      const message = said.includes(unitNumber) ? said : `${unitNumber}: ${said}`;
+      // Told who keeps it now, the person may change it from there; the keeper read first would be refused for ever.
+      // Nobody is an empty name in the answer, and no keeper when read.
+      const now = outcome.kind === "changed" ? await read(listingId) : null;
+      const told =
+        outcome.kind === "changed" && now !== null && (now.keeper?.name ?? "") === outcome.name;
+      if (!ways || OVER.has(outcome.kind)) tell({ message });
+      else
+        ways.keeper({
+          name: unitNumber,
+          message,
+          draft: {
+            record,
+            listingId,
+            unitNumber,
+            from: told ? now!.keeper : ready.keeper,
+            to: person,
+          },
+          errors: { form: said },
+          there: listingThere(listingId, "list-agent"),
+        });
       if (["gone", "changed", "closed"].includes(outcome.kind)) readAgain();
       return;
     }
@@ -329,6 +354,7 @@ function ChangeBody({
 
   return (
     <FormDialog
+      box="typed"
       open
       onOpenChange={(open) => (open ? undefined : close())}
       // The dialog takes its opening state before the keeper is read, so the chooser appearing would count as a change:
@@ -339,6 +365,7 @@ function ChangeBody({
       submitLabel={KEEPER_COPY.change()}
       busyLabel={KEEPER_COPY.saving}
       busy={busy || choices === "loading"}
+      resumed={again !== undefined}
       slot="keeper-change"
       formError={formError?.message}
       refused={formError?.refused ?? false}
@@ -374,11 +401,14 @@ function ChangeBody({
 export function ChangeKeeperDialog({
   read = readChoices,
   change = (id, from, to) => changeOverHttp(id, from, to),
+  tell = notifyResult,
 }: {
   read?: (id: string) => Promise<KeeperChoices | null>;
   change?: (id: string, from: string | null, to: string | null) => Promise<ChangeOutcome>;
+  /** Says what came of it once the box is closed. A screen that may be another company's by then says it its own way. */
+  tell?: typeof notifyResult;
 }) {
-  const at = useSyncExternalStore(subscribe, readTarget, () => null);
+  const at = dialog.useTarget();
   if (!at) return null;
   // The box writes, so it stands inside the one door of action buttons (row 9e): only a session the permission table
   // gives changeListAgent sees it.
@@ -387,9 +417,10 @@ export function ChangeKeeperDialog({
       <ChangeBody
         key={at.listingId}
         at={at}
-        onClose={() => setTarget(null)}
+        onClose={() => dialog.open(null)}
         read={read}
         change={change}
+        tell={tell}
       />
     </PermittedAction>
   );

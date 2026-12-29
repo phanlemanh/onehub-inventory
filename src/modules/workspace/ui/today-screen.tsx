@@ -1,13 +1,16 @@
 "use client";
 
 // The Today screen (row 14, hom-nay), the reference screen of the «Trang chủ» page family (design/patterns/trang-chu.md):
-// the fresh-stock line above the «Gọi chỉnh giá» frame, one row per unit to call, and the call result panel of the
-// listings module. Saving a result works the list out again with the list's own rule, so the line and the frame's count
-// move together (AC-12).
+// the fresh-stock line above the «Gọi chỉnh giá» frame, one row per unit to call. Beside the list a call is recorded in the
+// unit's own record and an owner is written to in the same frame (decision 0024); on a phone both are a sheet from the
+// bottom. Saving a call works the list out again with the list's own rule, so the line and the frame's count move together
+// (AC-12).
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { CLEAR_OF_BAR, focusInPlace } from "@/components/candidate/focus-in-place";
+import type { ListRecordInstead } from "@/components/candidate/list-record";
 import { TouchTarget } from "@/components/candidate/touch-target";
 import { usePhoneLayout } from "@/components/candidate/use-phone-layout";
 import {
@@ -32,18 +35,32 @@ import {
   type TodayQueue,
   type TodayReminder,
 } from "@/modules/listings";
-import { CallResultPanel, useLastCalls, type CallOutcome } from "@/modules/listings/ui";
+import {
+  CallResultPanel,
+  ListingListRecord,
+  useLastCalls,
+  type CallOutcome,
+  type ListingRecordDoor,
+  type ListRecordUnits,
+} from "@/modules/listings/ui";
 
 import type { AsksView } from "@/modules/messaging";
 import { AskPanel, type AskDoor } from "@/modules/messaging/ui";
 
 import { byAsk } from "../ask-order";
 import { askSentenceFor } from "../ask-sentences";
-import { forgetCall, keepCall, keptCall, useKeptCall, type CallChoice } from "./call-session";
+import {
+  forgetCall,
+  keepCall,
+  keptCall,
+  useKeptCall,
+  type CallChoice,
+  type KeptCall,
+} from "./call-session";
 import { TODAY_COPY as C, resultLine, waitingLine, waitingReason, type Word } from "./today-copy";
 import { dialInBrowser, startCall, useOnline } from "./today-phone";
 import { todayRow, unitNameOf } from "./today-row";
-import { afterReminderCall, afterReveal, afterSave } from "./today-state";
+import { afterCall, afterReveal, rowAfter } from "./today-state";
 import { useAsks, type AskEnd } from "./use-asks";
 
 /** What the page gives the screen: the list, a person who is not a list agent, a read that failed, or one on its way. */
@@ -53,10 +70,23 @@ export type TodayState =
   | { kind: "unreadable" }
   | { kind: "loading" };
 
-/** Rows of the waiting frame (ST-today-loading): five, in the list's own place. */
 /** The type of the result line, shared with its invisible stand-in in the waiting frame. */
 const RESULT_TYPE = "text-sm font-medium text-foreground";
+/** Rows of the waiting frame (ST-today-loading): five, in the list's own place. */
 const WAITING_ROWS = 5;
+
+/** The first thing to press on the page, a frame that fades away left out: where the focus goes once no row is left to take it. */
+const firstPress = () =>
+  [...document.querySelectorAll<HTMLElement>("main a[href], main button:not(:disabled)")].find(
+    (press) => press.closest("[inert]") === null,
+  ) ?? null;
+
+/** Gives the focus to a row's button, else to the first thing to press; false when the page has neither. */
+function focusRow(buttons: ReadonlyMap<string, HTMLElement>, id: string): boolean {
+  const target = buttons.get(id) ?? firstPress();
+  focusInPlace(target);
+  return target !== null;
+}
 
 /**
  * The waiting frame: the list's frame with five grey rows, shown only after a second (design/states.md). Above it an
@@ -73,11 +103,13 @@ function Waiting({ title }: { title: string }) {
 
 export interface TodayScreenProps {
   state: TodayState;
+  /** The units above as the page read them, for their records beside the list; the page gives them with every list. */
+  units?: ListRecordUnits;
   /** The company's own words for concepts (row 7e). */
   overrides?: Partial<Record<ConceptCode, string>>;
   /** Where the empty state's link to the inventory goes. */
   inventoryHref?: string;
-  /** The save door of the call result panel; tests pass a fake one. */
+  /** The save door of the records and of the sheet; tests pass a fake one. */
   door?: ListingSaveDoor;
   /** Where «Gọi» sends the tel: link; the browser's own unless a test gives another. */
   dial?: (href: string) => void;
@@ -94,6 +126,8 @@ export interface TodayScreenProps {
 type Messaged = {
   door: AskDoor | null;
   id: string;
+  /** Beside the list, in the record frame; else a sheet. Settled as it opens, so a window that turns loses no word typed. */
+  framed: boolean;
   /** As its row said it last, and where that stood: the drawer stays with what is typed in it when the unit leaves the list. */
   last?: TodayItem | TodayReminder;
   place?: number;
@@ -117,6 +151,7 @@ function emptyOf(title: string, why: string, href: string, w: Word): FramedListE
 
 export function TodayScreen({
   state,
+  units,
   overrides,
   inventoryHref = "/inventory",
   door,
@@ -129,11 +164,13 @@ export function TodayScreen({
   const [queue, setQueue] = useState(state.kind === "ready" ? state.data.queue : null);
   const [from, setFrom] = useState(state);
   const calls = useLastCalls();
+  /** The unit whose call the sheet records: on a phone. */
   const [active, setActive] = useState<Listing | null>(null);
-  // DT-3: which frame the open panel was opened from, so its save is worked out by that frame's own rule.
-  const [fromReminders, setFromReminders] = useState(false);
+  const record = useRef<ListingRecordDoor>(null);
   const buttons = useRef(new Map<string, HTMLButtonElement>());
+  /** The row that takes the focus once the sheet closes, and once the record does: its own unless a saved call names one. */
   const focusTo = useRef<string | null>(null);
+  const goOnTo = useRef<string | null>(null);
   // The phone (below 768, AC-7): «Gọi» reveals and dials; the call in progress is kept for the tab (call-session.ts).
   const phone = usePhoneLayout();
   const online = useOnline();
@@ -145,12 +182,18 @@ export function TodayScreen({
   // Row ZL-5: what became of the questions, and the unit whose owner is being written to.
   const messageButtons = useRef(new Map<string, HTMLButtonElement>());
   const [opened, setOpened] = useState<Messaged | null>(null);
+  /** The name of the question in the record frame, once its owner is known. */
+  const [named, setNamed] = useState<{ id: string; title: string } | null>(null);
   /** No row says how the question about this unit ended. */
   const ended = (unitCode: string, end: AskEnd, tell = notifyResult) => {
     if (end !== "went") tell({ message: C[end](unitCode, w) });
-    router.refresh();
+    const refresh = () => router.refresh();
+    if (record.current) record.current.reading(refresh);
+    else refresh();
   };
   const asks = useAsks(first, ended);
+  // Row ZL-6: where the row stood whose drawer recorded something, for the focus when a new read takes it off the list.
+  const recordedAt = useRef<{ id: string; place: number } | null>(null);
   /** The drawer of another person, or of another brokerage, is nobody's here. */
   const messaging = opened?.door === asks.door ? opened : null;
   const asked = useRef(new Set<string>());
@@ -168,29 +211,51 @@ export function TodayScreen({
     queueNow.current = queue;
   }, [queue]);
 
-  // After the panel closes, the focus goes back to the row's button, or to the next row when the unit left the list.
+  // After the sheet closes, the focus goes back to the row's button, or to the next row when the unit left the list.
   useEffect(() => {
     if (active !== null || focusTo.current === null) return;
-    buttons.current.get(focusTo.current)?.focus();
+    focusRow(buttons.current, focusTo.current);
     focusTo.current = null;
   }, [active, queue]);
 
-  // A call kept by this tab opens its panel again after a reload, with the choice made so far (AC-7). Checked once,
-  // when the tab's storage can first be read; later the panel's own open and close decide.
+  useEffect(() => {
+    const from = recordedAt.current;
+    if (from === null || queue === null) return;
+    recordedAt.current = null;
+    // Whoever is somewhere else by now stays there.
+    if (document.activeElement !== null && document.activeElement !== document.body) return;
+    const rows = document.querySelectorAll<HTMLElement>("[data-listing]");
+    const next = rows[Math.min(from.place, rows.length - 1)]?.dataset.listing ?? "";
+    (
+      messageButtons.current.get(from.id) ??
+      messageButtons.current.get(next) ??
+      buttons.current.get(next) ??
+      firstPress()
+    )?.focus();
+  }, [queue]);
+
+  // A call kept by this tab goes on after a reload, with the choice made so far (AC-7): on a phone in its sheet, on a wider
+  // window in the unit's record. Checked once, when the tab's storage and the window's width can first be read; later the
+  // sheet's own open and close decide.
   const kept = useKeptCall();
   const [restored, setRestored] = useState(false);
-  if (!restored && kept !== undefined && queue !== null) {
+  const [toRecord, setToRecord] = useState<KeptCall | null>(null);
+  if (!restored && kept !== undefined && phone !== undefined && queue !== null) {
     setRestored(true);
-    const item = kept ? queue.items.find((i) => i.listing.id === kept.listingId) : undefined;
-    const reminder = kept
-      ? queue.reminders?.items.find((i) => i.listing.id === kept.listingId)
-      : undefined;
-    setFromReminders(!item && reminder !== undefined);
-    if (item ?? reminder) {
+    const item = [...queue.items, ...(queue.reminders?.items ?? [])].find(
+      (i) => i.listing.id === kept?.listingId,
+    );
+    if (item && phone) {
       setFirstChoice(kept?.choice ?? null);
-      setActive((item ?? reminder)!.listing);
-    }
+      setActive(item.listing);
+    } else if (item) setToRecord(kept);
   }
+  // The record has it from here on, and keeps it as any call recorded there.
+  useEffect(() => {
+    if (toRecord === null) return;
+    forgetCall();
+    record.current?.call(toRecord.listingId, { outcome: toRecord.choice });
+  }, [toRecord]);
 
   // On a phone, whether each unit has an owner's number, so its card says so before the tap (ST-today-chua-co-so). The
   // owners' list gives the last digits only: nothing is revealed and no number reaches the page.
@@ -239,35 +304,44 @@ export function TodayScreen({
     );
 
   const line = resultLine(queue.held, queue.due, w);
+  const marks = asks.view?.marks ?? {};
 
   /**
    * The list once a call is saved, worked out from the one on the screen when the answer comes: another call may have been
-   * saved since, or the page read again (row NQ-B). The unit is the one the sheet sent, not the one open by now, and the
-   * focus moves only while that sheet is open.
+   * saved since, or the page read again (row NQ-B). The unit is the one the call was sent for, not the one open by now, and
+   * the focus moves only while the place it was sent from is open: `to` keeps the row the person goes on with. What it
+   * returns is said in place of the usual sentence: nobody answered, and the unit waits for another call. A unit may stay
+   * after an answer too, or come back in the other frame: it is the answer that says which sentence is true.
    */
-  function done(outcome: CallOutcome, still?: boolean) {
-    if (outcome.kind === "no-answer") return;
+  function saved(call: CallOutcome, still: boolean, to: { current: string | null }) {
     void asks.again();
+    const now = queueNow.current;
+    if (now === null) return undefined;
     const today = vnDay(new Date());
-    // DT-3: a call saved from the reminder frame has one outcome of the unit's status; a call nobody answered leaves the
-    // unit where it is (Hỏi-3).
-    const reminder = outcome.kind === "called";
-    const after = (q: TodayQueue) =>
-      outcome.kind === "called"
-        ? afterReminderCall(q, outcome.listing, outcome.outcome !== "NoAnswer", today)
-        : afterSave(q, outcome.listing, today);
+    const after = (q: TodayQueue) => afterCall(q, call, today);
     setQueue((q) => q && after(q));
-    if (!still || queueNow.current === null) return;
-    const rows = (q: TodayQueue) => (reminder ? (q.reminders?.items ?? []) : q.items);
-    const { id } = outcome.listing;
-    const at = rows(queueNow.current).findIndex((i) => i.listing.id === id);
-    const next = rows(after(queueNow.current));
-    const stays = next.some((i) => i.listing.id === id);
-    focusTo.current = (stays ? id : next[Math.min(at, next.length - 1)]?.listing.id) ?? null;
+    const { id } = call.listing;
+    const next = rowAfter(now, after(now), id, (items) => byAsk(items, marks));
+    if (still) to.current = next;
+    const waits = call.outcome === "NoAnswer" && next === id;
+    return waits ? C.stays(unitNameOf(call.listing), w) : undefined;
   }
 
-  async function call(l: Listing, reminder = false) {
-    setFromReminders(reminder);
+  /** In its record: the frame closes and the person goes on with the next row. */
+  function savedInRecord(call: CallOutcome, still: boolean) {
+    const said = saved(call, still, goOnTo);
+    if (still) record.current?.finish();
+    return said;
+  }
+
+  /** The record closed: the focus goes to the row a saved call named, else back to its own. */
+  function backToRow(id: string) {
+    const to = goOnTo.current ?? id;
+    goOnTo.current = null;
+    return focusRow(buttons.current, to);
+  }
+
+  async function call(l: Listing) {
     setCallProblem(null);
     keepCall({ listingId: l.id, choice: null });
     if (!noPhone.has(l.id)) {
@@ -299,7 +373,7 @@ export function TodayScreen({
     setActive(null);
   }
 
-  const phoneButton = (l: Listing, name: string, reminder = false) => {
+  const phoneButton = (l: Listing, name: string) => {
     const none = noPhone.has(l.id);
     const text = !online ? C.needNetwork : none ? C.noPhone(w) : C.call;
     // The row's one button, outline as on the wide screen: a list of solid buttons breaks the one main button of a
@@ -310,6 +384,7 @@ export function TodayScreen({
         <Button
           variant="outline"
           size="sm"
+          className={CLEAR_OF_BAR}
           aria-label={`${text} · ${name}`}
           disabled={!online || calling !== null}
           aria-busy={calling === l.id || undefined}
@@ -317,7 +392,7 @@ export function TodayScreen({
             if (el) buttons.current.set(l.id, el);
             else buttons.current.delete(l.id);
           }}
-          onClick={() => void call(l, reminder)}
+          onClick={() => void call(l)}
         >
           {text}
         </Button>
@@ -325,27 +400,36 @@ export function TodayScreen({
     );
   };
 
-  const wideButton = (l: Listing, name: string, reminder = false) => (
+  // Beside the list the call is recorded in the unit's own record, as on the inventory (decision 0024).
+  const wideButton = (l: Listing, name: string) => (
     <Button
       variant="outline"
       size="sm"
+      className={CLEAR_OF_BAR}
       aria-label={`${C.record(w)} · ${name}`}
       ref={(el) => {
         if (el) buttons.current.set(l.id, el);
         else buttons.current.delete(l.id);
       }}
-      onClick={() => {
-        setFromReminders(reminder);
-        setFirstChoice(null);
-        setActive(l);
-      }}
+      onClick={() => record.current?.call(l.id)}
     >
       {C.record(w)}
     </Button>
   );
 
-  const marks = asks.view?.marks ?? {};
   const reach = asks.view?.zalo ? asks.view.reach : [];
+
+  /** Beside the list the question stands in the record frame, and takes the place of what is open there once that is agreed to. */
+  const message = (id: string) => {
+    const frame = phone === true ? null : record.current;
+    const open = () => setOpened({ door: asks.door, id, framed: frame !== null });
+    if (frame === null) return open();
+    if (messaging?.id === id) return frame.focus();
+    frame.ask(() => {
+      frame.close();
+      open();
+    });
+  };
 
   const messageButton = (l: Listing, name: string) => (
     <PermittedAction action="sendMessage">
@@ -353,12 +437,13 @@ export function TodayScreen({
         <Button
           variant="outline"
           size="sm"
+          className={CLEAR_OF_BAR}
           aria-label={`${C.message} · ${name}`}
           ref={(el) => {
             if (el) messageButtons.current.set(l.id, el);
             else messageButtons.current.delete(l.id);
           }}
-          onClick={() => setOpened({ door: asks.door, id: l.id })}
+          onClick={() => message(l.id)}
         >
           {C.message}
         </Button>
@@ -366,11 +451,11 @@ export function TodayScreen({
     </PermittedAction>
   );
 
-  const rowControl = (l: Listing, reminder = false) => {
+  const rowControl = (l: Listing) => {
     const name = unitNameOf(l);
     const present = (
       <PermittedAction action="updateListing">
-        {phone === true ? phoneButton(l, name, reminder) : wideButton(l, name, reminder)}
+        {phone === true ? phoneButton(l, name) : wideButton(l, name)}
       </PermittedAction>
     );
     if (reach.length === 0) return present;
@@ -409,7 +494,7 @@ export function TodayScreen({
       tone: "warning-light",
       revealedAt: item.revealedAt,
       phone: phone === true,
-      control: rowControl(item.listing, true),
+      control: rowControl(item.listing),
       w,
     }),
   );
@@ -422,14 +507,14 @@ export function TodayScreen({
   if (messaging && listed && (listed !== messaging.last || place !== messaging.place))
     setOpened({ ...messaging, last: listed, place });
   const messaged = listed ?? messaging?.last ?? null;
-  /** Its own row's button; that of the row that took its place, once the unit left the list; the first thing to press on the page when none is left. */
+  /** Its own row's button; that of the row that took its place, once the unit left the list; the first thing to press when none is left. */
   const afterMessage = (id: string) => {
     const next = drawn[Math.min(messaging?.place ?? 0, drawn.length - 1)]?.listing.id ?? "";
     return (
       messageButtons.current.get(id) ??
       messageButtons.current.get(next) ??
       buttons.current.get(next) ??
-      document.querySelector("main")
+      firstPress()
     );
   };
   const codeOf = (l: Listing) => l.unitNumber ?? unitNameOf(l);
@@ -442,99 +527,132 @@ export function TodayScreen({
     ? waitingLine(queue.reminders.kept, queue.reminders.asked, w)
     : null;
 
+  const about = messaged?.listing.id ?? "";
+  const framed = messaged !== null && messaging?.framed === true;
+  // An answer may come after the question was closed, when another unit has its place.
+  const closeAsk = () => setOpened((now) => (now?.id === about ? null : now));
+  const askPanel = messaged ? (
+    <AskPanel
+      key={about}
+      listing={{
+        id: about,
+        name: codeOf(messaged.listing),
+        why:
+          "status" in messaged
+            ? waitingReason(messaged.status, messaged.days, w)
+            : reasonOf(messaged),
+      }}
+      // No stored listing says yet that it is let: every unit is asked about as one for sale (decision 0104).
+      sentence={askSentenceFor(messaged, company, "sale")}
+      place={framed ? "frame" : "sheet"}
+      onTitle={(title) => setNamed({ id: about, title })}
+      onClose={closeAsk}
+      onSent={(mark, press) => {
+        const { listing: l } = messaged;
+        asks.sent(l.id, mark, { listingId: l.id, unitCode: codeOf(l), ...press });
+      }}
+      onMoved={(tell) => told("moved", tell)}
+      onRefused={(tell) => told("notSent", tell)}
+      onPressed={() => {
+        recordedAt.current = { id: about, place: messaging?.place ?? 0 };
+        router.refresh();
+      }}
+      returnFocus={() => afterMessage(about)}
+    />
+  ) : null;
+  const instead: ListRecordInstead | undefined =
+    messaged && framed
+      ? {
+          open: true,
+          about,
+          render: () => ({
+            title: named?.id === about ? named.title : codeOf(messaged.listing),
+            body: askPanel,
+          }),
+          onClose: closeAsk,
+          returnFocus: () => afterMessage(about),
+        }
+      : undefined;
+
   return (
     <div className="flex flex-col gap-6" data-state={queue.due > 0 ? "ready" : "empty"}>
       {header}
-      {line || waiting ? (
-        // One row at the head (trang-chu.md, result-line): the reminder measure stands beside the fresh-stock line, so
-        // the list stays where the waiting frame kept its place.
-        <div className="flex flex-wrap items-baseline gap-x-2">
-          {line ? (
-            <p data-slot="today-result" className={RESULT_TYPE}>
-              {line}
+      <ListingListRecord
+        units={units}
+        door={record}
+        saveDoor={door}
+        calls={calls}
+        ids={drawn.map((item) => item.listing.id)}
+        returnFocus={backToRow}
+        instead={instead}
+        onCallSaved={savedInRecord}
+      >
+        <div className="flex flex-col gap-6">
+          {line || waiting ? (
+            // One row at the head (trang-chu.md, result-line): the reminder measure stands beside the fresh-stock line, so
+            // the list stays where the waiting frame kept its place.
+            <div className="flex flex-wrap items-baseline gap-x-2">
+              {line ? (
+                <p data-slot="today-result" className={RESULT_TYPE}>
+                  {line}
+                </p>
+              ) : null}
+              {line && waiting ? (
+                <span aria-hidden="true" className="text-sm text-muted-foreground">
+                  ·
+                </span>
+              ) : null}
+              {waiting ? (
+                <p data-slot="today-waiting-result" className={RESULT_TYPE}>
+                  {waiting}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+          {callProblem ? (
+            <p data-slot="today-call-problem" role="status" className="text-sm text-destructive">
+              {callProblem}
             </p>
           ) : null}
-          {line && waiting ? (
-            <span aria-hidden="true" className="text-sm text-muted-foreground">
-              ·
-            </span>
-          ) : null}
-          {waiting ? (
-            <p data-slot="today-waiting-result" className={RESULT_TYPE}>
-              {waiting}
-            </p>
+          <FramedList
+            slot="today-list"
+            title={C.list}
+            count={C.count(queue.due, w)}
+            rows={rows}
+            controlWidth={reach.length > 0 ? "fit" : "fixed"}
+            empty={emptyOf(C.empty(w), C.emptyWhy, inventoryHref, w)}
+          />
+          {reminderRows.length > 0 ? (
+            <FramedList
+              slot="today-reminders"
+              title={C.waitingList(w)}
+              count={C.count(reminderRows.length, w)}
+              rows={reminderRows}
+              controlWidth={reach.length > 0 ? "fit" : "fixed"}
+            />
           ) : null}
         </div>
-      ) : null}
-      {callProblem ? (
-        <p data-slot="today-call-problem" role="status" className="text-sm text-destructive">
-          {callProblem}
-        </p>
-      ) : null}
-      <FramedList
-        slot="today-list"
-        title={C.list}
-        count={C.count(queue.due, w)}
-        rows={rows}
-        controlWidth={reach.length > 0 ? "fit" : "fixed"}
-        empty={emptyOf(C.empty(w), C.emptyWhy, inventoryHref, w)}
-      />
-      {reminderRows.length > 0 ? (
-        <FramedList
-          slot="today-reminders"
-          title={C.waitingList(w)}
-          count={C.count(reminderRows.length, w)}
-          rows={reminderRows}
-          controlWidth={reach.length > 0 ? "fit" : "fixed"}
-        />
-      ) : null}
-      {active ? (
-        <PermittedAction action="updateListing">
-          <CallResultPanel
-            listing={active}
-            unitName={unitNameOf(active)}
-            words={w}
-            open
-            door={door}
-            calls={calls}
-            // The reminder frame saves a call with the outcomes of the unit's status (DT-2's table); «Gọi chỉnh giá»
-            // keeps row 14's four choices.
-            writes={fromReminders ? "call" : "change"}
-            side={phone === true ? "bottom" : "right"}
-            initialChoice={firstChoice}
-            onChoice={(choice) => {
-              if (keptCall()?.listingId === active.id) keepCall({ listingId: active.id, choice });
-            }}
-            onClose={() => closed(active)}
-            onDone={done}
-          />
-        </PermittedAction>
-      ) : null}
-      {messaged ? (
-        <AskPanel
-          key={messaged.listing.id}
-          listing={{
-            id: messaged.listing.id,
-            name: codeOf(messaged.listing),
-            why:
-              "status" in messaged
-                ? waitingReason(messaged.status, messaged.days, w)
-                : reasonOf(messaged),
-          }}
-          // No stored listing says yet that it is let: every unit is asked about as one for sale (decision 0104).
-          sentence={askSentenceFor(messaged, company, "sale")}
-          side={phone === true ? "bottom" : "right"}
-          // An answer may come after the drawer was closed, when another unit has it.
-          onClose={() => setOpened((now) => (now?.id === messaged.listing.id ? null : now))}
-          onSent={(mark, press) => {
-            const { listing: l } = messaged;
-            asks.sent(l.id, mark, { listingId: l.id, unitCode: codeOf(l), ...press });
-          }}
-          onMoved={(tell) => told("moved", tell)}
-          onRefused={(tell) => told("notSent", tell)}
-          returnFocus={() => afterMessage(messaged.listing.id)}
-        />
-      ) : null}
+        {/* Among the records of the page: what a call in the sheet changes, they know at once. */}
+        {active ? (
+          <PermittedAction action="updateListing">
+            <CallResultPanel
+              listing={active}
+              unitName={unitNameOf(active)}
+              words={w}
+              open
+              door={door}
+              calls={calls}
+              initialChoice={firstChoice}
+              onChoice={(choice) => {
+                if (keptCall()?.listingId === active.id) keepCall({ listingId: active.id, choice });
+              }}
+              onClose={() => closed(active)}
+              onDone={(call, still) => saved(call, still, focusTo)}
+            />
+          </PermittedAction>
+        ) : null}
+      </ListingListRecord>
+      {framed ? null : askPanel}
     </div>
   );
 }

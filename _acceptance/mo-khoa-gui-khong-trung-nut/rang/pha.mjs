@@ -67,7 +67,9 @@ const BREAKS = {
   ],
   // Asks for the Postgres of the lane, as E9 brings it up.
   "may-chu": [
-    { name: "the door of a conversation gives the numbers of the owner as well", edits: [[STORE, "    id: talk.id,\n    contactId,\n    name: who.name,\n", "    id: talk.id,\n    contactId,\n    ...{ numbers: contactId ? await readContactPhones(client, contactId) : [] },\n    name: who.name,\n"]], red: [["no door gives a whole number", 1, "inbox.open gave TL a whole number"]] },
+    { name: "the door of a conversation gives the numbers of the owner as well", edits: [[STORE, "    id: talk.id,\n    contactId,\n    name: who.name,\n", "    id: talk.id,\n    contactId,\n    ...{ numbers: contactId ? await readContactPhones(client, contactId) : [] },\n    name: who.name,\n"]], red: [["no door gives a whole number", 1, "inbox.read gave LA a whole number"]] },
+    // The case asks whoever keeps the unit first and stops at its first error: this one answers them right, so that the lead is asked too.
+    { name: "the door gives them to whoever keeps no unit of the owner", edits: [[STORE, "    id: talk.id,\n    contactId,\n    name: who.name,\n", "    id: talk.id,\n    contactId,\n    ...{ numbers: contactId && (await readMyUnits(client, contactId)).length === 0 ? await readContactPhones(client, contactId) : [] },\n    name: who.name,\n"]], red: [["no door gives a whole number", 1, "inbox.open gave TL a whole number"]] },
   ],
 };
 
