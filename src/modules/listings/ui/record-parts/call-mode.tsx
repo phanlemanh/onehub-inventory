@@ -184,6 +184,21 @@ function typedFor(problem: CallProblem, draft: CallDraft, net: string | undefine
   }
 }
 
+/**
+ * On the box around the tabs. Their names never wrap, and a record 320 px wide has little room for the four: there the edges
+ * of the tabs alone keep the names apart, and the row spends little on its two ends. It keeps room to spare, for letters
+ * are wider on some machines than on others. Only colours fade: a frame that grows would show the edges growing after it.
+ */
+const TABS_NARROW = [
+  "[&_[data-slot=tabs-trigger]]:transition-colors",
+  "@max-xs:[&_[data-slot=tabs-list]]:gap-0",
+  "@max-xs:[&_[data-slot=tabs-list]]:px-0",
+  "@max-xs:[&_[data-slot=tabs-trigger]]:px-1",
+  "@max-xs:[&_[data-slot=tabs-trigger]]:gap-1",
+  "@max-xs:[&_[data-slot=tabs-trigger]:first-child]:pl-0.5",
+  "@max-xs:[&_[data-slot=tabs-trigger]:last-child]:pr-0.5",
+].join(" ");
+
 export function CallMode({
   listing,
   unitName,
@@ -674,9 +689,8 @@ export function CallMode({
         <RecordUnread calling />
       ) : (
         <Tabs value={tab} onValueChange={(v) => setTab(String(v))} data-slot="call-tabs">
-          {/* A record 320 px wide has no room between the four names; their own edges keep them apart. */}
           <div className="@container">
-            <div className="flex @max-xs:[&_[data-slot=tabs-list]]:gap-0">
+            <div className={`flex ${TABS_NARROW}`}>
               <TabsList variant="line">
                 <TabsTrigger value="price">{M.tabs.price}</TabsTrigger>
                 <TabsTrigger value="missing" data-call-tab="missing">

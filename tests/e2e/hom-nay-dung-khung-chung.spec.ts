@@ -592,6 +592,28 @@ test.describe("a narrow list still has one frame (AC-8)", () => {
         }
       });
 
+  // The names of the tabs never wrap, so their row is as wide as its letters, and letters are wider on one machine than on
+  // another: on Linux the row left the frame by 2 px while on a Mac it only ate the frame's padding. It keeps room to spare.
+  for (const screen of SCREENS)
+    test(`${screen}: in a frame of 320 the row of tabs keeps 8 px free inside the frame's padding`, async ({
+      page,
+    }) => {
+      await openBeside(page, screen, 656);
+      const row = calling(page).getByRole("tablist");
+      await expect(row.getByRole("tab")).toHaveCount(4);
+      const free = await row.evaluate((el) => {
+        const body = el.closest<HTMLElement>('[data-slot="record-panel-body"]')!;
+        const end =
+          body.getBoundingClientRect().left +
+          body.clientLeft +
+          body.clientWidth -
+          parseFloat(getComputedStyle(body).paddingRight);
+        const tabs = [...el.querySelectorAll('[role="tab"]')];
+        return end - Math.max(...[el, ...tabs].map((one) => one.getBoundingClientRect().right));
+      });
+      expect(free, "room left beside the tabs").toBeGreaterThanOrEqual(8);
+    });
+
   // Each answer given in turn, for the ✓ takes room of its own, and each tab. The condition of the fee is a pair of long words.
   for (const screen of SCREENS)
     test(`${screen}: in a frame of 320 no button is fuller than the room it keeps for its words`, async ({
