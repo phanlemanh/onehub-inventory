@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
 screens: [today, inventory]
-status: verified
+status: signed-off
 approved_by: Manh Phan
 approved_at: 2026-12-27
 design_doc: _acceptance/hom-nay-dung-khung-chung/design.md
@@ -360,3 +360,14 @@ Hàng này không đổi quyền của vai nào.
 - Ngoài-8 (máy định tuyến 2026-12-29, đề xuất S4 known-limits): Khi căn đang mở đã rời danh sách từ trước rồi mới ghi cuộc gọi, lưu xong con trỏ có thể nhảy sang khung việc kia hoặc lên đầu trang, dù khung cũ còn dòng cần gọi. — `src/modules/workspace/ui/today-state.ts`
 - Ngoài-9 (máy định tuyến 2026-12-29, đề xuất S4 known-limits): Chưa thấy lỗi nào với người dùng. Nhưng nếu sau này chọn «Bỏ thay đổi» chỉ đóng khung mà không đi tới nơi đã bấm, bộ kiểm tự động có thể không phát hiện. — `tests/e2e/roi-trang-hoi-truoc.spec.ts`
 - Ngoài-10 (máy định tuyến 2026-12-29, đề xuất S4 known-limits): Chưa thấy lỗi nào với người dùng. Bài kiểm trên trình duyệt có thể báo đạt mà chưa thật sự xem các phần hồ sơ của căn còn hay đã mất khi trang đọc lại. — `tests/e2e-db/hom-nay-doc-lai.spec.ts`
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-29:
+  - Ngoài-1: phép đo việc rời trang chưa tự chạy lại khi ai đó sửa ngăn «Gửi cho khách» hay phần nháp căn; người sửa phải nhớ chạy lại E4, E4B.
+  - Ngoài-2: đổi người giữ căn mà người khác vừa để căn ấy không ai giữ thì câu báo bị cụt, thiếu tên.
+  - Ngoài-3: năm phép đo từng thiếu tên tệp sản phẩm; đã khai thêm trước vòng ba, ghi lại vì dáng lỗi này đã lặp.
+  - Ngoài-4: đang gõ dở mà đổi sàn, bấm «Bỏ thay đổi» rồi đổi sàn hỏng: vẫn ở sàn cũ, chữ đã mất, không có câu báo.
+  - Ngoài-5: lần lưu hỏng bị báo nhầm là đã lưu, sau khi hộp đã đóng, thì bài kiểm này có thể không thấy.
+  - Ngoài-6: vài cách phá trong trình duyệt mới thử bằng tay một lần; máy chỉ đếm đủ dòng.
+  - Ngoài-7: hai hàm khác việc cùng mang tên `useRecordEdit`; người dùng không thấy gì khác.
+  - Ngoài-8: căn đã rời danh sách rồi mới ghi cuộc gọi: lưu xong con trỏ có thể sang khung việc khác hoặc lên đầu trang.
+  - Ngoài-9: sau «Bỏ thay đổi», bài kiểm ở ô tìm, phím tắt và nút Lùi chưa đo nơi tới.
+  - Ngoài-10: bài kiểm lúc trang đọc lại có thể báo đạt khi chưa xem phần nào của hồ sơ căn.
