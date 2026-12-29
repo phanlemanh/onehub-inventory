@@ -147,6 +147,7 @@ function Page() {
       const read = String((state as Record<string, unknown> | null)?.[READ] ?? filtersOf(here()));
       known = here();
       owes = false;
+      givesUp();
       const search = here();
       late = () => flushSync(() => setShown({ search, read }));
       if (!isSlow) late();
@@ -415,10 +416,13 @@ const backAgain = (to: "stays" | "goes", onTheWay: boolean) => {
   });
 };
 
+/** While the page of a link is on its way the router shows no address told meanwhile; going elsewhere gives the link up. */
+let givesUp: () => void = () => {};
 /** The entry pressed: the list is whole at once, and its link is still on its way when the person goes elsewhere. */
 const pressesAndGoes = async (by: number): Promise<boolean> => {
   const to = steps[at() + by];
   if (!new URLSearchParams(here()).has("status") || (to?.filters ?? null) === null) return false;
+  startTransition(() => new Promise<void>((ok) => (givesUp = ok)));
   page!.wrote("");
   holds = "";
   const before = reads;

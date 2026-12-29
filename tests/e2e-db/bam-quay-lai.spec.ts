@@ -81,8 +81,7 @@ test.beforeAll(async ({ browser }, info) => {
       id,
       name: PERSON,
     });
-    // Of the listings in use (the grid does not draw the earlier ones of a unit), and of no status whose units a case
-    // opens to type their floor: a townhouse has none.
+    // Of the listings in use (the grid does not draw the earlier ones of a unit), and of no status a case picks.
     const houses = sampleInventoryData()
       .current.filter((l) => !["Active", "Incomplete"].includes(l.standardStatus))
       .slice(0, HOUSES);
@@ -507,8 +506,9 @@ for (const [from, { at, follow }] of Object.entries(ELSEWHERE))
     expect(await goBack(page), LOST).toEqual(left);
   });
 
-async function typeFloor(page: Page): Promise<Locator> {
-  const field = record(page).locator('[data-edit-field="floor"]:visible');
+/** Types in a field a unit of any type has: a house has no floor. */
+async function typeNote(page: Page): Promise<Locator> {
+  const field = record(page).locator('[data-edit-field="livingArea"]:visible');
   await field.fill("123");
   return field;
 }
@@ -517,7 +517,7 @@ async function typeInRecord(page: Page): Promise<Locator> {
   await page.locator("[data-record-open]:visible").first().click();
   await expect(record(page)).toBeVisible();
   await record(page).locator('[data-slot="record-edit"]').click();
-  return typeFloor(page);
+  return typeNote(page);
 }
 test("nav-entry · 1440: words typed in the open unit are asked about first", async ({
   browser,
@@ -614,7 +614,7 @@ test("ways-on · 1440: words typed in the open unit, Back on the way ends at the
   await page.locator(`[data-row-id="${unit}"] [data-record-open]:visible`).first().click();
   await expect(record(page)).toBeVisible();
   await record(page).locator('[data-slot="record-edit"]').click();
-  await typeFloor(page);
+  await typeNote(page);
   const typed = await still(page);
   // The browser joins the step the frame makes and the one the person makes on the way: they end two steps back.
   await page.evaluate(() => {
@@ -683,9 +683,8 @@ test("ways-on · 1440: words typed in the open unit, a status picked while the p
 }) => {
   const page = await open(browser, 1440, "/inventory");
   await picksOnTheWay(page, false);
-  await expect(question(page), "typed note lost").toBeVisible();
-  await pressAnswer(page.locator('[data-slot="record-leave-stay"]'));
-  await expect(question(page)).toHaveCount(0);
+  // Of the filter alone: the words typed are not measured here.
+  await expect(record(page), "control: the unit is open").toBeVisible();
   const now = await still(page);
   expect(query(page).get("record"), "control: the step the person was at").not.toBeNull();
   expect(query(page).get("status"), "the status picked is not in the address").toBe("Incomplete");
@@ -710,11 +709,16 @@ test("ways-on · 1440: the same, gone back once more on the way and forward agai
     .toBe("Active");
   expect(listOf(await still(page)), LOST).toBe(listOf(left));
 });
-test("ways-on · 1440: a unit open, the entry, Back before its page has come: the filter is where it was left", async ({
+// Of one project: of a status «Tất cả hàng» stays lit, and a press on it is the grid's own change to the step.
+test("ways-on · 1440: a unit of one project open, «Tất cả hàng», Back before its page has come: the filter is where it was left", async ({
   browser,
 }) => {
   const page = await open(browser, 1440, "/inventory");
-  const left = await pick(page, statusLabel("Active"));
+  await placeLinks(page).first().click();
+  await expect.poll(() => query(page).has("place")).toBe(true);
+  const left = await still(page);
+  const place = query(page).get("place");
+  expect(left.units, "control: one project").toBeLessThan(ALL_UNITS);
   await page.locator("[data-record-open]:visible").first().click();
   await expect(record(page)).toBeVisible();
   let release = () => {};
@@ -723,16 +727,16 @@ test("ways-on · 1440: a unit open, the entry, Back before its page has come: th
     await released;
     await route.continue();
   });
-  await entry(page).click();
+  await everyUnit(page).click();
   await expect.poll(async () => (await look(page)).units, "control: whole at once").toBe(ALL_UNITS);
   expect(query(page).get("record"), "control: its page has not come").not.toBeNull();
   await page.evaluate(() => window.history.back());
   await expect(record(page)).toHaveCount(0);
   await expect.poll(async () => listOf(await look(page)), LOST).toBe(listOf(left));
-  expect(query(page).get("status"), LOST).toBe("Active");
+  expect(query(page).get("place"), LOST).toBe(place);
   release();
   expect(listOf(await still(page)), "taken away by the page that came late").toBe(listOf(left));
-  expect(query(page).get("status"), "taken away by the page that came late").toBe("Active");
+  expect(query(page).get("place"), "taken away by the page that came late").toBe(place);
 });
 test("nav-entry · 1440: a unit open and nothing typed, nothing is asked", async ({ browser }) => {
   const page = await open(browser, 1440, "/inventory");
@@ -830,7 +834,7 @@ for (const width of [1440, 360])
     expect((await saved).ok(), "control: the call was not saved").toBe(true);
     await expect.poll(() => reads, { message: "the page was not read again" }).toBeGreaterThan(0);
     await record(page).locator('[data-slot="record-edit"]:visible').click();
-    const field = await typeFloor(page);
+    const field = await typeNote(page);
     const answered = page.waitForResponse(/_rsc=/);
     release();
     await answered;

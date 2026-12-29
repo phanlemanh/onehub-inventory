@@ -334,12 +334,13 @@ test.describe("nut-luu-dung-cho", () => {
 
   // The question about typed words stands over the page: its backdrop, or «Ở lại», is pressed twice, and the second press
   // lands on what the first uncovered. The sheet at 360; the call mode at 1440, from Today and from the record.
+  // `leaves`: the save leaves the page as a request. The call mode of the inventory saves in the page for the sample company.
   const UNDER_THE_QUESTION = {
-    "ngăn kết quả, 360": { width: "360", open: openRecord, mode: false },
-    "chế độ gọi từ Hôm nay, 1440": { width: "1440", open: openToday, mode: true },
-    "chế độ gọi, 1440": { width: "1440", open: openRecord, mode: true },
+    "ngăn kết quả, 360": { width: "360", open: openRecord, mode: false, leaves: true },
+    "chế độ gọi từ Hôm nay, 1440": { width: "1440", open: openToday, mode: true, leaves: true },
+    "chế độ gọi, 1440": { width: "1440", open: openRecord, mode: true, leaves: false },
   } as const;
-  for (const [name, { width, open, mode }] of Object.entries(UNDER_THE_QUESTION))
+  for (const [name, { width, open, mode, leaves }] of Object.entries(UNDER_THE_QUESTION))
     test(`${name}: bấm liền hai lần lên «Bỏ thay đổi?» không bấm «Lưu» ở dưới`, async ({
       page,
     }, info) => {
@@ -394,9 +395,9 @@ test.describe("nut-luu-dung-cho", () => {
           // Long enough for a save that left to be seen, and for the next press to be one of its own.
           await page.waitForTimeout(OWN_PRESS_MS + 100);
           expect(await pressed(), `«Lưu» pressed: on ${on}, ${gap} ms apart`).toBe(0);
-          // The call mode of the sample company saves in the page, no request leaves: its place would be gone.
+          // Saved in the page, no request leaves: its place would be gone.
           await expect(place, `saved: on ${on}, ${gap} ms apart`).toBeVisible();
-          if (!mode) expect(writes, `saved: on ${on}, ${gap} ms apart`).toBe(0);
+          if (leaves) expect(writes, `saved: on ${on}, ${gap} ms apart`).toBe(0);
           await expect(question).toHaveCount(0);
           await expect(priceBox(page)).toHaveValue(FAR_OFF);
         }
@@ -406,13 +407,13 @@ test.describe("nut-luu-dung-cho", () => {
       expect(await pressed(), "a press of its own on «Lưu» is lost").toBe(1);
       const asked = page.getByRole("button", { name: CALL_COPY.confirmPrice });
       await expect(asked).toBeVisible();
-      if (!mode) expect(writes).toBe(0);
+      if (leaves) expect(writes).toBe(0);
       // Control: a call that is saved shows on what was watched above.
       await readFirst(page);
       await asked.click();
       const unseen = "a call that is saved is not seen";
-      if (mode) await expect(place, unseen).toHaveCount(0);
-      else await expect.poll(() => writes, { message: unseen }).toBe(1);
+      if (leaves) await expect.poll(() => writes, { message: unseen }).toBe(1);
+      else await expect(place, unseen).toHaveCount(0);
     });
 
   // The call mode from Today: its saves leave the page, so the wait, the lost answer and the refusal are real ones. The button
