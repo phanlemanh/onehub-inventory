@@ -14,6 +14,17 @@ describe("lockView", () => {
     },
   );
 
+  it.each([LEAD, NOBODY])(
+    "a reason this person may not know: locked, and nothing beside it",
+    (may) => {
+      for (const facts of [
+        { why: "locked", find: false, call: null },
+        { why: "locked", find: true, call: "sure" as const },
+      ])
+        expect(lockView(facts, may)).toEqual({ why: "locked" });
+    },
+  );
+
   it("a number left to look up comes before any call", () => {
     const facts = { why: "claimed-owner", find: true, call: null };
     expect(lockView(facts, LEAD)).toEqual({

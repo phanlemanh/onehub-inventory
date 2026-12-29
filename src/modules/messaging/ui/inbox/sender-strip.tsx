@@ -5,9 +5,10 @@
 import { HourglassIcon, UserXIcon } from "lucide-react";
 import { useState } from "react";
 
+import { BUYER_COPY } from "../../buyer-copy";
 import type { ConversationView, InboxView } from "../../conversation";
 import { SENDER_COPY } from "./assign-copy";
-import { noFindSentence } from "./copy";
+import { noFindFor } from "./copy";
 import { FindButton, FindStatus, type Lookups } from "./lookup";
 import { Notice } from "./notice";
 import type { Ask } from "./press";
@@ -39,8 +40,7 @@ export function SenderStrip({
     onOpen: setDialogOpen,
     onSaved: () => void actions.refresh(),
   };
-  const channel = inbox?.channel ?? { state: "connected" as const };
-  const noFind = sender.find ? noFindSentence(channel, inbox?.dayHasRoom ?? true) : null;
+  const noFind = sender.find ? noFindFor(inbox, sender.ofBuyer === true) : null;
   const offered = sender.find === true && !noFind;
   const search = lookups.of(view.id);
   // Whom the number belongs to is said in the words for a number they gave, also in the moment before the view knows it.
@@ -80,6 +80,11 @@ export function SenderStrip({
       {sender.saved ? null : <Notice icon={HourglassIcon}>{SENDER_COPY.expires}</Notice>}
       {view.sender && someoneElse ? (
         <Notice icon={UserXIcon}>{SENDER_COPY.someoneElse}</Notice>
+      ) : null}
+      {view.sender && sender.ofBuyer && !someoneElse ? (
+        <Notice icon={UserXIcon}>
+          {BUYER_COPY[sender.find ? "number-of-a-buyer" : "number-of-a-buyer-assigned"]}
+        </Notice>
       ) : null}
       {noFind ? <Notice icon={UserXIcon}>{noFind}</Notice> : null}
     </div>

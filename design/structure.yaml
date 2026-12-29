@@ -443,6 +443,19 @@ rows:
     entry:
       - screen
     decided: "«/acceptance-gate:approve the-can-va-anh-chu-gui duyệt» — Cổng Phạm vi hàng ZL-7, trang có bản bấm được của thẻ căn và ảnh chủ nhà gửi trong Hộp thư, 2026-12-24"
+  - entity: ConversationEntry
+    task: edit
+    actions:
+      - setEntrySide
+    surface: page
+    mode: edit
+    screen: inbox
+    pattern: hop-thu
+    then: same-surface-read
+    save: whole
+    entry:
+      - screen
+    decided: "«duyệt; Cổng Đáng: làm» — Cổng Phạm vi hàng ZL-8a, bảng trạng thái của design.md: hai nút «Về căn đang bán», «Về việc mua» ngay dưới dòng tin chưa rõ phía, 2026-12-24"
   - entity: Conversation
     task: findOwnerOnZalo
     actions:

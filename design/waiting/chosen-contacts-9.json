@@ -1,0 +1,21 @@
+{
+  "id": "chosen-contacts-9",
+  "kind": "chosen",
+  "item": "chosen:contacts",
+  "choices": [
+    {
+      "kind": "words",
+      "what": "A team lead who invites a buyer locked by a merge reads «Liên hệ này đã được gộp. Tìm lại trên Zalo hoặc gọi khách trước khi mời.»; a buyer's agent reads the approved sentence",
+      "where": "src/modules/messaging/ui/person/copy.ts:129",
+      "basis": "the approved sentence tells to ask the team lead, who cannot ask themself"
+    },
+    {
+      "kind": "rules",
+      "what": "ux-copy reviewed the new sentences of the contact's block as text against design/language.md: none is false, the approved ones stay word for word; the review command was not run, and the pictures of the running product are looked at in the grading round",
+      "where": "src/modules/messaging/ui/person/copy.ts:66",
+      "basis": "decision:plug-content"
+    }
+  ],
+  "chosen_on": "2026-12-26",
+  "filed": "569eec3ad81bb0fc"
+}

@@ -344,6 +344,10 @@ export const LABELS = {
   Inbox: {"pref": "Hộp thư"},
   Conversation: {"pref": "Cuộc trò chuyện"},
   ConversationEntry: {"pref": "Tin trò chuyện"},
+  ConversationSide: {"pref": "Phía trò chuyện"},
+  EntrySideUnclear: {"pref": "Chưa rõ phía"},
+  EntryAboutOwnUnit: {"pref": "Về căn đang bán", "lease": "Về căn cho thuê"},
+  EntryAboutBuying: {"pref": "Về việc mua"},
   MessagingTask: {"pref": "Việc nhắn tin"},
   InternalNote: {"pref": "Ghi chú nội bộ"},
   ViewConversations: {"pref": "Xem trò chuyện"},
@@ -363,6 +367,7 @@ export const LABELS = {
   AssignConversation: {"pref": "Giao cuộc"},
   SaveSenderAsContact: {"pref": "Lưu thành liên hệ"},
   UnlockConversation: {"pref": "Mở khoá gửi"},
+  SetEntrySide: {"pref": "Gắn phía"},
   UnassignedConversations: {"pref": "Chưa giao"},
 } as const;
 

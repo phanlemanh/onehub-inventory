@@ -481,10 +481,9 @@ describe("xoa du lieu ca nhan cua lien he cu", () => {
       [w.B, w.id.TL],
     );
     expect((await as(w, "TL", asked, "B")).rows).toEqual([]);
-    expect(
-      (await as(w, "TL", (c) => c.query("select earlier_contact_ids from conversations"), "B"))
-        .rows,
-    ).toEqual([]);
+    expect((await as(w, "TL", (c) => c.query("select id from conversations"), "B")).rows).toEqual(
+      [],
+    );
     await expect(as(w, "X", asked)).rejects.toMatchObject({ code: "42501" });
     // Nothing writes a contact of B into a conversation of A; were it there, B's erasure would still name nobody of A.
     const theirs = await contact(w, [THREE], "B");
@@ -508,9 +507,13 @@ describe("xoa du lieu ca nhan cua lien he cu", () => {
     expect(await waiting(w)).toEqual([]);
     // Control: the same question by A's team lead names E, and they read that conversation (row ZL-3, Hỏi-4).
     expect((await as(w, "TL", asked)).rows).toEqual([{ mark_same_number_for_erase: e }]);
+    // Since row ZL-8a nobody reads whose the conversation was before: the row is read by its id, what it holds by the owner of the table.
+    const [kept] = (await as(w, "TL", (c) => c.query("select id from conversations"))).rows as {
+      id: string;
+    }[];
     expect(
-      (await as(w, "TL", (c) => c.query("select earlier_contact_ids from conversations"))).rows,
-    ).toEqual([{ earlier_contact_ids: [d] }]);
+      await one(w, "select earlier_contact_ids from conversations where id = $1", [kept!.id]),
+    ).toEqual({ earlier_contact_ids: [d] });
   });
 
   it("one number: the filter finds the contact in use; erased, nothing stays", async () => {

@@ -126,7 +126,13 @@ export const hour = (t: number | null) =>
   t === null ? null : t === -Infinity ? "-infinity" : new Date(START + t * 60_000).toISOString();
 
 /** The rows a state is. A contact's conversations, numbers and units stand at the contact that is kept, as the triggers leave them. */
-export function rowsOf(w: World, channelId: string, s: Facts) {
+export function rowsOf(
+  w: World,
+  channelId: string,
+  s: Facts,
+  /** What each contact is in the book. The rule does not ask: it reads who owns a unit. */
+  typesOf: (contact: string) => string[] = () => ["Seller"],
+) {
   const ids = new Map<string, string>();
   const id = (kind: string, name: string | number) => {
     const key = `${kind} ${name}`;
@@ -155,7 +161,7 @@ export function rowsOf(w: World, channelId: string, s: Facts) {
         id: contactOf(c),
         company_id,
         full_name: "[Tên]",
-        contact_types: ["Seller"],
+        contact_types: typesOf(c),
         phones: [...new Set(all)].join(", "),
         phone_key: key,
         created_by: by,
@@ -259,8 +265,9 @@ export async function askFacts(
   channelId: string,
   s: Facts,
   doors: Doors,
+  typesOf?: (contact: string) => string[],
 ): Promise<Map<string, Answer>> {
-  const { rows, account, nameOf } = rowsOf(w, channelId, s);
+  const { rows, account, nameOf } = rowsOf(w, channelId, s, typesOf);
   const db = w.db.owner;
   await db.query("begin");
   try {

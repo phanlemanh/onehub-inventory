@@ -1,0 +1,55 @@
+name: ConversationSide
+description: >-
+  The lines of one conversation that belong to one side of a deal. A person who sells one home and buys another writes to
+  the brokerage in one conversation; the list agent works on one part of it and the buyer's agent on the other. Not the
+  legal party (`Seller`, `Buyer`) and not the agent (`ListAgent`, `BuyerAgent`). Our own (row ZL-8a, decision 0105).
+reso: none (our own)
+
+properties:
+  companyId: { type: ref, target: Company, required: true, display: none }
+  conversationId: { type: ref, target: Conversation, required: true, display: none }
+  transactionSide:
+    type: enum
+    values: [none, list, buyer, unclear]
+    required: true
+    display: none
+    description: >-
+      `none` until the person is known as an owner or a buyer; `unclear` when the person is both and nobody can tell which
+      of the two the line is about.
+  status:
+    type: enum
+    values: [open, done]
+    default: open
+    display: status
+    description: >-
+      Each side is marked done on its own. A line of the person that reaches the side, written there or placed there, and is
+      newer than the last message delivered on it, opens it again.
+  lastInSeq:
+    type: integer
+    display: none
+    description: The place of the last message of the person on this side; empty when there is none.
+  lastDeliveredSeq:
+    type: integer
+    display: none
+    description: The place of the last message on this side known to have reached the person.
+  lastEntryAt: { type: datetime, display: datetime }
+
+rules:
+  - id: the-side-is-written-with-the-line
+    description: >-
+      A line gets its side at the moment it is written, by who the person is then, and keeps it when the person or the
+      units change later. Only a team lead places an unclear line, and may correct the choice.
+    implemented_in: db/migrations/082_phia_cua_dong.sql
+  - id: each-side-is-read-by-its-own-agent
+    description: >-
+      Who keeps a unit reads the owner's lines, who looks after the buyer reads the buyer's, and a team lead reads all. An
+      unclear line is read by team leads, admins and whoever wrote it, until it is placed.
+    implemented_in: src/modules/messaging/entry-side.ts
+
+# A part of a conversation, there as soon as one line of that side is and gone with the conversation.
+lifecycle: { via: Conversation }
+
+code:
+  model: src/modules/messaging/
+  tests: src/modules/messaging/entry-side.test.ts
+wiki: wiki/entities/conversation-side.md

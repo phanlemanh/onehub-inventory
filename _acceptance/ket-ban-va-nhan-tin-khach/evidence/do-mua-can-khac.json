@@ -1,0 +1,254 @@
+{
+ "model": "claude-opus-5-5",
+ "messages": "842f5131d38ab93249435950176b1f3d6f9e28eb92566b1a0e6f789d8d965ca6",
+ "words": "bb5d0437b0732fde7c9df58e47d05f7bc1e705d07957e5143e54b5f1ef2a59c2",
+ "code": "d749bbed56d4c41b44d24dad134e4a2ab991dcf0b127b0bd24a92fd80c4a9e69",
+ "at": "2026-12-29T11:05:27.942Z",
+ "fake": false,
+ "note": "an owner offers a price for another home (row ZL-8a): a number to know, counted in no limit",
+ "wrong": [],
+ "results": [
+  {
+   "id": "b-001",
+   "round": 1,
+   "outcome": "none",
+   "price": null,
+   "call": "ok",
+   "ms": 1003,
+   "inputTokens": 1728,
+   "outputTokens": 18
+  },
+  {
+   "id": "b-002",
+   "round": 1,
+   "outcome": "none",
+   "price": null,
+   "call": "ok",
+   "ms": 1054,
+   "inputTokens": 1750,
+   "outputTokens": 18
+  },
+  {
+   "id": "b-003",
+   "round": 1,
+   "outcome": "none",
+   "price": null,
+   "call": "ok",
+   "ms": 1681,
+   "inputTokens": 1734,
+   "outputTokens": 89
+  },
+  {
+   "id": "b-004",
+   "round": 1,
+   "outcome": "none",
+   "price": null,
+   "call": "ok",
+   "ms": 903,
+   "inputTokens": 1734,
+   "outputTokens": 18
+  },
+  {
+   "id": "b-005",
+   "round": 1,
+   "outcome": "none",
+   "price": null,
+   "call": "ok",
+   "ms": 1731,
+   "inputTokens": 1730,
+   "outputTokens": 87
+  },
+  {
+   "id": "b-006",
+   "round": 1,
+   "outcome": "none",
+   "price": null,
+   "call": "ok",
+   "ms": 971,
+   "inputTokens": 1764,
+   "outputTokens": 18
+  },
+  {
+   "id": "b-007",
+   "round": 1,
+   "outcome": "none",
+   "price": null,
+   "call": "ok",
+   "ms": 910,
+   "inputTokens": 1734,
+   "outputTokens": 18
+  },
+  {
+   "id": "b-008",
+   "round": 1,
+   "outcome": "none",
+   "price": null,
+   "call": "ok",
+   "ms": 1815,
+   "inputTokens": 1735,
+   "outputTokens": 105
+  },
+  {
+   "id": "b-001",
+   "round": 2,
+   "outcome": "none",
+   "price": null,
+   "call": "ok",
+   "ms": 1051,
+   "inputTokens": 1728,
+   "outputTokens": 18
+  },
+  {
+   "id": "b-002",
+   "round": 2,
+   "outcome": "none",
+   "price": null,
+   "call": "ok",
+   "ms": 915,
+   "inputTokens": 1750,
+   "outputTokens": 18
+  },
+  {
+   "id": "b-003",
+   "round": 2,
+   "outcome": "none",
+   "price": null,
+   "call": "ok",
+   "ms": 1648,
+   "inputTokens": 1734,
+   "outputTokens": 86
+  },
+  {
+   "id": "b-004",
+   "round": 2,
+   "outcome": "none",
+   "price": null,
+   "call": "ok",
+   "ms": 863,
+   "inputTokens": 1734,
+   "outputTokens": 18
+  },
+  {
+   "id": "b-005",
+   "round": 2,
+   "outcome": "none",
+   "price": null,
+   "call": "ok",
+   "ms": 1084,
+   "inputTokens": 1730,
+   "outputTokens": 18
+  },
+  {
+   "id": "b-006",
+   "round": 2,
+   "outcome": "none",
+   "price": null,
+   "call": "ok",
+   "ms": 1000,
+   "inputTokens": 1764,
+   "outputTokens": 18
+  },
+  {
+   "id": "b-007",
+   "round": 2,
+   "outcome": "none",
+   "price": null,
+   "call": "ok",
+   "ms": 871,
+   "inputTokens": 1734,
+   "outputTokens": 18
+  },
+  {
+   "id": "b-008",
+   "round": 2,
+   "outcome": "none",
+   "price": null,
+   "call": "ok",
+   "ms": 2318,
+   "inputTokens": 1735,
+   "outputTokens": 140
+  },
+  {
+   "id": "b-001",
+   "round": 3,
+   "outcome": "none",
+   "price": null,
+   "call": "ok",
+   "ms": 983,
+   "inputTokens": 1728,
+   "outputTokens": 18
+  },
+  {
+   "id": "b-002",
+   "round": 3,
+   "outcome": "none",
+   "price": null,
+   "call": "ok",
+   "ms": 1037,
+   "inputTokens": 1750,
+   "outputTokens": 18
+  },
+  {
+   "id": "b-003",
+   "round": 3,
+   "outcome": "none",
+   "price": null,
+   "call": "ok",
+   "ms": 1602,
+   "inputTokens": 1734,
+   "outputTokens": 86
+  },
+  {
+   "id": "b-004",
+   "round": 3,
+   "outcome": "none",
+   "price": null,
+   "call": "ok",
+   "ms": 882,
+   "inputTokens": 1734,
+   "outputTokens": 18
+  },
+  {
+   "id": "b-005",
+   "round": 3,
+   "outcome": "none",
+   "price": null,
+   "call": "ok",
+   "ms": 1802,
+   "inputTokens": 1730,
+   "outputTokens": 98
+  },
+  {
+   "id": "b-006",
+   "round": 3,
+   "outcome": "none",
+   "price": null,
+   "call": "ok",
+   "ms": 1005,
+   "inputTokens": 1764,
+   "outputTokens": 18
+  },
+  {
+   "id": "b-007",
+   "round": 3,
+   "outcome": "none",
+   "price": null,
+   "call": "ok",
+   "ms": 929,
+   "inputTokens": 1734,
+   "outputTokens": 18
+  },
+  {
+   "id": "b-008",
+   "round": 3,
+   "outcome": "none",
+   "price": null,
+   "call": "ok",
+   "ms": 2079,
+   "inputTokens": 1735,
+   "outputTokens": 127
+  }
+ ],
+ "calls": 24,
+ "usd": 0.189
+}

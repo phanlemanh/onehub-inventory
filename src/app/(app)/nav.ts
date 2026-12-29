@@ -34,6 +34,7 @@ import { allowedScope } from "@/modules/identity";
 import { LAYER_PARTS_SHOWN, PART_TITLE } from "@/modules/company-config/ui";
 import { CONTACT_TYPES } from "@/modules/contacts";
 import { contactsTypeHref } from "@/modules/contacts/ui";
+import { forBuyersAlone } from "@/modules/messaging";
 import { inboxPlaces } from "@/modules/messaging/ui";
 
 import type { Role } from "@/generated/ontology";
@@ -95,15 +96,29 @@ const COPY = FRAME_COPY.secondColumn;
  */
 export function navFor({
   geography,
+  roles = [],
 }: {
   geography?: readonly NavSection[] | null;
+  roles?: readonly Role[];
 } = {}): NavItem[] {
-  return NAV.map((item) => {
+  return inOrderFor(roles).map((item) => {
     if (item.href === "/inventory") {
       return { ...item, sections: [...(item.sections ?? []), ...(geography ?? [])] };
     }
     return item;
   });
+}
+
+/**
+ * Whoever holds the inbox as a buyer's agent alone starts from the units, so the inbox stands right after the inventory
+ * (row ZL-8a); for everybody else it is right under today's screen.
+ */
+function inOrderFor(roles: readonly Role[]): NavItem[] {
+  if (!forBuyersAlone(roles)) return NAV;
+  const inbox = NAV.filter((item) => item.href === "/inbox");
+  return NAV.filter((item) => item.href !== "/inbox").flatMap((item) =>
+    item.href === "/inventory" ? [item, ...inbox] : [item],
+  );
 }
 
 /**

@@ -24,14 +24,16 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
+import { BUYER_COPY } from "../../buyer-copy";
 import type { ConversationRow, InboxView } from "../../conversation";
-import { hasKeeper, type Place } from "../../places";
+import { hasKeeper, isOnlyBuyer, type Place } from "../../places";
 import { ASSIGN_COPY, claimLine, personName } from "./assign-copy";
 import {
+  BUYER_INBOX,
   entryLine,
   gapSentence,
   INBOX_COPY,
-  noFindSentence,
+  noFindFor,
   notConnectedSentence,
   rowTime,
   TASK_FILTER,
@@ -126,11 +128,28 @@ export function ConversationList({
   const rows = (
     found?.conversations ?? (kind ? inbox.conversations : conversations.filter(ON_CARD[card]))
   ).filter((row) => kind === null || taskOf(tasks, row.contactId, kind));
+  const noFind = noFindFor(inbox, false);
+  const { mine } = inbox.buyers ?? {};
+  const onlyBuyers = mine === "only";
+  const search = onlyBuyers ? BUYER_INBOX.search : INBOX_COPY.search;
+  const isBuyer = (owner: Owner) => owner.buyer === true;
+  const isOwner = (owner: Owner) => !isBuyer(owner);
+  const silent = found?.owners ?? [];
   const groups = [
-    { title: INBOX_COPY.others, owners: found?.owners ?? [], talking: false },
-    { title: INBOX_COPY.otherNumbers, owners: found?.talking ?? [], talking: true },
-  ].filter((group) => kind === null && group.owners.length > 0);
-  const noFind = noFindSentence(channel, inbox.dayHasRoom);
+    { title: INBOX_COPY.others, people: silent.filter(isOwner), talking: false, noFind },
+    {
+      title: INBOX_COPY.otherNumbers,
+      people: (found?.talking ?? []).filter(isOwner),
+      talking: true,
+      noFind,
+    },
+    {
+      title: BUYER_INBOX.others,
+      people: silent.filter(isBuyer),
+      talking: false,
+      noFind: noFindFor(inbox, true),
+    },
+  ].filter((group) => kind === null && group.people.length > 0);
   // What was found stands, and is not all there may be.
   const isUnread = searching && !kind && inbox.everyOwner === "unread";
   const canLookUp = inbox.owners.length > 0 || inbox.everyOwner !== undefined;
@@ -146,10 +165,13 @@ export function ConversationList({
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            aria-label={INBOX_COPY.search}
-            placeholder={INBOX_COPY.search}
+            aria-label={search}
+            placeholder={search}
           />
         </InputGroup>
+        {mine && !place ? (
+          <p className="text-xs text-muted-foreground">{BUYER_COPY["lead-sees-first"]}</p>
+        ) : null}
         {channel.state === "not-connected" ? (
           <Notice icon={UnplugIcon}>
             {INBOX_COPY.notConnected}. {notConnectedSentence(channel)}
@@ -157,8 +179,11 @@ export function ConversationList({
         ) : null}
         {inbox.gap ? <Notice icon={UnplugIcon}>{gapSentence(inbox.gap, now)}</Notice> : null}
         {/* Every list agent, also one who keeps no unit (ZL-2); of those with places, whoever has an owner to look up. */}
-        {inbox.held && !noFind && (canLookUp || !place) ? (
-          <Notice icon={UserSearchIcon}>{INBOX_COPY.held}</Notice>
+        {inbox.held && !noFind && !onlyBuyers && (canLookUp || !place) ? (
+          <Notice icon={UserSearchIcon}>
+            {INBOX_COPY.held}
+            {place ? null : ` ${BUYER_COPY["not-my-owner"]}`}
+          </Notice>
         ) : null}
         {/* A search and a filter run over every card, so no card is the chosen one meanwhile. */}
         {/* Once it is known that they keep a unit; or when that cannot be read, which is no reason to take it away. */}
@@ -203,31 +228,23 @@ export function ConversationList({
             <Working>{INBOX_COPY.finding}</Working>
           </p>
         ) : groups.length === 0 && !isUnread ? (
-          <Nobody searching={searching} atAll={conversations.length === 0} place={place} />
+          <Nobody
+            searching={searching}
+            atAll={conversations.length === 0}
+            place={place}
+            onlyBuyers={onlyBuyers}
+          />
         ) : null}
-        {groups.map(({ title, owners, talking }, n) => (
-          <section key={title} className="flex flex-col gap-1">
-            <h2 className="px-3 text-xs font-medium text-muted-foreground">{title}</h2>
-            {noFind && n === 0 ? (
-              <div className="px-3">
-                <Notice icon={LockIcon}>{noFind}</Notice>
-              </div>
-            ) : null}
-            <ul className="flex flex-col">
-              {owners.map((owner) => (
-                <OwnerRow
-                  key={owner.contactId}
-                  owner={owner}
-                  search={lookups.of(owner.contactId, owner.version)}
-                  canFind={!noFind}
-                  talking={talking}
-                  more={mayBeHeld(inbox, owner)}
-                  onFind={() => void lookups.lookUp(owner.contactId, owner.phones, owner.version)}
-                  onInvite={(id) => onOpen({ contactId: owner.contactId, id })}
-                />
-              ))}
-            </ul>
-          </section>
+        {groups.map((group, n) => (
+          <Found
+            key={group.title}
+            {...group}
+            // Once for everybody it is so for.
+            says={group.noFind === groups[n - 1]?.noFind ? null : group.noFind}
+            inbox={inbox}
+            lookups={lookups}
+            onOpen={onOpen}
+          />
         ))}
         {isUnread ? <Unread onRetry={onRetry} /> : null}
       </div>
@@ -235,6 +252,61 @@ export function ConversationList({
   );
 }
 
+/** Whom a search found beside the conversations: each can be looked up while the day has room. */
+function Found({
+  title,
+  people,
+  talking,
+  noFind,
+  says,
+  inbox,
+  lookups,
+  onOpen,
+}: {
+  title: string;
+  people: Owner[];
+  /** They have a conversation already. */
+  talking: boolean;
+  /** Why nobody of them can be looked up now. */
+  noFind: string | null;
+  /** The same, where it was not said above already. */
+  says: string | null;
+  inbox: InboxView;
+  lookups: Lookups;
+  onOpen: (row: Named) => void;
+}) {
+  return (
+    <section className="flex flex-col gap-1">
+      <h2 className="px-3 text-xs font-medium text-muted-foreground">{title}</h2>
+      {says ? (
+        <div className="px-3">
+          <Notice icon={LockIcon}>{says}</Notice>
+        </div>
+      ) : null}
+      <ul className="flex flex-col">
+        {people.map((owner) => (
+          <OwnerRow
+            key={owner.contactId}
+            owner={owner}
+            search={lookups.of(owner.contactId, owner.version)}
+            canFind={!noFind}
+            talking={talking}
+            more={mayBeHeld(inbox, owner)}
+            onFind={() =>
+              void lookups.lookUp(owner.contactId, owner.phones, owner.version, owner.buyer)
+            }
+            onInvite={(id) => onOpen({ contactId: owner.contactId, id })}
+          />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+const NO_BUYER = {
+  says: BUYER_COPY.empty,
+  next: { title: BUYER_INBOX.openContacts, href: "/contacts" },
+};
 /** Not read yet, or not at all: nobody can say that there is none. */
 function TasksUnread({ tasks }: { tasks: Tasks }) {
   if (!tasks.failed) return <PaneWaiting />;
@@ -287,12 +359,15 @@ function Nobody({
   searching,
   atAll,
   place,
+  onlyBuyers,
 }: {
   searching: boolean;
   atAll: boolean;
   place: Place | null;
+  /** The inbox of somebody who looks after buyers and keeps no unit. */
+  onlyBuyers: boolean;
 }) {
-  const empty = !searching && atAll && place ? emptyPlace(place) : null;
+  const empty = searching || !atAll ? null : onlyBuyers ? NO_BUYER : place && emptyPlace(place);
   if (empty)
     return (
       <PaneState
@@ -311,10 +386,10 @@ function Nobody({
       />
     );
   const [title, why] = searching
-    ? [INBOX_COPY.noMatch, INBOX_COPY.noMatchWhy]
+    ? [INBOX_COPY.noMatch, onlyBuyers ? BUYER_INBOX.noMatchWhy : INBOX_COPY.noMatchWhy]
     : atAll
       ? [INBOX_COPY.none, place ? INBOX_COPY.nothingHereWhy : INBOX_COPY.noneWhy]
-      : [INBOX_COPY.nothingHere, INBOX_COPY.nothingHereWhy];
+      : [INBOX_COPY.nothingHere, onlyBuyers ? null : INBOX_COPY.nothingHereWhy];
   return (
     <PaneState icon={searching ? SearchIcon : MessagesSquareIcon} title={title}>
       {why}
@@ -374,7 +449,7 @@ function Row({
               {name}
             </span>
             <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-              {rowTime(row.lastAt, now)}
+              {row.lastAt ? rowTime(row.lastAt, now) : null}
             </span>
           </span>
           <span className="flex items-center gap-2">
@@ -384,7 +459,9 @@ function Row({
                 row.waiting ? "text-foreground" : "text-muted-foreground",
               )}
             >
-              {entryLine(row.last, whoWrites(row))}
+              {row.beingRead || !row.last
+                ? BUYER_COPY["side-waits"]
+                : entryLine(row.last, whoWrites(row))}
             </span>
             {row.waiting ? (
               <span className="flex shrink-0 items-center">
@@ -399,7 +476,7 @@ function Row({
               {row.sender
                 ? claimLine(row.sender)
                 : row.units.length === 0 && !hasKeeper(row)
-                  ? ASSIGN_COPY.noKeeper
+                  ? !isOnlyBuyer(row) && ASSIGN_COPY.noKeeper
                   : unitsLine(row.units)}
             </span>
             {everyCard && row.status === "done" ? (
@@ -444,7 +521,7 @@ function OwnerRow({
     found && !talking && !told
       ? invitable
         ? undefined
-        : INBOX_COPY.foundSilent
+        : (owner.buyer ? BUYER_INBOX : INBOX_COPY).foundSilent
       : owner.phones === 0
         ? INBOX_COPY.noPhone
         : search.end
@@ -458,13 +535,19 @@ function OwnerRow({
             {owner.name}
           </span>
           <span className="truncate text-xs text-muted-foreground tabular-nums">
-            {unitsLine(owner.units)}
+            {owner.buyer ? null : unitsLine(owner.units)}
           </span>
         </span>
         {offered ? <FindButton search={search} onFind={onFind} /> : null}
       </div>
       {invitable ? <InviteRow owner={owner} onInvite={onInvite} /> : null}
-      <FindStatus search={search} phones={owner.phones} offered={offered} instead={instead} />
+      <FindStatus
+        search={search}
+        phones={owner.phones}
+        offered={offered}
+        instead={instead}
+        ofBuyer={owner.buyer === true}
+      />
     </li>
   );
 }

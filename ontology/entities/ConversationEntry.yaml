@@ -84,6 +84,20 @@ properties:
     type: datetime
     display: none
     description: When Zalo first answered that it no longer has the photo. A lost connection writes nothing.
+  transactionSide:
+    type: enum
+    values: [none, list, buyer, unclear]
+    default: none
+    display: none
+    description: >-
+      Which side of a deal the line belongs to (`ConversationSide`, row ZL-8a). Written with the line and never worked out
+      again; only a team lead changes an unclear one.
+  sideSetBy:
+    type: ref
+    target: Member
+    display: none
+    description: The team lead who placed the line; empty when nobody did.
+  sideSetAt: { type: datetime, display: none }
 
 rules:
   - id: one-press-one-person
@@ -106,6 +120,11 @@ rules:
       The product keeps where a photo is, never a copy of it, until a person adds it to a unit. The addresses never leave
       the server.
     implemented_in: db/migrations/081_hop_thu_the_can_va_anh_chu_gui.sql
+  - id: a-line-keeps-its-side
+    description: >-
+      The database gives a line its side when it is written, by who the person is then; whatever the writer says about the
+      side is ignored. A line without a side gets one, once, when the person first becomes an owner or a buyer.
+    implemented_in: db/migrations/082_phia_cua_dong.sql
 
   - id: ask-about-ones-own-unit
     description: >-

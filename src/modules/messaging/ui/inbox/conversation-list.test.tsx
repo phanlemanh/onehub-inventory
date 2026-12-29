@@ -55,6 +55,7 @@ const NOT_FOUND: Record<Exclude<Lookup, "found">, true> = {
   error: true,
   forbidden: true,
   "day-full": true,
+  "buyer-day-full": true,
   "signed-out": true,
 };
 const ENDS = Object.keys(NOT_FOUND) as (keyof typeof NOT_FOUND)[];

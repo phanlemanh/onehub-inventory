@@ -39,6 +39,7 @@ import {
   type Place,
   type State,
 } from "./ket-ban-trang-thai";
+import { buyersDeclared } from "./khach-trang-thai";
 import { regionReady } from "./phone-list";
 import { chupAnh, pageReady, suaTrang, themKieu } from "./sua-trang";
 
@@ -217,6 +218,8 @@ test("every state a screen declares is reached here, and what is reached beside 
     ...all.filter(({ state }) => placesOf(state).includes(place)).map(({ row }) => row),
     ...(place === "inbox" ? Object.keys(ROW_ONLY) : []),
     ...ON_THEIR_OWN[place],
+    // The buyers' own (row ZL-8a) are measured by tests/e2e/khach.spec.ts, a scene for each name.
+    ...(place === "contacts" ? buyersDeclared("/contacts") : []),
   ];
   const declared = (place: Place) =>
     [
@@ -292,7 +295,7 @@ test("break: a request nobody pressed for is counted; saying that a conversation
   ]);
 });
 
-test("a brokerage that is not connected, and a role that may not look up, see nothing of it", async ({
+test("a brokerage that is not connected sees nothing of it, whatever the role", async ({
   page,
 }) => {
   for (const place of RECORDS) {
@@ -300,12 +303,15 @@ test("a brokerage that is not connected, and a role that may not look up, see no
     await expect(page.locator('[data-slot^="zalo-"]')).toHaveCount(0);
     await expect(record(page, place)).not.toContainText("Zalo");
   }
-  // The team lead has it since row ZL-3 (AC-2): the same page, so that the count of none below means something.
-  for (const [role, columns] of [
-    ["TeamLead", 1],
-    ["BuyerAgent", 0],
+  // The team lead looks up since row ZL-3 (AC-2), a buyer's agent since row ZL-8a: no role that opens the contacts is left
+  // without. The same page connected, so that the counts of none mean something.
+  for (const [role, zalo, columns] of [
+    ["TeamLead", "column", 1],
+    ["BuyerAgent", "buyers", 1],
+    ["TeamLead", "", 0],
+    ["BuyerAgent", "", 0],
   ] as const) {
-    await page.goto(`/contacts?role=${role}&zalo=column`);
+    await page.goto(`/contacts?role=${role}${zalo && `&zalo=${zalo}`}`);
     await regionReady(page);
     await pageReady(page);
     // «Zalo» may still be the lead source of a contact: a value of another column.

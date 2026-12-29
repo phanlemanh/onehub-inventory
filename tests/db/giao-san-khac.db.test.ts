@@ -280,6 +280,9 @@ const digest = () =>
         ...NEW_COLUMNS.map((c) => c.split(".")[0]!),
         "messaging_tasks",
         "contacts",
+        // Row ZL-8a: the side of a line, and what stands open on each side.
+        "conversation_entries",
+        "conversation_sides",
         "owner_reply_suggestions",
         "owner_reply_records",
         "owner_reply_dismissals",
@@ -364,6 +367,11 @@ describe("tung cua, san ben canh da noi Zalo", () => {
       "select id from messaging_tasks where company_id = $1 and kind = 'find-user' limit 1",
       [w.A],
     );
+    const { id: written } = await one<{ id: string }>(
+      w,
+      "select id from conversation_entries where conversation_id = $1 and kind = 'in' limit 1",
+      [ids.conversation],
+    );
     const press = () => ({ requestId: randomUUID() });
     const talk = ids.conversation;
     const card = (listingId: string, digest: string) => ({ listingId, digest });
@@ -422,6 +430,8 @@ describe("tung cua, san ben canh da noi Zalo", () => {
       "photos.ofContact": [[ids.owner]],
       "inbox.note": [[talk, () => ({ ...press(), text: "ghi" })]],
       "inbox.mark": [[talk, () => ({ status: "done", seenSeq: 99 })]],
+      // Row ZL-8a: placing a line on a side.
+      "inbox.tag": [[talk, () => ({ side: "buyer" }), "", written]],
       "inbox.find": [
         [undefined, () => ({ ...press(), conversationId: ids.unknown })],
         [undefined, () => ({ ...press(), contactId: ids.owner, phone: 0 })],

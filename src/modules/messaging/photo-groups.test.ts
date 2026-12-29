@@ -61,6 +61,12 @@ describe("photos that stand together", () => {
   it("counted from the photo before, not from the first", () => {
     expect(drawn([photo("a", 0), photo("b", 200), photo("c", 400)])).toEqual(["a+b+c"]);
   });
+  it("one side of a deal: photos somebody placed apart part again (row ZL-8a)", () => {
+    const of = (id: string, side: "list" | "buyer" | "unclear") => ({ ...photo(id, 0), side });
+    expect(
+      drawn([of("a", "unclear"), of("b", "unclear"), of("c", "buyer"), of("d", "list")]),
+    ).toEqual(["a+b", "c", "d"]);
+  });
   it("one alone is a group of one", () => {
     expect(drawn([words("w", 0), photo("a", 1)])).toEqual(["(w)", "a"]);
   });

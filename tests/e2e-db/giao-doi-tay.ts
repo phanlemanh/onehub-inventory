@@ -200,7 +200,6 @@ scene(
     expect(said.status(), await said.text()).toBe(200);
     const at = `/conversations/${id}`;
     for (const [method, path, body] of [
-      ["GET", "/inbox"],
       ["GET", at],
       ["POST", `${at}/messages`, { requestId: randomUUID(), text: "chào" }],
       ["POST", `${at}/assignment`, { requestId: randomUUID(), to: F.id, seen: null }],
@@ -209,6 +208,11 @@ scene(
       expect([401, 403, 404], `${method} ${path}`).toContain(answer.status);
       expect(answer.text).not.toContain("chuoi-cua-A");
     }
+    // Since row ZL-8a a buyer's agent has an inbox of their own buyers: it opens, and this conversation is not in it.
+    const own = await door(page, "GET", "/inbox");
+    expect(own.status, own.text).toBe(200);
+    expect(own.body["conversations"]).toEqual([]);
+    for (const word of ["chuoi-cua-A", id, a.contactId]) expect(own.text).not.toContain(word);
     await expect(entryOf(page, "chuoi-cua-A"), "still on the screen").toHaveCount(0, {
       timeout: SEEN_MS,
     });

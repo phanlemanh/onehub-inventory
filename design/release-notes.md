@@ -2,6 +2,14 @@
 
 What changed in this repository's design system, newest first.
 
+## 2026-12-24: rule written: `structure:ConversationEntry/edit`
+
+<!-- design-assembly: rule -->
+
+- changed: `structure:ConversationEntry/edit` written: surface page, mode edit
+- why: «duyệt; Cổng Đáng: làm» — Cổng Phạm vi hàng ZL-8a, bảng trạng thái của design.md: hai nút «Về căn đang bán», «Về việc mua» ngay dưới dòng tin chưa rõ phía
+- screens to bring over: inbox
+
 ## 2026-12-24: rule written: `structure:ConversationCard/create`, `structure:ConversationPhoto/create`
 
 <!-- design-assembly: rule -->

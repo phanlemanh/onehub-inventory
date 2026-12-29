@@ -2,7 +2,8 @@
 // tests/cot-trai-mot-kieu-vai.json was written once by this very function on main before the row (the merge base,
 // 9b0ef1a9), so the row may change how the column looks and never who sees which entry or in which order.
 // Row ZL-2 adds one entry by hand: the inbox under today's screen, for the list agent alone (AC-10).
-import { NAV } from "../src/app/(app)/nav";
+// Row ZL-8a: the entries come in the order of the role, and the buyer's agent has the inbox, right after the inventory (AC-1).
+import { navFor } from "../src/app/(app)/nav";
 import { flattenLinks, visibleNav, visibleSections } from "../src/components/templates/nav-items";
 import type { Role } from "../src/generated/ontology";
 import { actionVisibility } from "../src/modules/identity";
@@ -27,7 +28,7 @@ export function whatRolesSee(): Record<string, Seen[]> {
     ROLE_SETS.map(({ name, roles }) => {
       const permitted = (action: Parameters<typeof actionVisibility>[1], mine: boolean) =>
         actionVisibility(roles, action, mine) === "show";
-      const seen = visibleNav(NAV, roles, permitted).map((item) => ({
+      const seen = visibleNav(navFor({ roles }), roles, permitted).map((item) => ({
         rail: item.href,
         groups: visibleSections(item.sections ?? [], permitted).map((s) =>
           flattenLinks(s.items).map((l) => l.href),

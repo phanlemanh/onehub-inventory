@@ -128,7 +128,8 @@ describe("cot them boi 073", () => {
         where table_schema = 'public' and table_name like 'conversation%' order by 1`,
     );
     // Those of 072, read from its two tables, the one 073 adds, those of row ZL-3 (074 to 077), the unit of a question of row
-    // ZL-5 (078), and the card and the photos of row ZL-7 (081), listed here so that none comes in unseen.
+    // ZL-5 (078), the card and the photos of row ZL-7 (081), and whose side a line is on (row ZL-8a, 082),
+    // listed here so that none comes in unseen.
     expect(columns.map((r) => r.c)).toEqual([
       "conversation_cards.company_id",
       "conversation_cards.entry_id",
@@ -162,8 +163,11 @@ describe("cot them boi 073", () => {
       "conversation_entries.picture_small",
       "conversation_entries.request_id",
       "conversation_entries.seq",
+      "conversation_entries.side_set_at",
+      "conversation_entries.side_set_by",
       "conversation_entries.text",
       "conversation_entries.told_apart",
+      "conversation_entries.transaction_side",
       "conversation_entries.why",
       "conversation_entries.wrote_at",
       "conversation_photos.added_at",
@@ -173,6 +177,13 @@ describe("cot them boi 073", () => {
       "conversation_photos.entry_kind",
       "conversation_photos.id",
       "conversation_photos.photo_id",
+      "conversation_sides.company_id",
+      "conversation_sides.conversation_id",
+      "conversation_sides.last_delivered_seq",
+      "conversation_sides.last_entry_at",
+      "conversation_sides.last_in_seq",
+      "conversation_sides.status",
+      "conversation_sides.transaction_side",
       "conversation_viewers.company_id",
       "conversation_viewers.conversation_id",
       "conversation_viewers.seen_at",
