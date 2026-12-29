@@ -314,7 +314,7 @@ describe("the result panel over the drawer, on a phone", () => {
     await open();
     await press("Sửa");
     expect(panel(), "the result panel never opened").not.toBeNull();
-    expect(priceBox().value).toBe("4,1 tỷ");
+    expect(priceBox().value, "the price is not filled in").toBe("4,1 tỷ");
     expect(drawer(), "the drawer gave way").not.toBeNull();
     expect(to(`${REPLY}/record`)).toEqual([]);
     fireEvent.change(priceBox(), { target: { value: "4,15 tỷ" } });

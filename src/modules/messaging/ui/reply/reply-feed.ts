@@ -278,7 +278,9 @@ export class ReplyFeed {
     words?.sent();
     const end = await settle<Pressed>({ again: doubt, over: () => {} }, async () => {
       const answer = await this.of.ask<Pressed>(`${this.path}/record`, "POST", body);
-      if (!answer.ok && (answer.why === "offline" || answer.unheard)) doubt = true;
+      // Our server names its own fault; an answer with no name may have been lost after the press was stored.
+      if (!answer.ok && !answer.rule && (answer.why === "offline" || answer.why === "error"))
+        doubt = true;
       return answer;
     });
     // Known even after the conversation left the screen: what was written may stand somewhere else by then.

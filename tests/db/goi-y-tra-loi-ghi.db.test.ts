@@ -296,6 +296,34 @@ describe("never twice", () => {
     expect((await book(w, a.unit.id)).calls).toHaveLength(1);
   });
 
+  // The database keeps it, and the word of that is lost: the door may not say that it failed. The same press finds it.
+  it("stored, and the answer of the database lost: the same press again says recorded, and there is one call", async () => {
+    const w = await make("mat_luc_xong");
+    const { a, shown } = await scene(w);
+    let lost = 0;
+    const la = doors(w, "LA", fake, {
+      withCompany: async (pool, ctx, fn) => {
+        const got = await withCompany(pool, ctx, fn);
+        if (lost > 0) return got;
+        lost += 1;
+        throw new Error("Connection terminated unexpectedly");
+      },
+    });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const press = pressOf(shown);
+    const lostOne = await la.record(a.talk, press);
+    expect(lostOne.status).toBe(500);
+    // By its fields: the name itself in a red line reads as a product that fell over (rang/sap.ts).
+    expect(Object.keys(lostOne.body), "claims to know what became of it").toEqual(["error"]);
+    expect((await book(w, a.unit.id)).calls, "the scene: it is stored").toHaveLength(1);
+    const again = await la.record(a.talk, press);
+    expect(again.status).toBe(200);
+    expect(again.body, "said not recorded after recording").toHaveProperty("recorded");
+    expect((await book(w, a.unit.id)).calls, "recorded twice").toHaveLength(1);
+    expect(await recordsOf(w, a.talk)).toHaveLength(1);
+    expect((await book(w, a.unit.id)).row).toMatchObject({ version: 2 });
+  });
+
   it("the same edit saved from a second tab is recorded, not «not saved»; with a note of its own it is not", async () => {
     const w = await make("hai_the_cung_sua");
     const { a, la, shown } = await scene(w);
@@ -309,6 +337,41 @@ describe("never twice", () => {
     expect((await la.record(a.talk, noted)).body).toEqual({ recordedBefore: recorded });
     expect((await book(w, a.unit.id)).calls).toHaveLength(1);
   });
+
+  // A page loaded again while its save is on the way offers the reply once more: the two presses then say different prices.
+  it.each([["the edit"], ["the offer"]])(
+    "an edit still on the way and the offer pressed again, %s first: one call, and each hears what stands",
+    async (first) => {
+      const w = await make(`dang_gui_${first === "the edit" ? "sua" : "goi_y"}`);
+      const { a, la, shown } = await scene(w);
+      const offer = pressOf(shown);
+      const edit = edited(offer, { outcome: "PriceLowered", listPrice: 4_150_000_000 });
+      const pair = first === "the edit" ? [edit, offer] : [offer, edit];
+      const got = await Promise.all(pair.map((press) => la.record(a.talk, press)));
+      const { calls, row } = await book(w, a.unit.id);
+      expect(calls, "recorded twice").toHaveLength(1);
+      expect(row).toMatchObject({ version: 2 });
+      const stands = Number((row as { price: string }).price);
+      expect(
+        got.map(({ status, body }) => [
+          status,
+          Object.keys(body),
+          (Object.values(body)[0] as { price: number }).price,
+        ]),
+        "told something else than what stands",
+      ).toEqual(
+        pair.map((press) => [
+          200,
+          [
+            (press === edit ? 4_150_000_000 : 4_000_000_000) === stands
+              ? "recorded"
+              : "recordedBefore",
+          ],
+          stands,
+        ]),
+      );
+    },
+  );
 
   it("an edit of what was recorded already is said not to be saved, and the price stays", async () => {
     const w = await make("sua_sau_khi_ghi");

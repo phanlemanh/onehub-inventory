@@ -56,7 +56,8 @@ async function shot(page: Page, name: string, part = '[data-slot="reply-block"]'
   const { width } = page.viewportSize()!;
   for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme });
-    const shown = page.locator(part);
+    // Not the hidden copy that stands at the end of the body while the page streams in.
+    const shown = page.locator(part).filter({ visible: true });
     if ((await shown.count()) > 0) await shown.last().scrollIntoViewIfNeeded();
     await dungYen(page);
     const dark = colorScheme === "dark" ? "-dark" : "";
@@ -67,7 +68,8 @@ async function shot(page: Page, name: string, part = '[data-slot="reply-block"]'
 const reading = async (page: Page, state: string) => {
   await openPage(page);
   const part = '[data-slot="reading-switch"]';
-  await expect(page.locator(part)).toHaveAttribute("data-state", state);
+  // While the page streams in, a hidden copy of it stands at the end of the body: only the one people see counts.
+  await expect(page.locator(part).filter({ visible: true })).toHaveAttribute("data-state", state);
   await shot(page, `reading-${state}`, part);
 };
 
@@ -164,7 +166,9 @@ async function inbox(first: Page, w: Desk, pages: Record<"D" | "F" | "G" | "Q", 
   await shot(D, "saved");
 
   await lowered();
-  await onPress(D, (route) => route.fulfill({ status: 500, json: {} }));
+  // As the door names a fault of its own that recorded nothing (reply-http.ts): without «why» the block says it is unsure.
+  const fault = { error: "server-error", why: "server-error" };
+  await onPress(D, (route) => route.fulfill({ status: 500, json: fault }));
   await pressAnswer(press(D, RECORD));
   await says(D, "Chưa ghi: sản phẩm đang lỗi.");
   await shot(D, "failed");

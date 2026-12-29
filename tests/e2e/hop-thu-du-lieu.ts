@@ -208,7 +208,12 @@ export async function doors(page: Page, all: Said): Promise<{ path: string; body
     const fault = all.faults[path];
     if (fault === "never") return;
     if (fault === "cut") return route.abort("connectionrefused");
-    if (fault) return route.fulfill({ status: fault, json: { error: REFUSED[fault] } });
+    if (fault) {
+      const error = REFUSED[fault];
+      // The door that records names its own fault (row ZL-6).
+      const why = path.endsWith("/reply/record") && fault === 500 ? { why: error } : {};
+      return route.fulfill({ status: fault, json: { error, ...why } });
+    }
     if (path === "/inbox") return route.fulfill({ json: all.inbox });
     if (path.endsWith("/here")) return route.fulfill({ json: { others: all.others ?? [] } });
     if (path.endsWith("/reply"))

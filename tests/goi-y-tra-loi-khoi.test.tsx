@@ -131,8 +131,11 @@ const ask: Ask = async <T,>(
   const [, , id, , door = "open"] = path.split("/");
   calls.push({ talk: id!, door: door as Call["door"], body: body as Call["body"], outlives });
   const said = await (door === "open" ? opens : door === "record" ? records : dismisses);
-  if (said === "unheard") return { ok: false, why: "error", unheard: true };
-  if (said === "offline" || said === "error" || said === "forbidden" || said === "signed-out")
+  // As ask() says it: our own server names its fault, the page of a proxy or half an answer names nothing.
+  if (said === "unheard") return { ok: false, why: "error" };
+  if (said === "error")
+    return { ok: false, why: "error", ...(door === "record" && { rule: "server-error" }) };
+  if (said === "offline" || said === "forbidden" || said === "signed-out")
     return { ok: false, why: said };
   return { ok: true, body: said as T };
 };

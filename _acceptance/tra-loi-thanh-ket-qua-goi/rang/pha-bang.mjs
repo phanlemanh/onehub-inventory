@@ -307,6 +307,20 @@ export const BREAKS = [
     want: "source lost",
   },
   {
+    // On a computer the record takes the call: its price has a break of its own, in the browser.
+    of: "E4",
+    name: "the sheet of a phone opens without the price that was offered",
+    edits: [
+      [
+        `${UI}/reply-block.tsx`,
+        "offered={{ outcome: offer.outcome, price: offer.to }}",
+        "offered={{ outcome: offer.outcome, price: null }}",
+      ],
+    ],
+    check: [unit("ngan.test.tsx"), "it opens filled in, records nothing before «Lưu»"],
+    want: "the price is not filled in",
+  },
+  {
     of: "E4",
     name: "setting a suggestion aside is lost with the page",
     edits: [[`${UI}/reply-feed.ts`, '"POST", about, true)', '"POST", about)']],
@@ -548,6 +562,14 @@ export const BREAKS = [
     check: [db("ghi"), "twenty presses at once"],
     want: "a press that did not write is told otherwise",
   },
+  {
+    // The same line, where the two presses say different prices: the second has to hear the price that stands.
+    of: "E5",
+    name: "a press of another price that waited does not look at what the first one recorded",
+    edits: [[`${REPLY}/record.ts`, "    if (meanwhile) return meanwhile;\n", ""]],
+    check: [db("ghi"), "an edit still on the way and the offer pressed again"],
+    want: "told something else than what stands",
+  },
   ...layers({
     of: "E5",
     thing: "a unit whose price changed since is recorded",
@@ -562,7 +584,7 @@ export const BREAKS = [
         ],
       ],
     },
-    check: [db("ghi"), "changed: said so, and nothing is written"],
+    check: [db("ghi"), "changed, pressed"],
     want: "recorded on a changed listing",
   }),
   {
@@ -572,8 +594,8 @@ export const BREAKS = [
       [
         `${REPLY}/record.ts`,
         "  if (before) return before;\n",
-        `  const asked = await readTalk(client, talkId);
-  if (asked && (await standingOf(client, asked, press.suggestionId)) === "newer") throw not("newer");
+        `  const early = await readTalk(client, talkId);
+  if (early && (await standingOf(client, early, press.suggestionId)) === "newer") throw not("newer");
   if (before) return before;
 `,
       ],
@@ -1317,6 +1339,54 @@ export const BREAKS = [
     ],
     check: [INBOX, "the next person does not see it"],
     want: "words of another person",
+  },
+  {
+    of: "E11",
+    name: "the door that records names no fault of its own",
+    edits: [[`${M}/reply-http.ts`, "mayBeKept ? answer : named(answer)", "answer"]],
+    check: [`${M}/reply-http.test.ts`, "a fault of the server is named"],
+    want: "a fault of ours goes unnamed",
+  },
+  {
+    of: "E11",
+    name: "a fault as the press is stored gets a name",
+    edits: [[`${M}/reply-http.ts`, "mayBeKept ? answer : named(answer)", "named(answer)"]],
+    check: [`${M}/reply-http.test.ts`, "the connection falls as the press is stored"],
+    want: "claims to know what became of it",
+  },
+  {
+    of: "E5",
+    name: "stored, and the door says that it was not",
+    edits: [[`${M}/reply-http.ts`, "mayBeKept ? answer : named(answer)", "named(answer)"]],
+    check: [db("ghi"), "stored, and the answer of the database lost"],
+    want: "claims to know what became of it",
+  },
+  {
+    of: "E11",
+    name: "two presses share what is known of one",
+    edits: [
+      [`${M}/reply-http.ts`, "    let mayBeKept = false;\n", ""],
+      [
+        `${M}/reply-http.ts`,
+        "  const { ask, now } = deps;\n",
+        "  const { ask, now } = deps;\n  let mayBeKept = false;\n",
+      ],
+    ],
+    check: [`${M}/reply-http.test.ts`, "two presses at once"],
+    want: "a fault of ours goes unnamed",
+  },
+  {
+    of: "E11",
+    name: "an answer with no name is taken for a failure of ours",
+    edits: [
+      [
+        `${UI}/reply-feed.ts`,
+        '(answer.why === "offline" || answer.why === "error")',
+        'answer.why === "offline"',
+      ],
+    ],
+    check: [unit("khoi.test.tsx"), "unheard: not known to be recorded"],
+    want: "claims what nobody knows",
   },
   {
     of: "E11",

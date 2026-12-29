@@ -97,6 +97,13 @@ const Pressed = z.discriminatedUnion("as", [
 ]);
 const Switched = z.strictObject({ on: z.boolean() });
 
+/** Our own fault, by its name: it says that nothing was done. An answer without one leaves that open. */
+async function named(answer: Response): Promise<Response> {
+  if (answer.status !== 400 && answer.status !== 500) return answer;
+  const { error } = (await answer.json()) as { error: string };
+  return Response.json({ error, why: error }, { status: answer.status });
+}
+
 export function createReplyHandlers(deps: ReplyDeps): ReplyHandlers {
   const door = personDoor(deps, "reply");
   const apart = personDoorApart(deps, "reply");
@@ -107,6 +114,21 @@ export function createReplyHandlers(deps: ReplyDeps): ReplyHandlers {
   const set = door("setReplyReading", json, Switched, (client, _id, { on }, who) =>
     setReading(client, who, on, deps.limits(), now()),
   );
+  const record = async (req: Request, id: string): Promise<Response> => {
+    // Of this press alone. From here on a connection that falls may fall after the database kept it: that fault has no name.
+    let mayBeKept = false;
+    const press = apart("recordOwnerReply", json, Pressed, (within, talkId, body, who) => {
+      const kept: typeof within = (run) =>
+        within(async (client) => {
+          const got = await run(client);
+          mayBeKept = true;
+          return got;
+        });
+      return recordPress(kept, who, talkId, body as Press);
+    });
+    const answer = await press(req, id);
+    return mayBeKept ? answer : named(answer);
+  };
   return {
     open: apart("readOwnerReply", json, Open, (within, id, { about }) =>
       openReply(within, id, about, { limits: deps.limits(), ask, now }),
@@ -114,9 +136,7 @@ export function createReplyHandlers(deps: ReplyDeps): ReplyHandlers {
     dismiss: door("readOwnerReply", json, Dismissed, (client, id, { suggestionId }, who) =>
       dismiss(client, who, id, suggestionId),
     ),
-    record: apart("recordOwnerReply", json, Pressed, (within, id, body, who) =>
-      recordPress(within, who, id, body as Press),
-    ),
+    record,
     reading: (req) => reading(req, null),
     setReading: (req) => set(req, null),
   };

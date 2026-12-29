@@ -3,10 +3,10 @@
 // What comes late to the drawer of Today is in goi-y-tra-loi-hom-nay.ts.
 import { expect, type Page } from "@playwright/test";
 
-import { answerable, pressAnswer } from "../e2e/dung-yen";
+import { answerable, dungYen, pressAnswer } from "../e2e/dung-yen";
 import { type Scenes, writes } from "./giao-san";
 import { callGone, panel, saveCall } from "../e2e/goi-y-tra-loi-cuoc-goi";
-import { box, enter, entryOf, openInbox, rowOf } from "./hop-thu-san";
+import { box, enter, entryOf, inboxReady, openInbox, rowOf } from "./hop-thu-san";
 import {
   callsOf,
   cutPresses,
@@ -106,6 +106,43 @@ scene("E5 · mất mạng sau khi đã ghi rồi «Ghi lại»", 600_000, async 
       `said not recorded after recording: ${what}`,
     ).toHaveCount(0);
     expect(await callsOf(w, a.listing), `recorded twice: ${what}`).toHaveLength(calls);
+  }
+});
+
+scene("E5 · mất câu trả lời của lần lưu rồi tải lại trang", 420_000, async (page, w) => {
+  const stored = await lowering(w, 1, "S1.01-0905");
+  const unheard = await lowering(w, 2, "S1.01-0906");
+  await enter(page, w.D.email);
+  for (const [a, reaches] of [
+    [stored, true],
+    [unheard, false],
+  ] as const) {
+    await offered(page, a, LOWERED, "nothing was suggested");
+    await edit(page);
+    await panel(page).getByRole("textbox", { name: "Giá mới" }).fill("4,15 tỷ");
+    const line = await cutPresses(page, reaches);
+    await saveCall(page).click();
+    await says(page, UNSURE);
+    expect(await callsOf(w, a.listing), a.code).toHaveLength(reaches ? 1 : 0);
+    await line.back();
+    // Until the page has heard what there is to suggest, no button there says nothing.
+    const read = page.waitForResponse(READS, { timeout: LOOKED_MS });
+    await page.reload();
+    await inboxReady(page);
+    const { suggestion } = (await (await read).json()) as { suggestion: object | null };
+    expect(suggestion !== null, `suggested again: ${a.code}`).toBe(!reaches);
+    await dungYen(page);
+    if (reaches) {
+      await says(page, /Đã ghi cho S1\.01-0905: Hạ giá còn 4,15 tỷ/, "stored, and not said after");
+      await expect(press(page, RECORD), "invited to record it again").toHaveCount(0);
+    } else {
+      await expect(offer(page), "not stored, and not offered again").toContainText(LOWERED, {
+        timeout: LOOKED_MS,
+      });
+      await pressAnswer(press(page, RECORD));
+      await says(page, /Đã ghi cho S1\.01-0906: Hạ giá còn 4,1 tỷ/);
+    }
+    expect(await callsOf(w, a.listing), `recorded twice: ${a.code}`).toHaveLength(1);
   }
 });
 

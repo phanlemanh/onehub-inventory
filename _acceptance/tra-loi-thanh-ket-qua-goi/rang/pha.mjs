@@ -6,7 +6,7 @@
 //   node pha.mjs E5 [E7…]          every break of these evals; DB_LANE and DB_PORT name the lane of Postgres
 //   node pha.mjs nhe E5 [E7…]      only those whose test needs no database
 //   node pha.mjs trinh-duyet E5…   the breaks that need the browser (pha.pw.ts), one after another on one dev server
-//   node pha.mjs vua               asks of every break whether it still fits the code that runs: a second, and nothing is run
+//   node pha.mjs vua               asks of every break whether it still fits the code that runs, compiles, and has a test to run: no test is run
 import { spawnSync } from "node:child_process";
 import {
   cpSync,
@@ -23,6 +23,9 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { stripVTControlCharacters } from "node:util";
+
+// tsx brings it.
+import { transformSync } from "esbuild";
 
 import { assertionsWith, fellOver, misread } from "./sap.ts";
 import { BREAKS } from "./pha-bang.mjs";
@@ -69,12 +72,51 @@ function changed(dir, { edits = [], rules = [], sql }) {
   return files;
 }
 
+/** Broken code that does not compile runs no test and is red all the same: it has to be a break of what the product does. */
+function compiles(files) {
+  for (const [rel, text] of files) {
+    const loader = /\.tsx$/.test(rel) ? "tsx" : /\.(ts|mjs)$/.test(rel) ? "ts" : undefined;
+    if (!loader) continue;
+    try {
+      transformSync(text, { loader, jsx: "automatic", logLevel: "silent" });
+    } catch (error) {
+      throw new Error(`${rel} does not compile when broken: ${error.errors?.[0]?.text ?? error}`, {
+        cause: error,
+      });
+    }
+  }
+}
+
+/** Every test of these files by its whole name, `it.each` filled in: asked with a filter that fits none, so that none runs. */
+function testNames(files) {
+  const names = new Map();
+  const tam = mkdtempSync(join(tmpdir(), "zl6-ten-"));
+  try {
+    for (const db of [true, false]) {
+      const some = files.filter((file) => file.startsWith("tests/db/") === db);
+      const config = db ? ["-c", "vitest.db.config.ts"] : ["--coverage.enabled=false"];
+      const out = join(tam, `${db}.json`);
+      const asked = ["--reporter=json", `--outputFile=${out}`, "-t", "no test has this name"];
+      const r = sh("npx", ["vitest", "run", ...config, ...asked, ...some], { cwd: ROOT });
+      if (!existsSync(out)) throw new Error(`the names of the tests were not read\n${r.out.slice(-1500)}`);
+      for (const { name, assertionResults } of JSON.parse(readFileSync(out, "utf8")).testResults) {
+        const whole = assertionResults.map((one) => [...one.ancestorTitles, one.title]);
+        names.set(name.slice(ROOT.length + 1), whole.flatMap((one) => [one.join(" "), one.join(" > ")]));
+      }
+    }
+  } finally {
+    rmSync(tam, { recursive: true, force: true });
+  }
+  return names;
+}
+
 /** The names a test file gives its tests, as far as they are written out. */
 const namesIn = (file) => readFileSync(join(ROOT, file), "utf8");
 
 /** Every break against the code as it stands; one that fits nowhere is said and is an error. */
 async function fit() {
   const misfits = [];
+  const names = testNames([...new Set(BREAKS.map(({ check }) => check[0]))]);
   const look = (name, run) => {
     try {
       run();
@@ -84,7 +126,9 @@ async function fit() {
   };
   for (const one of BREAKS)
     look(`${one.of} ${one.name}`, () => {
-      changed(ROOT, one);
+      compiles(changed(ROOT, one));
+      if (!names.get(one.check[0])?.some((name) => name.includes(one.check[1])))
+        throw new Error(`${one.check[0]} has no test «${one.check[1]}»`);
       if (Boolean(one.want) === Boolean(one.stays)) throw new Error("either `want` or `stays`");
       // A name is looked for letter by letter: one that was meant as a pattern would run no test at all.
       if (/\||\.\*/.test(one.check[1])) throw new Error(`«${one.check[1]}» is a pattern`);
@@ -96,7 +140,7 @@ async function fit() {
   for (const one of BROWSER_BREAKS)
     look(`(trinh-duyet) ${one.of} ${one.name}`, () => {
       // A rule of the database is broken where the scene runs: Postgres itself says there when it does not hold it.
-      if (one.edits.length > 0) changed(ROOT, one);
+      if (one.edits.length > 0) compiles(changed(ROOT, one));
       else if (!one.sql) throw new Error("breaks nothing");
       const [file, start] = one.scene;
       const text = namesIn(`tests/e2e-db/goi-y-tra-loi-${file}.ts`);

@@ -423,6 +423,11 @@ describe("«Sửa» beside a conversation", () => {
       [{ error: "server-error", why: "server-error" }, 500],
       { unsure: false, again: "Ghi lại" },
     ],
+    [
+      "falls as it may be stored",
+      [{ error: "server-error" }, 500],
+      { unsure: true, again: "Ghi lại" },
+    ],
     ["is refused", [{ notRecorded: "changed" }], { unsure: false, again: null }],
   ])("left while it is saved, and the save %s", (_, end, { unsure, again }) => {
     let ends: () => Promise<void>;
