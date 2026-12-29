@@ -549,7 +549,7 @@ describe("failed saves (E9)", () => {
       await waitFor(() => expect(saves).toHaveLength(1));
       await waitFor(() =>
         expect(document.querySelector("[data-slot=call-failed]")?.textContent).toContain(
-          C.failed(kind, w),
+          kind === "offline" || kind === "fault" ? C.pressAgain(kind, M.save) : C.failed(kind, w),
         ),
       );
       expect(inMode(), `loi-luu-6-o: ${kind} rời Gọi`).toBe(true);

@@ -9,7 +9,7 @@
 // keys 4…, any other status has one row on keys 1…n; a record-only outcome locks the details and the floor.
 import { PhoneIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useContext, useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useContext, useEffect, useEffectEvent, useRef, useState, type KeyboardEvent } from "react";
 
 import { ChoiceButton } from "@/components/candidate/choice-button";
 import { RecordFoot, useRecordAsk, useRecordLeave } from "@/components/candidate/data-region";
@@ -28,7 +28,7 @@ import type { Listing, ListingStandardStatus } from "@/generated/ontology";
 import { formatMoney, formatMoneyPrecise } from "@/lib/format";
 
 import { priceAsksAgain, readPrice } from "../../edit-rules";
-import { OWNER_CALL_NOTE_MAX, outcomeLabelCode, RECORD_ONLY_OUTCOMES } from "../../owner-call";
+import { OWNER_CALL_NOTE_MAX, outcomeFits, outcomeLabelCode } from "../../owner-call";
 import type { ReadyCondition } from "../../ready";
 import { MISSING_PART_CONCEPT, type CompletenessUnit } from "../../record";
 import type { Invalid, ListingChange, ListingSaveDoor } from "../../save-door";
@@ -44,9 +44,16 @@ import {
   useFeeItems,
   type CalcState,
 } from "./call-calc";
-import { CALL_COPY as C, callFailed, callNotSaved, type CallFailure } from "./call-copy";
+import {
+  CALL_COPY as C,
+  callFailed,
+  callNotSaved,
+  mayBeSaved,
+  type CallFailure,
+} from "./call-copy";
 import { CallMissing } from "./call-missing";
-import { useLostCall } from "./call-lost";
+import { useLostCall, useOpening, type Press } from "./call-lost";
+import { handPress } from "./call-press-key";
 import { CALL_MODE_COPY as M } from "./call-mode-copy";
 import {
   buildCall,
@@ -97,7 +104,9 @@ type Failed = {
   why: CallFailure;
   missing: readonly ReadyCondition[] | null;
   misfit: boolean;
-  /** Saving again could keep the call twice: it was sent and is only noted, or an earlier answer to it was lost. */
+  /** Its answer was lost: the same words saved again keep one call. */
+  again?: boolean;
+  /** An earlier answer was lost and this is not that call pressed again: the history comes first. */
   twice?: boolean;
 };
 
@@ -221,7 +230,10 @@ export function CallMode({
   const [calc, setCalc] = useState<CalcState | null>(null);
   const [tab, setTab] = useState("price");
   const [problem, setProblem] = useState<CallProblem | null>(null);
-  const [asking, setAsking] = useState<string | null>(null);
+  /** `more`: the question is whether this is one more call, not the price. `once`: said, with nothing to agree to. */
+  const [asking, setAsking] = useState<{ text: string; more: boolean; once?: boolean } | null>(
+    null,
+  );
   /** The price that stood when this call was sent: while it saves, its own price is the one that stands. */
   const [sentOver, setSentOver] = useState<number | undefined>(undefined);
   const [failed, setFailed] = useState<Failed | null>(null);
@@ -229,8 +241,9 @@ export function CallMode({
   const sending = useRef(false);
   // A pick alone leaves at once, even while it is being saved: the answer then finds another call open, or none.
   const openings = useOpenings();
+  const opening = useOpening(listing.id);
   const lost = useLostCall();
-  const press = useOwnPress(problem ?? asking ?? failed?.why);
+  const press = useOwnPress(problem ?? asking?.text ?? failed?.why);
 
   // Hold the column at the call width while the mode is open; take the focus to the results, so H G B K work at once.
   useEffect(() => {
@@ -266,6 +279,23 @@ export function CallMode({
     (draft.price !== null && draft.price !== startPrice) ||
     draft.closePrice.trim() !== "" ||
     draft.closeDate !== startDate;
+
+  const lookFirst = (why: CallFailure) => {
+    setAsking(null);
+    api?.changed();
+    press.shown();
+    setFailed({ ...failedOf(why, null), twice: true });
+  };
+  // The page read the unit again and the outcome of a call that was never answered is gone from the choices.
+  const noLongerFits = useEffectEvent(() => {
+    const why = lost.unsure(listing.id, (outcome) => outcomeFits(status, outcome));
+    if (why) lookFirst(why);
+  });
+  useEffect(() => {
+    if (busy) return;
+    const frame = requestAnimationFrame(() => noLongerFits());
+    return () => cancelAnimationFrame(frame);
+  }, [busy, status, listing.id]);
 
   const back = () => {
     leaveCallMode();
@@ -318,31 +348,32 @@ export function CallMode({
       : failedOf(out.kind, out.kind === "invalid" ? out.why : null);
   };
 
-  const save = async (confirmed = false) => {
+  /** `confirmed`: the price was asked about; `more`: so was one more call. */
+  const save = async (confirmed = false, more = false) => {
     if (sending.current) return;
     const built = buildCall({ ...draft, price, outcome: picked }, listPrice, typedNet);
     if (!built.ok) {
+      // The very price of a call that was never answered may be the one that stands now.
+      const lowered =
+        built.problem === "unchanged" &&
+        lost.unsure(listing.id, (outcome) => outcome !== "PriceLowered");
+      if (lowered) return lookFirst(lowered);
       setProblem(built.problem);
       if (built.problem === "net" || built.problem === "broker") setTab("price");
       return;
     }
-    const lookFirst = (why: CallFailure) => {
-      setAsking(null);
-      api?.changed();
-      press.shown();
-      setFailed({ ...failedOf(why, null), twice: true });
-    };
     // The newest version this page knows: the one the grid sends over.
     const version = Math.max(listing.version, api?.saved(listing.id)?.version ?? 0);
-    const unsure = lost.moved(listing.id, version);
+    const unsure = more ? null : lost.lookFirst(listing.id, built.change, version);
     if (unsure) return lookFirst(unsure);
     if (
       !confirmed &&
+      !lost.sentBefore(listing.id, built.change) &&
       built.price !== undefined &&
       listPrice &&
       priceAsksAgain(listPrice, built.price)
     ) {
-      setAsking(C.askAgain(listPrice, built.price));
+      setAsking({ text: C.askAgain(listPrice, built.price), more: false });
       return;
     }
     sending.current = true;
@@ -351,18 +382,19 @@ export function CallMode({
     setAsking(null);
     setFailed(null);
     const still = openings.sent();
-    // The version it was sent over, asked as the call leaves, as the result sheet does; null while nothing left.
-    let sent: number | null = null;
+    /** What it left with, asked as the call leaves, as the result sheet does. */
+    const gone: { press?: Press } = {};
     /** Kept here as its turn came: the answer of the call before it was lost meanwhile. */
     let kept: CallFailure | null = null;
-    const { ahead, over } = lost.going(listing.id);
+    const turn = lost.call(listing.id, built.change, opening.current, more);
     // Over only once what became of it is told: the next call of this unit asks right after.
     try {
       const out = await write(listing.id, built.change, {
-        ahead,
+        ahead: turn.ahead,
         leaves: (at) => {
-          kept = lost.moved(listing.id, at);
-          sent = kept === null && navigator.onLine ? at : null;
+          const out = turn.leaves(at, navigator.onLine);
+          if ("look" in out) kept = out.look;
+          else handPress(listing.id, (gone.press = out.press));
           return kept === null;
         },
       });
@@ -373,26 +405,39 @@ export function CallMode({
         api?.changed();
         return notifyResult({ message: callNotSaved({ why: kept }, unitName, w, tx) });
       }
-      if (out !== "saved") {
-        const { why, before } = lost.failed(listing.id, out.why, sent);
-        const twice = before || (sent !== null && RECORD_ONLY_OUTCOMES.has(built.change.outcome));
+      if (gone.press?.at) {
+        const { at, once = false } = gone.press;
+        const outcome = C.outcome(built.change.outcome, tx);
+        turn.asked();
+        api?.changed();
+        if (!still()) return notifyResult({ message: C.notOnceMore(unitName, outcome, at, now()) });
+        press.shown();
+        setAsking({
+          text: (once ? C.justSaved : C.onceMore)(outcome, at, now()),
+          more: true,
+          once,
+        });
+        return;
+      }
+      if (out !== "saved" && !gone.press?.kept) {
+        const { why, again, look } = turn.failed(out.why);
         // Whatever was opened again from this call goes back to what is kept (row NQ-B), and the history the person may be
         // sent to reads again: the server may have kept the call.
         api?.changed();
         if (!still())
           return notifyResult({ message: callNotSaved({ ...out, why }, unitName, w, tx) });
         press.shown();
-        setFailed({ ...out, why, twice });
+        setFailed({ ...out, why, again, twice: look });
         return;
       }
-      lost.saved(listing.id);
+      turn.saved();
       api?.changed();
       notifyResult({ message: M.saved(unitName) });
       // Left before the answer came: the mode open now, if any, is of another call.
       if (still()) back();
       router.refresh();
     } finally {
-      over();
+      turn.over();
     }
   };
 
@@ -746,12 +791,19 @@ export function CallMode({
           ) : null}
           {asking ? (
             <div role="alert" data-slot="call-ask" className="flex flex-col gap-2 text-sm">
-              <p>{asking}</p>
-              <div>
-                <Button type="button" size="sm" variant="outline" onClick={() => void save(true)}>
-                  {C.confirmPrice}
-                </Button>
-              </div>
+              <p>{asking.text}</p>
+              {asking.once ? null : (
+                <div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => void save(true, asking.more)}
+                  >
+                    {asking.more ? C.confirmOnceMore : C.confirmPrice}
+                  </Button>
+                </div>
+              )}
             </div>
           ) : null}
           {failed ? (
@@ -759,7 +811,9 @@ export function CallMode({
               <p className="text-sm text-destructive">
                 {failed.missing
                   ? C.notReady(failed.missing, tx)
-                  : callFailed(failed.why, w, failed.twice ?? false)}
+                  : failed.again && mayBeSaved(failed.why)
+                    ? C.pressAgain(failed.why, M.save)
+                    : callFailed(failed.why, w, failed.twice ?? false)}
               </p>
               {failed.why === "conflict" || failed.misfit ? (
                 <Button type="button" size="sm" variant="outline" onClick={() => router.refresh()}>

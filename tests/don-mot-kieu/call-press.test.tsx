@@ -110,6 +110,12 @@ async function afterLost(place: Place, pick = "keep") {
   expect(sent).toBe(1);
   await wait(OWN_PRESS_MS + 50);
   await act(async () => view.rerender(at(5)));
+  // The very call pressed again goes under its press (row mot-lan-luu-mot-dong); other words are told to look first.
+  if (place === "the call mode")
+    await act(
+      async () =>
+        void fireEvent.change(q("[data-call-field=note]"), { target: { value: "[Ghi chú]" } }),
+    );
 }
 
 const act1 = (does: () => void) => act(async () => does());
