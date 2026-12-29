@@ -78,6 +78,21 @@ export function useInDialog(): boolean {
 export type HowABoxAnswers = "typed" | "answer" | { exempt: string };
 
 /**
+ * The two buttons of a dialog in one row on a phone too, each half of it; on a wide screen as in every dialog. Where half is too
+ * narrow the first gives way, down to its words; only then do the words of the second break over lines.
+ */
+function SideBySide({ first, second }: { first: ReactNode; second: ReactNode }) {
+  return (
+    <div className="flex gap-2">
+      <div className="flex shrink-99 grow basis-36 flex-col sm:grow-0 sm:basis-auto">{first}</div>
+      <div className="flex min-w-0 grow basis-36 flex-col *:h-auto *:min-h-8 *:whitespace-normal empty:hidden sm:grow-0 sm:basis-auto">
+        {second}
+      </div>
+    </div>
+  );
+}
+
+/**
  * A short form in a dialog (row 9, the one way a screen asks for a few fields): title, one sentence of what happens,
  * the fields, «Thôi» and the submit button. Enter submits, Esc closes and focus returns to the button that opened
  * it. The submit button is disabled only while `busy` (it then says `busyLabel`): pressed while `missing` returns
@@ -108,6 +123,7 @@ export function FormDialog({
   irreversible,
   closeLabel = FRAME_COPY.confirm.cancel,
   hideSubmit = false,
+  sideBySide = false,
   children,
 }: {
   /** How it keeps what is typed and how it takes an answer; every use in the product says it (`HowABoxAnswers`). */
@@ -170,6 +186,12 @@ export function FormDialog({
    * press meant for that one never lands on this one (row ZL-7).
    */
   hideSubmit?: boolean | "room";
+  /**
+   * On a phone too the two buttons stand side by side, the one that sends on the right. For a send that cannot be taken back, in a
+   * dialog whose opener stands on the left there: a second tap where the opener was, however late, meets the button that closes.
+   * One above the other they reach across the screen, and the height of the window says which is under the finger (row ZL-3).
+   */
+  sideBySide?: boolean;
   children: ReactNode;
 }) {
   const submitRef = useRef<HTMLButtonElement>(null);
@@ -246,6 +268,25 @@ export function FormDialog({
     setPressed(false);
     onOpenChange(false);
   }
+  const close = (
+    <DialogClose ref={cancelRef} render={<Button type="button" variant="outline" />}>
+      {closeLabel}
+    </DialogClose>
+  );
+  const send = (
+    <>
+      {!refused && hideSubmit === "room" ? (
+        <div aria-hidden className="invisible flex flex-col">
+          <Button type="button">{submitLabel}</Button>
+        </div>
+      ) : null}
+      {refused || hideSubmit ? null : (
+        <Button {...unread} ref={submitRef} type="submit" disabled={busy}>
+          {busy ? busyLabel : formError ? FRAME_COPY.retry : submitLabel}
+        </Button>
+      )}
+    </>
+  );
   return (
     <Dialog open={open} onOpenChange={changeOpen}>
       {trigger ? <DialogTrigger render={trigger.render}>{trigger.label}</DialogTrigger> : null}
@@ -311,18 +352,13 @@ export function FormDialog({
             />
           ) : null}
           <DialogFooter>
-            <DialogClose ref={cancelRef} render={<Button type="button" variant="outline" />}>
-              {closeLabel}
-            </DialogClose>
-            {!refused && hideSubmit === "room" ? (
-              <div aria-hidden className="invisible flex flex-col">
-                <Button type="button">{submitLabel}</Button>
-              </div>
-            ) : null}
-            {refused || hideSubmit ? null : (
-              <Button {...unread} ref={submitRef} type="submit" disabled={busy}>
-                {busy ? busyLabel : formError ? FRAME_COPY.retry : submitLabel}
-              </Button>
+            {sideBySide ? (
+              <SideBySide first={close} second={send} />
+            ) : (
+              <>
+                {close}
+                {send}
+              </>
             )}
           </DialogFooter>
         </form>

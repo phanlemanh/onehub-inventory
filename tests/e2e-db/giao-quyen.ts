@@ -5,6 +5,7 @@ import { randomUUID } from "node:crypto";
 import { expect, type Browser, type Page, type Locator } from "@playwright/test";
 
 import { findPerson, nowhereElse, typeKeys } from "../e2e/ban-phim";
+import { inFrame } from "../e2e/khung-tin";
 import { pageReady } from "../e2e/sua-trang";
 import {
   besideOf,
@@ -449,9 +450,13 @@ runs("E2 · người gửi thấy kết cục của tin mình", 420_000, async (
         entryOf(page, `ket-cuc-${who}-${name}`),
         "outcome lost after reload",
       ).toContainText(said);
+    // The whole frame; the first message sent says that it was read at all.
+    const { words } = await inFrame(page);
+    expect(words, `${who}: the message frame was not read`).toContain(`ket-cuc-${who}-accept`);
     for (const seen of [
       (await door(page, "GET", contactId ? `/inbox/${contactId}` : `/conversations/${id}`)).text,
       await page.locator("body").innerText(),
+      words,
     ])
       expect(bare(seen), `${who}: a phone number`).not.toContain(phone.slice(1));
   }

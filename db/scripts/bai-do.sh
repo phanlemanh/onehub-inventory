@@ -10,6 +10,8 @@
 #   co-phien*.json   npx playwright test -c playwright.db.config.ts --project=<project> tests/e2e-db/<file>:<line>
 #   khong-phien.json npx playwright test --project=<project> tests/e2e/<file>:<line>          (the main configuration)
 #   bai-db.json, bai-db-1.json, bai-db-2.json   npx vitest run -c vitest.db.config.ts <file> -t <name>
+# A co-phien test whose file takes its photos from the stand-in for Zalo runs behind `bash db/scripts/voi-anh-gia.sh`: without the
+# photos it is skipped, and a skipped test would count as green here.
 # A test declared in a shared module (tools/e2e_templates) has no <file>:<line> that selects it: it is named by the test
 # file that runs it and its title, `<test file> --grep '<title path>'`.
 #
@@ -77,6 +79,7 @@ while IFS= read -r bao_cao; do
         if [ "$loai" = co-phien ]; then
           dau="npx playwright test -c playwright.db.config.ts --project=$(q "$project")"
           goc=tests/e2e-db
+          grep -qE '^runWithPictures\(' "$goc/$top" 2>/dev/null && dau="bash db/scripts/voi-anh-gia.sh $dau"
         else
           dau="npx playwright test --project=$(q "$project")"
           goc=tests/e2e

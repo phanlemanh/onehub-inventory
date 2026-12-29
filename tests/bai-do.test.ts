@@ -393,3 +393,24 @@ describe("bai-do doc hai nua bai co so du lieu (HP-4)", () => {
     expect(r.out.trim()).toBe("bai-do: luot khong co bao cao tai duoc");
   });
 });
+
+// Row ZL-7: a photo test run again without the stand-in's photos is skipped, and a skipped test ends with 0 — «dat» for nothing.
+describe("bai-do va bai co anh gia (AG-2)", () => {
+  const printed = (spec: string): string[] => {
+    const d = copyWorld((s) => s);
+    mkdirSync(join(d, "tests/e2e-db"), { recursive: true });
+    writeFileSync(join(d, "tests/e2e-db/chung.spec.ts"), spec);
+    const r = sh("bash", [join(d, "db/scripts/bai-do.sh"), shared, "--in"], {}, d);
+    expect(r.code).toBe(0);
+    return r.out.trim().split("\n");
+  };
+  const WITH = "bash db/scripts/voi-anh-gia.sh npx playwright test -c playwright.db.config.ts ";
+
+  it("a red test of a photo file runs again with photos; any other as before", () => {
+    const photo = printed("runWithPictures(SCENES);\n");
+    expect(photo).toHaveLength(2);
+    expect(photo.every((line) => line.startsWith(WITH))).toBe(true);
+    const other = printed("runAll(SCENES);\n");
+    expect(other).toEqual(photo.map((line) => line.replace("bash db/scripts/voi-anh-gia.sh ", "")));
+  });
+});
