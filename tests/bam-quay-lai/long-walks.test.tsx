@@ -62,5 +62,6 @@ it.each(Object.entries(BROWSERS))(
     expect(walked).toBe(WALKS);
     expect(names.filter((name) => !DID.has(name) && !left.includes(name))).toEqual([]);
   },
-  60_000,
+  // Only for a hung walk: beside the whole suite a case takes about ten times as long as alone.
+  180_000,
 );
