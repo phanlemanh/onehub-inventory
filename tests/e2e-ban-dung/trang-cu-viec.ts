@@ -42,8 +42,10 @@ export const CONTACT: Act = {
     await pageReady(page);
   },
   type: async (page) => {
-    await page.locator('[data-slot="create-contact"]').filter({ visible: true }).first().click();
     const draft = contactDraft(page);
+    // A reload finds the draft open again, and empty.
+    if ((await draft.count()) === 0)
+      await page.locator('[data-slot="create-contact"]').filter({ visible: true }).first().click();
     await draft.locator('input[id$="-name"]').fill("[Tên] Khách từ trang cũ");
     if ((await draft.getByRole("checkbox", { checked: true }).count()) === 0)
       await draft.getByRole("checkbox").first().click();

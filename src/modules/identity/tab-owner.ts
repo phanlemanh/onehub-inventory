@@ -3,6 +3,8 @@
 // door compares; it never grants anything. A call without the mark passes: a page opened before this record sends none.
 export const TAB_OWNER = "x-tab-owner";
 export const tabOwner = (userId: string, companyId: string) => `${userId} ${companyId}`;
+/** The mark of a tab whose frame knew of nobody: signed out, or a session that could not be read just then. It fits nobody. */
+export const NOBODYS = "nobody";
 
 /** Whether `req` is a write from a tab drawn for somebody else than the session's person in the session's company. */
 export function writesForAnother(

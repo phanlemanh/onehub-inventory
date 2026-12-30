@@ -79,6 +79,8 @@ Không đổi quyền hay đường vào của vai nào, không màn mới.
 - Trang có lời ghi tự chạy thì hộp có thể hiện khi không ai vừa bấm: hộp mã nối Zalo đang mở, hay ô lọc số ở Liên hệ.
 - Tự đổi sàn trên trang thì chữ gõ dở ở màn cài đặt mất mà không hỏi trước (AC-12), như Hôm nay, Bảng hàng và Liên hệ. Hồ sơ đang sửa vẫn hỏi như cũ.
 - CI chưa chạy bài hai trang trên bản dựng thật (`make e2e-ban-dung`); chỉ chạy tay và ở lượt chấm. CI vẫn chạy bài gọi thật các cửa ghi, bài khung và bài canh tuyến.
+- Khung không đọc được phiên trong chốc lát thì gửi dấu «nobody». Theo mã, việc ấy xảy ra khi một trong ba lần hỏi cơ sở dữ liệu của khung (phiên, danh sách sàn, vai) bị lỗi đúng lúc vẽ trang, ví dụ mất kết nối; máy chủ ghi một dòng «không đọc được phiên». Tần suất chưa đo. Khi ấy lời ghi bị từ chối, dù phiên có thể vẫn còn. Màn nói câu lưu lỗi sẵn có của nó: có màn nói «phiên đăng nhập đã hết», có màn chỉ nói «Chưa lưu được» và mời bấm lại. Bấm lại vẫn bị từ chối cho tới khi tải lại trang. Hộp báo không hiện vì chưa chắc ai đổi phiên. Chữ đã gõ: bấm lưu rồi bị từ chối thì còn; tải lại trang thì mất; trang tự vẽ lại đúng lúc không đọc được phiên thì cũng mất (đo ở bốn khổ, màn Khách và Biểu phí).
+- Nút «Tải lại trang» của hộp báo cũng làm mất chữ gõ dở, và hộp nói trước điều ấy. Ở ca không đọc được phiên thì không có hộp, nên không câu nào báo trước rằng tải lại sẽ mất chữ.
 - Dấu do trình duyệt gửi. Nó chống nhầm, không thay phép kiểm quyền.
 
 ## Notes: cách đo

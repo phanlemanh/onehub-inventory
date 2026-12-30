@@ -16,7 +16,7 @@ postgres() { # lane, port
 }
 
 case "${1:-}" in
-  may-chu) postgres tcu-mc 5772; npx vitest run -c vitest.db.config.ts tests/db/trang-cu-cua-ghi.db.test.ts ;;
+  may-chu) postgres tcu-mc 5772; npx vitest run -c vitest.db.config.ts tests/db/trang-cu-cua-ghi.db.test.ts tests/db/trang-cu-hop-thu.db.test.ts ;;
   canh) npx vitest run --coverage.enabled=false tests/cua-ghi-co-dau.test.ts ;;
   khung) npx vitest run --coverage.enabled=false tests/trang-cu-khung.test.tsx tests/trang-cu-khung-gan-dau.test.ts src/modules/identity/action-door.test.ts ;;
   trinh-duyet) postgres tcu-td 5773; bash tests/e2e-ban-dung/chay.sh ;;

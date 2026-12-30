@@ -97,7 +97,7 @@ export const HTTP_PHOTO_SOURCE: PhotoSource = {
       request.onerror = () => resolve({ kind: "failed", why: "offline" });
       request.onabort = () => resolve({ kind: "failed", why: "offline" });
       request.onload = async () => {
-        if (mark !== null) await hearRefusal(request.status);
+        if (mark !== null) await hearRefusal(request.status, mark);
         if (request.status === 201) {
           progress(1);
           resolve({ kind: "added" });

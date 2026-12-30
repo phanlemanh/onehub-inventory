@@ -3,9 +3,6 @@
 // measured, not one this test hands in. The story below makes each write twice over: first with the marks of other tabs,
 // which must be refused with nothing changed, then with a mark that must pass — the same body and the same ids, so a
 // refusal here is a refusal of a write that would have gone through.
-import { join } from "node:path";
-import { pathToFileURL } from "node:url";
-
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
@@ -13,18 +10,25 @@ vi.mock("server-only", () => ({}));
 import { sampleCatalog, unitCode } from "@/modules/catalog";
 import { catalogLoadStatements } from "@/modules/catalog/load-sql";
 import { feeVersionSeen, type FeeScheduleView } from "@/modules/company-config/fee-types";
-import { createAuthHandlers } from "@/modules/identity/http";
-import { captureSender } from "@/modules/identity/sender";
 import { NO_CHOICES } from "@/modules/imports";
 
 import { jpeg } from "../fixtures/anh/sinh-anh";
-import { API_ROOT, CHECKED, INBOX } from "../support/cua-ghi";
+import { CHECKED } from "../support/cua-ghi";
 
 import { dropWorld, world, type World } from "./bang-quyen-world";
+import {
+  NOBODY,
+  otherMarks,
+  refusedThenDone,
+  signedIn,
+  sql as query,
+  type Browser,
+  type Ids,
+  type Json,
+  type Sends,
+} from "./trang-cu-world";
 
-const ORIGIN = "http://127.0.0.1:3487";
-const MARK = "x-tab-owner";
-const NOBODY = "00000000-0000-4000-8000-0000000000fe";
+const REFUSED = { status: 401, text: '{"error":"unauthenticated"}' };
 /** Doors that change no row even when they go through; every other door must be seen to write. */
 const NO_ROW = new Set([
   "POST contacts/lookup",
@@ -33,71 +37,19 @@ const NO_ROW = new Set([
   "POST company-layer/pending-units/match",
 ]);
 
-type Handler = (req: Request, ctx: { params: Promise<object> }) => Promise<Response>;
-type Ids = Record<string, string>;
-type Json = Record<string, unknown>;
-
 let w: World;
-let cookie: string;
+let browser: Browser;
 let units: { upi: string; code: string }[];
-/** What the server printed while it refused. */
-const printed: string[] = [];
 
-const sql = async <T extends object = Record<string, string>>(
-  text: string,
-  values: unknown[] = [],
-) => (await w.db.owner.query<T>(text, values)).rows;
+const sql = <T extends object = Record<string, string>>(text: string, values: unknown[] = []) =>
+  query<T>(w, text, values);
+const call = (door: string, ids: Ids, sends: Sends, mark?: string) =>
+  browser.call(door, ids, sends, mark);
 /** The first value a query gives, or no id at all: a story whose refusals slip goes on to its end and is told whole. */
 const one = async (text: string, values: unknown[] = []): Promise<string> =>
   String(Object.values((await sql(text, values))[0] ?? { none: NOBODY })[0]);
 
-/** How every table stands: its rows, counted and hashed. The shared catalog has no write door and is left out. */
-async function standing(): Promise<Record<string, string>> {
-  const tables = await sql<{ t: string }>(
-    `select format('%I.%I', schemaname, tablename) as t from pg_tables
-      where schemaname in ('public', 'identity') and tablename not like 'catalog\\_%' order by 1`,
-  );
-  const each = tables.map(
-    ({ t }) =>
-      `select '${t}' as t, count(*) || ' ' || coalesce(md5(string_agg(x::text, E'\\n' order by x::text)), '-') as h from ${t} x`,
-  );
-  const rows = await sql<{ t: string; h: string }>(each.join(" union all "));
-  return Object.fromEntries(rows.map(({ t, h }) => [t, h]));
-}
-const changed = (a: Record<string, string>, b: Record<string, string>) =>
-  Object.keys(b).filter((t) => a[t] !== b[t]);
-
-async function call(door: string, ids: Ids, body: Json | (() => FormData) | null, mark?: string) {
-  const [method, route] = door.split(" ") as [string, string];
-  const url = pathToFileURL(join(process.cwd(), API_ROOT, route, "route.ts")).href;
-  const handler = ((await import(/* @vite-ignore */ url)) as Record<string, Handler>)[method]!;
-  const form = typeof body === "function";
-  const path = route.replace(/\[(\w+)\]/g, (_, name: string) => ids[name]!);
-  const req = new Request(`${ORIGIN}/api/v1/${path}`, {
-    method,
-    headers: {
-      cookie,
-      ...(form ? {} : { "content-type": "application/json" }),
-      ...(mark === undefined ? {} : { [MARK]: mark }),
-    },
-    ...(body === null ? {} : { body: form ? body() : JSON.stringify(body) }),
-  });
-  const res = await handler(req, { params: Promise.resolve(ids) });
-  const text = await res.text();
-  return { status: res.status, text, body: (text ? JSON.parse(text) : {}) as Json };
-}
-
-const marks = () => ({
-  here: `${w.id.X} ${w.B}`,
-  others: {
-    "of the company before": `${w.id.X} ${w.A}`,
-    "of the person before, same company": `${w.id.Y} ${w.B}`,
-    "of the person before, other company": `${w.id.LA} ${w.A}`,
-    empty: "",
-    "without a company": w.id.X,
-    "of no form": "x",
-  },
-});
+const marks = () => ({ here: `${w.id.X} ${w.B}`, others: otherMarks(w, w.B, w.A) });
 
 beforeAll(async () => {
   w = await world("trang_cu");
@@ -109,40 +61,7 @@ beforeAll(async () => {
   const catalog = sampleCatalog();
   for (const s of catalogLoadStatements(catalog)) await w.db.owner.query(s.text, s.values);
   units = catalog.units.slice(0, 24).map((u) => ({ upi: u.upi, code: unitCode(u) }));
-  const sent = captureSender();
-  const auth = createAuthHandlers(() => ({
-    pool: w.pool,
-    secret: "test-secret-trang-cu",
-    sender: sent.sender,
-  }));
-  const ask = (path: string, method: string, body: Json, as?: string) =>
-    new Request(`${ORIGIN}/api/v1/auth/${path}`, {
-      method,
-      headers: { "content-type": "application/json", ...(as ? { cookie: as } : {}) },
-      body: JSON.stringify(body),
-    });
-  const email = w.email.X;
-  await auth.requestCode(ask("code", "POST", { email }));
-  const code = sent.sent.at(-1)!.text.match(/\b\d{6}\b/)![0];
-  const res = await auth.verifyCode(ask("session", "POST", { email, code }));
-  cookie = (res.headers.get("set-cookie") ?? "").split(";")[0]!;
-  const chosen = await auth.chooseCompany(
-    ask("session/company", "PUT", { companyId: w.B }, cookie),
-  );
-  expect(chosen.status).toBe(200);
-  // The running server's own pool, read from the environment at the first call of a route.
-  vi.stubEnv("DATABASE_URL", w.db.appUrl);
-  for (const name of [
-    "ANTHROPIC_API_KEY",
-    "PHOTO_STORE_KEY",
-    "LOGIN_CODE_OUTBOX",
-    "RESEND_API_KEY",
-  ])
-    vi.stubEnv(name, "");
-  for (const level of ["log", "info", "warn", "error"] as const)
-    vi.spyOn(console, level).mockImplementation((...said: unknown[]) => {
-      printed.push(said.map(String).join(" "));
-    });
+  browser = await signedIn(w, w.B);
 }, 120_000);
 
 /** X holds every right in both companies, and so does Y in B: a refusal can only come from the mark. */
@@ -171,35 +90,19 @@ async function story(n: number, pass: string | undefined): Promise<Told> {
   const failures: string[] = [];
   const statuses: Record<string, number> = {};
   const { others } = marks();
-  const step = async (
-    door: string,
-    ids: Ids,
-    body: Json | (() => FormData) | null,
-  ): Promise<Json> => {
-    const before = await standing();
-    const quiet = printed.length;
-    let slipped: Json | undefined;
-    for (const [whose, mark] of Object.entries(others)) {
-      const got = await call(door, ids, body, mark);
-      if (got.status !== 401)
-        failures.push(`${door}: a mark ${whose} answered ${got.status}, not 401`);
-      else if (got.text !== '{"error":"unauthenticated"}')
-        failures.push(`${door}: a refusal says more than it should: ${got.text}`);
-      if (got.status < 300) slipped ??= got.body;
-    }
-    const after = await standing();
-    if (changed(before, after).length)
-      failures.push(`${door}: a refused write changed ${changed(before, after).join(", ")}`);
-    const said = printed.slice(quiet).join("\n");
-    for (const secret of ["[Tên]", "[Sàn", "900 000", "900000", w.A, w.B, w.id.X, w.id.Y])
-      if (said.includes(secret)) failures.push(`${door}: the log of a refusal holds ${secret}`);
-    const got = await call(door, ids, body, pass);
-    statuses[door] = got.status;
-    if (got.status >= 300 && !slipped)
-      failures.push(`${door}: a mark that must pass answered ${got.status} ${got.text}`);
-    if (!NO_ROW.has(door) && !slipped && !changed(after, await standing()).length)
-      failures.push(`${door}: the control wrote nothing, so its refusal proves nothing`);
-    return got.status < 300 ? got.body : (slipped ?? {});
+  const step = async (door: string, ids: Ids, sends: Sends): Promise<Json> => {
+    const noRow = NO_ROW.has(door);
+    const done = await refusedThenDone(
+      w,
+      browser,
+      { door, ids, sends },
+      { others, pass },
+      REFUSED,
+      { noRow },
+    );
+    failures.push(...done.failures);
+    statuses[door] = done.status;
+    return done.body;
   };
   const id = (body: Json) => String(body["id"]);
   const version = async (table: "listings" | "contacts", of: string) =>
@@ -435,21 +338,6 @@ describe("a write from an old tab", () => {
       expect((await call(door, {}, body, others["of the company before"])).status, door).toBe(401);
       expect((await call(door, {}, body, here)).status, door).toBe(403);
     }
-  });
-
-  it("is refused by the inbox in its own words, 409 another-owner", async () => {
-    const ids = { id: NOBODY, listing: NOBODY, entry: NOBODY, task: NOBODY };
-    const before = await standing();
-    for (const door of INBOX) {
-      const got = await call(door, ids, {}, marks().others["of the company before"]);
-      expect({ door, status: got.status, why: got.body["why"] }).toEqual({
-        door,
-        status: 409,
-        why: "another-owner",
-      });
-      expect((await call(door, ids, {}, marks().here)).status, door).not.toBe(409);
-    }
-    expect(changed(before, await standing())).toEqual([]);
   });
 
   it("still reads: a GET of an old tab is not refused", async () => {

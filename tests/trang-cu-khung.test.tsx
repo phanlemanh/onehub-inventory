@@ -90,13 +90,22 @@ describe("the mark on the calls of a page", () => {
     expect(sent.map((s) => s.mark)).toEqual(Array(7).fill(null));
   });
 
-  it("is the mark of the frame now drawn, and none where nobody is signed in", async () => {
+  it("is the mark of the frame now drawn", async () => {
     const { redraw } = await page(HERE);
     redraw("person-a company-b");
     await fetch("/api/v1/listings", { method: "POST" });
+    expect(sent.map((s) => s.mark)).toEqual(["person-a company-b"]);
+  });
+
+  it("is a mark that fits nobody where the frame knows of nobody: signed out, or a session it could not read", async () => {
+    // A write without a mark passes, for the pages of the version before. A frame that does not know whom it is for must not
+    // send one: by the time of the press the session may be anybody's.
+    const { redraw } = await page("");
+    await fetch("/api/v1/listings", { method: "POST" });
+    redraw(HERE);
     redraw("");
     await fetch("/api/v1/listings", { method: "POST" });
-    expect(sent.map((s) => s.mark)).toEqual(["person-a company-b", null]);
+    expect(sent.map((s) => s.mark)).toEqual(["nobody", "nobody"]);
   });
 
   it("leaves a call that says for whom it is as it is", async () => {
@@ -206,6 +215,23 @@ describe("a write the server refused", () => {
     asked.mockRestore();
   });
 
+  it("is answered as before where the frame knows of nobody: the box would say the browser changed hands, and it may not have", async () => {
+    const { photos } = await page("");
+    write = 401;
+    const got = await settled(fetch("/api/v1/contacts", { method: "POST" }));
+    expect(got === "waits" ? got : got.status).toBe(401);
+    fakeRequest(401);
+    expect(await settled(photos.upload("1", "Public", parts, () => {}))).toEqual({
+      kind: "failed",
+      why: "expired",
+    });
+    expect(box()).toBeNull();
+    expect(
+      sent.map((s) => [s.method, s.mark]),
+      "one write, marked, and no question",
+    ).toEqual([["POST", "nobody"]]);
+  });
+
   it("asks nothing after any other answer", async () => {
     await page(HERE);
     for (const status of [200, 400, 403, 409, 500]) {
@@ -228,10 +254,18 @@ describe("a photo going up", () => {
     expect(box()).not.toBeNull();
   });
 
-  it("carries none where nobody is signed in", async () => {
+  it("carries the mark that fits nobody where the frame knows of nobody", async () => {
     const { photos } = await page("");
     const seen = fakeRequest(201);
     await settled(photos.upload("1", "Public", parts, () => {}));
-    expect(seen.headers).toEqual({});
+    expect(seen.headers).toEqual({ [MARK]: "nobody" });
+  });
+});
+
+describe("a page without the frame", () => {
+  it("marks nothing: the sign-in pages and the customer page draw no owner", async () => {
+    vi.resetModules();
+    const { markFor } = await import("@/modules/identity");
+    expect(markFor("/api/v1/listings", "POST")).toBeNull();
   });
 });

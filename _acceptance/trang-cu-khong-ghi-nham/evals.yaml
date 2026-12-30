@@ -10,7 +10,7 @@ evals:
     layer: backend-effect
     chay_rieng: true
     long_running: 15
-    paths: ["src/modules/identity/**", "src/app/api/v1/**", "src/modules/messaging/server.ts", "src/modules/messaging/tab-owner.ts", "src/modules/messaging/channel-http.ts", "src/modules/messaging/inbox-http.ts", "tests/support/cua-ghi.ts", "tests/db/trang-cu-cua-ghi.db.test.ts", "tests/db/helpers.ts", "tests/db/can-mau.ts", "vitest.db.config.ts", "_acceptance/trang-cu-khong-ghi-nham/rang/chay.sh"]
+    paths: ["src/modules/identity/**", "src/app/api/v1/**", "src/modules/messaging/server.ts", "src/modules/messaging/tab-owner.ts", "src/modules/messaging/channel-http.ts", "src/modules/messaging/inbox-http.ts", "tests/support/cua-ghi.ts", "tests/db/trang-cu-cua-ghi.db.test.ts", "tests/db/trang-cu-world.ts", "tests/db/trang-cu-hop-thu.db.test.ts", "tests/db/helpers.ts", "tests/db/can-mau.ts", "vitest.db.config.ts", "_acceptance/trang-cu-khong-ghi-nham/rang/chay.sh"]
     expected: "exit 0; 44 cửa ghi trong phạm vi, mỗi cửa gọi thật với dấu của sàn trước: 401, thân đúng {\"error\":\"unauthenticated\"}, mọi bảng giữ nguyên số dòng và băm; cùng lời gọi với dấu khớp thì ghi được. Chiều đỏ: trên mã trước hàng này bài đỏ với «a mark of the company before answered 200, not 401»; xem E12"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -21,7 +21,7 @@ evals:
     layer: backend-effect
     chay_rieng: true
     long_running: 15
-    paths: ["src/modules/identity/**", "src/app/api/v1/**", "src/modules/messaging/server.ts", "src/modules/messaging/tab-owner.ts", "src/modules/messaging/channel-http.ts", "src/modules/messaging/inbox-http.ts", "tests/support/cua-ghi.ts", "tests/db/trang-cu-cua-ghi.db.test.ts", "tests/db/helpers.ts", "tests/db/can-mau.ts", "vitest.db.config.ts", "_acceptance/trang-cu-khong-ghi-nham/rang/chay.sh"]
+    paths: ["src/modules/identity/**", "src/app/api/v1/**", "src/modules/messaging/server.ts", "src/modules/messaging/tab-owner.ts", "src/modules/messaging/channel-http.ts", "src/modules/messaging/inbox-http.ts", "tests/support/cua-ghi.ts", "tests/db/trang-cu-cua-ghi.db.test.ts", "tests/db/trang-cu-world.ts", "tests/db/trang-cu-hop-thu.db.test.ts", "tests/db/helpers.ts", "tests/db/can-mau.ts", "vitest.db.config.ts", "_acceptance/trang-cu-khong-ghi-nham/rang/chay.sh"]
     expected: "exit 0; dấu của người trước cùng sàn: 401 ở cả 44 cửa, không dòng nào đổi hay mang tên người mới. Chiều đỏ: chỉ so mã sàn thì đỏ «a mark of the person before, same company answered», xem E12"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -32,7 +32,7 @@ evals:
     layer: backend-effect
     chay_rieng: true
     long_running: 15
-    paths: ["src/modules/identity/**", "src/app/api/v1/**", "src/modules/messaging/server.ts", "src/modules/messaging/tab-owner.ts", "src/modules/messaging/channel-http.ts", "src/modules/messaging/inbox-http.ts", "tests/support/cua-ghi.ts", "tests/db/trang-cu-cua-ghi.db.test.ts", "tests/db/helpers.ts", "tests/db/can-mau.ts", "vitest.db.config.ts", "_acceptance/trang-cu-khong-ghi-nham/rang/chay.sh"]
+    paths: ["src/modules/identity/**", "src/app/api/v1/**", "src/modules/messaging/server.ts", "src/modules/messaging/tab-owner.ts", "src/modules/messaging/channel-http.ts", "src/modules/messaging/inbox-http.ts", "tests/support/cua-ghi.ts", "tests/db/trang-cu-cua-ghi.db.test.ts", "tests/db/trang-cu-world.ts", "tests/db/trang-cu-hop-thu.db.test.ts", "tests/db/helpers.ts", "tests/db/can-mau.ts", "vitest.db.config.ts", "_acceptance/trang-cu-khong-ghi-nham/rang/chay.sh"]
     expected: "exit 0; dấu khớp và phiên còn sống: không cửa nào trong 44 cửa trả 401; không mang dấu: cùng mã trả lời với dấu khớp ở từng cửa; dấu rỗng, thiếu sàn, sai khuôn: 401; GET với dấu cũ vẫn đọc được"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -49,7 +49,7 @@ evals:
     executor: script
     cmd: bash _acceptance/trang-cu-khong-ghi-nham/rang/chay.sh khung
     paths: ["src/app/(app)/layout.tsx", "src/app/(app)/tab-owner-calls.tsx", "src/components/candidate/one-way-dialog.tsx", "src/modules/identity/tab-calls.ts", "src/modules/identity/tab-owner.ts", "src/components/templates/frame-copy.ts", "src/modules/listings/ui/photos/source.ts", "src/components/ui/dialog.tsx", "tests/trang-cu-khung.test.tsx", "tests/trang-cu-khung-gan-dau.test.ts", "_acceptance/trang-cu-khong-ghi-nham/rang/chay.sh"]
-    expected: "exit 0; mọi lời ghi tới /api/v1 mang dấu của khung đang vẽ, viết kiểu nào cũng vậy, kể cả tải ảnh; lời đọc, địa chỉ khác, đăng nhập và số đo tốc độ thì không; vẽ lại cho sàn khác thì dấu đổi theo. Hỏi lại phiên mà mất mạng, lỗi, hay quá 5 giây: màn nghe 401 như trước, không treo, không gửi lại lời ghi. Chiều đỏ: bỏ lớp gắn dấu thì bài đỏ, xem E12"
+    expected: "exit 0; mọi lời ghi tới /api/v1 mang dấu của khung đang vẽ, viết kiểu nào cũng vậy, kể cả tải ảnh; lời đọc, địa chỉ khác, đăng nhập và số đo tốc độ thì không; vẽ lại cho sàn khác thì dấu đổi theo; khung không biết ai đang vào thì gửi dấu «nobody», không khớp ai, và lời từ chối để màn nói như khi hết phiên, không hộp báo. Hỏi lại phiên mà mất mạng, lỗi, hay quá 5 giây: màn nghe 401 như trước, không treo, không gửi lại lời ghi. Chiều đỏ: bỏ lớp gắn dấu thì bài đỏ, xem E12"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E6
@@ -60,7 +60,7 @@ evals:
     chay_rieng: true
     long_running: 60
     paths: ["src/**", "tests/e2e-ban-dung/**", "tests/e2e-db/them-can-san.ts", "tests/e2e-db/them-can-ban-nhap.ts", "tests/e2e-db/them-can-tren-luoi-san.ts", "tests/e2e-db/dang-nhap-vai.ts", "tests/e2e/sua-trang.ts", "tests/e2e/dung-yen.ts", "playwright.db.config.ts", "playwright.ban-dung.config.ts", "next.config.ts", "package-lock.json", "_acceptance/trang-cu-khong-ghi-nham/rang/chay.sh"]
-    expected: "exit 0; bản dựng thật, bốn khổ 360, 414, 1024, 1440: đổi sang sàn khác (chuột) và người sàn khác đăng nhập (bàn phím); thêm khách, thêm căn, ngắt Zalo gõ sau khi đổi: đúng một lời ghi rời trang, 401, đúng hộp báo, không câu báo nào khác, mọi bảng của hai sàn giữ nguyên, tải lại về đúng sàn của phiên; gõ dở trước: không dòng mới, không câu báo thành công; mức phí gõ dở ở cài đặt còn chữ và bị từ chối. Đối chứng: không đổi phiên thì cả bảy việc ghi được; đổi sàn ngay trên trang rồi lưu liền thì ghi vào sàn mới; đã đăng xuất hay không hỏi được phiên thì màn nói như trước. Chiều đỏ: E13"
+    expected: "exit 0; bản dựng thật, bốn khổ 360, 414, 1024, 1440: đổi sang sàn khác (chuột) và người sàn khác đăng nhập (bàn phím); thêm khách, thêm căn, ngắt Zalo gõ sau khi đổi: đúng một lời ghi rời trang, 401, đúng hộp báo, không câu báo nào khác, mọi bảng của hai sàn giữ nguyên, tải lại về đúng sàn của phiên; gõ dở trước: không dòng mới, không câu báo thành công; mức phí gõ dở ở cài đặt còn chữ và bị từ chối. Đối chứng: không đổi phiên thì cả bảy việc ghi được; đổi sàn ngay trên trang rồi lưu liền thì ghi vào sàn mới; đã đăng xuất hay không hỏi được phiên thì màn nói như trước; khung không biết ai đang vào thì lời ghi bị từ chối, không hộp báo, chữ đã gõ còn nguyên sau lần bấm, tải lại thì ghi được. Chiều đỏ: E13"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E7
@@ -92,8 +92,8 @@ evals:
     layer: backend-effect
     chay_rieng: true
     long_running: 15
-    paths: ["src/modules/identity/**", "src/app/api/v1/**", "src/modules/messaging/server.ts", "src/modules/messaging/tab-owner.ts", "src/modules/messaging/channel-http.ts", "src/modules/messaging/inbox-http.ts", "tests/support/cua-ghi.ts", "tests/db/trang-cu-cua-ghi.db.test.ts", "tests/db/helpers.ts", "tests/db/can-mau.ts", "vitest.db.config.ts", "_acceptance/trang-cu-khong-ghi-nham/rang/chay.sh"]
-    expected: "exit 0; 20 cửa của Hộp thư với dấu cũ vẫn trả 409 another-owner và không ghi gì, dấu khớp thì không 409; nối, xin mã mới, ngắt Zalo theo E1 và E2"
+    paths: ["src/modules/identity/**", "src/app/api/v1/**", "src/modules/messaging/server.ts", "src/modules/messaging/tab-owner.ts", "src/modules/messaging/channel-http.ts", "src/modules/messaging/inbox-http.ts", "tests/support/cua-ghi.ts", "tests/db/trang-cu-cua-ghi.db.test.ts", "tests/db/trang-cu-world.ts", "tests/db/trang-cu-hop-thu.db.test.ts", "tests/db/helpers.ts", "tests/db/can-mau.ts", "vitest.db.config.ts", "_acceptance/trang-cu-khong-ghi-nham/rang/chay.sh"]
+    expected: "exit 0; 20 cửa của Hộp thư với mỗi dấu lạ trả đúng 409 another-owner, mọi bảng giữ nguyên; cùng lời gọi ấy với dấu khớp, rồi không dấu, thì ghi được ở cả 20 cửa, đúng dòng ở đúng bảng của cửa ấy; nối, xin mã mới, ngắt Zalo theo E1 và E2"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E10
@@ -103,7 +103,7 @@ evals:
     layer: backend-effect
     chay_rieng: true
     long_running: 15
-    paths: ["src/modules/identity/**", "src/app/api/v1/**", "src/modules/messaging/server.ts", "src/modules/messaging/tab-owner.ts", "src/modules/messaging/channel-http.ts", "src/modules/messaging/inbox-http.ts", "tests/support/cua-ghi.ts", "tests/db/trang-cu-cua-ghi.db.test.ts", "tests/db/helpers.ts", "tests/db/can-mau.ts", "vitest.db.config.ts", "_acceptance/trang-cu-khong-ghi-nham/rang/chay.sh"]
+    paths: ["src/modules/identity/**", "src/app/api/v1/**", "src/modules/messaging/server.ts", "src/modules/messaging/tab-owner.ts", "src/modules/messaging/channel-http.ts", "src/modules/messaging/inbox-http.ts", "tests/support/cua-ghi.ts", "tests/db/trang-cu-cua-ghi.db.test.ts", "tests/db/trang-cu-world.ts", "tests/db/trang-cu-hop-thu.db.test.ts", "tests/db/helpers.ts", "tests/db/can-mau.ts", "vitest.db.config.ts", "_acceptance/trang-cu-khong-ghi-nham/rang/chay.sh"]
     expected: "exit 0; thân trả lời khi từ chối chỉ có mã lỗi; nhật ký máy chủ trong lúc từ chối không có tên, số điện thoại, tên sàn hay giá trị của dấu"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -125,8 +125,8 @@ evals:
     layer: backend-effect
     chay_rieng: true
     long_running: 30
-    paths: ["src/modules/identity/**", "src/app/api/v1/**", "src/modules/messaging/server.ts", "src/modules/messaging/tab-owner.ts", "src/modules/messaging/channel-http.ts", "src/modules/messaging/inbox-http.ts", "tests/support/cua-ghi.ts", "tests/db/trang-cu-cua-ghi.db.test.ts", "tests/db/helpers.ts", "tests/db/can-mau.ts", "vitest.db.config.ts", "_acceptance/trang-cu-khong-ghi-nham/rang/chay.sh", "src/app/(app)/layout.tsx", "src/app/(app)/tab-owner-calls.tsx", "src/components/candidate/one-way-dialog.tsx", "src/modules/identity/tab-calls.ts", "src/modules/identity/tab-owner.ts", "src/components/templates/frame-copy.ts", "src/modules/listings/ui/photos/source.ts", "src/components/ui/dialog.tsx", "tests/trang-cu-khung.test.tsx", "tests/trang-cu-khung-gan-dau.test.ts", "_acceptance/trang-cu-khong-ghi-nham/rang/chay.sh", "_acceptance/trang-cu-khong-ghi-nham/rang/pha.mjs"]
-    expected: "exit 0; mỗi bản phá đỏ đúng câu: bỏ phép so ở cửa chung, ở cửa thành viên, ở cửa bàn giao; chỉ so mã sàn; so sau khi hỏi quyền; Hộp thư dùng cửa thường; bỏ lớp gắn dấu; layout không vẽ lớp ấy; bỏ khoá màn theo chủ; ảnh không mang dấu"
+    paths: ["src/modules/identity/**", "src/app/api/v1/**", "src/modules/messaging/server.ts", "src/modules/messaging/tab-owner.ts", "src/modules/messaging/channel-http.ts", "src/modules/messaging/inbox-http.ts", "tests/support/cua-ghi.ts", "tests/db/trang-cu-cua-ghi.db.test.ts", "tests/db/trang-cu-world.ts", "tests/db/trang-cu-hop-thu.db.test.ts", "tests/db/helpers.ts", "tests/db/can-mau.ts", "vitest.db.config.ts", "_acceptance/trang-cu-khong-ghi-nham/rang/chay.sh", "src/app/(app)/layout.tsx", "src/app/(app)/tab-owner-calls.tsx", "src/components/candidate/one-way-dialog.tsx", "src/modules/identity/tab-calls.ts", "src/modules/identity/tab-owner.ts", "src/components/templates/frame-copy.ts", "src/modules/listings/ui/photos/source.ts", "src/components/ui/dialog.tsx", "tests/trang-cu-khung.test.tsx", "tests/trang-cu-khung-gan-dau.test.ts", "_acceptance/trang-cu-khong-ghi-nham/rang/chay.sh", "_acceptance/trang-cu-khong-ghi-nham/rang/pha.mjs"]
+    expected: "exit 0; mỗi bản phá đỏ đúng câu: bỏ phép so ở cửa chung, ở cửa thành viên, ở cửa bàn giao; chỉ so mã sàn; so sau khi hỏi quyền; Hộp thư dùng cửa thường; Hộp thư thôi so dấu; khung không biết ai mà không gửi dấu; bỏ lớp gắn dấu; layout không vẽ lớp ấy; bỏ khoá màn theo chủ; ảnh không mang dấu"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E13

@@ -515,3 +515,84 @@ test("đã đăng xuất, hay không hỏi được phiên: màn nói như trư�
   });
   await s.context.close();
 });
+
+test("khung không biết ai đang vào: lời ghi bị từ chối, không hộp báo, chữ gõ còn nguyên, tải lại thì ghi được", async ({
+  browser,
+}, info) => {
+  const s = await scene(browser, info);
+  const mark = `${s.me.userId} ${s.here.companyId}`;
+  /** Every page and redraw of this tab comes as the server sends it when the frame's own read of the session failed. */
+  const blind = async (page: Page) => {
+    let blinded = 0;
+    const own = (url: URL) =>
+      !url.pathname.startsWith("/api/") && !url.pathname.startsWith("/_next/");
+    await page.route(own, async (route) => {
+      const answer = await route.fetch({ maxRedirects: 0 });
+      const text = await answer.text();
+      if (!text.includes(mark)) return route.fulfill({ response: answer });
+      blinded += 1;
+      return route.fulfill({ response: answer, body: text.replaceAll(mark, "") });
+    });
+    return { times: () => blinded, stop: () => page.unroute(own) };
+  };
+
+  /** For the known limits of the record: what becomes of the words is reported, not judged. */
+  const measured = (what: string, found: string) =>
+    process.stdout.write(`MEASURED ${info.project.name} ${what}: ${JSON.stringify(found)}\n`);
+
+  const page = await s.context.newPage();
+  const eyes = await blind(page);
+  await CONTACT.open(page, s.it);
+  expect(eyes.times(), "pages drawn for nobody").toBeGreaterThan(0);
+  await CONTACT.type(page, s.it, "mouse");
+  const seen = await watch(page);
+  const was = await s.held();
+  await CONTACT.press(page, "mouse");
+  await expect
+    .poll(async () => (await seen.sent()).map((w) => w.status), {
+      message: "the press of a frame that knows of nobody",
+    })
+    .toEqual([401]);
+  await page.waitForTimeout(SETTLE_MS);
+  await expect(box(page)).toHaveCount(0);
+  await expect(page.getByRole("alert").filter({ hasText: "Chưa lưu được." })).toBeVisible();
+  await expect(page.locator('[data-slot="contact-record"] input[id$="-name"]')).toHaveValue(
+    "[Tên] Khách từ trang cũ",
+  );
+  expect(seen.notices).toEqual([]);
+  expect(await s.held()).toEqual(was);
+  // The way out is the reload, once the session can be read again.
+  await eyes.stop();
+  await page.reload();
+  await pageReady(page);
+  const name = page.locator('[data-slot="contact-record"] input[id$="-name"]');
+  measured(
+    "the words after the reload",
+    (await name.count()) > 0 ? await name.inputValue() : "no draft",
+  );
+  await CONTACT.type(page, s.it, "mouse");
+  await CONTACT.press(page, "mouse");
+  await expect.poll(async () => (await seen.sent()).map((w) => w.status)).toEqual([401, 201]);
+  await page.close();
+
+  // Drawn anew that way while something is typed: whatever becomes of the words, nothing is written.
+  const fees = await oldTab(s, FEES, "mouse", true);
+  const then = await blind(fees);
+  const redrawn = fees.waitForResponse((r) => r.url().includes("_rsc="));
+  await fees.evaluate(() =>
+    (window as unknown as { next: { router: { refresh(): void } } }).next.router.refresh(),
+  );
+  await redrawn;
+  await fees.waitForTimeout(SETTLE_MS);
+  expect(then.times(), "redrawn for nobody").toBeGreaterThan(0);
+  const kept = await fees.locator('[data-fee="brokerage"]').getByRole("textbox").inputValue();
+  measured("the words after a redraw for nobody", kept);
+  const held = await s.held();
+  const heard = await watch(fees);
+  await FEES.type(fees, s.it, "mouse");
+  await FEES.press(fees, "mouse");
+  await expect.poll(async () => (await heard.sent()).map((w) => w.status)).toEqual([401]);
+  await expect(box(fees)).toHaveCount(0);
+  expect(await s.held()).toEqual(held);
+  await s.context.close();
+});

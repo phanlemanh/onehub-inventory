@@ -15,6 +15,7 @@ KÍN. Bản này nói mã nằm ở đâu và vì sao; tiêu chí ở `contract.
 - **Màn gửi lời ghi không nghe được trả lời khi trang đã cũ.** Câu nào nó sẵn có cũng sai: «đã thêm» thì sai, «phiên hết hạn» cũng sai. Hộp báo thay nó.
 - **So dấu trước khi hỏi quyền.** Quyền của người vừa đăng nhập không nói gì cho người đang ngồi ở trang cũ.
 - **Vắng dấu thì cho qua.** Trang mở trước ngày phát hành không gửi dấu; chủ kho chọn cho qua.
+- **Khung không biết ai đang vào thì gửi dấu «nobody».** Lúc vẽ trang mà phiên không đọc được thì khung không biết nó vẽ cho ai. Không gửi dấu là được cho qua như trang bản trước; «nobody» không khớp ai nên bị từ chối, và màn nói câu lưu lỗi sẵn có của nó, như khi hết phiên: hộp báo sẽ nói trình duyệt đã đổi người, điều chưa chắc đúng. Không đọc lại phiên rồi gửi tiếp, vì phiên lúc bấm có thể đã là của người khác, và màn đang hiện dữ liệu của ai thì khung không biết. Trang không có khung (đăng nhập, trang khách) vẫn không gửi dấu.
 - **Hộp thư giữ phép so riêng** (409 `another-owner`): màn của nó dựa vào mã ấy để cất chữ đang viết. Cửa của nó dùng `actionDoorForAnyTab`.
 
 ## Hộp báo

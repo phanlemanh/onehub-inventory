@@ -16,7 +16,9 @@ const RIGHTS = '    const scope = await requireAction({ pool }, ctx, action);\n 
 const OWN = '      if (writesForAnother(req, ctx)) return error("unauthenticated");\n';
 const BEFORE = "a mark of the company before answered";
 
+const INBOX = "src/modules/messaging/inbox-http.ts";
 const doors = ["npx", "vitest", "run", "-c", "vitest.db.config.ts", "tests/db/trang-cu-cua-ghi.db.test.ts"];
+const inbox = ["npx", "vitest", "run", "-c", "vitest.db.config.ts", "tests/db/trang-cu-hop-thu.db.test.ts"];
 const frame = ["npx", "vitest", "run", "--coverage.enabled=false", "tests/trang-cu-khung.test.tsx", "tests/trang-cu-khung-gan-dau.test.ts"];
 const tabs = ["bash", "tests/e2e-ban-dung/chay.sh", "--project=1440", "--retries=0", "-g", "sang sàn khác: gõ sau khi đổi"];
 const settings = ["bash", "tests/e2e-ban-dung/chay.sh", "--project=1440", "--retries=0", "-g", "đổi sàn ngay trên trang ở màn cài đặt"];
@@ -29,7 +31,9 @@ const BREAKS = [
   ["may-chu", "the door of hand-overs compares nothing", [`POST handovers: ${BEFORE}`], [[`${I}/handover-http.ts`, OWN, ""]], doors],
   ["may-chu", "only the company is compared", ["a mark of the person before, same company answered"], [[`${I}/tab-owner.ts`, "drawnFor !== tabOwner(userId, companyId)", 'drawnFor.split(" ")[1] !== tabOwner(userId, companyId).split(" ")[1]']], doors],
   ["may-chu", "the rights are asked first", ["POST messaging/channel/disconnect: expected 403 to be 401"], [[DOOR, COMPARED + RIGHTS, RIGHTS + COMPARED]], doors],
-  ["may-chu", "the inbox goes by the ordinary door", ['+   "status": 401'], [["src/modules/messaging/server.ts", "  door: actionDoorForAnyTab,\n  withCompany,\n  replies: ()", "  door: actionDoor,\n  withCompany,\n  replies: ()"]], doors],
+  ["may-chu", "the inbox goes by the ordinary door", ["POST messaging/find: a mark of the company before answered 401, not 409"], [["src/modules/messaging/server.ts", "  door: actionDoorForAnyTab,\n  withCompany,\n  replies: ()", "  door: actionDoor,\n  withCompany,\n  replies: ()"]], inbox],
+  ["may-chu", "the inbox compares nothing", [`POST messaging/find: ${BEFORE}`, "POST messaging/conversations/[id]/messages: a refused write changed", "POST messaging/conversations/[id]/unlock: a refused write changed"], [[INBOX, "    return refused(ANOTHER_OWNER);\n", "    void 0;\n"]], inbox],
+  ["may-chu", "a frame that knows of nobody sends no mark", ["expected [ null, null ] to deeply equal [ 'nobody', 'nobody' ]"], [[`${I}/tab-calls.ts`, "drawnFor = owner || NOBODYS;", "drawnFor = owner || null;"]], frame],
   ["may-chu", "the frame marks nothing", ["expected [ null, null, null, null ]"], [["src/app/(app)/tab-owner-calls.tsx", "    markWrites();\n", ""]], frame],
   ["may-chu", "a photo goes up without the mark", ["expected {} to deeply equal { 'x-tab-owner': 'person-a company-a' }"], [["src/modules/listings/ui/photos/source.ts", "if (mark !== null) request.setRequestHeader(TAB_OWNER, mark);", ""]], frame],
   ["may-chu", "the layout does not draw the mark", ["marks drawn by the frame: expected [] to deeply equal [ 'u1 san-a' ]"], [["src/app/(app)/layout.tsx", "      <TabOwnerCalls owner={owner} />\n", ""]], frame],
@@ -45,6 +49,10 @@ function broken(whole, [file, from, to]) {
   if (places !== 1) throw new Error(`the break fits ${places} places of ${file}`);
   return whole.replace(from, () => to);
 }
+
+// Each edit is written from the whole file: a second one in the same file would undo the first, and break nothing.
+for (const [, name, , edits] of BREAKS)
+  if (new Set(edits.map(([file]) => file)).size !== edits.length) throw new Error(`${name}: two edits in one file`);
 
 const which = process.argv[2] ?? "";
 if (which === "vua") {

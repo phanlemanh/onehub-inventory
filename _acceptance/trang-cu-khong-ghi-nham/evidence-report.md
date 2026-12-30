@@ -1,0 +1,257 @@
+---
+schema_version: 2
+feature_slug: trang-cu-khong-ghi-nham
+verdict: REJECT
+failed_evals: []
+reason:
+verified_by: fresh-context verification subagent
+enforcement_mode: strict
+bypass_used: false
+verified_commit: 444500265f9ff5ddd76af82a29ca3be3f0db9950
+human_signoff:
+---
+
+# Evidence Report: trang-cu-khong-ghi-nham
+
+| Eval | Criterion | Executor | Verdict |
+|---|---|---|---|
+| E1 | AC-1 | script | PASS |
+| E2 | AC-2 | script | PASS |
+| E3 | AC-3 | script | PASS |
+| E4 | AC-4 | script | PASS |
+| E5 | AC-5 | script | PASS |
+| E6 | AC-6 | script | PASS |
+| E7 | AC-7 | script | PASS |
+| E8 | AC-8 | script | PASS |
+| E9 | AC-9 | script | PASS |
+| E10 | AC-10 | script | PASS |
+| E11 | AC-11 | script | PASS |
+| E12 | AC-1 | script | PASS |
+| E13 | AC-6 | script | PASS |
+| E14 | AC-6 | script | PASS |
+| E15 | AC-12 | script | PASS |
+
+## Evidence
+
+- eval: E1
+  run_id: minted-trang-cu-khong-ghi-nham-E1-r1
+  exit_code: 0
+  baseline: n-a
+  verifier: _acceptance/trang-cu-khong-ghi-nham/rang/chay.sh
+  verified_at: 2026-12-30T16:15:03Z
+  output: |
+    $ bash _acceptance/trang-cu-khong-ghi-nham/rang/chay.sh may-chu
+    may-phu-xuat-xu: Mini M6 phu
+
+    __EXIT=0
+
+- eval: E2
+  run_id: minted-trang-cu-khong-ghi-nham-E2-r1
+  exit_code: 0
+  baseline: n-a
+  verifier: _acceptance/trang-cu-khong-ghi-nham/rang/chay.sh
+  verified_at: 2026-12-30T16:15:03Z
+  output: |
+    $ bash _acceptance/trang-cu-khong-ghi-nham/rang/chay.sh may-chu
+    may-phu-xuat-xu: Mini M6 phu
+
+    __EXIT=0
+
+- eval: E3
+  run_id: minted-trang-cu-khong-ghi-nham-E3-r1
+  exit_code: 0
+  baseline: n-a
+  verifier: _acceptance/trang-cu-khong-ghi-nham/rang/chay.sh
+  verified_at: 2026-12-30T16:15:03Z
+  output: |
+    $ bash _acceptance/trang-cu-khong-ghi-nham/rang/chay.sh may-chu
+    may-phu-xuat-xu: Mini M6 phu
+
+    __EXIT=0
+
+- eval: E4
+  run_id: minted-trang-cu-khong-ghi-nham-E4-r1
+  exit_code: 0
+  baseline: n-a
+  verifier: _acceptance/trang-cu-khong-ghi-nham/rang/chay.sh
+  verified_at: 2026-12-30T16:15:03Z
+  output: |
+    $ bash _acceptance/trang-cu-khong-ghi-nham/rang/chay.sh canh
+
+    __EXIT=0
+
+- eval: E5
+  run_id: minted-trang-cu-khong-ghi-nham-E5-r1
+  exit_code: 0
+  baseline: n-a
+  verifier: _acceptance/trang-cu-khong-ghi-nham/rang/chay.sh
+  verified_at: 2026-12-30T16:15:03Z
+  output: |
+    $ bash _acceptance/trang-cu-khong-ghi-nham/rang/chay.sh khung
+
+    __EXIT=0
+
+- eval: E6
+  run_id: minted-trang-cu-khong-ghi-nham-E6-r1
+  exit_code: 0
+  baseline: n-a
+  verifier: _acceptance/trang-cu-khong-ghi-nham/rang/chay.sh
+  verified_at: 2026-12-30T16:15:03Z
+  output: |
+    $ bash _acceptance/trang-cu-khong-ghi-nham/rang/chay.sh trinh-duyet
+    may-phu-xuat-xu: Mini M6 phu
+
+    __EXIT=0
+
+- eval: E7
+  run_id: minted-trang-cu-khong-ghi-nham-E7-r1
+  exit_code: 0
+  baseline: n-a
+  verifier: _acceptance/trang-cu-khong-ghi-nham/rang/chay.sh
+  verified_at: 2026-12-30T16:15:03Z
+  output: |
+    $ bash _acceptance/trang-cu-khong-ghi-nham/rang/chay.sh trinh-duyet
+    may-phu-xuat-xu: Mini M6 phu
+
+    __EXIT=0
+
+- eval: E8
+  run_id: minted-trang-cu-khong-ghi-nham-E8-r1
+  exit_code: 0
+  baseline: n-a
+  verifier: _acceptance/trang-cu-khong-ghi-nham/rang/chay.sh
+  verified_at: 2026-12-30T16:15:03Z
+  output: |
+    $ bash _acceptance/trang-cu-khong-ghi-nham/rang/chay.sh trinh-duyet
+    may-phu-xuat-xu: Mini M6 phu
+
+    __EXIT=0
+
+- eval: E9
+  run_id: minted-trang-cu-khong-ghi-nham-E9-r1
+  exit_code: 0
+  baseline: n-a
+  verifier: _acceptance/trang-cu-khong-ghi-nham/rang/chay.sh
+  verified_at: 2026-12-30T16:15:03Z
+  output: |
+    $ bash _acceptance/trang-cu-khong-ghi-nham/rang/chay.sh may-chu
+    may-phu-xuat-xu: Mini M6 phu
+
+    __EXIT=0
+
+- eval: E10
+  run_id: minted-trang-cu-khong-ghi-nham-E10-r1
+  exit_code: 0
+  baseline: n-a
+  verifier: _acceptance/trang-cu-khong-ghi-nham/rang/chay.sh
+  verified_at: 2026-12-30T16:15:03Z
+  output: |
+    $ bash _acceptance/trang-cu-khong-ghi-nham/rang/chay.sh may-chu
+    may-phu-xuat-xu: Mini M6 phu
+
+    __EXIT=0
+
+- eval: E11
+  run_id: minted-trang-cu-khong-ghi-nham-E11-r1
+  exit_code: 0
+  baseline: n-a
+  verifier: _acceptance/trang-cu-khong-ghi-nham/rang/chay.sh
+  verified_at: 2026-12-30T16:15:03Z
+  output: |
+    $ bash _acceptance/trang-cu-khong-ghi-nham/rang/chay.sh trinh-duyet
+    may-phu-xuat-xu: Mini M6 phu
+
+    __EXIT=0
+
+- eval: E12
+  run_id: beqhpr71u
+  exit_code: 0
+  baseline: n-a
+  verifier: _acceptance/trang-cu-khong-ghi-nham/rang/chay.sh
+  verified_at: 2026-12-30T16:15:03Z
+  output: |
+    $ bash _acceptance/trang-cu-khong-ghi-nham/rang/chay.sh pha-may-chu
+    may-phu-xuat-xu: Mini M6 phu
+
+    __EXIT=0
+
+- eval: E13
+  run_id: r1-l6-1-20261230161503
+  exit_code: 0
+  baseline: n-a
+  verifier: _acceptance/trang-cu-khong-ghi-nham/rang/chay.sh
+  verified_at: 2026-12-30T16:15:03Z
+  output: |
+    $ bash _acceptance/trang-cu-khong-ghi-nham/rang/chay.sh pha-trinh-duyet
+    may-phu-xuat-xu: Mini M6 phu
+
+    __EXIT=0
+
+- eval: E14
+  run_id: minted-trang-cu-khong-ghi-nham-E14-r1
+  exit_code: 0
+  baseline: green
+  verifier: config:executors.design.khuon
+  verified_at: 2026-12-30T16:15:03Z
+  output: |
+    51 tệp giao diện ngoài bản đồ
+
+    __EXIT=0
+
+- eval: E15
+  run_id: minted-trang-cu-khong-ghi-nham-E15-r1
+  exit_code: 0
+  baseline: n-a
+  verifier: _acceptance/trang-cu-khong-ghi-nham/rang/chay.sh
+  verified_at: 2026-12-30T16:15:03Z
+  output: |
+    $ bash _acceptance/trang-cu-khong-ghi-nham/rang/chay.sh trinh-duyet
+    may-phu-xuat-xu: Mini M6 phu
+
+    __EXIT=0
+
+### Lệnh suite (hồi quy)
+
+- cmd: make check
+  run_id: minted-trang-cu-khong-ghi-nham-SUITE-make_check-r1
+  exit_code: 0
+  verified_at: 2026-12-30T16:15:03Z
+
+- cmd: npm run build
+  run_id: minted-trang-cu-khong-ghi-nham-SUITE-build-r1
+  exit_code: 0
+  verified_at: 2026-12-30T16:15:03Z
+
+- cmd: DATABASE_URL= make e2e
+  run_id: minted-trang-cu-khong-ghi-nham-SUITE-DATABASE_URL_make_e2e-r1
+  exit_code: 0
+  verified_at: 2026-12-30T16:15:03Z
+
+## Known limits
+
+## Ngoài hợp đồng
+
+## Analyst
+
+Eval không phân biệt (xanh trên cả nhánh lẫn baseline):
+
+- E14: bước chấm khuôn xanh cả trên mã cũ, nên nó chỉ canh hồi quy của khung chung, không chứng minh hành vi mới. Cần xác nhận đây là canh hồi quy có chủ ý, hoặc viết lại để đo hành vi mới.
+
+Baseline khong do:
+
+- bash _acceptance/trang-cu-khong-ghi-nham/rang/chay.sh may-chu: bo qua baseline: tep _acceptance/trang-cu-khong-ghi-nham/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 8d45e2159989274bdd1d001423762408e6a0fbe9 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/trang-cu-khong-ghi-nham/rang/chay.sh canh: bo qua baseline: tep _acceptance/trang-cu-khong-ghi-nham/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 8d45e2159989274bdd1d001423762408e6a0fbe9 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/trang-cu-khong-ghi-nham/rang/chay.sh khung: bo qua baseline: tep _acceptance/trang-cu-khong-ghi-nham/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 8d45e2159989274bdd1d001423762408e6a0fbe9 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/trang-cu-khong-ghi-nham/rang/chay.sh trinh-duyet: bo qua baseline: tep _acceptance/trang-cu-khong-ghi-nham/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 8d45e2159989274bdd1d001423762408e6a0fbe9 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/trang-cu-khong-ghi-nham/rang/chay.sh pha-may-chu: bo qua baseline: tep _acceptance/trang-cu-khong-ghi-nham/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 8d45e2159989274bdd1d001423762408e6a0fbe9 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/trang-cu-khong-ghi-nham/rang/chay.sh pha-trinh-duyet: bo qua baseline: tep _acceptance/trang-cu-khong-ghi-nham/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 8d45e2159989274bdd1d001423762408e6a0fbe9 — eval moi, chay tren code cu khong phan biet gi
+
+## Variance
+
+none — mọi eval chạy một lượt, không eval nào có tỷ lệ lẫn.
+
+## Iterations
+
+Round 1: REJECT — mọi eval máy và lệnh suite đều xanh, nhưng rà soát có hai lỗi trong hợp đồng: AC-5 (khung đọc phiên lỗi thoáng qua thì lời ghi đi không dấu; suy từ mã, chưa tái hiện) và AC-9 (vế «Hộp thư không ghi gì» thiếu đối chứng ghi được). Chi tiết ở review-findings.md.
+
+Ghi chú về giờ: verified_at là mốc chung của vòng, lấy từ mã lượt chạy của E13; giờ riêng của từng lệnh không được truyền xuống bản báo cáo.

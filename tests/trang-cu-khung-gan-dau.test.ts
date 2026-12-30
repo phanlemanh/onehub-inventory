@@ -70,10 +70,10 @@ it.each([
   ["u1", "san-a", "u1 san-a"],
   ["u1", "san-b", "u1 san-b"],
   ["u2", "san-a", "u2 san-a"],
-  // Nobody signed in, or somebody without a company: nothing to mark, and every door is shut to them.
+  // Nobody signed in, or somebody without a company: the writes are marked as nobody's, and every door is shut to them.
   ["u1", null, ""],
   ["", null, ""],
-])("the frame of %s in %s marks the calls «%s»", async (userId, companyId, mark) => {
+])("the frame of %s in %s is drawn for «%s»", async (userId, companyId, mark) => {
   Object.assign(session, { userId, companyId });
   expect(marksIn(await Layout({ children: null })), "marks drawn by the frame").toEqual([mark]);
 });
