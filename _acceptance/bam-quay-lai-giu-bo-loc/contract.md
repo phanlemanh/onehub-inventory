@@ -150,3 +150,7 @@ Không đổi quyền hay đường vào của vai nào.
   trước khi gộp. Chủ kho cho lượt đo lại ấy chạy tới 180 phút, một lượt, không bỏ phép đo nào.
 - Làn máy trước chữ ký ngày 2026-12-30 là phép chỉ đọc `pr-san-sang.mjs --chi-xet` (mã 0, «0 tệp vật đổi so verified_commit 00086dc»), không phải
   `repin-lane`: lúc ấy khoá máy chấm đang thuộc lượt chạy khác.
+- Sau chữ ký, lúc ghép #468 (30/12), hai giới hạn trên không còn; dòng chủ kho đã ký giữ nguyên, đây là hiện trạng:
+  - Việc d: chỗ nới đã siết lại. Bài về ghi lại cuộc gọi khi mạng đứt đòi đúng câu mà #468 đòi.
+  - Ngoài-1: bước đầu của đoạn ấy nay lọc một trạng thái khác, nên danh sách không khớp địa chỉ ở bước cuối thì bài đỏ (đã thử bằng một lỗi cài vào).
+- E9 của lượt ghim này do người chấm xem ảnh, không phải lượt ghim máy chứng.
