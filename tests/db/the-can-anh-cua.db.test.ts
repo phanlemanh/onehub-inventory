@@ -79,7 +79,8 @@ describe("who may", () => {
     ["assigned, keeps nothing", "F" as Person, "A", [409, 409, 200, 409]],
     ["team lead", "TL", "A", [403, 409, 200, 403]],
     ["company admin", "CA", "A", [403, 409, 200, 403]],
-    ["buyer's agent", "BA", "A", [403, 403, 403, 403]],
+    // They have an inbox of their own since row ZL-8a: this conversation is not in it, and is answered as one that is not there.
+    ["buyer's agent", "BA", "A", [403, 403, 404, 403]],
     ["the same person in another company", "LA", "B", [404, 403, 404, 404]],
   ])("%s", async (what, who, company, want) => {
     const { w, conversation, listing } = await start(`ai_${who}_${company}`);
@@ -137,7 +138,8 @@ describe("who may", () => {
       (await d.add(line, listing)).status,
     ];
     expect(await setRoles(w, "LA", "BuyerAgent")).toBe("ok");
-    expect(await all()).toEqual([403, 403, 403, 403, 403, 403]);
+    // What they may read is a buyer's agent's now (row ZL-8a), and none of this is there for them.
+    expect(await all()).toEqual([404, 404, 404, 403, 403, 403]);
     expect(d.calls).toHaveLength(1);
     expect(await setRoles(w, "LA", "TeamLead")).toBe("ok");
     expect(await all()).toEqual([200, 200, 200, 403, 409, 403]);

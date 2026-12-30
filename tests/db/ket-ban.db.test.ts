@@ -792,7 +792,10 @@ describe("ai doc duoc quan he", () => {
     expect(await X()).toEqual([1, "not-allowed"]);
     await setRule(rule);
     await rewrite(w, "app.messaging_still_allowed", (f) =>
-      f.replace(/\$function\$[\s\S]*\$function\$/, "$$function$$ select true $$function$$"),
+      f.replace(
+        /\$function\$[\s\S]*\$function\$/,
+        "$$function$$ begin return true; end $$function$$",
+      ),
     );
     expect(await X()).toEqual([0, "placed"]);
   });

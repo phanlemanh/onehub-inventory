@@ -639,16 +639,16 @@ export const SCENES = {
         ["PATCH", `/conversations/${talkId}`, { status: "done", seenSeq: 0 }],
         ["POST", "/find", { requestId: randomUUID(), contactId: a.contactId, phone: 0 }],
       ];
-      for (const role of ["BuyerAgent"] as const) {
-        const theirs = await another(browser, page, w.people[role].email);
-        await theirs.goto(`/inbox/${a.contactId}`);
-        await shows(theirs, "Không đủ quyền", `${role} opens the inbox`);
-        for (const [method, path, data] of doors)
-          expect((await door(theirs, method, path, data)).status, `${role} ${method} ${path}`).toBe(
-            403,
-          );
-        await theirs.context().close();
+      // Row ZL-8a (AC-1): a buyer's agent has an inbox, of their own buyers. An owner's conversation is not in it, nor at its address.
+      const K = { name: "BuyerAgent", email: w.people.BuyerAgent.email };
+      const buyers = await another(browser, page, K.email);
+      for (const at of [undefined, a]) {
+        await openInbox(buyers, at);
+        await expect(rowOf(buyers, a), "K has an owner's conversation").toHaveCount(0);
+        for (const kept of [a.name, "Căn này còn không em"])
+          await expect(buyers.locator("body"), "K reads an owner").not.toContainText(kept);
       }
+      await buyers.context().close();
       // The two who look after the whole company read it (row ZL-3); only the team lead may look an owner up.
       for (const [role, finds] of [
         ["TeamLead", 200],
@@ -671,8 +671,8 @@ export const SCENES = {
         );
         await theirs.context().close();
       }
-      // A list agent of the same company who keeps no unit of the owner, and one of another company.
-      for (const other of [w.E, next.agent]) {
+      // A list agent of the same company who keeps no unit of the owner, one of another company, and the buyer's agent.
+      for (const other of [w.E, next.agent, K]) {
         const theirs = await another(browser, page, other.email);
         const said = await door(theirs, "GET", "/inbox");
         expect(said.status).toBe(200);

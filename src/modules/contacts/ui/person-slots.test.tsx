@@ -2,7 +2,7 @@
 // Row ZL-4: where the contacts and the owner part put what another module lends them. The stand-in below is no module of the
 // product: the places have to hold for whatever a page lends. That nothing changes without a provider was compared byte by
 // byte when the places were added; the shape that comparison rests on is pinned here.
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -401,5 +401,20 @@ describe("the contacts", () => {
     answer({});
     expect(await door.refresh!()).toStrictEqual({ ok: true, due: null });
     vi.unstubAllGlobals();
+  });
+
+  it("while the contact is edited: under its numbers, and nowhere before that", async () => {
+    const row = show({
+      ...slots,
+      underEdit: (person) => <p data-testid="under-edit">{person.contactId}</p>,
+    });
+    fireEvent.click(document.querySelector(`[data-record-open="${row.id}"]`)!);
+    await waitFor(() => expect(record()).not.toBeNull());
+    expect(screen.queryByTestId("under-edit")).toBeNull();
+    fireEvent.click(within(record() as HTMLElement).getByRole("button", { name: WORDS.edit }));
+    const hint = await screen.findByTestId("under-edit");
+    expect(hint.textContent).toBe(row.id);
+    const field = (name: string) => record()!.querySelector(`[data-edit-field="${name}"]`)!;
+    expect(after(field("phone-0"), hint)).toBe(true);
   });
 });

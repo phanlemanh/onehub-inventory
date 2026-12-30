@@ -38,7 +38,9 @@ export default async function FrameLayout({ children }: { children: React.ReactN
   // The places are shown to a signed-in person, and on the sample company of a development machine (row IA-3: the
   // column holds places only, so the sample must have them to be measured).
   const placesShown = session !== null || (source.kind === "ready" && !source.live);
+  const roles = session?.roles ?? [];
   const nav = navFor({
+    roles,
     // The inventory by place (row 2d): one group per project, its complexes and buildings, read from the grid's rows.
     geography: placesShown
       ? geoSections(geoTree(rows, data ? placesOf(data) : []), {
@@ -56,7 +58,6 @@ export default async function FrameLayout({ children }: { children: React.ReactN
         companies: session.companies,
       }
     : null;
-  const roles = session?.roles ?? [];
   const owner = session?.company ? tabOwner(session.userId, session.company.id) : "";
   const settingsShortcut = account ? { title: label("Settings"), href: PROFILE_HREF } : undefined;
   const canSearch = searchShownFor(nav, roles);

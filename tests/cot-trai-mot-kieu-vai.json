@@ -51,6 +51,10 @@
       "groups": [["/inventory"]]
     },
     {
+      "rail": "/inbox",
+      "groups": []
+    },
+    {
       "rail": "/contacts",
       "groups": [
         ["/contacts"],

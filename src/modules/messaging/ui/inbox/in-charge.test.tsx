@@ -7,6 +7,7 @@ import type { Role } from "@/generated/ontology";
 import { LABELS } from "@/generated/labels";
 import { SessionRoles } from "@/modules/identity/ui";
 
+import { BUYER_COPY } from "../../buyer-copy";
 import type { InCharge } from "../../places";
 import { Drafts, InboxDrafts } from "./drafts";
 import { givenTo, InChargeBox, inChargeNames } from "./in-charge";
@@ -712,6 +713,14 @@ describe("choosing", () => {
 });
 
 describe("when it could not be given", () => {
+  it("they turned out to be a buyer meanwhile: says where whoever looks after them is changed", async () => {
+    answers = [refused("buyer")];
+    render(ui(talk()));
+    await choose("[Tên] E");
+    expect(told()).toEqual([BUYER_COPY["buyer-not-assigned"]]);
+    expect(onChanged).toHaveBeenCalledOnce();
+  });
+
   it.each([
     [{ by: "[Tên] H", to: "[Tên] E" }, "[Tên] H vừa giao cuộc này cho [Tên] E."],
     [{ by: "[Tên] H", to: null }, "[Tên] H vừa bỏ giao cuộc này."],

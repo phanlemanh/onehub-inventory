@@ -5,6 +5,7 @@ links:
   [
     ontology/entities/MessagingRelation.yaml,
     wiki/decisions/0102-quan-he-zalo.md,
+    wiki/decisions/0105-hop-thu-cho-khach-mua.md,
     wiki/entities/messaging-channel.md,
   ]
 sources:
@@ -23,9 +24,10 @@ số điện thoại hay mã người dùng Zalo. Riêng của ta; RESO không c
 
 ## Rules
 
-- Mỗi lần tìm và mỗi lời mời sinh ra từ một lần bấm của một Đầu chủ hay Trưởng nhóm, cho đúng một người (SP-3).
-- Đầu chủ đang giữ một căn của chủ nhà ấy đọc, tìm và mời được; Trưởng nhóm làm được với mọi liên hệ của sàn không chỉ là
-  khách mua. Người phụ trách liên hệ mà không giữ căn, người được giao cuộc và Quản trị sàn thì không.
+- Mỗi lần tìm và mỗi lời mời sinh ra từ một lần bấm của một Đầu chủ, Đầu khách hay Trưởng nhóm, cho đúng một người (SP-3).
+- Đầu chủ đang giữ một căn của chủ nhà ấy đọc, tìm và mời được; Trưởng nhóm làm được với mọi liên hệ của sàn.
+- Đầu khách đọc, tìm và mời được khách mua mình phụ trách, chỉ khi người ấy không đang đứng tên căn nào (hàng ZL-8a).
+- Người được giao cuộc và Quản trị sàn thì không làm được việc nào trong ba việc ấy.
 - Đã mời thì 30 ngày không mời lại, tính theo chủ nhà, ai bấm và mời ở số nào cũng vậy. Từ ngày 31 phải tìm lại trước.
 - Lời mời chưa rõ đã đi hay chưa thì phải tìm lại trước khi mời tiếp. Tìm lại mà Zalo báo sàn đã mời thì thành «Đã mời».
 - Mỗi ngày cả sàn gửi nhiều nhất 20 lời mời, theo ngày Việt Nam.
@@ -46,3 +48,4 @@ số điện thoại hay mã người dùng Zalo. Riêng của ta; RESO không c
 - 2026-12-24: khai ở hàng ZL-4 (`so-co-zalo-va-ket-ban`), quyết định 0102.
 - 2026-12-25: chủ kho cho dịch vụ Zalo đọc và ghi bảng này, và chốt không ai sửa hay xoá bằng tay («Duyệt cả ba»).
 - 2026-12-25: hàng ZL-3 (`hop-thu-giao-va-quyen`) mở việc đọc, tìm và mời cho Trưởng nhóm, chủ kho đã duyệt.
+- 2026-12-30: hàng ZL-8a (`ket-ban-va-nhan-tin-khach`), quyết định 0105: Đầu khách đọc, tìm và mời khách mua mình phụ trách.

@@ -4,11 +4,12 @@
 import { buildSampleContacts, CONTACT_TYPE_SEPARATOR } from "@/modules/contacts";
 import type { Scope } from "@/modules/identity";
 import type { InventoryData } from "@/modules/listings";
-import { sampleZaloPeople, type ZaloPeople } from "@/modules/messaging";
+import { sampleZaloBuyers, sampleZaloPeople, type ZaloPeople } from "@/modules/messaging";
 
 /**
  * Whom the stand-in viewer may look up, each once: the owners of the units they keep, or with the scope of a company
- * everybody who does not only buy (row ZL-3).
+ * everybody who does not only buy (row ZL-3). In a state of buyers (row ZL-8a) it is those who only buy: all of them for a whole
+ * company, else all but the last, who is a colleague's.
  */
 export function samplePeople(
   data: InventoryData,
@@ -18,6 +19,9 @@ export function samplePeople(
   if (!state) return null;
   const listingIds = data.current.map((l) => l.id);
   const { contacts, owners } = buildSampleContacts({ companyId: "", listingIds });
+  const buyers = contacts.filter((c) => c.contactTypes === "Buyer").map((c) => c.id);
+  const ofBuyers = sampleZaloBuyers(state, scope === "company" ? buyers : buyers.slice(0, -1));
+  if (ofBuyers) return ofBuyers;
   const theirs =
     scope === "company"
       ? contacts

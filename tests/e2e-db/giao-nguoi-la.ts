@@ -154,7 +154,8 @@ scene("E6 · khách mua nhắn tới, và ba ca không gửi được", 420_000,
 
   const bought = await writes(w, "zalo-mua", "chuoi-khach-mua");
   await openInbox(page);
-  await expect(rowOfTalk(page, bought), "a buyer who wrote is nowhere").toContainText(UNKNOWN);
+  // Row ZL-8a (AC-6): a buyer is recognised by the number they show, like an owner.
+  await expect(rowOfTalk(page, bought), "a buyer who wrote is nowhere").toContainText("[Tên] Mua");
   await openTalk(page, bought);
   await send(page, "tra-loi-khach-mua");
   await expect(entryOf(page, "tra-loi-khach-mua")).toContainText("Đã chuyển", { timeout: SEEN_MS });

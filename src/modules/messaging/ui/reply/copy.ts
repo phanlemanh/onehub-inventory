@@ -31,6 +31,8 @@ export const REPLY_COPY = {
   failed: `${NOT_YET} sản phẩm đang lỗi.`,
   not: {
     newer: `${NOT_YET} chủ nhà vừa nhắn thêm. Xem tin mới rồi ghi.`,
+    // Never which side: whoever keeps the unit is not told that its owner is a buyer as well.
+    moved: `${NOT_YET} cuộc này có tin vừa tới hay vừa được xếp lại, nên gợi ý cũ không còn chắc.`,
     changed: `${NOT_YET} ${NOUN} vừa đổi. Xem lại ${NOUN} rồi ghi.`,
     "not-keeper": `${NOT_YET} bạn không còn giữ ${NOUN} này.`,
     locked: `${NOT_YET} cuộc này đang khoá gửi, chưa chắc người nhắn là chủ nhà.`,

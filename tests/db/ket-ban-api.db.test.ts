@@ -4,6 +4,7 @@
 import { randomUUID } from "node:crypto";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { person } from "./khach-world";
 
 vi.mock("server-only", () => ({}));
 
@@ -21,6 +22,7 @@ import {
   accountOf,
   as,
   bring,
+  type Company,
   connect,
   contact,
   conversationOf,
@@ -46,7 +48,6 @@ import {
   saw,
   settle,
   unit,
-  type Company,
 } from "./hop-thu-world";
 
 const worlds: World[] = [];
@@ -746,8 +747,9 @@ describe("doc hong", () => {
       "one read per row",
     ).toHaveLength(1);
     expect(sixty.reads, "a statement more for every owner").toHaveLength(one.reads.length);
-    // The connection, the name of the brokerage, and the owners with the conversation a record opens for each (row ZL-5).
-    expect(sixty.reads).toHaveLength(3);
+    // The connection, whether the person has to do with buyers (row ZL-8a), the name of the brokerage, and the owners with the
+    // conversation a record opens for each (row ZL-5).
+    expect(sixty.reads).toHaveLength(4);
   });
 
   it("the relations cannot be read, then not even the connection: the page's transaction goes on", async () => {
@@ -782,7 +784,7 @@ describe("beside the contacts", () => {
     return (await answer.json()) as ContactList & { beside: ZaloPeople | null };
   };
 
-  it("the list carries one's own owners and nobody else's; a team lead has every owner, and no buyer", async () => {
+  it("the list carries one's own owners and nobody else's; a team lead has everybody", async () => {
     const w = await make("canh_danh_sach");
     const mine = await owner(w, 11);
     const theirs = await owner(w, 12, "X");
@@ -790,17 +792,15 @@ describe("beside the contacts", () => {
     expect(got.contacts.map((c) => c.id)).toEqual(expect.arrayContaining([mine]));
     expect(Object.keys(got.beside!.relations!)).toEqual([mine]);
     expect(Object.keys((await list(w, "X", "own")).beside!.relations!)).toEqual([theirs]);
-    // Row ZL-3 (AC-2): a team lead has the owners of every unit. Somebody who only buys is in the list and not in the column.
-    const buyer = await contact(w, [number(13)]);
-    await as(w, "TL", (c) =>
-      c.query(
-        "update contacts set contact_types = '{Buyer}', updated_by = $2, version = version + 1 where id = $1",
-        [buyer, w.id.TL],
-      ),
-    );
+    // Row ZL-3 (AC-2): a team lead has the owners of every unit. Row ZL-8a: and every buyer, who is told apart; a list agent has none.
+    const buyer = await person(w, ["Buyer"]);
     const lead = await list(w, "TL", "company");
     expect(lead.contacts.map((c) => c.id).sort()).toEqual([mine, theirs, buyer].sort());
-    expect(Object.keys(lead.beside!.relations!).sort()).toEqual([mine, theirs].sort());
+    expect(Object.keys(lead.beside!.relations!).sort()).toEqual([mine, theirs, buyer].sort());
+    expect(
+      Object.entries(lead.beside!.relations!).flatMap(([id, seen]) => (seen.buyer ? [id] : [])),
+    ).toEqual([buyer]);
+    expect(Object.keys((await list(w, "LA", "own")).beside!.relations!)).toEqual([mine]);
     expect((await list(w, "CA", "company")).beside, "the company admin").toBeNull();
   });
 });

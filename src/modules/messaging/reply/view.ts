@@ -51,7 +51,7 @@ export interface ReadingView {
   perDay: number;
 }
 
-export type NotRecorded = "newer" | "changed" | "not-keeper" | "locked";
+export type NotRecorded = "newer" | "moved" | "changed" | "not-keeper" | "locked";
 
 export type Pressed =
   /** Now, or before with the same content. */

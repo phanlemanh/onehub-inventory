@@ -122,6 +122,13 @@ describe("cua tra loi", () => {
       await call("inbox.note", talk, { ...id(), text: "ghi chú" });
       await call("inbox.send", talk, { ...id(), text: "chào anh chị" });
       await call("inbox.mark", talk, { status: "open", seenSeq: 0 });
+      // Row ZL-8a: placing a line on a side.
+      const { id: heardLine } = await one<{ id: string }>(
+        w,
+        "select id from conversation_entries where conversation_id = $1 and kind = 'in' limit 1",
+        [talk],
+      );
+      await call("inbox.tag", talk, { side: "list" }, "", heardLine);
       for (const [door, body] of [
         ["people.lookContact", { contactId: A }],
         ["people.lookNumber", { listingId: listing, phone: TYPED }],

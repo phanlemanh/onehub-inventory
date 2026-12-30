@@ -19,15 +19,16 @@ const permittedFor = (roles: readonly Role[]) => (action: string, mine: boolean)
 const barNames = (items: readonly NavItem[], roles: readonly Role[]) =>
   bottomBarItems(items, roles, permittedFor(roles)).map((i) => i.title);
 
-/** The entry list as it is, and one where Hôm nay and Đã gửi need the import right, for a role opening Bảng hàng alone. */
+/** The entry list as it is, and one where Hôm nay, Hộp thư and Đã gửi need the import right, for a role opening Bảng hàng alone. */
 const ONLY_INVENTORY: NavItem[] = NAV.map((i) =>
-  i.href === "/" || i.href === "/sent" ? { ...i, action: "importListings" } : i,
+  ["/", "/inbox", "/sent"].includes(i.href) ? { ...i, action: "importListings" } : i,
 );
 
 const MATRIX: { roles: Role[]; wanted: string[]; items?: NavItem[]; name?: string }[] = [
   // Row ZL-2 (AC-10): the inbox is third in the bar, for the list agent; row ZL-3 (AC-1): for the team lead and the company admin too.
   { roles: ["ListAgent"], wanted: ["Hôm nay", "Bảng hàng", "Hộp thư"] },
-  { roles: ["BuyerAgent"], wanted: ["Hôm nay", "Bảng hàng"] },
+  // Row ZL-8a (AC-1): and for the buyer's agent.
+  { roles: ["BuyerAgent"], wanted: ["Hôm nay", "Bảng hàng", "Hộp thư"] },
   { roles: ["TeamLead"], wanted: ["Hôm nay", "Bảng hàng", "Hộp thư"] },
   // Row 16 d-74: Đã gửi needs listShareLinks; the company admin, and a person with no role, hold none.
   { roles: ["CompanyAdmin"], wanted: ["Hôm nay", "Bảng hàng", "Hộp thư"] },

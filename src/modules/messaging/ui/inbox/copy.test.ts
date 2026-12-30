@@ -208,6 +208,8 @@ describe("the sentences of the state table, word for word", () => {
       found: "nothing",
       error: "whole",
       "signed-out": "not in the table",
+      // Of row ZL-8a, held by buyer-copy.test.ts.
+      "buyer-day-full": "not in the table",
     };
     for (const [end, how] of Object.entries(ENDS) as [Lookup, string][]) {
       const sentence = lookupSentence(end);

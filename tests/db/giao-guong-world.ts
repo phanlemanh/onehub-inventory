@@ -299,19 +299,36 @@ const CONDITION =
   /(?:\b\w+\.)?company_id\s*=\s*(?:app\.current_company_id\(\)|(?:new|old|\w+|\(\w+\))\.company_id|p_company|v_company)/gi;
 const BESIDE = 130;
 
-/** Every one of them in what these migrations define, in the last version of it. */
+const ROOT = resolve("db/migrations");
+const DEFINES = /create (?:or replace )?function\s+app\.(\w+)/gi;
+const textOf = (files: string[]) =>
+  files.map((f) => readFileSync(resolve(ROOT, f), "utf8")).join("\n");
+/**
+ * What a migration after these writes again or drops. Those bodies are another row's: khach-hai-san.db.test.ts takes each condition of
+ * migrations 079 and 082 to 084 out in turn.
+ */
+export function writtenAgain(migrations: RegExp): Set<string> {
+  const files = readdirSync(ROOT).toSorted();
+  const last = files.findLast((f) => migrations.test(f))!;
+  const after = textOf(files.filter((f) => f > last));
+  return new Set(
+    [DEFINES, /drop function\s+(?:if exists\s+)?app\.(\w+)/gi].flatMap((re) =>
+      [...after.matchAll(re)].map((m) => m[1]!),
+    ),
+  );
+}
+
+/** Every one of them in what these migrations define and no later one writes again. */
 export async function conditions(w: World, migrations: RegExp): Promise<Condition[]> {
-  const root = resolve("db/migrations");
-  const text = readdirSync(root)
-    .filter((f) => migrations.test(f))
-    .map((f) => readFileSync(resolve(root, f), "utf8"))
-    .join("\n");
-  const named = (re: RegExp) => [...new Set([...text.matchAll(re)].map((m) => m[1]!))];
+  const text = textOf(readdirSync(ROOT).filter((f) => migrations.test(f)));
+  const again = writtenAgain(migrations);
+  const named = (re: RegExp) =>
+    [...new Set([...text.matchAll(re)].map((m) => m[1]!))].filter((name) => !again.has(name));
   const functions = await rows<{ name: string; body: string }>(
     w,
     `select proname as name, pg_get_functiondef(oid) as body from pg_proc
       where pronamespace = 'app'::regnamespace and proname = any ($1) order by oid::regprocedure::text`,
-    [named(/create (?:or replace )?function\s+app\.(\w+)/gi)],
+    [named(DEFINES)],
   );
   const policies = await rows<{ name: string; on: string; body: string }>(
     w,

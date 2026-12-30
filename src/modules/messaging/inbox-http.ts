@@ -14,6 +14,7 @@ import {
   markConversation,
   readConversation,
   readInbox,
+  setEntrySide,
 } from "./conversation-store";
 import type { OpenDeps } from "./reply/store";
 import { errorCode } from "./service-http";
@@ -42,6 +43,8 @@ export type InboxHandlers = {
   card(req: Request, id: string, listing: string, words: PublicWords): Promise<Response>;
   note: OfOne;
   mark: OfOne;
+  /** Which side of a deal one line of a conversation belongs to (row ZL-8a). */
+  tag(req: Request, id: string, entry: string): Promise<Response>;
   find(req: Request): Promise<Response>;
   task: OfOne;
 };
@@ -51,11 +54,17 @@ const STATUS = {
   forbidden: 403,
   "bad-request": 400,
   "not-found": 404,
+  "assignment-paused": 404,
   conflict: 409,
   "server-error": 500,
 } as const;
 type Problem = keyof typeof STATUS;
-const error = (code: Problem) => Response.json({ error: code }, { status: STATUS[code] });
+/** An assignment that stands still is no conversation to read, with the reason beside it (row ZL-8a). */
+const error = (code: Problem) =>
+  Response.json(
+    code === "assignment-paused" ? { error: "not-found", why: code } : { error: code },
+    { status: STATUS[code] },
+  );
 
 const refused = (why: unknown, more: object = {}) =>
   Response.json({ error: "conflict", why, ...more }, { status: 409 });
@@ -89,6 +98,7 @@ const Sent = z.union([
   }),
 ]);
 const Marked = z.strictObject({ status: z.enum(["open", "done"]), seenSeq: Seq });
+const Side = z.strictObject({ side: z.enum(["list", "buyer"]) });
 const Find = z.union([
   z.strictObject({ requestId: Id, contactId: Id, phone: z.number().int().min(0) }),
   z.strictObject({ requestId: Id, conversationId: Id }),
@@ -217,6 +227,12 @@ export function createInboxHandlers(deps: ConversationDeps): InboxHandlers {
       addNote(client, who, id, body),
     ),
     mark: handler("changeConversationStatus", json, Marked, markConversation),
+    tag: (req, id, entry) =>
+      Id.safeParse(entry).success
+        ? handler("setEntrySide", json, Side, (client, of, { side }) =>
+            setEntrySide(client, of, entry, side),
+          )(req, id)
+        : Promise.resolve(error("not-found")),
     find: (req) => find(req, null),
     task: handler(
       "findOwnerOnZalo",

@@ -184,6 +184,8 @@ const OWNED_BY_ANOTHER_ROLE: Record<string, string> = {
   messaging_confirm: "quy_hang_messaging",
   // Row ZL-5 (migration 078).
   messaging_may_send: "quy_hang_messaging",
+  // Row ZL-8a (migration 083, the owner's word of 25/12: ket-ban-va-nhan-tin-khach d-20261225T135315Z-71).
+  messaging_inviters: "quy_hang_messaging",
   // Row ZL-5 (a file 079 of its own): what became of one's own presses.
   messaging_stored: "quy_hang_messaging",
 };
@@ -233,14 +235,18 @@ async function checkIdentityRoleNarrow(w: World): Promise<number> {
   // and contacts are column grants only (migration 039 took back the whole-table read 038 gave), not listed here.
   // Row ZL-3 (migration 074, the plan the owner approved at Gate 1.5, hop-thu-giao-va-quyen d-20261224T142617Z-108): it writes
   // where each number of a contact comes from, and deletes those rows when a contact is erased.
+  // Row ZL-8a (migrations 082 and 083, the owner's word of 25/12: ket-ban-va-nhan-tin-khach d-20261225T084954Z-53): it keeps what each
+  // side of a conversation has and deletes a side with no line left; it notes which tasks are about a buyer, and deletes none.
   // Nothing else, and no other DELETE.
   const allowedByTable: Record<string, string[]> = {
     admin_events: ["INSERT", "SELECT"],
     companies: ["SELECT"],
     company_members: ["INSERT", "SELECT", "UPDATE"],
     contact_numbers: ["DELETE", "INSERT", "SELECT", "UPDATE"],
+    conversation_sides: ["DELETE", "INSERT", "SELECT", "UPDATE"],
     member_handover_items: ["INSERT", "SELECT", "UPDATE"],
     member_handovers: ["INSERT", "SELECT", "UPDATE"],
+    messaging_buyer_tasks: ["INSERT", "SELECT", "UPDATE"],
   };
   for (const g of grants) {
     if (!allowedByTable[g.t]?.includes(g.p)) {
@@ -666,13 +672,16 @@ describe("dang-nhap (Postgres của dãy)", () => {
     // app.erase_photos_by_source, which no role may call; the owner's word at Gate 1.5,
     // _acceptance/the-can-va-anh-chu-gui/decisions.jsonl d-20261225T001345Z-54): 64 + 2; and its two of migration 081
     // (contact_photos_erased, by trigger, the same approval; unit_card_refusal_at_grant, d-20261225T140224Z-62): 66 + 2; and what a
-    // removed contact sent, asked before their data is erased (081: photo_keys_of_removed_contact, d-20261226T005548Z-77): 68 + 1.
-    // And whose a number is that a stranger gave (077 again, messaging_claimed_is), counted last: + 1;
-    // and row ZL-6's «has this owner a unit you do not keep» (migration 085: app.owner_has_unit_elsewhere; the owner's yes at
-    // Gate 1.5, _acceptance/tra-loi-thanh-ket-qua-goi/decisions.jsonl d-20261224T230822Z-42): 70 + 1,
-    // and its names of everybody who ever was of the brokerage, to hide them (app.reply_names_to_hide; the owner's yes on
-    // 2026-12-26, same ledger d-20261226T041414Z-110): 71 + 1.
-    expect(await checkIdentityRoleNarrow(w)).toBe(72);
+    // removed contact sent, asked before their data is erased (081: photo_keys_of_removed_contact, d-20261226T005548Z-77): 68 + 1;
+    // and row ZL-8a (ket-ban-va-nhan-tin-khach): the twelve its table of rights names (d-20261225T084954Z-53) and eleven inner ones
+    // (one line each, d-20261225T135315Z-60 to -70), while 083 drops two of row ZL-3 that stood in until it came
+    // (messaging_only_buys, messaging_number_withheld): 69 + 23 - 2.
+    // And whose a number is that a stranger gave (077 again, messaging_claimed_is), counted last: + 1.
+    // And row ZL-6's «has this owner a unit you do not keep» (085: app.owner_has_unit_elsewhere; the owner's yes at Gate 1.5,
+    // _acceptance/tra-loi-thanh-ket-qua-goi/decisions.jsonl d-20261224T230822Z-42) and its names of everybody who ever was of the
+    // brokerage, to hide them (app.reply_names_to_hide; the owner's yes on 2026-12-26, d-20261226T041414Z-110): + 2;
+    // and whether all that was said is the owner's (086: app.reply_all_owners; waits for the owner's word): + 1.
+    expect(await checkIdentityRoleNarrow(w)).toBe(94);
   });
 });
 

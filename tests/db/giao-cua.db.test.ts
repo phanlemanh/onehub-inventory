@@ -633,12 +633,14 @@ describe("reading somebody unknown", () => {
     expect(await listed(w, "LA"), "the owner's keeper sees somebody unknown").toEqual([]);
   });
 
-  it("the number of a buyer: not offered to look up, since the press would be refused", async () => {
+  it("the number of a buyer: offered to look up to the team lead, who has the buyers of everybody (row ZL-8a)", async () => {
     const { w, id } = await make("doc_mua");
     await change(w, await contact(w, [NEW]), "contact_types = '{Buyer}'");
     await save(w, "TL", id);
-    expect(await read(w, "TL", id)).toMatchObject({ sender: { claim: "unchecked" }, block: null });
-    expect(await read(w, "TL", id)).not.toMatchObject({ sender: { find: true } });
+    expect(await read(w, "TL", id)).toMatchObject({
+      sender: { claim: "unchecked", find: true },
+      block: null,
+    });
   });
 
   it("thirty days without being saved: gone from the list and from its address", async () => {

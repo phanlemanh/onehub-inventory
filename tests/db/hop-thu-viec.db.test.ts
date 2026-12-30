@@ -734,10 +734,11 @@ describe("mat ket noi", () => {
       account: HASH,
       held: false,
       room: { "find-user": true, "ask-friend": true },
+      // Row ZL-8a: the buyers' share of the day; the door passes it on only to whoever may look a buyer up.
+      buyerRoom: { "find-user": true, "ask-friend": true },
     });
-    expect(await state(w, "BA")).toBeNull();
-    // Row ZL-3: whoever reads conversations is told how the connection is.
-    for (const who of ["TL", "CA"] as const)
+    // Rows ZL-3 and ZL-8a: whoever reads conversations is told how the connection is.
+    for (const who of ["TL", "CA", "BA"] as const)
       expect(await state(w, who)).toMatchObject({ state: "connected" });
     await bring(w, await message(w, "u-la", "Chào sàn"));
     expect(await state(w, "LA")).toMatchObject({ held: true });

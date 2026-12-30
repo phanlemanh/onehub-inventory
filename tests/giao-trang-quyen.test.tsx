@@ -14,13 +14,18 @@ vi.mock("../src/modules/identity/server", () => ({
 
 afterEach(cleanup);
 
+// Row ZL-8a (ket-ban-va-nhan-tin-khach): a buyer's agent has the first six for the buyers they look after.
 const WANTED: Record<string, string> = {
-  viewConversations: "Đầu chủ: Của tôi · Trưởng nhóm: Toàn sàn · Quản trị sàn: Toàn sàn",
-  sendMessage: "Đầu chủ: Của tôi · Trưởng nhóm: Toàn sàn · Quản trị sàn: Toàn sàn",
-  addInternalNote: "Đầu chủ: Của tôi · Trưởng nhóm: Toàn sàn · Quản trị sàn: Toàn sàn",
-  changeConversationStatus: "Đầu chủ: Của tôi · Trưởng nhóm: Toàn sàn · Quản trị sàn: Toàn sàn",
-  findOwnerOnZalo: "Đầu chủ: Của tôi · Trưởng nhóm: Toàn sàn",
-  sendFriendInvitation: "Đầu chủ: Của tôi · Trưởng nhóm: Toàn sàn",
+  viewConversations:
+    "Đầu chủ: Của tôi · Đầu khách: Của tôi · Trưởng nhóm: Toàn sàn · Quản trị sàn: Toàn sàn",
+  sendMessage:
+    "Đầu chủ: Của tôi · Đầu khách: Của tôi · Trưởng nhóm: Toàn sàn · Quản trị sàn: Toàn sàn",
+  addInternalNote:
+    "Đầu chủ: Của tôi · Đầu khách: Của tôi · Trưởng nhóm: Toàn sàn · Quản trị sàn: Toàn sàn",
+  changeConversationStatus:
+    "Đầu chủ: Của tôi · Đầu khách: Của tôi · Trưởng nhóm: Toàn sàn · Quản trị sàn: Toàn sàn",
+  findOwnerOnZalo: "Đầu chủ: Của tôi · Đầu khách: Của tôi · Trưởng nhóm: Toàn sàn",
+  sendFriendInvitation: "Đầu chủ: Của tôi · Đầu khách: Của tôi · Trưởng nhóm: Toàn sàn",
   assignConversation: "Trưởng nhóm: Toàn sàn · Quản trị sàn: Toàn sàn",
   saveSenderAsContact: "Đầu chủ: Của tôi · Trưởng nhóm: Toàn sàn",
   unlockConversation: "Trưởng nhóm: Toàn sàn",

@@ -68,22 +68,45 @@ function alone<T>(file: string, work: () => T): T {
 }
 
 type Entry = { call: string; most: number; at: string } | { call: string; cost: number };
+interface Spent {
+  usd: number;
+  calls: number;
+}
+
+/** What one ledger holds. A line that names no cost would let every later call through, so it stops the run. */
+function spentIn(file: string): Spent {
+  const of = new Map<string, number>();
+  for (const line of readFileSync(file, "utf8").split("\n").filter(Boolean)) {
+    const e = JSON.parse(line) as Entry;
+    const usd: unknown = "most" in e ? e.most : e.cost;
+    if (!e.call || typeof usd !== "number" || !(usd >= 0))
+      throw new Error(`refused: a line of ${file} names no call or no cost`);
+    of.set(e.call, usd);
+  }
+  return { usd: [...of.values()].reduce((a, b) => a + b, 0), calls: of.size };
+}
+
+/** What an earlier row spent under the same ceiling. Not found or empty is never taken for nothing spent. */
+function spentBefore(file: string): Spent {
+  const spent = existsSync(file) ? spentIn(file) : null;
+  if (!spent?.calls) throw new Error(`refused: ${file} does not say what was spent before`);
+  return spent;
+}
 
 export class Purse {
   constructor(
     private readonly file: string,
     private readonly ceiling: Ceiling,
+    /** Ledgers of earlier rows that count under this ceiling: read, never written. */
+    private readonly earlier: readonly string[] = [],
   ) {}
 
   /** Read from the file every time: another run may have written to it. */
-  spent(): { usd: number; calls: number } {
-    const of = new Map<string, number>();
-    const text = existsSync(this.file) ? readFileSync(this.file, "utf8") : "";
-    for (const line of text.split("\n").filter(Boolean)) {
-      const e = JSON.parse(line) as Entry;
-      of.set(e.call, "most" in e ? e.most : e.cost);
-    }
-    return { usd: [...of.values()].reduce((a, b) => a + b, 0), calls: of.size };
+  spent(): Spent {
+    const own = existsSync(this.file) ? spentIn(this.file) : { usd: 0, calls: 0 };
+    return this.earlier
+      .map(spentBefore)
+      .reduce((sum, s) => ({ usd: sum.usd + s.usd, calls: sum.calls + s.calls }), own);
   }
 
   /** Writes the call down, or says false: the ceiling would be passed, and nothing may be sent. */

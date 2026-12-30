@@ -2,7 +2,7 @@
 
 // One entry of a conversation (row ZL-2). What the owner wrote is shown as text and nothing else: no markup, no link.
 import { CircleAlertIcon, LockIcon, RotateCcwIcon, StickyNoteIcon } from "lucide-react";
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 
 import type { OwnPress } from "@/components/candidate/own-press";
 import { Working } from "@/components/candidate/pane-state";
@@ -35,6 +35,7 @@ export function Entry({
   resent,
   own,
   onResend,
+  menu,
 }: {
   entry: WordsView;
   /** Whoever writes, where a message has no words of its own; an owner when nothing is said. */
@@ -47,6 +48,8 @@ export function Entry({
   own: OwnPress["guard"];
   /** «card-moved»: the unit it carried is not what it was when this was written, so nothing went (row ZL-7). */
   onResend: (text: string) => Promise<unknown>;
+  /** What else can be done with the line, beside its hour. */
+  menu?: ReactNode;
 }) {
   const [moved, setMoved] = useState(false);
   const side = entry.kind === "in" ? "start" : "end";
@@ -85,6 +88,7 @@ export function Entry({
               ? ` · ${INBOX_COPY.delivered}`
               : null}
           </span>
+          {menu}
         </MessageFooter>
         {failed ? (
           <div className="flex max-w-5/6 flex-wrap items-center justify-end self-end gap-2 px-3 text-xs">

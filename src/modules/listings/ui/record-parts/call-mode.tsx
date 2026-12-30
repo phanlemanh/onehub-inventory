@@ -666,9 +666,9 @@ export function CallMode({
         <RecordUnread calling />
       ) : (
         <Tabs value={tab} onValueChange={(v) => setTab(String(v))} data-slot="call-tabs">
-          {/* A record 320 px wide has no room between the four names; their own edges keep them apart. */}
+          {/* A record 320 px wide has no room between the four names, nor after the last; their own edges keep them apart. */}
           <div className="@container">
-            <div className="flex @max-xs:[&_[data-slot=tabs-list]]:gap-0">
+            <div className="flex @max-xs:[&_[data-slot=tabs-list]]:gap-0 @max-xs:[&_[data-slot=tabs-list]]:pr-0">
               <TabsList variant="line">
                 <TabsTrigger value="price">{M.tabs.price}</TabsTrigger>
                 <TabsTrigger value="missing" data-call-tab="missing">

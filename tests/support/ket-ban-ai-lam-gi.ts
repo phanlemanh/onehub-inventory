@@ -26,9 +26,10 @@ export const WHO_MAY: Record<string, Record<Layer, string> & { page: Page }> = {
   "another list agent": { ...NONE, page: "not theirs" },
   // Row ZL-3 (AC-2) gives them the owners of every unit.
   "the team lead": { ...ALL, page: "theirs" },
-  "a buyer's agent": { ...NONE, page: "nothing" },
+  // Row ZL-8a (AC-2): a buyer's agent looks up their own buyers, so the page is given what is known, and nothing of an owner.
+  "a buyer's agent": { ...NONE, page: "not theirs" },
   "the company admin": { ...NONE, page: "nothing" },
   "a team lead who is a list agent and keeps a unit of theirs": { ...ALL, page: "theirs" },
-  "no list agent any more, still named on the unit": { ...NONE, page: "nothing" },
+  "no list agent any more, still named on the unit": { ...NONE, page: "not theirs" },
   "a list agent of another company": { ...NONE, page: "not theirs" },
 };
