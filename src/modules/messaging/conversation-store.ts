@@ -7,7 +7,7 @@ import {
   readKeptUnits,
   readOwnedUnits,
   readUnitsById,
-  type KeptUnit,
+  type UnitBeside,
 } from "@/modules/listings/server";
 
 import {
@@ -15,6 +15,7 @@ import {
   endsWithLookup,
   isWaiting,
   sendBlock,
+  type CardStop,
   type ConversationView,
   type EntryView,
   type InboxView,
@@ -22,8 +23,10 @@ import {
   type Sender,
 } from "./conversation";
 import { lockView, type LockFacts, type LockView, type OpenFacts } from "./lock";
+import { readCardUnits, readMyUnits, readPhotoMarks } from "./on-line";
 import type { InCharge } from "./places";
 import { lookupScope, zaloPeopleOf } from "./relation-store";
+import { readRecorded, readUnkept, type OpenDeps } from "./reply/store";
 import { placeTask, readInboxState, type PlaceRefusal } from "./tasks";
 
 const PAGE = 50;
@@ -39,11 +42,21 @@ type EntryRow = {
   about: string | null;
   at: Date;
   delivery: Extract<EntryView, { kind: "out" }>["delivery"];
-  why: NotSentReason | null;
+  why: NotSentReason | CardStop | null;
   listing: string | null;
+  /** Of a photo that can be shown (row ZL-7). */
+  photo: string | null;
+  caption: string | null;
+  gone: boolean;
+  set: string | null;
+  place: number | null;
+  /** Of what the person of the session wrote, and of nothing else (row ZL-7). */
+  press: string | null;
 };
 const ENTRY = `e.id::text as id, e.seq::text as seq, e.kind, e.body, e.text, e.cut, e.author_name as author, e.about_name as about,
-               e.wrote_at as at, e.delivery, e.why, e.listing_id::text as listing`;
+               e.wrote_at as at, e.delivery, e.why, e.listing_id::text as listing,
+               e.photo_key::text as photo, e.caption, e.picture_gone_at is not null as gone, e.photo_set as "set", e.photo_index as place,
+               case when e.author_user_id::text = current_setting('app.user_id', true) then e.request_id::text end as press`;
 
 function entryView(row: EntryRow): EntryView {
   const base = { id: row.id, seq: Number(row.seq) };
@@ -60,23 +73,64 @@ function entryView(row: EntryRow): EntryView {
   if (row.kind === "assign")
     return { ...base, kind: "assign", author: row.author, to: row.about, at };
   if (row.kind === "confirm") return { ...base, kind: "confirm", author: row.author!, at };
-  const written = { ...base, text: row.text!, author: row.author!, at };
+  const written = {
+    ...base,
+    text: row.text!,
+    author: row.author!,
+    at,
+    ...(row.press && { press: row.press }),
+  };
   if (row.kind === "note") return { ...written, kind: "note" };
   return { ...written, kind: "out", delivery: row.delivery, ...(row.why && { why: row.why }) };
 }
 
-/** The entries of one conversation, each question with its unit and who may ask it again. */
+/** The entries of one conversation: each question with its unit and who may ask it again, each photo with where it went, each card with its unit. */
 async function entryViews(client: DbClient, rows: readonly EntryRow[]): Promise<EntryView[]> {
-  const ids = [...new Set(rows.flatMap((row) => row.listing ?? []))];
+  const cards = await readCardUnits(
+    client,
+    rows.filter((row) => row.kind === "out").map((row) => row.id),
+  );
+  const marks = await readPhotoMarks(
+    client,
+    rows.flatMap((row) => row.photo ?? []),
+  );
+  const ids = [
+    ...new Set([
+      ...rows.flatMap((row) => row.listing ?? []),
+      ...[...cards.values()].flatMap((listing) => listing ?? []),
+    ]),
+  ];
   const units = new Map((await readHolders(client, ids)).map((of) => [of.listingId, of] as const));
   return rows.map((row) => {
     const view = entryView(row);
-    if (view.kind !== "out" || !row.listing) return view;
-    // A removed unit is read by nobody. The message still asked about one: called a plain message, it could be sent again.
-    const unit = units.get(row.listing);
-    if (!unit) return { ...view, ask: { gone: true } };
-    const { unitCode, holder, mine } = unit;
-    return { ...view, ask: mine ? { unitCode, again: true } : { unitCode, holder } };
+    if (view.kind === "in" && row.photo) {
+      const photo = {
+        ...(row.caption !== null && { caption: row.caption }),
+        ...(row.gone && { gone: true as const }),
+        ...marks.get(row.photo)!,
+        ...(row.set !== null && { set: { id: row.set, index: row.place! } }),
+      };
+      return { ...view, photo };
+    }
+    if (view.kind !== "out") return view;
+    const asked = row.listing ? units.get(row.listing) : undefined;
+    const carried = cards.get(row.id);
+    const card = carried ? units.get(carried) : undefined;
+    return {
+      ...view,
+      // A removed unit is read by nobody. The message still asked about one: called a plain message, it could be sent again.
+      ...(row.listing && {
+        ask: !asked
+          ? { gone: true as const }
+          : asked.mine
+            ? { unitCode: asked.unitCode, again: true as const }
+            : { unitCode: asked.unitCode, holder: asked.holder },
+      }),
+      // Which unit it was is for who keeps it; that there was one, for everybody, because it is sent again in another way.
+      ...(carried !== undefined && {
+        card: card?.mine ? { listingId: card.listingId, code: card.unitCode } : {},
+      }),
+    };
   });
 }
 
@@ -224,6 +278,10 @@ export async function readInbox(
   };
 }
 
+const NO_REPLIES: Pick<OpenDeps, "limits" | "now"> = {
+  limits: { shut: "no-key", perDay: 0 },
+  now: () => new Date(),
+};
 const NEWEST = `select ${CONVERSATION} from conversations v where v.contact_id = $1 order by v.last_entry_at desc nulls last, v.id`;
 
 /**
@@ -231,12 +289,14 @@ const NEWEST = `select ${CONVERSATION} from conversations v where v.contact_id =
  * of the person their relation speaks of, so that the sentence and the receiver are the same person (row ZL-4). A named one
  * is found by its own id under whatever contact it stands now, so that it stays open through a merge, and with somebody
  * unknown it stands under none; `address` does not have to be that contact. Who may read it is the row rule's to say, not the
- * address's: unknown and unreadable are answered alike.
+ * address's: unknown and unreadable are answered alike. `replies`: whether owners' replies are read (row ZL-6), which is off when
+ * nobody says.
  */
 export async function readConversation(
   client: DbClient,
   address: string | null,
   of: { conversation?: string; before?: number },
+  replies: Pick<OpenDeps, "limits" | "now"> = NO_REPLIES,
 ): Promise<ConversationView | "forbidden" | "not-found"> {
   const state = await readInboxState(client);
   if (!state) return "forbidden";
@@ -274,7 +334,7 @@ export async function readConversation(
     unit: string;
   }[];
   const ids = beside.map(({ unit }) => unit);
-  const keptUnits: KeptUnit[] = await readUnitsById(client, ids);
+  const keptUnits: UnitBeside[] = await readUnitsById(client, ids);
   const where = { numberChanged: talk.numberChanged, sameAccount: talk.account === state.account };
   const closed = closedFor(where);
   const usable = talks.filter((t) => t.account === state.account && !t.numberChanged);
@@ -313,6 +373,9 @@ export async function readConversation(
     entries: await entryViews(client, entries.slice(0, PAGE).reverse()),
     more: entries.length > PAGE,
     keptUnits,
+    myUnits: contactId ? await readMyUnits(client, contactId) : [],
+    recorded: await readRecorded(client, talk.id),
+    unkept: await readUnkept(client, { id: talk.id, beside: keptUnits }, replies),
   };
 }
 
@@ -374,7 +437,7 @@ async function lookupOf(
   };
 }
 
-async function readEntry(client: DbClient, where: string, values: unknown[]) {
+export async function readEntry(client: DbClient, where: string, values: unknown[]) {
   const { rows } = await client.query(
     `select ${ENTRY} from conversation_entries e where ${where}`,
     values,

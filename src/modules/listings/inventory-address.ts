@@ -1,4 +1,4 @@
-// The words of the inventory's address that its grid and its record panel read themselves (row BL-1, decision 0108).
+// The words of the inventory's address that its grid and its record panel read themselves (row BL-1, decision 0111).
 // The proxy holds them back from Next, which then takes every filter of the inventory for one page, and hands them to
 // that page in a header of the request. A filter picked in place only rewrites the address: with the words in it Next
 // would take the page to be another one than the one it reads anew. Pure: the proxy, the page and the tests use it.

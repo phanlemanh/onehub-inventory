@@ -18,7 +18,7 @@ sources: [_acceptance/moi-truong-thu-va-ban-that/contract.md]
 Accepted, 2026-11-16. Giám sát đợt duyệt yêu cầu chạm tệp K-28 của hàng 22 «Môi trường thử và bản thật», kèm ba điều
 kiện: chỉ khớp `/proto`, đọc hướng dẫn proxy của Next 16 trước khi viết, ghi trang này.
 
-Sửa một phần, 2026-12-27, bởi `wiki/decisions/0108-bang-hang-di-qua-proxy.md`: matcher có thêm đúng một đường, `/inventory`.
+Sửa một phần, 2026-12-27, bởi `wiki/decisions/0111-bang-hang-di-qua-proxy.md`: matcher có thêm đúng một đường, `/inventory`.
 Phần còn lại giữ nguyên.
 
 ## Context

@@ -1,5 +1,5 @@
 // @vitest-environment node
-// Row BL-1, AC-10 (decision 0108): the inventory page as the server draws it, where the router tells none of the words the
+// Row BL-1, AC-10 (decision 0111): the inventory page as the server draws it, where the router tells none of the words the
 // proxy held back. The list comes filtered at once: nobody sees every unit first.
 import { renderToString } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";

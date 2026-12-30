@@ -11,7 +11,7 @@ links:
 sources: [_acceptance/bam-quay-lai-giu-bo-loc/contract.md]
 ---
 
-# 0108 Bảng hàng đi qua proxy để mọi bộ lọc là một trang với Next
+# 0111 Bảng hàng đi qua proxy để mọi bộ lọc là một trang với Next
 
 ## Status
 

@@ -56,7 +56,9 @@ vi.mock("next/navigation", () => ({
 vi.mock("sonner", () => ({
   toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn() }),
 }));
-vi.mock("../../src/modules/listings/server", () => ({
+vi.mock("../../src/modules/listings/server", async () => ({
+  // The doors of the inbox are built from it when the App Shell loads them.
+  ReplyCallBody: (await import("zod")).z.unknown(),
   mySavedViews: async () => site.views,
   mySavedView: async () => site.view,
 }));

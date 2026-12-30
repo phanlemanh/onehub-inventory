@@ -1,0 +1,33 @@
+{
+  "id": "chosen-company-zalo-3",
+  "kind": "chosen",
+  "item": "chosen:company-zalo",
+  "choices": [
+    {
+      "kind": "components",
+      "what": "the facts about what leaves the company are a plain bulleted list under the switch, always open, not folded behind a link",
+      "where": "src/modules/messaging/ui/reading-switch.tsx:83",
+      "basis": "the design says they always stand under the switch"
+    },
+    {
+      "kind": "states",
+      "what": "when the server may not read any more, a brokerage that has reading on keeps its switch, so that it can turn it off",
+      "where": "src/modules/messaging/ui/reading-switch.tsx:72",
+      "basis": "turning off always works, whatever the server may do"
+    },
+    {
+      "kind": "words",
+      "what": "two short sentences the design does not list: the switch did not turn, and it is not known whether it turned",
+      "where": "src/modules/messaging/ui/copy.ts:195",
+      "basis": "design/language.md"
+    },
+    {
+      "kind": "rules",
+      "what": "ux-copy was not used on the words of the switch: the owner approved the name of the switch and its facts at the scope gate, and chose the present second fact on 2026-12-25; the two sentences added have had no such review",
+      "where": "src/modules/messaging/ui/copy.ts:179",
+      "basis": "decision:plug-content"
+    }
+  ],
+  "chosen_on": "2026-12-26",
+  "filed": "748a1890430954f5"
+}

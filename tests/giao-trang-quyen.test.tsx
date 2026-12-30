@@ -24,6 +24,10 @@ const WANTED: Record<string, string> = {
   assignConversation: "Trưởng nhóm: Toàn sàn · Quản trị sàn: Toàn sàn",
   saveSenderAsContact: "Đầu chủ: Của tôi · Trưởng nhóm: Toàn sàn",
   unlockConversation: "Trưởng nhóm: Toàn sàn",
+  // Row ZL-6 (tra-loi-thanh-ket-qua-goi, AC-8): who keeps the unit, and nobody by their role alone.
+  readOwnerReply: "Đầu chủ: Của tôi",
+  recordOwnerReply: "Đầu chủ: Của tôi",
+  setReplyReading: "Quản trị sàn: Toàn sàn",
 };
 
 it("the page says who may do each work of the inbox, as the contract has it", async () => {

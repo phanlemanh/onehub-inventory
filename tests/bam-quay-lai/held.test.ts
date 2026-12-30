@@ -1,4 +1,4 @@
-// Row BL-1, AC-10: the words of the inventory's address held back from Next (decision 0108): what the proxy tells Next,
+// Row BL-1, AC-10: the words of the inventory's address held back from Next (decision 0111): what the proxy tells Next,
 // what it hands to the page, and that nobody else can.
 import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";

@@ -32,3 +32,5 @@ export {
   type SharedPhoto,
 } from "./public-unit";
 export { customerCopies, type CustomerCopy } from "./customer-copy";
+// Row ZL-7: the words a person typed and the card of a unit as one message.
+export { withCard } from "./with-card";

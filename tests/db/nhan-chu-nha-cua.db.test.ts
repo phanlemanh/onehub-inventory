@@ -52,6 +52,7 @@ import {
   recognise,
   rows,
   saw,
+  SCENE_PRICE,
   talk,
   task,
   unit,
@@ -109,8 +110,11 @@ function doors(w: World, who: Person, company: Company = "A") {
     });
   return {
     said: () => said.join("\n"),
-    /** Without the ids: about three random ids in a hundred have nine digits in a row, as a phone number has. */
-    saidOfPeople: () => said.join("\n").replaceAll(UUID, "<id>"),
+    /**
+     * Without the ids: about three random ids in a hundred have nine digits in a row, as a phone number has. Without the price of
+     * the scene too; any other number in that field is looked at like the rest.
+     */
+    saidOfPeople: () => said.join("\n").replaceAll(UUID, "<id>").replaceAll(SCENE_PRICE, "<price>"),
     asked: () => asked,
     list: (...press: string[]) =>
       read<AsksView>(h.list(request("GET", undefined, asking({ press })))),
@@ -817,7 +821,7 @@ describe("the drawer of one unit", () => {
     });
     const stranger = (await d.open(listing, randomUUID())).body;
     expect([stranger.why, stranger.owners.length]).toEqual(["not-owner", 2]);
-    expect(d.saidOfPeople()).not.toMatch(/\d{9}/);
+    expect(d.saidOfPeople(), "a phone number in the drawer").not.toMatch(/\d{9}/);
   });
 
   it("the connection is gone: said in a word the drawer has, and what was said stays", async () => {

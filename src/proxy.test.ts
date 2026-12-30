@@ -15,7 +15,7 @@ describe("proxy for prototype pages (decision 0043)", () => {
       expect(unstable_doesMiddlewareMatch({ config, url }), url).toBe(true);
   });
 
-  it("runs on the inventory's page (decision 0108)", () => {
+  it("runs on the inventory's page (decision 0111)", () => {
     for (const url of ["/inventory", "/inventory?role=ListAgent"])
       expect(unstable_doesMiddlewareMatch({ config, url }), url).toBe(true);
   });

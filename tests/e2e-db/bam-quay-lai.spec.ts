@@ -39,6 +39,7 @@ import {
   typeTab,
 } from "../e2e/the-loai-hinh-bang-hang-buoc";
 import { signInWithCode } from "./dang-nhap-vai";
+import { reachAddRow } from "./them-can-tren-luoi-san";
 
 // eslint-disable-next-line no-empty-pattern -- Playwright needs a destructured first argument
 test.beforeEach(({}, info) => {
@@ -1048,6 +1049,62 @@ test("ways-on · 1440: Back that closes a unit keeps the filter picked beside it
     picked.button,
   ]);
 });
+/** A photo the unit does not have: the record lets the word go from the address all the same (row ZL-7). */
+const NO_PHOTO = "00000000-0000-4000-8000-000000000000";
+/** Two units drawn in the whole list and in the list of one status, so either stays open beside that filter. */
+async function twoOfOneStatus(page: Page): Promise<string[]> {
+  const { rows } = await still(page);
+  const active = await pick(page, statusLabel("Active"));
+  const two = rows.filter((id) => active.rows.includes(id)).slice(0, 2);
+  expect(two, "control: two units of one status near the top").toHaveLength(2);
+  return two;
+}
+/** Goes to a record by its link: its own address opened, or the link pressed on another screen. */
+const LINKED = {
+  "opened at its address": (page: Page, href: string) => page.goto(href),
+  "pressed on another screen": async (page: Page, href: string) => {
+    await page.goto("/");
+    await pageReady(page);
+    // What a link of the product does when it is pressed.
+    await page.evaluate((to) => {
+      (window as unknown as { next: { router: { push(to: string): void } } }).next.router.push(to);
+    }, href);
+  },
+};
+async function byLink(
+  page: Page,
+  how: keyof typeof LINKED,
+  unit: string,
+  photo: boolean,
+): Promise<void> {
+  await LINKED[how](page, `/inventory?record=${unit}${photo ? `&photo=${NO_PHOTO}` : ""}`);
+  await expect(record(page)).toHaveAttribute("data-record-id", unit);
+  await expect
+    .poll(() => new URL(page.url()).search, { message: "the photo is still in the address" })
+    .toBe(`?record=${unit}`);
+  await still(page);
+}
+for (const how of Object.keys(LINKED) as (keyof typeof LINKED)[])
+  for (const photo of [false, true]) {
+    const what = `a link to ${photo ? "a photo of " : ""}a unit ${how}`;
+    test(`ways-on · 1440: ${what}, closed, another unit, a filter beside it, Back: the filter stays`, async ({
+      browser,
+    }) => {
+      const page = await open(browser, 1440, "/inventory");
+      const [unit, other] = await twoOfOneStatus(page);
+      await byLink(page, how, unit!, photo);
+      await record(page).locator('[data-slot="record-panel-close"]').click();
+      await expect(record(page)).toHaveCount(0);
+      await page.locator(`[data-record-open="${other}"]:visible`).first().click();
+      await expect(record(page)).toHaveAttribute("data-record-id", other!);
+      const picked = await pick(page, statusLabel("Active"));
+      await page.goBack();
+      await expect(record(page)).toHaveCount(0);
+      const now = await still(page);
+      expect(listOf(now), "the filter picked beside the unit went").toBe(listOf(picked));
+      expect(query(page).get("status"), "the address and the list apart").toBe("Active");
+    });
+  }
 test("ways-on · 1440: a filter typed and taken away fast keeps its box", async ({ browser }) => {
   const page = await open(browser, 1440, "/inventory");
   const box = page.getByLabel(GRID_COPY.sheet.filterLabel(label("Unit"))).first();
@@ -1892,6 +1949,231 @@ for (const own of ["a newer", "an older"])
     expect(listOf(now)).toBe(listOf(left));
     expect(now.address, "the address and the list apart").toBe("?status=Active");
   });
+
+/** The page read again, as every save of the page ends: waits for the answer. */
+async function readAgain(page: Page): Promise<void> {
+  const answered = page.waitForResponse(
+    (r) =>
+      new URL(r.url()).pathname === "/inventory" &&
+      r.url().includes("_rsc=") &&
+      !("next-router-prefetch" in r.request().headers()),
+  );
+  await page.evaluate(() =>
+    (window as unknown as { next: { router: { refresh(): void } } }).next.router.refresh(),
+  );
+  await (await answered).finished();
+  await page.waitForTimeout(400);
+}
+/** The page read again after a filter, where the person goes then, and what they have to find there. */
+const ONWARD: Record<string, (page: Page, left: Seen, whole: Seen) => Promise<void>> = {
+  // The walk that found the fault of decision 0111: 9 of 17 went wrong on the product of before it.
+  "a unit opened and read again, Back, the entry": async (page, left, whole) => {
+    if (await record(page).isVisible()) {
+      await record(page).locator('[data-slot="record-panel-close"]').click();
+      await expect(record(page)).toHaveCount(0);
+    }
+    await page.locator("[data-record-open]:visible").first().click();
+    await expect(record(page)).toBeVisible();
+    await readAgain(page);
+    await page.goBack();
+    expect(listOf(await still(page)), "Back").toBe(listOf(left));
+    await entry(page).click();
+    await expect
+      .poll(() => new URL(page.url()).search, { message: "the entry does nothing" })
+      .toBe("");
+    expect(listOf(await still(page)), "the entry").toBe(listOf(whole));
+  },
+  "the entry": async (page, left, whole) => {
+    await readAgain(page);
+    expect(await still(page), "read again").toEqual(left);
+    await entry(page).click();
+    await expect.poll(() => new URL(page.url()).search).toBe("");
+    expect(listOf(await still(page))).toBe(listOf(whole));
+  },
+  "another screen, Back": async (page, left) => {
+    await readAgain(page);
+    expect(await still(page), "read again").toEqual(left);
+    expect(await awayAndBack(page)).toEqual(left);
+    await expect(record(page)).toHaveCount(query(page).has("record") ? 1 : 0);
+  },
+  "another screen, Back, the entry": async (page, left, whole) => {
+    await readAgain(page);
+    expect(await still(page), "read again").toEqual(left);
+    expect(await awayAndBack(page)).toEqual(left);
+    await entry(page).click();
+    await expect.poll(() => new URL(page.url()).search).toBe("");
+    expect(listOf(await still(page))).toBe(listOf(whole));
+  },
+  "Back, Forward": async (page, left) => {
+    await readAgain(page);
+    expect(await still(page), "read again").toEqual(left);
+    await page.goBack();
+    await page.waitForTimeout(700);
+    await page.goForward();
+    expect(await still(page)).toEqual(left);
+    await expect(record(page)).toHaveCount(query(page).has("record") ? 1 : 0);
+  },
+};
+/**
+ * What a link of the inventory may open with, and what is left of it: the page takes these words out of the address in
+ * place, and the router is not told (row ZL-7's photo, row 12b's code of a new unit).
+ */
+const OPENS_WITH: Record<
+  string,
+  (page: Page, how: keyof typeof LINKED, unit: string) => Promise<void>
+> = {
+  "a unit": (page, how, unit) => byLink(page, how, unit, false),
+  "a photo of a unit": (page, how, unit) => byLink(page, how, unit, true),
+  "a new unit of a code": async (page, how) => {
+    await LINKED[how](page, "/inventory?them=1&code=ZZ-1");
+    const draft = page.locator('[data-slot="record-panel"][data-record-mode="draft"]');
+    await expect(draft).toBeVisible();
+    await draft.locator('[data-slot="record-panel-close"]').click();
+    // A code nobody typed here may be let go without a question; where one comes, it is answered.
+    const drop = page.locator('[data-slot="record-leave-drop"]:visible');
+    await expect
+      .poll(async () => (await drop.isVisible()) || !(await draft.isVisible()))
+      .toBe(true);
+    if (await drop.isVisible()) await pressAnswer(drop);
+    await expect(draft).toHaveCount(0);
+    await expect.poll(() => new URL(page.url()).search, { message: "a word is left" }).toBe("");
+    await still(page);
+  },
+};
+for (const [what, opens] of Object.entries(OPENS_WITH))
+  for (const how of Object.keys(LINKED) as (keyof typeof LINKED)[])
+    test(`walks · a link to ${what} ${how}: a filter, the page read again, and on`, async ({
+      browser,
+    }) => {
+      test.skip(!BUILT, "walks the built product: rang/chay.sh walks");
+      test.setTimeout(10 * 60_000);
+      stopBuilt = await startBuilt();
+      const first = await open(browser, 1440, "/inventory");
+      const whole = await still(first);
+      const [unit] = await twoOfOneStatus(first);
+      const wrong: string[] = [];
+      for (const [name, on] of Object.entries(ONWARD))
+        for (let time = 0; time < (name.startsWith("a unit opened") ? 6 : 1); time++) {
+          const page = await first.context().newPage();
+          page.setDefaultTimeout(8_000);
+          await page.goto("/");
+          await pageReady(page);
+          try {
+            await opens(page, how, unit!);
+            const left = await pick(page, statusLabel("Active"));
+            // The page is read again with a unit open or without one: the first is how a save in a record ends.
+            await on(page, left, whole);
+          } catch (error) {
+            wrong.push(`${name}: ${String(error).slice(0, 400)}`);
+          }
+          await page.close();
+        }
+      expect(wrong, "not where the person went").toEqual([]);
+    });
+
+/** A link pressed a second time opens what it names, after a filter and the page read again. */
+for (const what of ["a unit", "a photo of a unit", "a new unit of a code"] as const)
+  test(`walks · the same link to ${what} pressed again after a filter and a reading`, async ({
+    browser,
+  }) => {
+    test.skip(!BUILT, "walks the built product: rang/chay.sh walks");
+    test.setTimeout(5 * 60_000);
+    stopBuilt = await startBuilt();
+    const first = await open(browser, 1440, "/inventory");
+    const [unit] = await twoOfOneStatus(first);
+    const href =
+      what === "a new unit of a code"
+        ? "/inventory?them=1&code=ZZ-1"
+        : `/inventory?record=${unit}${what === "a unit" ? "" : `&photo=${NO_PHOTO}`}`;
+    const opened = (page: Page) =>
+      what === "a new unit of a code"
+        ? page.locator('[data-slot="record-panel"][data-record-mode="draft"]')
+        : page.locator(`[data-slot="record-panel"][data-record-id="${unit}"]`);
+    const go = (page: Page, to: string) =>
+      page.evaluate((to) => {
+        (window as unknown as { next: { router: { push(to: string): void } } }).next.router.push(
+          to,
+        );
+      }, to);
+    const wrong: string[] = [];
+    const ways = what === "a unit" ? ["here", "another screen"] : ["another screen"];
+    for (const from of [...ways, ...ways]) {
+      const page = await first.context().newPage();
+      page.setDefaultTimeout(8_000);
+      await page.goto("/");
+      await pageReady(page);
+      try {
+        await OPENS_WITH[what]!(page, "opened at its address", unit!);
+        if (await record(page).isVisible()) {
+          await record(page).locator('[data-slot="record-panel-close"]').click();
+          await expect(record(page)).toHaveCount(0);
+        }
+        await pick(page, statusLabel("Active"));
+        await page.locator("[data-record-open]:visible").nth(1).click();
+        await expect(record(page)).toBeVisible();
+        await readAgain(page);
+        await page.goBack();
+        await still(page);
+        if (from === "another screen") {
+          await go(page, "/");
+          await page.waitForURL((url) => url.pathname === "/");
+          await pageReady(page);
+        }
+        await go(page, href);
+        await expect(opened(page), "the link pressed again does nothing").toBeVisible({
+          timeout: 8_000,
+        });
+        await still(page);
+        expect(query(page).get("status"), "the filter of before").toBeNull();
+      } catch (error) {
+        wrong.push(`${from}: ${String(error).slice(0, 400)}`);
+      }
+      await page.close();
+    }
+    expect(wrong, "not where the person went").toEqual([]);
+  });
+
+/** The add row under the grid opens the draft with its code after the same walk. */
+test("walks · the add row opens a new unit of the code the page was opened with, after a filter and a reading", async ({
+  browser,
+}) => {
+  test.skip(!BUILT, "walks the built product: rang/chay.sh walks");
+  test.setTimeout(5 * 60_000);
+  stopBuilt = await startBuilt();
+  const first = await open(browser, 1440, "/inventory");
+  const wrong: string[] = [];
+  for (const time of [1, 2, 3]) {
+    const page = await first.context().newPage();
+    page.setDefaultTimeout(8_000);
+    try {
+      await OPENS_WITH["a new unit of a code"]!(page, "opened at its address", "");
+      await pick(page, statusLabel("Active"));
+      await page.locator("[data-record-open]:visible").nth(1).click();
+      await expect(record(page)).toBeVisible();
+      await readAgain(page);
+      await page.goBack();
+      await still(page);
+      const input = await reachAddRow(page);
+      await input.click();
+      const answered = page.waitForResponse(
+        (r) => new URL(r.url()).pathname === "/api/v1/catalog/units",
+      );
+      await input.fill("ZZ-1");
+      await answered;
+      await input.press("Enter");
+      await expect(
+        page.locator('[data-slot="record-panel"][data-record-mode="draft"]'),
+        "the add row does nothing",
+      ).toBeVisible();
+      expect(query(page).get("code"), "the code went").toBe("ZZ-1");
+      expect(query(page).get("status"), "the filter of before went").toBe("Active");
+    } catch (error) {
+      wrong.push(`${time}: ${String(error).slice(0, 400)}`);
+    }
+    await page.close();
+  }
+  expect(wrong, "not where the person went").toEqual([]);
+});
 
 test("shots · the lists as they were left and as Back brings them", async ({ browser }) => {
   const folder = process.env["BL1_SHOTS"];

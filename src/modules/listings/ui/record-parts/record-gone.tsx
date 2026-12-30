@@ -3,14 +3,14 @@
 // inventory, or the person lost the right to see it, while they were in its record. Nothing of the unit is drawn any more.
 // The words they had typed are theirs, and can no longer be saved: they stay to be copied, and are asked about before
 // the frame closes on them.
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { useRecordLeave } from "@/components/candidate/data-region";
 import { useWordsLeft } from "@/components/candidate/list-record";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { Textarea } from "@/components/ui/textarea";
 
-import { leaveCallMode } from "./call-mode-store";
+import { callStart, leaveCallMode, useHoldsCall } from "./call-mode-store";
 import { RECORD_READING_COPY as C } from "./record-reading-copy";
 
 const LINES = 8;
@@ -18,6 +18,8 @@ const LINES = 8;
 export function RecordGone() {
   const words = useWordsLeft();
   const root = useRef<HTMLDivElement>(null);
+  const [from] = useState(() => callStart()?.message);
+  useHoldsCall(from);
   useRecordLeave({
     dirty: words !== "",
     question: FRAME_COPY.discard.title,

@@ -63,6 +63,8 @@ export function useListAddress(): ListAddress {
   const wanted = useRef<string | null | undefined>(undefined);
   const isOver = useRef(false);
   const isDrafting = useRef(false);
+  /** The page the record was opened on: an inbox goes to its next conversation at another address of the same page. */
+  const openedAt = useRef<string | null>(null);
   /** The browser is on its way back to the list's own entry. */
   const isStepping = useRef(false);
   /** The readings asked for meanwhile. */
@@ -70,6 +72,7 @@ export function useListAddress(): ListAddress {
   const onMove = useCallback((id: string | null, draftOpen: boolean) => {
     wanted.current = id;
     isDrafting.current = draftOpen;
+    if (id !== null) openedAt.current = window.location.pathname;
     if (isStepping.current) return;
     isOver.current = isOverList();
     if (!isOver.current) scrollBack("auto");
@@ -116,6 +119,11 @@ export function useListAddress(): ListAddress {
   useLayoutEffect(() => {
     const id = wanted.current;
     if (id === undefined || isDrafting.current || isStepping.current || isAwayFromPage()) return;
+    // Gone on to another address of this page: the record is no part of that one, and there is no step back to take from it.
+    if (openedAt.current !== null && openedAt.current !== window.location.pathname) {
+      isOver.current = false;
+      return;
+    }
     if (id === null && isOver.current) {
       isStepping.current = true;
       isOver.current = false;

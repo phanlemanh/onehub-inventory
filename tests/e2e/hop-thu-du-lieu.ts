@@ -10,6 +10,7 @@ import type {
 } from "../../src/modules/messaging/conversation";
 import type { Known } from "../../src/modules/messaging/ui/inbox/assign-copy";
 import type { LookupReason } from "../../src/modules/messaging/ui/inbox/use-inbox";
+import type { Pressed, ReplyAnswer } from "../../src/modules/messaging/reply/view";
 import type { NoCall } from "../../src/modules/messaging/unlock-store";
 
 export const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
@@ -42,9 +43,12 @@ export const went = (seq: number, text: string, min: number, more: Partial<Out>)
   ...more,
 });
 
-/** The doors a person pressed; that they are here is told by the screen itself, again and again (viewers.test.tsx). */
+/**
+ * The doors a person pressed. Two are asked by the screen itself: that they are here, again and again (viewers.test.tsx), and
+ * whether the owner's last words say a result (row ZL-6, goi-y-tra-loi-khoi.test.tsx).
+ */
 export const pressed = <T extends { path: string }>(got: readonly T[]): T[] =>
-  got.filter(({ path }) => !path.endsWith("/here"));
+  got.filter(({ path }) => !path.endsWith("/here") && !path.endsWith("/reply"));
 
 /** What a door does instead of answering well: refuse with a status, never answer, or be out of reach. */
 const REFUSED = {
@@ -68,6 +72,11 @@ export type Said = {
     | { state: "not-done"; why: FindFailure };
   /** Who else has the conversation open. */
   others?: string[];
+  /** What the machine reads in the owner's last words (row ZL-6), and what a press on it is told; nothing when not said. */
+  reply?: ReplyAnswer;
+  told?: Pressed | "forbidden";
+  /** What is suggested after that press; nothing when not said. */
+  after?: ReplyAnswer;
   /** Whose the number is that somebody writes down for a stranger; nobody's when nothing is said. */
   known?: Known;
   /** Whom to call before sending again; without one, no number is surely the owner's. */
@@ -134,7 +143,10 @@ export function said(change: (all: Said) => void = () => {}): Said {
             status: n ? "Hold" : "Active",
             listPrice: n === 2 ? null : 3_250_000_000,
             lastConfirmedAt: n === 2 ? null : ago(3 * 1440),
+            keeper: "me",
           })),
+          recorded: [],
+          unkept: [],
           entries: [
             ...before.map((n) => came(n, `Tin cũ ${n}`, t + 1800 - n)),
             came(seq + 1, "Chào em, căn này chị vẫn bán", t + 1700),
@@ -198,9 +210,25 @@ export async function doors(page: Page, all: Said): Promise<{ path: string; body
     const fault = all.faults[path];
     if (fault === "never") return;
     if (fault === "cut") return route.abort("connectionrefused");
-    if (fault) return route.fulfill({ status: fault, json: { error: REFUSED[fault] } });
+    if (fault) {
+      const error = REFUSED[fault];
+      // The door that records names its own fault (row ZL-6).
+      const why = path.endsWith("/reply/record") && fault === 500 ? { why: error } : {};
+      return route.fulfill({ status: fault, json: { error, ...why } });
+    }
     if (path === "/inbox") return route.fulfill({ json: all.inbox });
     if (path.endsWith("/here")) return route.fulfill({ json: { others: all.others ?? [] } });
+    if (path.endsWith("/reply"))
+      return route.fulfill({ json: all.reply ?? ({ suggestion: null } satisfies ReplyAnswer) });
+    if (path.endsWith("/reply/dismiss")) return route.fulfill({ json: { dismissed: true } });
+    if (path.endsWith("/reply/record") && all.told) {
+      // What was recorded, or refused, is suggested no more, unless the state says what is.
+      if (all.after) all.reply = all.after;
+      else delete all.reply;
+      return all.told === "forbidden"
+        ? route.fulfill({ status: 403, json: { error: "forbidden" } })
+        : route.fulfill({ json: all.told });
+    }
     if (path === "/find") return route.fulfill({ json: { taskId: "k" } });
     if (path === "/tasks/k") {
       const ended = all.lookup.state !== "going" && { at: ago(0) };

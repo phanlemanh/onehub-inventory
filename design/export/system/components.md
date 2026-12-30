@@ -1,6 +1,6 @@
 # Components
 
-Written from the design ledgers at 2ff14004775c. Do not change it here: change a ledger, then write it again with make design-exports.
+Written from the design ledgers at d143cb30e512. Do not change it here: change a ledger, then write it again with make design-exports.
 
 - **ActionPermissionProvider** (atom), `src/components/candidate/action-permission.tsx`: permitted
 - **BottomSheet** (organism), `src/components/candidate/bottom-sheet.tsx`: open, onClose, title, returnFocus
@@ -23,15 +23,17 @@ Written from the design ledgers at 2ff14004775c. Do not change it here: change a
 - **ListFace** (organism), `src/components/candidate/framed-list.tsx`: name, sub, avatar
 - **FramedList** (template), `src/components/candidate/framed-list.tsx`: title, count, headAction, rows, footer, slot, controlWidth, controlBesideName, waiting, empty
 - **HistoryTimeline** (molecule), `src/components/candidate/history-timeline.tsx`: items
-- **ListRecord** (organism), `src/components/candidate/list-record.tsx`: ids, render, returnFocus, instead, door, onOpen, onDraft
+- **ListRecord** (organism), `src/components/candidate/list-record.tsx`: ids, render, returnFocus, instead, front, fill, door, onOpen, onDraft
 - **PaneSheet** (organism), `src/components/candidate/pane-sheet.tsx`: open, onOpenChange, title, about
 - **PaneState** (molecule), `src/components/candidate/pane-state.tsx`: icon, title, action
 - **PaneWaiting** (molecule), `src/components/candidate/pane-state.tsx`: rows
+- **PictureWaiting** (molecule), `src/components/candidate/pane-state.tsx`
 - **Working** (molecule), `src/components/candidate/pane-state.tsx`
 - **PastePreviewBody** (organism), `src/components/candidate/paste-preview.tsx`: changes, skipped, wrong, picked, setPicked, busy
 - **PastePreview** (organism), `src/components/candidate/paste-preview.tsx`: open, title, changes, skipped, wrong, same, busy, onApply, onClose
 - **OutsidePhoneToolbar** (organism), `src/components/candidate/phone-list.tsx`
 - **PhoneList** (organism), `src/components/candidate/phone-list.tsx`: list, data, columns, column, options, strip, filterCount, count, group, more, rowAction, sort, onOpen, noMatch
+- **PictureDialog** (organism), `src/components/candidate/picture-dialog.tsx`: open, onClose, title, onStep, focusAfter
 - **RecordField** (organism), `src/components/candidate/record-field.tsx`: label, mode, field, htmlFor, readOnly, optional, missing, error
 - **RecordFooter** (organism), `src/components/candidate/record-panel.tsx`
 - **RecordFoot** (organism), `src/components/candidate/record-panel.tsx`

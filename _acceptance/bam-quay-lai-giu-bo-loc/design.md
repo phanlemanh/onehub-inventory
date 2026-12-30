@@ -116,7 +116,7 @@ Quét cả kho: mọi chỗ gọi `history.replaceState`, `history.pushState`, `
 - Mọi bộ lọc của Bảng hàng là một trang với Next. Proxy cất sáu chữ mà lưới tự đọc ra khỏi địa chỉ Next thấy, và đưa cho trang trong một tiêu đề của yêu
   cầu, nên lần đọc lại sau khi đổi lọc tại chỗ không làm Next có hai trang khác nhau. Địa chỉ tìm một căn (`unit`) đi nguyên vẹn,
   vì máy chủ phải mở hồ sơ của căn ấy mỗi lần được hỏi. Lỗi ấy có trên `main` từ trước hàng này. Lý do, các lối đã bỏ
-  và giá ở `wiki/decisions/0108-bang-hang-di-qua-proxy.md`; chủ kho chọn lối này ngày 27/12/2026.
+  và giá ở `wiki/decisions/0111-bang-hang-di-qua-proxy.md`; chủ kho chọn lối này ngày 27/12/2026.
 - Trang đưa địa chỉ đầy đủ thẳng cho lưới (`address`), nên lần vẽ đầu ở máy chủ đã lọc đúng.
 - Bước do liên kết trong trang tạo (nhảy tới nội dung) không có trạng thái. Khi quay về bước ấy, khối cho nó trạng thái của bước đang đứng, vì với
   bộ định tuyến nó vẫn là một trang.

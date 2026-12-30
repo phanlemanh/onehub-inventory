@@ -343,6 +343,12 @@ const APPROVED_DEPENDENCIES = new Set([
   // units the person keeps from listings; neither knows messaging (wiki/decisions/0101-hop-thu-zalo.md).
   "messaging → contacts",
   "messaging → listings",
+  // Row ZL-7 (the-can-va-anh-chu-gui, owner's plan approval 2026-12-25): the card of a unit in a message is built by the one
+  // redaction rule, sharing's; sharing does not know messaging (wiki/decisions/0106-the-can-va-anh-tu-hop-thu.md).
+  "messaging → sharing",
+  // Row ZL-6 (tra-loi-thanh-ket-qua-goi, owner's plan approval 2026-12-25): an owner's reply is masked by the one
+  // redaction rule, which imports owns (wiki/decisions/0107-tra-loi-thanh-ket-qua-goi.md).
+  "messaging → imports",
   "listings → contacts",
   "contacts → identity",
   "imports → identity",

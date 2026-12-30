@@ -112,6 +112,8 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  // A press whose answer was lost is kept by the tab, and would be asked about in the next test.
+  sessionStorage.clear();
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });

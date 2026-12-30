@@ -6,6 +6,11 @@
 // Every write first locks the listing row, so two writes on one listing run one after the other: the count and the
 // cover choice of the second see what the first wrote (plan Review Focus 1 and 3). Bytes are written before the row;
 // when the row fails, the bytes just written are removed again. Every write also purges bytes removed over 30 days ago.
+//
+// Row ZL-7 (_acceptance/the-can-va-anh-chu-gui AC-6, AC-8; migration 080): a photo may know its source, and a source has
+// one photo in use per listing. An erase of a source (app.erase_photos_by_source) does not take the listing's lock: it
+// may land while a write here waits. So a change of a photo in use locks the listing's photos first and reads again
+// (lockedActivePhoto), and every update says the photo is not erased and counts the row it changed.
 import type { DbClient } from "@/modules/identity/server";
 
 import { stripMetadata } from "./photo-metadata";
@@ -27,7 +32,12 @@ export type ListingPhotoView = {
 };
 
 export type PhotoErrorCode =
-  "photo-type" | "photo-too-large" | "photo-too-many" | "photo-not-found" | "photo-private-cover";
+  | "photo-type"
+  | "photo-too-large"
+  | "photo-too-many"
+  | "photo-not-found"
+  | "photo-private-cover"
+  | "photo-again";
 
 /** A refusal of the photo server, by code; the HTTP door maps it to a status and the screen to its words. */
 export class PhotoError extends Error {
@@ -39,6 +49,12 @@ export class PhotoError extends Error {
 
 /** The person acting, with the scope their photo door (add, update, remove or view) gave them. */
 export type PhotoActor = { userId: string; scope: "own" | "company" };
+
+/**
+ * Where a new photo comes from (row ZL-7). `record` writes the caller's own line about it, right after the photo's row
+ * and before the purge of that write: when it fails, the photo and its bytes go with it.
+ */
+export type PhotoOrigin = { key: string; record(photoId: string): Promise<void> };
 
 /** Bytes of a removed photo are kept this long for undo, then erased. */
 export const PHOTO_KEEP_REMOVED_DAYS = 30;
@@ -63,10 +79,12 @@ type PhotoRow = {
   added_at: Date;
   removed_at: Date | null;
   purged_at: Date | null;
+  source_key: string | null;
+  erased_at: Date | null;
 };
 
 const PHOTO_COLUMNS = `id, company_id, listing_id, permission, is_cover, mime_type, width, height, thumb_width,
-  thumb_height, added_at, removed_at, purged_at`;
+  thumb_height, added_at, removed_at, purged_at, source_key, erased_at`;
 
 const view = (r: PhotoRow): ListingPhotoView => ({
   id: r.id,
@@ -110,7 +128,11 @@ async function readPhoto(client: DbClient, photoId: string): Promise<PhotoRow | 
   return (rows[0] as PhotoRow | undefined) ?? null;
 }
 
-/** The photo in use (not removed), with its listing locked and the row read again after the lock. */
+/**
+ * The photo in use (not removed), with its listing locked and the row read again after the lock. The listing's photos in
+ * use are locked too, by id: a change here may touch two of them (the old cover and the next), and an erase of a source
+ * (migration 080), which does not take the listing's lock, takes its photos in that same order.
+ */
 async function lockedActivePhoto(
   client: DbClient,
   actor: PhotoActor,
@@ -119,6 +141,10 @@ async function lockedActivePhoto(
   const first = await readPhoto(client, photoId);
   if (!first) throw notFound();
   await lockListing(client, actor, first.listing_id);
+  await client.query(
+    "select id from listing_photos where listing_id = $1 and removed_at is null order by id for update",
+    [first.listing_id],
+  );
   const photo = await readPhoto(client, photoId);
   if (!photo || photo.removed_at) throw notFound();
   return photo;
@@ -131,6 +157,21 @@ async function countInTab(client: DbClient, listingId: string, tab: PhotoTab): P
     [listingId, tab],
   );
   return (rows[0] as { n: number }).n;
+}
+
+/** Refuses when this source already has a photo in use in the listing; asked under the listing's lock. */
+async function refuseAgain(client: DbClient, listingId: string, key: string): Promise<void> {
+  const { rows } = await client.query(
+    "select id from listing_photos where listing_id = $1 and source_key = $2 and removed_at is null",
+    [listingId, key],
+  );
+  if (rows.length > 0) throw new PhotoError("photo-again");
+}
+
+/** An update of one photo the caller has read: it changed the row, or the photo was erased meanwhile. */
+async function changeOne(client: DbClient, sql: string, params: unknown[]): Promise<void> {
+  const { rowCount } = await client.query(sql, params);
+  if (!rowCount) throw notFound();
 }
 
 async function hasActiveCover(client: DbClient, listingId: string): Promise<boolean> {
@@ -148,7 +189,8 @@ async function promoteOldestPublic(client: DbClient, listingId: string): Promise
     `update listing_photos set is_cover = true
       where id = (select id from listing_photos
                    where listing_id = $1 and permission = 'Public' and removed_at is null
-                   order by placed_at, id limit 1)`,
+                   order by placed_at, id limit 1)
+        and removed_at is null and erased_at is null`,
     [listingId],
   );
 }
@@ -194,8 +236,8 @@ function checkRendition(bytes: Uint8Array, maxEdge: number): CheckedImage {
 
 /**
  * Adds one photo to `tab` of a listing: both renditions are sniffed, size-checked and stripped of hidden blocks here,
- * whatever the browser did. The first Public photo of a listing without a cover becomes the cover. Refusals write
- * neither a row nor a byte.
+ * whatever the browser did. The first Public photo of a listing without a cover becomes the cover. With an `origin`, a
+ * source that already has a photo in use here is refused. Refusals write neither a row nor a byte.
  */
 export async function addPhoto(
   client: DbClient,
@@ -205,12 +247,14 @@ export async function addPhoto(
   tab: PhotoTab,
   full: Uint8Array,
   thumb: Uint8Array,
+  origin?: PhotoOrigin,
 ): Promise<ListingPhotoView> {
   const big = checkRendition(full, PHOTO_LIMITS.fullEdge);
   const small = checkRendition(thumb, PHOTO_LIMITS.thumbEdge);
   if (big.mime !== small.mime) throw new PhotoError("photo-type");
 
   const companyId = await lockListing(client, actor, listingId);
+  if (origin) await refuseAgain(client, listingId, origin.key);
   if ((await countInTab(client, listingId, tab)) >= TAB_MAX[tab])
     throw new PhotoError("photo-too-many");
   const cover = tab === "Public" && !(await hasActiveCover(client, listingId));
@@ -223,8 +267,9 @@ export async function addPhoto(
     // clock_timestamp, not now(): photos added in one transaction keep the order they were added in.
     const { rows } = await client.query(
       `insert into listing_photos (id, company_id, listing_id, permission, is_cover, mime_type, width, height,
-                                   thumb_width, thumb_height, full_bytes, thumb_bytes, added_by, added_at)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, clock_timestamp())
+                                   thumb_width, thumb_height, full_bytes, thumb_bytes, added_by, source_key,
+                                   added_at)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, clock_timestamp())
        returning ${PHOTO_COLUMNS}`,
       [
         photoId,
@@ -240,8 +285,10 @@ export async function addPhoto(
         big.bytes.length,
         small.bytes.length,
         actor.userId,
+        origin?.key ?? null,
       ],
     );
+    await origin?.record(photoId);
     await purgeRemovedPhotos(client, store, actor, new Date());
     return view(rows[0] as PhotoRow);
   } catch (err) {
@@ -267,7 +314,11 @@ export async function setCover(
         where listing_id = $1 and is_cover and removed_at is null`,
       [photo.listing_id],
     );
-    await client.query("update listing_photos set is_cover = true where id = $1", [photo.id]);
+    await changeOne(
+      client,
+      "update listing_photos set is_cover = true where id = $1 and erased_at is null",
+      [photo.id],
+    );
   }
   await purgeRemovedPhotos(client, store, actor, new Date());
 }
@@ -287,9 +338,11 @@ export async function movePhoto(
   if (photo.permission !== tab) {
     if ((await countInTab(client, photo.listing_id, tab)) >= TAB_MAX[tab])
       throw new PhotoError("photo-too-many");
-    await client.query(
+    await changeOne(
+      client,
       // It takes the last place of its new tab (E5); the day it was added stays.
-      "update listing_photos set permission = $2, is_cover = false, placed_at = clock_timestamp() where id = $1",
+      `update listing_photos set permission = $2, is_cover = false, placed_at = clock_timestamp()
+        where id = $1 and erased_at is null`,
       [photo.id, tab],
     );
     await promoteOldestPublic(client, photo.listing_id);
@@ -309,8 +362,9 @@ export async function removePhoto(
   photoId: string,
 ): Promise<void> {
   const photo = await lockedActivePhoto(client, actor, photoId);
-  await client.query(
-    "update listing_photos set removed_at = now(), removed_by = $2 where id = $1",
+  await changeOne(
+    client,
+    "update listing_photos set removed_at = now(), removed_by = $2 where id = $1 and erased_at is null",
     [photo.id, actor.userId],
   );
   if (photo.is_cover) await promoteOldestPublic(client, photo.listing_id);
@@ -319,7 +373,8 @@ export async function removePhoto(
 
 /**
  * Undo of a removal: the photo comes back to its tab. It takes the cover back only when the listing has no cover in
- * use; it never takes the cover from another photo. A photo whose bytes were purged cannot come back.
+ * use; it never takes the cover from another photo. A photo erased, or whose bytes were purged, cannot come back, nor
+ * one whose source has another photo in use by now.
  */
 export async function restorePhoto(
   client: DbClient,
@@ -331,14 +386,17 @@ export async function restorePhoto(
   if (!first) throw notFound();
   await lockListing(client, actor, first.listing_id);
   const photo = await readPhoto(client, photoId);
-  if (!photo || photo.purged_at) throw notFound();
+  if (!photo || photo.purged_at || photo.erased_at) throw notFound();
   if (photo.removed_at) {
+    if (photo.source_key) await refuseAgain(client, photo.listing_id, photo.source_key);
     if ((await countInTab(client, photo.listing_id, photo.permission)) >= TAB_MAX[photo.permission])
       throw new PhotoError("photo-too-many");
     const cover =
       photo.permission === "Public" && !(await hasActiveCover(client, photo.listing_id));
-    await client.query(
-      `update listing_photos set removed_at = null, removed_by = null, is_cover = $2 where id = $1`,
+    await changeOne(
+      client,
+      `update listing_photos set removed_at = null, removed_by = null, is_cover = $2
+        where id = $1 and erased_at is null`,
       [photo.id, cover],
     );
   }
@@ -361,7 +419,7 @@ export async function readPhotoBytes(
 }
 
 /**
- * Erases the bytes of photos removed more than 30 days before `now`, at most `limit` of them, and marks their rows
+ * Erases the bytes of photos removed more than 30 days before `now`, and of erased photos at once, those first, at most `limit` of them, and marks their rows
  * purged. Only rows the caller may change are taken (row level security filters the lock), so an own-scope agent purges
  * the photos of the units they keep and never fails on the rest. Returns how many photos were purged.
  */
@@ -375,8 +433,8 @@ export async function purgeRemovedPhotos(
   const before = new Date(now.getTime() - PHOTO_KEEP_REMOVED_DAYS * DAY_MS);
   const { rows } = await client.query(
     `select id, company_id from listing_photos
-      where removed_at is not null and purged_at is null and removed_at <= $1
-      order by removed_at limit $2
+      where removed_at is not null and purged_at is null and (removed_at <= $1 or erased_at is not null)
+      order by (erased_at is null), removed_at limit $2
       for update skip locked`,
     [before, limit],
   );
@@ -411,7 +469,7 @@ export type PurgeAllSummary = {
 type Lister = { query(text: string, params?: unknown[]): Promise<{ rows: unknown[] }> };
 
 /**
- * Purges, for every company, the bytes of photos removed more than 30 days before `now` (`make don-anh`, decision
+ * Purges, for every company, the bytes of photos erased, or removed more than 30 days before `now` (`make don-anh`, decision
  * 0064). `list` is the database owner's connection and only lists, in a read-only transaction, which companies have
  * photos due and one person of each whose role removes photos for the whole company (removeListingPhoto in the
  * permission table, so it follows ontology/actions.yaml). Every purge then runs through the door as that person, in
@@ -438,7 +496,8 @@ export async function purgeAllDue(
                                  and a.role = any (m.roles))
                 order by m.user_id limit 1) as person
          from listing_photos p
-        where p.removed_at is not null and p.purged_at is null and p.removed_at <= $1
+        where p.removed_at is not null and p.purged_at is null
+          and (p.removed_at <= $1 or p.erased_at is not null)
         group by p.company_id
         order by p.company_id`,
       [before],

@@ -1,0 +1,23 @@
+{
+ "ban": "a23cc4317a4a1add62dd74437ff4fb6c21926865",
+ "base": "a2ef351173416e2ffe6bf3bdf18cefb49c2496cb",
+ "den": "f811a7ada5e3c481ce68fe1c408d808169bb13d4",
+ "sua_tep_luat": {
+  "may": [],
+  "nguoi": []
+ },
+ "cham": [
+  {
+   "ma": "SP-1",
+   "tep": "db/tests/pha-thu/anh-tu-tin-khong-ep.sql",
+   "dong": 4,
+   "chu": "alter table conversation_photos no force row level security;"
+  },
+  {
+   "ma": "SP-1",
+   "tep": "db/tests/pha-thu/the-can-khong-ep.sql",
+   "dong": 4,
+   "chu": "alter table conversation_cards no force row level security;"
+  }
+ ]
+}

@@ -4,7 +4,7 @@
 // choice made so far: never a number, a name or anything typed (AGENTS.md: no copy of company data on the device).
 import { useMemo, useSyncExternalStore } from "react";
 
-import { OWNER_CALL_OUTCOMES } from "@/modules/listings";
+import { OWNER_CALL_DOOR_OUTCOMES } from "@/modules/listings";
 import type { CallPick } from "@/modules/listings/ui";
 
 /** What the sheet has picked: one of row 14's four choices, or an outcome of the unit's status (DT-2's table). */
@@ -23,7 +23,7 @@ const CHOICES: readonly CallChoice[] = [
   "keep",
   "deal",
   "no-answer",
-  ...OWNER_CALL_OUTCOMES,
+  ...OWNER_CALL_DOOR_OUTCOMES,
 ];
 
 function storage(): Storage | null {

@@ -14,6 +14,7 @@ import { LABELS } from "@/generated/labels";
 import { formatTime } from "@/lib/format";
 
 import type { Words as WordsView } from "../../conversation";
+import { CARD_WORDS } from "./card-copy";
 import {
   ASKED_ABOUT_GONE,
   askedByHolder,
@@ -44,8 +45,10 @@ export function Entry({
   resent: boolean;
   /** Of the whole list: what goes, or comes, moves the buttons of the others. */
   own: OwnPress["guard"];
+  /** «card-moved»: the unit it carried is not what it was when this was written, so nothing went (row ZL-7). */
   onResend: (text: string) => Promise<unknown>;
 }) {
+  const [moved, setMoved] = useState(false);
   const side = entry.kind === "in" ? "start" : "end";
   const failed =
     entry.kind === "out" && (entry.delivery === "not-sent" || entry.delivery === "unclear");
@@ -94,8 +97,17 @@ export function Entry({
             ) : entry.ask && "holder" in entry.ask ? (
               <NotNow>{askedByHolder(entry.ask.holder)}</NotNow>
             ) : (
-              <Resend locked={locked} own={own} onPress={() => onResend(entry.text)} />
+              <Resend
+                locked={locked}
+                own={own}
+                onPress={async () => setMoved((await onResend(entry.text)) === "card-moved")}
+              />
             )}
+            {moved && !resent ? (
+              <p role="status" className="w-full text-right">
+                {CARD_WORDS.stale}
+              </p>
+            ) : null}
           </div>
         ) : null}
       </MessageContent>

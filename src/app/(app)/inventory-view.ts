@@ -9,12 +9,13 @@ import {
   ownAttributesOf,
   ownLandRoadOf,
   listingsOfUnit,
-  type CatalogAttributes,
   type InventoryData,
   type InventoryUnitRead,
   type OwnAttributes,
 } from "@/modules/listings";
 import { inventoryRows, type BuildingPlace, type ListingRecordData } from "@/modules/listings/ui";
+
+export { catalogAttributesOf } from "@/modules/listings";
 
 /** The catalog does not have this unit yet: what it says of its place is what a file or a person wrote. */
 const isWaiting = (data: InventoryData, upi: string): boolean => data.waiting?.[upi] !== undefined;
@@ -122,24 +123,6 @@ export function searchRowsOf(rows: ReturnType<typeof rowsOf>) {
     "Unit.propertySubType": r["Unit.propertySubType"],
     ...(r.findBy ? { findBy: r.findBy } : {}),
   }));
-}
-
-/** What the catalog says of the five unit attributes of each current listing's unit (row 3h); none for a pending unit. */
-export function catalogAttributesOf(data: InventoryData): Record<string, CatalogAttributes> {
-  const unitByUpi = new Map(data.units.map((u) => [u.upi, u]));
-  const out: Record<string, CatalogAttributes> = {};
-  for (const x of data.listingUnits) {
-    const u = unitByUpi.get(x.upi);
-    if (!u) continue;
-    out[x.listingId] = {
-      livingArea: u.livingArea ?? null,
-      floor: u.floor ?? null,
-      bedroomsTotal: u.bedroomsTotal ?? null,
-      directionFaces: u.directionFaces ?? null,
-      propertySubType: u.propertySubType ?? null,
-    };
-  }
-  return out;
 }
 
 /** A listing's own values of the five unit attributes and their sources (row 3h); nothing when it has none. */

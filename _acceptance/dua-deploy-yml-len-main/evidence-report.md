@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 9b088d2d2d21120211961895cb55cfbfd38693b7
+verified_commit: d03395de7d97e4f3721693942803b5faa2f322fa
 human_signoff: Manh Phan 2026-11-28
 ---
 
@@ -161,3 +161,7 @@ sha: e64f1b2a542c2165cee6cbd762d5da132e67a602 · suites: 3 lệnh exit 0 · eval
 ### Re-pin lần 4 — 2026-12-18, do ghim lại sau khi gộp main fa13846af (#358, #359)
 run_id: repin-20261218T131639Z-95812
 sha: 9b088d2d2d21120211961895cb55cfbfd38693b7 · suites: 3 lệnh exit 0 · evals: 10/10 eval máy đạt kỳ vọng · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · giữ theo phần đổi từ e64f1b2 (paths không giao phần đổi, không chạy lại): E1←repin-20261218T115645Z-11060, E2←repin-20261218T115645Z-11060, E3←repin-20261218T115645Z-11060, E5←repin-20261218T115645Z-11060 · chạy lại theo phần đổi: E3b (vùng bị chạm: docs/van-hanh/dua-ban-len.md), E4 (không khai paths), E7 (không khai paths), E6 (lệnh trùng một suite chung — suite luôn chạy), E6b (lệnh trùng một suite chung — suite luôn chạy), E6c (lệnh trùng một suite chung — suite luôn chạy)
+
+### Re-pin lần 5 — 2026-12-29, do PR 467: deploy.yml passes the Zalo and VNRE keys; pinned on main 3e879ac22; the lane of 29/12 13:27 was red at E6c under machine load, the lane of 22:18 was stopped on schedule
+run_id: repin-20261229T173339Z-19446
+sha: d03395de7d97e4f3721693942803b5faa2f322fa · suites: 3 lệnh exit 0 · evals: 10/10 eval máy đạt kỳ vọng · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · chạy lại theo phần đổi: E1 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/dua-deploy-yml-len-main/rang/kiem.py), E2 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/dua-deploy-yml-len-main/rang/kiem.py), E3 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/dua-deploy-yml-len-main/rang/kiem.py), E3b (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/dua-deploy-yml-len-main/rang/kiem.py), E4 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/dua-deploy-yml-len-main/rang/kiem.py), E5 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/dua-deploy-yml-len-main/rang/kiem.py), E7 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/dua-deploy-yml-len-main/rang/kiem.py), E6 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/dua-deploy-yml-len-main/rang/kiem.py), E6b (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/dua-deploy-yml-len-main/rang/kiem.py), E6c (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/dua-deploy-yml-len-main/rang/kiem.py)

@@ -1,4 +1,4 @@
-// What runs before a page, on two paths and no other (decisions 0043 and 0108).
+// What runs before a page, on two paths and no other (decisions 0043 and 0111).
 // /proto: prototype pages are dev-only. In a real build the page's own notFound() comes too late: the (app) group has a
 // loading.tsx, so the response has already started with status 200 (a soft 404). A real 404 is answered here instead.
 // /inventory: the words the grid reads itself are held back from Next and handed to the page (inventory-address.ts), so

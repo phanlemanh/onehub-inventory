@@ -13,11 +13,14 @@ import { SecondPress } from "@/components/candidate/second-press";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { clearScreenBanner, ScreenBanner } from "@/components/templates/screen-banner";
 import { LABELS } from "@/generated/labels";
+import { recordPath } from "@/modules/listings";
 
 import type { ConversationRow, ConversationView, EntryView, InboxView } from "../../conversation";
+import { CARD_WORDS } from "./card-copy";
 import { blockSentence, INBOX_COPY, noFindSentence, notConnectedSentence } from "./copy";
 import { InboxDrafts } from "./drafts";
 import { InboxScreen } from "./inbox-screen";
+import { PHOTO_WORDS } from "./photo-copy";
 import { FRAME_MS, pressesKeepTime } from "../../../../../tests/event-clock";
 
 pressesKeepTime();
@@ -37,6 +40,8 @@ vi.mock("next/navigation", () => {
       () => of(new URL(address.path, "http://localhost")),
     );
   return {
+    // The record beside the conversations is read again through it (row ZL-6).
+    useRouter: () => ({ refresh: vi.fn(), replace: vi.fn(), push: vi.fn() }),
     usePathname: () => read((url) => url.pathname),
     useSearchParams: () => new URLSearchParams(read((url) => url.search)),
   };
@@ -94,8 +99,11 @@ const talk = (contact: string, more: Partial<ConversationView> = {}): Conversati
       status: "Active",
       listPrice: 3_250_000_000,
       lastConfirmedAt: AT,
+      keeper: "me",
     },
   ],
+  recorded: [],
+  unkept: [],
   inCharge: ME,
   assignedTo: null,
   assignment: null,
@@ -142,6 +150,9 @@ const API = "/api/v1/messaging";
 const asked = (method: string, path: string) =>
   calls.filter((c) => c.method === method && c.path === path);
 
+/** A rule of ours that refuses. */
+const conflict = (why: string) => () => Response.json({ error: "conflict", why }, { status: 409 });
+
 const goTo = (path: string) => {
   address.path = path;
   for (const changed of address.listeners) changed();
@@ -156,7 +167,11 @@ beforeEach(() => {
     "GET /inbox/a": talk("a"),
     "GET /inbox/b": talk("b"),
   };
-  vi.stubGlobal("matchMedia", () => ({ matches: false }));
+  vi.stubGlobal("matchMedia", () => ({
+    matches: false,
+    addEventListener() {},
+    removeEventListener() {},
+  }));
   vi.spyOn(window.history, "pushState").mockImplementation((_, __, url) => goTo(String(url)));
   vi.stubGlobal("fetch", async (path: string, init: RequestInit = {}) => {
     const call = { method: init.method ?? "GET", path: path.slice(API.length) };
@@ -166,6 +181,7 @@ beforeEach(() => {
     const known = answers[door] ?? answers[door.replace(/\?conversation=[^&]*$/, "")] ?? 404;
     const answer = await (typeof known === "function" ? known() : known);
     if (answer === "broken") throw new TypeError("Failed to fetch");
+    if (answer instanceof Response) return answer;
     return typeof answer === "number"
       ? Response.json({ error: "x" }, { status: answer })
       : Response.json(answer);
@@ -173,6 +189,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  sessionStorage.clear();
   clearScreenBanner();
   vi.useRealTimers();
   vi.unstubAllGlobals();
@@ -198,6 +215,29 @@ const shell = (owner: string) => (
   </InboxDrafts>
 );
 const text = () => document.body.textContent ?? "";
+/** jsdom lays nothing out: the test says when something got another size, as the browser does. Called before the page comes up. */
+function sizesTold() {
+  const watchers = new Set<{ of: Set<Element>; tell: (el: Element) => void }>();
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      private readonly mine = {
+        of: new Set<Element>(),
+        tell: (el: Element) => this.told([{ target: el }], this),
+      };
+      constructor(private readonly told: (sizes: unknown[], self: unknown) => void) {
+        watchers.add(this.mine);
+      }
+      observe = (el: Element) => void this.mine.of.add(el);
+      unobserve = (el: Element) => void this.mine.of.delete(el);
+      disconnect = () => this.mine.of.clear();
+    },
+  );
+  return {
+    changed: (which: (el: Element) => boolean) =>
+      act(() => watchers.forEach(({ of, tell }) => [...of].filter(which).forEach(tell))),
+  };
+}
 const press = async (name: string | RegExp) => {
   fireEvent.click(screen.getByRole("button", { name }));
   await pass();
@@ -607,6 +647,156 @@ describe("whoever looks up everybody of the brokerage (row ZL-3)", () => {
   });
 });
 
+describe("a price typed in the panel that changes a suggestion (row ZL-6), when the conversation closes under it", () => {
+  const PRICE = "3,15 tỷ";
+  const unit = talk("a").keptUnits[0]!;
+  const offer = {
+    listingId: unit.listingId,
+    unitCode: unit.unitCode,
+    version: 3,
+    outcome: "PriceLowered",
+    from: unit.listPrice,
+    to: 3_100_000_000,
+    press: "save",
+  };
+  const type = async (show: () => void | Promise<void> = () => open("/inbox/a")) => {
+    const listens = { addEventListener: () => {}, removeEventListener: () => {} };
+    // A phone, where the panel is a sheet; beside the conversation: tests/goi-y-tra-loi-hop-thu.test.tsx.
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query.includes("max-width"),
+      ...listens,
+    }));
+    answers["POST /conversations/t-a/reply"] = {
+      suggestion: { id: "s1", under: 1, offers: { kind: "one", offer } },
+    };
+    await show();
+    await pass();
+    await press(LABELS.Edit.pref);
+    fireEvent.change(screen.getByRole("textbox", { name: "Giá mới" }), {
+      target: { value: PRICE },
+    });
+    await pass();
+  };
+  const copies = () =>
+    screen
+      .queryAllByRole<HTMLTextAreaElement>("textbox")
+      .map((box) => [box.getAttribute("aria-label"), box.value, box.readOnly]);
+  const KEPT = [["Giá mới", PRICE, true]];
+  const signOut = () => {
+    for (const door of Object.keys(answers)) answers[door] = 401;
+  };
+
+  it("the session ends: only the price is left, to copy before signing in", async () => {
+    await type();
+    signOut();
+    await pass(3_000);
+    nothingRead();
+    expect(copies(), "typed words lost").toEqual(KEPT);
+    expect(text()).toContain(INBOX_COPY.copyFirst);
+    expect(text()).not.toMatch(/3,25|3,1 /);
+  });
+
+  it("the session ends while it is saved: nobody claims to know", async () => {
+    await type();
+    signOut();
+    answers["POST /conversations/t-a/reply/record"] = new Promise<object>(() => {});
+    await press("Lưu");
+    await pass(3_000);
+    nothingRead();
+    expect(copies(), "typed words lost").toEqual(KEPT);
+    expect(text(), "claims what nobody knows").toContain(INBOX_COPY.unsureSignedOut);
+    expect(text()).not.toMatch(/Đã ghi|Chưa ghi/);
+  });
+
+  it("the conversation is not theirs any more: the price is left, and nothing else of it", async () => {
+    await type();
+    answers["GET /inbox/a"] = 404;
+    answers["GET /inbox"] = list({ conversations: [row("b", { last: came(9) })], owners: [] });
+    await pass(3_000);
+    expect(text()).toContain(INBOX_COPY.noLongerMine);
+    expect(text()).not.toContain("SA5 12.08 ·");
+    expect(copies(), "typed words lost").toEqual(KEPT);
+  });
+
+  it.each(["signed out", "not theirs any more"])(
+    "%s: the price and the day of a sale are left as well",
+    async (how) => {
+      await type();
+      const panel = within(screen.getByRole("dialog"));
+      fireEvent.click(
+        panel.getByRole("button", { name: new RegExp(`^${LABELS.OwnerCallDeposited.pref} / bán`) }),
+      );
+      fireEvent.click(panel.getByRole("button", { name: /mình bán/ }));
+      fireEvent.change(panel.getByLabelText(LABELS.ClosePrice.pref), {
+        target: { value: "3 tỷ" },
+      });
+      fireEvent.change(panel.getByLabelText(LABELS.CloseDate.pref), {
+        target: { value: "2026-12-20" },
+      });
+      await pass();
+      if (how === "signed out") signOut();
+      else {
+        answers["GET /inbox/a"] = 404;
+        answers["GET /inbox"] = list({ conversations: [row("b", { last: came(9) })], owners: [] });
+      }
+      await pass(3_000);
+      expect(copies(), "typed words lost").toEqual(
+        expect.arrayContaining([
+          [LABELS.ClosePrice.pref, "3 tỷ", true],
+          [LABELS.CloseDate.pref, "20/12/2026", true],
+        ]),
+      );
+    },
+  );
+
+  it("nothing is suggested: a call can still be written down by hand, from the unit beside", async () => {
+    answers["POST /conversations/t-a/reply"] = { suggestion: null };
+    await open("/inbox/a");
+    await pass();
+    expect(screen.queryByRole("group", { name: "Gợi ý từ tin này" })).toBeNull();
+    // Its record is where a call is written down: the way there stands as without the machine, and is not dimmed.
+    const ways = [
+      ...document.querySelectorAll(`a[href="${recordPath(talk("a").keptUnits[0]!.listingId)}"]`),
+    ];
+    expect(ways.length, "no way left to write it down by hand").toBeGreaterThan(0);
+    for (const way of ways) expect(way.getAttribute("aria-disabled")).toBeNull();
+  });
+
+  it("signed in again on another tab: it stands under the message it was about", async () => {
+    await type();
+    const good = { ...answers };
+    signOut();
+    await pass(3_000);
+    answers = good;
+    await pass(15_000);
+    const log = within(screen.getByRole("log"));
+    expect(
+      log.getByRole<HTMLTextAreaElement>("textbox", { name: "Giá mới · SA5 12.08" }).value,
+    ).toBe(PRICE);
+  });
+
+  it("signed out in another tab: it is gone, as every word begun here", async () => {
+    await type();
+    signOut();
+    act(() => heard.forEach((hear) => hear()));
+    await pass();
+    expect(text()).toContain(FRAME_COPY.sessionExpired.title);
+    expect(copies(), "words of another session").toEqual([]);
+  });
+
+  it("the next person does not see it", async () => {
+    address.path = "/inbox/a";
+    const { rerender } = render(shell("u1 san-a"));
+    await type(() => {});
+    answers["GET /inbox"] = list({ conversations: [], owners: [] });
+    answers["GET /inbox/a"] = 404;
+    rerender(shell("u2 san-a"));
+    await pass();
+    expect(document.body.innerHTML, "words of another person").not.toContain(PRICE);
+    expect(copies(), "words of another person").toEqual([]);
+  });
+});
+
 describe("another person, or another company, in the same tab", () => {
   it("nothing of the one before stays, though the network does not answer", async () => {
     address.path = "/inbox/a";
@@ -851,6 +1041,32 @@ describe("one conversation, then another", () => {
     expect(screen.getAllByRole("button", { name: INBOX_COPY.resend })).toHaveLength(1);
   });
 
+  it("«Gửi lại» of a message with a card names that message, and a changed unit is said under it", async () => {
+    answers["GET /inbox/a"] = talk("a", { entries: [went(1, "unclear", { card: {} })] });
+    answers["POST /conversations/t-a/messages"] = conflict("card-moved");
+    await open("/inbox/a");
+    write("đang viết dở");
+    await press(INBOX_COPY.resend);
+    const [sent] = asked("POST", "/conversations/t-a/messages");
+    expect(sent!.body?.again).toBe(went(1, "unclear").id);
+    expect(screen.getByRole("log").textContent).toContain(CARD_WORDS.stale);
+    expect(told).not.toHaveBeenCalled();
+    expect(box().value).toBe("đang viết dở");
+  });
+
+  it("words that are those of a message with a unit: what to do is said, in the box and under a message", async () => {
+    answers["GET /inbox/a"] = talk("a", { entries: [went(1, "unclear")] });
+    answers["POST /conversations/t-a/messages"] = conflict("has-units");
+    await open("/inbox/a");
+    write("Chào anh");
+    await press(INBOX_COPY.send);
+    expect(screen.queryByText(CARD_WORDS.stale), "nothing says to attach the unit").toBeTruthy();
+    expect(box().value).toBe("Chào anh");
+    await press(INBOX_COPY.resend);
+    expect(screen.getByRole("log").textContent).toContain(CARD_WORDS.stale);
+    expect(told).not.toHaveBeenCalled();
+  });
+
   it("«Gửi lại» moved by a message that comes in: a press on its way there sends nothing", async () => {
     const lost = (seq: number, words: string) =>
       went(seq, "not-sent", { why: "offline", text: words } as Partial<Out>);
@@ -878,26 +1094,7 @@ describe("one conversation, then another", () => {
   });
 
   it("«Gửi lại» moved by the line of who else is here: a press on its way there sends nothing", async () => {
-    // jsdom lays nothing out: the test says when the list got another height, as the browser does.
-    const watched = new Map<Element, () => void>();
-    vi.stubGlobal(
-      "ResizeObserver",
-      class {
-        private readonly mine = new Set<Element>();
-        constructor(private readonly tell: (sizes: unknown[], self: unknown) => void) {}
-        observe(el: Element) {
-          this.mine.add(el);
-          watched.set(el, () => this.tell([{ target: el }], this));
-        }
-        unobserve(el: Element) {
-          this.mine.delete(el);
-          watched.delete(el);
-        }
-        disconnect() {
-          for (const el of this.mine) this.unobserve(el);
-        }
-      },
-    );
+    const sizes = sizesTold();
     const lost = (seq: number, words: string) =>
       went(seq, "not-sent", { why: "offline", text: words });
     answers["GET /inbox/a"] = talk("a", { entries: [lost(1, "Tin một"), lost(2, "Tin hai")] });
@@ -915,13 +1112,139 @@ describe("one conversation, then another", () => {
     // Told every ten seconds: the answer came a moment ago.
     await pass(9_100);
     expect(text(), "the scene: nobody else is here").toContain("cũng đang mở");
-    const around = [...watched].filter(([el]) => el !== messages && el.contains(messages));
-    act(() => around.forEach(([, tell]) => tell()));
+    sizes.changed((el) => el !== messages && el.contains(messages));
     await finger();
     expect(sent(), "sent again by a press on its way to another message").toEqual([]);
     await pass(OWN_PRESS_MS + FRAME_MS);
     await finger();
     expect(sent()).toHaveLength(1);
+  });
+
+  describe("«Gửi lại» of the last message, under a list of another height", () => {
+    const lost = (seq: number, words: string) =>
+      went(seq, "not-sent", { why: "offline", text: words });
+    const sent = () => asked("POST", "/conversations/t-a/messages");
+    const finger = async () => {
+      const lower = screen.getAllByRole("button", { name: INBOX_COPY.resend }).at(-1)!;
+      fireEvent.pointerDown(lower);
+      fireEvent.click(lower, { detail: 1 });
+      await pass();
+    };
+    /** A line comes under the list, and the frame around it is lower. */
+    let lowers: () => void;
+    const opened = async () => {
+      const sizes = sizesTold();
+      answers["GET /inbox/a"] = talk("a", { entries: [lost(1, "Tin một"), lost(2, "Tin hai")] });
+      await open("/inbox/a");
+      await pass(1_000);
+      const list = document.querySelector("[data-slot=message-scroller-content]")!;
+      const messages = document.querySelector("[data-slot=message-scroller-viewport]")!;
+      lowers = () => sizes.changed((el) => el !== messages && el !== list && el.contains(messages));
+      return () => sizes.changed((el) => el === list);
+    };
+
+    it("a press on its way there sends nothing, and the next one does", async () => {
+      const grows = await opened();
+      grows();
+      await finger();
+      expect(sent(), "sent again by a press on its way to what stood there").toEqual([]);
+      await pass(OWN_PRESS_MS + FRAME_MS);
+      await finger();
+      expect(sent()).toHaveLength(1);
+    });
+
+    it("a press in the frame before the browser tells of it sends nothing, and the next one does", async () => {
+      const grows = await opened();
+      const list = document.querySelector<HTMLElement>("[data-slot=message-scroller-content]")!;
+      vi.spyOn(list, "offsetHeight", "get").mockReturnValue(140);
+      await finger();
+      expect(sent(), "sent again before the browser told that the list moved").toEqual([]);
+      grows();
+      await pass(OWN_PRESS_MS + FRAME_MS);
+      await finger();
+      expect(sent()).toHaveLength(1);
+    });
+
+    /** One line gets as much higher as another gets lower: the list keeps its height, and nothing tells of it. */
+    const trades = (by: number) => {
+      const list = document.querySelector<HTMLElement>("[data-slot=message-scroller-content]")!;
+      vi.spyOn(list.children[1] as HTMLElement, "offsetTop", "get").mockReturnValue(by);
+      return list;
+    };
+
+    it("a list that keeps its height while the messages in it move: a press on its way there sends nothing", async () => {
+      await opened();
+      trades(151);
+      await finger();
+      expect(sent(), "sent again though the message moved in a list of the same height").toEqual(
+        [],
+      );
+      await pass(OWN_PRESS_MS + FRAME_MS);
+      await finger();
+      expect(sent()).toHaveLength(1);
+    });
+
+    it("messages that moved a while ago in a list of the same height: the first press goes", async () => {
+      await opened();
+      trades(151).lastElementChild!.append(document.createElement("i"));
+      await pass(OWN_PRESS_MS + FRAME_MS);
+      await finger();
+      expect(sent(), "a press long after the messages moved is lost").toHaveLength(1);
+    });
+
+    it("a list that takes itself to its end: no press goes while it moves, and the first one after that does", async () => {
+      await opened();
+      const view = document.querySelector("[data-slot=message-scroller-viewport]")!;
+      view.setAttribute("data-autoscrolling", "");
+      fireEvent.scroll(view);
+      await finger();
+      expect(sent(), "sent again by a press while the list went to its end").toEqual([]);
+      view.removeAttribute("data-autoscrolling");
+      await pass(OWN_PRESS_MS + FRAME_MS);
+      await finger();
+      expect(sent()).toHaveLength(1);
+    });
+
+    it("a list that the person scrolls: the press goes", async () => {
+      await opened();
+      fireEvent.scroll(document.querySelector("[data-slot=message-scroller-viewport]")!);
+      await finger();
+      expect(sent(), "held by a scroll of the person").toHaveLength(1);
+    });
+
+    it("a list that grew for long, stood still and grows again: held anew", async () => {
+      const grows = await opened();
+      for (let ms = 0; ms < 3_000; ms += 200) {
+        grows();
+        await pass(200);
+      }
+      await pass(OWN_PRESS_MS);
+      grows();
+      await finger();
+      expect(sent(), "sent again by a press on its way to what stood there").toEqual([]);
+    });
+
+    it("the frame around a list that never stops growing gets lower: held as ever", async () => {
+      const grows = await opened();
+      for (let ms = 0; ms < 3_000; ms += 200) {
+        grows();
+        await pass(200);
+      }
+      lowers();
+      await finger();
+      expect(sent(), "sent again by a press on its way to another message").toEqual([]);
+    });
+
+    it("a list that never stops growing does not keep it from being pressed", async () => {
+      const grows = await opened();
+      for (let ms = 0; ms < 3_000; ms += 200) {
+        grows();
+        await pass(200);
+      }
+      grows();
+      await finger();
+      expect(sent(), "no press gets through any more").toHaveLength(1);
+    });
   });
 
   // SP-3: what becomes of one message moves the button of the next under the finger; each goes by a press of its own.
@@ -1292,3 +1615,95 @@ it.each(["old-account", "number-changed"] as const)(
     for (const said of await foundElsewhere(closed, true)) expect(text()).toContain(said);
   },
 );
+
+// Row ZL-7: the photos of the owner stand as one group, and a card goes with the words, each for whoever keeps a unit here.
+describe("photos and cards in a conversation", () => {
+  const UNIT = {
+    listingId: "00000000-0000-4000-8000-000000000001",
+    unitCode: "S1.01-0905",
+    status: "Active" as const,
+    listPrice: 3_250_000_000,
+    lastConfirmedAt: AT,
+  };
+  const photo = (seq: number): EntryView => ({
+    id: `e${seq}`,
+    seq,
+    kind: "in",
+    body: "photo",
+    wroteAt: AT,
+    photo: { units: [] },
+  });
+  const said = [came(1), photo(2), photo(3), photo(4), went(5, "delivered"), photo(6)];
+  const groups = () => document.querySelectorAll("[data-kind=photos]");
+  it("three together and one after an answer: two groups, in their places among the words", async () => {
+    answers["GET /inbox/a"] = talk("a", { entries: said, myUnits: [UNIT] });
+    await open("/inbox/a");
+    expect(groups()).toHaveLength(2);
+    expect(within(groups()[0] as HTMLElement).getAllByRole("listitem")).toHaveLength(3);
+    const order = [...document.querySelectorAll("[data-kind]")].map((e) =>
+      e.getAttribute("data-kind"),
+    );
+    expect(order).toEqual(["in", "photos", "out", "photos"]);
+    expect(screen.getByRole("button", { name: PHOTO_WORDS.addAll(3, UNIT.unitCode) })).toBeTruthy();
+    expect(asked("GET", "/photos/e2/small")).toHaveLength(1);
+  });
+  it("who reads and keeps no unit of this owner: the photos, and no way to add or attach", async () => {
+    answers["GET /inbox/a"] = talk("a", { entries: said, myUnits: [] });
+    await open("/inbox/a");
+    expect(groups()).toHaveLength(2);
+    expect(screen.queryByRole("button", { name: /^Thêm / })).toBeNull();
+    expect(screen.queryByRole("button", { name: CARD_WORDS.attach })).toBeNull();
+  });
+  it("a photo from before stays the sentence it was", async () => {
+    answers["GET /inbox/a"] = talk("a", {
+      entries: [{ id: "old", seq: 1, kind: "in", body: "photo", wroteAt: AT }],
+      myUnits: [UNIT],
+    });
+    await open("/inbox/a");
+    expect(groups()).toHaveLength(0);
+    expect(text()).toContain("trên điện thoại để xem");
+  });
+  it("a card is read, shown and sent; in another conversation it is not there, and here it still is", async () => {
+    answers["GET /inbox/a"] = talk("a", { myUnits: [UNIT] });
+    answers["GET /inbox/b"] = talk("b", { myUnits: [UNIT] });
+    const card = { listingId: UNIT.listingId, code: UNIT.unitCode, text: "[Thẻ]", digest: "d" };
+    answers[`GET /conversations/t-a/cards/${UNIT.listingId}`] = card;
+    await open("/inbox/a");
+    await press(CARD_WORDS.attach);
+    fireEvent.click(screen.getByRole("menuitem"));
+    await pass();
+    expect(text()).toContain("[Thẻ]");
+    act(() => goTo("/inbox/b"));
+    await pass();
+    expect(text()).not.toContain("[Thẻ]");
+    act(() => goTo("/inbox/a"));
+    await pass();
+    expect(text()).toContain("[Thẻ]");
+    answers["POST /conversations/t-a/messages"] = went(2, "sending", { text: "[Thẻ]" });
+    await press(INBOX_COPY.send);
+    expect(asked("POST", "/conversations/t-a/messages")[0]!.body).toMatchObject({
+      text: "",
+      card: { listingId: UNIT.listingId, digest: "d" },
+    });
+    expect(document.querySelector("[data-slot=card-on-box]")).toBeNull();
+  });
+  it("«Gửi lại» about a unit that has changed: the words and the card chosen since stay on the box", async () => {
+    answers["GET /inbox/a"] = talk("a", {
+      entries: [went(1, "unclear", { card: {} })],
+      myUnits: [UNIT],
+    });
+    const card = { listingId: UNIT.listingId, code: UNIT.unitCode, text: "[Thẻ]", digest: "d" };
+    answers[`GET /conversations/t-a/cards/${UNIT.listingId}`] = card;
+    answers["POST /conversations/t-a/messages"] = conflict("card-moved");
+    await open("/inbox/a");
+    await press(CARD_WORDS.attach);
+    fireEvent.click(screen.getByRole("menuitem"));
+    await pass();
+    write("đang viết dở");
+    await press(INBOX_COPY.resend);
+    expect(asked("POST", "/conversations/t-a/messages")).toHaveLength(1);
+    expect(screen.getByRole("log").textContent).toContain(CARD_WORDS.stale);
+    expect(box().value).toBe("đang viết dở");
+    expect(document.querySelector("[data-slot=card-on-box]")?.textContent).toContain("[Thẻ]");
+  });
+});

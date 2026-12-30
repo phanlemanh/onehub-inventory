@@ -193,7 +193,7 @@
         "ZL-7",
         "ZL-8a",
         "ZL-8",
-        "ZL-8b"
+        "14c"
       ]
     }
   ],
@@ -1989,6 +1989,34 @@
       ]
     },
     {
+      "ma": "14c",
+      "cau_giao": "Đầu chủ mở «Ghi cuộc gọi» và «Nhắn» của một việc ở Hôm nay trong đúng khung hồ sơ căn dùng chung của cả ứng dụng",
+      "vai": "Đầu chủ",
+      "tieu_chi": 13,
+      "vi_sao": "Quyết định 0024 (chủ kho 2026-11-12, «Lấy B có ghim»): mọi màn mở chi tiết một dòng bằng cùng một ngăn, không màn nào dựng ngăn riêng, và Hôm nay có tên trong danh sách ấy. Chủ kho 2026-12-27, đáp câu hỏi về thêm hàng này vào lộ trình: «Đưa Hôm nay về khung chung»",
+      "hang": "T2",
+      "dung_tren": [
+        "14",
+        "14a",
+        "ZL-5"
+      ],
+      "slug": "hom-nay-dung-khung-chung",
+      "bat_khi": "Ở Hôm nay, «Ghi cuộc gọi» và «Nhắn» của một việc mở trong khung hồ sơ căn dùng chung như ở Bảng hàng, đúng quyết định 0024: khung đứng bên phải dưới thanh trên, danh sách việc bên trái vẫn dùng được, bên phải chỉ có một khung; trên điện thoại giữ dáng hiện nay; đúng ở bốn khổ màn, sáng và tối",
+      "nhom": "giu-tuoi",
+      "dot": "phat-sinh-1612",
+      "vung": [
+        "src/modules/workspace/ui/**",
+        "src/modules/listings/ui/**",
+        "src/modules/messaging/ui/ask/**",
+        "src/components/candidate/record-panel.tsx",
+        "src/app/(app)/page.tsx",
+        "src/app/(app)/today/**",
+        "design/patterns/trang-chu.md",
+        "design/screens/today.yaml"
+      ],
+      "ghi_chu": "Mốc 31/12. Đã ký ngày 29/12, vào nhánh chính ngày 29/12 (PR #469). Dùng lại khung chung RecordPanel của hàng 3 và 3a, không vẽ khung mới"
+    },
+    {
       "ma": "15",
       "cau_giao": "Đầu chủ tải ảnh lên hồ sơ căn, đổi ảnh bìa, gỡ ảnh và thấy căn thành Sẵn sàng bán khi đủ điều kiện",
       "vai": "Đầu chủ",
@@ -2562,6 +2590,38 @@
       ]
     },
     {
+      "ma": "V-3",
+      "cau_giao": "Ghim chung các hồ sơ đã ký: mọi hồ sơ mà mã của đợt 31/12 đã đổi được đo lại một lần trên nhánh chính, để PR sau không phải dừng vì bằng chứng cũ của hàng khác",
+      "vai": "nen",
+      "tieu_chi": 4,
+      "vi_sao": "Hồ sơ đã ký chỉ còn giá trị khi số đo khớp bản mã đang chạy. Nhiều hàng của mốc 31/12 chạm tệp mà hồ sơ trước theo dõi; đo lại trong từng PR thì mỗi PR trả giá một lần, đo gộp thì trả một lần. Giám sát đợt studio xếp việc này ngày 2026-12-26 và thêm hàng ngày 2026-12-28",
+      "hang": "T2",
+      "dung_tren": [
+        "14c",
+        "NQ-H"
+      ],
+      "slug": "ghim-chung-ho-so-da-ky",
+      "bat_khi": "Trên một bản nhánh chính đã có đủ các hàng của mốc 31/12: danh sách hồ sơ cũ do lệnh tìm ra, không gõ tay, và chứa mọi hồ sơ nêu trong ghi chú còn cũ lúc ấy; mỗi hồ sơ trong danh sách có số đo mới, mọi phép máy đạt; hồ sơ cham-hai-lan-khong-doi-gia được cập nhật phép đo trong rang/ trước, rồi đo E1 và E4; không tiêu chí nào bị bỏ hay nới; cổng trước gộp không còn nêu hồ sơ nào là cũ",
+      "nhom": "nen",
+      "dot": "phat-sinh-1612",
+      "vung": [
+        "_acceptance/doi-vai-khong-de-len-nhau/**",
+        "_acceptance/go-chu-khong-chon-nham/**",
+        "_acceptance/hop-thu-doc-va-tra-loi/**",
+        "_acceptance/hop-thu-giao-va-quyen/**",
+        "_acceptance/do-hoan-tac-lon-het-may-rui/**",
+        "_acceptance/cham-hai-lan-khong-doi-gia/**",
+        "_acceptance/hom-nay/**",
+        "_acceptance/hom-nay-nhac-coc-va-tam-ngung/**",
+        "_acceptance/don-mot-khoi-mot-kieu/**",
+        "_acceptance/khung-luoi-va-ngan-chi-tiet-3/**",
+        "_acceptance/bang-hang-mot-dong-cong-cu/**",
+        "_acceptance/canh-mot-khoi-mot-kieu/**",
+        "_acceptance/luoi-mot-kieu-dong-cong-cu/**"
+      ],
+      "ghi_chu": "Giám sát thêm ngày 2026-12-28, chưa có lời chủ kho. Làm sau mốc 31/12, chưa gắn mốc nào. Người giữ: dãy C, dãy này cũng giữ bản cập nhật rang/ của cham-hai-lan-khong-doi-gia (E1, E4). Danh sách biết tới 2026-12-28, tính lại lúc làm: doi-vai-khong-de-len-nhau (E7); do-hoan-tac-lon-het-may-rui (7 phép); go-chu-khong-chon-nham, hop-thu-doc-va-tra-loi, hop-thu-giao-va-quyen; các hồ sơ giữ bốn bài hom-nay, khung-luoi-3, nhac-coc-tam-ngung, don-mot-kieu của tests/e2e-db: hom-nay, hom-nay-nhac-coc-va-tam-ngung, don-mot-khoi-mot-kieu, khung-luoi-va-ngan-chi-tiet-3, bang-hang-mot-dong-cong-cu, canh-mot-khoi-mot-kieu, luoi-mot-kieu-dong-cong-cu. Hạng và số tiêu chí là dự kiến"
+    },
+    {
       "ma": "ZL-1",
       "cau_giao": "Quản trị sàn nối Zalo của sàn bằng quét mã, thấy kết nối còn sống hay đã mất, và ngắt được",
       "vai": "Quản trị sàn",
@@ -2919,7 +2979,7 @@
         "services/zalo/**",
         "db/**"
       ],
-      "ghi_chu": "Cần trước khi soạn phạm vi: một lần đo trên Zalo thử, khoảng 10 phút, chủ kho và MacBook làm: số ảnh, dung lượng, dạng ảnh, nhịp gửi, và trả lời của Zalo khi người nhận huỷ kết bạn. Chủ kho ngày 2026-12-25 chọn «Chia theo đề xuất»: Cụm MacStudio làm ZL-8a, ZL-8 và ZL-8b"
+      "ghi_chu": "Làm sau mốc 31/12, chưa gắn mốc nào: chủ kho chưa nêu ngày. Chủ kho ngày 2026-12-28: «ZL-8b: dời sau 31/12». Cần trước khi soạn phạm vi: một lần đo trên Zalo thử, khoảng 10 phút, chủ kho và MacBook làm: số ảnh, dung lượng, dạng ảnh, nhịp gửi, và trả lời của Zalo khi người nhận huỷ kết bạn. Chủ kho ngày 2026-12-25 chọn «Chia theo đề xuất»: Cụm MacStudio làm ZL-8a, ZL-8 và ZL-8b"
     },
     {
       "ma": "ZL-9",
@@ -3985,6 +4045,26 @@
       "ghi_chu": "Phạm vi đã duyệt ngày 26/12. Chưa gắn mốc nào"
     },
     {
+      "ma": "NT-Z",
+      "cau_giao": "Số điện thoại cố định và số tài khoản ngắn trong tệp nạp không rời máy khi hỏi Claude cột này là gì",
+      "vai": "Đầu chủ",
+      "tieu_chi": 8,
+      "vi_sao": "Chủ kho duyệt phạm vi ngày 2026-12-26 và ký cùng ngày",
+      "hang": "T3",
+      "dung_tren": [
+        "NT-K2"
+      ],
+      "slug": "nap-tep-che-so-ngan",
+      "bat_khi": "Theo hợp đồng của hàng",
+      "nhom": "dua-hang",
+      "dot": "phat-sinh-1612",
+      "vung": [
+        "src/modules/imports/**",
+        "ontology/entities/ImportRun.yaml"
+      ],
+      "ghi_chu": "Đã ký ngày 26/12, vào nhánh chính ngày 28/12 (PR #461). Chưa gắn mốc nào"
+    },
+    {
       "ma": "3i",
       "cau_giao": "Đầu chủ thấy Loại hình, Tầng và Hướng của căn thành cột trên Bảng hàng và sửa nhanh được ngay trên ô",
       "vai": "Đầu chủ",
@@ -4407,7 +4487,7 @@
         "src/modules/listings/ui/**",
         "src/components/candidate/**"
       ],
-      "ghi_chu": "Phạm vi đã duyệt ngày 26/12, đang làm. Chưa gắn mốc nào"
+      "ghi_chu": "Đã ký ngày 27/12, vào nhánh chính ngày 28/12 (PR #462). Chưa gắn mốc nào"
     },
     {
       "ma": "NQ-I",
@@ -4424,6 +4504,50 @@
         "src/components/candidate/**"
       ],
       "ghi_chu": "Làm sau mốc 31/12, chưa gắn mốc nào: chủ kho chưa nêu ngày. Chưa duyệt phạm vi. Hạng và số tiêu chí là dự kiến"
+    },
+    {
+      "ma": "NQ-J",
+      "cau_giao": "Đầu chủ ghi cuộc gọi mà mất câu trả lời thì bấm «Lưu» lại vẫn chỉ có một cuộc trong Lịch sử",
+      "vai": "Đầu chủ",
+      "tieu_chi": 10,
+      "vi_sao": "Một trong ba hàng riêng của thẻ ký NQ-C ngày 2026-12-27, «một lần lưu không thành hai dòng», mở theo lời khuyên trên thẻ mà chủ kho ký, và làm trước khi phát hành. Cuộc gọi đã ghi không sửa, không xoá được. Chủ kho duyệt phạm vi ngày 2026-12-29",
+      "hang": "T3",
+      "dung_tren": [
+        "NQ-C"
+      ],
+      "slug": "mot-lan-luu-mot-dong",
+      "bat_khi": "Theo hợp đồng của hàng",
+      "nhom": "bang-hang",
+      "dot": "phat-sinh-1612",
+      "vung": [
+        "src/modules/listings/**",
+        "db/**",
+        "ontology/entities/OwnerCall.yaml",
+        "tests/mot-lan-luu/**"
+      ],
+      "ghi_chu": "Phạm vi đã duyệt ngày 29/12, đang làm (PR #468). Để ngoài mốc 31/12: làm trước khi phát hành nếu kịp, không kịp thì không chặn bản chính thức. Căn cứ: ngày 2026-12-29 chủ kho gõ «Đồng ý, làm theo tất cả khuyến nghị đã điền sẵn», trong đó có dòng «PR 459 và hàng chống ghi trùng, không kịp 12:00 ngày 31/12 thì bản thật vẫn lên: đồng ý». Lát này chỉ có cuộc gọi; ảnh căn và lần nạp tệp để lát sau"
+    },
+    {
+      "ma": "BL-1",
+      "cau_giao": "Đầu chủ bấm nút quay lại của trình duyệt thì Bảng hàng và Căn chờ khớp hiện đúng bộ lọc đang ghi trong địa chỉ",
+      "vai": "Đầu chủ",
+      "tieu_chi": 11,
+      "vi_sao": "Một trong ba hàng riêng của thẻ ký NQ-C ngày 2026-12-27, «nút quay lại của trình duyệt giữ bộ lọc ở Căn chờ khớp và Bảng hàng», mở theo lời khuyên trên thẻ mà chủ kho ký, và làm trước khi phát hành. Người dùng tưởng đang xem danh sách đã lọc, hoặc tưởng đang xem đủ căn. Chủ kho duyệt phạm vi ngày 2026-12-27",
+      "hang": "T2",
+      "dung_tren": [
+        "NQ-C"
+      ],
+      "slug": "bam-quay-lai-giu-bo-loc",
+      "bat_khi": "Theo hợp đồng của hàng",
+      "nhom": "bang-hang",
+      "dot": "phat-sinh-1612",
+      "vung": [
+        "src/modules/listings/ui/**",
+        "src/modules/company-config/ui/**",
+        "src/components/candidate/**",
+        "src/app/(app)/**"
+      ],
+      "ghi_chu": "Phạm vi đã duyệt ngày 27/12, đang làm (PR #459). Để ngoài mốc 31/12: làm trước khi phát hành nếu kịp, không kịp thì không chặn bản chính thức. Căn cứ: ngày 2026-12-29 chủ kho gõ «Đồng ý, làm theo tất cả khuyến nghị đã điền sẵn», trong đó có dòng «PR 459 và hàng chống ghi trùng, không kịp 12:00 ngày 31/12 thì bản thật vẫn lên: đồng ý»"
     },
     {
       "ma": "BH-9",

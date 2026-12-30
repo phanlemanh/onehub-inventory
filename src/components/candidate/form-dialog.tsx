@@ -166,8 +166,10 @@ export function FormDialog({
   /**
    * There is nothing to send now: the submit button goes and only the closing button stays. Enter in a field then sends
    * nothing and asks for nothing missing, though a browser still submits a form of one field without that button.
+   * `"room"`: it comes by itself in a moment, so its room is kept, empty, and the closing button does not move when it does: a
+   * press meant for that one never lands on this one (row ZL-7).
    */
-  hideSubmit?: boolean;
+  hideSubmit?: boolean | "room";
   children: ReactNode;
 }) {
   const submitRef = useRef<HTMLButtonElement>(null);
@@ -312,6 +314,11 @@ export function FormDialog({
             <DialogClose ref={cancelRef} render={<Button type="button" variant="outline" />}>
               {closeLabel}
             </DialogClose>
+            {!refused && hideSubmit === "room" ? (
+              <div aria-hidden className="invisible flex flex-col">
+                <Button type="button">{submitLabel}</Button>
+              </div>
+            ) : null}
             {refused || hideSubmit ? null : (
               <Button {...unread} ref={submitRef} type="submit" disabled={busy}>
                 {busy ? busyLabel : formError ? FRAME_COPY.retry : submitLabel}

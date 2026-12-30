@@ -89,6 +89,8 @@ const PARTS = [
   "_acceptance/so-co-zalo-va-ket-ban/decisions.jsonl",
   // Row ZL-5: its approved scope holds the buyer agent, who has no Today and so nobody to ask from there.
   "_acceptance/nhan-chu-nha-tu-hom-nay/decisions.jsonl",
+  // Row ZL-6: what a machine read of a reply, what was recorded from it, and the switch of the brokerage.
+  "_acceptance/tra-loi-thanh-ket-qua-goi/decisions.jsonl",
 ];
 
 /** A copy of what the tool reads, without .git. */
@@ -198,6 +200,7 @@ describe("may-thay-man-hien", () => {
       khung: ["Listing", "Unit"],
       // Row 14 (hom-nay): Today lists units to call and reveals an owner's number.
       // Row ZL-5: it asks an owner from there, whom one may look up and invite in the same drawer.
+      // Row ZL-6: under the owner's reply in that drawer, what a machine understood of it and what is recorded from it.
       // Row hom-nay-dung-khung-chung (0110): a call opens the unit's own record beside the list, with its photos and its owners.
       today: [
         "Contact",
@@ -208,6 +211,8 @@ describe("may-thay-man-hien", () => {
         "ListingPhoto",
         "MessagingRelation",
         "OwnerCall",
+        "OwnerReplyRecord",
+        "OwnerReplySuggestion",
         "PendingUnit",
         "Unit",
       ],
@@ -259,10 +264,25 @@ describe("may-thay-man-hien", () => {
       // Row 18a: the handover screen shows the handovers of the locked people.
       handover: ["MemberHandover"],
       // Row ZL-1: the brokerage's own channel, its connection and the scan of its code.
-      "company-zalo": ["MessagingChannel"],
+      // Row ZL-6: the switch that lets a machine read what owners reply.
+      "company-zalo": ["MessagingChannel", "OwnerReplyReading"],
       // Row ZL-2. Row ZL-3: somebody unknown is saved as a contact from here, in the fields of one. Row ZL-4: the invitation of an
-      // owner nobody spoke with.
-      inbox: ["Contact", "Conversation", "ConversationEntry", "MessagingRelation"],
+      // owner nobody spoke with. Row ZL-6: what a machine understood of a reply, what is recorded from it, and the unit nobody
+      // keeps, to be taken from here.
+      // Row ZL-6 (0024, 0110): «Sửa» opens the unit's own record beside the conversation, with its photos and its owners.
+      inbox: [
+        "Contact",
+        "Conversation",
+        "ConversationEntry",
+        "Listing",
+        "ListingOwner",
+        "ListingPhoto",
+        "MessagingRelation",
+        "OwnerReplyRecord",
+        "OwnerReplySuggestion",
+        "PendingUnit",
+        "Unit",
+      ],
     };
     const screens = table(ROOT).screens;
     expect(Object.keys(screens).length).toBe(18);
@@ -974,6 +994,26 @@ describe("bang-da-duyet", () => {
       tim_tren_zalo: "findOwnerOnZalo",
       moi_ket_ban: "sendFriendInvitation",
     },
+    // Row ZL-6 (its scope gate of 25/12, AC-4 and AC-7): opening the conversation has the reply read, pressing records it, and
+    // the company admin turns reading on or off; what was offered or recorded is never changed nor removed.
+    OwnerReplySuggestion: {
+      them: "readOwnerReply",
+      xem: "viewConversations",
+      sua: "khong",
+      go: "khong",
+    },
+    OwnerReplyRecord: {
+      them: "recordOwnerReply",
+      xem: "viewConversations",
+      sua: "khong",
+      go: "khong",
+    },
+    OwnerReplyReading: {
+      them: "khong",
+      xem: "viewMessagingChannel",
+      sua: "setReplyReading",
+      go: "khong",
+    },
   };
   type Cell = {
     co?: string;
@@ -1017,8 +1057,8 @@ describe("bang-da-duyet", () => {
     // Row DT-3 adds the four of OwnerCall: 83 + 4.
     // Row DT-11 adds the four of PendingSubdivision and its link and take-back, row ZL-1 the four of MessagingChannel:
     // 87 + 6 + 4. Row ZL-2 adds the five of Conversation and the five of ConversationEntry: 97 + 10.
-    // Row ZL-4 adds the six of MessagingRelation: 107 + 6.
-    expect(cells).toBe(113);
+    // Row ZL-4 adds the six of MessagingRelation: 107 + 6. Row ZL-6 adds four each of its three: 113 + 12.
+    expect(cells).toBe(125);
   });
 
   it("the seven real gaps of the 14/11 review each point to the row approved for it", () => {
@@ -1105,7 +1145,22 @@ describe("bang-da-duyet", () => {
     expect(refs.filter((r) => r === "nhan-chu-nha-tu-hom-nay#d-20261224T103715Z-40")).toHaveLength(
       1,
     );
-    expect(refs).toHaveLength(33);
+    // Row ZL-6: the scope gate of 25/12 holds the record (the gate page) and the suggestion (AC-4), neither changed nor removed.
+    expect(
+      refs.filter((r) => r === "tra-loi-thanh-ket-qua-goi#d-20261225T174713Z-87"),
+    ).toHaveLength(2);
+    expect(
+      refs.filter((r) => r === "tra-loi-thanh-ket-qua-goi#d-20261225T174713Z-88"),
+    ).toHaveLength(2);
+    // The owner's answer of 26/12 holds the switch of a company, which is neither added nor removed.
+    expect(
+      refs.filter((r) => r === "tra-loi-thanh-ket-qua-goi#d-20261226T034200Z-107"),
+    ).toHaveLength(2);
+    // The approved scope of 25/12, suggestions on Today too, holds the buyer agent who sees neither of the two there.
+    expect(
+      refs.filter((r) => r === "tra-loi-thanh-ket-qua-goi#d-20261224T220536Z-34"),
+    ).toHaveLength(2);
+    expect(refs).toHaveLength(41);
   });
 });
 

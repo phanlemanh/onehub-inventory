@@ -5,8 +5,10 @@ import { format } from "node:util";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { PUBLIC_UNIT_WORDS } from "@/app/(app)/public-unit-words";
+
 import { dropWorld, type Person, type World } from "./bang-quyen-world";
-import { openDoors, type Said } from "./giao-cua-world";
+import { openDoors, photoForm, type Said } from "./giao-cua-world";
 import { find, owner, reaches } from "./giao-goi-world";
 import { age, assign, DAY, doors, invite, stranger } from "./giao-world";
 import {
@@ -20,11 +22,15 @@ import {
   one,
   poll,
   rows,
+  talk as talkOf,
 } from "./hop-thu-world";
+import { mayGo } from "./the-can-anh-world";
+import { photo } from "./the-can-anh-cua-world";
 
 vi.mock("server-only", () => ({}));
 
 const [OWN, SECOND, THEIRS, TYPED] = ["0900000061", "0900000062", "0900000063", "0900000064"];
+const KEPT = "0900000065";
 
 const worlds: World[] = [];
 afterEach(async () => {
@@ -39,13 +45,49 @@ async function make(suffix: string): Promise<World> {
 describe("cua tra loi", () => {
   it("no door gives a whole number, to a team lead or to whoever has the conversation", async () => {
     const w = await make("so");
+    const kept = await talkOf(w, "z", KEPT);
     const F = await invite(w, "F", "ListAgent");
     const { A, listing } = await owner(w, OWN!, SECOND!);
     const talk = await stranger(w, "x");
     const other = await stranger(w, "y");
     await assign(w, talk, F);
     await assign(w, other, F);
-    const secrets = [OWN, SECOND, THEIRS, TYPED].map((n) => n!.slice(1));
+    const line = await photo(w, "x");
+    const secrets = [OWN, SECOND, THEIRS, TYPED, KEPT].map((n) => n!.slice(1));
+    const givesNone = (who: Person, said: Said[]) => {
+      for (const [door, , text] of said) {
+        const bare = text.replace(/[\s.\u00a0]/g, "");
+        for (const secret of secrets)
+          expect(bare, `${door} gave ${who} a whole number`).not.toContain(secret);
+      }
+    };
+    // Row ZL-7: who keeps a unit of the one they write with. For them the card and the photo are not refused: a real card is read.
+    await mayGo(w, kept.listing, "CĂN 05");
+    const ownLine = await photo(w, "z");
+    const heard: Said[] = [];
+    const keeper = openDoors(w, "LA", heard, { tableAsks: true });
+    await keeper.call(
+      "inbox.card",
+      kept.conversation,
+      undefined,
+      "",
+      kept.listing,
+      PUBLIC_UNIT_WORDS,
+    );
+    await keeper.call("photos.picture", ownLine, undefined, "", "small");
+    await keeper.call("photos.add", ownLine, photoForm(kept.listing));
+    await keeper.call("inbox.read", kept.conversation);
+    await keeper.call("inbox.open", kept.owner);
+    expect(
+      heard.map(([door, status]) => [door, status]),
+      JSON.stringify(heard),
+    ).toEqual(
+      ["inbox.card", "photos.picture", "photos.add", "inbox.read", "inbox.open"].map((door) => [
+        door,
+        200,
+      ]),
+    );
+    givesNone("LA", heard);
     for (const who of ["TL", F] as Person[]) {
       const said: Said[] = [];
       const { names, call } = openDoors(w, who, said, { tableAsks: true });
@@ -59,6 +101,10 @@ describe("cua tra loi", () => {
       );
       await call("assign.assign", other, { ...id(), to: w.id[F], seen: assignment });
       await call("assign.here", talk, {});
+      await call("inbox.card", talk, undefined, "", listing, PUBLIC_UNIT_WORDS);
+      await call("photos.picture", line, undefined, "", "small");
+      await call("photos.add", line, photoForm(listing));
+      await call("photos.ofContact", A);
       // Saved with one number, corrected to the owner's.
       await call("sender.save", other, {
         ...id(),
@@ -119,6 +165,16 @@ describe("cua tra loi", () => {
       });
       await call("ask.tasks");
       await call("ask.talks", undefined, undefined, `?contact=${A}`);
+      // Row ZL-6.
+      await call("reply.reading");
+      await call("reply.open", talk, { about: null });
+      const suggestionId = randomUUID();
+      await call("reply.dismiss", talk, { suggestionId });
+      await call("reply.record", talk, {
+        ...{ ...id(), suggestionId, listingId: listing, version: 1 },
+        ...{ as: "offered", outcome: "PriceKept", price: null },
+      });
+      await call("reply.setReading", undefined, { on: false });
 
       expect([...new Set(said.map(([door]) => door))].sort(), "a door nobody asked").toEqual(
         [...names].sort(),
@@ -127,13 +183,16 @@ describe("cua tra loi", () => {
       const answered = new Set(said.flatMap(([door, status]) => (status === 200 ? [door] : [])));
       // Whoever does not lead the team is refused at the two doors of the call; the rest answers with something in it.
       if (who === "TL")
-        for (const door of ["unlock.card", "unlock.confirm", "inbox.list", "inbox.read"])
+        for (const door of [
+          "unlock.card",
+          "unlock.confirm",
+          "inbox.list",
+          "inbox.read",
+          "photos.picture",
+          "photos.ofContact",
+        ])
           expect(answered, `${door} said nothing: ${JSON.stringify(said)}`).toContain(door);
-      for (const [door, , text] of said) {
-        const bare = text.replace(/[\s.\u00a0]/g, "");
-        for (const secret of secrets)
-          expect(bare, `${door} gave ${who} a whole number`).not.toContain(secret);
-      }
+      givesNone(who, said);
     }
   });
 });

@@ -1,0 +1,15 @@
+{
+  "id": "chosen-today-6",
+  "kind": "chosen",
+  "item": "chosen:today",
+  "choices": [
+    {
+      "kind": "components",
+      "what": "Dưới câu trả lời của chủ nhà trong ô nhắn của Hôm nay, gợi ý kết quả cuộc gọi là đúng khối của Hộp thư; «Sửa» mở cuộc gọi của căn ngay trong khung hồ sơ chung đang mở, điền sẵn kết quả và giá.",
+      "where": "src/modules/messaging/ui/reply/reply-block.tsx:505",
+      "basis": "Quyết định 0023 và 0110: một nhu cầu, một lời giải"
+    }
+  ],
+  "chosen_on": "2026-12-28",
+  "filed": "2d185384824ea4ae"
+}

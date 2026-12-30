@@ -7,10 +7,10 @@ import { SentLog } from "@/components/candidate/late-answer";
 import type { Listing } from "@/generated/ontology";
 import type { SaveOutcome } from "../../save-door";
 
-/** One call sent: the price it lowers to, when it does, and its answer. */
+/** One call sent: the price it changes to, when it does, and its answer («told»: shown by its own place, row ZL-6). */
 export interface SentCall {
   listPrice: number | undefined;
-  answer?: Promise<SaveOutcome>;
+  answer?: Promise<SaveOutcome | { kind: "told" }>;
 }
 
 /**

@@ -4,6 +4,11 @@
 /** Boxes built straight from the library: how many each file draws. A new one belongs in the shared form dialog. */
 export const BY_HAND: readonly { file: string; boxes: number; why: string }[] = [
   {
+    file: "src/components/candidate/picture-dialog.tsx",
+    boxes: 1,
+    why: "one photo shown large (row ZL-7): nothing is typed, and its button adds the photo to a unit, which can be taken out again",
+  },
+  {
     file: "src/components/candidate/form-dialog.tsx",
     boxes: 2,
     why: "the shared box itself, and its question before typed words are dropped, which waits its 0.6 seconds",

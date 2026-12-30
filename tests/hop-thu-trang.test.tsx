@@ -29,8 +29,15 @@ vi.mock("@/modules/identity/server", () => ({ currentSession: async () => state.
 vi.mock("@/modules/messaging/ui", () => ({ InboxScreen: () => <p>inbox</p> }));
 vi.mock("../src/app/(app)/inventory-source", async (original) => ({
   ...(await original<object>()),
+  // The units of the sample company, which the page reads for their records beside a conversation (row ZL-6).
   inventorySource: async () =>
-    state.live ? { kind: "signed-out" } : { kind: "ready", live: false, data: null },
+    state.live
+      ? { kind: "signed-out" }
+      : {
+          kind: "ready",
+          live: false,
+          data: (await import("../src/app/(app)/inventory-sample-data")).sampleInventoryData(),
+        },
 }));
 
 const { default: InboxPage } = await import("../src/app/(app)/inbox/[[...contact]]/page");
