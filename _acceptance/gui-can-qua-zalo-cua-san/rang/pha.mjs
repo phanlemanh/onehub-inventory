@@ -849,6 +849,54 @@ const BREAKS = [
   ],
   [
     "E9",
+    "the way to the conversation scrolls away under a message of ten units, at 1440",
+    ["ST-sent-record: the way to the conversation is off the screen"],
+    [
+      "src/modules/messaging/ui/sent/sent-record.tsx",
+      'import { RecordFoot, type GridRow } from "@/components/candidate/data-region";\n',
+      'import type { GridRow } from "@/components/candidate/data-region";\nconst RecordFoot = ({ children }: { children: React.ReactNode }) => children;\n',
+    ],
+    web("bon-kho", "every state says its words"),
+  ],
+  [
+    "E9",
+    "the way to the conversation scrolls away under a message of ten units, at 360",
+    ["ST-sent-record: the way to the conversation is off the screen"],
+    [
+      "src/modules/messaging/ui/sent/sent-record.tsx",
+      'import { RecordFoot, type GridRow } from "@/components/candidate/data-region";\n',
+      'import type { GridRow } from "@/components/candidate/data-region";\nconst RecordFoot = ({ children }: { children: React.ReactNode }) => children;\n',
+    ],
+    web("bon-kho", "every state says its words").map((arg) => (arg === "--project=1440" ? "--project=360" : arg)),
+  ],
+  [
+    "E9",
+    "on a phone the link at the foot of the drawer is as low as its words",
+    ["too small for a finger", "ST-inventory-zalo-sent: Xem ở Đã gửi"],
+    [
+      `${SEND}/lane.tsx`,
+      `          <TouchTarget phoneOnly>
+            <Link className="underline underline-offset-4" href="/sent">
+              {C.seeSent}
+            </Link>
+          </TouchTarget>
+`,
+      `          <Link className="underline underline-offset-4" href="/sent">
+            {C.seeSent}
+          </Link>
+`,
+    ],
+    web("bon-kho", "every state says its words").map((arg) => (arg === "--project=1440" ? "--project=360" : arg)),
+  ],
+  [
+    "E9",
+    "on a phone the rows of the list of buyers are as low as their words",
+    ["too small for a finger", "ST-inventory-zalo-pick: [Tên] M"],
+    [`${SEND}/buyer-picker.tsx`, `                className="max-md:min-h-11"\n`, ""],
+    web("bon-kho", "every state says its words").map((arg) => (arg === "--project=1440" ? "--project=360" : arg)),
+  ],
+  [
+    "E9",
     "a buyer whose invitations are used up is offered one all the same",
     ["ST-inventory-zalo-relation · hết lượt: Hôm nay đã hết lượt mời khách kết bạn."],
     [

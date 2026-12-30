@@ -45,6 +45,43 @@ async function sendInView(page: Page, name: string): Promise<void> {
   const button = page.getByRole("button", { name: SENDS }).filter({ visible: true });
   await expect(button, `${name}: «Gửi» is off the screen`).toBeInViewport({ ratio: 1 });
 }
+/** Ten units: the message is longer than every one of the four screens, and the way to the conversation stands under it all the same. */
+async function wayAtTheFoot(page: Page, name: string): Promise<void> {
+  const way = page.getByRole("link", { name: "Mở cuộc trò chuyện", exact: true });
+  const off = `${name}: the way to the conversation is off the screen`;
+  await expect(way, off).toBeInViewport({ ratio: 1 });
+  // The last unit can be scrolled to and pressed: the foot does not stand over it.
+  await page.getByRole("link", { name: /^Căn 10\b/ }).click({ trial: true, timeout: 5_000 });
+  await expect(way, off).toBeInViewport({ ratio: 1 });
+}
+/** Where the drawer and the record of a message are drawn: the panel, its foot, and the list of buyers that opens over it. */
+const PLACES = ["record-panel", "record-panel-footer", "sent-units-record", "buyers", "empty-link"];
+/** Whatever a finger can press there. */
+const PRESSED =
+  'a[href], button, summary, input, textarea, select, [role="button"], [role="link"], [role="tab"], [role="radio"], [role="checkbox"], [role="switch"], [role="option"]';
+/** Everything shown there that is less than 44 px high for a finger, by its words. */
+const smallForAFinger = (page: Page) =>
+  page.evaluate(
+    ([places, pressed]) => {
+      const height = (el: Element) => el.getBoundingClientRect().height;
+      const inside = places!
+        .split(",")
+        .flatMap((place) => pressed!.split(", ").map((what) => `${place} ${what}`));
+      return [...document.querySelectorAll(inside.join(", "))]
+        .filter((el) => el.checkVisibility({ visibilityProperty: true }) && height(el) > 1)
+        .filter((el) => {
+          // The room around a control is its own only when it stands there alone.
+          const room = el.closest('[data-slot="touch-target"]');
+          const alone = room?.querySelectorAll("a, button").length === 1;
+          return Math.max(height(el), alone ? height(room!) : 0) < 44;
+        })
+        .map((el) => {
+          const words = el.getAttribute("aria-label") ?? el.textContent.trim();
+          return `${words || el.tagName.toLowerCase()} ${Math.round(height(el))}`;
+        });
+    },
+    [PLACES.map((place) => `[data-slot="${place}"]`).join(","), PRESSED],
+  );
 const tooWide = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
@@ -53,29 +90,28 @@ test("every state says its words and fits its screen; a sentence taken out is na
 }) => {
   test.setTimeout(TAKES_PICTURES ? 900_000 : 240_000);
   const inView: string[] = [];
+  const small: string[] = [];
   for (const [name, state] of Object.entries(STATES))
     await test.step(name, async () => {
       await reach(page, name, state);
       expect(await tooWide(page), `${name}: the page is too wide`).toBe(0);
       await pictured(page, name);
+      if (name === "ST-sent-record") await wayAtTheFoot(page, name);
       if (!isPhone(page)) return;
-      const small = await page
-        .locator(
-          '[data-slot="sent-units-record"] a, [data-slot="sent-units-record"] button, [data-slot="record-panel"] button',
-        )
-        .evaluateAll((all) =>
-          all
-            .map((el) => (el.closest('[data-slot="touch-target"]') ?? el) as HTMLElement)
-            .filter((el) => el.getBoundingClientRect().height < 44)
-            .map((el) => el.textContent),
-        );
-      expect(small, `${name}: too small for a finger`).toEqual([]);
+      if (name === "ST-inventory-zalo-pick") {
+        // No state shows the list of buyers, and its rows are pressed too.
+        await page.getByRole("combobox", { name: "Gửi cho ai" }).click();
+        await expect(page.locator('[data-slot="buyers"] [role="option"]').first()).toBeVisible();
+      }
+      small.push(...(await smallForAFinger(page)).map((what) => `${name}: ${what}`));
       if (mustSend(state)) {
         await sendInView(page, name);
         inView.push(name);
       }
     });
   if (isPhone(page)) {
+    // Of every state at once: one that is too small does not hide the next.
+    expect(small, "too small for a finger").toEqual([]);
     expect(inView.length, "«Gửi» was looked for in no state").toBeGreaterThan(3);
     // Break: the same reading once the foot of the drawer is pushed below the screen.
     const [name, ready] = ["ST-inventory-zalo-ready", DRAWER_STATES["ST-inventory-zalo-ready"]!];

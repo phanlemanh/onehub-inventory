@@ -26,6 +26,7 @@ export const SENT_COPY = {
 
   text: "Tin đã gửi",
   textNotSent: "Tin chưa đi",
+  cards: `${UNIT} trong tin`,
   /** A unit that was removed has no code left, and one may have none yet. */
   card: (position: number, code: string) => `${UNIT} ${position}${code && `: ${code}`}`,
   noCode: (position: number) => `số ${position}`,

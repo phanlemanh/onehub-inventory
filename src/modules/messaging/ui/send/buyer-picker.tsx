@@ -115,7 +115,12 @@ export function BuyerPicker({
         }}
         itemToStringValue={(row: Row) => row.buyer?.name ?? typed}
       >
-        <AutocompleteInput id={id} placeholder={C.hint} autoComplete="off" />
+        <AutocompleteInput
+          id={id}
+          placeholder={C.hint}
+          autoComplete="off"
+          className="max-md:min-h-11"
+        />
         <AutocompleteContent data-slot="buyers">
           <AutocompleteStatus>{status}</AutocompleteStatus>
           <AutocompleteList>
@@ -123,6 +128,7 @@ export function BuyerPicker({
               <AutocompleteItem
                 key={row.key}
                 value={row}
+                className="max-md:min-h-11"
                 onClick={() => (row.buyer ? choose(row.buyer) : retry())}
               >
                 {row.buyer ? C.who(row.buyer) : C.retry}

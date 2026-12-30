@@ -267,6 +267,16 @@ describe("one of them opened", () => {
     expect(screen.queryByRole("link", { name: "Soạn lại" })).toBeNull();
   });
 
+  it("the way to the conversation stays at the foot of the record, and the units have a head of their own", async () => {
+    draw([M], async () => record(M));
+    await open("[Tên] M");
+    const way = screen.getByRole("link", { name: "Mở cuộc trò chuyện" });
+    expect(way.closest("[data-slot=record-panel-footer]"), "it scrolls away").not.toBeNull();
+    expect(way.closest("[data-slot=sent-units-record]"), "it stands twice").toBeNull();
+    const head = screen.getByRole("heading", { name: "Căn trong tin" });
+    expect(head.parentElement!.querySelector("[data-slot=sent-units]")).not.toBeNull();
+  });
+
   it("did not go because a unit moved: names that unit, and offers to compose it again", async () => {
     const moved = record(M2, {
       why: "unit-changed",
@@ -309,7 +319,10 @@ describe("one of them opened", () => {
     });
     await open("[Tên] M");
     expect(document.querySelector("[data-slot=sent-text]")).toBeNull();
-    await press(screen.getByRole("button", { name: "Thử lại" }));
+    const again = screen.getByRole("button", { name: "Thử lại" });
+    // No state of the table shows it, so the browser never measures it.
+    expect(again.closest('[data-slot="touch-target"]'), "too small for a finger").not.toBeNull();
+    await press(again);
     expect(asked).toEqual(["e1", "e1"]);
     expect(document.querySelector("[data-slot=sent-text]")!.textContent).toBe(record(M).text);
   });

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState, type ReactNode } from "react";
 
 import { DataRegion, type RegionStatus } from "@/components/candidate/data-region";
+import { TouchTarget } from "@/components/candidate/touch-target";
 import { LABELS } from "@/generated/labels";
 
 import type { SentRow } from "../../sent";
@@ -57,9 +58,11 @@ export function SentUnits({
       headAction={headAction}
       emptyAction={
         <p data-slot="empty-link" className="text-sm">
-          <Link href="/inventory" className="font-medium underline underline-offset-4">
-            {C.toInventory}
-          </Link>
+          <TouchTarget phoneOnly>
+            <Link href="/inventory" className="font-medium underline underline-offset-4">
+              {C.toInventory}
+            </Link>
+          </TouchTarget>
         </p>
       }
     />

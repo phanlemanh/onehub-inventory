@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import type { TypedColumn } from "@/components/candidate/column-kind";
-import type { GridRow } from "@/components/candidate/data-region";
+import { RecordFoot, type GridRow } from "@/components/candidate/data-region";
 import { GRID_COPY } from "@/components/candidate/grid-copy";
 import { PaneState, PaneWaiting } from "@/components/candidate/pane-state";
 import { RecordField } from "@/components/candidate/record-field";
@@ -65,14 +65,16 @@ export function SentRecordBody({
           icon={TriangleAlertIcon}
           title={GRID_COPY.error.title}
           action={
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => setAnswered(({ [id]: _, ...others }) => others)}
-            >
-              {GRID_COPY.retry}
-            </Button>
+            <TouchTarget phoneOnly>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => setAnswered(({ [id]: _, ...others }) => others)}
+              >
+                {GRID_COPY.retry}
+              </Button>
+            </TouchTarget>
           }
         >
           {GRID_COPY.error.why} {GRID_COPY.error.next}
@@ -99,15 +101,21 @@ function Message({ sent }: { sent: SentRecord }) {
           {sent.text}
         </p>
       </section>
-      <CardLines cards={sent.cards} className="flex flex-col gap-1 border-t pt-4 text-sm" />
-      <TouchTarget phoneOnly>
-        <Link
-          href={inboxHref(sent.contactId, sent.conversationId, null)}
-          className={buttonVariants({ variant: "outline", size: "sm" })}
-        >
-          {C.openTalk}
-        </Link>
-      </TouchTarget>
+      <section className="flex flex-col gap-2 border-t pt-4">
+        <h3 className="text-sm font-medium">{C.cards}</h3>
+        <CardLines cards={sent.cards} className="flex flex-col gap-1 text-sm" />
+      </section>
+      {/* At the foot, as in the approved picture: a message of ten units is longer than the screen. */}
+      <RecordFoot>
+        <div className="border-t bg-background p-4">
+          <Link
+            href={inboxHref(sent.contactId, sent.conversationId, null)}
+            className={buttonVariants({ className: "w-full max-md:min-h-11" })}
+          >
+            {C.openTalk}
+          </Link>
+        </div>
+      </RecordFoot>
     </>
   );
 }

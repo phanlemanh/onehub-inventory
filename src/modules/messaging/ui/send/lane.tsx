@@ -574,21 +574,25 @@ async function movedOf(ask: Ask, entryId: string): Promise<string[]> {
 function EndSentence({ told, name }: { told: Told; name: string }) {
   const { end } = told;
   const talk = (
-    <Link
-      className="underline underline-offset-4"
-      href={inboxHref(told.contactId, told.conversationId, null)}
-    >
-      {C.openTalk}
-    </Link>
+    <TouchTarget phoneOnly>
+      <Link
+        className="underline underline-offset-4"
+        href={inboxHref(told.contactId, told.conversationId, null)}
+      >
+        {C.openTalk}
+      </Link>
+    </TouchTarget>
   );
   switch (end.is) {
     case "sent":
       return (
         <>
           <span className="font-medium">{C.sent(told.units, name)}</span>
-          <Link className="underline underline-offset-4" href="/sent">
-            {C.seeSent}
-          </Link>
+          <TouchTarget phoneOnly>
+            <Link className="underline underline-offset-4" href="/sent">
+              {C.seeSent}
+            </Link>
+          </TouchTarget>
         </>
       );
     case "not-sent":
