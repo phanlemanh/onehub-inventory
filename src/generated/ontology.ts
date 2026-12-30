@@ -1647,9 +1647,9 @@ export interface ActionHandlers {
   changeConversationStatus(input: ChangeConversationStatusInput, ctx: ActionContext): Promise<void>;
   /** Say whether a line the machine could not place is about buying or about a unit being sold, or put that right. */
   setEntrySide(input: SetEntrySideInput, ctx: ActionContext): Promise<void>;
-  /** Look one number of an owner of a unit one keeps up on Zalo, so that their messages are recognised. */
+  /** Look up on Zalo one number of an owner of a unit one keeps, or of a buyer one looks after, so that their messages are recognised. */
   findOwnerOnZalo(input: FindOwnerOnZaloInput, ctx: ActionContext): Promise<void>;
-  /** Ask one owner to be friends with the brokerage's Zalo, by pressing send. A list agent asks owners of the units they keep. */
+  /** Ask one person to be friends with the brokerage's Zalo, by pressing send. A list agent asks owners of the units they keep, a buyer's agent the buyers they look after. */
   sendFriendInvitation(input: SendFriendInvitationInput, ctx: ActionContext): Promise<void>;
   /** Give a conversation to one person of the company, beside whoever keeps a unit of the owner, or take it back. */
   assignConversation(input: AssignConversationInput, ctx: ActionContext): Promise<void>;
@@ -3486,7 +3486,7 @@ export const ACTIONS: readonly ActionSpec[] = [
   },
   {
     name: "findOwnerOnZalo",
-    description: "Look one number of an owner of a unit one keeps up on Zalo, so that their messages are recognised.",
+    description: "Look up on Zalo one number of an owner of a unit one keeps, or of a buyer one looks after, so that their messages are recognised.",
     entity: "Conversation",
     kind: "command",
     roles: ["ListAgent", "BuyerAgent", "TeamLead"],
@@ -3512,7 +3512,7 @@ export const ACTIONS: readonly ActionSpec[] = [
   },
   {
     name: "sendFriendInvitation",
-    description: "Ask one owner to be friends with the brokerage's Zalo, by pressing send. A list agent asks owners of the units they keep.",
+    description: "Ask one person to be friends with the brokerage's Zalo, by pressing send. A list agent asks owners of the units they keep, a buyer's agent the buyers they look after.",
     entity: "MessagingRelation",
     kind: "command",
     roles: ["ListAgent", "BuyerAgent", "TeamLead"],
