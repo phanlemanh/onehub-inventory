@@ -431,3 +431,101 @@ describe("buoc bai-db-1 va bai-db-2 (HP-2)", () => {
     expect(redProblem(r, "bai-db-1")).toBe("HP-2 HONG: red half, green step");
   });
 });
+
+// Row ZL-7 (pull request 470, run 52541682061): six browser test files get their photos from the stand-in for Zalo and leave every
+// test out when nobody leads the product there, so the count found no passed test in them. One part of the signed-in step runs them
+// again, by themselves, through db/scripts/voi-anh-gia.sh.
+describe("tep bai co anh gia chay o mot phan (AG-1)", () => {
+  const PHOTO = "tests/e2e-db/b-anh.spec.ts";
+  /** Four test files, one of them with photos, and an npx that writes down each call: its photo log, its report, its arguments. */
+  function photoWorld(script = SCRIPT): string {
+    const d = world();
+    writeFileSync(join(d, "db/scripts/ci-db.sh"), script);
+    copyFileSync(join(ROOT, "db/scripts/voi-anh-gia.sh"), join(d, "db/scripts/voi-anh-gia.sh"));
+    for (const f of ["a", "c", "d"]) writeFileSync(join(d, `tests/e2e-db/${f}.spec.ts`), "");
+    writeFileSync(join(d, PHOTO), "// runWithPictures\nrunWithPictures(SCENES);\n");
+    exe(
+      join(d, "bin/npx"),
+      [
+        'anh="${PICTURES_LOG:+anh}"',
+        '[ -n "$anh" ] && [ -n "${PRODUCT_LOG:-}" ] || anh=-',
+        'case "${NODE_OPTIONS:-}" in *--import=file://*/tests/support/pictures-from-fake-zalo.mjs*) ;; *) anh=- ;; esac',
+        'echo "$anh $(basename "$PLAYWRIGHT_JSON_OUTPUT_NAME") $*" >> "$(dirname "$0")/../npx.log"',
+        '[ "$anh" = anh ] && exit "${FAIL_ANH:-0}"',
+        'exit "${FAIL_CO_PHIEN:-0}"',
+      ].join("\n"),
+    );
+    return d;
+  }
+  const part = (d: string, size: string, half: string, env: Record<string, string> = {}) =>
+    run(d, { CO_PHIEN_KHO: size, CO_PHIEN_NUA: half, ...env }, ["co-phien"]);
+  const PHOTO_CALL = `anh co-phien-1440-3.json playwright test -c playwright.db.config.ts --project=1440 ${PHOTO} --reporter=list,json,./tests/e2e/gac-hydration.ts`;
+
+  /** Why the photo files do not run once, over the eight parts of CI, or "". */
+  function photoProblem(d: string): string {
+    for (const size of ["360", "414", "1024", "1440"])
+      for (const half of ["1/2", "2/2"]) part(d, size, half);
+    const n = npxCalls(d).filter((call) => call === PHOTO_CALL).length;
+    return n === 1 ? "" : `AG-1 HONG: photo files run with photos in ${n} parts`;
+  }
+
+  it("over the eight parts the photo files run once with photos, in a report the count reads", () => {
+    const d = photoWorld();
+    expect(photoProblem(d)).toBe("");
+    const calls = npxCalls(d);
+    expect(calls).toHaveLength(9);
+    // The other tests of the part never see the preload: it would lead their photos to the stand-in as well.
+    expect(calls.filter((call) => call.startsWith("anh "))).toEqual([PHOTO_CALL]);
+  });
+
+  it("a red photo test turns the part red, and so does a red test beside a green photo run", () => {
+    const red = part(photoWorld(), "360", "2/2", { FAIL_ANH: "1" });
+    expect([red.code, red.last]).toEqual([1, "ci-db: 0/1 bước đạt — HỎNG: co-phien"]);
+    const d = photoWorld();
+    const beside = part(d, "360", "2/2", { FAIL_CO_PHIEN: "1" });
+    expect([beside.code, beside.last]).toEqual([1, "ci-db: 0/1 bước đạt — HỎNG: co-phien"]);
+    expect(npxCalls(d)).toHaveLength(2);
+  });
+
+  it("the whole signed-in step runs once, with photos: its one report may not stand beside parts", () => {
+    const d = photoWorld();
+    expect(run(d, {}, ["co-phien"]).code).toBe(0);
+    expect(npxCalls(d)).toEqual([
+      "anh co-phien.json playwright test -c playwright.db.config.ts --reporter=list,json,./tests/e2e/gac-hydration.ts",
+    ]);
+    const red = run(photoWorld(), { FAIL_ANH: "1" }, ["co-phien"]);
+    expect(red.last).toBe("ci-db: 0/1 bước đạt — HỎNG: co-phien");
+  });
+
+  it("without a photo file no run is added", () => {
+    const d = photoWorld();
+    rmSync(join(d, PHOTO));
+    expect(part(d, "360", "2/2").code).toBe(0);
+    expect(npxCalls(d)).toHaveLength(1);
+    expect(npxCalls(d)[0]).toMatch(/^- co-phien-360-2\.json /);
+  });
+
+  it("the repository: every file that leaves its tests out without photos is one ci-db.sh finds", () => {
+    const files = readdirSync(join(ROOT, "tests/e2e-db"))
+      .filter((f) => f.endsWith(".spec.ts"))
+      .filter((f) =>
+        readFileSync(join(ROOT, "tests/e2e-db", f), "utf8").includes("runWithPictures"),
+      )
+      .map((f) => `tests/e2e-db/${f}`)
+      .sort();
+    const r = spawnSync("bash", [join(ROOT, "db/scripts/ci-db.sh"), "--tep-anh"], {
+      cwd: ROOT,
+      encoding: "utf8",
+    });
+    expect(files.length).toBeGreaterThan(0);
+    expect(r.stdout.split("\n").filter(Boolean)).toEqual(files);
+  });
+
+  it("break: a copy whose parts never run the photo files is caught", () => {
+    const copy = SCRIPT.replace(/^PHAN_ANH=.*$/m, 'PHAN_ANH="khong phan nao"');
+    expect(copy).not.toBe(SCRIPT);
+    expect(photoProblem(photoWorld(copy))).toBe(
+      "AG-1 HONG: photo files run with photos in 0 parts",
+    );
+  });
+});
