@@ -128,6 +128,10 @@ const CELLS: Record<string, Partial<Record<Role, Scope>>> = {
   unlockConversation: { TeamLead: "company" },
   // Row ZL-4 (so-co-zalo-va-ket-ban, scope gate 24/12): the same agent, for the same owners.
   sendFriendInvitation: { ListAgent: "own", TeamLead: "company" },
+  // Row ZL-7 (the-can-va-anh-chu-gui, scope gate 24/12): only who keeps a unit, as its list agent, sends its card or puts an
+  // owner's photo into it; a team lead and an admin write to the owner without them.
+  attachUnitCard: { ListAgent: "own" },
+  addPhotoFromConversation: { ListAgent: "own" },
   // Row 10 (bang-hang-du-lieu-that, owner 2026-11-15): every role reads the inventory, the admin read-only (Hỏi-1 A);
   // three roles change listings company-wide (Hỏi-2 A); Active stays the keeper's or the team lead's.
   viewListings: {
@@ -296,6 +300,11 @@ const API_DOORS = [
   "PATCH /api/v1/messaging/conversations/[id]/contact",
   "GET /api/v1/messaging/conversations/[id]/unlock",
   "POST /api/v1/messaging/conversations/[id]/unlock",
+  // Row ZL-7: a photo an owner sent, the card of a unit to look at, and a photo into a unit.
+  "GET /api/v1/messaging/photos/[entry]/[size]",
+  "GET /api/v1/messaging/conversations/[id]/cards/[listing]",
+  "POST /api/v1/messaging/photos/[entry]/listings",
+  "GET /api/v1/messaging/contacts/[id]/photos",
   "GET /api/v1/messaging/relations/[contact]",
   // Row ZL-5: an owner asked from Today, the inbox's next tasks, and the way there from a record.
   "GET /api/v1/messaging/asks",
@@ -354,7 +363,7 @@ describe("cong-quyen-15-to-hop", () => {
     expect(Object.fromEntries(LIVE_ACTIONS.map((a) => [a.name, a.scope]))).toEqual(CELLS);
   });
 
-  it("every live action × every set of roles gets the widest scope: 72 × 15 = 1080 asserts (row 2c: +4 rows, row 7e: +5, row 19: +2, row 10: +3, row 11: +5, row 13: +3, row 15: +4, row 13a: +5, row 16: +2, row 19a: +2, row 14a: +1, row 18a: +5, row 18b: +2, row NT-G: +1, row 18c: +1, row 18d: +2, row 20a: +1, row DT-11: +2, row ZL-1: +3, row ZL-2: +5, row ZL-4: +1, row ZL-3: +3)", () => {
+  it("every live action × every set of roles gets the widest scope: 74 × 15 = 1110 asserts (row 2c: +4 rows, row 7e: +5, row 19: +2, row 10: +3, row 11: +5, row 13: +3, row 15: +4, row 13a: +5, row 16: +2, row 19a: +2, row 14a: +1, row 18a: +5, row 18b: +2, row NT-G: +1, row 18c: +1, row 18d: +2, row 20a: +1, row DT-11: +2, row ZL-1: +3, row ZL-2: +5, row ZL-4: +1, row ZL-3: +3, row ZL-7: +2)", () => {
     const r = addUp(allowedScope);
     expect(r.failures).toEqual([]);
     // Row 14a (ghi-cuoc-goi): recordOwnerCall, 675 → 690 = 46 × 15. Row 18a: four rows, 690 → 750 = 50 × 15, and listHandovers in its S3, 750 → 765 = 51 × 15.
@@ -363,7 +372,8 @@ describe("cong-quyen-15-to-hop", () => {
     // row 20a (cwv-nguoi-dung-that): recordWebVitals, 855 → 870 = 58 × 15. Row DT-11: linkPendingSubdivision and unlinkPendingSubdivision, 870 → 900 = 60 × 15. Row ZL-1
     // (noi-zalo-cua-san): three rows, 900 → 945 = 63 × 15. Row ZL-2: 945 → 1020 = 68 × 15. Row ZL-4: 1020 → 1035 = 69 × 15.
     // Row ZL-3 (hop-thu-giao-va-quyen): assignConversation, saveSenderAsContact and unlockConversation, 1035 → 1080 = 72 × 15.
-    expect(r.count).toBe(1080);
+    // Row ZL-7: attachUnitCard and addPhotoFromConversation, 1080 → 1110 = 74 × 15.
+    expect(r.count).toBe(1110);
   });
 
   it("break: taking the narrowest scope names the first set that differs", () => {

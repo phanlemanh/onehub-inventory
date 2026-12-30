@@ -28,6 +28,10 @@ mọi thông tin ẩn, không giữ bản gốc.
 - Ảnh Nội bộ không bao giờ tới trang khách (SP-4); dữ liệu ảnh công khai chỉ có thứ tự, rộng, cao và đường đọc ảnh
   (`{order, width, height, href}`), dựng từ luật che, không giấu ở giao diện.
 - Xoá là đánh dấu ai và lúc nào; «Hoàn tác» bỏ dấu; byte giữ 30 ngày rồi xoá hẳn.
+- Ảnh có thể nhớ nguồn của nó (`sourceKey`, một mã ngẫu nhiên, không nói gì về cuộc trò chuyện). Trong một lần chào, một
+  nguồn có nhiều nhất một ảnh đang dùng: thêm lại, hay hoàn tác khi ảnh đã được thêm lại, là `photo-again`.
+- Xoá hẳn theo nguồn (`erasedAt`): ảnh Nội bộ đang dùng và ảnh đã gỡ của cả hai ngăn mất hẳn, không hoàn tác, byte dọn ở
+  lượt dọn đầu tiên; ảnh Gửi được đang dùng ở lại, trừ khi căn của nó đã bị xoá. Ảnh nào cũng quên nguồn.
 
 ## Where in the code
 
@@ -35,6 +39,8 @@ Mô-đun `src/modules/listings/` giữ thực thể này (`architecture/modules.
 
 - Bảng `listing_photos` và `photo_bytes`, luật theo dòng và quyền: `db/migrations/026_anh_can.sql`; chỗ trong ngăn
   (`placed_at`): `db/migrations/027_anh_can_cho_trong_ngan.sql`.
+- Nguồn và xoá hẳn: `db/migrations/080_nguon_anh_the_can_va_anh_chu_gui.sql` (`app.photos_by_source`,
+  `app.erase_photos_by_source`); đọc ảnh theo nguồn: `photos-of-source.ts`.
 - Luật tệp và gỡ thông tin ẩn: `photos.ts`, `photo-metadata.ts`. Máy chủ ảnh (thêm, đổi bìa, chuyển ngăn, xoá, hoàn tác,
   đọc byte, dọn sau 30 ngày): `photos-server.ts`. Chỗ giữ byte: `photo-store.ts` (Postgres ở máy phát triển, CI và lượt
   chấm) và `photo-store-supabase.ts` (bản thử, bản thật — [0064](../decisions/0064-noi-giu-anh-cua-can.md)).
@@ -57,3 +63,6 @@ máy kiểm vòng đời thấy đủ thêm, đổi, xoá; ai được làm gì 
 
 07/12: hai migration ảnh mang số 026 và 027 (022 của hàng 13; 024, 025 giữ cho #208, #207 theo phiếu sắp lượt #214), để
 không nhánh nào phải đổi số sau khi chấm.
+
+25/12: ảnh nhớ nguồn và xoá hẳn được theo nguồn (hàng ZL-7, `_acceptance/the-can-va-anh-chu-gui/`), nền để đưa ảnh chủ nhà
+gửi trong cuộc trò chuyện vào ảnh của căn. Chủ kho cho hai hàm đặc quyền ở Cổng Kế hoạch.
