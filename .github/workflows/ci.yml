@@ -96,8 +96,8 @@ jobs:
           case "$PHAN" in *-*) nua=("--shard=${PHAN#*-}/2") ;; esac
           npm run test:e2e -- "--project=${PHAN%%-*}" "${nua[@]}" --add-reporter=json
       - name: Report of this part
-        if: always()
         uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: e2e-phan-${{ matrix.phan }}
           path: e2e-out/*.json
