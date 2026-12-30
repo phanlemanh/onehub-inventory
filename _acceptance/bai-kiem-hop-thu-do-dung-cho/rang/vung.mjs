@@ -93,7 +93,7 @@ function starts() {
       inRoot("update-ref", "refs/remotes/origin/main", origin);
       inRoot("update-ref", ...(tip ? ["refs/remotes/origin/under", tip] : ["-d", "refs/remotes/origin/under"]));
       put("src/main.ts", src);
-      const file = join(root, RECORD, "rang/dung-tren.json");
+      const file = join(root, RECORD, "dung-tren.json");
       if (named) writeFileSync(file, JSON.stringify({ branch: "under", sha: named }));
       else rmSync(file, { force: true });
       const { status, stdout, stderr } = spawnSync(process.execPath, [join(root, measure)], { cwd: root, encoding: "utf8" });
@@ -143,7 +143,7 @@ const isIn = (older, newer) => spawnSync("git", ["merge-base", "--is-ancestor", 
  * commit of this row can hide under it. Once main holds it, the start is the one of main again, by the same command on the same commit.
  */
 function start() {
-  const file = new URL("./dung-tren.json", import.meta.url);
+  const file = new URL("../dung-tren.json", import.meta.url);
   const main = git("merge-base", "origin/main", "HEAD").trim();
   if (!existsSync(file)) return main;
   const { branch, sha } = JSON.parse(readFileSync(file, "utf8"));
