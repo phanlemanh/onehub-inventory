@@ -49,7 +49,8 @@ scene("E8 · bốn vai, Đầu chủ khác, sàn khác × từng cửa", 600_000
     ["whoever was given the conversation", pages.F, true, false, false, [409, "unit-moved"]],
     ["the team lead", pages.G, true, false, false, [404, undefined]],
     ["the admin", pages.Q, true, false, false, [404, undefined]],
-    ["a buyer's agent", pages.K, false, false, false, [403, undefined]],
+    // They have an inbox of their own since row ZL-8a, and no Today: answered as the two above, not by the permission table.
+    ["a buyer's agent", pages.K, false, false, false, [404, undefined]],
     ["a list agent of another brokerage", next, false, false, false, [409, "unit-moved"]],
   ];
   const calls = w.zalo.calls.length;
