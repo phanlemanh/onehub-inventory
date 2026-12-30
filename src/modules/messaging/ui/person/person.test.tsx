@@ -666,13 +666,14 @@ describe("why it did not go", () => {
     attached: true,
     held: true,
     "number-changed": true,
+    forbidden: true,
   };
   it.each(Object.keys(REASONS))("a lookup that ended with %s was answered", async (why) => {
     show(view());
     answers["GET /lookups/t1"] = { state: "ended", why };
     await press(LOOK);
     expect(block()!.textContent).toMatch(
-      /Chưa tìm được|Số này không có|Người này đang gắn|Gọi để kiểm/,
+      /Chưa tìm được|Số này không có|Người này đang gắn|Gọi để kiểm|không còn/,
     );
     expect(block()!.textContent, "a known reason called a silence").not.toContain(SILENT);
   });

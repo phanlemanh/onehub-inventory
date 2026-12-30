@@ -137,6 +137,23 @@ export const ROW_ZL3_IDENTITY_GRANTS = [
 ];
 
 /**
+ * Row ZL-8a (ket-ban-va-nhan-tin-khach): migration 082 keeps the two halves of a conversation and the tasks that count for a buyer,
+ * written by functions the identity role owns; the owner approved these rights on 25/12. These nine added lines, word for word and
+ * each once, are the only other change allowed; no line may go.
+ */
+export const ROW_ZL8A_IDENTITY_GRANTS = [
+  "    // Row ZL-8a (migration 082): the two halves of a conversation, and the tasks that count for a buyer, written by the functions",
+  "    // of the inbox alone. The owner approved these rights on 25/12/2026.",
+  '      "conversation_sides:DELETE",',
+  '      "conversation_sides:INSERT",',
+  '      "conversation_sides:SELECT",',
+  '      "conversation_sides:UPDATE",',
+  '      "messaging_buyer_tasks:INSERT",',
+  '      "messaging_buyer_tasks:SELECT",',
+  '      "messaging_buyer_tasks:UPDATE",',
+];
+
+/**
  * Row doi-vai-khong-de-len-nhau (supervisor ruling G-2612-1, 2026-12-26): a save of roles now also says which roles the
  * person saw, and is refused without them (case doi-vai-thieu-bo-cu of tests/db/doi-vai-khong-de.db.test.ts). So the
  * helper that saves roles sends the ones held now, and the check of another company's member also calls the database
@@ -167,10 +184,15 @@ export const ROLES_SEEN_SWAP = [
   '+    throw new Error("doi-vai-nguoi-san-khac: đổi được vai người của sàn khác");',
 ];
 
-/** Lines of a unified diff of an unchanged-by-rule file beyond the identity-grant lines of rows 19a, 18a and ZL-3. */
+/** Lines of a unified diff of an unchanged-by-rule file beyond the identity-grant lines of rows 19a, 18a, ZL-3 and ZL-8a. */
 export function beyondRow19a(diff: string): string[] {
   const lines = diff.split("\n").filter((l) => /^[+-]/.test(l) && !/^(\+\+\+|---)/.test(l));
-  const left = [...ROW_19A_IDENTITY_GRANTS, ...ROW_18A_IDENTITY_GRANTS, ...ROW_ZL3_IDENTITY_GRANTS];
+  const left = [
+    ...ROW_19A_IDENTITY_GRANTS,
+    ...ROW_18A_IDENTITY_GRANTS,
+    ...ROW_ZL3_IDENTITY_GRANTS,
+    ...ROW_ZL8A_IDENTITY_GRANTS,
+  ];
   const rest = [...lines];
   let from = 0;
   const whole = ROLES_SEEN_SWAP.every((l) => {
@@ -240,7 +262,7 @@ describe("row 9 tests keep their words (row 9c)", () => {
   });
 
   it.skipIf(from === null).each(UNCHANGED)(
-    "%s changes only by row 19a's three, row 18a's eight and row ZL-3's six identity-grant lines",
+    "%s changes only by row 19a's three, row 18a's eight, row ZL-3's six and row ZL-8a's nine identity-grant lines",
     (file) => {
       expect(beyondRow19a(git(["diff", "-U0", from!, "--", file]))).toEqual([]);
     },
@@ -296,6 +318,17 @@ describe("row 9 tests keep their words (row 9c)", () => {
       ROW_ZL3_IDENTITY_GRANTS[4]!,
     ])
       expect(beyondRow19a([...zl3, `+${extra}`].join("\n"))).toEqual([extra]);
+  });
+
+  it("row ZL-8a's nine lines pass once each; another right on the same tables, or a line twice, is caught", () => {
+    const zl8a = [...row19a, ...ROW_ZL8A_IDENTITY_GRANTS.map((l) => `+${l}`)];
+    expect(beyondRow19a(zl8a.join("\n"))).toEqual([]);
+    for (const extra of [
+      '      "conversation_sides:TRUNCATE",',
+      '      "messaging_buyer_tasks:DELETE",',
+      ROW_ZL8A_IDENTITY_GRANTS[3]!,
+    ])
+      expect(beyondRow19a([...zl8a, `+${extra}`].join("\n"))).toEqual([extra]);
   });
 
   it("the swap of the roles seen is allowed whole, word for word; a part of it, or one line more, is caught", () => {

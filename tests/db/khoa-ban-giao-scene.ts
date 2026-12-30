@@ -197,6 +197,10 @@ export async function scene(suffix: string, breakFile?: string): Promise<Scene> 
       [w.A, talk, photoKey],
     )
   ).rows[0]!.id;
+  // Row ZL-8a: this person buys as well as owns, so somebody has filed the photo as said about the unit.
+  await o.query("update conversation_entries set transaction_side = 'list' where id = $1", [
+    pictured,
+  ]);
   const sent = (
     await o.query<{ id: string }>(
       `insert into conversation_entries (company_id, conversation_id, kind, author_user_id, author_name, text, delivery,

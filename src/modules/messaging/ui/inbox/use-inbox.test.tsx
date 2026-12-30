@@ -371,7 +371,12 @@ describe("what goes wrong", () => {
     answers["GET /inbox/a"] = next;
     answers["GET /inbox"] = next;
     await pass(15_000);
-    expect([screen.now.inbox, screen.now.conversation]).toEqual([null, null]);
+    // Still told why, too: a door that cannot be reached knows nothing of it (row ZL-8a).
+    expect([screen.now.inbox, screen.now.conversation, screen.now.problem]).toEqual([
+      null,
+      null,
+      why,
+    ]);
     // Nor on the way back to another one, before the door answers.
     answers["GET /inbox/b"] = new Promise<object>(() => {});
     await screen.move("b");
@@ -878,6 +883,7 @@ describe("looking an owner up", () => {
     "wrong-account": "error",
     unsupported: "error",
     "number-changed": "error",
+    forbidden: "forbidden",
   };
   const FOUND_BUT: string[] = ["not-found", "attached", "held"] satisfies LookupReason[];
   it.each<[outcome: { state: string; why?: string }, want: Lookup]>([

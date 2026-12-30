@@ -308,6 +308,8 @@ export type ConversationEntryBody = "text" | "photo" | "file" | "voice" | "stick
 
 export type ConversationEntryDelivery = "sending" | "delivered" | "not-sent" | "unclear";
 
+export type ConversationEntryTransactionSide = "none" | "list" | "buyer" | "unclear";
+
 /** One line of a conversation: a message the owner wrote, a message a person of the brokerage pressed send on, or an internal note. A note is another kind of line and never leaves the brokerage. Our own (row ZL-2, decision 0101). */
 export interface ConversationEntry {
   id: string;
@@ -357,6 +359,12 @@ export interface ConversationEntry {
   photoIndex?: number;
   /** When Zalo first answered that it no longer has the photo. A lost connection writes nothing.; ISO datetime */
   pictureGoneAt?: string;
+  /** Which side of a deal the line belongs to (`ConversationSide`, row ZL-8a). Written with the line and never worked out again; only a team lead changes an unclear one. */
+  transactionSide: ConversationEntryTransactionSide;
+  /** The team lead who placed the line; empty when nobody did.; id of Member */
+  sideSetBy?: string;
+  /** ISO datetime */
+  sideSetAt?: string;
 }
 
 /** That a photo of a unit was taken from a message of its owner: which line of the conversation, which photo, who pressed and when. The photo itself is a ListingPhoto. Our own (row ZL-7, decision 0106). */
@@ -371,6 +379,28 @@ export interface ConversationPhoto {
   addedBy: string;
   /** ISO datetime */
   addedAt: string;
+}
+
+export type ConversationSideTransactionSide = "none" | "list" | "buyer" | "unclear";
+
+export type ConversationSideStatus = "open" | "done";
+
+/** The lines of one conversation that belong to one side of a deal. A person who sells one home and buys another writes to the brokerage in one conversation; the list agent works on one part of it and the buyer's agent on the other. Not the legal party (`Seller`, `Buyer`) and not the agent (`ListAgent`, `BuyerAgent`). Our own (row ZL-8a, decision 0105). */
+export interface ConversationSide {
+  /** id of Company */
+  companyId: string;
+  /** id of Conversation */
+  conversationId: string;
+  /** `none` until the person is known as an owner or a buyer; `unclear` when the person is both and nobody can tell which of the two the line is about. */
+  transactionSide: ConversationSideTransactionSide;
+  /** Each side is marked done on its own. A line of the person that reaches the side, written there or placed there, and is newer than the last message delivered on it, opens it again. */
+  status: ConversationSideStatus;
+  /** The place of the last message of the person on this side; empty when there is none. */
+  lastInSeq?: number;
+  /** The place of the last message on this side known to have reached the person. */
+  lastDeliveredSeq?: number;
+  /** ISO datetime */
+  lastEntryAt?: string;
 }
 
 /** That a person of the brokerage has a conversation open, and when that was last seen, so that a colleague opening the same one is told before both answer. It is not a history: a row nobody renewed for a short while counts for nothing. Our own (row ZL-3, decision 0103). */
@@ -1010,10 +1040,12 @@ export interface OwnerReplySuggestion {
   companyId: string;
   /** id of Conversation */
   conversationId: string;
-  /** The first message of the reply, by its place in the conversation. */
+  /** Where what was read begins, by its place in the conversation: the message of the brokerage that was answered, or else the first message of the reply. */
   fromSeq: number;
   /** The last message of the reply; the suggestion stands under it. */
   toSeq: number;
+  /** The messages that were read, each by its place: the question, if any, and those of the reply (row ZL-8a). When the reply has others now, for one was placed with the owner since, what was read is not offered and the reply is read once more. Empty on a reading of before. */
+  readLines?: Record<string, unknown> | unknown[];
   /** Being read, read with nothing to offer, the machine failed, or something is offered. Which units it is offered for is worked out each time somebody reads it, never kept. */
   state: OwnerReplySuggestionState;
   /** How many times the machine was asked about this reply, twice at most. */
@@ -1450,6 +1482,9 @@ export interface AddInternalNoteInput {
 export interface ChangeConversationStatusInput {
 }
 
+export interface SetEntrySideInput {
+}
+
 export interface FindOwnerOnZaloInput {
 }
 
@@ -1614,9 +1649,11 @@ export interface ActionHandlers {
   addInternalNote(input: AddInternalNoteInput, ctx: ActionContext): Promise<void>;
   /** Mark a conversation done, or open it again; nothing is sent. */
   changeConversationStatus(input: ChangeConversationStatusInput, ctx: ActionContext): Promise<void>;
-  /** Look one number of an owner of a unit one keeps up on Zalo, so that their messages are recognised. */
+  /** Say whether a line the machine could not place is about buying or about a unit being sold, or put that right. */
+  setEntrySide(input: SetEntrySideInput, ctx: ActionContext): Promise<void>;
+  /** Look up on Zalo one number of an owner of a unit one keeps, or of a buyer one looks after, so that their messages are recognised. */
   findOwnerOnZalo(input: FindOwnerOnZaloInput, ctx: ActionContext): Promise<void>;
-  /** Ask one owner to be friends with the brokerage's Zalo, by pressing send. A list agent asks owners of the units they keep. */
+  /** Ask one person to be friends with the brokerage's Zalo, by pressing send. A list agent asks owners of the units they keep, a buyer's agent the buyers they look after. */
   sendFriendInvitation(input: SendFriendInvitationInput, ctx: ActionContext): Promise<void>;
   /** Give a conversation to one person of the company, beside whoever keeps a unit of the owner, or take it back. */
   assignConversation(input: AssignConversationInput, ctx: ActionContext): Promise<void>;
@@ -3276,7 +3313,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     description: "Read the conversations with the owners of the units one keeps, and those units beside them.",
     entity: "Conversation",
     kind: "query",
-    roles: ["ListAgent", "TeamLead", "CompanyAdmin"],
+    roles: ["ListAgent", "BuyerAgent", "TeamLead", "CompanyAdmin"],
     agent: "forbidden",
     idempotent: false,
     output: null,
@@ -3287,6 +3324,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     },
     scope: {
       ListAgent: "own",
+      BuyerAgent: "own",
       TeamLead: "company",
       CompanyAdmin: "company",
     },
@@ -3294,7 +3332,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     states: [],
     doors: {
       api: ["GET /api/v1/messaging/inbox", "GET /api/v1/messaging/inbox/[contactId]", "GET /api/v1/messaging/conversations/[id]", "POST /api/v1/messaging/conversations/[id]/here", "GET /api/v1/messaging/asks", "GET /api/v1/messaging/asks/[listing]", "GET /api/v1/messaging/next-tasks", "GET /api/v1/messaging/talks", "GET /api/v1/messaging/photos/[entry]/[size]"],
-      db: ["table conversations select", "table conversation_entries select", "table conversation_entries update (picture_gone_at)", "table conversation_photos select", "table conversation_cards select", "function app.messaging_state()", "function app.conversation_people()", "function app.conversation_units()", "function app.messaging_here(uuid, boolean)", "function app.conversation_lock(uuid)", "function app.messaging_may_send(uuid, uuid)", "table owner_reply_records select", "table owner_reply_switches select", "function app.messaging_stored(uuid[])"],
+      db: ["table conversations select (id)", "table conversations select (company_id)", "table conversations select (channel_id)", "table conversations select (account)", "table conversations select (zalo_user)", "table conversations select (contact_id)", "table conversations select (phone_changed_at)", "table conversations select (saved_contact)", "table conversations select (claimed_phone)", "table conversations select (claimed_result)", "table conversation_entries select (id)", "table conversation_entries select (seq)", "table conversation_entries select (company_id)", "table conversation_entries select (conversation_id)", "table conversation_entries select (kind)", "table conversation_entries select (author_user_id)", "table conversation_entries select (author_name)", "table conversation_entries select (body)", "table conversation_entries select (text)", "table conversation_entries select (cut)", "table conversation_entries select (message_ref)", "table conversation_entries select (wrote_at)", "table conversation_entries select (arrived_at)", "table conversation_entries select (delivery)", "table conversation_entries select (why)", "table conversation_entries select (request_id)", "table conversation_entries select (listing_id)", "table conversation_entries select (about_user_id)", "table conversation_entries select (about_name)", "table conversation_entries select (number_id)", "table conversation_entries select (owner_contact_id)", "table conversation_entries select (told_apart)", "table conversation_entries select (transaction_side)", "table conversation_entries select (picture_small)", "table conversation_entries select (picture_large)", "table conversation_entries select (photo_key)", "table conversation_entries select (caption)", "table conversation_entries select (photo_set)", "table conversation_entries select (photo_index)", "table conversation_entries select (picture_gone_at)", "table conversation_entries update (picture_gone_at)", "table conversation_photos select", "table conversation_sides select", "table conversation_cards select", "function app.messaging_state()", "function app.conversation_people()", "function app.conversation_units()", "function app.messaging_here(uuid, boolean)", "function app.conversation_lock(uuid)", "function app.messaging_may_send(uuid, uuid)", "function app.conversation_given()", "function app.conversation_set_aside(uuid)", "function app.messaging_wrote(uuid)", "function app.messaging_unclear()", "function app.messaging_merge_notice(uuid)", "table owner_reply_records select", "table owner_reply_switches select", "function app.messaging_stored(uuid[])"],
     },
   },
   {
@@ -3302,7 +3340,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     description: "Send one message to one owner from the brokerage's Zalo, by pressing send.",
     entity: "ConversationEntry",
     kind: "create",
-    roles: ["ListAgent", "TeamLead", "CompanyAdmin"],
+    roles: ["ListAgent", "BuyerAgent", "TeamLead", "CompanyAdmin"],
     agent: "forbidden",
     idempotent: false,
     output: null,
@@ -3313,6 +3351,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     },
     scope: {
       ListAgent: "own",
+      BuyerAgent: "own",
       TeamLead: "company",
       CompanyAdmin: "company",
     },
@@ -3376,7 +3415,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     description: "Write a note in a conversation that only the brokerage reads.",
     entity: "ConversationEntry",
     kind: "create",
-    roles: ["ListAgent", "TeamLead", "CompanyAdmin"],
+    roles: ["ListAgent", "BuyerAgent", "TeamLead", "CompanyAdmin"],
     agent: "forbidden",
     idempotent: false,
     output: null,
@@ -3387,6 +3426,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     },
     scope: {
       ListAgent: "own",
+      BuyerAgent: "own",
       TeamLead: "company",
       CompanyAdmin: "company",
     },
@@ -3402,7 +3442,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     description: "Mark a conversation done, or open it again; nothing is sent.",
     entity: "Conversation",
     kind: "update",
-    roles: ["ListAgent", "TeamLead", "CompanyAdmin"],
+    roles: ["ListAgent", "BuyerAgent", "TeamLead", "CompanyAdmin"],
     agent: "forbidden",
     idempotent: false,
     output: null,
@@ -3413,6 +3453,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     },
     scope: {
       ListAgent: "own",
+      BuyerAgent: "own",
       TeamLead: "company",
       CompanyAdmin: "company",
     },
@@ -3420,15 +3461,39 @@ export const ACTIONS: readonly ActionSpec[] = [
     states: [],
     doors: {
       api: ["PATCH /api/v1/messaging/conversations/[id]"],
-      db: ["table conversations update (status)"],
+      db: ["table conversation_sides update (status)", "table conversations update (status)"],
+    },
+  },
+  {
+    name: "setEntrySide",
+    description: "Say whether a line the machine could not place is about buying or about a unit being sold, or put that right.",
+    entity: "ConversationEntry",
+    kind: "update",
+    roles: ["TeamLead"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      TeamLead: "company",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: ["PATCH /api/v1/messaging/conversations/[id]/entries/[entry]"],
+      db: ["function app.messaging_set_entry_side(uuid, text)"],
     },
   },
   {
     name: "findOwnerOnZalo",
-    description: "Look one number of an owner of a unit one keeps up on Zalo, so that their messages are recognised.",
+    description: "Look up on Zalo one number of an owner of a unit one keeps, or of a buyer one looks after, so that their messages are recognised.",
     entity: "Conversation",
     kind: "command",
-    roles: ["ListAgent", "TeamLead"],
+    roles: ["ListAgent", "BuyerAgent", "TeamLead"],
     agent: "forbidden",
     idempotent: false,
     output: null,
@@ -3439,21 +3504,22 @@ export const ACTIONS: readonly ActionSpec[] = [
     },
     scope: {
       ListAgent: "own",
+      BuyerAgent: "own",
       TeamLead: "company",
     },
     status: "live",
     states: [],
     doors: {
       api: ["POST /api/v1/messaging/find", "GET /api/v1/messaging/tasks/[id]", "POST /api/v1/messaging/lookups/contact", "POST /api/v1/messaging/lookups/number", "GET /api/v1/messaging/lookups/[task]", "POST /api/v1/messaging/lookups/[task]", "GET /api/v1/messaging/relations/[contact]"],
-      db: ["function app.messaging_place_task(jsonb)", "function app.messaging_read_task(uuid)", "function app.messaging_link_found(uuid, uuid)", "function app.messaging_member_names(uuid[])", "table messaging_relations select"],
+      db: ["function app.messaging_place_task(jsonb)", "function app.messaging_read_task(uuid)", "function app.messaging_link_found(uuid, uuid)", "function app.messaging_member_names(uuid[])", "table messaging_relations select (id)", "table messaging_relations select (company_id)", "table messaging_relations select (conversation_id)", "table messaging_relations select (contact_id)", "table messaging_relations select (account)", "table messaging_relations select (relation)", "table messaging_relations select (result)", "table messaging_relations select (found_at)", "table messaging_relations select (looked_at)", "table messaging_relations select (invited_at)", "table messaging_relations select (invite_task)", "table messaging_relations select (confirmed_at)", "function app.messaging_inviters(uuid[])"],
     },
   },
   {
     name: "sendFriendInvitation",
-    description: "Ask one owner to be friends with the brokerage's Zalo, by pressing send. A list agent asks owners of the units they keep.",
+    description: "Ask one person to be friends with the brokerage's Zalo, by pressing send. A list agent asks owners of the units they keep, a buyer's agent the buyers they look after.",
     entity: "MessagingRelation",
     kind: "command",
-    roles: ["ListAgent", "TeamLead"],
+    roles: ["ListAgent", "BuyerAgent", "TeamLead"],
     agent: "forbidden",
     idempotent: false,
     output: null,
@@ -3464,6 +3530,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     },
     scope: {
       ListAgent: "own",
+      BuyerAgent: "own",
       TeamLead: "company",
     },
     status: "live",
@@ -3568,7 +3635,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     states: [],
     doors: {
       api: ["POST /api/v1/messaging/conversations/[id]/reply", "POST /api/v1/messaging/conversations/[id]/reply/dismiss"],
-      db: ["table owner_reply_suggestions select", "table owner_reply_suggestions insert", "table owner_reply_suggestions update (state)", "table owner_reply_suggestions update (reads)", "table owner_reply_suggestions update (started_at)", "table owner_reply_suggestions update (outcome)", "table owner_reply_suggestions update (price)", "table owner_reply_suggestions update (price_bare)", "table owner_reply_suggestions update (recorded_to_seq)", "table owner_reply_dismissals select", "table owner_reply_dismissals insert", "table owner_reply_call_days select", "table owner_reply_call_days insert", "table owner_reply_call_days update (calls)", "table owner_reply_switches select", "function app.owner_has_unit_elsewhere(uuid)", "function app.reply_names_to_hide(uuid)"],
+      db: ["table owner_reply_suggestions select", "table owner_reply_suggestions insert", "table owner_reply_suggestions update (state)", "table owner_reply_suggestions update (reads)", "table owner_reply_suggestions update (started_at)", "table owner_reply_suggestions update (from_seq)", "table owner_reply_suggestions update (read_lines)", "table owner_reply_suggestions update (outcome)", "table owner_reply_suggestions update (price)", "table owner_reply_suggestions update (price_bare)", "table owner_reply_suggestions update (recorded_to_seq)", "table owner_reply_dismissals select", "table owner_reply_dismissals insert", "table owner_reply_call_days select", "table owner_reply_call_days insert", "table owner_reply_call_days update (calls)", "table owner_reply_switches select", "function app.owner_has_unit_elsewhere(uuid)", "function app.reply_names_to_hide(uuid)", "function app.reply_all_owners(uuid, bigint, bigint, bigint)"],
     },
   },
   {
@@ -3592,7 +3659,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     states: [],
     doors: {
       api: ["POST /api/v1/messaging/conversations/[id]/reply/record"],
-      db: ["table owner_reply_records select", "table owner_reply_records insert", "table owner_reply_records update (call_id)", "table owner_reply_records update (price)", "table owner_reply_records update (edited)", "table owner_reply_suggestions select", "table owner_reply_suggestions update (recorded_to_seq)", "function app.owner_has_unit_elsewhere(uuid)"],
+      db: ["table owner_reply_records select", "table owner_reply_records insert", "table owner_reply_records update (call_id)", "table owner_reply_records update (price)", "table owner_reply_records update (edited)", "table owner_reply_suggestions select", "table owner_reply_suggestions update (recorded_to_seq)", "function app.owner_has_unit_elsewhere(uuid)", "function app.reply_all_owners(uuid, bigint, bigint, bigint)"],
     },
   },
   {
@@ -3710,6 +3777,16 @@ export const PERMISSION_EXEMPT: readonly ExemptDoor[] = [
   {
     door: "function app.conversations_of_removed_contacts()",
     reason: "Reads the session context — the ids of the company's own conversations whose contact was removed, which the row rules of the inbox close to every role. No argument, nothing but ids, no row without a session; no function the role already had answers it (its own row rules hide a removed contact from some roles, so asking the table would leave the conversation open).",
+    reads: [],
+  },
+  {
+    door: "function app.my_conversation_sides()",
+    reason: "Reads the session context — which side of which conversation the person looks after, for the row rules of the inbox (row ZL-8a). No argument, nothing but ids and a side, no row without a session.",
+    reads: [],
+  },
+  {
+    door: "function app.my_buyer_contacts()",
+    reason: "Reads the session context — the ids of the buyers the person looks after, for the row rule of what is known of a person on Zalo (row ZL-8a). No argument, nothing but ids, no row without a session.",
     reads: [],
   },
   {

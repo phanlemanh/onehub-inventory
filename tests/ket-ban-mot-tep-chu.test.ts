@@ -10,6 +10,9 @@ const ROOT = join(import.meta.dirname, "..");
 const BLOCK = "src/modules/messaging/ui/person/copy.ts";
 const INBOX = "src/modules/messaging/ui/inbox/copy.ts";
 const GREETING = "src/modules/messaging/greeting.ts";
+/** A buyer has sentences of their own (row ZL-8a, approved in its state table), written once too: these two share a piece with the owner's. */
+const BUYERS = "src/modules/messaging/buyer-copy.ts";
+const SAID_TO_BUYERS_TOO = ["đã đổi. Tìm lại trên", "hết lượt tìm"];
 
 const WRITTEN: [file: string, words: string[]][] = [
   [
@@ -65,7 +68,8 @@ describe("the words of the block stand in one file", () => {
   it.each(WRITTEN.flatMap(([file, words]) => words.map((said) => [said, file] as const)))(
     "«%s»",
     (said, file) => {
-      expect(holding(said), "a second file says it its own way").toEqual([file]);
+      const wanted = SAID_TO_BUYERS_TOO.includes(said) ? [BUYERS, file] : [file];
+      expect(holding(said).sort(), "a second file says it its own way").toEqual(wanted);
     },
   );
 

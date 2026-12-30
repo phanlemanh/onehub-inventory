@@ -468,9 +468,9 @@ describe("only the task table sends a Zalo message", () => {
 
 /** What puts one task in the table, by the name the product calls it: the store's function, the doors, the screen's own. */
 const PLACES = new Set(["placeTask", "placeMessage", "sendAsk", "lookContact", "lookNumber"]);
-const DOOR = /^\/(lookups\/(contact|number)|invitations|find)$/;
+const DOOR = /^\/(lookups\/(contact|number)|invitations|find|conversations\/[^/]+\/messages)$/;
 /** These are words of other things too: here when asked of the screen's own holders, and `look` of anything that is called. */
-const PLACES_OF = /\b(people|held|feed|inbox)\??\.(find|invite|look)$/;
+const PLACES_OF = /\b(people|held|feed|inbox)\??\.(find|invite|look|send|resend|write)$/;
 const LOOKS = /^look(Up)?$/;
 const REPEATS = /^(map|forEach|flatMap|filter|reduce|some|every|from|allSettled|all)$/;
 const LATER =
@@ -582,7 +582,13 @@ function unpressedOf(file: string, text: string): string[] {
 describe("the product asks for a task on a press alone", () => {
   it("holds for the product as it is, and the database keeps no timetable", () => {
     const all = [...files].map(([, text]) => text).join("\n");
-    for (const name of ["placeTask(", "people.look(", "people.lookNumber(", "people.invite("])
+    for (const name of [
+      "placeTask(",
+      "people.look(",
+      "people.lookNumber(",
+      "people.invite(",
+      "feed.write(",
+    ])
       expect(all, name).toContain(name);
     expect(unpressed(files)).toEqual([]);
     const migrations = readdirSync(join(ROOT, "db/migrations"));
@@ -618,6 +624,22 @@ describe("the product asks for a task on a press alone", () => {
     [
       "a timer set inside a press",
       "const a = <A onClick={() => setTimeout(() => people.look(id), 9)} />;",
+      "asks on a timer",
+    ],
+    ["a message on a timer", 'setTimeout(() => inbox.send("Chào"), 9);', "asks on a timer"],
+    [
+      "a message to every buyer of a list",
+      'rows.map((r) => feed.write(drafts, "reply", r.text));',
+      "asks in a loop",
+    ],
+    [
+      "a message when a conversation opens",
+      'useEffect(() => void inbox.send("Chào"), []);',
+      "asks when something opens",
+    ],
+    [
+      "a timer that calls the door of a message",
+      'setTimeout(() => ask("/conversations/1/messages", "POST", b), 9);',
       "asks on a timer",
     ],
     ["a loop over the rows", "for (const r of rows) people.look(r.id);", "asks in a loop"],
@@ -702,7 +724,8 @@ const RECORDS: Record<string, { takes: Record<string, string[]>; calls: string[]
   },
   "assign-store": {
     takes: {},
-    calls: ["messaging_assign", "conversation_assignees", "messaging_here"],
+    // Row ZL-8a: whether the conversation is a buyer's, which nobody is given by hand. It reads, and answers in a person's session only.
+    calls: ["messaging_assign", "conversation_assignees", "messaging_here", "conversation_given"],
   },
   "sender-http": { takes: { "./sender-store": ["correctNumber", "saveSender"] }, calls: [] },
   "sender-store": {
@@ -743,6 +766,7 @@ const RECORDS: Record<string, { takes: Record<string, string[]>; calls: string[]
     takes: {
       "../inbox-http": ["Within"],
       "./judge": ["SuggestedOutcome"],
+      "./owner-lines": ["holdSides"],
       "./store": ["offerOf", "offersFor", "readTalk", "recordedFrom", "standingOf"],
       "./view": ["NotRecorded", "Pressed"],
     },

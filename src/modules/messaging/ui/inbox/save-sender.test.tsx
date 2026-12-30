@@ -214,10 +214,7 @@ describe("saving", () => {
   it.each([
     [{ known: "owner", name: "[Tên] A" }, "Số này đã có trong sàn, là của [Tên] A."],
     [{ known: "owner" }, `Số này đã có trong sàn. Nhờ ${LABELS.TeamLead.pref} gắn.`],
-    [
-      { known: "buyer", name: "[Tên] K" },
-      "Số này là của một khách mua trong sàn. Bản này chưa gắn được cuộc trò chuyện với khách mua.",
-    ],
+    [{ known: "buyer", name: "[Tên] K" }, "Số này là của một khách mua trong sàn."],
     [{ known: "two" }, "Số này nằm ở hai liên hệ. Gọi để kiểm."],
   ])("a number the brokerage has: %j", async (known, sentence) => {
     answer = says(known);

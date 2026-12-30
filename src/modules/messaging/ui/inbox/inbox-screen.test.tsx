@@ -1055,7 +1055,8 @@ describe("one conversation, then another", () => {
   });
 
   it("words that are those of a message with a unit: what to do is said, in the box and under a message", async () => {
-    answers["GET /inbox/a"] = talk("a", { entries: [went(1, "unclear")] });
+    const [kept] = talk("a").keptUnits;
+    answers["GET /inbox/a"] = talk("a", { entries: [went(1, "unclear")], myUnits: [kept!] });
     answers["POST /conversations/t-a/messages"] = conflict("has-units");
     await open("/inbox/a");
     write("Chào anh");

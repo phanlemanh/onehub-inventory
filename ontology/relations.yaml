@@ -327,6 +327,15 @@ relations:
     description: The messages and notes of a conversation, in the order they arrived; they leave only with it.
     lifecycle: { via: ConversationEntry }
 
+  - from: Conversation
+    name: has_sides
+    to: ConversationSide
+    cardinality: one-to-many
+    description: >-
+      The parts of a conversation, one for each side that has a line (row ZL-8a). A part comes with its first line and
+      leaves when its last line is placed on another side, or with the conversation.
+    lifecycle: { via: ConversationSide }
+
   - from: ConversationEntry
     name: asks_about
     to: Listing

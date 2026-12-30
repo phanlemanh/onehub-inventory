@@ -690,6 +690,8 @@ describe("moi-nguoi (row 9) on a clean database", () => {
     // and changes of listings and contacts are column grants, which has_table_privilege does not count.
     // Row ZL-3 (migration 074): the ledger of numbers, written by the trigger app.keep_contact_numbers alone. The plan the
     // owner approved on 24/12/2026 names this role for it (docs/superpowers/plans/2026-12-24-hop-thu-giao-va-quyen.md, Task 2).
+    // Row ZL-8a (migration 082): the two halves of a conversation, and the tasks that count for a buyer, written by the functions
+    // of the inbox alone. The owner approved these rights on 25/12/2026.
     expect(rows.map((r) => `${r.t}:${r.p}`)).toEqual([
       "admin_events:INSERT",
       "admin_events:SELECT",
@@ -701,12 +703,19 @@ describe("moi-nguoi (row 9) on a clean database", () => {
       "contact_numbers:INSERT",
       "contact_numbers:SELECT",
       "contact_numbers:UPDATE",
+      "conversation_sides:DELETE",
+      "conversation_sides:INSERT",
+      "conversation_sides:SELECT",
+      "conversation_sides:UPDATE",
       "member_handover_items:INSERT",
       "member_handover_items:SELECT",
       "member_handover_items:UPDATE",
       "member_handovers:INSERT",
       "member_handovers:SELECT",
       "member_handovers:UPDATE",
+      "messaging_buyer_tasks:INSERT",
+      "messaging_buyer_tasks:SELECT",
+      "messaging_buyer_tasks:UPDATE",
     ]);
   });
 

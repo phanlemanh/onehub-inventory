@@ -13,9 +13,11 @@ import { NAME_MS, type LookupView } from "./relation";
 import { lookupScope, readRelation } from "./relation-store";
 import {
   linkFound,
+  lookupPlaced,
   placeTask,
   readInboxState,
   readTask,
+  type LookupPlaced,
   type PlaceRefusal,
   type PlaceTask,
 } from "./tasks";
@@ -51,8 +53,7 @@ const Invitation = z.strictObject({
     .transform(storable),
 });
 
-type Placed =
-  { taskId: string } | "forbidden" | { refused: PlaceRefusal | "not-connected" | "expired" };
+type Placed = LookupPlaced | "forbidden" | { refused: PlaceRefusal | "not-connected" | "expired" };
 
 /** A brokerage that is not connected gets no task. One that only lost its connection does: the task itself ends so. */
 async function place(client: DbClient, task: PlaceTask): Promise<Placed> {
@@ -60,7 +61,7 @@ async function place(client: DbClient, task: PlaceTask): Promise<Placed> {
   if (!state) return "forbidden";
   if (state === "not-connected" || state === "expired") return { refused: state };
   const placed = await placeTask(client, task);
-  if (placed.placed) return { taskId: placed.taskId };
+  if (placed.placed) return lookupPlaced(placed);
   return placed.why === "not-allowed" ? "forbidden" : { refused: placed.why };
 }
 
@@ -70,7 +71,8 @@ async function readLookup(client: DbClient, taskId: string): Promise<LookupView>
   if (task.state === "going") return { state: "going" };
   // An answer that came and could not be kept is no reason of the service, and not a silence of the chat app either.
   if (task.state === "unclear") return { state: "ended", ...(!task.why && { why: "unclear" }) };
-  if (task.state !== "done") return { state: "ended", ...(task.why && { why: task.why }) };
+  // The database gives no reason to whoever lost the person while the lookup waited: the network was never asked (row ZL-8a).
+  if (task.state !== "done") return { state: "ended", why: task.why ?? "forbidden" };
   if (task.result?.kind !== "find-user") return { state: "missing" };
   if (!task.result.found) return { state: "ended", why: "not-found" };
   const { user, relation, name, avatarUrl } = task.result;

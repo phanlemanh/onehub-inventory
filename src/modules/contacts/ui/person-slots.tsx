@@ -29,6 +29,8 @@ export interface PersonSlots {
   beside: (person: SlotPerson) => ReactNode;
   /** Right under the number. */
   under: (person: SlotPerson) => ReactNode;
+  /** Under the numbers of a contact while they are edited (row ZL-8a). */
+  underEdit?: (person: SlotPerson) => ReactNode;
   /** Under the number being typed for a new owner of this unit; `onIncomplete` has the field say what is missing. */
   underDraft: (draft: { listingId: string; phone: string; onIncomplete: () => void }) => ReactNode;
   /** The owner typed on this unit was saved as this contact. Called before the box of the draft closes. */

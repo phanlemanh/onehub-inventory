@@ -6,6 +6,9 @@ import { CheckIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 
+/** The place of the ✓ is as wide as the button draws an icon at its size. */
+const PLACE: Partial<Record<string, string>> = { xs: "size-3", sm: "size-3.5" };
+
 /**
  * One answer of a «choose one» group, the same on every screen (row NQ-C, AC-1; design/decisions.yaml,
  * one-answer-one-look): the chosen answer has a soft fill and a ✓, so it is told from the others without its colour and
@@ -29,7 +32,7 @@ export function ChoiceButton({
           aria-hidden
           data-slot="choice-place"
           data-icon="inline-start"
-          className={props.size === "sm" ? "size-3.5 shrink-0" : "size-4 shrink-0"}
+          className={`${PLACE[props.size ?? ""] ?? "size-4"} shrink-0`}
         />
       ) : null}
       {children}

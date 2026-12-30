@@ -262,3 +262,34 @@ describe("what the server said", () => {
     expect(said).toMatchObject({ ok: false, why: ANOTHER_OWNER });
   });
 });
+
+// The question about a unit (row ZL-5) is not in a conversation when its answer is lost: a later reading says what became of it.
+describe("what became of a question was read later", () => {
+  const ask = () => tab.page.press("unit owner", "ask", WORDS);
+  const heard = () => {
+    const [lost] = tab.page.lost("ask", "unit ", 8);
+    tab.page.learned(lost!.id);
+    return lost!.id;
+  };
+  const loadedAgain = () => {
+    tab.reload();
+    tab.page.begin("unit owner", "ask", WORDS);
+  };
+  it.each<Line>([
+    ["on the page it was pressed on", () => {}],
+    ["after the page was loaded again", loadedAgain],
+  ])("the same words are another message, also on the next page: %s", (_, meanwhile) => {
+    const press = ask();
+    press.lost();
+    meanwhile(press.id);
+    expect(heard(), "the reading asks about another press").toBe(press.id);
+    loadedAgain();
+    expect(ask().id, "the id of the message that is known came back").not.toBe(press.id);
+  });
+  it("until then they are the same message, also on the next page", () => {
+    const press = ask();
+    press.lost();
+    loadedAgain();
+    expect(ask().id).toBe(press.id);
+  });
+});

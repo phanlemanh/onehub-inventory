@@ -4,7 +4,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
+import type { DbClient } from "@/modules/identity/server";
+
 import { createAssignHandlers, type AssignHandlers } from "./assign-http";
+import { assignConversation } from "./assign-store";
 import { ANOTHER_OWNER, TAB_OWNER, tabOwner } from "./tab-owner";
 
 const ID = "22222222-2222-4222-8222-222222222222";
@@ -110,6 +113,19 @@ describe("assign", () => {
     const res = await harness({ why }).h.assign(request("POST", GIVEN), ID);
     expect([res.status, await res.json()]).toEqual([status, body]);
   });
+});
+
+it("a buyer is given to nobody by hand: 409 with the reason, and taking it back is refused as before", async () => {
+  const query = vi.fn(async (sql: string) => ({
+    rows: [
+      sql.includes("conversation_given") ? { isBuyer: true } : { answer: { why: "not-allowed" } },
+    ],
+  }));
+  const client = { query } as unknown as DbClient;
+  const put = (to: string | null) =>
+    assignConversation(client, ID, { requestId: ID, to, seen: null });
+  expect(await put(ID)).toEqual({ refused: "buyer" });
+  expect(await put(null)).toBe("forbidden");
 });
 
 describe("here", () => {

@@ -116,9 +116,10 @@ const ORIGIN = "http://127.0.0.1:3485";
 // doors, sendMessage with one), 5 doors × 4 roles — 20.
 // Row ZL-7: a photo an owner sent (viewConversations), the card of a unit (attachUnitCard) and a photo into a unit
 // (addPhotoFromConversation), and the photos of a person before an erase (eraseContactPersonalData), 4 doors × 4 roles — 16.
+// Row ZL-8a: which side a line belongs to (setEntrySide), one door × 4 roles — 4.
 // Row ZL-6: reading an owner's reply, setting it aside and recording it (readOwnerReply with two doors, recordOwnerReply), and
 // the brokerage's switch (one more door of viewMessagingChannel, setReplyReading), 5 doors × 4 roles — 20.
-const API_CELLS = 428;
+const API_CELLS = 432;
 
 const worlds: World[] = [];
 afterEach(async () => {
@@ -745,6 +746,12 @@ async function apiWorld(suffix: string) {
           NO_VIEW,
           NO_LISTING,
           PUBLIC_UNIT_WORDS,
+        );
+      case "PATCH /api/v1/messaging/conversations/[id]/entries/[entry]":
+        return inbox.tag(
+          req(`${messagingAt}/x`, "PATCH", { side: "list" }, cookie),
+          NO_VIEW,
+          NO_VIEW,
         );
       case "POST /api/v1/messaging/find":
         return inbox.find(req(`${messagingAt}/find`, "POST", {}, cookie));
