@@ -39,7 +39,8 @@ Hợp đồng đòi: đủ 15 phần, không phần nào bị cắt hay quá 120
 ## Đọc trước khi ký
 
 1. **Có một mục mức nặng ở cách đo (Ngoài-6).**
-   - Phép E8 không so từng bài của phần `khong-phien`, phần không đăng nhập. Mất một bài ở đó thì E8 vẫn xanh. Máy xếp mục này ngoài hợp đồng nên không chặn kết luận.
+   - Phép E8 không so từng bài của phần `khong-phien`, phần không đăng nhập. Mất một bài ở đó thì E8 vẫn xanh.
+   - Người soát ghi mức nặng. Máy xếp ngoài hợp đồng nên không chặn kết luận, với lý do: mục này chỉ ra phép đo có chỗ hở, không chỉ ra bài nào thật sự vắng; «chưa chắc thì xếp ngoài».
    - Em đo thẳng trên báo cáo của chính lượt CI ấy: kho liệt kê 1.020 bài, báo cáo có đúng 1.020; 572 đạt, 448 bỏ qua, 0 đỏ.
    - Bản sửa phép đo đã viết và phá thử ở bản sao, được giám sát duyệt trước theo luật 54 cho ca vòng một không đạt. Vòng một đạt nên **không áp**.
 2. **`e2e-db` đỏ không tự chặn việc gộp.** Nó không nằm trong các mục bắt buộc trên GitHub. Người bấm gộp phải nhìn ô ấy.
