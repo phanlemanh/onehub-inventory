@@ -8,7 +8,9 @@ export type Failed = {
   why: CallFailure;
   missing: readonly ReadyCondition[] | null;
   misfit: boolean;
-  /** Saving again could keep the call twice: it was sent and is only noted, or an earlier answer to it was lost. */
+  /** Its answer was lost: the same words saved again keep one call. */
+  again?: boolean;
+  /** Saving again could keep the call twice, an earlier answer was lost: the history comes first. */
   twice?: boolean;
 };
 

@@ -225,8 +225,8 @@ export const BREAKS = [
     edits: [
       [
         `${P}/call-mode.tsx`,
-        "press.shown();\n        setFailed({ ...out, why, twice });\n",
-        'press.shown();\n        void twice;\n        document.querySelector<HTMLElement>("[data-slot=record-close]")?.click();\n        leaveCallMode();\n        window.history.back();\n',
+        "press.shown();\n        setFailed({ ...out, why, again: told?.again ?? false, twice });\n",
+        'press.shown();\n        void told;\n        void twice;\n        document.querySelector<HTMLElement>("[data-slot=record-close]")?.click();\n        leaveCallMode();\n        window.history.back();\n',
       ],
     ],
     check: [
@@ -1207,8 +1207,8 @@ export const BREAKS = [
     edits: [
       [
         `${P}/call-lost.ts`,
-        'if (first === undefined || why !== "conflict") return { why, before: false };',
-        "if (first || !first) return { why, before: false };",
+        "if (!one) return null;",
+        "if (one || !one) return null;",
       ],
     ],
     check: ["tests/don-mot-kieu/call-today.test.tsx", "the same unit opened again after a lost"],
@@ -1221,8 +1221,8 @@ export const BREAKS = [
     edits: [
       [
         `${P}/call-lost.ts`,
-        "const first = lost.get(id);\n      if (mayBeSaved(why)) {",
-        "const first = [...lost.values()][0];\n      if (mayBeSaved(why)) {",
+        "tell(untold(id)[0])",
+        "tell([...lost.values()].flat().find((one) => !one.told))",
       ],
     ],
     check: ["tests/don-mot-kieu/call-today.test.tsx", "control: another unit refused"],
@@ -1356,7 +1356,7 @@ export const BREAKS = [
         "void useContext(LostCallContext);\n  return own;",
       ],
     ],
-    check: [LOST, "look first, nothing sent"],
+    check: [LOST, "asked first, nothing kept"],
     want: "the call was kept twice and nothing said so",
     all: true,
   },
@@ -1370,7 +1370,7 @@ export const BREAKS = [
         "void useContext(LostCallContext);\n  return own;",
       ],
     ],
-    check: [LOST, "then its answer is lost: look first"],
+    check: [LOST, "then its answer is lost: asked first"],
     want: "sent beside a call nobody knows of",
     all: true,
   },

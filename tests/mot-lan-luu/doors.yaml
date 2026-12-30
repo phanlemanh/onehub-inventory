@@ -1,0 +1,508 @@
+# Every place where the server makes a row, and how it stands to the same press sent twice (row mot-lan-luu-mot-dong, AC-10).
+# tests/mot-lan-luu/doors.test.ts reads the code and holds it against this list: a new place, or a new caller of one, needs a
+# line here. `times` is how many statements stand there; `caller` and `calls` are given where one statement serves several.
+# kind: press-key (the code of the press goes with it) | another-way (a second one finds the first) | repeat-is-right (each one
+# counts) | later (not held yet).
+- at: "db: app.admin_event_record"
+  table: admin_events
+  times: 11
+  kind: another-way
+  why: "written by the trigger of the change it records, once per row that really changed"
+- at: "db: app.admin_events_copy_reveals"
+  table: admin_events
+  times: 1
+  kind: another-way
+  why: "written by the trigger of the mark it copies, once per mark"
+- at: "db: app.keep_contact_numbers"
+  table: contact_numbers
+  times: 1
+  kind: another-way
+  why: "only the numbers the contact has no line for"
+- at: "db: app.login_request_code"
+  table: identity.code_requests
+  times: 1
+  kind: repeat-is-right
+  why: "each asking counts towards the limit of askings"
+- at: "db: app.login_request_code"
+  table: identity.login_codes
+  times: 1
+  kind: another-way
+  why: "one code an address: a second asking replaces the first"
+- at: "db: app.login_verify_code"
+  table: identity.sessions
+  times: 1
+  kind: another-way
+  why: "the code is deleted as it is used, so it opens one session"
+- at: "db: app.member_hand_over"
+  table: member_handover_items
+  times: 2
+  kind: another-way
+  why: "follow their handover, which a second press does not make"
+- at: "db: app.member_hand_over"
+  table: member_handovers
+  times: 1
+  kind: another-way
+  why: "a second one finds nothing left to hand over and writes none"
+- at: "db: app.member_invite"
+  table: company_members
+  times: 1
+  kind: another-way
+  why: "a person who is a member already is answered «already-member»"
+- at: "db: app.member_invite"
+  table: identity.users
+  times: 1
+  kind: another-way
+  why: "one person an address, looked for first"
+- at: "db: app.messaging_assign"
+  table: conversation_entries
+  times: 1
+  kind: press-key
+  why: "p_request, sent by the page: the line it made is given back"
+- at: "db: app.messaging_attach"
+  table: conversations
+  times: 1
+  kind: another-way
+  why: "one conversation an account and a Zalo person: on conflict"
+- at: "db: app.messaging_confirm"
+  table: conversation_entries
+  times: 1
+  kind: press-key
+  why: "p_request, sent by the page: the line it made is given back"
+- at: "db: app.messaging_here"
+  table: conversation_viewers
+  times: 1
+  kind: another-way
+  why: "one line a conversation and a person: on conflict"
+- at: "db: app.messaging_note_lookup"
+  table: messaging_relations
+  times: 3
+  kind: another-way
+  why: "one line a conversation, or a contact and an account: on conflict"
+- at: "db: app.messaging_note_lookup_of"
+  table: number_lookups
+  times: 1
+  kind: another-way
+  why: "one answer a number: on conflict"
+- at: "db: app.messaging_one_assignment"
+  table: conversation_entries
+  times: 1
+  kind: another-way
+  why: "only the conversations not yet given to the person of the last assignment"
+- at: "db: app.messaging_place_task"
+  table: conversation_entries
+  times: 1
+  kind: press-key
+  why: "requestId of the message: the task it made is given back"
+- at: "db: app.messaging_place_task"
+  table: messaging_relations
+  times: 1
+  kind: another-way
+  why: "one line a conversation: on conflict"
+- at: "db: app.messaging_place_task"
+  table: messaging_tasks
+  times: 1
+  kind: press-key
+  why: "requestId of the message (messaging_tasks_one_request)"
+- at: "db: app.messaging_store_message"
+  table: conversation_entries
+  times: 1
+  kind: another-way
+  why: "the reference Zalo gives the message is looked for first"
+- at: "db: app.messaging_store_message"
+  table: conversations
+  times: 1
+  kind: another-way
+  why: "only when the person has no conversation yet"
+- at: "db: app.messaging_store_message"
+  table: messaging_tasks
+  times: 1
+  kind: another-way
+  why: "only with a new conversation"
+- at: "db: app.write_assignment_ended"
+  table: conversation_entries
+  times: 1
+  kind: another-way
+  why: "written by the trigger, once per assignment that ends"
+- at: "src/modules/catalog/company-alias.ts"
+  table: company_catalog_aliases
+  times: 1
+  kind: another-way
+  why: "only when the company does not use the code yet"
+- at: "src/modules/catalog/load-sql.ts"
+  table: catalog_aliases
+  times: 1
+  kind: another-way
+  why: "a script of ours, no press; what is there already is left: on conflict"
+- at: "src/modules/catalog/load-sql.ts"
+  table: catalog_buildings
+  times: 1
+  kind: another-way
+  why: "a script of ours, no press; what is there already is left: on conflict"
+- at: "src/modules/catalog/load-sql.ts"
+  table: catalog_nodes
+  times: 2
+  kind: another-way
+  why: "a script of ours, no press; what is there already is left: on conflict"
+- at: "src/modules/catalog/load-sql.ts"
+  table: catalog_stacks
+  times: 1
+  kind: another-way
+  why: "a script of ours, no press; what is there already is left: on conflict"
+- at: "src/modules/catalog/load-sql.ts"
+  table: catalog_units
+  times: 1
+  kind: another-way
+  why: "a script of ours, no press; what is there already is left: on conflict"
+- at: "src/modules/company-config/fee-store.ts"
+  table: company_fee_items
+  times: 1
+  kind: another-way
+  why: "an item that stands as asked for is passed over"
+- at: "src/modules/company-config/fee-store.ts"
+  table: company_fee_schedule_versions
+  times: 1
+  kind: another-way
+  why: "only when the schedule differs from the last version"
+- at: "src/modules/company-config/projects.ts"
+  table: company_pending_subdivisions
+  times: 1
+  caller: src/modules/company-config/store.ts
+  calls: 1
+  kind: another-way
+  why: "one project a name in the company: on conflict"
+- at: "src/modules/company-config/projects.ts"
+  table: company_pending_subdivisions
+  times: 1
+  caller: src/modules/imports/store.ts
+  calls: 1
+  kind: another-way
+  why: "one project a name in the company: on conflict"
+- at: "src/modules/company-config/projects.ts"
+  table: company_pending_subdivisions
+  times: 1
+  caller: src/modules/listings/add-listing.ts
+  calls: 2
+  kind: another-way
+  why: "one project a name in the company: on conflict"
+- at: "src/modules/company-config/projects.ts"
+  table: company_pending_subdivisions
+  times: 1
+  caller: src/modules/listings/unit-project.ts
+  calls: 1
+  kind: another-way
+  why: "one project a name in the company: on conflict"
+- at: "src/modules/company-config/store.ts"
+  table: company_fields
+  times: 1
+  caller: src/modules/company-config/company-layer-http.ts
+  calls: 1
+  kind: another-way
+  why: "a name in use is refused before the write"
+- at: "src/modules/company-config/store.ts"
+  table: company_fields
+  times: 1
+  caller: src/modules/company-config/import-learn.ts
+  calls: 1
+  kind: another-way
+  why: "a name in use is refused before the write"
+- at: "src/modules/company-config/store.ts"
+  table: company_import_templates
+  times: 1
+  caller: src/modules/company-config/company-layer-http.ts
+  calls: 1
+  kind: another-way
+  why: "company_import_templates_one_live"
+- at: "src/modules/company-config/store.ts"
+  table: company_import_templates
+  times: 1
+  caller: src/modules/company-config/import-learn.ts
+  calls: 1
+  kind: another-way
+  why: "company_import_templates_one_live"
+- at: "src/modules/company-config/store.ts"
+  table: company_labels
+  times: 1
+  caller: src/modules/company-config/company-layer-http.ts
+  calls: 1
+  kind: another-way
+  why: "company_labels_one_live"
+- at: "src/modules/company-config/store.ts"
+  table: company_labels
+  times: 1
+  caller: src/modules/company-config/import-learn.ts
+  calls: 1
+  kind: another-way
+  why: "company_labels_one_live"
+- at: "src/modules/company-config/store.ts"
+  table: company_pending_units
+  times: 1
+  caller: src/modules/company-config/company-layer-http.ts
+  calls: 1
+  kind: another-way
+  why: "company_pending_units_one_live"
+- at: "src/modules/company-config/store.ts"
+  table: company_pending_units
+  times: 1
+  caller: src/modules/company-config/import-learn.ts
+  calls: 1
+  kind: another-way
+  why: "company_pending_units_one_live"
+- at: "src/modules/company-config/store.ts"
+  table: company_pending_units
+  times: 1
+  caller: src/modules/listings/add-listing.ts
+  calls: 1
+  kind: another-way
+  why: "company_pending_units_one_live"
+- at: "src/modules/company-config/store.ts"
+  table: company_value_aliases
+  times: 1
+  caller: src/modules/company-config/company-layer-http.ts
+  calls: 1
+  kind: another-way
+  why: "company_value_aliases_one_live"
+- at: "src/modules/company-config/store.ts"
+  table: company_value_aliases
+  times: 1
+  caller: src/modules/company-config/import-learn.ts
+  calls: 1
+  kind: another-way
+  why: "company_value_aliases_one_live"
+- at: "src/modules/company-config/work-areas.ts"
+  table: company_work_areas
+  times: 1
+  kind: another-way
+  why: "one line a place: on conflict"
+- at: "src/modules/contacts/contacts-http.ts"
+  table: contact_phone_reveals
+  times: 1
+  kind: repeat-is-right
+  why: "each time the number is given leaves its mark"
+- at: "src/modules/contacts/contacts-http.ts"
+  table: listing_owners
+  times: 1
+  kind: another-way
+  why: "listing_owners_one_link; the contact merged away has no link left"
+- at: "src/modules/contacts/create.ts"
+  table: contacts
+  times: 1
+  caller: src/modules/contacts/contacts-http.ts
+  calls: 1
+  kind: another-way
+  why: "contacts_one_number_one_contact"
+- at: "src/modules/contacts/create.ts"
+  table: contacts
+  times: 1
+  caller: src/modules/messaging/sender-store.ts
+  calls: 1
+  kind: another-way
+  why: "contacts_one_number_one_contact"
+- at: "src/modules/contacts/floor-prices.ts"
+  table: owner_floor_prices
+  times: 1
+  kind: press-key
+  why: "written in the transaction of its call: the key of the press stops both"
+- at: "src/modules/contacts/owners-http.ts"
+  table: contacts
+  times: 1
+  kind: another-way
+  why: "contacts_one_number_one_contact"
+- at: "src/modules/contacts/owners-http.ts"
+  table: listing_owners
+  times: 1
+  kind: another-way
+  why: "listing_owners_one_link"
+- at: "src/modules/contacts/owners-http.ts"
+  table: owner_phone_reveals
+  times: 1
+  kind: repeat-is-right
+  why: "each time the number is given leaves its mark"
+- at: "src/modules/imports/call-days.ts"
+  table: import_ai_call_days
+  times: 1
+  kind: repeat-is-right
+  why: "one line a day that counts each question to the model"
+- at: "src/modules/imports/store.ts"
+  table: import_runs
+  times: 1
+  kind: later
+  why: "the import of a file, a slice of its own with its own migration"
+- at: "src/modules/listings/create.ts"
+  table: listing_pending_units
+  times: 1
+  kind: another-way
+  why: "listing_pending_units_one_open"
+- at: "src/modules/listings/create.ts"
+  table: listing_units
+  times: 1
+  kind: another-way
+  why: "listing_units_one_open"
+- at: "src/modules/listings/create.ts"
+  table: listings
+  times: 2
+  caller: src/modules/imports/store.ts
+  calls: 1
+  kind: another-way
+  why: "a unit takes one open listing: listing_units_one_open, listing_pending_units_one_open"
+- at: "src/modules/listings/create.ts"
+  table: listings
+  times: 2
+  caller: src/modules/listings/add-listing.ts
+  calls: 1
+  kind: another-way
+  why: "a unit takes one open listing: listing_units_one_open, listing_pending_units_one_open"
+- at: "src/modules/listings/listings-http.ts"
+  table: listing_units
+  times: 1
+  kind: another-way
+  why: "the save asks for the version the page read"
+- at: "src/modules/listings/load-sql.ts"
+  table: listing_units
+  times: 1
+  kind: another-way
+  why: "a script of ours, no press; the id of the listing is given"
+- at: "src/modules/listings/load-sql.ts"
+  table: listings
+  times: 1
+  kind: another-way
+  why: "a script of ours, no press; the id is given"
+- at: "src/modules/listings/owner-calls.ts"
+  table: owner_calls
+  times: 1
+  caller: src/modules/listings/listings-http.ts
+  calls: 2
+  kind: press-key
+  why: "the save of a unit: idempotency-key, owner_calls_one_press (migration 089)"
+- at: "src/modules/listings/owner-calls.ts"
+  table: owner_calls
+  times: 1
+  caller: src/modules/messaging/reply/record.ts
+  calls: 1
+  kind: another-way
+  why: "a message of the owner: one record a suggestion and unit goes in first (migration 085), a second press finds it"
+- at: "src/modules/listings/photo-store.ts"
+  table: photo_bytes
+  times: 1
+  kind: later
+  why: "the photos of a unit, a slice of their own with their own migration"
+- at: "src/modules/listings/photos-server.ts"
+  table: listing_photos
+  times: 1
+  caller: "src/modules/listings/photos-http.ts"
+  calls: 1
+  kind: later
+  why: "the photos of a unit, a slice of their own with their own migration"
+- at: "src/modules/listings/photos-server.ts"
+  table: listing_photos
+  times: 1
+  caller: "src/modules/messaging/photo-store.ts"
+  calls: 1
+  kind: another-way
+  why: "one a unit and message line: listing_photos_one_source (migration 080), looked for under the lock of the unit"
+- at: "src/modules/listings/record-events.ts"
+  table: listing_events
+  times: 1
+  caller: src/modules/listings/create.ts
+  calls: 1
+  kind: another-way
+  why: "in the transaction of a new listing, which its unit takes once"
+- at: "src/modules/listings/record-events.ts"
+  table: listing_events
+  times: 1
+  caller: src/modules/listings/listings-http.ts
+  calls: 1
+  kind: another-way
+  why: "in the transaction of a save that asks for the version the page read"
+- at: "src/modules/listings/saved-views.ts"
+  table: saved_view
+  times: 1
+  kind: another-way
+  why: "saved_view_name_uq"
+- at: "src/modules/messaging/channel-store.ts"
+  table: messaging_channel_codes
+  times: 1
+  kind: another-way
+  why: "one scan a channel: on conflict"
+- at: "src/modules/messaging/channel-store.ts"
+  table: messaging_channels
+  times: 1
+  kind: another-way
+  why: "one channel a company: on conflict"
+- at: "src/modules/messaging/conversation-store.ts"
+  table: conversation_entries
+  times: 1
+  kind: press-key
+  why: "requestId of the note: on conflict"
+- at: "src/modules/messaging/card-store.ts"
+  table: conversation_cards
+  times: 1
+  kind: press-key
+  why: "requestId of the message: under its own lock, the press stored before is given back"
+- at: "src/modules/messaging/photo-store.ts"
+  table: conversation_photos
+  times: 1
+  kind: another-way
+  why: "goes with the photo of the unit, which a second press does not make; conversation_photos_one"
+- at: "src/modules/messaging/reply/record.ts"
+  table: owner_reply_records
+  times: 1
+  kind: another-way
+  why: "requestId of the press, one a suggestion and unit: on conflict"
+- at: "src/modules/messaging/reply/store.ts"
+  table: owner_reply_dismissals
+  times: 1
+  caller: "src/modules/messaging/reply-http.ts"
+  calls: 1
+  kind: another-way
+  why: "one a suggestion and person: on conflict"
+- at: "src/modules/messaging/reply/store.ts"
+  table: owner_reply_suggestions
+  times: 1
+  caller: src/modules/messaging/conversation-store.ts
+  calls: 2
+  kind: another-way
+  why: "one reading a conversation and its last line: on conflict"
+- at: "src/modules/messaging/reply/store.ts"
+  table: owner_reply_suggestions
+  times: 1
+  caller: src/modules/messaging/reply/record.ts
+  calls: 1
+  kind: another-way
+  why: "one reading a conversation and its last line: on conflict"
+- at: "src/modules/messaging/reply/switch.ts"
+  table: owner_reply_call_days
+  times: 1
+  kind: repeat-is-right
+  why: "counts the readings of a day, each only once its suggestion is new"
+- at: "src/modules/messaging/reply/switch.ts"
+  table: owner_reply_switches
+  times: 1
+  caller: "src/modules/messaging/reply-http.ts"
+  calls: 2
+  kind: another-way
+  why: "one a company, and only when it really changes: on conflict"
+- at: "src/modules/metrics/web-vitals-http.ts"
+  table: web_vital_samples
+  times: 1
+  kind: repeat-is-right
+  why: "samples of how fast the page was; nobody presses for them"
+- at: "src/modules/sharing/create-share-link.ts"
+  table: share_link
+  times: 1
+  kind: later
+  why: "pressed again after a lost answer makes a second link; not a part of this row"
+- at: "src/modules/sharing/create-share-link.ts"
+  table: share_link_listing
+  times: 1
+  kind: later
+  why: "the units of the link above"
+- at: "db: app.messaging_keep_sides"
+  table: conversation_sides
+  times: 2
+  kind: another-way
+  why: "one line a conversation and a side: on conflict"
+- at: "db: app.messaging_mark_buyer_task"
+  table: messaging_buyer_tasks
+  times: 1
+  kind: another-way
+  why: "one line a task: on conflict"
