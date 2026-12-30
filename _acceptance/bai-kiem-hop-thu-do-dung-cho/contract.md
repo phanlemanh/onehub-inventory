@@ -109,3 +109,5 @@ không đổi; mức chắc chắn của từng chỗ ghi ở Notes:
 - Ngoài-15 (máy định tuyến 2026-12-30, đề xuất S4 known-limits): Công cụ soát không nhận ra khi cả một nhóm bài kiểm bị tắt, nên một phần sản phẩm có thể ngừng được kiểm mà vẫn báo ổn. — `_acceptance/bai-kiem-hop-thu-do-dung-cho/rang/vung.mjs`
 - Known limits — chọn ở Cổng Bằng chứng 2026-12-31:
   - Ngoài-12: Phép so tệp có thể không thấy một câu kiểm bị xoá. Ở PR này đã đếm riêng từng tệp: không câu nào bị bỏ.
+- Giới hạn máy ghi thêm sau chữ ký, 2026-12-31: phép E1 và E3 không khai phần mã căn và cuộc gọi (`src/modules/listings/**`), nên hàng khác sửa
+  phần ấy thì máy vẫn coi kết quả cũ của hai phép là còn mới. Trên bản của #468 hai phép được chạy lại bằng tay; khai cho đủ là việc sau phát hành.
