@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui, api]
 screens: []
-status: implemented
+status: signed-off
 design_doc: _acceptance/mot-lan-luu-mot-dong/design.md
 approved_by: Manh Phan
 approved_at: 2026-12-29
@@ -123,3 +123,9 @@ Core: AC-1 tới AC-10. Later: ảnh căn, lần nạp tệp. Never: tự gửi 
 - Sửa sau duyệt, dòng «Câu hỏi giá lệch quá 20%» của bảng «Màn cùng khối»: đã đồng ý giá lệch xa rồi mất mạng, bấm «Lưu» lại cùng nội
   dung mà giá không đổi, thì không hỏi giá lần nữa. Đây là đổi một hành vi đang có: bản trước hàng này có hỏi lại. Ngoài cảnh ấy
   dòng «giữ» còn nguyên: giá của căn đã đổi, máy chủ báo lỗi, hay máy chủ từ chối thì bấm lại vẫn hỏi giá. Hỏi: «Khi lưu lại sau khi mất mạng mà giá không đổi, anh chọn «Không hỏi lại» hay «Vẫn hỏi lại»?» Chủ kho trả lời lúc 06:48:27 ngày 30/12, nguyên văn: «Không hỏi lại» (nguồn: phiên giám sát chuyển).
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-30:
+  - Ngoài-1: Tài liệu dữ liệu chưa nói cuộc gọi ghi từ tin nhắn chủ nhà không giữ dấu phiên bản của căn.
+  - Ngoài-2: Luật khai mọi chỗ tạo dòng mới chưa có trang quyết định để người làm sau tra.
+  - Ngoài-3: Một người dùng hai máy có thể ghi đè giá mới của chính mình mà không được báo căn vừa đổi; Lịch sử vẫn giữ cả hai cuộc.
+  - Ngoài-4: Phép canh chỗ tạo dòng mới có thể không nhắc khi chỗ lưu mới đi vòng qua phần có sẵn.
+  - Ngoài-5: Máy chỉ kiểm bài cũ bị sửa có dòng kê, không kiểm dòng kê tả đúng.
