@@ -136,8 +136,8 @@ export const BREAKS = [
     edits: [
       [
         `${P}/call-mode-rules.ts`,
-        '  if (!outcome) return null;\n  if (outcome === "PriceLowered")\n    return input',
-        '  if (!outcome || outcome === "NoAnswer") return null;\n  if (outcome === "PriceLowered")\n    return input',
+        '  if (!outcome) return null;\n  if (outcome === "PriceLowered" || outcome === "PriceRaised")\n    return input',
+        '  if (!outcome || outcome === "NoAnswer") return null;\n  if (outcome === "PriceLowered" || outcome === "PriceRaised")\n    return input',
       ],
     ],
     check: ["tests/hom-nay-ngan.test.tsx", "khong-nghe-may"],
@@ -162,8 +162,8 @@ export const BREAKS = [
     edits: [
       [
         `${P}/call-result.tsx`,
-        "const options = callOptions(status, tx);",
-        'const options = callOptions("Active", tx);',
+        "const plain = callOptions(status, tx);",
+        'const plain = callOptions("Active", tx);',
       ],
     ],
     check: [`${T}/today-record.test.tsx`, `offers beside the list: ${status}`],
@@ -311,8 +311,16 @@ export const BREAKS = [
   },
   // Each box of the call, no longer counted as typed on its own.
   ...[
-    ["price", "(draft.price !== null && draft.price !== startPrice) ||", ""],
-    ["gross", "(draft.price !== null && draft.price !== startPrice) ||", ""],
+    [
+      "price",
+      "(draft.price !== null && draft.price !== startPrice && draft.price !== start.price) ||",
+      "",
+    ],
+    [
+      "gross",
+      "(draft.price !== null && draft.price !== startPrice && draft.price !== start.price) ||",
+      "",
+    ],
     ["net", "typedNet !== undefined ||", ""],
     ["broker", "draft.closeDate !== startDate ||\n    typedBroker !== null;", "draft.closeDate !== startDate;"],
     ["close-price", 'draft.closePrice.trim() !== "" ||', ""],
@@ -897,8 +905,8 @@ export const BREAKS = [
     edits: [
       [
         `${P}/call-result.tsx`,
-        "<BottomSheet open={open} onClose={close} title={title}>",
-        '<BottomSheet open={open} onClose={close} title={title} side="right">',
+        "<BottomSheet open={open} onClose={close} title={title} returnFocus={props.returnFocus}>",
+        '<BottomSheet open={open} onClose={close} title={title} returnFocus={props.returnFocus} side="right">',
       ],
     ],
     check: [GUARD, "finds no panel opened on the right without the record frame"],
@@ -910,8 +918,8 @@ export const BREAKS = [
     edits: [
       [
         `${P}/call-result.tsx`,
-        "<BottomSheet open={open} onClose={close} title={title}>",
-        "<BottomSheet open={open} onClose={close} title={title} side={side}>",
+        "<BottomSheet open={open} onClose={close} title={title} returnFocus={props.returnFocus}>",
+        "<BottomSheet open={open} onClose={close} title={title} returnFocus={props.returnFocus} side={side}>",
       ],
       [`${P}/call-footer.tsx`, "<CallResultPanel\n", "<CallResultPanel\n          side={side}\n"],
     ],
@@ -951,8 +959,8 @@ export const BREAKS = [
     edits: [
       [
         `${P}/call-result.tsx`,
-        "<BottomSheet open={open} onClose={close} title={title}>",
-        "<BottomSheet open={open} onClose={close} title={title} side={side}>",
+        "<BottomSheet open={open} onClose={close} title={title} returnFocus={props.returnFocus}>",
+        "<BottomSheet open={open} onClose={close} title={title} returnFocus={props.returnFocus} side={side}>",
       ],
       [
         TODAY,
