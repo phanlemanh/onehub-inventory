@@ -2,10 +2,10 @@
 schema_version: 1
 feature: Ba bài kiểm trình duyệt đo đúng chỗ — giờ hiện tin tính từ cú bấm, hai màn so nhau khi hồ sơ đã đọc xong, «Ghi lại» bấm ở cả hai lúc trước và sau khi trang tự đọc lại; chỉ sửa bài kiểm
 slug: bai-kiem-hop-thu-do-dung-cho
-owner: phanlemanh@gmail.com
+owner: Manh Phan
 risk_tier: T2
 surfaces: [tests]
-status: implemented
+status: verified
 approved_by: Manh Phan
 approved_at: 2026-12-30
 design_doc: _acceptance/bai-kiem-hop-thu-do-dung-cho/design.md
@@ -93,3 +93,17 @@ không đổi; mức chắc chắn của từng chỗ ghi ở Notes:
   riêng cảnh bấm trước. Bản mới đo cảnh ấy chắc chắn.
 - Hiện tượng của AC-3 đã dựng lại trong trình duyệt bằng cách ép cú bấm rơi ngay sau khi dòng «Đã ghi» hiện. Nói lượt đỏ trên CI ở
   `f5e5bffee` có cùng nguyên nhân thì vẫn là suy ra.
+- Ngoài-1 (máy định tuyến 2026-12-30, đề xuất S4 known-limits): Phép kiểm «chỉ sửa bài kiểm» hiện so với phần việc nằm ngay bên dưới chưa được gộp, chưa phải so với bản chính. Người ký cần biết phải đo lại với bản chính trước khi gộp, vì chưa có gì tự động buộc làm việc đó. — `_acceptance/bai-kiem-hop-thu-do-dung-cho/rang/vung.mjs`
+- Ngoài-2 (máy định tuyến 2026-12-30, đề xuất S4 known-limits): Khi máy không dựng được cơ sở dữ liệu để chạy thử, kết quả trông giống như bài kiểm bị đỏ, dù thật ra chưa bài nào chạy. Người đọc có thể đi tìm lỗi ở chỗ không có lỗi. — `_acceptance/bai-kiem-hop-thu-do-dung-cho/rang/chay.sh`
+- Ngoài-3 (máy định tuyến 2026-12-30, đề xuất S4 known-limits): Báo cáo nói có 9 mục chờ quyết nhưng danh sách chỉ có 8. Người ký có thể đi tìm một mục không tồn tại hoặc nghĩ có mục đã bị bỏ sót. — `_acceptance/bai-kiem-hop-thu-do-dung-cho/evidence-report.md`
+- Ngoài-4 (máy định tuyến 2026-12-30, đề xuất S4 known-limits): Nếu có ai dời một tệp của sản phẩm vào thư mục hồ sơ, phép kiểm «chỉ sửa bài kiểm» sẽ không phát hiện. Lần này không có tệp nào bị dời hay xoá. — `_acceptance/bai-kiem-hop-thu-do-dung-cho/rang/vung.mjs`
+- Ngoài-5 (máy định tuyến 2026-12-30, đề xuất S4 known-limits): Phép kiểm «không bớt điều phải kiểm» có thể vẫn xanh dù một câu kiểm quan trọng bị xoá. Ở bản này các câu ấy vẫn còn. — `_acceptance/bai-kiem-hop-thu-do-dung-cho/rang/vung.mjs`
+- Ngoài-6 (máy định tuyến 2026-12-30, đề xuất S4 known-limits): Phần kiểm tra chính công cụ đo không phát hiện được nếu công cụ ngừng đọc các dòng bị bỏ hay bị thêm. Khi đó kết quả vẫn báo xanh. — `_acceptance/bai-kiem-hop-thu-do-dung-cho/rang/vung.mjs`
+- Ngoài-7 (máy định tuyến 2026-12-30, đề xuất S4 known-limits): Nếu có ai tắt cả một nhóm bài kiểm, phép kiểm phạm vi có thể không phát hiện. Không có dấu hiệu lần này có nhóm nào bị tắt. — `_acceptance/bai-kiem-hop-thu-do-dung-cho/rang/vung.mjs`
+- Ngoài-8 (máy định tuyến 2026-12-30, đề xuất S4 known-limits): Sau này màn Hôm nay hoặc phần dùng chung của các bài kiểm đổi mà kết quả kiểm cũ vẫn được coi là còn đúng, nên một lỗi mới có thể lọt tới người dùng vì không ai đo lại. — `_acceptance/bai-kiem-hop-thu-do-dung-cho/evals.yaml`
+- Ngoài-9 (máy định tuyến 2026-12-30, đề xuất S4 known-limits): Nếu sau này trang hiện hai dòng «Đã ghi» cho cùng một lần ghi, bài kiểm có thể vẫn xanh và người dùng thấy dòng lặp, dễ tưởng mình đã ghi hai lần. — `tests/e2e-db/goi-y-tra-loi-dut.ts`
+- Ngoài-10 (máy định tuyến 2026-12-30, đề xuất S4 known-limits): Trang có thể hiện lặp dòng «Đã ghi» mà bài kiểm không phát hiện, khiến người dùng tưởng có hai lần ghi. — `tests/e2e-db/goi-y-tra-loi-san.ts`
+- Ngoài-11 (máy định tuyến 2026-12-30, đề xuất S4 known-limits): Công cụ soát «không bớt điều phải kiểm» sẽ không báo nếu hai câu kiểm được viết lại bị xoá hẳn. Hiện cả hai vẫn còn nên người dùng chưa bị gì. — `_acceptance/bai-kiem-hop-thu-do-dung-cho/rang/vung.mjs`
+- Ngoài-13 (máy định tuyến 2026-12-30, đề xuất S4 known-limits): Nếu công cụ soát hỏng ở bước đọc phần thay đổi, nó vẫn báo không có lỗi và không ai biết là nó chẳng soát gì. — `_acceptance/bai-kiem-hop-thu-do-dung-cho/rang/vung.mjs`
+- Ngoài-14 (máy định tuyến 2026-12-30, đề xuất S4 known-limits): Bài kiểm có thể xanh dù trang hiện hai dòng «Đã ghi» sau khi tự đọc lại, và người dùng sẽ là người đầu tiên thấy. — `tests/e2e-db/goi-y-tra-loi-dut.ts`
+- Ngoài-15 (máy định tuyến 2026-12-30, đề xuất S4 known-limits): Công cụ soát không nhận ra khi cả một nhóm bài kiểm bị tắt, nên một phần sản phẩm có thể ngừng được kiểm mà vẫn báo ổn. — `_acceptance/bai-kiem-hop-thu-do-dung-cho/rang/vung.mjs`
