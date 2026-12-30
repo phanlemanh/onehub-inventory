@@ -5,7 +5,7 @@ slug: bai-kiem-hop-thu-do-dung-cho
 owner: Manh Phan
 risk_tier: T2
 surfaces: [tests]
-status: verified
+status: signed-off
 approved_by: Manh Phan
 approved_at: 2026-12-30
 design_doc: _acceptance/bai-kiem-hop-thu-do-dung-cho/design.md
@@ -107,3 +107,5 @@ không đổi; mức chắc chắn của từng chỗ ghi ở Notes:
 - Ngoài-13 (máy định tuyến 2026-12-30, đề xuất S4 known-limits): Nếu công cụ soát hỏng ở bước đọc phần thay đổi, nó vẫn báo không có lỗi và không ai biết là nó chẳng soát gì. — `_acceptance/bai-kiem-hop-thu-do-dung-cho/rang/vung.mjs`
 - Ngoài-14 (máy định tuyến 2026-12-30, đề xuất S4 known-limits): Bài kiểm có thể xanh dù trang hiện hai dòng «Đã ghi» sau khi tự đọc lại, và người dùng sẽ là người đầu tiên thấy. — `tests/e2e-db/goi-y-tra-loi-dut.ts`
 - Ngoài-15 (máy định tuyến 2026-12-30, đề xuất S4 known-limits): Công cụ soát không nhận ra khi cả một nhóm bài kiểm bị tắt, nên một phần sản phẩm có thể ngừng được kiểm mà vẫn báo ổn. — `_acceptance/bai-kiem-hop-thu-do-dung-cho/rang/vung.mjs`
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-31:
+  - Ngoài-12: Phép so tệp có thể không thấy một câu kiểm bị xoá. Ở PR này đã đếm riêng từng tệp: không câu nào bị bỏ.
