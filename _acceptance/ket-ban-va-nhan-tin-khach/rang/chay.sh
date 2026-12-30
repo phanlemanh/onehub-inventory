@@ -34,7 +34,7 @@ unit() {
     E7) echo "$M/ui/inbox/lost-buyer.test.tsx" ;;
     E8) echo "src/modules/identity/permissions.test.ts src/modules/identity/permission-table.test.ts" ;;
     E10) echo "tests/khach-bang-trang-thai.test.ts tests/khach-thanh-ben.test.ts src/app/(app)/zalo-people.test.ts $M/buyer-copy.test.ts $M/ui src/modules/contacts/ui" ;;
-    E11) echo "tests/khach-thu-that.test.ts" ;;
+    E11) echo "tests/khach-thu-that.test.ts tests/khach-ba-lan-thu.test.ts" ;;
     E15) echo "tests/goi-y-tra-loi-chu.test.ts tests/goi-y-tra-loi-khoi.test.tsx" ;;
     E16) echo "tests/khach-tran-do.test.ts tests/goi-y-tra-loi-mua-can-khac.test.ts" ;;
     E12) echo "$M/entry-side.test.ts $M/ask.test.ts tests/khach-hom-nay.test.ts tests/khach-bang.test.ts $M/ui/inbox/buyer-inbox.test.tsx" ;;
@@ -114,8 +114,8 @@ case "${1:-}" in
   E2) grade E2; node "$R/khoa-khach.mjs"; red E2 ;;
   E8) grade E8; bash db/scripts/cach-ly.sh; red E8 ;;
   E10) grade E10; python3 tools/proof_gate/check.py --root .; make ontology; red E10 ;;
-  # The breaks of the trial's log are cases of its own test.
-  E11) grade E11; node "$R/doc-thu-that.mjs" ;;
+  # The breaks of the trials' logs are cases of their own tests. Five steps passed, six are limits (decisions.jsonl).
+  E11) grade E11; node "$R/doc-ba-lan-thu.mjs" ;;
   # The paid measure is run by the owner, apart; this reads what it left, and calls nothing.
   E16) grade E16; report; report --pha sai-gia; report --pha bot-tin; report --pha doi-cau-lenh ;;
   # The thirty seconds of E6 are of a real clock: run it with nothing beside it.
@@ -133,7 +133,7 @@ case "${1:-}" in
       node "$R/canh.mjs" "E$n" $(files "E$n") || bad=1
     done
     node "$R/canh.mjs" E10U tests/e2e/khach.spec.ts || bad=1
-    for file in canh.mjs pha.mjs sap.ts than.mjs khoa-khach.mjs doc-thu-that.mjs doc-bao-cao.ts; do
+    for file in canh.mjs pha.mjs sap.ts than.mjs khoa-khach.mjs doc-thu-that.mjs doc-ba-lan-thu.mjs doc-bao-cao.ts; do
       [ -e "$R/$file" ] || { echo "$R/$file is missing" >&2; bad=1; }
     done
     node "$R/pha.mjs" vua || bad=1

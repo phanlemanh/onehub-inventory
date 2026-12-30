@@ -74,6 +74,10 @@ test("what D and the team lead are told of the inbox is what it was, and a buyer
   page,
   browser,
 }) => {
+  test.skip(
+    test.info().project.name !== "1440",
+    "what was written down before the row was read at 1440: narrower, the same places are laid out in another way",
+  );
   test.setTimeout(180_000);
   const a = await w.known("A", 1, "MAU-01");
   await w.known("B", 2, "MAU-02");

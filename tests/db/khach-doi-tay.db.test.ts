@@ -7,6 +7,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
+import { requireAction } from "@/modules/identity/require-action";
+import { withCompany } from "@/modules/identity/with-company";
+import { createInboxHandlers } from "@/modules/messaging/inbox-http";
 import { readRelations } from "@/modules/messaging/relation-store";
 
 import { dropWorld, type Person, type World } from "./bang-quyen-world";
@@ -14,6 +17,7 @@ import { asService, lock, removeMember, setRoles, unlockMember } from "./giao-wo
 import {
   ABLE,
   as,
+  code,
   disown,
   eraseContact,
   invite,
@@ -29,7 +33,15 @@ import {
   send,
   unit,
 } from "./hop-thu-world";
-import { DAY, HAND_OVERS, READERS, type Reader, type Somebody } from "./khach-bang";
+import {
+  CALLS_AFTER_HAND_OVER,
+  DAY,
+  HAND_OVERS,
+  MOMENTS,
+  READERS,
+  type Reader,
+  type Somebody,
+} from "./khach-bang";
 import { doors } from "./khach-doors";
 import { buyerWorld, PERSON, PHONES, retype, type BuyerWorld } from "./khach-world";
 
@@ -73,6 +85,10 @@ const HOW: Record<string, (w: BuyerWorld) => Promise<unknown>> = {
   "the personal data of M is erased": (w) => eraseContact(w, w.contacts.M),
 };
 
+/** The moments of the table at which something K pressed waits; at the fourth, «writing», K has pressed nothing yet. */
+const WAITS: Record<Exclude<(typeof MOMENTS)[number], "writing">, string> = {
+  ...{ "looking up": "find-user", invited: "ask-friend", sent: "send-text" },
+};
 /** A lookup, an invitation and a message for M wait, of K unless said, put there by the owner of the tables. */
 async function press(w: BuyerWorld, who: Person = PERSON.K): Promise<string[]> {
   const M = w.conversations.M;
@@ -88,8 +104,8 @@ async function press(w: BuyerWorld, who: Person = PERSON.K): Promise<string[]> {
       `insert into messaging_tasks (company_id, channel_id, account, kind, requested_by, request_id, contact_id, entry_id, state)
        select v.company_id, v.channel_id, v.account, k.kind, $2, gen_random_uuid(), v.contact_id,
               case when k.kind = 'send-text' then $3::uuid end, 'waiting'
-         from conversations v, unnest(array['find-user', 'ask-friend', 'send-text']) k (kind) where v.id = $1 returning id`,
-      [M, w.id[who], said.id],
+         from conversations v, unnest($4::text[]) k (kind) where v.id = $1 returning id`,
+      [M, w.id[who], said.id, Object.values(WAITS)],
     )
   ).map((r) => r.id);
 }
@@ -123,10 +139,37 @@ async function readers(w: BuyerWorld, of: readonly Somebody[]): Promise<string[]
 /** What the door says to K of a conversation of somebody else's: one answer, whatever happened to M. */
 const NOT_THERE = { status: 404, body: { error: "not-found" } };
 const OUT = { status: 403, body: { error: "forbidden" } };
+/**
+ * K presses at the door as the product has it past the sign-in: the table of rights is asked first, for the person of the
+ * session. The stand-in of khach-doors.ts lets everybody in, also whoever was locked or removed.
+ */
+async function pressAtDoor(w: BuyerWorld, conversation: string, text: string) {
+  const ctx = { userId: w.id[PERSON.K], companyId: w.A };
+  const { send: press } = createInboxHandlers({
+    withCompany,
+    door: async (_req, action) => {
+      const scope = await requireAction({ pool: w.pool }, ctx, action);
+      return scope === null ? "forbidden" : { pool: w.pool, ctx, scope };
+    },
+  });
+  const res = await press(
+    new Request("http://127.0.0.1:3485/api/v1/x", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ requestId: randomUUID(), text }),
+    }),
+    conversation,
+  );
+  return { status: res.status, body: (await res.json()) as object };
+}
 
 describe("muoi hai lan doi tay", () => {
   it("the table and the ways to do it are the same twelve", () => {
     expect(Object.keys(HOW).sort()).toEqual(HAND_OVERS.map((h) => h.how).sort());
+  });
+
+  it("the moments measured below are the four of the table", () => {
+    expect(["writing", ...Object.keys(WAITS)].sort()).toEqual([...MOMENTS].sort());
   });
 
   it.each(HAND_OVERS.map((h) => [h.how, h] as const))("%s", async (how, { of, readers: want }) => {
@@ -155,7 +198,12 @@ describe("muoi hai lan doi tay", () => {
 
     await HOW[how]!(w);
 
-    expect(await going(w, pressed), "press outlived the hand-over").toBe(0);
+    expect(await going(w, pressed), "press outlived the hand-over").toBe(CALLS_AFTER_HAND_OVER);
+    // And asked for each of them, the service is let do none: that is how many calls Zalo gets.
+    expect(
+      (await poll(w, { ...ABLE, claims: pressed })).granted ?? [],
+      "the service was let do a press from before the hand-over",
+    ).toHaveLength(CALLS_AFTER_HAND_OVER);
     expect(await readers(w, of), "readers after the hand-over").toEqual([...want]);
     if (how !== "the personal data of M is erased")
       expect(await lines(), "a line was lost").toBe(before);
@@ -179,6 +227,58 @@ describe("muoi hai lan doi tay", () => {
     // Where K looks after M again, K may press again, and that goes.
     if (want.includes("K")) expect(await going(w, await press(w))).toBe(pressed.length);
   });
+
+  it.each(HAND_OVERS.map((h) => [h.how, h] as const))(
+    "%s, while K is writing: the press comes after it",
+    async (how, { readers: want }) => {
+      const w = await buyerWorld("dang_viet");
+      worlds.push(w);
+      await rows(
+        w,
+        `update conversations v set last_in_seq = (select max(e.seq) from conversation_entries e
+                                                    where e.conversation_id = v.id and e.kind = 'in') where v.company_id = $1`,
+        [w.A],
+      );
+      await poll(w, ABLE);
+      // K has found M, so that nothing but the hand-over can stand in the way.
+      await look(w, PERSON.K, w.contacts.M, PHONES.M, saw("zalo-M", "none"));
+      const { M } = w.conversations;
+      const left = async (words: string) =>
+        (await rows(w, "select 1 from conversation_entries where text = $1", [words])).length;
+      const sends = async () =>
+        (await rows(w, "select 1 from messaging_tasks where kind = 'send-text'")).length;
+      expect(
+        (await send(w, PERSON.K, M, "[lời trước]")).why,
+        "K cannot write to M",
+      ).toBeUndefined();
+      const before = await sends();
+
+      await HOW[how]!(w);
+
+      const stays = want.includes("K");
+      // Locked or removed, K is nobody of the brokerage: the function stops before it asks about M.
+      const out = how === "K is locked" || how === "K is removed";
+      const base = await send(w, PERSON.K, M, "[lời ở cơ sở dữ liệu]").then(
+        ({ why }) => why ?? "placed",
+        (err: unknown) => String(code(err)),
+      );
+      expect(base, "the database: a press after the hand-over").toBe(
+        stays ? "placed" : out ? "42501" : "not-allowed",
+      );
+      expect(await left("[lời ở cơ sở dữ liệu]"), "a line of a refused press").toBe(Number(stays));
+      const door = await pressAtDoor(w, M, "[lời ở cửa]");
+      // One answer whatever happened to M, the same as for a conversation that is not there.
+      if (!stays)
+        expect(
+          [door, await pressAtDoor(w, randomUUID(), "[lời ở cửa]")],
+          "the door: a press after the hand-over",
+        ).toEqual([OUT, OUT]);
+      else expect(door.status, "the door: a press after the hand-over").toBeLessThan(300);
+      expect(await left("[lời ở cửa]"), "a line of a refused press").toBe(Number(stays));
+      if (how !== "the personal data of M is erased")
+        expect(await sends(), "a task of a refused press").toBe(before + 2 * Number(stays));
+    },
+  );
 
   /** There and back while the service has not taken the task: today K looks after M as before. */
   const AND_BACK: Record<string, (w: BuyerWorld) => Promise<unknown>> = {

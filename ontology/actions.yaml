@@ -1176,7 +1176,7 @@ actions:
       db: ["function app.messaging_set_entry_side(uuid, text)"]
 
   - name: findOwnerOnZalo
-    description: Look one number of an owner of a unit one keeps up on Zalo, so that their messages are recognised.
+    description: Look up on Zalo one number of an owner of a unit one keeps, or of a buyer one looks after, so that their messages are recognised.
     entity: Conversation
     kind: command
     status: live
@@ -1215,7 +1215,7 @@ actions:
 
   # Row ZL-4 (so-co-zalo-va-ket-ban, decision 0102): one press, one owner. How it ended is read at the door of a lookup.
   - name: sendFriendInvitation
-    description: Ask one owner to be friends with the brokerage's Zalo, by pressing send. A list agent asks owners of the units they keep.
+    description: Ask one person to be friends with the brokerage's Zalo, by pressing send. A list agent asks owners of the units they keep, a buyer's agent the buyers they look after.
     entity: MessagingRelation
     kind: command
     status: live

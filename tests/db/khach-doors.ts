@@ -54,8 +54,8 @@ export function doors(w: World) {
       answer<{ side?: string; error?: string; why?: string }>(
         await inbox.tag(request(who, "PATCH", { side }), conversation, entry),
       ),
-    send: async (who: Who, id: string, text: string) =>
-      answer<Pressed>(await inbox.send(press(who, { text }), id)),
+    send: async (who: Who, id: string, text: string, more: object = {}) =>
+      answer<Pressed>(await inbox.send(press(who, { text, ...more }), id)),
     note: async (who: Who, id: string, text: string) =>
       answer<Pressed>(await inbox.note(press(who, { text }), id)),
     look: async (who: Who, contactId: string) =>

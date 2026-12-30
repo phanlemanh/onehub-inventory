@@ -43,6 +43,13 @@ const LOCKED = "db/migrations/076_khoa_va_xac_nhan.sql";
 const STORE = `${M}/conversation-store.ts`;
 const MARKS = `${M}/relation-store.ts`;
 const LOCK = `${M}/lock.ts`;
+/** The door of a message. */
+const DOOR = `${M}/inbox-http.ts`;
+/** The right to write in one conversation, and the same without whose conversation it is. */
+const IN_CHARGE = "exists (select from app.messaging_in_charge(p_company, p_user, p_conversation))\n    when p_contact is null";
+const ANYBODY = "true\n    when p_contact is null";
+/** Two locks stand before a first message to somebody else's buyer: the right, and whom one may reach. Both are off here. */
+const ANYBODY_FIRST = [[READING, IN_CHARGE, ANYBODY], [REACH, "and app.messaging_may_reach(v.company_id, p_user, v.contact_id)", ""]];
 /** What starts a trial with the real Zalo. */
 const TRIAL = "tests/e2e-db/chay-thu-that.mjs";
 /** One case of a test on Postgres, by a part of its name. */
@@ -1269,6 +1276,23 @@ const BREAKS = [
   ["E15", "a question that never left holds the reply back", ["held back"], [WHOSE, "e.kind = 'out'\n       and e.delivery is distinct from 'not-sent'\n       and e.transaction_side is distinct from 'list' and e.transaction_side is distinct from 'buyer'\n", "e.kind = 'out'\n       and e.transaction_side is distinct from 'list' and e.transaction_side is distinct from 'buyer'\n"], db("khach-goi-y-dau-chu", "a question that never left")],
   ["E15", "a question that was answered and followed still holds the reply back", ["held back"], [WHOSE, "b.transaction_side = 'list' and b.seq < v_first.seq\n", "false\n"], db("khach-goi-y-dau-chu", "has since followed with another")],
   ["E15", "a question the owner has not answered holds the price before it back", ["no longer offered"], [WHOSE, "b.transaction_side = 'list' and b.seq > e.seq))))", "true))))"], db("khach-goi-y-dau-chu", "a line of the company nobody has placed")],
+  // AC-5, the thirteen first messages placed straight, and AC-7, what K was writing: the door and the database each by itself.
+  ["E5", "the door says a refused message was placed", ["the door took a first message it has to refuse"], [DOOR, "          return refused(why, more);", "          return Response.json({ why, more });"], db("khach-nhan", "M is not a friend")],
+  ["E5", "a number somebody gave counts as who they are", ["first message to a non-friend accepted"], [READING, "join public.conversations v on v.contact_id = c.id and v.company_id = c.company_id", "join public.conversations v on coalesce(v.contact_id, v.saved_contact) = c.id and v.company_id = c.company_id"], db("khach-nhan", "M was tied by the number they gave")],
+  ["E5", "whoever writes to anybody may write to the buyer of a colleague", ["first message to a non-friend accepted"], ANYBODY_FIRST, db("khach-nhan", "to Q")],
+  ["E5", "whoever writes to anybody may write to a buyer who owns a unit", ["first message to a non-friend accepted"], ANYBODY_FIRST, db("khach-nhan", "to P")],
+  ["E5", "the door leaves out what it does not know, and with it the second person", ["the door took a first message it has to refuse"], [DOOR, "export const Written = z.strictObject({", "export const Written = z.object({"], db("khach-nhan", "to two people")],
+  ["E5", "the door leaves out what it does not know, and with it the group", ["the door took a first message it has to refuse"], [DOOR, "export const Written = z.strictObject({", "export const Written = z.object({"], db("khach-nhan", "to a group")],
+  ["E5", "a message of nobody is asked about like one of somebody", ["first message to a non-friend accepted"], [REACH, "if v_company is null or v_user is null then\n    raise exception 'messaging_place_task: no person", "if v_company is null then\n    raise exception 'messaging_place_task: no person"], db("khach-nhan", "with nobody who pressed")],
+  ["E7", "what K was writing still goes in at the database", ["the database: a press after the hand-over"], [READING, IN_CHARGE, ANYBODY], db("khach-doi-tay", "K2 looks after M, while K is writing")],
+  ["E7", "what K was writing is taken at the door", ["the door: a press after the hand-over"], [DOOR, 'if (typeof result === "string") return error(result);', 'if (typeof result === "string") return Response.json({});'], db("khach-doi-tay", "K2 looks after M, while K is writing")],
+  ...["find-user", "ask-friend", "send-text"].map((kind) => [
+    "E7",
+    `a press waits out the hand-over when it is a ${kind}`,
+    ["press outlived the hand-over"],
+    [READING, "and b.handed_over is not true\n", `and (t.kind = '${kind}' or b.handed_over is not true)\n`],
+    db("khach-doi-tay", "D records M as an owner and takes it back$"),
+  ]),
 ];
 
 /** A break is one edit, or a list of them, each of another file. */

@@ -1,5 +1,5 @@
-// Row ZL-8a, eval E11: the reader of the owner's trial with a buyer on the real Zalo, on a made-up trial. The real one is
-// read by _acceptance/ket-ban-va-nhan-tin-khach/rang/chay.sh E11 with the same rules.
+// Row ZL-8a, eval E11: the rules of one whole trial with a buyer on the real Zalo, on a made-up trial. No real log is read by these
+// rules: the trials that took place are read by doc-ba-lan-thu.mjs, which has rules of its own (tests/khach-ba-lan-thu.test.ts).
 import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 

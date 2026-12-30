@@ -58,8 +58,9 @@ chỉ Trưởng nhóm đọc. Cùng một người có khi vừa bán vừa mua 
 - **Đầu khách thấy tên người mời chỉ khi chính mình mời.** Người khác mời thì chỉ thấy ngày: tên một Đầu chủ ở đó nói ra người ấy là chủ nhà.
 - **Phía khách dùng nhiều nhất 40 lượt tìm và 8 lời mời mỗi ngày** trong phần chung của sàn. Đầu chủ gõ tay số của một khách mua thì được trả lời
   như số lạ, kể cả khi phần 40 đã hết. Đầu khách chỉ tìm được khách mình phụ trách, không gõ số tự do.
-- **SP-1 được mở thêm một lần, chữ của luật không đổi.** Vai `quy_hang_messaging` ghi tin của khách mua và gọi thêm bốn hàm có hay không:
-  `messaging_may_reach`, `messaging_buyer_full`, `messaging_buyer_has_room`, `messaging_told_why`. Ba hàm trong đó cho dịch vụ biết ai là khách mua. Vai
+- **SP-1 được mở thêm một lần, chữ của luật không đổi.** Vai `quy_hang_messaging` ghi tin của khách mua và gọi thêm ba hàm có hay không:
+  `messaging_buyer_full`, `messaging_buyer_has_room`, `messaging_told_why`. `messaging_may_reach` không cấp cho vai nào. Hàm nào hỏi về một người thì cho dịch vụ biết
+  người ấy là khách mua. Vai
   `quy_hang_identity` đọc thêm cột để xếp phía, đếm lượt và dừng việc; không cột nào là chữ của tin, tên, số điện thoại hay mã Zalo. Bảng quyền
   đầy đủ nằm ở hồ sơ của hàng. Mười ba hàm đặc quyền và cột `transaction_side` chưa có tên trong bảng ấy được chủ kho cho lúc
   20:47:15 ngày 25/12/2026, nguyên văn «Cho cả ba»; mỗi tên một dòng ở sổ của hàng (…-60 tới …-73).
@@ -80,5 +81,3 @@ chỉ Trưởng nhóm đọc. Cùng một người có khi vừa bán vừa mua 
   đồng nghiệp. Họ không biết căn nào và không đọc được lời phía kia. Chủ kho nhận giới hạn này trong cùng câu trả lời ở trên.
 - Ai mở bảng Liên hệ vẫn thấy một người đang là chủ nhà. Hàng này không đóng chỗ ấy.
 - Thêm một chuyện làm ai đó mất quyền ở một cuộc thì phải thêm một ca vào `tests/db/khach-doi-tay.db.test.ts`.
-- Truy vấn quan hệ của trang Liên hệ tắt phần biên dịch của Postgres: máy ước nhầm số dòng nên từng mất 0,85 giây biên dịch cho một
-  truy vấn chạy 0,2 giây.

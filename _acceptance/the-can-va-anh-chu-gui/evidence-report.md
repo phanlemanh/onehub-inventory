@@ -1,19 +1,19 @@
 ---
 schema_version: 2
 feature_slug: the-can-va-anh-chu-gui
-verdict: PENDING-JUDGMENT
+verdict: PASS
 failed_evals: []
 reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: f811a7ada5e3c481ce68fe1c408d808169bb13d4
-human_signoff:
+human_signoff: Manh Phan 2026-12-30
 ---
 
 # Evidence Report: the-can-va-anh-chu-gui
 
-còn 3 mục trong hợp đồng chưa định đoạt — người quyết ở Cổng Bằng chứng
+Lượt chấm để lại 3 mục trong hợp đồng cho người quyết. Chủ kho nhận cả ba làm hạn chế ở Cổng Bằng chứng ngày 30/12/2026, sửa ở ZL-8 (sổ quyết định, dòng 143).
 
 | Eval | Criterion | Executor | Verdict |
 |---|---|---|---|

@@ -333,7 +333,7 @@ relations:
     cardinality: one-to-many
     description: >-
       The parts of a conversation, one for each side that has a line (row ZL-8a). A part comes with its first line and
-      leaves only with the conversation.
+      leaves when its last line is placed on another side, or with the conversation.
     lifecycle: { via: ConversationSide }
 
   - from: ConversationEntry

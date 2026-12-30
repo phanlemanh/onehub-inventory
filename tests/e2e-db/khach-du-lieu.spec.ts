@@ -61,11 +61,13 @@ test("what Zalo calls them is read for two minutes and then by nobody, and the d
 }) => {
   const M = await world.buyer(82, world.K);
   await signInWithCode(page, world.K.email);
-  await known(page, M);
+  const lookup = `/lookups/${await known(page, M)}`;
   const name = M.zalo;
+  expect((await door(page, "GET", lookup)).text, "the name was never told").toContain(name);
+  expect(await seenIn(at.w, name), "the name was never kept").toContain("database");
   expect((await door(page, "GET", `/relations/${M.contact}`)).status).toBe(200);
   await at.later(130);
-  for (const path of [`/relations/${M.contact}`, "/inbox"])
+  for (const path of [lookup, `/relations/${M.contact}`, "/inbox"])
     expect((await door(page, "GET", path)).text, `${path} still tells`).not.toContain(name);
   await openContact(page, M.name);
   await expect(page.locator("body")).not.toContainText(name);

@@ -19,6 +19,8 @@ export type BuyerScreen = {
   change?: (all: Said) => void;
   then?: (page: Page, all: Said) => Promise<unknown>;
   says: string[];
+  /** Buttons that stand there by this very name: their words may stand in a sentence as well. */
+  buttons?: string[];
   hides?: string[];
   /** The words of the column «Zalo», each of them in a cell. */
   column?: string[];
@@ -305,7 +307,8 @@ export const BUYER_STATES: Record<string, BuyerScreen> = {
     declared: "buyer-merged",
     path: TALK,
     change: talk({ merged: { ...MERGED, tail: "012" } }),
-    says: [`${MERGE_SAYS} Tìm ra người này bằng số đuôi 012. ${CALL_FIRST}`, "Gửi"],
+    says: [`${MERGE_SAYS} Tìm ra người này bằng số đuôi 012. ${CALL_FIRST}`],
+    buttons: ["Gửi"],
   },
   "merged, read by the admin": {
     row: "ST-inbox-khach-vua-gop",
@@ -394,7 +397,8 @@ export const BUYER_STATES: Record<string, BuyerScreen> = {
     path: SILENT_PATH,
     change: silent({ relation: "friend" }, {}),
     then: (page) => page.getByRole("textbox", { name: "Tin nhắn" }).waitFor(),
-    says: ["Đã là bạn với Zalo của sàn.", "Gửi"],
+    says: ["Đã là bạn với Zalo của sàn."],
+    buttons: ["Gửi"],
   },
   invited: {
     row: "ST-inbox-khach-da-moi",

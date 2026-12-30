@@ -44,9 +44,9 @@ rules:
     description: >-
       Who keeps a unit reads the owner's lines, who looks after the buyer reads the buyer's, and a team lead reads all. An
       unclear line is read by team leads, admins and whoever wrote it, until it is placed.
-    implemented_in: src/modules/messaging/entry-side.ts
+    implemented_in: db/migrations/083_dau_khach_trong_hop_thu.sql
 
-# A part of a conversation, there as soon as one line of that side is and gone with the conversation.
+# A part of a conversation, there while it has a line of that side; it goes with its last line, or with the conversation.
 lifecycle: { via: Conversation }
 
 code:

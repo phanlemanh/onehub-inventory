@@ -170,7 +170,7 @@ test("ten quiet minutes, and opening, filtering and sorting the contacts: no tas
   await expect(head).toBeVisible();
   await expect(page.getByRole("checkbox"), "contacts to choose several of").toHaveCount(0);
   await filterZalo(page, "Chưa tìm");
-  await page.goto("/contacts");
+  await openContacts(page);
   await head.getByRole("button", { name: /Zalo/ }).first().click();
   await page.getByRole("menuitem", { name: "Tăng dần" }).click();
   await expect(head).toHaveAttribute("aria-sort", "ascending");

@@ -62,6 +62,11 @@ async function reach(page: Page, name: string, state: BuyerScreen) {
   const words = () => page.evaluate(() => document.body.innerText);
   for (const says of state.says)
     await expect.poll(words, `${state.row} (${name}): ${says}`).toContain(says);
+  for (const button of state.buttons ?? [])
+    await expect(
+      page.getByRole("button", { name: button, exact: true }),
+      `${state.row} (${name}): no button ${button}`,
+    ).toBeVisible();
   for (const word of state.column ?? [])
     await expect(
       page.getByRole("main").getByRole("gridcell", { name: word, exact: true }).first(),
