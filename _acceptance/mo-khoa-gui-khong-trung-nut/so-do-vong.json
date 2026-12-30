@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "slug": "mo-khoa-gui-khong-trung-nut",
+  "ghi_luc": "2026-12-29T18:30:54Z",
+  "vong_cham": 1,
+  "luot": [
+    {
+      "vong": 1,
+      "verdict": "PASS",
+      "tang": []
+    }
+  ],
+  "lam_lai": [],
+  "theo_tang": {
+    "bai-kiem-ha-tang": 0,
+    "trang-thai-hanh-vi": 0,
+    "du-lieu-api": 0,
+    "nghiep-vu": 0,
+    "thanh-phan": 0,
+    "bo-cuc": 0,
+    "hop-dong-yeu-cau": 0,
+    "link": 0,
+    "chu-dinh-dang": 0,
+    "mau-token": 0,
+    "truy-cap": 0
+  },
+  "chua_phan": [],
+  "thuoc_vat": {
+    "vat": [
+      87,
+      66
+    ],
+    "thuoc": [
+      11,
+      8
+    ],
+    "nhat": 1
+  },
+  "gio_may": {
+    "gio_may": 43.32,
+    "gio_cho": 4.47,
+    "phan_tram_tuan": null
+  }
+}
