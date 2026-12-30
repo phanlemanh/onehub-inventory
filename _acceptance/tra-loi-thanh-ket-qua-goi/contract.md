@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui, api, db]
 screens: [today, company-zalo, inbox]
-status: approved
+status: signed-off
 approved_by: Manh Phan
 approved_at: 2026-12-25
 design_doc: _acceptance/tra-loi-thanh-ket-qua-goi/design.md
@@ -89,3 +89,18 @@ Hộp thư xét theo từng căn, không theo tên vai (AC-8). Giữ căn nào t
 - Khi ZL-2 vào bản chính thì thêm `inbox` vào `screens:` và dòng của nó vào bảng Vai × Màn theo đúng lời ở trên, trước khi viết mã. Không tiêu chí nào đổi vì việc ấy.
 - Dựng khi ZL-2, ZL-4, ZL-3, ZL-5 đã vào bản chính. Hồ sơ ZL-3, ZL-5 đọc ở `255fbbc7d`; tên bảng, cột, cửa và luật khoá gửi đối chiếu lại trước khi viết mã. Luật «không giữ căn thì không ghi được kết quả, kể cả khi được giao» đã được phiên ZL-3 xác nhận ngày 24/12 qua giám sát.
 - Cuộc đang khoá gửi thì không gợi ý: máy chọn theo lối thận trọng, không phải câu hỏi có số; trang cổng nói rõ và chủ kho đổi được. Số di trú và số trang quyết định do giám sát cấp.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-30:
+  - Ngoài-1: vòng chấm thấy tờ khai câu chữ của màn Hôm nay sót câu thứ tư «còn N căn nữa». Tờ khai đã sửa sau vòng chấm; cả bốn câu chưa qua lượt soát lời.
+  - Ngoài-3: ở Hộp thư trên máy tính và máy tính bảng, người vừa là Đầu chủ vừa là Trưởng nhóm bấm «Sửa» rồi đổi người giữ thì có hai hộp chồng khít nhau; người dùng trình đọc màn hình có thể không tìm thấy hộp nào. Lối khác: đổi người giữ từ Hôm nay hoặc Bảng hàng. Sửa bằng một bản nhỏ, vào bản chính sau cùng.
+  - Ngoài-4: cài đặt đổi trần 200 lượt đọc mỗi ngày, hay đặt về 0 để tắt, chưa tới được bản đang chạy. Phải nối trước khi mở cửa gửi.
+  - Ngoài-5: các nút ghi mới chưa đi qua khuôn «Bộ nút theo quyền»; quyền vẫn đúng ở màn và ở máy chủ.
+  - Ngoài-6: căn đã ghi kết quả rồi bị gỡ thì Trưởng nhóm và Quản trị sàn thấy dòng «Đã ghi cho» thiếu mã căn, bấm vào không mở được. Dữ liệu còn đủ. Sửa cùng bản nhỏ của Ngoài-3.
+  - Ngoài-7: một bài kiểm của bộ đo chất lượng gợi ý thường xanh mà chưa thử đúng luật nó mang tên.
+  - Ngoài-8: bảng 90 trường hợp máy gợi ý hay im được thử đủ ở tầng luật; trên trình duyệt mới thử 20.
+  - Câu 2: bị đổi vai khi đang đăng nhập, tự tải lại hay đóng trang thì mất giá mới, giá chốt và ngày bán đang gõ trong khung «Sửa».
+  - Câu 3: mã cửa, mật khẩu trong lời chủ nhà còn có thể sót khi gần đó không có chữ nào nói tới.
+  - Câu 4: tên cũ của người bị gỡ rồi mời lại chỉ được che khi còn là tên người viết một tin trong chính cuộc ấy.
+  - Câu 5: căn vừa được sửa chỗ khác thì lần bấm ghi bị từ chối, rồi gợi ý hiện lại để bấm tiếp.
+  - Câu 7: máy chưa phân biệt lời bán với lời mua của cùng một chủ nhà; chưa bật cho sàn nào tới khi hàng ZL-8 vào.
+- Chữ ký ngày 2026-12-30 không phải lời cho bật. Tệp về dữ liệu gửi ra nước ngoài và việc cho bật để sau, khi hàng ZL-8 đã vào (câu 8).
+- Làn máy trước chữ ký ngày 2026-12-30 là phép chỉ đọc `pr-san-sang.mjs --chi-xet` (mã 0, «0 tệp vật đổi so verified_commit 33c2f6e»), không phải `repin-lane`: lúc ấy khoá máy chấm đang dùng cho lượt chạy khác.

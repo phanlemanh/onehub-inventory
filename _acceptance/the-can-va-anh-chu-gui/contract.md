@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui, api, db]
 screens: [contacts]
-status: implemented
+status: signed-off
 approved_by: Manh Phan
 approved_at: 2026-12-24
 design_doc: _acceptance/the-can-va-anh-chu-gui/design.md
@@ -130,3 +130,21 @@ Hộp thư, màn chưa có trong sổ màn hôm nay (xem Notes): Đầu chủ k�
 - Phép xem ảnh E9U, chủ kho chọn ngày 29/12: chữ khuất ở mép một vùng cuộn được, khi cuộn là đọc được, thì không tính là bị cắt. Chữ bị cắt ở chỗ không cuộn được vẫn là lỗi.
 - Hạn chế đã biết, chủ kho nhận ngày 29/12 («Nhận cả tám», 16:50), tám chỗ khác ảnh lối đã chọn, hai chỗ đầu sửa sau 31/12: ô báo ảnh lỗi trong nhóm ảnh thấp hay cao hơn ảnh bên cạnh; ở ảnh mở lớn, nút thêm là nút viền, tiêu đề viết khác, ảnh hiện trọn không xén, nút trước và sau có mũi tên; dòng có dấu ✓ dưới nhóm ảnh sát mép trái; mã căn ở dòng «2/3 ảnh đã vào căn» gạch chân; nút «Gửi» xanh đậm khi đã kèm thẻ. Câu hỏi của E9U nêu tám chỗ này thành danh sách đóng: khác dáng ngoài tám chỗ vẫn là lỗi.
 - Hạn chế đã biết: 6 phép phá của ba hồ sơ trước không còn cắt trúng mã sau hàng này: 1 của ZL-2 (E4), 2 của ZL-4 (E3), 3 của ZL-5. Ba hồ sơ ấy đã ký nên giữ nguyên; bằng chứng thay cho phép của ZL-2 và hai phép của ZL-4 nằm ở E2 của hàng này. Bài kiểm của hai hồ sơ ấy chạy thẳng thì vẫn chạy, nhưng chạy bằng lệnh của hồ sơ thì đỏ: lệnh của ZL-5 hỏi cả bảng phép phá trước khi đo, nên E1 tới E11 dừng ngay; lệnh của ZL-4 đỏ ở phép đo nào có phép phá lệch, và hồ sơ ấy đã lệch 13 phép từ trước hàng này. Chiều đỏ của phép thứ ba bên ZL-5 (tin hỏi về căn đã gỡ) nay có ở E2 của hàng này. Phép phá trỏ lại sau mốc.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-30:
+  - SP-1: hai tệp thử `db/tests/pha-thu/anh-tu-tin-khong-ep.sql` và `the-can-khong-ep.sql` cố ý tắt ép luật cách ly để chứng minh bài kiểm bắt được; sản phẩm không bị chạm.
+  - AC-7: ảnh thu nhỏ rồi vẫn trên 4 MB thì không vào căn, mà màn báo «Chưa rõ ảnh đã vào chưa» và mời thử lại. Sửa ở ZL-8.
+  - AC-5: đang thêm cả nhóm ảnh mà bấm «tin cũ hơn» thì việc thêm có thể dừng, màn không báo; các ảnh còn lại chưa vào căn. Sửa ở ZL-8.
+  - AC-9: sổ thiết kế của màn Hộp thư chưa ghi hai nút «Kèm căn», «Thêm ảnh vào căn» và các trạng thái đi kèm; người dùng không thấy khác gì. Sửa ở ZL-8.
+  - Ngoài-1: giới hạn 20 MB của ảnh viết ở nhiều chỗ trong mã, nên sau này dễ đổi sót.
+  - Ngoài-2: trang sổ về ảnh chưa ghi hai điều mới khi xoá dữ liệu.
+  - Ngoài-3: bài kiểm «đổi từng cột của căn» chưa thử thật hai cột (lý do thôi chào, phí tính gộp); thẻ căn không dùng hai cột ấy.
+  - Ngoài-4: bảng của bài ấy ghi là có ca hỏi về căn đã gỡ mà không có; máy chủ vẫn chặn căn đã gỡ.
+  - Ngoài-5: một bài đếm nút chuyển ngăn theo sai loại nút.
+  - Nút «Gửi lại», chủ kho chọn «giữ có hạn»: danh sách tin đổi chiều cao thì nút tạm không nhận cú chạm, khoảng 0,65 giây, nhiều nhất khoảng 2,4 giây, và màn không báo gì. Danh sách dời không dừng quá mức ấy thì nút mở lại và cú bấm có thể gửi lại một tin khác trong cùng cuộc: ở cảnh cố ý dựng, 20 trên 20 lượt. Ở bốn cảnh nguy hiểm dựng theo việc có thật thì 0 trên 78. Chưa đo trên iPhone.
+  - Nút vẫn ghi «Thêm 3 ảnh» khi một trong ba ảnh không đọc được hay chưa tải được.
+  - Bài kiểm của ba hàng khác được sửa để chạy với Hộp thư mới, không bỏ câu kiểm nào: `tests/hop-hoi/khac-cho.test.tsx`, `tests/db/giao-man.db.test.ts`, `tests/e2e/ket-ban.spec.ts`.
+  - Một ca trình duyệt ở Bảng hàng đỏ một lần trước vòng chấm, lúc máy cạn bộ nhớ; chưa rõ nguyên nhân, lặp 10 lần không đỏ.
+  - Trong lúc chấm, máy Studio có việc khác xen vào; mọi phép bị trùng giờ đều đạt.
+  - Sáu tệp bài về ảnh chủ nhà chưa từng chạy trên GitHub trước ngày 30/12, vì tự bỏ qua khi thiếu bộ Zalo đóng thế có ảnh. Kết quả «đạt» của vòng chấm là lượt đo ở máy Studio. Nay cả sáu tệp chạy trên GitHub: 15 trên 15 bài đạt ở `4fb641599`.
+  - Ô `CodeQL` của PR 470 đỏ, không bắt buộc để gộp: hai cảnh báo về cách thoát ký tự ở hai bài kiểm, chỉ đọc đường dẫn cố định trong kho. Sửa sau 31/12.
+- Bước `repin-lane` trước chữ ký ngày 2026-12-30 không chạy, vì khoá máy chấm thuộc dãy khác. Thay bằng phép chỉ đọc `pr-san-sang.mjs --chi-xet` (mã 0, «0 tệp vật đổi so verified_commit f811a7a»).

@@ -22,6 +22,12 @@
 #                  report is then co-phien-<size>-<half>.json. Playwright's own --shard is not used: it splits the test
 #                  list with the sign-in setup tests in it, and one half ran without them. A file filter keeps the setup
 #                  tests a half needs. Both or neither; without them the step runs every project, as before.
+#                  The files whose photos come from the stand-in for Zalo (runWithPictures) leave every test out in those
+#                  runs, so the part PHAN_ANH runs them once more, alone and with the photos (voi-anh-gia.sh), at 1440, the
+#                  one size their scenes are measured at. Its report is co-phien-1440-3.json: the count reads any
+#                  co-phien-<size>-<number>.json. The part is a short one (18 minutes on 2026-12-29; those of 1440 took 112
+#                  of their 150). The whole step has one report, so there every file runs with the photos.
+#   bash db/scripts/ci-db.sh --tep-anh   print those files, one per line, and stop.
 #   bash db/scripts/ci-db.sh --lua-chon <size> <half>   print that part's selection, one argument per line, and stop.
 #   bash db/scripts/ci-db.sh --tep-bai-db <1|2>   print the files of that half, one per line, and stop.
 #   DB_PORT        Postgres port (default 5432, the CI service).
@@ -87,6 +93,18 @@ if [ "${1:-}" = "--tep-bai-db" ]; then
     ;;
   esac
   nua_bai_db "$2"
+  exit 0
+fi
+
+# The test files that need the photos of the stand-in: found by the call, so a new one joins by itself.
+PHAN_ANH="360 2/2"
+tep_anh() {
+  grep -lE '^runWithPictures\(' tests/e2e-db/*.spec.ts 2>/dev/null | LC_ALL=C sort
+  return 0
+}
+
+if [ "${1:-}" = "--tep-anh" ]; then
+  tep_anh
   exit 0
 fi
 
@@ -188,7 +206,20 @@ chay_nua_bai_db() {
     --outputFile.json="$OUT/bai-db-$nua.json"
 }
 
+# The signed-in step of one part: its own files, then, in PHAN_ANH, the photo files. Either one red makes the step red.
+chay_phan_anh() { # <exit code of the part's own run>
+  local ma="$1" f
+  local tep=()
+  while IFS= read -r f; do tep+=("$f"); done < <(tep_anh)
+  if [ "$KHO $NUA" != "$PHAN_ANH" ] || [ "${#tep[@]}" -eq 0 ]; then return "$ma"; fi
+  echo "ci-db: co-phien, ${#tep[@]} tệp có ảnh từ Zalo giả"
+  PLAYWRIGHT_JSON_OUTPUT_NAME="$OUT/co-phien-1440-3.json" bash db/scripts/voi-anh-gia.sh \
+    npx playwright test -c playwright.db.config.ts --project=1440 "${tep[@]}" --reporter="list,json,$GAC_HYDRATION" || ma=1
+  return "$ma"
+}
+
 chay() {
+  local voi_anh=()
   case "$1" in
     chuan-bi) chuan_bi ;;
     cach-ly) bash db/scripts/cach-ly.sh ;;
@@ -200,8 +231,10 @@ chay() {
     co-phien)
       if [ -n "$KHO" ]; then
         PLAYWRIGHT_JSON_OUTPUT_NAME="$OUT/co-phien-$KHO-${NUA%%/*}.json" npx playwright test -c playwright.db.config.ts "${LUA_CHON[@]}" --reporter="list,json,$GAC_HYDRATION"
+        chay_phan_anh "$?"
       else
-        PLAYWRIGHT_JSON_OUTPUT_NAME="$OUT/co-phien.json" npx playwright test -c playwright.db.config.ts \
+        [ -z "$(tep_anh)" ] || voi_anh=(bash db/scripts/voi-anh-gia.sh)
+        PLAYWRIGHT_JSON_OUTPUT_NAME="$OUT/co-phien.json" ${voi_anh[@]+"${voi_anh[@]}"} npx playwright test -c playwright.db.config.ts \
           --reporter="list,json,$GAC_HYDRATION"
       fi
       ;;

@@ -20,8 +20,10 @@ import {
 import { sampleAsks, type AsksView, type ZaloPeople } from "@/modules/messaging";
 import { myAsks, myZaloPeople } from "@/modules/messaging/server";
 import { myToday, type MyToday } from "@/modules/listings/server";
+import { QUERY_WORD } from "@/modules/listings/ui";
 
 import { inventorySource, sourceKind, standInRole } from "../inventory-source";
+import { listedOn } from "../list-units";
 import { samplePeople } from "../zalo-people";
 
 /** The person the sample company's «viewer» stands for: the keeper of its own units. */
@@ -106,6 +108,13 @@ type Query = Record<string, string | string[] | undefined>;
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
 /**
+ * Whether this page has a record to open: of a unit on its list, or of the one its address names. Without one nobody is looked
+ * up from here, and the channel is left alone: the rule is that of readAsks (src/modules/messaging/ask-store.ts).
+ */
+const opensRecord = ({ queue }: TodayData, query: Query): boolean =>
+  listedOn(queue).length > 0 || first(query[QUERY_WORD.record]) !== undefined;
+
+/**
  * Today of this render. On the sample company only, ?role= stands in for the session's role (a list agent when absent,
  * so a development machine opens on the list) and ?state= opens one state; both are ignored with a database.
  */
@@ -118,7 +127,11 @@ export async function todaySource(query: Query): Promise<TodayRead> {
   if (kind === "database") {
     const source = await myToday();
     if (source.kind !== "ready") return { source, standIn: null, owners: { live: true } };
-    const [session, asks, people] = await Promise.all([currentSession(), myAsks(), myZaloPeople()]);
+    const [session, asks, people] = await Promise.all([
+      currentSession(),
+      myAsks(),
+      opensRecord(source.data, query) ? myZaloPeople() : null,
+    ]);
     const company = session?.company?.name ?? "";
     return { source, standIn: null, owners: { live: true }, asks, company, people };
   }
