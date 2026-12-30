@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [api, ui]
 screens: [contacts, inbox]
-status: approved
+status: implemented
 design_doc: _acceptance/ket-ban-va-nhan-tin-khach/design.md
 approved_by: Phan Le Manh
 approved_at: 2026-12-24
@@ -173,6 +173,23 @@ Màn Hộp thư chưa có trong sổ màn của nhánh chính nên chưa khai �
 - Hạn chế đã biết, từ khoá chống bấm đúp của ZL-4: bấm nút gửi trong khoảng 0,6 giây sau khi nút hay nội dung phải đọc vừa hiện ra thì lần bấm ấy không tính và màn không báo gì; bấm lại là đi. Khoá này để một cú bấm đúp không thành một tin người bấm chưa kịp đọc.
 - **Hạn chế đã biết:** người chỉ là Quản trị sàn không thấy câu «Số này là của một khách mua trong sàn.»; câu ấy dành cho Trưởng nhóm và người được giao, là người lưu được người lạ (AC-6).
 - **Hạn chế đã biết:** số đã bị bỏ đi khi gộp hai liên hệ, hoặc số nằm ở hai liên hệ, thì màn không nói là của khách mua, với mọi vai. Số được giữ lại khi gộp thì vẫn nói như thường.
+- **Hạn chế đã biết, thử với Zalo thật (AC-11): 5 trên 11 bước đạt trọn trên mã này, 1 bước một phần, 5 bước ở bản 28/12.**
+  - Đạt trọn, ngày 30/12: tìm, mời, đồng ý, tìm lại, nhắn một tin. Lần thử dừng trước bước trả lời vì hội thoại đã có một dòng đến mà chủ kho cho biết điện thoại thứ hai không gửi; lý do này lấy từ lượt chạy, không có trong nhật ký.
+  - Một phần, ngày 30/12, trong lần thử của hàng gửi căn cho khách: câu trả lời thật tới số của sàn, được ghi đúng cho khách ấy và thấy ở màn «Đã gửi». Chưa ai xem nó ở Hộp thư của Đầu khách với Zalo thật.
+  - Ở bản trước, ngày 28/12: ba ảnh và thẻ căn với chủ nhà. Từ đó hàng này đổi cách gộp ảnh theo phía và các hàm giao việc, nhận tin trong cơ sở dữ liệu.
+  - Những phần chưa xem với Zalo thật trên mã này được đo bằng Zalo giả.
+- **Hạn chế đã biết, dòng đến không ai gửi lúc hai bên thành bạn (chủ kho xếp ngoài phạm vi ngày 30/12):** nhiều khả năng Zalo tự chèn dòng ấy; chưa biết nó thuộc loại nào.
+  - Sản phẩm tưởng đó là tin của họ, nên cuộc hiện «Chờ trả lời» dù họ chưa nhắn gì.
+  - Từ lúc đó, người giữ căn (với chủ nhà) hay người phụ trách (với khách mua) nhắn được ngay mà chưa cần tìm lại. Quản trị sàn cũng nhắn trước được cho cả chủ nhà lẫn khách, và Trưởng nhóm nhắn trước được cho chủ nhà, dù không giữ căn hay phụ trách họ.
+  - Không tin nào tự đi: vẫn phải có người bấm gửi từng tin.
+  - Phía chủ nhà, lỗi này đã có trên `main` từ hàng kết bạn ZL-4 (PR 445): đọc từ mã, chưa đo trên `main`. Hàng này đưa nó sang phía khách mua.
+  - Đo trên Postgres bằng dữ liệu giả, không phải Zalo thật: 6 trên 8 ca sai. Chưa sửa; để sau 31/12.
+- **Hạn chế đã biết, các loại tin Zalo khác chưa đo:** cuộc gọi nhỡ, nhắc hẹn, đổi ảnh nền, tự xoá tin, chuyển khoản, trả lời tự động. Loại nào Zalo gửi dạng chữ thì Hộp thư hiện như lời người ấy viết, và máy có thể dựa vào đó mà gợi ý câu trả lời. Người ở sàn vẫn đọc rồi tự bấm gửi. Đo dần sau 31/12.
+- **Hạn chế đã biết, trình đơn ở trang Liên hệ tự đóng (giám sát chốt 30/12: khai ở đây, sửa sau 31/12):** ở trang Liên hệ, bấm «Tìm trên Zalo» rồi mở trình đơn ở đầu cột trong lúc chờ, thì vài giây sau trình đơn tự đóng khi có kết quả; phải mở lại, không mất dữ liệu.
+  - Trình đơn «…» của từng hàng cũng bị như vậy.
+  - Trên máy chậm, bấm ngay lúc trang vừa hiện thì cú bấm có thể bị mất, phải bấm lại.
+  - Có sẵn trên `main`, không phải do hàng này. Đo trên trình duyệt ngày 30/12; riêng «…» trên `main` mới đo bằng bài kiểm không có trình duyệt.
+  - Bài `khach-nhan.spec.ts` từng đỏ 2 trên 5 lượt vì không mở được trình đơn. Bài đã sửa một dòng để chờ trang sẵn sàng rồi mới bấm, nên không còn bắt được lỗi bấm quá sớm. Không còn dấu vết của hai lượt đỏ ấy: nguyên nhân mới là tái hiện cùng kiểu trên trình duyệt bị làm chậm, dòng cũ hỏng 12 trên 12, dòng mới 0 trên 12.
 - **Hạn chế đã biết, màn thấp (giám sát chốt 27/12):** điện thoại xoay ngang, hoặc đang mở bàn phím mà cuộc có câu báo dài, thì không đọc được tin và không bấm được «Gửi lại», «Xếp lại tin». Đóng bàn phím và để máy dọc thì được. Ô viết và nút «Gửi» vẫn cuộn tới được. Đo bằng cửa sổ thấp trên trình duyệt máy tính, chưa trên điện thoại thật.
 - **Phụ thuộc hàng ZL-3:** câu «số này là của một khách mua» hỏi hàm `app.messaging_claimed_is` của ZL-3, một hàm còn chờ lời chủ kho. Chủ kho không cho hàm ấy thì chỗ này phải làm lại trước khi chấm.
 

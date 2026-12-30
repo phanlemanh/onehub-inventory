@@ -1,0 +1,5 @@
+{"step":"found","at":"2026-12-30T02:03:12.504Z","result":"đạt","adapter":"zca-js@2.4.0","commit":"aacf1ceec23a125b0039fc3afeea46bebf790ccd"}
+{"step":"invited","at":"2026-12-30T02:04:10.232Z","result":"đạt","adapter":"zca-js@2.4.0","commit":"aacf1ceec23a125b0039fc3afeea46bebf790ccd","received":1}
+{"step":"accepted","at":"2026-12-30T02:04:20.379Z","result":"đạt","adapter":"zca-js@2.4.0","commit":"aacf1ceec23a125b0039fc3afeea46bebf790ccd"}
+{"step":"found-again","at":"2026-12-30T02:04:37.929Z","result":"đạt","adapter":"zca-js@2.4.0","commit":"aacf1ceec23a125b0039fc3afeea46bebf790ccd"}
+{"step":"sent","at":"2026-12-30T02:05:37.292Z","result":"đạt","adapter":"zca-js@2.4.0","commit":"aacf1ceec23a125b0039fc3afeea46bebf790ccd","received":1}

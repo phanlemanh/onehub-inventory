@@ -26,13 +26,15 @@ Hàng ZL-8a mở cột «Zalo» và phần Zalo của hồ sơ liên hệ cho Đ
 | 1024 | evidence/contacts-1024.png | evidence/inventory-1024.png | sàn thử của `rang/anh-man.pw.ts` (kho căn mẫu, ba khách mua: đã là bạn, chưa kết bạn, chưa tìm), vai Đầu khách, nền sáng |
 | 1440 | evidence/contacts-1440.png | evidence/inventory-1440.png | sàn thử của `rang/anh-man.pw.ts` (kho căn mẫu, ba khách mua: đã là bạn, chưa kết bạn, chưa tìm), vai Đầu khách, nền sáng |
 
+Ảnh Bảng hàng chụp lại ngày 30/12: màn mẫu nay có thêm lọc «Loại hình» (dãy thẻ từ 1024, nút ở điện thoại), vào `main` 26/12 bằng `605a6cd99`. Hàng này không đổi Bảng hàng ở chỗ ấy.
+
 ### Mặt so
 
 | Mặt | Kết quả | Căn cứ |
 | --- | --- | --- |
 | Khung và bố cục | giống | ảnh 1440: App Shell, cột thứ hai, đầu màn, thanh công cụ, lưới và chân bảng như Bảng hàng; hàng ZL-8a không đổi bố cục |
 | Cột chính và góc nhìn | khác — có lý do | `src/modules/contacts/ui/contacts-grid.tsx`: cột đầu là Tên liên hệ, có cột «Zalo» của ZL-4, nay hiện cho Đầu khách; không có «Góc nhìn» vì liên hệ chưa có góc nhìn từ hàng 13a |
-| Thanh công cụ, lọc, tìm, sắp xếp | giống | ảnh 1440: hàng lọc dưới đầu cột, mũi tên sắp xếp, «Hiển thị», toàn màn hình như Bảng hàng; cột «Zalo» lọc bằng «Chọn» như cột «Trạng thái» |
+| Thanh công cụ, lọc, tìm, sắp xếp | khác — có lý do | `src/modules/listings/ui/type-scope.ts`: hàng lọc dưới đầu cột, mũi tên sắp xếp, «Hiển thị», toàn màn hình như Bảng hàng, cột «Zalo» lọc bằng «Chọn» như cột «Trạng thái»; Liên hệ không có «Loại hình», «Trạng thái», «Góc nhìn» và «Thêm góc nhìn» của riêng Bảng hàng |
 | Bảng | giống | ảnh 1440: cột số, cột đầu đứng yên, chiều cao dòng và đường kẻ như Bảng hàng; ba khách ở ba trạng thái Zalo, chữ thường không màu |
 | Mở chi tiết cạnh bảng | giống | ảnh 1440: chữ cột đầu là nút mở hồ sơ trong ngăn cạnh bảng như Bảng hàng; khối «người Zalo» nằm trong hồ sơ ấy |
 | Trạng thái tải, trống, lỗi | khác — có lý do | `src/modules/messaging/ui/person/buyer.test.tsx`: khung chung của lưới giữ nguyên, chỉ khối Zalo trong hồ sơ có câu riêng cho khách mua |
