@@ -17,6 +17,8 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const G = "gui-can-zalo";
 const SEND = "src/modules/messaging/ui/send";
 const PRESS = `${SEND}/send.ts`;
+/** The button is no longer named by what is told above it, so a press that went down before the end was there counts. */
+const TOLD_IN_NAME = [`${SEND}/lane.tsx`, "          ...about.map(({ nth }) => nth),\n", ""];
 const IDS = `${SEND}/presses.ts`;
 const KEPT = "src/modules/messaging/ui/inbox/kept-press.ts";
 const SAVE = "src/modules/contacts/ui/save-buyer.tsx";
@@ -231,14 +233,14 @@ const BREAKS = [
     "E6",
     "a message nobody knows the end of is forgotten when the drawer opens for some of its units",
     ["the customer may get a unit twice, and nothing says so"],
-    [`${SEND}/told.ts`, "  (REACHED.includes(told.end.is)\n", '  (told.end.is === "sent"\n'],
+    [`${SEND}/told.ts`, "  (reached(told)\n", '  (told.end.is === "sent"\n'],
     unit(`tests/${G}-loi-gui.test.tsx`, "opened again for two of the three: still said"),
   ],
   [
     "E6",
     "a message nobody knows the end of is forgotten once the drawer opened for other units",
     ["a message in between made it forgotten"],
-    [`${SEND}/told.ts`, "mayHaveGone(told) || saidOver(told, opening, listingIds)", "saidOver(told, opening, listingIds)"],
+    [`${SEND}/told.ts`, "reached(told) || saidOver(told, opening, listingIds)", "saidOver(told, opening, listingIds)"],
     unit(`tests/${G}-loi-gui.test.tsx`, "until one of the three is back"),
   ],
   [
@@ -994,6 +996,20 @@ const BREAKS = [
   ],
   [
     "E9",
+    "a screen that sends units does not declare the button",
+    ["screens that send units and do not say so"],
+    ["design/screens/inbox.yaml", "    sendListings,\n", ""],
+    unit(`tests/${G}-bang.test.ts`, "every screen with a button that sends units"),
+  ],
+  [
+    "E9",
+    "a state of the table is not declared by its screen",
+    ["states the screen does not declare"],
+    ["design/screens/inventory.yaml", "  - gui-zalo-unsure\n", ""],
+    unit(`tests/${G}-bang.test.ts`, "declared by its screen"),
+  ],
+  [
+    "E9",
     "one job of the contract is left out of the walk by keys",
     ["a job the contract names is done by no test"],
     [`tests/e2e/${G}-ngan.ts`, '  "bỏ căn",\n  "sửa lời nhắn",\n', '  "sửa lời nhắn",\n'],
@@ -1091,9 +1107,162 @@ const BREAKS = [
   ],
   [
     "E6",
+    "a refusal that was read keeps the button away in every opening after it",
+    ["an answer they have read is said again"],
+    [
+      `${SEND}/told.ts`,
+      "    : (told.readIn ?? opening) === opening && same(told.listingIds, ids));\n",
+      "    : same(told.listingIds, ids));\n",
+    ],
+    unit(`tests/${G}-ngan.test.tsx`, "the same units may be sent again"),
+  ],
+  [
+    "E6",
+    "nothing went while the person was away, and nobody says so when they come back",
+    ["nothing went, and nobody says so"],
+    [
+      `${SEND}/told.ts`,
+      "    : (told.readIn ?? opening) === opening && same(told.listingIds, ids));\n",
+      "    : false);\n",
+    ],
+    unit(`tests/${G}-ngan.test.tsx`, "while they were away: it is said once"),
+  ],
+  [
+    "E6",
+    "a message that went is forgotten once a later one did not go",
+    ["a unit comes twice, and nobody says so"],
+    [`${SEND}/told.ts`, "(told) => reached(told) && !covers(told)", "(told) => mayHaveGone(told) && !covers(told)"],
+    unit(`tests/${G}-ngan.test.tsx`, "the next one, with a unit more"),
+  ],
+  [
+    "E6",
+    "a message that went is forgotten once the drawer opened for other units",
+    ["a unit comes twice, and nobody says so"],
+    [`${SEND}/told.ts`, "reached(told) || saidOver(told, opening, listingIds)", "mayHaveGone(told) || saidOver(told, opening, listingIds)"],
+    unit(`tests/${G}-ngan.test.tsx`, "the drawer opened for other units meanwhile"),
+  ],
+  [
+    "E6",
+    "that the last message went hides one before it that nobody knows the end of",
+    ["that the last one went hides the one before"],
+    [`${SEND}/lane.tsx`, "unknown={about.findLast(mayHaveGone)}", "unknown={about.slice(-1).find(mayHaveGone)}"],
+    unit(`tests/${G}-ngan.test.tsx`, "is still said beside it"),
+  ],
+  [
+    "E6",
+    "a message that may have gone takes the place of one that did",
+    ["a unit comes twice, and nobody says so"],
+    [
+      `${SEND}/told.ts`,
+      '(next.end.is === "sent" || (mayHaveGone(next) && mayHaveGone(told)))',
+      "reached(next)",
+    ],
+    unit(`tests/${G}-ngan.test.tsx`, "the next one with the same units"),
+  ],
+  [
+    "E6",
+    "an answer counts as read though the drawer spoke of another message",
+    ["it did not go, and nobody ever said so"],
+    [`${SEND}/lane.tsx`, "  useRead(moved, onRead);\n", "  useRead(told, onRead);\n"],
+    unit(`tests/${G}-ngan.test.tsx`, "read only once it was on the screen"),
+  ],
+  [
+    "E6",
+    "the promise that a press counts once hides that the same units went before",
+    ["a unit comes twice, and nobody says so"],
+    [`${SEND}/lane.tsx`, "(unsureHere ? [went] :", "(unsureHere ? [] :"],
+    unit(`tests/${G}-ngan.test.tsx`, "beside the promise of the same press"),
+  ],
+  [
+    "E6",
+    "of two messages that went only the units of the last one are counted",
+    ["a unit that went is not counted, or is counted twice"],
+    [`${SEND}/told.ts`, "new Set(went.flatMap(({ listingIds }) => listingIds))", "new Set(last?.listingIds)"],
+    unit(`tests/${G}-ngan.test.tsx`, "every unit that went is counted once"),
+  ],
+  [
+    "E6",
+    "a message that reached the customer keeps the button away in every later opening",
+    ["what was read once keeps the button away"],
+    [`${SEND}/lane.tsx`, "(!reached(told) || told.opening === opening)", "told !== null"],
+    unit(`tests/${G}-ngan.test.tsx`, "a press is a new message"),
+  ],
+  [
+    "E6",
+    "a press on its way down when the end comes, in a drawer opened since on another page, is a second message",
+    ["the press meant for the message before became a second one"],
+    TOLD_IN_NAME,
+    unit(`tests/${G}-ngan.test.tsx`, "in a drawer opened since on the same units"),
+  ],
+  [
+    "E6",
+    "the message that just went is offered again in the same opening",
+    ["the button stands there though the drawer never closed"],
+    [`${SEND}/lane.tsx`, "(!reached(told) || told.opening === opening)", "!reached(told)"],
+    unit(`tests/${G}-ngan.test.tsx`, "a press is a new message"),
+  ],
+  [
+    "E6",
+    "the same with words of their own, written again",
+    ["the press meant for the message before became a second one"],
+    TOLD_IN_NAME,
+    unit(`tests/${G}-ngan.test.tsx`, "words of their own, written again"),
+  ],
+  [
+    "E6",
+    "of two messages on their way, the press on its way down when they end is a third one",
+    ["the press on its way down became a third message"],
+    TOLD_IN_NAME,
+    unit(`tests/${G}-ngan.test.tsx`, "two on their way"),
+  ],
+  [
+    "E6",
+    "the half hour ends under the finger, and the press that was the same message is another one",
+    ["a press under the promise of the one before became another message"],
+    [`${SEND}/lane.tsx`, "          unsure !== undefined,\n", ""],
+    unit(`tests/${G}-ngan.test.tsx`, "the finger is on the button as the half hour ends"),
+  ],
+  // One for each law of the walks.
+  [
+    "E6",
+    "in a walk, one press sends two messages",
+    ["one press became two messages"],
+    [PRESS, "  const { taskId, entryId } = placed.body;\n", "  const { taskId, entryId } = placed.body;\n  void ask(`/conversations/${conversationId}/listings`, \"POST\", { ...body, requestId: crypto.randomUUID() });\n"],
+    unit(`tests/${G}-quet.test.tsx`, "walks"),
+  ],
+  [
+    "E6",
+    "in a walk, a press on its way down when the end comes is a second message",
+    ["a press meant for the message before became a new one"],
+    TOLD_IN_NAME,
+    unit(`tests/${G}-quet.test.tsx`, "walks"),
+  ],
+  [
+    "E6",
+    "in a walk, a message that went is forgotten once a later one did not go",
+    ["a unit comes twice, and nobody says so"],
+    [`${SEND}/told.ts`, "(told) => reached(told) && !covers(told)", "(told) => mayHaveGone(told) && !covers(told)"],
+    unit(`tests/${G}-quet.test.tsx`, "walks"),
+  ],
+  [
+    "E6",
+    "in a walk, a drawer opened for another unit forgets what went",
+    ["a unit comes twice, and nobody says so"],
+    [`${SEND}/told.ts`, "const stays = (told: Told) => reached(told) || saidOver", "const stays = (told: Told) => saidOver"],
+    unit(`tests/${G}-quet.test.tsx`, "walks"),
+  ],
+  [
+    "E6",
+    "in a walk, a message that was read keeps the button away",
+    ["what was read once keeps the button away"],
+    [`${SEND}/lane.tsx`, "(!reached(told) || told.opening === opening)", "told !== null"],
+    unit(`tests/${G}-quet.test.tsx`, "walks"),
+  ],
+  [
+    "E6",
     "a unit that went goes again in the next message, and nobody says so",
     ["a unit comes twice, and nobody says so"],
-    [`${SEND}/told.ts`, "  (REACHED.includes(told.end.is)\n", "  (mayHaveGone(told)\n"],
+    [`${SEND}/told.ts`, "  (reached(told)\n", "  (mayHaveGone(told)\n"],
     unit(`tests/${G}-ngan.test.tsx`, "that it went stands above the button"),
   ],
   [

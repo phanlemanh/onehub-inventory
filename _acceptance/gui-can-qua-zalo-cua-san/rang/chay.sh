@@ -31,7 +31,7 @@ unit() {
     E4) echo "tests/$G-chon-khach.test.tsx tests/$G-loi-gui.test.tsx" ;;
     E5) echo "tests/$G-luu-khach.test.tsx tests/$G-con-tro.test.tsx" ;;
     # Row 16a's own files run again, unchanged: a brokerage without Zalo has the drawer of before.
-    E6) echo "tests/$G-gia-doi.test.tsx tests/$G-gui.test.ts tests/$G-loi-gui.test.tsx tests/$G-ma-bam.test.ts tests/$G-ngan.test.tsx tests/chep-cho-khach-anh.test.ts tests/chep-cho-khach-cua-chep.test.ts tests/chep-cho-khach-luat-an.test.ts tests/chep-cho-khach-ngan.test.tsx tests/chep-cho-khach-nut-dien-thoai.test.ts" ;;
+    E6) echo "tests/$G-gia-doi.test.tsx tests/$G-gui.test.ts tests/$G-loi-gui.test.tsx tests/$G-ma-bam.test.ts tests/$G-ngan.test.tsx tests/$G-quet.test.tsx tests/chep-cho-khach-anh.test.ts tests/chep-cho-khach-cua-chep.test.ts tests/chep-cho-khach-luat-an.test.ts tests/chep-cho-khach-ngan.test.tsx tests/chep-cho-khach-nut-dien-thoai.test.ts" ;;
     E7) echo "tests/$G-da-gui.test.tsx tests/$G-soan-lai.test.tsx tests/chep-cho-khach-trinh-don.test.ts" ;;
     E8) echo "tests/$G-ngan.test.tsx tests/$G-xoa-can.test.ts src/modules/listings/remove.test.ts src/modules/identity/permissions.test.ts" ;;
     E9) echo "tests/$G-bang.test.ts" ;;

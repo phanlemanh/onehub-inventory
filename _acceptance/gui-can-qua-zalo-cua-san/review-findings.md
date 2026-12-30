@@ -1,63 +1,94 @@
-# Review findings — gui-can-qua-zalo-cua-san (round 1)
+# Review findings — gui-can-qua-zalo-cua-san (round 2)
 
 ## Trong hợp đồng
 
-- **ontology/ConversationCard.yaml does not declare the two new columns, and its rules contradict migration 086** — `ontology/entities/ConversationCard.yaml:39` · medium · AC: AC-9
-  AGENTS.md: "Do not add a new entity, relation or rule to the code without adding it to ontology/ in the same change", and "an entity's behaviour changed -> update wiki/entities/<entity>.md". db/migrations/086_gui_can_qua_zalo.sql adds the columns conversation_cards.for_buyer and conversation_cards.moved, allows up to ten cards per buyer message, and lets BuyerAgent and TeamLead write cards for units they do not keep, through sendListings. The diff of this YAML only adds the `vong_doi` block. As a result: (1) `forBuyer` and `moved` are missing from properties and not_set, so the generated ConversationCard type lacks them too; (2) the rule `card-only-of-ones-own-unit` still says "Only a list agent attaches one, only a unit in their own name whose owner is the person of the conversation", which is now false; (3) the entity description still says it is the unit a list agent attached to a message to its owner; (4) the new block says `them: { co: attachUnitCard }` and leaves out sendListings, which also creates cards; (5) the rules numbered 1..n without a gap, one unit once per message, and at most ten are declared nowhere here. wiki/entities/conversation-card.md and the ConversationCard glossary entry still describe only the owner case. The contract's AC-9 asks for relations, actions and life cycle to be fully declared. ontology/ is the source of truth, so the next person to touch this table will follow a wrong rule.
-- **Ngăn gửi không bao giờ nêu được căn nào làm tin không đi: so với lý do "unit-moved" mà máy chủ không trả cho tin gửi khách** — `src/modules/messaging/ui/send/lane.tsx:365` · high · AC: AC-3
-  Sau khi bấm «Gửi», nếu tin dừng vì căn đổi trong lúc chờ, `send()` chỉ gọi `movedOf()` khi `came.why === "unit-moved"`. Với tin gửi khách, lý do ấy không xảy ra. `app.messaging_refusal` (081, dòng 177-182) chỉ trả 'unit-moved' khi `conversation_entries.listing_id` khác null, tức tin hỏi chủ nhà của ZL-5; `sendUnits` gọi `placeTask` không có `listingId`, nên cột ấy null. Thẻ gửi khách đi qua `app.unit_card_refusal_at_grant` -> `app.unit_buyer_refusal` (086_gui_can_qua_zalo.sql, dòng 144-173), chỉ trả 'unit-not-active' | 'unit-not-ready' | 'unit-changed'. Lúc dịch vụ nhận việc (073, dòng 672-675), lý do này được chuyển nguyên vào `messaging_end_task`, rồi `messaging_read_task` trả nguyên `v_task.why` cho trình duyệt. tests/db/gui-can-zalo-so-can.db.test.ts dòng 306-314 cũng xác nhận ba giá trị này.  Kịch bản: K gửi 3 căn, dịch vụ chưa nhận, một căn đổi giá. `GET /tasks/<id>` trả `{state:"not-done", why:"unit-changed"}`; điều kiện sai nên `changed = []`, `GET /sent/<entry>` không được gọi, và chân ngăn hiện câu chung của ZL-7 «Chưa đi: căn vừa đổi.» (hoặc «Chưa đi: căn không gửi được nữa. Không còn đang chào.») mà không nói căn nào trong 3 đến 10 căn. Nhánh `C.notSentMoved(told.changed)` là mã chết trong thực tế, trái AC-3 («người trong sàn thấy đúng căn nào»).  Test không bắt được vì tests/gui-can-zalo-loi-gui.test.tsx dòng 364 giả lập `why: "unit-moved"`, giá trị máy chủ thật không gửi cho loại tin này. Dữ liệu mẫu src/modules/messaging/sent-sample.ts dòng 20 và 46 cũng dùng giá trị sai đó. Cách sửa: nhận ba lý do 'unit-changed', 'unit-not-active', 'unit-not-ready' ở điều kiện này, và cho test dùng đúng giá trị của cơ sở dữ liệu.
-- **Hình 5 (tuyên quét lớp, chỉ có điểm-case): «làm trọn bằng bàn phím» của AC-9/E9 không đi việc nào của ngăn gửi** — `tests/e2e/gui-can-zalo-bon-kho.spec.ts:158` · high · AC: AC-9
-  evals.yaml E9 (dòng 102) tuyên «sáu việc làm trọn bằng bàn phím». contract.md AC-9 (dòng 47) kể: chọn khách, lưu khách, tìm, kết bạn, bỏ căn, sửa lời nhắn, gửi. E9 chỉ chạy tests/gui-can-zalo-bang.test.ts và tests/e2e/gui-can-zalo-bon-kho.spec.ts (rang/chay.sh dòng 37 và 65). Bài bàn phím duy nhất ở đó là dòng 158-180 «the keyboard alone: open a message, read it, go to the conversation»: nó mở SENT_STATES["ST-sent-ready"], tức màn «Đã gửi», rồi mở một dòng và bấm «Mở cuộc trò chuyện». Không việc nào trong danh sách đã tuyên được đi bằng bàn phím, cũng không có bảng việc viết trước để số assert bằng số việc. Trong các bài gui-can-zalo e2e khác, page.keyboard chỉ xuất hiện một lần (phím Escape đóng bộ lọc, gui-can-zalo-da-gui.spec.ts dòng 87). Ngăn gửi hỏng bàn phím hoàn toàn thì E9 vẫn xanh.
-- **Hình 5 (tuyên quét lớp, thiếu phần tử): E9 tuyên «Gửi» nằm trong khung nhìn ở 360 và 414 nhưng không assert nào đo vị trí** — `tests/e2e/gui-can-zalo-bon-kho.spec.ts:54` · medium · AC: AC-9
-  evals.yaml E9 (dòng 102): «ở 360 và 414 mọi nút của ngăn cao từ 44 px và «Gửi» nằm trong khung nhìn»; AC-9: «Gửi» luôn trong tầm nhìn. Khối đo cho điện thoại (dòng 53-64) chỉ lọc getBoundingClientRect().height < 44; dòng 51 chỉ đo bề rộng trang (scrollWidth trừ clientWidth). Grep toBeInViewport, innerHeight, getBoundingClientRect trên mọi tệp gui-can-zalo của tests/e2e, tests/e2e-db và tests/ chỉ ra hai chỗ: chiều cao nút (dòng 61) và bề rộng cột (dòng 129). Nửa sau của lời hứa không có phép đo: nút «Gửi» bị đẩy khỏi màn điện thoại thì bài vẫn xanh.
+- **Sổ màn không khai thao tác gửi căn: `sendListings` vắng ở inventory.yaml và inbox.yaml, nên bảng Vai × Màn × nút không có nút mới nào của hàng này** — `design/screens/inventory.yaml:38` · medium · AC: AC-9
+  Quyết định 0030 (wiki/decisions/0030-so-man-khai-cua-vao-va-nut.md) đòi sổ màn khai trong `nut` mọi thao tác có nút trên màn. AC-9 của hồ sơ này ghi «Quan hệ, thao tác, vòng đời, nhãn, sổ màn, trang quyết định khai đủ».  Hàng này đặt nút «Gửi N căn cho ...» (thao tác mới `sendListings`) và khối «Lưu khách mới» (`createContact`, qua `httpContactsDoor`) vào ngăn trên Bảng hàng. Ở Hộp thư nó thêm lối gửi lại tin có căn qua cùng cửa `sendListings`. Nhưng: - `design/screens/inventory.yaml` không đổi trong cả nhánh. `nut` dừng ở createShareLink, findOwnerOnZalo, sendFriendInvitation; không có `sendListings` và `createContact`. - `states` của tệp ấy không có trạng thái nào của 22 dòng ST-inventory-zalo-* trong design.md (pick, save, ready, changed, over-units, sent, unsure...), trong khi các hàng 16a, ZL-4, ZL-3 và ZL-5 đều khai trạng thái của mình ở đây. - `design/screens/inbox.yaml` có sửa ở nhánh này, nhưng chỉ thêm hai thao tác còn thiếu của ZL-7 (attachUnitCard, addPhotoFromConversation), không thêm `sendListings`.  Đã chạy `python3 tools/coverage_matrix/buttons.py --json`: kết quả không có chuỗi `sendListings` ở màn nào. `--check` vẫn in «khớp bảng quyền (22 màn)», vì công cụ chỉ nhận `PermittedAction action=...`, `action: ...` và `allowedScope(...)`, còn `send-to-customers.tsx` hỏi quyền bằng `permitted("sendListings")`. Vì vậy `make check` xanh không chứng minh sổ đã đủ.  Đây là đúng dạng lỗi mà chủ kho đã giao ZL-8 sửa cho ZL-7: d-20261229T235155Z-143, «sổ màn Hộp thư thiếu hai thao tác (AC-9)». Hậu quả: bảng nút theo vai và các bài sinh từ sổ màn không biết Đầu khách và Trưởng nhóm có nút gửi dữ liệu ra ngoài sàn. Hợp đồng không ghi thiếu sót này ở phần hạn chế đã biết.
+- **Một lần bị từ chối nay chặn nút «Gửi» suốt phiên, kể cả khi khách đã nhắn được trở lại** — `src/modules/messaging/ui/send/lane.tsx:443` · high · AC: AC-6
+  Commit 050a8ab9a chuyển `Told` từ state của trang sang `presses.ends`, nằm trong `Drafts` của `InboxDrafts` (src/app/(app)/layout.tsx), nên kết cục sống qua mọi lần đổi màn. `saidOver` (told.ts:39) vẫn giữ một `refused` khi mở lại ngăn với đúng bộ căn. SendFoot trả về câu từ chối ở dòng 443 trước khi xét `view`/`canWrite` (từ dòng 459). Không có gì xoá `refused` khi quan hệ đổi: nó không mang `press`, nên `isKnownPress` cũng không gỡ được.  Kịch bản: K bấm «Gửi 2 căn cho M», máy chủ trả 409 với lý do của cuộc trò chuyện (ví dụ `locked`, `number-changed`, `old-account`, `never-wrote`). Nguyên nhân được gỡ ở màn khác, ví dụ mở khoá ở Hộp thư hoặc khách nhận kết bạn. K quay lại Bảng hàng, tích đúng các căn ấy, chọn M. `customer-moved` đi cùng nhánh này khi khách được giao lại cho K.  Đã dựng lại bằng một bản sao tạm của tests/gui-can-zalo-ngan.test.tsx (nhóm «the person leaves Inventory and comes back», lần đầu trả 409 `locked`, sau đó cửa nhận bình thường, `GET /relations/m` trả friend). Ngăn hiện cùng lúc «Đã là bạn với Zalo của sàn.» và ở chân «Chưa nhắn được cho khách này. Sang «Chép hoặc chia sẻ»», không có nút «Gửi 2 căn cho [Tên] M».  Hậu quả: người gửi không gửi được cho một khách đang nhắn được, câu báo sai sự thật, và không có gợi ý rằng phải sửa lời nhắn, đổi bộ căn hay tải lại trang. Trước commit này, rời trang là state mất và nút trở lại. Trái AC-4 và AC-6 («đã thấy kết cục thì lần bấm kế là tin mới dù bộ ấy y nguyên»). Các bài hiện có chỉ thử quay lại trang với «sent» và «broken», không thử `refused`.  Hướng sửa: không giữ `refused`/`customer-moved` sang lần mở ngăn sau khi đã được đọc, hoặc bỏ nó khi `canWrite(view)` đúng sau lần đọc lại quan hệ.
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-- **The new rule "a unit sent in a buyer message cannot be removed" is not in the Listing ontology**
+- **Mốc «30 phút giữ mã lần bấm» khai ở hai chỗ, và câu hứa «Bấm lại vẫn chỉ tính một lần» nay dựa vào cả hai**
+  Người dùng thấy gì: Hôm nay người gửi không thấy gì sai. Nếu sau này chỉ một trong hai nơi được đổi mốc giữ, ngăn gửi có thể còn hứa bấm lại chỉ tính một lần khi điều đó không còn đúng.
+  Căn cứ: Chưa gây hậu quả nào cho người dùng, không lộ dữ liệu, và sửa sau rất rẻ nên ghi lại để nhớ là đủ.
+  file: `src/modules/messaging/ui/send/presses.ts`
+  severity: low
+  Đề xuất: known-limits
+
+- **Câu «Chưa đi» cũ vẫn hiện sau khi tin đã được «Gửi lại» thành công ở Hộp thư, dễ gửi trùng cho khách**
+  Người dùng thấy gì: Sau khi gửi lại thành công ở Hộp thư, quay về Bảng hàng chọn đúng các căn và khách ấy vẫn thấy câu nói tin chưa đi. Người gửi có thể tin vậy mà gửi thêm, khách nhận trùng căn.
+  Căn cứ: Khách có thể nhận trùng tin nhưng không lộ dữ liệu; người gửi tự kiểm được ở Đã gửi hay Hộp thư trước khi gửi, và câu cũ mất khi tải lại trang.
+  file: `src/modules/messaging/ui/send/told.ts`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Tin còn đang đi, rời Bảng hàng rồi quay lại: ngăn mời gửi tiếp mà không nói gì về tin trước**
+  Người dùng thấy gì: Trong lúc tin còn đang đi, nếu rời Bảng hàng rồi quay lại và chọn một phần các căn ấy cho cùng khách, ngăn không nhắc gì về tin trước. Khách có thể nhận một căn hai lần.
+  Căn cứ: Chỉ xảy ra trong khoảng ngắn khi tin chưa có kết quả và người gửi đổi bộ căn, không lộ dữ liệu, và người gửi xem được lần gửi trước ở Đã gửi.
+  file: `src/modules/messaging/ui/send/lane.tsx`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Hình 5 (tuyên quét lớp, phần tử rỗng): dạng quan hệ «không có Zalo» của ngăn gửi không đo câu của chính nó**
+  Người dùng thấy gì: Hôm nay người dùng chưa thấy gì sai. Nếu sau này câu báo số khách không có Zalo bị mất hay đổi nhầm trong ngăn gửi, việc kiểm tự động sẽ không phát hiện.
+  Căn cứ: Đây là thiếu sót trong việc kiểm chứ chưa phải lỗi người dùng gặp, không lộ dữ liệu, và bổ sung sau rất rẻ.
+  file: `tests/e2e/gui-can-zalo-ngan.ts`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Hình 5 (tuyên quét lớp, chỉ có điểm-case): E4 tuyên «từng kết cục tìm và kết bạn so câu, nút với bảng câu của ZL-8a» nhưng chỉ đi vài kết cục**
+  Người dùng thấy gì: Hôm nay chưa thấy người dùng gặp lỗi. Nếu ngăn gửi hiện sai câu hay sai nút ở một số tình huống tìm và kết bạn ít gặp, việc kiểm tự động có thể không phát hiện.
+  Căn cứ: Đây là độ phủ của việc kiểm, chưa phải lỗi đã thấy và không lộ dữ liệu; có thể bổ sung sau mà không đổi sản phẩm.
+  file: `_acceptance/gui-can-qua-zalo-cua-san/evals.yaml`
+  severity: medium
+  Đề xuất: known-limits
+
+- **The new rule "a unit sent in a buyer message cannot be removed" is not in the Listing ontology (r1 · tệp đã đổi)**
   Người dùng thấy gì: Người dùng không thấy gì khác: căn đã gửi cho khách vẫn không xoá được. Chỉ tài liệu mô tả nghiệp vụ còn ghi luật cũ, chưa nhắc trường hợp gửi qua Zalo của sàn.
   Căn cứ: Không ảnh hưởng người dùng, không lộ hay mất dữ liệu, sửa sau rẻ vì chỉ là câu chữ mô tả.
   file: `ontology/entities/Listing.yaml`
   severity: medium
   Đề xuất: known-limits
 
-- **"Soạn lại" is gated on createShareLink, not sendListings, so a list agent gets a button that does nothing**
+- **"Soạn lại" is gated on createShareLink, not sendListings, so a list agent gets a button that does nothing (r1 · tệp đã đổi)**
   Người dùng thấy gì: Đầu chủ đọc được một tin gửi khách chưa đi trong Hộp thư có thể thấy nút «Soạn lại»; bấm vào chỉ về Bảng hàng, không mở ngăn và không có lời giải thích.
   Căn cứ: Chỉ xảy ra khi Trưởng nhóm đã gắn tin ấy về việc bán, không gửi nhầm và không lộ dữ liệu; người dùng chỉ gặp một nút không có tác dụng.
   file: `src/modules/messaging/ui/sent/card-lines.tsx`
   severity: medium
   Đề xuất: known-limits
 
-- **The 2,000-character message limit is defined a second time, in the sharing module**
+- **The 2,000-character message limit is defined a second time, in the sharing module (r1)**
   Người dùng thấy gì: Hôm nay người dùng không thấy gì. Nếu sau này đổi độ dài tối đa của tin, ngăn gửi có thể vẫn chặn theo số cũ.
   Căn cứ: Chưa gây hậu quả nào, không liên quan dữ liệu, sửa sau rẻ.
   file: `src/modules/sharing/units-message.ts`
   severity: low
   Đề xuất: known-limits
 
-- **Lời nhắn đang gõ ở thẻ «Chép hoặc chia sẻ» bị xoá mất khi tin gửi trước đó báo xong**
+- **Lời nhắn đang gõ ở thẻ «Chép hoặc chia sẻ» bị xoá mất khi tin gửi trước đó báo xong (r1 · tệp đã đổi)**
   Người dùng thấy gì: Trong lúc tin đang gửi, nếu chuyển sang «Chép hoặc chia sẻ» và sửa lời nhắn thì khi tin gửi xong, chữ vừa gõ bị thay bằng câu có sẵn mà không báo.
   Căn cứ: Mất vài dòng chữ gõ lại được, chỉ xảy ra trong khoảng chờ ngắn, không gửi sai cho khách và không lộ dữ liệu.
   file: `src/modules/messaging/ui/send/lane.tsx`
   severity: medium
   Đề xuất: known-limits
 
-- **Hình 5 (tuyên quét từng cột, có phần tử rỗng): sáu cột của căn được «đổi» từ null sang null**
+- **Hình 5 (tuyên quét từng cột, có phần tử rỗng): sáu cột của căn được «đổi» từ null sang null (r1 · tệp đã đổi)**
   Người dùng thấy gì: Chưa thấy người dùng gặp lỗi nào. Vài thông tin nội bộ của căn chưa được thử thật, nên nếu đổi chúng làm tin bị dừng oan thì hiện không bài kiểm nào báo.
   Căn cứ: Nếu có lỗi thì chỉ là tin không đi và gửi lại được, khách không nhận sai và không lộ dữ liệu; bổ sung phép thử sau rẻ.
   file: `tests/db/gui-can-zalo-so-can.db.test.ts`
   severity: medium
   Đề xuất: known-limits
 
-- **Hình 5 (tuyên quét lớp ở hai lúc, thiếu nửa ma trận): lúc đang chờ không thử 15 cột còn lại của danh mục**
+- **Hình 5 (tuyên quét lớp ở hai lúc, thiếu nửa ma trận): lúc đang chờ không thử 15 cột còn lại của danh mục (r1 · tệp đã đổi)**
   Người dùng thấy gì: Chưa thấy người dùng gặp lỗi nào. Chưa thử việc sửa những thông tin danh mục mà khách không thấy trong lúc tin đang chờ gửi có làm tin bị dừng oan hay không.
   Căn cứ: Khoảng chờ chỉ chừng một phút, xấu nhất là tin không đi và gửi lại được, không lộ dữ liệu.
   file: `tests/db/gui-can-zalo-so-can.db.test.ts`
   severity: low
   Đề xuất: known-limits
 
-- **Hình 5 (tuyên quét lớp, chỉ có điểm-case): «lọc và sắp xếp từng cột» của E7 chỉ sắp 3 trên 6 cột và lọc 1 cột**
+- **Hình 5 (tuyên quét lớp, chỉ có điểm-case): «lọc và sắp xếp từng cột» của E7 chỉ sắp 3 trên 6 cột và lọc 1 cột (r1)**
   Người dùng thấy gì: Chưa thấy lỗi nào. Một số cột của màn «Đã gửi», như «Khách trả lời», chưa được thử lọc hay sắp xếp, nên nếu thứ tự sai thì chưa bài kiểm nào báo.
   Căn cứ: Nếu sai thì chỉ là thứ tự hiển thị, dữ liệu không mất hay lộ, người dùng xem lại bằng cột khác được, sửa và thử thêm sau rẻ.
   file: `tests/e2e-db/gui-can-zalo-da-gui.spec.ts`

@@ -226,6 +226,7 @@ describe("may-thay-man-hien", () => {
         "Contact",
         // Row ZL-4: an owner is looked up and invited on Zalo from their row.
         "Conversation",
+        "ConversationEntry",
         "ImportRun",
         "Listing",
         "ListingOwner",

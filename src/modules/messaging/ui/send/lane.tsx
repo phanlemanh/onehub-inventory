@@ -41,7 +41,7 @@ import { isKnownPress } from "../inbox/kept-press";
 import type { UnitPresses, UnitsFor } from "./presses";
 import { sendUnits, type MovedUnit } from "./send";
 import { SEND_UNITS_COPY as C } from "./send-copy";
-import { mayHaveGone, same, saidOver, type Told } from "./told";
+import { mayHaveGone, reached, same, saidOver, wentOver, type Told } from "./told";
 import type { FindBuyers } from "./use-buyers";
 
 type Lane = {
@@ -314,8 +314,11 @@ function SendFoot({ lane }: { lane: Lane }) {
       !(one.press && isKnownPress(one.press)) && saidOver(one, opening, ids),
   );
   const told = about.at(-1);
+  // A message that reached the customer stands in place of the button in the opening it was told in. Later, or where the drawer was opened
+  // again while it was on its way, it stands above the button: they are told, and the next press is a new message.
   const holds =
     told !== undefined &&
+    (!reached(told) || told.opening === opening) &&
     same(told.listingIds, ids) &&
     (told.words === null ? !draft.edited : told.words === draft.words);
   const end = holds ? told.end.is : null;
@@ -342,6 +345,8 @@ function SendFoot({ lane }: { lane: Lane }) {
         unseen: false,
       });
   });
+  const { stood } = ends;
+  const onRead = (one: Told) => stood(one, opening);
   const contactId = chosen?.contactId;
   useLayoutEffect(() => {
     openingRef.current = opening;
@@ -443,7 +448,7 @@ function SendFoot({ lane }: { lane: Lane }) {
   if (chosen && told && holds && told.end.is !== "moved" && told.end.is !== "unsure")
     return (
       <Says ref={says} next={told.end.is === "refused" ? toCopy : undefined}>
-        <EndSentence told={told} name={chosen.name} />
+        <EndSentence told={told} name={chosen.name} onRead={onRead} />
       </Says>
     );
   if (!chosen) return <Says>{C.chooseFirst}</Says>;
@@ -451,10 +456,12 @@ function SendFoot({ lane }: { lane: Lane }) {
     <LastMessage
       ref={above}
       told={told}
+      went={wentOver(about)}
       unknown={about.findLast(mayHaveGone)}
       name={chosen.name}
       changed={!holds}
       unsureHere={unsureHere}
+      onRead={onRead}
     />
   );
   // It is still being read how they stand.
@@ -480,6 +487,10 @@ function SendFoot({ lane }: { lane: Lane }) {
           chosen.contactId,
           view.conversationId,
           ...units.flatMap(({ id, copyText }) => [id, copyText]),
+          // A press that went down before the end of a message was there to read was for that message.
+          ...about.map(({ nth }) => nth),
+          // So was one that went down while it was still promised to be the same message.
+          unsure !== undefined,
         ])}
         onSend={() => void send(chosen, view.conversationId)}
       >
@@ -493,24 +504,32 @@ function SendFoot({ lane }: { lane: Lane }) {
 function LastMessage({
   ref,
   told,
+  went,
   unknown,
   name,
   changed,
   unsureHere,
+  onRead,
 }: {
   ref: React.Ref<HTMLDivElement>;
   told: Told | undefined;
-  /** The last one the customer may have got: a known end that came after it does not hide it. */
+  /** What the customer has of these units, and the last message they may have got: what came after hides neither. */
+  went: Told | undefined;
   unknown: Told | undefined;
   name: string;
   changed: boolean;
   /** The same press again is still the message nobody knows the end of. */
   unsureHere: boolean;
+  onRead: (told: Told) => void;
 }) {
   const moved = told?.end.is === "moved" ? told : undefined;
+  useRead(moved, onRead);
   // A refusal was read where the button stood, and says nothing of the one that stands there now.
-  const known = told && !mayHaveGone(told) && told.end.is !== "refused" && !moved && changed;
-  const others = unsureHere ? [] : [...(known ? [told] : []), ...(unknown ? [unknown] : [])];
+  const known = told && !reached(told) && told.end.is !== "refused" && !moved && changed;
+  // The promise that a press counts once is of that message alone: what went before it is said beside it.
+  const others = (unsureHere ? [went] : [known ? told : undefined, went, unknown]).filter(
+    (one) => one !== undefined,
+  );
   return (
     <div
       ref={ref}
@@ -522,7 +541,7 @@ function LastMessage({
       {moved && moved.changed.length > 0 ? <p>{C.changed(moved.changed)}</p> : null}
       {others.map((other) => (
         <p key={other.end.is} className="flex flex-wrap gap-x-2">
-          <EndSentence told={other} name={name} />
+          <EndSentence told={other} name={name} onRead={onRead} />
         </p>
       ))}
       {unsureHere ? <p>{C.unsure}</p> : null}
@@ -530,7 +549,7 @@ function LastMessage({
   );
 }
 
-/** `what`: to whom, and the units with their texts. Not the words above them: the person writes those, and has read them. */
+/** `what`: to whom, the units with their texts, and what is told above it. Not the words: the person writes those, and has read them. */
 function SendButton(props: { what: string; onSend: () => void; children: ReactNode }) {
   const own = useOwnPress(props.what);
   return (
@@ -560,8 +579,18 @@ async function movedOf(ask: Ask, entryId: string): Promise<string[]> {
   return (answer.body.cards ?? []).flatMap(({ listingId, moved }) => (moved ? [listingId] : []));
 }
 
-function EndSentence({ told, name }: { told: Told; name: string }) {
+/** Marked where the sentence is drawn: what the drawer had reason not to say yet was not read. */
+function useRead(told: Told | undefined, onRead: (told: Told) => void) {
+  useEffect(() => {
+    // One that reached the customer is said whether it was read or not.
+    if (told && !reached(told) && !told.unseen && !told.readIn) onRead(told);
+  }, [told, onRead]);
+}
+
+function EndSentence(props: { told: Told; name: string; onRead: (told: Told) => void }) {
+  const { told, name } = props;
   const { end } = told;
+  useRead(told, props.onRead);
   const talk = (
     <TouchTarget phoneOnly>
       <Link

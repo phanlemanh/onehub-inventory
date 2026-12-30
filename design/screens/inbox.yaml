@@ -37,6 +37,7 @@ nut:
     setEntrySide,
     attachUnitCard,
     addPhotoFromConversation,
+    sendListings,
   ]
 nut_chung: []
 # The state of the brokerage's Zalo comes through a narrow door of this row (AC-8), not as a MessagingChannel.

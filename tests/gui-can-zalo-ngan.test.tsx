@@ -12,7 +12,10 @@ import { FRAME_COPY } from "@/components/templates/frame-copy";
 import type { Role } from "@/generated/ontology";
 import { ROLES } from "@/modules/identity";
 import { SessionRoles } from "@/modules/identity/ui";
+import type { SendEnd } from "@/modules/messaging/ui/send/send";
+import type { CardStop, NotSentReason } from "@/modules/messaging/conversation";
 import type { RelationView, ZaloPeople as Read } from "@/modules/messaging/relation";
+import type { PlaceRefusal } from "@/modules/messaging/tasks";
 import { SendToCustomers } from "@/modules/messaging/ui";
 import { InboxDrafts } from "@/modules/messaging/ui/inbox/drafts";
 import { doors, OFFER, view, type Answers } from "@/modules/messaging/ui/person/fixture";
@@ -594,12 +597,177 @@ describe("a customer never gets a unit twice without the person knowing (E6)", (
     expect(ids(), "it became another message").toBe(1);
     expect(foot()).toContain(WENT);
   });
-  it.each(SAME)("sent, %s: it is said, and the same message is not offered", async (_, way) => {
-    await pressed(SENT);
-    await way();
-    expect(foot(), "nobody says that it went").toContain(WENT);
-    expect(offers(/^Gửi \d/), "the same message is offered again").toBe(false);
-    expect(sent()).toHaveLength(1);
+  it.each(SAME.slice(0, 2))(
+    "sent, %s: it is said, and the same message is not offered",
+    async (_, way) => {
+      await pressed(SENT);
+      await way();
+      expect(foot(), "nobody says that it went").toContain(WENT);
+      expect(offers(/^Gửi \d/), "the same message is offered again").toBe(false);
+      expect(sent()).toHaveLength(1);
+    },
+  );
+
+  /** AC-6: once its end was seen, the next press is a new message, though the units, the words and the buyer are the same. */
+  const LATER: [string, () => Promise<unknown>][] = [
+    ...SAME.slice(2),
+    [
+      "closed, opened for another unit, and opened for the same ones again",
+      async () => {
+        await click(tab("Chép hoặc chia sẻ"));
+        await tick("0703");
+        await tick("1304");
+        await reopen(1, "0601");
+        await click(tab("Chép hoặc chia sẻ"));
+        await tick("0601");
+        await reopen(2, "0703", "1304");
+      },
+    ],
+  ];
+  it.each(
+    LATER.flatMap(([name, way]) => [
+      ["sent", name, way, { state: "done" }, WENT] as const,
+      ["nobody can tell", name, way, { state: "unclear" }, MAYBE] as const,
+    ]),
+  )(
+    "%s, %s: it is said above the button, and a press is a new message",
+    async (_, _name, way, end, said) => {
+      answers["GET /tasks/t"] = end;
+      answers[SEND] = SENT;
+      await page("BuyerAgent", CONNECTED, ["0703", "1304"]);
+      await choose("[Tên] M");
+      await click(button(TWO), 4_000);
+      expect(foot(), "the scene: another end").toContain(said);
+      expect(offers(TWO), "the button stands there though the drawer never closed").toBe(false);
+      await way();
+      expect(foot(), "nobody says what became of the one before").toContain(said);
+      expect(offers(TWO), "what was read once keeps the button away").toBe(true);
+      const before = ids();
+      await again();
+      expect(ids(), "the press is still the message before").toBe(before + 1);
+      expect(sent(), "one press became two messages").toHaveLength(before + 1);
+    },
+  );
+
+  /** Every end after which the customer has nothing: the answer to the press, what the task says, the sentence. */
+  const NOTHING_WENT: [string, Answers[string], object | null, string][] = [
+    ["refused", { httpStatus: 409, why: "locked" }, null, "Chưa nhắn được cho khách này."],
+    ["not sent", SENT, { state: "not-done", why: "refused" }, "Chưa đi: Zalo từ chối tin này."],
+    [
+      "no longer theirs to write to",
+      { httpStatus: 404, why: "not-found" },
+      null,
+      "Bạn không còn gửi được cho khách này.",
+    ],
+  ];
+  it.each(NOTHING_WENT)(
+    "%s: it stands there until the drawer closes, and the next opening offers the same message",
+    async (_, answer, end, said) => {
+      if (end) answers["GET /tasks/t"] = end as Answers[string];
+      answers[SEND] = answer;
+      await page("BuyerAgent", CONNECTED, ["0703", "1304"]);
+      await choose("[Tên] M");
+      await click(button(TWO), 4_000);
+      for (const way of ["the other lane and back", "another buyer and back"]) {
+        await SAME.find(([name]) => name === way)![1]();
+        expect(foot(), `${way}: nobody says that nothing went`).toContain(said);
+      }
+      await reopen(2);
+      expect(foot(), "an answer they have read is said again").not.toContain(said);
+      expect(offers(TWO), "what was read once keeps the button away").toBe(true);
+      const before = ids();
+      await again();
+      expect(ids(), "the scene: nothing was sent again").toBe(before + 1);
+    },
+  );
+
+  describe("a message went, and what comes after it does not make that forgotten", () => {
+    const THREE = "Gửi 3 căn cho [Tên] M";
+    const NO = { httpStatus: 409, why: "locked" };
+    it.each(NOTHING_WENT)("the next one, with a unit more: %s", async (_, answer, end, said) => {
+      await pressed(SENT);
+      await reopen(3, "0601");
+      if (end) answers["GET /tasks/t"] = end as Answers[string];
+      answers[SEND] = answer;
+      await again(THREE);
+      expect(foot(), "the scene: another end").toContain(said);
+      await reopen(3);
+      expect(offers(THREE), "the scene: nothing is offered").toBe(true);
+      expect(foot(), "a unit comes twice, and nobody says so").toContain(WENT);
+    });
+    it("the same units with other words, refused", async () => {
+      await pressed(SENT);
+      write("Chị xem thêm");
+      await pass(1_000);
+      answers[SEND] = NO;
+      await again();
+      expect(foot(), "the scene: it was not refused").toContain("Chưa nhắn được");
+      await reopen(2);
+      expect(foot(), "a unit comes twice, and nobody says so").toContain(WENT);
+    });
+    it("the drawer opened for other units meanwhile", async () => {
+      await pressed(SENT);
+      await click(tab("Chép hoặc chia sẻ"));
+      await tick("0703");
+      await tick("1304");
+      await reopen(1, "0601");
+      expect(foot(), "it speaks of units that are not here").not.toContain("Đã chuyển");
+      await reopen(3, "0703", "1304");
+      expect(offers(THREE), "the scene: nothing is offered").toBe(true);
+      expect(foot(), "a unit comes twice, and nobody says so").toContain(WENT);
+    });
+    it("another unit went by itself: both are said to have gone", async () => {
+      await pressed(SENT);
+      await click(tab("Chép hoặc chia sẻ"));
+      await tick("0703");
+      await tick("1304");
+      await reopen(1, "0601");
+      await again("Gửi 1 căn cho [Tên] M");
+      await click(tab("Chép hoặc chia sẻ"));
+      await tick("0601");
+      await reopen(2, "0703", "1304");
+      expect(foot(), "a unit comes twice, and nobody says so").toContain(WENT);
+    });
+    it("one before it that nobody knows the end of is still said beside it", async () => {
+      await pressed("broken");
+      await click(tab("Chép hoặc chia sẻ"));
+      await tick("0703");
+      await tick("1304");
+      await reopen(1, "0601");
+      await again("Gửi 1 căn cho [Tên] M");
+      await reopen(3, "0703", "1304");
+      expect(foot(), "that the last one went hides the one before").toContain(MAYBE);
+      expect(foot(), "a unit comes twice, and nobody says so").toContain("Đã chuyển 1 căn");
+    });
+    it("the next one with the same units, and nobody knows its end until another screen shows it", async () => {
+      await pressed(SENT);
+      write("Chị xem thêm");
+      await pass(1_000);
+      answers[SEND] = "broken";
+      await click(button(TWO), 60_000);
+      await reopen(3, "0601");
+      expect(foot(), "a unit comes twice, and nobody says so").toContain(WENT);
+      expect(foot(), "a unit may come twice, and nobody says so").toContain(MAYBE);
+    });
+  });
+
+  it("it did not go, while the drawer spoke of another message: it is read only once it was on the screen", async () => {
+    answers["GET /tasks/t"] = { state: "not-done", why: "refused" };
+    await pressed("broken");
+    write("Chị xem thêm");
+    await pass(1_000);
+    let come = (_: Awaited<Answers[string]>) => {};
+    const later = new Promise((done) => (come = done));
+    answers[SEND] = (() => later) as unknown as Answers[string];
+    await click(button(TWO));
+    await click(tab("Chép hoặc chia sẻ"));
+    come(SENT as Awaited<Answers[string]>);
+    await pass(4_000);
+    await reopen(2);
+    expect(foot(), "the scene: the message before is not the one spoken of").toContain(UNSURE);
+    await reopen(2);
+    write("Chị xem nữa");
+    expect(foot(), "it did not go, and nobody ever said so").toContain("Chưa đi");
   });
 
   /** Ways to another message with a unit of the one before in it. */
@@ -773,6 +941,27 @@ describe("a customer never gets a unit twice without the person knowing (E6)", (
       await openDrawer(2);
       expect(foot(), "a unit may come twice, and nobody says so").toContain(MAYBE);
     });
+    it("the finger is on the button as the half hour ends: that press sends nothing, the next one is a new message", async () => {
+      await pressed("broken");
+      const [now, minute] = [Date.now(), 60_000];
+      const clock = vi.spyOn(Date, "now");
+      clock.mockImplementation(() => now + 29 * minute);
+      await pass(29 * minute);
+      expect(foot(), "the scene: the half hour is over too soon").toContain(UNSURE);
+      const [under, before] = [button(TWO), ids()];
+      fireEvent.pointerDown(under);
+      clock.mockImplementation(() => now + 31 * minute);
+      await pass(2 * minute);
+      expect(foot(), "a unit may come twice, and nobody says so").toContain(MAYBE);
+      expect(button(TWO), "the scene: it is another button by now").toBe(under);
+      fireEvent.click(under);
+      await pass(4_000);
+      expect(ids(), "a press under the promise of the one before became another message").toBe(
+        before,
+      );
+      await click(button(TWO), 4_000);
+      expect(ids(), "once the warning is read, the next press is no new message").toBe(before + 1);
+    });
     it("the page slept through it: the first press sends nothing, it takes the promise back", async () => {
       await pressed("broken");
       const before = sent().length;
@@ -783,6 +972,8 @@ describe("a customer never gets a unit twice without the person knowing (E6)", (
         before,
       );
       expect(foot()).toContain(MAYBE);
+      // The warning has only just come up: a press at once is not one of somebody who read it, and is not taken (own-press.ts).
+      await pass(1_000);
       await again();
       expect(ids(), "the scene: it is still the same message").toBe(2);
     });
@@ -858,6 +1049,407 @@ describe("a customer never gets a unit twice without the person knowing (E6)", (
       await comeBack(app, "0703");
       expect(offers("Gửi 1 căn cho [Tên] M"), "the scene: nothing is offered").toBe(true);
       expect(foot(), "a unit comes twice, and nobody says so").toContain(WENT);
+    });
+    it.each(NOTHING_WENT)(
+      "%s, and they read it: the same units may be sent again",
+      async (_, answer, end, said) => {
+        if (end) answers["GET /tasks/t"] = end as Answers[string];
+        const app = await start(answer);
+        await pass(4_000);
+        expect(foot(), "the scene: it was not said").toContain(said);
+        await comeBack(app, "0703", "1304");
+        expect(foot(), "an answer they have read is said again").not.toContain(said);
+        expect(offers(TWO), "what was read once keeps the button away").toBe(true);
+      },
+    );
+    it.each(NOTHING_WENT)(
+      "%s while they were away: it is said once, and not in the opening after that",
+      async (_, answer, end, said) => {
+        if (end) answers["GET /tasks/t"] = end as Answers[string];
+        let come = (_: Awaited<Answers[string]>) => {};
+        const later = new Promise((done) => (come = done));
+        const app = await start((() => later) as unknown as Answers[string]);
+        app.rerender(<App here={false} />);
+        await pass();
+        come(answer as Awaited<Answers[string]>);
+        await comeBack(app, "0703", "1304");
+        expect(foot(), "nothing went, and nobody says so").toContain(said);
+        await reopen(2);
+        expect(foot(), "an answer they have read is said again").not.toContain(said);
+        expect(offers(TWO), "what was read once keeps the button away").toBe(true);
+      },
+    );
+    /** Every end a message can have, by its type: one that is added and not written here does not compile. */
+    const ENDS: Record<SendEnd["is"], { answer: Answers[string]; end?: Answers[string] }> = {
+      sent: { answer: SENT },
+      "not-sent": { answer: SENT, end: { state: "not-done", why: "refused" } },
+      unclear: { answer: SENT, end: { state: "unclear" } },
+      unsure: { answer: "broken" },
+      moved: {
+        answer: {
+          httpStatus: 409,
+          why: "units-moved",
+          units: [{ listingId: "u3", gone: "removed" }],
+        },
+      },
+      "customer-moved": { answer: { httpStatus: 404, why: "not-found" } },
+      refused: { answer: { httpStatus: 409, why: "locked" } },
+    };
+    const WAYS: [string, (app: ReturnType<typeof render>, ...codes: string[]) => Promise<void>][] =
+      [
+        ["stays", async () => {}],
+        [
+          "goes to the other lane and back",
+          async () => {
+            await click(tab("Chép hoặc chia sẻ"));
+            await click(tab("Zalo của sàn"));
+          },
+        ],
+        [
+          "goes to another buyer and back",
+          async () => {
+            await choose("[Tên] M2");
+            await choose("[Tên] M");
+          },
+        ],
+        [
+          "closes the drawer and opens it",
+          async () => {
+            act(() => window.history.back());
+            await pass(1_000);
+            const strip = document.querySelector<HTMLElement>('[data-place="strip"]')!;
+            // A unit that is gone left the selection: the button counts what is left.
+            await click(within(strip).getByRole("button", { name: /^Gửi cho khách/ }));
+          },
+        ],
+        ["leaves the screen and comes back", (app, ...codes) => comeBack(app, ...codes)],
+      ];
+    /** The law: whenever a press is offered over a unit the customer has, the drawer says that it went. */
+    const isSaid = (how: string) => {
+      if (offers(/^Gửi \d+ căn cho/))
+        expect(foot(), `${how}: a unit comes twice, and nobody says so`).toContain("Đã chuyển");
+    };
+    it.each(
+      (Object.keys(ENDS) as SendEnd["is"][]).flatMap((is) =>
+        WAYS.map(([way, go]) => [is, way, go] as const),
+      ),
+    )(
+      "two units went, the next message with one more ends in «%s», and the person %s: that they went is said",
+      async (is, way, go) => {
+        const app = await start(SENT);
+        await pass(4_000);
+        await comeBack(app, "0703", "1304", "0601");
+        isSaid("the scene");
+        const { answer, end } = ENDS[is];
+        if (end) answers["GET /tasks/t"] = end;
+        answers[SEND] = answer;
+        await click(button("Gửi 3 căn cho [Tên] M"), is === "unsure" ? 60_000 : 4_000);
+        isSaid("right after it");
+        await go(app, "0703", "1304", "0601");
+        isSaid(way);
+        // A word more makes it another message, whatever stood in place of the button.
+        write("Chị xem thêm");
+        await pass(1_000);
+        expect(offers(/^Gửi \d+ căn cho/), "the scene: nothing is offered").toBe(true);
+        isSaid(`${way}, with other words`);
+        await comeBack(app, "1304");
+        isSaid("one of them alone, later");
+        expect(foot(), "one of them alone, later: nobody says so").toContain("Đã chuyển");
+      },
+    );
+    const ids = () => new Set(sent().map(({ requestId }) => requestId)).size;
+    /** The finger is on the button while the end of the message comes in. Once they have read it, a press is a new message (AC-6). */
+    const pressWhile = async (come: () => Promise<void>, said: string) => {
+      const before = ids();
+      const under = button(TWO);
+      fireEvent.pointerDown(under);
+      await come();
+      expect(foot(), "nobody says what became of the message").toContain(said);
+      if (under.isConnected) fireEvent.click(under);
+      await pass(4_000);
+      expect(ids(), "the press meant for the message before became a second one").toBe(before);
+      expect(foot(), "it is not said any more").toContain(said);
+      await click(button(TWO), 4_000);
+      expect(ids(), "once it is read, the next press is no new message").toBe(before + 1);
+    };
+    /** They leave the screen before the answer to the press is there, and open the drawer again on the way back. */
+    const leftOnItsWay = async (...codes: string[]) => {
+      let come = (_: Awaited<Answers[string]>) => {};
+      const later = new Promise((done) => (come = done));
+      const app = await start((() => later) as unknown as Answers[string]);
+      app.rerender(<App here={false} />);
+      await pass();
+      window.history.replaceState(null, "", "/");
+      app.rerender(<App here />);
+      await pass();
+      for (const code of codes) await tick(code);
+      await openDrawer(codes.length);
+      await choose("[Tên] M");
+      return async () => {
+        answers[SEND] = SENT;
+        come(SENT as Awaited<Answers[string]>);
+        await pass(4_000);
+      };
+    };
+    it.each([
+      ["it went", { state: "done" }, WENT],
+      ["nobody can tell", { state: "unclear" }, MAYBE],
+    ])(
+      "%s, and they learn it in a drawer opened since on the same units: the press on its way down is not a second message, the next one is",
+      async (_, end, said) => {
+        answers["GET /tasks/t"] = end;
+        const come = await leftOnItsWay("0703", "1304");
+        await pressWhile(come, said);
+      },
+    );
+    it("words of their own, written again on the way back while the message is on its way: the press meant for it makes no second one", async () => {
+      let come = (_: Awaited<Answers[string]>) => {};
+      const later = new Promise((done) => (come = done));
+      answers[SEND] = (() => later) as unknown as Answers[string];
+      const app = render(<App here />);
+      await pass();
+      for (const code of ["0703", "1304"]) await tick(code);
+      await openDrawer(2);
+      await choose("[Tên] M");
+      write("Chị xem ạ");
+      await click(button(TWO));
+      app.rerender(<App here={false} />);
+      await pass();
+      window.history.replaceState(null, "", "/");
+      app.rerender(<App here />);
+      await pass();
+      for (const code of ["0703", "1304"]) await tick(code);
+      await openDrawer(2);
+      await choose("[Tên] M");
+      write("Chị xem ạ");
+      await pass();
+      await pressWhile(async () => {
+        answers[SEND] = SENT;
+        come(SENT as Awaited<Answers[string]>);
+        await pass(4_000);
+      }, WENT);
+    });
+    /** Two messages to one buyer on their way at once, each answered by itself; then the drawer stands open for one of them again. */
+    const twoOnTheirWay = async (
+      of: readonly { codes: readonly string[]; words: string | null }[],
+      back: { codes: readonly string[]; words: string | null },
+    ) => {
+      const ways: { id: string; come: () => void }[] = [];
+      answers[SEND] = (() => {
+        const id = sent().at(-1)!.requestId as string;
+        return new Promise((done) =>
+          ways.push({ id, come: () => done({ httpStatus: 201, taskId: id, entryId: "e" }) }),
+        );
+      }) as unknown as Answers[string];
+      const app = render(<App here />);
+      await pass();
+      const compose = async ({ codes, words: own }: typeof back) => {
+        for (const code of codes) await tick(code);
+        await openDrawer(codes.length);
+        await choose("[Tên] M");
+        if (own === null) return;
+        write(own);
+        await pass(1_000);
+      };
+      for (const one of of) {
+        await compose(one);
+        await click(button(/^Gửi \d+ căn cho/));
+        app.rerender(<App here={false} />);
+        await pass();
+        window.history.replaceState(null, "", "/");
+        app.rerender(<App here />);
+        await pass();
+      }
+      await compose(back);
+      return ways;
+    };
+    const BOTH = ["0703", "1304"];
+    const OWN = "Chị xem ạ";
+    const PAIRS = [
+      ["other words, back on the second", BOTH, null, BOTH, OWN, 1],
+      ["other words, back on the first", BOTH, OWN, BOTH, null, 0],
+      ["then one unit fewer, back on that one", BOTH, null, ["0703"], null, 1],
+      ["then one unit more, back on the first", ["0703"], null, BOTH, null, 0],
+    ] as const;
+    it.each(
+      PAIRS.flatMap((pair) =>
+        [
+          [0, 1],
+          [1, 0],
+        ].flatMap((order) =>
+          [
+            ["done", "done"],
+            ["unclear", "done"],
+            ["done", "unclear"],
+          ].flatMap((ends) =>
+            [0, 100].map((apart) => [pair[0], order, ends, apart, pair] as const),
+          ),
+        ),
+      ),
+    )(
+      "two on their way, %s: they end in the order %j as %j, %i ms apart, and the press on its way down is no third one",
+      async (_name, order, ends, apart, [, codes, own, nextCodes, nextOwn, at]) => {
+        const both = [
+          { codes, words: own },
+          { codes: nextCodes, words: nextOwn },
+        ];
+        const ways = await twoOnTheirWay(both, both[at]!);
+        expect(ways, "the scene: both are on their way").toHaveLength(2);
+        ways.forEach(({ id }, n) => (answers[`GET /tasks/${id}`] = { state: ends[n] }));
+        const under = button(/^Gửi \d+ căn cho/);
+        fireEvent.pointerDown(under);
+        if (apart === 0)
+          await act(async () => {
+            for (const n of order) ways[n]!.come();
+            await new Promise((done) => setImmediate(done));
+          });
+        else
+          for (const n of order) {
+            ways[n]!.come();
+            await pass(apart);
+          }
+        // Let go on whatever stands there by now.
+        const now = screen.queryByRole("button", { name: /^Gửi \d+ căn cho/ });
+        if (now) fireEvent.click(now);
+        // And at once again: nobody has read what came up by then.
+        if (now?.isConnected) await click(now, 4_000);
+        await pass(4_000);
+        expect(ids(), "the press on its way down became a third message").toBe(2);
+        expect(foot(), "nobody says what became of them").toMatch(/Đã chuyển|Chưa rõ/);
+      },
+    );
+    it.each([
+      ["it went", { state: "done" }],
+      ["it did not go", { state: "not-done", why: "refused" }],
+    ])(
+      "%s, and the drawer opened since is for another unit: it is not said of that one",
+      async (_, end) => {
+        answers["GET /tasks/t"] = end;
+        const come = await leftOnItsWay("0601");
+        await come();
+        expect(offers("Gửi 1 căn cho [Tên] M"), "another message keeps the button away").toBe(true);
+        expect(foot(), "said of a unit that was not in it").not.toMatch(/Đã chuyển|Chưa đi/);
+      },
+    );
+    /** One sentence counts the units of every message that has a unit of these in it, each unit once. */
+    it.each([
+      ["another unit by itself, then all three", ["0601"], ["0703", "1304", "0601"], 3],
+      ["another unit by itself, then one of each", ["0601"], ["0703", "0601"], 3],
+      [
+        "one of them again with another unit, then all three",
+        ["1304", "0601"],
+        ["0703", "1304", "0601"],
+        3,
+      ],
+      ["another unit by itself, then one of the two alone", ["0601"], ["1304"], 2],
+    ] as const)(
+      "two units went, %s: every unit that went is counted once",
+      async (_, next, all, n) => {
+        const app = await start(SENT);
+        await pass(4_000);
+        await comeBack(app, ...next);
+        await click(button(`Gửi ${next.length} căn cho [Tên] M`), 4_000);
+        await comeBack(app, ...all);
+        expect(offers(`Gửi ${all.length} căn cho [Tên] M`), "the scene: nothing is offered").toBe(
+          true,
+        );
+        const said = foot().match(/Đã chuyển \d+ căn/g);
+        expect(said, "a unit that went is not counted, or is counted twice").toEqual([
+          `Đã chuyển ${n} căn`,
+        ]);
+      },
+    );
+    it("two went, and with other words nobody knows the end: beside the promise of the same press it is said that they went", async () => {
+      const app = await start(SENT);
+      await pass(4_000);
+      write("Chị xem thêm");
+      await pass(1_000);
+      answers[SEND] = "broken";
+      await click(button(TWO), 60_000);
+      expect(foot()).toContain(UNSURE);
+      expect(foot(), "a unit comes twice, and nobody says so").toContain(WENT);
+      await comeBack(app, "0703", "1304");
+      expect(foot(), "a unit comes twice, and nobody says so").toContain(WENT);
+    });
+
+    // Every reason there is, by its type: one that is added and not written here does not compile.
+    const REFUSALS: Record<PlaceRefusal, true> = {
+      "day-full": true,
+      "buyer-day-full": true,
+      "not-allowed": true,
+      "never-wrote": true,
+      "number-changed": true,
+      "old-account": true,
+      asked: true,
+      "look-first": true,
+      friend: true,
+      locked: true,
+      "nothing-to-look-up": true,
+      "has-units": true,
+      "unit-moved": true,
+    };
+    it.each(Object.keys(REFUSALS))(
+      "refused for «%s», and the way is free again: the same units go, by a new press",
+      async (why) => {
+        const app = await start({ httpStatus: 409, why });
+        expect(foot(), "the scene: it was not refused").toContain("Chưa nhắn được cho khách này.");
+        const before = ids();
+        answers[SEND] = SENT;
+        await comeBack(app, "0703", "1304");
+        expect(offers(TWO), "what was read once keeps the button away").toBe(true);
+        await again();
+        expect(ids(), "the press of the refusal was used again").toBe(before + 1);
+        expect(foot()).toContain(WENT);
+      },
+    );
+    const NOT_SENT: Record<NotSentReason | CardStop, true> = {
+      refused: true,
+      offline: true,
+      waited: true,
+      "wrong-account": true,
+      "not-allowed": true,
+      unsupported: true,
+      "number-changed": true,
+      locked: true,
+      "unit-moved": true,
+      "unit-changed": true,
+      "unit-not-active": true,
+      "unit-not-ready": true,
+      "unit-not-kept": true,
+      "unit-not-theirs": true,
+    };
+    it.each(Object.keys(NOT_SENT) as (keyof typeof NOT_SENT)[])(
+      "not sent for «%s», and they read it: it is not said again, and the same units may go",
+      async (why) => {
+        answers["GET /tasks/t"] = { state: "not-done", why };
+        const app = await start(SENT);
+        await pass(4_000);
+        expect(foot(), "the scene: it was not said").toContain("Chưa đi");
+        await comeBack(app, "0703", "1304");
+        expect(foot(), "an answer they have read is said again").not.toContain("Chưa đi");
+        expect(offers(TWO), "what was read once keeps the button away").toBe(true);
+      },
+    );
+    it("refused, and still not theirs to write to: that is said in place of the button, until it is", async () => {
+      const app = await start({ httpStatus: 409, why: "locked" });
+      answers["GET /relations/m"] = { offer: OFFER, relation: view() };
+      await comeBack(app, "0703", "1304");
+      expect(offers(TWO), "a button that cannot work").toBe(false);
+      answers["GET /relations/m"] = { offer: OFFER, relation: FRIEND };
+      await comeBack(app, "0703", "1304");
+      expect(offers(TWO), "they may write again, and there is no button").toBe(true);
+    });
+    it("not sent, and it went from the conversation since: nobody says that it did not go", async () => {
+      answers["GET /tasks/t"] = { state: "not-done", why: "refused" };
+      const app = await start(SENT);
+      await pass(4_000);
+      expect(
+        within(panel()).getByRole("link", { name: "Mở cuộc trò chuyện" }),
+        "the scene: no way to the conversation",
+      ).toBeTruthy();
+      answers["GET /tasks/t"] = { state: "done" };
+      await comeBack(app, "0703", "1304");
+      expect(foot(), "it went, and is said not to have gone").not.toContain("Chưa đi");
     });
     it("other units: nothing is said of the ones before", async () => {
       await comeBack(await start(SENT), "0601");

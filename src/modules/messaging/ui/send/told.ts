@@ -16,6 +16,10 @@ export type Told = {
   unseen?: boolean;
   /** The opening of the drawer it was told in. Null: the one that comes next. */
   opening: string | null;
+  /** Which telling it is, for the button to know that there is something new to read. */
+  nth?: number;
+  /** The first opening it stood on the screen in: from then on the person has read it. */
+  readIn?: string;
   /** The id of a press that nobody answered: the message may be seen on another screen since. */
   press?: string;
   units: number;
@@ -32,17 +36,27 @@ export const same = (a: readonly string[], b: readonly string[]) =>
 export const mayHaveGone = ({ end }: Told) => end.is === "unsure" || end.is === "unclear";
 /** It went, or may have: a customer who gets a unit of it again gets it twice. */
 const REACHED = ["sent", "unsure", "unclear"];
+export const reached = ({ end }: Told) => REACHED.includes(end.is);
 /**
  * Whether what became of a message is said over these units. In the opening it was told in, always. In a later one a message that
- * reached the customer is said as long as one of its units stands there, and one that did not, of its own units only.
+ * reached the customer is said as long as one of its units stands there. One that did not is said of its own units only, and only
+ * until it was read: what stood in the way may be gone since, and the sentence stands where the button would.
  */
 export const saidOver = (told: Told, opening: string, ids: readonly string[]) =>
   (told.opening ?? opening) === opening ||
-  (REACHED.includes(told.end.is)
+  (reached(told)
     ? told.listingIds.some((id) => ids.includes(id))
-    : same(told.listingIds, ids));
+    : (told.readIn ?? opening) === opening && same(told.listingIds, ids));
+
+/** One word for all the messages here that went: how many units the customer got in them, each counted once. */
+export function wentOver(about: readonly Told[]): Told | undefined {
+  const went = about.filter(({ end }) => end.is === "sent");
+  const last = went.at(-1);
+  return last && { ...last, units: new Set(went.flatMap(({ listingIds }) => listingIds)).size };
+}
 
 export class ToldEnds {
+  private count = 0;
   /** By buyer: a message to the next one says nothing of the one before. The last one told stands last. */
   private all: ReadonlyMap<string, readonly Told[]> = new Map();
   private readonly listeners = new Set<() => void>();
@@ -58,18 +72,30 @@ export class ToldEnds {
   }
 
   tell = (next: Told) => {
-    const covers = REACHED.includes(next.end.is);
+    // Said by the next one as well: the same units went with it. That it may have gone does not say that one before it did.
+    const covers = (told: Told) =>
+      (next.end.is === "sent" || (mayHaveGone(next) && mayHaveGone(told))) &&
+      told.listingIds.every((id) => next.listingIds.includes(id));
     const kept = (this.all.get(next.contactId) ?? []).filter(
-      (told) =>
-        mayHaveGone(told) &&
-        !(covers && told.listingIds.every((id) => next.listingIds.includes(id))),
+      (told) => reached(told) && !covers(told),
     );
-    this.put(new Map(this.all).set(next.contactId, [...kept, next]));
+    this.put(new Map(this.all).set(next.contactId, [...kept, { ...next, nth: (this.count += 1) }]));
   };
 
-  /** The drawer stands open for these units: what is known to have become of other ones is let go, whoever they went to. */
+  /** It stands on the screen, in this opening. */
+  stood = (told: Told, opening: string) =>
+    this.put(
+      new Map(this.all).set(
+        told.contactId,
+        (this.all.get(told.contactId) ?? []).map((one) =>
+          one === told ? { ...one, readIn: opening } : one,
+        ),
+      ),
+    );
+
+  /** The drawer stands open for these units: that nothing came of other ones is let go, whoever they were for. */
   keepFor = (opening: string, listingIds: readonly string[]) => {
-    const stays = (told: Told) => mayHaveGone(told) || saidOver(told, opening, listingIds);
+    const stays = (told: Told) => reached(told) || saidOver(told, opening, listingIds);
     if ([...this.all.values()].flat().every((told) => told.opening !== null && stays(told))) return;
     this.put(
       new Map(

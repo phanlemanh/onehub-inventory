@@ -5,7 +5,7 @@ family: grid
 audience: staff
 status: built
 vao: listSentListings
-nut: [createShareLink]
+nut: [createShareLink, sendListings]
 nut_chung: [Lọc, Hiển thị, Toàn màn hình, Ghim]
 # Row ZL-8: what went to buyers from the brokerage's own account; a copy or a share leaves nothing here. ShareLink is that of the button.
 hien: [ConversationEntry, Contact, Listing, ShareLink, Unit]

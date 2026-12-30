@@ -63,6 +63,8 @@ describe("so-man-du-cua-vao", () => {
     expect(t.screens.find((s) => s.id === "sent")!.actions).toEqual([
       "listSentListings",
       "createShareLink",
+      // Row ZL-8 (AC-9): «Soạn lại» on a message that did not go.
+      "sendListings",
     ]);
   });
 
