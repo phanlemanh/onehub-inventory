@@ -5,9 +5,9 @@ slug: mot-hop-doi-nguoi-giu
 risk_tier: T2
 surfaces: [ui]
 screens: []
-status: draft
-approved_by:
-approved_at:
+status: approved
+approved_by: Manh Phan
+approved_at: 2026-12-30
 design_doc: _acceptance/mot-hop-doi-nguoi-giu/design.md
 owner: Phan Le Manh
 ---
