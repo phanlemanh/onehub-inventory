@@ -67,6 +67,17 @@ async function openToday(page: Page, zalo: string, doors: Doors = {}): Promise<C
   await expect(writers(page).first()).toBeVisible();
   return got;
 }
+/**
+ * Waits until Today listens for the network. Its part of the page is taken over after the root's mark, and a button carries React's
+ * mark before the listening starts, so `pageReady` cannot tell: an event sent in between is heard by nobody. The page is told again
+ * until it asks once; what a test measures is the one event it sends after this.
+ */
+async function hearsNetwork(page: Page, got: Call[]): Promise<void> {
+  await expect(async () => {
+    await page.evaluate(() => window.dispatchEvent(new Event("online")));
+    expect(got.map(({ door }) => door)).toContain("GET /asks");
+  }, "Today never asks for its marks when the network is back").toPass({ timeout: 5_000 });
+}
 const buttonsOf = async (page: Page) => {
   const all = await drawer(page).getByRole("button").allInnerTexts();
   const ways = [SEND, "Gửi lại", "Tìm trên Zalo", "Kết bạn"];
@@ -553,6 +564,7 @@ test("long names, long messages and an address without a space: all of it stays 
     }),
   });
   const id = (await page.locator("[data-listing]").first().getAttribute("data-listing"))!;
+  await hearsNetwork(page, got);
   marks[id] = {
     ...{ kind: "replied", at: ago(20), from: names[0] },
     reply: { contactId: "a", seq: 1, wroteAt: ago(30), body: "text", text: reply },
@@ -590,10 +602,11 @@ test("a long answer on a tablet held upright: its line is cut with «…», and 
   test.skip(width(page) !== 1024, "it sets sizes of its own");
   const reply = `${LAST} ${"Chị nói thêm cho rõ. ".repeat(12)}`;
   const marks: Record<string, object> = {};
-  await openToday(page, "asked", {
+  const got = await openToday(page, "asked", {
     "GET /asks": () => ({ zalo: "connected", reach: Object.keys(marks), marks }),
   });
   const id = (await page.locator("[data-listing]").first().getAttribute("data-listing"))!;
+  await hearsNetwork(page, got);
   marks[id] = {
     ...{ kind: "replied", at: ago(20), from: "[Tên] A" },
     reply: { contactId: "a", seq: 1, wroteAt: ago(30), body: "text", text: reply },
