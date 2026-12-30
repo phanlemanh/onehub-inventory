@@ -1,11 +1,11 @@
 // Hand-over count between the two runs of the register-driven suite (row 1s, _acceptance/ci-co-postgres AC-4; Ngoài-4
 // of row 1r), and passed tests per file. Reads the JSON reports `make ci-db` writes into one folder:
 //   khong-phien.json — signed-out run (main configuration), co-phien.json — signed-in run (playwright.db.config.ts),
-//   bai-db.json      — database tests (vitest), optional: absent when the step did not run. In two halves they are
-//                      bai-db-1.json and bai-db-2.json (_acceptance/ci-bai-db-ba-luong), read as one report: one half
-//                      without the other is red (`thieu bao cao:`), so is a file both halves ran. A half longer than
-//                      HALF_WARN_MINUTES prints a GitHub warning and changes no exit code.
-// Row 1w: the signed-in run may come in parts, co-phien-<size>-<half>.json, each in a sub-folder of its own (one CI
+//   bai-db.json      — database tests (vitest), optional: absent when the step did not run. In four parts they are
+//                      bai-db-1.json … bai-db-4.json (_acceptance/ci-e2e-db-muoi-lam-phan), read as one report: some
+//                      without the others is red (`thieu bao cao:`), so is a file two parts ran. A part longer than
+//                      PART_WARN_MINUTES prints a GitHub warning and changes no exit code.
+// Row 1w: the signed-in run may come in parts, co-phien-<size>-<number>.json, each in a sub-folder of its own (one CI
 // artifact per part); they are read as one report. A report name found twice is red (`bao cao trung phan:`).
 //
 //   node tests/e2e-db/dem-giao-nhan.ts <folder> [--tep-bai <list>]
@@ -155,6 +155,24 @@ export function testFiles(
   return [...new Set(all)].sort();
 }
 
+/** The screen size a project runs at, or null for the two sign-in setups. */
+const sizeOf = (project: string) => /^(?:co-phien-|vai-)?(\d+)$/.exec(project)?.[1] ?? null;
+
+/**
+ * The files of `files` with no test at one of the sizes, as `tep vang o kho <size>: <file>`. A test that is skipped
+ * counts: some files are measured at one size and leave the others out on purpose. Passed tests are added up over the
+ * sizes (filesWithoutPass), so without this a file lost at one size alone would go unseen.
+ */
+export function lostAtSize(files: string[], signedIn: PwReport): string[] {
+  const seen = new Set(rows(signedIn).map((r) => `${sizeOf(r.project)} ${specPath(r.file)}`));
+  return SIZES.flatMap((s) =>
+    files.filter((f) => !seen.has(`${s} ${f}`)).map((f) => `tep vang o kho ${s}: ${f}`),
+  );
+}
+
+/** A Playwright file name as a path of the repository. */
+const specPath = (file: string) => join("tests/e2e-db", file.replace(/^.*tests\/e2e-db\//, ""));
+
 /** Files of `files` with no passed test in `passed`. */
 export function filesWithoutPass(files: string[], passed: Map<string, number>): string[] {
   return files.filter((f) => (passed.get(f) ?? 0) === 0);
@@ -165,8 +183,8 @@ interface VitestReport {
   testResults: { name: string; endTime: number; assertionResults: { status: string }[] }[];
 }
 
-/** A half of the database tests longer than this is near the 90 minutes of its CI part: split the files again. */
-const HALF_WARN_MINUTES = 65;
+/** A part of the database tests longer than this gets a warning: the files may need splitting again. */
+const PART_WARN_MINUTES = 120;
 
 /** Minutes from the start of a Vitest run to the end of its last file. */
 function reportMinutes(report: VitestReport): number {
@@ -174,14 +192,18 @@ function reportMinutes(report: VitestReport): number {
   return (end - report.startTime) / 60_000;
 }
 
-/** A signed-in report: the whole run (`co-phien.json`) or one part (`co-phien-<size>-<half>.json`, row 1w). */
+/** A signed-in report: the whole run (`co-phien.json`) or one part (`co-phien-<size>-<number>.json`, row 1w). */
 const SIGNED_IN_REPORT = /^co-phien(-\d+-\d)?\.json$/;
-/** The database tests' reports when they come in two halves. */
-const DB_HALVES = ["bai-db-1.json", "bai-db-2.json"];
+/** The extra run of the photo files (ci-db.sh, PHAN_ANH): never proof that a file ran in the parts of 1440. */
+const PHOTO_REPORT = "co-phien-1440-9.json";
+/** The screen sizes every signed-in test file runs at (playwright.db.config.ts). */
+const SIZES = ["360", "414", "1024", "1440"];
+/** The database tests' reports when they come in parts. */
+const DB_PARTS = ["bai-db-1.json", "bai-db-2.json", "bai-db-3.json", "bai-db-4.json"];
 const KNOWN_REPORT = (name: string) =>
   name === "khong-phien.json" ||
   name === "bai-db.json" ||
-  DB_HALVES.includes(name) ||
+  DB_PARTS.includes(name) ||
   SIGNED_IN_REPORT.test(name);
 
 /**
@@ -207,9 +229,9 @@ export function findReports(folder: string): { byName: Map<string, string>; twic
   const parts = [...byName.keys()].filter((n) => SIGNED_IN_REPORT.test(n) && n !== "co-phien.json");
   if (byName.has("co-phien.json") && parts.length > 0)
     twice.push(`bao cao trung phan: co-phien.json cung ${parts.join(", ")}`);
-  const halves = DB_HALVES.filter((n) => byName.has(n));
-  if (byName.has("bai-db.json") && halves.length > 0)
-    twice.push(`bao cao trung phan: bai-db.json cung ${halves.join(", ")}`);
+  const dbParts = DB_PARTS.filter((n) => byName.has(n));
+  if (byName.has("bai-db.json") && dbParts.length > 0)
+    twice.push(`bao cao trung phan: bai-db.json cung ${dbParts.join(", ")}`);
   return { byName, twice };
 }
 
@@ -225,11 +247,15 @@ function main(folder: string, list?: string[]): number {
     ...(byName.has("khong-phien.json") ? [] : ["khong-phien.json"]),
     ...(signedInFiles.length > 0 ? [] : ["co-phien.json"]),
   ];
-  const dbHalves = DB_HALVES.filter((n) => byName.has(n));
-  const lostHalves = dbHalves.length > 0 ? DB_HALVES.filter((n) => !byName.has(n)) : [];
-  if (need.length > 0 || lostHalves.length > 0) {
+  const dbParts = DB_PARTS.filter((n) => byName.has(n));
+  // Signed-in reports in parts come from CI's parts, and those run the database tests too: all four reports or none is
+  // no longer a choice there. A whole signed-in report may still stand without database tests.
+  const inParts = signedInFiles.some((f) => f !== "co-phien.json");
+  const wantParts = dbParts.length > 0 || (inParts && !byName.has("bai-db.json"));
+  const lostParts = wantParts ? DB_PARTS.filter((n) => !byName.has(n)) : [];
+  if (need.length > 0 || lostParts.length > 0) {
     for (const f of need) console.log(`thieu bao cao: ${join(folder, f)}`);
-    for (const f of lostHalves) console.log(`thieu bao cao: ${f}`);
+    for (const f of lostParts) console.log(`thieu bao cao: ${f}`);
     return 1;
   }
   const read = <T>(f: string) => JSON.parse(readFileSync(byName.get(f)!, "utf8")) as T;
@@ -245,27 +271,27 @@ function main(folder: string, list?: string[]): number {
   // Passed tests per file, from the reports — a name in a log does not prove a file ran.
   const perSpec = new Map<string, number>();
   for (const r of rows(signedIn)) {
-    const f = join("tests/e2e-db", r.file.replace(/^.*tests\/e2e-db\//, ""));
+    const f = specPath(r.file);
     perSpec.set(f, (perSpec.get(f) ?? 0) + (r.outcome === "passed" ? 1 : 0));
   }
   const perDb = new Map<string, number>();
-  const dbReports = byName.has("bai-db.json") ? ["bai-db.json"] : dbHalves;
+  const dbReports = byName.has("bai-db.json") ? ["bai-db.json"] : dbParts;
   for (const name of dbReports) {
     const report = read<VitestReport>(name);
     for (const t of report.testResults) {
       const f = relative(root, t.name);
       if (perDb.has(f)) {
-        console.log(`bao cao trung phan: ${f} o ca hai nua`);
+        console.log(`bao cao trung phan: ${f} o hai phan`);
         red = true;
       }
       perDb.set(f, t.assertionResults.filter((a) => a.status === "passed").length);
     }
     const minutes = reportMinutes(report);
-    if (DB_HALVES.includes(name) && minutes > HALF_WARN_MINUTES) {
-      const half = basename(name, ".json");
+    if (DB_PARTS.includes(name) && minutes > PART_WARN_MINUTES) {
+      const part = basename(name, ".json");
       const shown = (Math.ceil(minutes * 10) / 10).toFixed(1);
       console.log(
-        `::warning::${half} dai ${shown} phut, qua moc ${HALF_WARN_MINUTES}: chia lai hai nua`,
+        `::warning::${part} dai ${shown} phut, qua moc ${PART_WARN_MINUTES}: can nhac chia lai`,
       );
     }
   }
@@ -284,6 +310,18 @@ function main(folder: string, list?: string[]): number {
       console.log(`tep khong co bai dat: ${f}`);
       red = true;
     }
+  }
+
+  // The photo files run a second time at 1440: that report is left out here.
+  const ownRuns: PwReport = {
+    suites: signedInFiles
+      .filter((f) => f !== PHOTO_REPORT)
+      .flatMap((f) => read<PwReport>(f).suites),
+  };
+  const specs = testFiles(root, "tests/e2e-db", /\.spec\.ts$/, list);
+  for (const line of lostAtSize(specs, ownRuns)) {
+    console.log(line);
+    red = true;
   }
 
   for (const line of [...c.roi, ...c.doNham]) console.log(line);
