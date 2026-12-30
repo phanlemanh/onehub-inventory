@@ -90,16 +90,27 @@ export const ANSWERERS = `
            or a.unsure = 'number-changed'
            or (a.unsure = 'claimed-other-person'
                and exists (select from conversation_entries c where c.conversation_id = a.id and c.kind = 'confirm'))))`;
-/** For each question, the newest words of its owner that came after it; `seq` counts over all the conversations of the owner. */
+/**
+ * For each question, the newest words of its owner that came after it, and none that a team lead placed with the buying: whoever
+ * keeps the unit and looks after the buyer reads those too. `seq` counts over all the conversations of the owner.
+ */
 const REPLIES = `
   select v.contact_id::text as "contactId", r.seq::text as seq, r.wrote_at as at, r.body, r.text
     from conversation_entries e join conversations v on v.id = e.conversation_id
    cross join lateral (
      select i.seq, i.wrote_at, i.body, i.text from conversation_entries i
       where i.conversation_id in (${ANSWERERS})
-        and i.kind = 'in' and i.seq > e.seq and i.wrote_at > e.wrote_at
+        and i.kind = 'in' and i.transaction_side <> 'buyer' and i.seq > e.seq and i.wrote_at > e.wrote_at
       order by i.wrote_at desc, i.seq desc limit 1) r
    where e.id = any ($1::uuid[])`;
+
+/** Of the people these questions were put to, whose words wait for a team lead to say which side they belong to. */
+const HELD = `
+  select distinct v.contact_id::text as id
+    from conversation_entries e join conversations v on v.id = e.conversation_id
+   where e.id = any ($1::uuid[])
+     and v.contact_id in (select h.contact_id from conversations h where h.id in (select app.messaging_unclear()))
+     and exists (select from (${ANSWERERS}) h where h.id in (select app.messaging_unclear()))`;
 
 type Asked = Ask & { id: string };
 type Unit = { listingId: string; ownerContactIds: string[] };
@@ -168,6 +179,8 @@ export async function readAsks(
       ...(text !== null && { text }),
     }),
   );
+  const held = await client.query(HELD, [asked]);
+  const heldOf = new Set((held.rows as { id: string }[]).map(({ id }) => id));
   const { state: channel } = state.channel;
   const zalo = channel === "not-connected" ? null : channel;
   const briefs = zalo
@@ -177,7 +190,7 @@ export async function readAsks(
   const marks: Record<string, AskMark> = {};
   for (const { listingId, ownerContactIds } of units) {
     const round = rounds.get(listingId);
-    const mark = round && markOf(round.asks, replies, round.start, ownerContactIds.length);
+    const mark = round && markOf(round.asks, replies, round.start, ownerContactIds.length, heldOf);
     if (mark) marks[listingId] = mark;
   }
   return {
@@ -210,15 +223,13 @@ async function talkWith(
   const { rows } = await client.query(
     `select v.id::text as chosen from conversations v ${UNSURE("v")} where v.contact_id = $1
       order by ${byCertainty("k.unsure")}, (v.account is not distinct from $2 and v.phone_changed_at is null) desc,
-               (v.last_in_seq is not null or ${FRIEND}) desc,
-               v.last_in_seq is null,
-               ${FRIEND} desc, v.last_entry_at desc nulls last, v.id limit 1`,
+               (app.messaging_wrote(v.id) or ${FRIEND}) desc,
+               not app.messaging_wrote(v.id), ${FRIEND} desc,
+               (select max(s.last_entry_at) from conversation_sides s where s.conversation_id = v.id) desc nulls last, v.id limit 1`,
     [contactId, account],
   );
   const chosen = (rows as { chosen: string }[])[0]?.chosen;
-  return chosen
-    ? readConversation(client, contactId, { conversation: chosen }, replies)
-    : "not-found";
+  return chosen ? readTalk(client, contactId, chosen, replies) : "not-found";
 }
 
 /** The conversation the drawer shows: what is read and what is sent stay with it, as long as it is one of this owner's. */
@@ -232,8 +243,18 @@ async function talkShown(
     "select 1 as theirs from conversations where id = $1 and contact_id = $2",
     [conversationId, contactId],
   );
-  if (rows.length === 0) return "not-found";
-  return readConversation(client, contactId, { conversation: conversationId }, replies);
+  return rows.length > 0 ? readTalk(client, contactId, conversationId, replies) : "not-found";
+}
+
+/** It was there a moment ago: whoever lost it meanwhile has no conversation here, whatever the reason. */
+async function readTalk(
+  client: DbClient,
+  contactId: string,
+  conversation: string,
+  replies: Parameters<typeof readConversation>[3],
+) {
+  const talk = await readConversation(client, contactId, { conversation }, replies);
+  return talk === "assignment-paused" ? "not-found" : talk;
 }
 
 /** What a press would be answered now. The database knows only that the channel is not ready; its state says what to call that. */
@@ -244,7 +265,7 @@ async function maySend(
   { state }: ChannelState,
 ): Promise<{ block: AskView["talk"]["block"] | "not-allowed"; opens: boolean }> {
   const { rows } = await client.query(
-    `select app.messaging_may_send($1, $2) as why, v.last_in_seq is not null or ${FRIEND} as opens
+    `select app.messaging_may_send($1, $2) as why, app.messaging_wrote(v.id) or ${FRIEND} as opens
        from conversations v where v.id = $1`,
     [conversationId, listingId],
   );

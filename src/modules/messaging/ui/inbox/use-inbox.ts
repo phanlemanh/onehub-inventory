@@ -35,6 +35,8 @@ type Shown = {
   /** There is no conversation here to read; `gone`: there was one a moment ago. */
   missing: boolean;
   gone: boolean;
+  /** Missing because an assignment stands still: the person is a buyer (row ZL-8a). */
+  paused: boolean;
   /** What the last answer about each was; one that is well says nothing about the other. */
   problems: Record<Asked, Problem | null>;
 };
@@ -44,6 +46,7 @@ const NOTHING: Shown = {
   conversation: null,
   missing: false,
   gone: false,
+  paused: false,
   problems: { list: null, talk: null },
 };
 /** The one that asks most of the person comes first. */
@@ -151,6 +154,7 @@ class InboxFeed {
       conversation: before,
       missing: false,
       gone: false,
+      paused: false,
       ...this.told("talk", null),
     });
     clearTimeout(this.timers.talk);
@@ -223,7 +227,13 @@ class InboxFeed {
         this.seen.set(next.id, lastSeq(answer.body));
         this.read.set(key, next);
         this.drafts.seen(next.entries);
-        this.show({ conversation: next, missing: false, gone: false, ...this.told("talk", null) });
+        this.show({
+          conversation: next,
+          missing: false,
+          gone: false,
+          paused: false,
+          ...this.told("talk", null),
+        });
         const moved = lastSeq(before) !== lastSeq(next) || before?.status !== next.status;
         const isUnknown = this.wantsEverybody && this.shown.inbox?.everyOwner === false;
         if (before ? moved : isUnknown) void this.readList();
@@ -250,6 +260,7 @@ class InboxFeed {
           conversation: null,
           missing: true,
           gone,
+          paused: answer.rule === "assignment-paused",
           ...this.told("talk", null),
         });
       } else this.fail("talk", answer.why);
@@ -261,6 +272,9 @@ class InboxFeed {
   private fail(of: Asked, why: Problem | "not-found" | "conflict") {
     if (this.left) return;
     if (why === "signed-out" || why === "forbidden") return this.shutOut(of, why);
+    // A door that cannot be reached says nothing of a session that ended or a role that is gone: only an answer lifts that.
+    const { [of]: standing } = this.shown.problems;
+    if (standing === "signed-out" || standing === "forbidden") return;
     this.show(this.told(of, why === "not-found" || why === "conflict" ? "error" : why));
   }
 
@@ -409,19 +423,32 @@ class InboxFeed {
     await this.refresh();
     return answer.ok ? { ok: true } : { ok: false, why: answer.why };
   }
+  /** Says which side of a deal a line belongs to (row ZL-8a). */
+  place = async (entryId: string, side: "list" | "buyer"): Promise<Done> => {
+    const talk = this.shown.conversation;
+    if (!talk) return { ok: false, why: "not-found" };
+    const answer = await this.ask(`/conversations/${talk.id}/entries/${entryId}`, "PATCH", {
+      side,
+    });
+    this.tooLate();
+    await this.refresh();
+    return answer.ok ? { ok: true } : { ok: false, why: answer.rule ?? answer.why };
+  };
   finish = () => this.mark("done");
   reopen = () => this.mark("open");
 
   /** Looks one number up, by its place among the owner's numbers, and waits for how it ends. */
-  find = (contactId: string, phone: number) => this.lookUp({ contactId, phone });
+  find = (contactId: string, phone: number, named?: (tail: string) => void) =>
+    this.lookUp({ contactId, phone }, named);
   /** The number this conversation still has to be checked by. */
-  findHere = (conversationId: string) => this.lookUp({ conversationId });
-  private async lookUp(what: Sought): Promise<Lookup> {
-    const { end, placed } = await placeLookup(this.ask, what);
+  findHere = (conversationId: string, named?: (tail: string) => void) =>
+    this.lookUp({ conversationId }, named);
+  private async lookUp(what: Sought, named?: (tail: string) => void): Promise<Lookup> {
+    const { end, placed } = await placeLookup(this.ask, what, named);
     if (end === "signed-out") this.fail("list", end);
     // Not one's owner any more, or not one's role: the doors say which.
     if (placed || end === "forbidden") void this.refresh();
-    else if (end === "day-full") void this.readList();
+    else if (end === "day-full" || end === "buyer-day-full") void this.readList();
     // Somebody else looked it up meanwhile: the conversation, read again, says what came of it.
     else if (end === "found") void this.readTalk();
     return end;
@@ -455,6 +482,7 @@ export function useInbox(contactId: string | null, conversationId: string | null
     resend: (entryId: string, text: string, carried = false) =>
       feed.write("reply", text, entryId, carried),
     saveNote: (text: string) => feed.write("note", text),
+    place: feed.place,
     finish: feed.finish,
     reopen: feed.reopen,
     find: feed.find,

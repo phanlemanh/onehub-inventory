@@ -48,7 +48,9 @@ const WORKING_OF: Record<Role, string[]> = {
   // Row ZL-2 (AC-10): the inbox right under today's screen, for the list agent; row ZL-3 (AC-1): for the team lead
   // and the company admin too.
   ListAgent: ["Hôm nay", "Hộp thư", "Bảng hàng"],
-  BuyerAgent: ["Hôm nay", "Bảng hàng"],
+  // Row ZL-8a: the buyer's agent too, for their own buyers. This is the declared order; what navFor makes of it for them is
+  // in tests/khach-thanh-ben.test.ts.
+  BuyerAgent: ["Hôm nay", "Hộp thư", "Bảng hàng"],
   TeamLead: ["Hôm nay", "Hộp thư", "Bảng hàng"],
   CompanyAdmin: ["Hôm nay", "Hộp thư", "Bảng hàng"],
 };

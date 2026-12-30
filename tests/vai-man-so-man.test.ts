@@ -163,8 +163,6 @@ describe("tap-cap-bang-tich", () => {
       "handover×BuyerAgent",
       "handover×CompanyAdmin",
       "handover×ListAgent",
-      // Rows ZL-2 and ZL-3: only the buyer's agent holds no viewConversations.
-      "inbox×BuyerAgent",
       "members×BuyerAgent",
       "members×ListAgent",
       "members×TeamLead",

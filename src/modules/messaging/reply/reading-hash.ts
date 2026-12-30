@@ -4,6 +4,8 @@
 
 /** Paths from the root of the repository, by name: a new file of the reading has to be added here by hand. */
 export const READING_FILES: readonly string[] = [
+  // Which lines are the owner's at all: the door in the code, and the question the database answers past its own rules.
+  "db/migrations/086_moi_dong_deu_cua_chu_nha.sql",
   "src/ai/owner-reply.ts",
   "src/modules/imports/unicode-numerals.ts",
   "src/modules/listings/edit-rules.ts",
@@ -14,6 +16,7 @@ export const READING_FILES: readonly string[] = [
   "src/modules/messaging/reply/judge.ts",
   "src/modules/messaging/reply/look-alike.ts",
   "src/modules/messaging/reply/outgoing.ts",
+  "src/modules/messaging/reply/owner-lines.ts",
   "src/modules/messaging/reply/reading.ts",
 ];
 
@@ -23,6 +26,12 @@ export const READING_PARTS: readonly { file: string; name: string }[] = [
   // Which lines are read, and which names are hidden in them.
   { file: "src/modules/messaging/reply/store.ts", name: "readLines" },
   { file: "src/modules/messaging/reply/store.ts", name: "namesFor" },
+  // Where what is read begins, and that it is kept of every reading.
+  { file: "src/modules/messaging/reply/store.ts", name: "readFrom" },
+  { file: "src/modules/messaging/reply/store.ts", name: "linesOfReading" },
+  { file: "src/modules/messaging/reply/store.ts", name: "isReadFrom" },
+  { file: "src/modules/messaging/reply/store.ts", name: "lostALine" },
+  { file: "src/modules/messaging/reply/store.ts", name: "claim" },
   // What of them is put into the request, and that nothing else is.
   { file: "src/modules/messaging/reply/store.ts", name: "readTurn" },
   { file: "src/modules/messaging/reply/store.ts", name: "openReply" },
@@ -43,5 +52,5 @@ export const NOT_READING: Readonly<Record<string, string>> = {
 
 export const READING_HASH = {
   words: "bb5d0437b0732fde7c9df58e47d05f7bc1e705d07957e5143e54b5f1ef2a59c2",
-  code: "449ba676cacb3d90405b53c3b014e037c92285a19e31332b6ad51c51408f1041",
+  code: "d749bbed56d4c41b44d24dad134e4a2ab991dcf0b127b0bd24a92fd80c4a9e69",
 } as const;

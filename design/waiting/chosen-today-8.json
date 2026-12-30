@@ -1,0 +1,21 @@
+{
+  "id": "chosen-today-8",
+  "kind": "chosen",
+  "item": "chosen:today",
+  "choices": [
+    {
+      "kind": "rules",
+      "what": "Phiên làm hàng chọn, không phải chủ kho: không dùng ux-copy cho hai câu hàng ZL-8a thêm vào Hôm nay, vì cả hai đã duyệt nguyên văn cùng hồ sơ. «Có tin mới, Trưởng nhóm đang xem.» ở dòng căn là câu của ST-inbox-cho-gan-phia; «Chưa ghi: cuộc này có tin vừa tới hay vừa được xếp lại, nên gợi ý cũ không còn chắc.» là câu của AC-13.",
+      "where": "src/modules/messaging/ui/reply/copy.ts:35",
+      "basis": "decision:plug-content"
+    },
+    {
+      "kind": "words",
+      "what": "Trạng thái ST-inbox-cho-gan-phia duyệt cho Hộp thư; phiên làm hàng dùng đúng câu ấy ở dòng căn trên Hôm nay khi tin đang chờ Trưởng nhóm xếp phía.",
+      "where": "src/modules/workspace/ui/today-copy.ts:105",
+      "basis": "_acceptance/ket-ban-va-nhan-tin-khach/design.md, dòng ST-inbox-cho-gan-phia: một trạng thái, một câu"
+    }
+  ],
+  "chosen_on": "2026-12-29",
+  "filed": "05579ecd658c93e4"
+}

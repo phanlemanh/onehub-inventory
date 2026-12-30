@@ -19,6 +19,9 @@ const isPhoto = (entry: EntryView): entry is PhotoLine =>
 
 const near = (before: PhotoLine, after: PhotoLine) =>
   Math.abs(Date.parse(after.wroteAt) - Date.parse(before.wroteAt)) < APART_MS;
+/** A group is of one side of a deal, or of none that is told (row ZL-8a): what is said and pressed under it is of all its photos. */
+const together = (before: PhotoLine, after: PhotoLine) =>
+  near(before, after) && before.side === after.side;
 
 /** Neighbours that were sent together, in the order they were picked; every other photo keeps its place. */
 function inPickedOrder(lines: PhotoLine[]): PhotoLine[] {
@@ -39,7 +42,7 @@ export function groupPhotos(entries: readonly EntryView[]): Drawn[] {
   for (const entry of entries) {
     const last = drawn.at(-1);
     if (!isPhoto(entry)) drawn.push({ kind: "entry", id: entry.id, entry });
-    else if (last?.kind === "photos" && near(last.lines.at(-1)!, entry)) last.lines.push(entry);
+    else if (last?.kind === "photos" && together(last.lines.at(-1)!, entry)) last.lines.push(entry);
     else drawn.push({ kind: "photos", id: entry.id, lines: [entry] });
   }
   return drawn.map((one) =>

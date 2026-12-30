@@ -162,6 +162,203 @@ const CHANGED: Record<string, readonly string[]> = {
     "insert into public.conversation_entries (company_id, conversation_id, kind, body, text, cut, message_ref, wrote_at)",
     "coalesce((p_message -> 'body' ->> 'cut')::boolean, false), v_ref, v_wrote)",
   ],
+  // The same rule in plpgsql: whether they own a unit now is asked in place, word for word, and not of
+  // app.messaging_person_now.
+  "083_dau_khach_trong_hop_thu app.messaging_buyer_in_charge": [
+    "select exists (select from public.contacts c",
+    "and (not (select n.owns_now from app.messaging_person_now(p_company, p_contact) n)",
+  ],
+  // The same rows: the company and the person are read once, before the rows.
+  "083_dau_khach_trong_hop_thu app.my_buyer_contacts": [
+    "select c.id from public.contacts c",
+    "where c.company_id = app.current_company_id() and c.owner_member = identity.session_user_id()",
+    "and app.messaging_buyer_in_charge(c.company_id, c.owner_member, c.id);",
+  ],
+  // The conversation is held more firmly than before, and in its own company.
+  "083_dau_khach_trong_hop_thu app.messaging_stamp_side": [
+    "perform 1 from public.conversations v where v.id = new.conversation_id for key share;",
+  ],
+  // Row by row before, once a statement now: the same count for each side touched, the same side taken away when empty, the
+  // same «open» for a new line of theirs.
+  "083_dau_khach_trong_hop_thu app.messaging_keep_sides": [
+    "v_talk    uuid := case when tg_op = 'DELETE' then old.conversation_id else new.conversation_id end;",
+    "v_company uuid := case when tg_op = 'DELETE' then old.company_id else new.company_id end;",
+    "v_to      text := case when tg_op <> 'DELETE' then new.transaction_side end;",
+    "v_from    text := case when tg_op <> 'INSERT' then old.transaction_side end;",
+    "v_side    text;",
+    "if tg_op = 'DELETE' and not exists (select from public.conversations v where v.id = v_talk) then",
+    "return null;",
+    "for v_side in select distinct s from unnest(array[v_to, v_from]) s where s is not null order by s loop",
+    "if v_side = v_to then",
+    "insert into public.conversation_sides (company_id, conversation_id, transaction_side) values (v_company, v_talk, v_side)",
+    "on conflict do nothing;",
+    "end if;",
+    "perform 1 from public.conversation_sides s where s.conversation_id = v_talk and s.transaction_side = v_side for update;",
+    "from public.conversation_entries e where e.conversation_id = v_talk and e.transaction_side = v_side;",
+    "delete from public.conversation_sides s where s.conversation_id = v_talk and s.transaction_side = v_side;",
+    "update public.conversation_sides s",
+    "set last_in_seq = v_lines.last_in, last_delivered_seq = v_lines.delivered, last_entry_at = v_lines.last_at",
+    "where s.conversation_id = v_talk and s.transaction_side = v_side;",
+    "if v_side = v_to and v_to is distinct from v_from and new.kind = 'in' and new.seq > coalesce(v_lines.delivered, 0) then",
+    "update public.conversation_sides s set status = 'open' where s.conversation_id = v_talk and s.transaction_side = v_side;",
+    "end if;",
+  ],
+  // The company comes from whoever calls and stands in every question; the lines and the sides are the same.
+  "083_dau_khach_trong_hop_thu app.messaging_first_side": [
+    "v_company uuid;",
+    "select v.company_id into v_company from public.conversations v where v.id = p_conversation;",
+    "perform 1 from public.messaging_channels c where c.company_id = v_company for update;",
+    "perform 1 from public.conversations v where v.id = p_conversation for update;",
+    "select v.contact_id into v_contact from public.conversations v where v.id = p_conversation;",
+    "from (select n.id, app.messaging_side_of(n.kind, n.arrived_at, n.company_id, v_contact, n.author_user_id) as side",
+    "from public.conversation_entries n",
+    "where n.conversation_id = p_conversation and n.transaction_side = 'none') x",
+    "where x.id = e.id and x.side <> 'none';",
+  ],
+  // The same two calls, with the company.
+  "083_dau_khach_trong_hop_thu app.messaging_become_a_side": [
+    "perform app.messaging_first_side(new.id);",
+    "perform app.messaging_first_side(v_talk);",
+  ],
+  // The same question, answered only in a session of that company.
+  "083_dau_khach_trong_hop_thu app.messaging_buyer_full": [
+    "select (select n.buyer_type and not n.owns_now from app.messaging_person_now(p_company, p_contact) n)",
+    "and not app.messaging_buyer_has_room(p_company, p_kind);",
+  ],
+  // The whole rule moved into app.messaging_stands, every condition with it. One more there: what was given by hand rests
+  // while the person is a buyer.
+  "083_dau_khach_trong_hop_thu app.messaging_in_charge": [
+    "with working as materialized (",
+    "select m.user_id, coalesce(m.invited_at, '-infinity') as since",
+    "from public.company_members m",
+    "where m.company_id = p_company and (p_user is null or m.user_id = p_user)",
+    "and m.locked_at is null and m.removed_at is null",
+    "and exists (select from app.permissions p where p.action = 'sendMessage' and p.role = any (m.roles) and p.role <> 'BuyerAgent')",
+    ")",
+    "select x.conversation_id, x.user_id, max(x.how)",
+    "from (select v.id as conversation_id, w.user_id, 'unit' as how",
+    "from working w",
+    "join public.listings l on l.company_id = p_company and l.list_agent_user_id = w.user_id and l.removed_at is null",
+    "join public.listing_owners o on o.listing_id = l.id and o.company_id = p_company and o.removed_at is null",
+    "join public.conversations v on v.contact_id = o.contact_id and v.company_id = p_company",
+    "where p_conversation is null or v.id = p_conversation",
+    "union all",
+    "select v.id, w.user_id, 'assigned'",
+    "from working w",
+    "join public.conversations v on v.assigned_to = w.user_id and v.company_id = p_company and v.assigned_at >= w.since",
+    "where p_conversation is null or v.id = p_conversation) x",
+    "group by x.conversation_id, x.user_id;",
+  ],
+  // What was given by hand is asked of app.messaging_stands, so that it ends here when it ends there.
+  "083_dau_khach_trong_hop_thu app.conversation_units": [
+    "or (v.assigned_to = m.user_id and v.assigned_at >= coalesce(m.invited_at, '-infinity'));",
+  ],
+  // Written on the body of 072, so the list was asked again for each owner. 084_tinh_mot_lan_khi_co_khach gives the way of
+  // asking back, with the role condition of this file.
+  "083_dau_khach_trong_hop_thu app.my_owner_contacts": [
+    "from public.listing_owners o",
+    "where o.company_id = app.current_company_id() and o.removed_at is null",
+    "and o.listing_id = any (array(",
+    "select l.id from public.listings l",
+    "and l.list_agent_user_id::text = current_setting('app.user_id', true)));",
+  ],
+  // The same lines in plpgsql, in brackets: beside the units somebody keeps now stand the buyers they look after.
+  "083_dau_khach_trong_hop_thu app.messaging_right_holds": [
+    "select case",
+    "s.beside_buyers and exists (select from public.listing_owners o",
+    "and l.removed_at is null and l.list_agent_user_id = p_user)",
+    "where m.company_id = p_company and m.user_id = p_user and m.locked_at is null and m.removed_at is null) s;",
+  ],
+  // Buyers may be looked for and invited from this row on, so neither question about them is asked. A number typed by hand
+  // still needs a role beside the buyer agent's.
+  "083_dau_khach_trong_hop_thu app.messaging_still_allowed": [
+    "select app.messaging_right_holds(p_company, p_user, p_contact, p_action, p_conversation)",
+    "and (p_contact is null or p_action not in ('findOwnerOnZalo', 'sendFriendInvitation')",
+    "or not app.messaging_only_buys(p_company, p_contact))",
+    "and (p_contact is not null or not app.messaging_number_withheld(p_company, p_user, p_action, p_phone));",
+  ],
+  // The same join over two lines, and the same change as at the press: a buyer no longer stops a task by being one.
+  "083_dau_khach_trong_hop_thu app.messaging_task_still_stands": [
+    "select from public.messaging_tasks t left join public.conversation_entries e on e.id = t.entry_id",
+    "and (t.kind = 'send-text' or t.contact_id is null or not app.messaging_only_buys(t.company_id, t.contact_id)));",
+  ],
+  // A task with no contact is no longer read by having none: the right to look for that number is asked as well.
+  "083_dau_khach_trong_hop_thu app.messaging_read_task": [
+    "v_keeps := v_task.contact_id is null",
+    "or app.messaging_still_allowed(v_company, v_user, v_task.contact_id, app.messaging_task_action(v_task.kind));",
+  ],
+  // The same contacts, told apart by three tables and by whose task it is.
+  "083_dau_khach_trong_hop_thu app.messaging_hand_over": [
+    "if tg_table_name = 'contacts' then",
+    "v_contacts := array[new.contact_id];",
+    "where t.id = b.task_id and t.company_id = new.company_id and t.state = 'waiting' and t.contact_id = any (v_contacts);",
+  ],
+  // Only the columns that are used are read of a line, for the role may no longer read them all.
+  "083_dau_khach_trong_hop_thu app.messaging_assign": [
+    "v_line    public.conversation_entries;",
+    "select * into v_line from public.conversation_entries e where e.company_id = v_company and e.request_id = p_request;",
+    "select * into v_line from public.conversation_entries e where e.id = v_talk.assignment and e.company_id = v_company;",
+    "returning * into v_line;",
+    "set assigned_to = p_to, assigned_by = v_user, assigned_at = now(), assignment = v_line.id, assignment_seen_at = null",
+    "return jsonb_build_object('assignment', v_line.id);",
+  ],
+  // Only the columns that are used are read of a line, for the role may no longer read them all.
+  "083_dau_khach_trong_hop_thu app.messaging_confirm": [
+    "v_line    public.conversation_entries;",
+    "select * into v_line from public.conversation_entries e where e.company_id = v_company and e.request_id = p_request;",
+  ],
+  // The owner of a unit still counts; a buyer or a tenant counts beside them.
+  "084_tim_moi_nhan_khach app.messaging_contact_for_phone": [
+    "and exists (select from public.listing_owners o where o.contact_id = v_ids[1] and o.company_id = p_company) then",
+  ],
+  // The same line, with a comma after it: the room of the buyers follows.
+  "084_tim_moi_nhan_khach app.messaging_state": [
+    "'ask-friend', app.messaging_day_has_room(v_company, 'ask-friend'))));",
+  ],
+  // The same conditions and answers, each with one more: a lookup of nobody, and the end of the number.
+  "084_tim_moi_nhan_khach app.messaging_place_task": [
+    "or (v_kind = 'ask-friend' and p ->> 'greeting' is null) then",
+    "return jsonb_strip_nulls(jsonb_build_object('taskId', v_task.id, 'entryId', v_task.entry_id));",
+    "return jsonb_strip_nulls(jsonb_build_object('taskId', v_task.id, 'entryId', v_entry));",
+  ],
+  // At the press the question is app.messaging_may_reach, at the grant app.messaging_task_still_stands. Both ask for the
+  // session or the task, a member at work and a unit kept, and both know a buyer as well.
+  "084_tim_moi_nhan_khach app.messaging_may_go_first": [
+    "join public.listing_owners o on o.contact_id = v.contact_id and o.company_id = v.company_id and o.removed_at is null",
+    "join public.listings l on l.id = o.listing_id and l.company_id = o.company_id and l.removed_at is null",
+    "and l.list_agent_user_id = p_user",
+    "join public.company_members m on m.company_id = v.company_id and m.user_id = p_user",
+    "and m.locked_at is null and m.removed_at is null",
+    "and exists (select from app.permissions p where p.action = 'sendMessage' and p.role = any (m.roles) and p.role <> 'BuyerAgent')",
+    "then identity.session_user_id() = p_user and v.company_id = app.current_company_id()",
+    "and t.requested_by = p_user and e.conversation_id = v.id) end);",
+  ],
+  // The way of asking of 077_tinh_mot_lan_luat_doc again: the same rows, and the role condition stands in the middle.
+  "084_tinh_mot_lan_khi_co_khach app.my_owner_contacts": [
+    "from public.listings l",
+    "join public.listing_owners o on o.listing_id = l.id and o.company_id = l.company_id and o.removed_at is null",
+    "and l.list_agent_user_id::text = current_setting('app.user_id', true)",
+    "and (select exists (select from app.permissions p",
+    "where p.action = 'viewConversations' and p.role = any (app.member_roles()) and p.role <> 'BuyerAgent'));",
+  ],
+  // The answers without the two marks, which 083 brought back, go again.
+  "085_ly_do_khoa_cho_nguoi_duoc_biet app.conversation_lock": [
+    `return '{"reminder": "late-number"}';`,
+    "return case when v_find.number_id is not null",
+    `and app.messaging_still_allowed(v_company, v_user, v_find.contact_id, 'findOwnerOnZalo') then '{"find": true}'::jsonb end;`,
+    "when v_call.why = 'no-sure-number' then 'no-sure-number' end);",
+  ],
+  // One answer more, whether the conversation left a merge, and the rows that carry it.
+  "085_ly_do_khoa_cho_nguoi_duoc_biet app.conversation_given": [
+    "case when a.mine then coalesce(c.contact_types && array['Buyer', 'Tenant'], false) end",
+    "where a.mine and (v.assignment is not null or c.contact_types && array['Buyer', 'Tenant'])",
+    "or v.assignment is not null",
+  ],
+  // The same hour, or the first one once their messages are gone: the column is closed to the product.
+  "085_the_goi_noi_gio_dau app.messaging_call_card": [
+    "'wroteAt', (select max(e.wrote_at) from public.conversation_entries e",
+    "where e.conversation_id = p_conversation and e.kind = 'in'));",
+  ],
   // Asked by the conversation, no more by a contact the caller names: the same conditions stand in the one question of the new body.
   // «The owner is of the same brokerage», lost here by mistake, is asked again in 085_xong_dung_san_tinh_mot_lan.
   "085_xin_ten_theo_cuoc app.reply_names_to_hide": [
@@ -194,6 +391,19 @@ const PUT_BACK: Record<string, readonly string[]> = {
     "else '{}'::jsonb end, '{}'::jsonb);",
     // On two lines now, for "unsure" to follow.
     "when v_call.why = 'no-sure-number' then 'no-sure-number' end) || v_aside;",
+  ],
+  // Row ZL-8a wrote on bodies older than those of ZL-3 and ZL-5 above: 085_ly_do_khoa_cho_nguoi_duoc_biet puts these back.
+  "083_dau_khach_trong_hop_thu app.conversation_lock": [
+    "v_aside   jsonb;",
+    `select case when app.messaging_not_surely_owner(v) then '{"aside": true}'::jsonb else '{}'::jsonb end into v_aside`,
+    "from public.conversations v where v.id = p_conversation;",
+    `return '{"reminder": "late-number"}'::jsonb || v_aside;`,
+    "return nullif(v_aside || case when v_find.number_id is not null",
+    `and app.messaging_still_allowed(v_company, v_user, v_find.contact_id, 'findOwnerOnZalo') then '{"find": true}'::jsonb`,
+    "else '{}'::jsonb end, '{}'::jsonb);",
+    "when v_call.why = 'no-sure-number' then 'no-sure-number' end)",
+    "|| v_aside",
+    "|| jsonb_strip_nulls(jsonb_build_object('unsure', app.messaging_unsure(p_conversation)));",
   ],
 };
 /** How a line put back reads now, where it is not word for word. */

@@ -201,6 +201,7 @@ const digest = async () =>
       `select ${[
         "conversations",
         "conversation_entries",
+        "conversation_sides",
         "messaging_tasks",
         "messaging_relations",
         "contacts",
@@ -302,7 +303,9 @@ it(
     const wrong: string[] = [];
     const said: Said[] = [];
     for (const { work, talk, who } of CELLS) {
-      const open = WANTED[work]![talk].includes(who);
+      // Row ZL-8a: «Xong» is of the lines on a side. Where nobody wrote there is none, so nothing is done with and the screen has no
+      // button (buyer-inbox.test.tsx).
+      const open = WANTED[work]![talk].includes(who) && `${work} ${talk}` !== "done silent";
       const cell = `${who} ${work} ${talk}`;
       const before = await digest();
       const { call } = openDoors(w, PERSON[who], said, { tableAsks: true, isTakenBack: open });

@@ -206,6 +206,17 @@ describe("the conversation the drawer shows", () => {
     expect(deep.placeMessage.mock.calls.map(([, to]) => to as unknown)).toEqual([null]);
   });
 
+  it("stands still since a moment ago: closed like one that is not there, and a press stores nothing in it", async () => {
+    deep.readConversation.mockResolvedValue("assignment-paused");
+    const none = { talk: { conversationId: null, entries: [], block: "locked" } };
+    const drawer = await readAsk(client, "l-1", { owner: "c-a", talk: "v-b" }).catch(String);
+    expect(drawer, "the drawer takes it for a conversation").toMatchObject(none);
+    deep.placeMessage.mockResolvedValue({ refused: "unit-moved" });
+    const press = { requestId: "r-1", contactId: "c-a", conversationId: "v-b", text: "x" };
+    expect(await sendAsk(client, "l-1", press)).toEqual({ refused: "never-wrote" });
+    expect(deep.placeMessage.mock.calls.map(([, to]) => to as unknown)).toEqual([null]);
+  });
+
   it("is another one than the press was stored in: the message that is stored is the answer", async () => {
     const press = { requestId: "r-1", contactId: "c-a", conversationId: "v-b", text: "x" };
     const entry = { id: "e-1" };

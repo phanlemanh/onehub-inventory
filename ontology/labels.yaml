@@ -1801,6 +1801,28 @@ concepts:
     own: true
     pref: Tin trò chuyện
     en: Conversation entry
+  ConversationSide:
+    kind: entity
+    own: true
+    pref: Phía trò chuyện
+    en: Conversation side
+  # Row ZL-8a: a line of somebody who sells and buys at once. A team lead reads the mark and presses one of the two buttons.
+  EntrySideUnclear:
+    kind: status
+    own: true
+    pref: Chưa rõ phía
+    en: Side not known yet
+  EntryAboutOwnUnit:
+    kind: action
+    own: true
+    pref: Về căn đang bán
+    lease: Về căn cho thuê
+    en: About the unit for sale
+  EntryAboutBuying:
+    kind: action
+    own: true
+    pref: Về việc mua
+    en: About buying
   MessagingTask:
     kind: entity
     own: true
@@ -1899,6 +1921,12 @@ concepts:
     own: true
     pref: Mở khoá gửi
     en: Unlock sending after a call
+  # Row ZL-8a (ket-ban-va-nhan-tin-khach): the row of the permission table the owner approved, «Gắn phía cho dòng chưa rõ».
+  SetEntrySide:
+    kind: action
+    own: true
+    pref: Gắn phía
+    en: Say which side a line is on
   UnassignedConversations:
     kind: value
     own: true

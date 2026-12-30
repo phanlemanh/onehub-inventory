@@ -5,7 +5,10 @@ import type { DbClient } from "@/modules/identity/server";
 export type Assigned = { requestId: string; to: string | null; seen: string | null };
 /** Somebody assigned it since: who, and to whom; `to` is null when they took it back. */
 export type AssignRefusal =
-  { refused: "changed"; by: string | null; to: string | null } | { refused: "not-a-member" };
+  | { refused: "changed"; by: string | null; to: string | null }
+  | { refused: "not-a-member" }
+  /** They buy: whoever looks after them is changed at their contact (row ZL-8a). */
+  | { refused: "buyer" };
 export type Assignee = { userId: string; name: string };
 
 type Answer =
@@ -34,10 +37,21 @@ export async function assignConversation(
     case "not-a-member":
       return { refused: "not-a-member" };
     case "not-allowed":
-      return "forbidden";
+      return to !== null && (await isBuyersTalk(client, conversationId))
+        ? { refused: "buyer" }
+        : "forbidden";
     case "not-found":
       return "not-found";
   }
+}
+
+/** Told by the database only to whoever reads the whole brokerage. */
+async function isBuyersTalk(client: DbClient, conversationId: string): Promise<boolean> {
+  const { rows } = await client.query(
+    `select g.is_buyer as "isBuyer" from app.conversation_given() g where g.conversation_id = $1`,
+    [conversationId],
+  );
+  return (rows as { isBuyer: boolean | null }[])[0]?.isBuyer === true;
 }
 
 export async function readAssignees(client: DbClient): Promise<{ people: Assignee[] }> {

@@ -16,6 +16,7 @@ vi.mock("../../src/app/(app)/inventory-source", () => ({
   inventorySource: async () => source.now,
 }));
 
+import { recordsOf } from "@/app/(app)/inventory-view";
 import { keptUnits } from "@/app/(app)/list-units";
 import { readInventory } from "@/modules/listings/inventory-read";
 
@@ -50,12 +51,15 @@ async function offered(w: World, who: Person, talk: string): Promise<string[]> {
     .map((o) => o.listingId)
     .sort();
 }
-/** The units whose record comes with the inbox of `who`. */
-async function withRecord(w: World, who: Person): Promise<string[]> {
+/** What comes with the inbox of `who`, whose address may name a unit, and the inventory it was read from. */
+async function pageOf(w: World, who: Person, named?: string) {
   const data = await as(w, who, (c) => readInventory(c, w.id[who]));
   source.now = { kind: "ready", live: true, data };
-  return (await keptUnits(undefined, {}, null)).rows.map(({ id }) => id).sort();
+  return { data, units: await keptUnits(named, {}, null) };
 }
+/** The units whose record comes with the inbox of `who`. */
+const withRecord = async (w: World, who: Person): Promise<string[]> =>
+  (await pageOf(w, who)).units.rows.map(({ id }) => id).sort();
 
 describe("«Sửa» in the inbox", () => {
   it("is for the same people, on the same units, as before the record frame", async () => {
@@ -112,5 +116,40 @@ describe("«Sửa» in the inbox", () => {
       [w.A, w.id.LA],
     );
     expect(await offered(w, "LA", a.talk), "offered without the role").toEqual([]);
+  });
+});
+
+// Row ZL-8a lets somebody who is a buyer's agent alone open the inbox, which ZL-6 made carry the records of units.
+describe("the inbox of a buyer's agent alone", () => {
+  it("carries no unit: neither the row, nor the record, nor who keeps it", async () => {
+    const w = await replyWorld("khach_mo_hop_thu");
+    worlds.push(w);
+    const a = await owner(w);
+    const { data, units } = await pageOf(w, "BA");
+    expect(
+      data.current.map((l) => l.id),
+      "the scene: the unit is on their inventory",
+    ).toContain(a.unit.id);
+    expect([units.rows, units.listings]).toEqual([[], []]);
+    expect([units.fullRecord.records, units.fullRecord.keepers]).toEqual([{}, {}]);
+  });
+
+  it("shows of a unit named in the address what their inventory shows, and nothing of its owner", async () => {
+    const w = await replyWorld("khach_goi_can");
+    worlds.push(w);
+    const a = await owner(w);
+    const other = await coded(w, "X", a.id);
+    const { data, units } = await pageOf(w, "BA", a.unit.id);
+    expect(units.rows.map(({ id }) => id)).toEqual([a.unit.id]);
+    expect(units.fullRecord.records).toEqual(recordsOf(data, new Date(), new Set([a.unit.id])));
+    const said = JSON.stringify(units);
+    expect(said).toContain(a.unit.id);
+    for (const [what, hidden] of Object.entries({
+      "the owner": a.id,
+      "their number": a.phone,
+      "their Zalo account": a.user,
+      "a unit nobody named": other.id,
+    }))
+      expect(said, `${what} came with the page`).not.toContain(hidden);
   });
 });

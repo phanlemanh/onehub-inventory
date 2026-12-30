@@ -113,8 +113,11 @@ describe("ai doc duoc ket cuc", () => {
 
   it("no list agent any more, still named on the unit: nothing, also of one's own presses", async () => {
     const { learns, roles } = await make("het_vai");
-    await roles("LA", "{BuyerAgent}");
+    await roles("LA", "{CompanyAdmin}");
     expect(await learns("LA")).toEqual(NOTHING);
+    // Row ZL-8a: a buyer's agent looks people up too, so they learn that what they pressed has ended, and nothing of Zalo.
+    await roles("LA", "{BuyerAgent}");
+    expect(await learns("LA")).toEqual(["at state", "at state"]);
   });
 
   it("the unit went to a colleague: the one who pressed learns that it ended, nothing of Zalo", async () => {

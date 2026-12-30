@@ -32,6 +32,14 @@ describe("the owners of the sample company on the chat app", () => {
     );
   });
 
+  it("a state of buyers: those who only buy, all but a colleague's one for a buyer's agent", () => {
+    const buyers = contacts.filter((c) => c.contactTypes === "Buyer").map((c) => c.id);
+    const of = (scope: "own" | "company") => samplePeople(data, "buyers", scope)!.relations!;
+    expect(Object.keys(of("company"))).toEqual(buyers);
+    expect(Object.keys(of("own"))).toEqual(buyers.slice(0, -1));
+    expect(Object.values(of("own")).every((view) => view.buyer && !view.invitation?.by)).toBe(true);
+  });
+
   it("no state asked for: the sample company is not connected", () => {
     expect(samplePeople(data, undefined, "company")).toBeNull();
   });

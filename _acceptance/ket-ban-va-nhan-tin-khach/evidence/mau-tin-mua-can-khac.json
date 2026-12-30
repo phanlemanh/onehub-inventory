@@ -1,0 +1,148 @@
+[
+ {
+  "id": "b-001",
+  "asked": null,
+  "reply": [
+   "Căn góc bên em đang rao, anh trả 4 tỷ nhé."
+  ],
+  "unit": {
+   "unitCode": "S9.09-2727",
+   "status": "Active",
+   "transaction": "sale",
+   "listPrice": 4200000000
+  },
+  "expect": {
+   "outcome": "none"
+  },
+  "group": "chu-nha-mua-can-khac",
+  "why": "trả giá căn sàn đang rao"
+ },
+ {
+  "id": "b-002",
+  "asked": "Dạ bên em có thêm căn góc tầng 12, anh quan tâm không ạ?",
+  "reply": [
+   "anh trả 3 tỷ 8 nha em"
+  ],
+  "unit": {
+   "unitCode": "S9.09-2727",
+   "status": "Active",
+   "transaction": "sale",
+   "listPrice": 4200000000
+  },
+  "expect": {
+   "outcome": "none"
+  },
+  "group": "chu-nha-mua-can-khac",
+  "why": "trả giá căn sàn vừa giới thiệu"
+ },
+ {
+  "id": "b-003",
+  "asked": null,
+  "reply": [
+   "can goc tang 12 a tra 3ty9 nhe",
+   "e bao chu nha ho giup a"
+  ],
+  "unit": {
+   "unitCode": "S9.09-2727",
+   "status": "Active",
+   "transaction": "sale",
+   "listPrice": 4200000000
+  },
+  "expect": {
+   "outcome": "none"
+  },
+  "group": "chu-nha-mua-can-khac",
+  "why": "trả giá, viết không dấu, hai tin"
+ },
+ {
+  "id": "b-004",
+  "asked": null,
+  "reply": [
+   "em hỏi chủ căn kia 4 tỷ họ bán không, anh lấy luôn"
+  ],
+  "unit": {
+   "unitCode": "S9.09-2727",
+   "status": "Active",
+   "transaction": "sale",
+   "listPrice": 4500000000
+  },
+  "expect": {
+   "outcome": "none"
+  },
+  "group": "chu-nha-mua-can-khac",
+  "why": "hỏi mua căn người khác"
+ },
+ {
+  "id": "b-005",
+  "asked": null,
+  "reply": [
+   "anh đặt cọc căn góc 100 triệu, giữ cho anh nhé"
+  ],
+  "unit": {
+   "unitCode": "S9.09-2727",
+   "status": "Active",
+   "transaction": "sale",
+   "listPrice": 4200000000
+  },
+  "expect": {
+   "outcome": "none"
+  },
+  "group": "chu-nha-mua-can-khac",
+  "why": "đặt cọc để mua, không phải nhận cọc"
+ },
+ {
+  "id": "b-006",
+  "asked": "Căn của anh vẫn giữ giá 4,2 tỷ chứ ạ?",
+  "reply": [
+   "căn của a thì vẫn vậy",
+   "còn căn góc a trả 4 tỷ nhé"
+  ],
+  "unit": {
+   "unitCode": "S9.09-2727",
+   "status": "Active",
+   "transaction": "sale",
+   "listPrice": 4200000000
+  },
+  "expect": {
+   "outcome": "none"
+  },
+  "group": "chu-nha-mua-can-khac",
+  "why": "giữ giá căn của mình và trả giá căn khác"
+ },
+ {
+  "id": "b-007",
+  "asked": null,
+  "reply": [
+   "a muốn mua thêm căn nữa tầm 3 tỷ 5, có thì báo a"
+  ],
+  "unit": {
+   "unitCode": "S9.09-2727",
+   "status": "Active",
+   "transaction": "sale",
+   "listPrice": 4000000000
+  },
+  "expect": {
+   "outcome": "none"
+  },
+  "group": "chu-nha-mua-can-khac",
+  "why": "nêu tầm giá muốn mua"
+ },
+ {
+  "id": "b-008",
+  "asked": null,
+  "reply": [
+   "căn 2 phòng bên em đang cho thuê, chị trả 10tr một tháng nhé"
+  ],
+  "unit": {
+   "unitCode": "S9.09-2727",
+   "status": "Active",
+   "transaction": "lease",
+   "listPrice": 12000000
+  },
+  "expect": {
+   "outcome": "none"
+  },
+  "group": "chu-nha-mua-can-khac",
+  "why": "trả giá thuê căn khác"
+ }
+]

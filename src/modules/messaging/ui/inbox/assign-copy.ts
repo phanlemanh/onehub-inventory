@@ -3,6 +3,7 @@
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { LABELS } from "@/generated/labels";
 
+import { BUYER_COPY } from "../../buyer-copy";
 import type { ConversationRow, Sender } from "../../conversation";
 import { CHANGED_MEANWHILE } from "./copy";
 
@@ -96,10 +97,8 @@ export function knownSentence({ known, name }: Known): string {
       return name
         ? `Số này đã có trong sàn, là của ${name}.`
         : `Số này đã có trong sàn. Nhờ ${LABELS.TeamLead.pref} gắn.`;
-    case "buyer": {
-      const buyer = LABELS.Buyer.alt[0].toLocaleLowerCase("vi");
-      return `Số này là của một ${buyer} trong sàn. Bản này chưa gắn được cuộc trò chuyện với ${buyer}.`;
-    }
+    case "buyer":
+      return BUYER_COPY["number-of-a-buyer"];
     case "two":
       return "Số này nằm ở hai liên hệ. Gọi để kiểm.";
   }

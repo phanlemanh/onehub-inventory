@@ -21,8 +21,8 @@ export interface TransferReviewed {
 export const MEASURED: Measured | null = {
   model: "claude-opus-5-5",
   words: "bb5d0437b0732fde7c9df58e47d05f7bc1e705d07957e5143e54b5f1ef2a59c2",
-  code: "449ba676cacb3d90405b53c3b014e037c92285a19e31332b6ad51c51408f1041",
-  at: "2026-12-28T08:58:02.008Z",
+  code: "d749bbed56d4c41b44d24dad134e4a2ab991dcf0b127b0bd24a92fd80c4a9e69",
+  at: "2026-12-29T11:05:04.430Z",
 };
 
 /**

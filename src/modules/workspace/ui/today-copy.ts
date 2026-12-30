@@ -4,7 +4,7 @@
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { LABELS, type ConceptCode } from "@/generated/labels";
 // The plain door and not the one with components: a browser test reads these words outside Next.
-import { bodySentence, moment, NEXT_TASK, type AskMark } from "@/modules/messaging";
+import { bodySentence, BUYER_COPY, moment, NEXT_TASK, type AskMark } from "@/modules/messaging";
 
 /** A concept's word from the label table. */
 export type Word = (code: ConceptCode) => string;
@@ -101,6 +101,8 @@ export function askLine(mark: AskMark, now: Date): { strong?: string; text: stri
       return { text: "Đang gửi" };
     case "waiting":
       return { text: `Đã nhắn ${moment(mark.at, now)} · chờ ${OWNER.toLocaleLowerCase("vi")}` };
+    case "held":
+      return { text: BUYER_COPY["side-waits"] };
     case "not-sent":
       return { text: "Chưa đi" };
     case "unclear":

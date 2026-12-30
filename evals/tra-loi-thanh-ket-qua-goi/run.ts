@@ -1,5 +1,7 @@
 /**
- * The measure of row ZL-6 (AC-10): the 160 sample replies through the very functions the server uses. It costs money, so
+ * The measure of row ZL-6 (AC-10), run again by row ZL-8a (AC-13), which changed what is read: the 160 sample replies
+ * through the very functions the server uses. The samples and their checked labels stay in the record of ZL-6, which is
+ * only read; the owner's line, every call and every result are in the record of ZL-8a. It costs money, so
  * it runs only on the owner's word, only after a person checked the labels, and stops at the owner's ceiling.
  *
  *   node --conditions=react-server --import tsx evals/tra-loi-thanh-ket-qua-goi/run.ts --loi-chu-kho <id> [--nua-le]
@@ -10,8 +12,8 @@
  * from no file and no variable, and written nowhere. --hoi-khoa asks for one in a dry run too, to try just that.
  *
  * --nua-le: the odd half once, for tuning. Without it: all of them three times, a round at a time, and a round that
- * fails ends the run there, since the report could not pass any more. Then the eight messages added later, a group of
- * its own that no limit counts; --chi-them runs those alone.
+ * fails ends the run there, since the report could not pass any more. Then the messages added later, in two groups that
+ * no limit counts: codes beside a price, and an owner who offers a price for another home. --chi-them runs those alone.
  *
  * Every answer is written down as it comes. A run that was cut off, reached the ceiling or got no answers any more goes
  * on where it stopped when the same command is given again; what was answered is not asked, or paid for, twice.
@@ -52,16 +54,21 @@ import { isAnswered, Progress } from "./tung-luot";
 const ROOT = resolve(fileURLToPath(new URL("../..", import.meta.url)));
 export const RECORD = join(ROOT, "_acceptance/tra-loi-thanh-ket-qua-goi");
 export const EVIDENCE = join(RECORD, "evidence");
-const LEDGER = join(RECORD, "decisions.jsonl");
-/** Every decision of this row, the owner's own among them. */
-export const ledgerOf = (): string => readFileSync(LEDGER, "utf8");
+/** Every decision of a row, the owner's own among them. */
+export const ledgerOf = (record = RECORD): string =>
+  readFileSync(join(record, "decisions.jsonl"), "utf8");
 
-/** Every call sent for this row, and what it cost. */
+/** Every call sent for row ZL-6, and what it cost. */
 export const CALLS = join(EVIDENCE, "so-lan-do.jsonl");
-/** Who approved the contract: whose word allows the spending, and who looks at the labels. */
-export const ownerOf = (): string =>
-  /^approved_by: *(.+)$/m.exec(readFileSync(join(RECORD, "contract.md"), "utf8"))?.[1]?.trim() ??
+/** Who approved the contract of a row: whose word allows the spending, and who looks at the labels. */
+export const ownerOf = (record = RECORD): string =>
+  /^approved_by: *(.+)$/m.exec(readFileSync(join(record, "contract.md"), "utf8"))?.[1]?.trim() ??
   "";
+
+/** Where the measure is written now: the record of row ZL-8a. */
+export const RECORD_NOW = join(ROOT, "_acceptance/ket-ban-va-nhan-tin-khach");
+export const EVIDENCE_NOW = join(RECORD_NOW, "evidence");
+export const CALLS_NOW = join(EVIDENCE_NOW, "so-lan-do.jsonl");
 
 /** The made-up names the samples are written with. */
 const NAMES: Names = { owner: ["Ví Dụ"], company: ["Mẫu"] };
@@ -242,12 +249,27 @@ interface Setting {
   fake: boolean;
 }
 
+/** The groups no limit counts: what each is, where its messages are and where its answers go. */
+const ADDED = {
+  added: {
+    note: "added later, nobody checked the answers, counted in no limit",
+    messages: join(EVIDENCE, "mau-tin-them.json"),
+    file: "do-them.json",
+  },
+  bought: {
+    note: "an owner offers a price for another home (row ZL-8a): a number to know, counted in no limit",
+    messages: join(EVIDENCE_NOW, "mau-tin-mua-can-khac.json"),
+    file: "do-mua-can-khac.json",
+  },
+} as const;
+type AddedKind = keyof typeof ADDED;
+
 /** One group of messages, from where an earlier run left it: null when it was stopped and may go on. */
 async function group(
   of: Setting,
   mine: readonly Sample[],
   version: Version,
-  kind: "whole" | "half" | "added",
+  kind: "whole" | "half" | AddedKind,
 ): Promise<{ results: Result[]; calls: number; usd: number; again: number } | null> {
   const progress = new Progress(join(of.out, `dang-do-${kind}.jsonl`), { kind, ...version });
   const { before, done, again } = progress.open(of.purse.spent());
@@ -261,7 +283,7 @@ async function group(
     done,
     keep: (r) => progress.add(r),
     goOn: (sofar, round) => {
-      if (kind === "added") return true;
+      if (kind in ADDED) return true;
       const misses = missesOfRound(mine, sofar, round);
       if (kind === "whole" && misses.length) console.log(misses.join("\n"));
       return misses.length === 0;
@@ -300,20 +322,23 @@ function write(file: string, report: { at: string }): void {
 const inOrder = (results: readonly Result[]) =>
   [...results].sort((a, b) => a.round - b.round || a.id.localeCompare(b.id));
 
-/** The messages added on 2026-12-25: nobody checked their answers, so they are told apart and count in no limit. */
-async function added(of: Setting, samples: readonly Sample[], version: Version): Promise<boolean> {
-  console.log("\nadded later, nobody checked these answers, counted in no limit:");
-  const got = await group(of, samples, version, "added");
+/** One group that counts in no limit: told apart, and written to a file of its own. */
+async function added(of: Setting, kind: AddedKind, version: Version): Promise<boolean> {
+  const { note, messages, file } = ADDED[kind];
+  const { samples, hash } = samplesOf(messages);
+  const its = { ...version, messages: hash };
+  console.log(`\n${note}:`);
+  const got = await group(of, samples, its, kind);
   if (!got) return false;
   const c = countOf(samples, got.results);
   const bad = [...c.wrongPrice, ...c.wrongMove, ...c.keptWrongly];
-  if (bad.length) console.log(`TELL AT ONCE: wrong among the added messages: ${bad.join(", ")}`);
+  if (bad.length) console.log(`TELL AT ONCE: wrong among these messages: ${bad.join(", ")}`);
   const { again: _again, ...rest } = got;
-  write(join(of.out, "do-them.json"), {
-    ...version,
+  write(join(of.out, file), {
+    ...its,
     at: new Date().toISOString(),
     fake: of.fake,
-    note: "added later, nobody checked the answers, counted in no limit",
+    note,
     wrong: bad,
     ...rest,
     results: inOrder(got.results),
@@ -352,21 +377,21 @@ async function main(args: string[]): Promise<number> {
   const fake = args.includes("--may-gia");
   const half = args.includes("--nua-le");
   const { samples, hash } = samplesOf();
-  const more = samplesOf(join(EVIDENCE, "mau-tin-them.json"));
+  const more = Object.values(ADDED).flatMap((g) => samplesOf(g.messages).samples);
   const model = modelName();
   const version: Version = { model, messages: hash, ...readingHash() };
   const rules = priceRules();
 
-  const owner = ownerOf();
   const id = valueOf(args, "--loi-chu-kho");
-  const allowed = () => ceilingFrom(ledgerOf(), id ?? "", owner);
+  const allowed = () => ceilingFrom(ledgerOf(RECORD_NOW), id ?? "", ownerOf(RECORD_NOW));
   let client: LLMClient;
   let ceiling;
-  let out = EVIDENCE;
+  let purse: Purse;
+  let out = EVIDENCE_NOW;
   let stop = async () => {};
   if (fake) {
     const { startFakeClaude } = await import("../../tests/support/fake-claude-server");
-    const answer = rightAnswers([...samples, ...more.samples]);
+    const answer = rightAnswers([...samples, ...more]);
     const server = await startFakeClaude((r) =>
       // As Claude does with a key it does not know; the stand-in knows one by its first letters.
       args.includes("--hoi-khoa") &&
@@ -382,21 +407,24 @@ async function main(args: string[]): Promise<number> {
     const folder = basename(valueOf(args, "--vao") ?? `may-gia-${Date.now()}`);
     out = join(ROOT, ".acceptance-runs/tra-loi-thanh-ket-qua-goi", folder);
     mkdirSync(out, { recursive: true });
+    purse = new Purse(join(out, "so-lan-do.jsonl"), ceiling, id === undefined ? [] : [CALLS]);
   } else {
     if (id === undefined)
       throw new Error("refused: --loi-chu-kho <id of the owner's line in decisions.jsonl>");
     ceiling = allowed();
+    purse = new Purse(CALLS_NOW, ceiling, [CALLS]);
+    // Before the key is asked for: a ledger that cannot be read stops here.
+    purse.spent();
     const checkedFile = join(EVIDENCE, "nhan-soi.json");
     const labels = missesOfLabels(
       existsSync(checkedFile) ? readJson<LabelsChecked>(checkedFile) : null,
       hash,
-      { owner, ledger: ledgerOf() },
+      { owner: ownerOf(), ledger: ledgerOf() },
     );
     if (labels.length) throw new Error(`refused: ${labels.join("; ")}`);
     client = await clientOf("https://api.anthropic.com");
   }
 
-  const purse = new Purse(fake ? join(out, "so-lan-do.jsonl") : CALLS, ceiling);
   const told = () => {
     const { usd, calls } = purse.spent();
     console.log(
@@ -412,7 +440,8 @@ async function main(args: string[]): Promise<number> {
       process.exit(130);
     });
   const setting: Setting = { out, model, client, purse, ceiling, fake };
-  const runAdded = () => added(setting, more.samples, { ...version, messages: more.hash });
+  const runAdded = async () =>
+    (await added(setting, "added", version)) && (await added(setting, "bought", version));
   const mine = half ? samples.filter(isOdd) : samples;
   try {
     if (args.includes("--chi-them")) return (await runAdded()) ? 0 : 1;

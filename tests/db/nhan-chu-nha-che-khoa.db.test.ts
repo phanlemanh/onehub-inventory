@@ -85,9 +85,15 @@ afterAll(async () => {
 
 /** The statements of the product, asked by the owner of the tables: the rule that is read is the same, without the right to look. */
 const plain = (sql: string) => {
-  const asked = /app\.conversation_lock\((\w+\.id)\) ->> 'unsure'/;
+  const asked = /app\.conversation_lock\((\w+\.id)\)/;
   expect(sql, "the statement asks the lock in another way").toMatch(asked);
-  return sql.replace(asked, "app.messaging_unsure($1)");
+  // No person asks here, so who may be told of an undone merge is left out: the mark itself is read.
+  return sql
+    .replace(asked, "jsonb_build_object('unsure', app.messaging_unsure($1))")
+    .replace(
+      "app.conversation_given() g",
+      "(select id as conversation_id, left_merge_at is not null as left_merge from conversations) g",
+    );
 };
 const ANSWERS = `
   select v.id, app.messaging_lock(v.id) ->> 'why' as why, app.messaging_unsure(v.id) as unsure,
@@ -131,6 +137,12 @@ async function said(s: Facts): Promise<Map<string, Said>> {
         [JSON.stringify(some)],
       );
     }
+    // The triggers are off here: the side of the owners, whose hour a record reads, is written by hand (row ZL-8a).
+    await db.query(
+      `insert into conversation_sides (company_id, conversation_id, transaction_side, last_in_seq, last_entry_at)
+       select company_id, id, 'list', last_in_seq, last_entry_at from conversations where company_id = $1 and last_entry_at is not null`,
+      [w.A],
+    );
     const { rows: got } = await db.query<Said & { id: string }>(ANSWERS, [w.A]);
     const open = got.filter((one) => one.why === null).map((one) => one.id);
     for (const { id, ground, aside } of (
@@ -142,10 +154,11 @@ async function said(s: Facts): Promise<Map<string, Said>> {
     // Whoever wrote last, and then the other way round.
     for (const order of ["", "the other way round: "]) {
       if (order)
-        await db.query(
-          "update conversations set last_entry_at = timestamptz '2026-01-01' - (last_entry_at - timestamptz '2026-01-01') where company_id = $1",
-          [w.A],
-        );
+        for (const table of ["conversations", "conversation_sides"])
+          await db.query(
+            `update ${table} set last_entry_at = timestamptz '2026-01-01' - (last_entry_at - timestamptz '2026-01-01') where company_id = $1`,
+            [w.A],
+          );
       for (const r of (await db.query<{ product: string; everywhere: string }>(OPENED, [w.A])).rows)
         opened.push(
           `${order}${nameOf("conv", r.product)} instead of ${nameOf("conv", r.everywhere)}`,
