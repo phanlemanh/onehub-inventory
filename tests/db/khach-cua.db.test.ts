@@ -22,6 +22,7 @@ import {
 } from "@/modules/messaging/relation-store";
 
 import { dropWorld, type World } from "./bang-quyen-world";
+import { setRoles } from "./giao-world";
 import { as, disown, mergeContacts, one, rows, unit } from "./hop-thu-world";
 import { GIVEN_TO_F, LINES, READERS, type Reader, type Somebody } from "./khach-bang";
 import { doors } from "./khach-doors";
@@ -590,6 +591,136 @@ describe("loi mo cuoc", () => {
     await place(w, talk, "unclear");
     expect(await opens(w, "H", both), "the line H wrote").toEqual(all(talk));
     expect(await opens(w, "D", both), "D is told that H wrote").toEqual(all(undefined));
+  });
+
+  it("whoever does both wrote first and nobody has placed it: the conversation stands in their list, and in no list of who may not read it", async () => {
+    const w = await make("danh_sach_minh");
+    const door = doors(w);
+    // K2 has the two roles of H, and neither looks after this buyer nor keeps a unit of theirs. D keeps one and did not write.
+    expect(await setRoles(w, PERSON.K2, "ListAgent", "BuyerAgent")).toBe("ok");
+    const both = await person(w, ["Buyer"], PERSON.H);
+    await unit(w, PERSON.H, both);
+    await unit(w, PERSON.D, both);
+    const talk = await talkOf(w, both, "zalo-danh-sach");
+    expect(rowOf(await door.list("H"), talk), "nobody wrote yet").toBeUndefined();
+
+    const line = await say(w, talk, { ...came("N"), kind: "out", by: "H" });
+    const { side, at } = await one<{ side: string; at: Date }>(
+      w,
+      "select transaction_side as side, wrote_at as at from conversation_entries where id = $1",
+      [line],
+    );
+    expect(side, "the side the database gives what H wrote").toBe("unclear");
+    const view = await door.list("H");
+    expect(rowOf(view, talk), "H does not see what H just wrote").toMatchObject({
+      ...{ contactId: both, status: "open", waiting: false, lastAt: at.toISOString() },
+      last: { id: line, kind: "out" },
+    });
+    expect(
+      view.owners.find((row) => row.contactId === both)?.relation,
+      "H is told to invite somebody H wrote to",
+    ).toBeUndefined();
+    for (const who of ["D", "K2", "K", "F"] as const) {
+      const other = await door.list(who);
+      expect(rowOf(other, talk), `${who} is sent the conversation`).toBeUndefined();
+      expect(JSON.stringify(other), `${who} is sent the line of H`).not.toContain(line);
+      expect((await door.read(who, talk)).body.entries ?? [], `${who} reads it`).toEqual([]);
+    }
+    expect(rowOf(await door.list("T"), talk)).toMatchObject({ last: { id: line } });
+
+    // They answer, and nobody places it: H is told that a line waits, and neither its words nor its hour.
+    const answer = await say(w, talk, came("N"));
+    await rows(
+      w,
+      "update conversation_entries set wrote_at = now() + interval '1 hour' where id = $1",
+      [answer],
+    );
+    const after = await door.list("H");
+    expect(rowOf(after, talk)).toMatchObject({
+      ...{ beingRead: true, lastAt: at.toISOString(), last: { id: line } },
+    });
+    expect(JSON.stringify(after), "H is sent a line nobody placed").not.toContain(answer);
+  });
+
+  it("a line of their own on the list: no word or hour of a line they may not read, and it follows the side and the client", async () => {
+    const w = await make("gan_roi");
+    const door = doors(w);
+    // K looks after the buyer and H keeps the unit, so a line about buying is not H's to read.
+    const both = await person(w, ["Buyer"]);
+    const listing = await unit(w, PERSON.H, both);
+    const talk = await talkOf(w, both, "zalo-gan-roi");
+    const own = await say(w, talk, { ...came("N"), kind: "out", by: "H" });
+    const rowFor = async (who: Reader) => rowOf(await door.list(who), talk);
+    const before = await rowFor("H");
+    expect(before).toMatchObject({ last: { id: own }, status: "open", waiting: false });
+
+    // A line of the team lead, newer by an hour, first unplaced and then about buying: nothing of the row moves.
+    const theirs = await say(w, talk, { ...came("N"), kind: "out", by: "T" });
+    await rows(
+      w,
+      "update conversation_entries set wrote_at = now() + interval '1 hour' where id = $1",
+      [theirs],
+    );
+    expect(await rowFor("H"), "a line of the team lead nobody placed").toEqual(before);
+    expect((await door.tag("T", talk, theirs, "buyer")).status).toBe(200);
+    expect(await rowFor("H"), "a line of the team lead about buying").toEqual(before);
+    // What the client writes about buying: that it waits for an answer is not said either.
+    const answer = await say(w, talk, came("N"));
+    expect((await door.tag("T", talk, answer, "buyer")).status).toBe(200);
+    expect(await rowFor("H"), "a line of the client about buying").toEqual(before);
+    expect(await rowFor("T"), "the team lead is told that it waits").toMatchObject({
+      waiting: true,
+    });
+
+    // Placed, the line is read by whoever reads that side, and its writer has no more than that.
+    expect((await door.tag("T", talk, own, "buyer")).status).toBe(200);
+    expect(await rowFor("H"), "a line of H about buying").toBeUndefined();
+    expect((await door.tag("T", talk, own, "list")).status).toBe(200);
+    expect(await rowFor("H"), "a line of H about the unit").toMatchObject({ last: { id: own } });
+
+    // Unplaced again, and the unit goes to D: the line does not keep the conversation with H, nor give it to D.
+    await place(w, talk, "unclear");
+    expect(await rowFor("H")).toMatchObject({ last: { id: own } });
+    await rows(w, "update listings set list_agent_user_id = $2 where id = $1", [
+      listing,
+      w.id[PERSON.D],
+    ]);
+    expect(await rowFor("H"), "H keeps nothing of theirs any more").toBeUndefined();
+    expect((await rowFor("D"))?.last, "D is sent the line of H").toBeUndefined();
+
+    // The same for whoever looks after a buyer and gives them up.
+    const ofH = await person(w, ["Buyer"], PERSON.H);
+    await unit(w, PERSON.H, ofH);
+    const second = await talkOf(w, ofH, "zalo-roi-khach");
+    const last = await say(w, second, { ...came("S"), kind: "out", by: "H" });
+    await disown(w, ofH);
+    expect(rowOf(await door.list("H"), second)).toMatchObject({ last: { id: last } });
+    await as(w, "TL", (c) =>
+      c.query(
+        "update contacts set owner_member = $2, updated_by = $3, version = version + 1 where id = $1",
+        [ofH, w.id[PERSON.K], w.id.TL],
+      ),
+    );
+    for (const who of ["H", "K"] as const)
+      expect(rowOf(await door.list(who), second), `${who}, after K took over`).toBeUndefined();
+  });
+
+  it("the hour of a conversation is that of the newest line the person reads, also when they wrote it and nobody has placed it", async () => {
+    const w = await make("gio_minh");
+    const door = doors(w);
+    const own =
+      w.lines[wordsOf(LINES.find((l) => l.of === "R" && l.by === "H" && l.kind === "out")!)]!;
+    const { at } = await one<{ at: Date }>(
+      w,
+      "update conversation_entries set wrote_at = now() + interval '1 minute' where id = $1 returning wrote_at as at",
+      [own],
+    );
+    const view = await door.list("H");
+    expect(rowOf(view, w.conversations.R)).toMatchObject({
+      last: { id: own },
+      lastAt: at.toISOString(),
+    });
+    expect(view.conversations[0]!.id, "the newest stands first").toBe(w.conversations.R);
   });
 
   it("of two conversations the one with something to read comes first", async () => {

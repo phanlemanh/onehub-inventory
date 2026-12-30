@@ -174,6 +174,9 @@ const CONVERSATION = `v.id::text as id, v.contact_id::text as "contactId", v.acc
 /** Whether they ever wrote is asked of a function: they may have, in lines this person does not read. */
 const WROTE = "app.messaging_wrote(v.id) as wrote";
 
+/** The hour of a message this person wrote and nobody has placed: they read the line back, and not its side (row ZL-8a, AC-12). */
+const OWN_HOUR = `case when e.kind = 'out' and e.transaction_side = 'unclear' and e.author_user_id::text = current_setting('app.user_id', true) then e.wrote_at end`;
+
 /** One side of a conversation that the person of the session reads. */
 type SideRow = {
   talk: string;
@@ -307,18 +310,23 @@ export async function readInbox(
       (
         await client.query(
           `select v.id::text as talk, last.* from conversations v
-             cross join lateral (select ${ENTRY} from conversation_entries e
+             cross join lateral (select ${ENTRY}, ${OWN_HOUR} as own from conversation_entries e
                                   where e.conversation_id = v.id and e.kind in ('in', 'out') order by e.seq desc limit 1) last`,
         )
-      ).rows as (EntryRow & { talk: string })[]
-    ).map((row) => [row.talk, entryView(row, false)]),
+      ).rows as (EntryRow & { talk: string; own: Date | null })[]
+    ).map((row) => [row.talk, { entry: entryView(row, false), own: row.own }] as const),
   );
+  const standingOf = (talk: string) => {
+    const { lastAt, ...state } = standing(sides.get(talk) ?? []);
+    const own = last.get(talk)?.own?.toISOString() ?? "";
+    return { ...state, lastAt: own > (lastAt ?? "") ? own : lastAt };
+  };
   const found = new Set(
     talks.filter((t) => t.account === state.account && !t.numberChanged).map((t) => t.contactId),
   );
   // Who has written, or was written to, is answered in their conversation: an invitation is for the others.
   const spokenWith = new Set(
-    talks.filter(({ id }) => sides.get(id)?.some(({ lastAt }) => lastAt)).map((t) => t.contactId),
+    talks.filter(({ id }) => standingOf(id).lastAt).map((t) => t.contactId),
   );
   const silent = owners.map((owner) => owner.id).filter((id) => !spokenWith.has(id));
   const zalo = everybody ?? (await zaloPeopleOf(client, state, silent));
@@ -334,9 +342,9 @@ export async function readInbox(
     }),
     conversations: talks
       .flatMap((talk) => {
-        const entry = last.get(talk.id);
+        const entry = last.get(talk.id)?.entry;
         const of = people.get(talk.id);
-        const { lastAt, ...state } = standing(sides.get(talk.id) ?? []);
+        const { lastAt, ...state } = standingOf(talk.id);
         const beingRead = unclear.has(talk.id);
         const said = entry && lastAt ? { last: entry, lastAt } : null;
         if ((!said && !beingRead) || !of || isGone(talk, of)) return [];
