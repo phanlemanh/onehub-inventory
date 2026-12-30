@@ -225,8 +225,8 @@ export const BREAKS = [
     edits: [
       [
         `${P}/call-mode.tsx`,
-        "press.shown();\n        setFailed({ ...out, why, again, twice: look });\n",
-        'press.shown();\n        void again;\n        void look;\n        document.querySelector<HTMLElement>("[data-slot=record-close]")?.click();\n        leaveCallMode();\n        window.history.back();\n',
+        "press.shown();\n        setFailed({ ...out, why, again: told?.again ?? false, twice });\n",
+        'press.shown();\n        void told;\n        void twice;\n        document.querySelector<HTMLElement>("[data-slot=record-close]")?.click();\n        leaveCallMode();\n        window.history.back();\n',
       ],
     ],
     check: [
