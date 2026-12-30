@@ -14,6 +14,7 @@ import { dungYen } from "./dung-yen";
 import { came, doors, PERSON_E, pressed, said, went } from "./hop-thu-du-lieu";
 import { MORE_STATES } from "./hop-thu-nhieu-nguoi";
 import { NOT_SENT, STATES as ZL2_STATES, type State } from "./hop-thu-trang-thai";
+import { inFrame } from "./khung-tin";
 import { chupAnh, pageReady, suaTrang } from "./sua-trang";
 
 /** Rows ZL-2 and ZL-3. */
@@ -38,6 +39,14 @@ async function open(page: Page, path: string, all = said(), { bare, role }: Part
   return got;
 }
 
+/** No whole telephone number, however it is written, on the page or anywhere in the message frame. */
+async function noWholeNumber(page: Page, at: string) {
+  const drawn = await page.evaluate(() => document.body.innerText);
+  expect(drawn.replace(/[ .]/g, ""), `${at}: a whole number`).not.toMatch(/\d{10}/);
+  const { words } = await inFrame(page);
+  expect(words.replace(/[\s.-]/g, ""), `${at}: a whole number in a message`).not.toMatch(/\d{10}/);
+}
+
 /** Comes to a state of the table and reads its words. */
 async function reach(page: Page, name: string, state: State) {
   await page.unrouteAll({ behavior: "ignoreErrors" });
@@ -60,10 +69,12 @@ async function reach(page: Page, name: string, state: State) {
     await expect
       .poll(words, `${name}: ${String(said)}`)
       [typeof said === "string" ? "toContain" : "toMatch"](said as string & RegExp);
-  for (const gone of state.hides ?? [])
+  for (const gone of state.hides ?? []) {
     expect((await words()).split("\n"), `${name} still shows ${gone}`).not.toContain(gone);
-  // No whole telephone number, however it is written.
-  expect((await words()).replace(/[ .]/g, ""), `${name}: a whole number`).not.toMatch(/\d{10}/);
+    const { parts } = await inFrame(page);
+    expect(parts, `${name} still holds ${gone} in a message`).not.toContain(gone);
+  }
+  await noWholeNumber(page, name);
   await expect(
     page.locator('[data-slot="fill-frame"]').locator("button:disabled, [aria-disabled=true]"),
     `${name}: a dimmed button`,
@@ -152,6 +163,18 @@ test("break: an element wider than the window is caught", async ({ page }) => {
     log.append(wide);
   });
   expect((await frame(page)).wide).toContain("too-wide");
+});
+
+// The oldest of fifty messages.
+test("break: a whole number in a message far above the window is caught", async ({ page }) => {
+  const all = said(
+    ({ talks }) => void (talks["c9"]!.entries[0] = came(1, "Gọi chị số 0900 000 011", 3599)),
+  );
+  await open(page, "/inbox/c9", all);
+  const oldest = page.getByRole("log").getByText("Gọi chị số");
+  await expect(oldest).toHaveCount(1);
+  await expect(oldest).not.toBeInViewport();
+  await expect(noWholeNumber(page, "c9")).rejects.toThrow("a whole number");
 });
 
 test("a phone goes in two steps, and the frame comes back", async ({ page }) => {
