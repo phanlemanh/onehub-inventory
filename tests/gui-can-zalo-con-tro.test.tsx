@@ -258,6 +258,28 @@ describe("the drawer opens again on the buyer it had", () => {
     expect(at?.getAttribute("role"), "the keyboard lost its place").toBe("status");
     expect(at?.textContent, "the keyboard is on another sentence").toContain(said);
   });
+  // One that did not go is told where the button would stand, though nobody pressed anything in this opening.
+  it("nor does a message that turned out not to go while the drawer was closed", async () => {
+    const task = { state: "going" };
+    await drawer({ "GET /tasks/t": task });
+    await click(screen.getByRole("button", { name: "Gửi 1 căn cho [Tên] M" }), 1_000);
+    expect(screen.getByText("Đang gửi…"), "the scene: it is not on its way").toBeTruthy();
+    act(() => window.history.back());
+    await pass();
+    expect(screen.queryByRole("combobox"), "the scene: the drawer did not close").toBeNull();
+    Object.assign(task, { state: "not-done", why: "refused" });
+    await pass(5_000);
+    act(() => (document.activeElement as HTMLElement | null)?.blur());
+    await openDrawer();
+    expect(screen.getByText("Chưa đi: Zalo từ chối tin này.", { exact: false })).toBeTruthy();
+    expect(
+      screen.queryByRole("button", { name: "Gửi 1 căn cho [Tên] M" }),
+      "the scene: it does not stand in place of the button",
+    ).toBeNull();
+    expect(document.activeElement, "the opening of the drawer moved the keyboard").toBe(
+      document.body,
+    );
+  });
   it("nor does what came of the press before", async () => {
     await drawer();
     await click(screen.getByRole("button", { name: "Gửi 1 căn cho [Tên] M" }), 5_000);

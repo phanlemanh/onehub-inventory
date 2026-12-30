@@ -219,8 +219,8 @@ const BREAKS = [
     "what became of a message is not said once the words were changed on its way",
     ["what became of the message is not said"],
     [`${SEND}/lane.tsx`, "changed={!holds}", "changed={false}"],
-    // Not «nobody can tell»: that end is said by `unknown`, whatever the drawer shows.
-    unit(`tests/${G}-loi-gui.test.tsx`, "the words, and it went"),
+    // Not «it went» nor «nobody can tell»: those ends are said by `went` and `unknown`, whatever the drawer shows.
+    unit(`tests/${G}-loi-gui.test.tsx`, "the words, and it did not go"),
   ],
   [
     "E6",
@@ -963,7 +963,8 @@ const BREAKS = [
     "a drawer that opens again takes the keyboard to what came of the last press",
     ["the opening of the drawer moved the keyboard"],
     [`${SEND}/lane.tsx`, "if (!end || !awaited.current) return;", "if (!end) return;"],
-    unit(`tests/${G}-con-tro.test.tsx`, "nor does what came of the press before"),
+    // Not «of the press before»: one that went stands above the button in a later opening, and never reaches this line.
+    unit(`tests/${G}-con-tro.test.tsx`, "nor does a message that turned out not to go while the drawer was closed"),
   ],
   // The tests themselves, for what they said they measured and did not (round 1).
   [
