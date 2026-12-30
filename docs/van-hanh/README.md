@@ -125,9 +125,10 @@ Máy báo lại sau mỗi việc của máy. Chủ kho làm xong một việc c�
    còn `[YOUR-PASSWORD]` thì lệnh hỏi tiếp mật khẩu vai chủ), khoá Resend (việc 7), khoá kho ảnh `photo-store` của dự án
    Supabase của môi trường ấy (việc 4, lệnh hỏi `PHOTO_STORE_KEY`), chuỗi bỏ bảo vệ (việc 6, Enter để bỏ qua), khoá AI
    đoán cột khi nạp tệp (tạo ở Claude Console › API Keys, bắt đầu bằng `sk-ant-`; Enter để bỏ qua, khi ấy nạp tệp chạy
-   không có máy đoán). Câu cuối hỏi một lần cho mọi môi trường: khoá đọc danh sách dự án của VNRE (Enter để bỏ qua, khi
-   ấy danh mục dự án giữ như cũ). Lệnh tự sinh khoá đăng nhập của ứng dụng và mật khẩu vai đăng nhập. Máy nhận lại: khoá bí mật
-   `VERCEL_TOKEN`, `MIGRATE_DATABASE_URL`, `RESEND_API_KEY`, `PHOTO_STORE_KEY`, `AUTH_SECRET`, `LOGIN_DB_PASSWORD` (và
+   không có máy đoán), khoá chung với dịch vụ nối Zalo (lệnh hỏi `MESSAGING_SERVICE_KEY`; **bấm Enter để bỏ qua cho tới
+   khi đủ điều kiện** ở mục «Cần có trước» của [zalo.md](zalo.md)). Câu cuối hỏi một lần cho mọi môi trường: khoá đọc danh
+   sách dự án của VNRE (Enter để bỏ qua, khi ấy danh mục dự án giữ như cũ). Lệnh tự sinh khoá đăng nhập của ứng dụng
+   và mật khẩu vai đăng nhập. Máy nhận lại: khoá bí mật `VERCEL_TOKEN`, `MIGRATE_DATABASE_URL`, `RESEND_API_KEY`, `PHOTO_STORE_KEY`, `AUTH_SECRET`, `LOGIN_DB_PASSWORD` (và
    `VERCEL_AUTOMATION_BYPASS_SECRET`, `ANTHROPIC_API_KEY`, `VNRE_API_KEY`, `MESSAGING_SERVICE_KEY` nếu có) ở cả hai môi trường.
    - **Đạt khi:** lệnh in `dat-khoa staging: xong` và `dat-khoa production: xong`; Settings › Environments của GitHub liệt
      đủ các tên ấy ở mỗi môi trường (GitHub chỉ hiện tên).

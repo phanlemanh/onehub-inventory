@@ -24,6 +24,9 @@ Sổ này không ghi giá trị khoá, tên người dùng của máy hay địa
 
 - Một số Zalo riêng của sàn. Số ấy **chưa nối ở hệ thống nào khác**: mỗi số chỉ giữ được một kết nối kiểu này, nối thêm chỗ
   thứ hai thì hai bên đá nhau ra.
+- **Các hàng hoàn thiện phần Zalo (ZL-9, ZL-10 và phần còn lại do giám sát giữ) đã vào `main`, và buổi thử với Zalo thật đã
+  đạt.** Trước lúc ấy chưa đặt `MESSAGING_SERVICE_KEY` ở môi trường nào, cả bản thử lẫn bản thật. Các hàng đã ký chưa đủ để
+  đặt khoá; hỏi giám sát trước khi đặt. Buổi thử chạy trên sàn do máy dựng ở máy chủ kho, không cần khoá của môi trường nào.
 - Bản sản phẩm đã có màn «Zalo của sàn», và môi trường của nó có `MESSAGING_SERVICE_KEY`.
 - Máy có Node 24 (`node --version`) và lệnh `git`.
 
@@ -67,6 +70,10 @@ Mọi thứ của dịch vụ nằm trong một thư mục ngoài kho làm việ
 - **Đỏ thì:** lỡ dán khoá vào nơi khác — bỏ chuỗi ấy, tạo chuỗi mới.
 
 ### 3. Đặt khoá chung cho sản phẩm (chỉ chủ kho)
+
+> **Chưa làm bước này khi các hàng Zalo chưa vào `main` hết hay buổi thử với Zalo thật chưa đạt** (mục «Cần có trước»), ở cả
+> bản thử lẫn bản thật: có khoá thì lần đưa bản kế tiếp mở cửa cho dịch vụ. Chạy `make dat-khoa` để đặt khoá khác mà lệnh
+> hỏi tới `MESSAGING_SERVICE_KEY` thì bấm Enter để bỏ qua.
 
 - **Ở đâu:** máy của chủ kho, trong bản sao của kho.
 - **Gõ hay bấm:** `make dat-khoa ENV=staging`, dán chuỗi thứ nhất khi lệnh hỏi `MESSAGING_SERVICE_KEY`, Enter ở mọi câu
