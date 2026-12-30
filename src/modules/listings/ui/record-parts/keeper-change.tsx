@@ -34,6 +34,8 @@ import type { RecordAction, RecordMenuItem } from "./types";
 export type KeeperTarget = BoxTarget<KeeperDraft>;
 const dialog = boxOf<KeeperDraft>();
 export const openChangeKeeper = dialog.open;
+/** Puts it away without a word: the screen it was opened on is gone, and the next one with such a box would show it. */
+export const closeChangeKeeper = (): void => dialog.open(null);
 
 export interface Person {
   userId: string;
@@ -248,11 +250,13 @@ function ChangeBody({
   onClose,
   read,
   change,
+  tell,
 }: {
   at: KeeperTarget;
   onClose: () => void;
   read: (id: string) => Promise<KeeperChoices | null>;
   change: (id: string, from: string | null, to: string | null) => Promise<ChangeOutcome>;
+  tell: typeof notifyResult;
 }) {
   const readAgain = useReadAgain();
   const ways = useInventoryWaysBack();
@@ -306,7 +310,7 @@ function ChangeBody({
     setBusy(false);
     const said = changeWords(outcome, at.unitNumber, person);
     if (outcome.kind === "ok") {
-      notifyResult({ message: said });
+      tell({ message: said });
       readAgain();
       if (still()) onClose();
       return;
@@ -320,7 +324,7 @@ function ChangeBody({
       const now = outcome.kind === "changed" ? await read(listingId) : null;
       const told =
         outcome.kind === "changed" && now !== null && (now.keeper?.name ?? "") === outcome.name;
-      if (!ways || OVER.has(outcome.kind)) notifyResult({ message });
+      if (!ways || OVER.has(outcome.kind)) tell({ message });
       else
         ways.keeper({
           name: unitNumber,
@@ -397,9 +401,12 @@ function ChangeBody({
 export function ChangeKeeperDialog({
   read = readChoices,
   change = (id, from, to) => changeOverHttp(id, from, to),
+  tell = notifyResult,
 }: {
   read?: (id: string) => Promise<KeeperChoices | null>;
   change?: (id: string, from: string | null, to: string | null) => Promise<ChangeOutcome>;
+  /** Says what came of it once the box is closed. A screen that may be another company's by then says it its own way. */
+  tell?: typeof notifyResult;
 }) {
   const at = dialog.useTarget();
   if (!at) return null;
@@ -413,6 +420,7 @@ export function ChangeKeeperDialog({
         onClose={() => dialog.open(null)}
         read={read}
         change={change}
+        tell={tell}
       />
     </PermittedAction>
   );

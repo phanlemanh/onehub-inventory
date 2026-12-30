@@ -162,6 +162,16 @@ const CHANGED: Record<string, readonly string[]> = {
     "insert into public.conversation_entries (company_id, conversation_id, kind, body, text, cut, message_ref, wrote_at)",
     "coalesce((p_message -> 'body' ->> 'cut')::boolean, false), v_ref, v_wrote)",
   ],
+  // Asked by the conversation, no more by a contact the caller names: the same conditions stand in the one question of the new body.
+  // «The owner is of the same brokerage», lost here by mistake, is asked again in 085_xong_dung_san_tinh_mot_lan.
+  "085_xin_ten_theo_cuoc app.reply_names_to_hide": [
+    "if v_company is null or app.allowed('readOwnerReply') is distinct from 'own'",
+    "or not exists (select from public.listing_owners o",
+    "join public.listings l on l.id = o.listing_id and l.company_id = o.company_id",
+    "where o.contact_id = p_contact and o.company_id = v_company and o.removed_at is null",
+    "and l.removed_at is null and l.list_agent_user_id::text = v_user) then",
+    "return query select distinct m.name from public.company_members m where m.company_id = v_company;",
+  ],
 };
 
 /**

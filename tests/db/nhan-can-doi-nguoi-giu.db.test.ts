@@ -302,6 +302,8 @@ const keeperActions = () =>
 const IN_A_CONVERSATION: Record<string, string> = {
   attachUnitCard: "tests/db/the-can-anh-cua.db.test.ts",
   addPhotoFromConversation: "tests/db/the-can-anh-cua.db.test.ts",
+  readOwnerReply: "tests/db/goi-y-tra-loi-ghi.db.test.ts",
+  recordOwnerReply: "tests/db/goi-y-tra-loi-ghi.db.test.ts",
 };
 
 interface Ready {

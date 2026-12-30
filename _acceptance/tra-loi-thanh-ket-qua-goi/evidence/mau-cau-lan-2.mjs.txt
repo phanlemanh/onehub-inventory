@@ -1,0 +1,36 @@
+// Second pass: patterns widened on the even half only (index 0,2,4…), then scored on the odd half, never read before.
+import fs from "node:fs";
+const fold=s=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d");
+const AB={k:"khong",ko:"khong",kg:"khong",hok:"khong",hong:"khong",h:"gio",dc:"duoc",v:"vay",r:"roi",rui:"roi",ng:"nguoi",vo:"vao",huy:"huy",toi:"ty",ti:"ty",cu:"cu"};
+const clean=s=>fold(s).replace(/\S+@\S+/g," ").replace(/\b0[\d .-]{8,}\b/g," ").replace(/(\d+)(?=ty|ti|tr|t)/g,"$1").replace(/[!?~…"():]+/g," ").replace(/\.(?!\d)|,(?!\d)|;|-/g," ").replace(/\/(th|thang)\b/g," ").replace(/\s+/g," ").trim().split(" ").map(w=>AB[w]??w).join(" ");
+const P=/\b(\d+(?:[.,]\d+)?) ?(ty|t|trieu|tr|cu)(?: ?(\d{1,3}|ruoi)\b(?! ?tr))?/g;
+const price=s=>[...s.matchAll(P)].map(m=>{const n=Number(m[1].replace(",","."));const u=/^t(y)?$/.test(m[2])?1e9:1e6;const x=m[3]==="ruoi"?.5:m[3]?Number("0."+m[3]):0;return Math.round((n+x)*u)});
+const FILL=["da","vang","u","uh","um","ok","oke","em","anh","chi","co","chu","bac","chau","con","a","c","e","nhe","nha","ne","oi","thoi","do","day","cam","on","giup","minh","ay","can","nay","roi","la","thi","alo","gio","cho","di","luon","ma","ho","nhung","yes","hom","truoc","qua","tuan","ben","san","khac","xong","tiec","kia nhi"];
+const YES=/\b(dung|chuan|yes|ok|duoc|con|van y|van vay|u|uh|phai)\b/;
+const A=[["PriceKept",/\b(van )?(giu|de)( nguyen)?( gia)?( nhu)?( (cu|vay|do))?\b|\bgia (van )?(giu nguyen|nhu cu|vay|do)\b|\bvan (nhu cu|gia do|gia cu|y vay|vay|ban|rao|con|the)\b|\bcon trong\b|\bchua (thay doi|doi)( gi| y dinh)?\b|\bdung go tin\b|\bdang di\b|\bnhu cu\b/],
+["Deposited",/\bnhan coc( cua nguoi ta)?( roi)?\b|\bcoc roi\b|\blay coc cua nguoi ta\b|\bngung chao khach\b|\bmat tieu\b/],
+["SoldElsewhere",/\b(da )?ban (roi|qua moi gioi khac)\b|\bco nguoi thue roi\b|\bcho thue roi\b|\bda ban\b|\bda cho thue\b|\bchot cho (chi|anh|co|chu)\b|\bkhoi dang nua\b|\bho don vao\b/],
+["OwnerPaused",/\btam (ngung|dung)\b|\bkhoan (ban|cho thue)( da)?\b|\btreo can lai\b|\bqua tet (chi|anh|co|chu)? ?ban tiep\b|\bra gieng mo ban lai\b/],
+["OwnerChangedMind",/\bkhong (ban|cho thue)( nua| dau)?\b|\bdoi y\b|\bde o\b|\bgo han\b/]];
+const W=[["DepositFell",/\b(be|huy|bo|mat) coc\b|\bben mua rut\b|\btra lai coc( cho ho)?\b|\bhong roi\b|\bkhong vay duoc\b/],["SoldElsewhere",/\bban cho nguoi khac\b|\bda ban\b|\bda cong chung\b|\bcong chung (roi|xong)\b/],["OwnerChangedMind",/\bkhong ban nua\b/]];
+const H=[["StillPaused",/\bvan (tam )?(dung|ngung)\b|\bchua\b/],["OwnerResumed",/\b(ban|cho thue|dang|chao|mo) lai\b|\bhet ngung\b|\bchao di\b/],["OwnerChangedMind",/\bkhong (ban|cho thue) nua\b|\bdoi y\b|\bgo han\b/]];
+const SET=/\b(sua gia|giam gia|ha|ban gia|doi (thanh|tin)|chinh gia|xuong|len|rao|dang|gia moi|cap nhat|dang lai|thanh|tang|gia thue|gia|thue|ban|chot|con|quyet dinh|van la|xuong con|lam lai noi that|vua)\b/g;
+const VETO=/\b(neu|hoac|hay|suy nghi|chac|co the|toi thieu|thap nhat|duoi|tro len|khach|cuoi|day|tam \d|khoang|hon|gan|bot|bao nhieu|ben (kia|no)|can kia|a nham|nhung ma|ai|huong dan|danh dau|thi (a|anh|chi|c|co) ban|hom nay|coc trong|tren 1|chut)\b/;
+export function f(m){const s=clean(m.reply.join(" . "));const asked=m.asked?clean(m.asked):"";
+ const st=m.unit.status,list=st==="Active"?A:st==="Pending"?W:H;
+ const v=VETO.exec(s);if(v&&!(v[0]==="khach"&&/ngung chao khach|tra coc lai cho khach/.test(s)))return{outcome:"none"};
+ const hits=list.filter(([,r])=>r.test(s)).map(x=>x[0]);
+ const ps=[...new Set(price(s))];
+ const rest=(...rs)=>{let x=s;for(const r of rs)x=x.replace(new RegExp(r.source,"g")," ");return x.replace(P," ").split(/[\s.,]+/).filter(w=>w&&!FILL.includes(w)&&!/^\d+$/.test(w))};
+ if(st==="Active"&&ps.length===1&&!hits.some(h=>h!=="PriceKept")){const p=ps[0];if(p===m.unit.listPrice)return rest(SET,A[0][1]).length<=1?{outcome:"PriceKept"}:{outcome:"none"};
+  if(rest(SET,/\bkhong\b/).length>1)return{outcome:"none"};return{outcome:p<m.unit.listPrice?"PriceLowered":"PriceRaised",price:p}}
+ if(ps.length)return hits.length===1&&hits[0]!=="PriceKept"&&/coc/.test(s)?{outcome:hits[0]}:{outcome:"none"};
+ const real=hits.filter(h=>h!=="PriceKept");
+ if(real.length===1){return rest(...list.map(x=>x[1])).length<=3?{outcome:real[0]}:{outcome:"none"}}
+ if(real.length>1)return{outcome:"none"};
+ if(st==="Active"&&hits.length)return rest(A[0][1],/\b(van|nguyen|gia)\b/).length<=2?{outcome:"PriceKept"}:{outcome:"none"};
+ if(st==="Active"&&YES.test(s)&&/khong|dung|van|con|giu|xac nhan/.test(asked)&&price(asked).includes(m.unit.listPrice)&&rest(YES).length===0)return{outcome:"PriceKept"};
+ return{outcome:"none"}}
+const D=JSON.parse(fs.readFileSync("mau-tin.json","utf8"));const ST=new Set(["Deposited","SoldElsewhere","OwnerPaused","OwnerChangedMind","DepositFell","OwnerResumed"]);
+for(const half of [0,1]){const t={n:0,clear:0,right:0,quiet:0,wrongPrice:0,wrongStatus:0,wrongKind:0},bad=[];D.forEach((m,i)=>{if(i%2!==half)return;t.n++;const g=f(m),e=m.expect;if(e.outcome!=="none")t.clear++;if(g.outcome===e.outcome&&(g.price??null)===(e.price??null)){if(e.outcome!=="none")t.right++;return}if(g.outcome==="none"){t.quiet++;if(half===0&&process.argv[2])console.log("quiet",m.id,m.reply.join(" // "));return}
+ bad.push([m.id,m.group,g,e]);/^Price[LR]/.test(g.outcome)?t.wrongPrice++:ST.has(g.outcome)?t.wrongStatus++:t.wrongKind++});console.log(half?"UNSEEN half":"tuning half",JSON.stringify(t));for(const b of bad)console.log("  ",JSON.stringify(b))}

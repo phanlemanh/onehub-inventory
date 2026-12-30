@@ -102,11 +102,14 @@ describe("doc-giao-dien-mo-dun", () => {
 describe("khong-gan-ca-mo-dun", () => {
   // Row 14 (hom-nay) fills Today: «Ghi cuộc gọi» saves through updateListing and «Gọi» reveals through viewOwnerPhone.
   // Row hom-nay-dung-khung-chung (0110): it opens the unit's own record beside the list, which brings the inventory's record buttons.
-  it("today names exactly its six actions and those of the unit record; the frame holds no saved-view menu, the inventory screen does", () => {
+  it("today names exactly its eight actions and those of the unit record; the frame holds no saved-view menu, the inventory screen does", () => {
     const its = [
-      // Row ZL-5: «Nhắn», and in its drawer the two buttons for an owner nobody can write to yet.
+      // Row ZL-5: «Nhắn», and in its drawer the two buttons for an owner nobody can write to yet. Row ZL-6: under
+      // the owner's reply there, what was understood and its record.
       "findOwnerOnZalo",
+      "readOwnerReply",
       "recordOwnerCall",
+      "recordOwnerReply",
       "sendFriendInvitation",
       "sendMessage",
       "updateListing",

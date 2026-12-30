@@ -349,7 +349,55 @@ insert into luat_thu_hep values
    '((( SELECT app.allowed(''addPhotoFromConversation''::text) AS allowed) = ''own''::text) AND ((added_by)::text = current_setting(''app.user_id''::text, true)) AND (EXISTS ( SELECT
    FROM (conversation_entries e
      JOIN listing_photos p ON ((p.source_key = e.photo_key)))
-  WHERE ((e.id = conversation_photos.entry_id) AND (p.id = conversation_photos.photo_id) AND (p.removed_at IS NULL) AND app.listing_kept_by_me(p.listing_id)))))');
+  WHERE ((e.id = conversation_photos.entry_id) AND (p.id = conversation_photos.photo_id) AND (p.removed_at IS NULL) AND app.listing_kept_by_me(p.listing_id)))))'),
+  -- 085_tra_loi_thanh_ket_qua_goi.sql (hàng ZL-6): what was understood of a reply is read, claimed and set aside by who keeps a
+  -- unit of that owner; what was recorded by the list agent who keeps that very unit or recorded it, or who reads every conversation; the
+  -- count of a day by who has a reply read; the switch is the company admin's, in the own name.
+  ('owner_reply_suggestions', 'owner_reply_suggestions_read_by_permission',
+   '((( SELECT app.allowed(''readOwnerReply''::text) AS allowed) = ''own''::text) AND (conversation_id = ANY (ARRAY( SELECT c.id
+   FROM conversations c
+  WHERE (c.contact_id = ANY (ARRAY( SELECT app.my_owner_contacts() AS my_owner_contacts)))))))'),
+  ('owner_reply_suggestions', 'owner_reply_suggestions_insert_by_permission',
+   '((( SELECT app.allowed(''readOwnerReply''::text) AS allowed) = ''own''::text) AND (conversation_id = ANY (ARRAY( SELECT c.id
+   FROM conversations c
+  WHERE (c.contact_id = ANY (ARRAY( SELECT app.my_owner_contacts() AS my_owner_contacts)))))))'),
+  ('owner_reply_suggestions', 'owner_reply_suggestions_update_by_permission',
+   '((( SELECT app.allowed(''readOwnerReply''::text) AS allowed) = ''own''::text) AND (conversation_id = ANY (ARRAY( SELECT c.id
+   FROM conversations c
+  WHERE (c.contact_id = ANY (ARRAY( SELECT app.my_owner_contacts() AS my_owner_contacts)))))))'),
+  ('owner_reply_dismissals', 'owner_reply_dismissals_read_by_permission',
+   '((user_id)::text = current_setting(''app.user_id''::text, true))'),
+  ('owner_reply_dismissals', 'owner_reply_dismissals_insert_by_permission',
+   '((( SELECT app.allowed(''readOwnerReply''::text) AS allowed) = ''own''::text) AND ((user_id)::text = current_setting(''app.user_id''::text, true)) AND (conversation_id = ANY (ARRAY( SELECT c.id
+   FROM conversations c
+  WHERE (c.contact_id = ANY (ARRAY( SELECT app.my_owner_contacts() AS my_owner_contacts)))))))'),
+  ('owner_reply_records', 'owner_reply_records_read_by_permission',
+   '(((( SELECT app.allowed(''recordOwnerReply''::text) AS allowed) = ''own''::text) AND (app.listing_kept_by_me(listing_id) OR ((recorded_by)::text = current_setting(''app.user_id''::text, true)) OR ((conversation_id, listing_id) IN ( SELECT u.conversation_id,
+    u.listing_id
+   FROM app.conversation_units() u(conversation_id, listing_id))))) OR (( SELECT app.allowed(''viewConversations''::text) AS allowed) = ''company''::text))'),
+  ('owner_reply_records', 'owner_reply_records_insert_by_permission',
+   '((( SELECT app.allowed(''recordOwnerReply''::text) AS allowed) = ''own''::text) AND ((recorded_by)::text = current_setting(''app.user_id''::text, true)) AND app.listing_kept_by_me(listing_id) AND (EXISTS ( SELECT
+   FROM (conversations c
+     JOIN listing_owners o ON (((o.contact_id = c.contact_id) AND (o.removed_at IS NULL))))
+  WHERE ((c.id = owner_reply_records.conversation_id) AND (o.listing_id = owner_reply_records.listing_id)))))'),
+  ('owner_reply_records', 'owner_reply_records_update_by_permission',
+   '((( SELECT app.allowed(''recordOwnerReply''::text) AS allowed) = ''own''::text) AND ((recorded_by)::text = current_setting(''app.user_id''::text, true)) AND (call_id IS NULL))'),
+  ('owner_reply_records', 'owner_reply_records_update_by_permission',
+   '((( SELECT app.allowed(''recordOwnerReply''::text) AS allowed) = ''own''::text) AND ((recorded_by)::text = current_setting(''app.user_id''::text, true)) AND (call_id IS NOT NULL))'),
+  ('owner_reply_call_days', 'owner_reply_call_days_read_by_permission',
+   '((( SELECT app.allowed(''readOwnerReply''::text) AS allowed) IS NOT NULL) OR (( SELECT app.allowed(''setReplyReading''::text) AS allowed) IS NOT NULL))'),
+  ('owner_reply_call_days', 'owner_reply_call_days_insert_by_permission',
+   '(( SELECT app.allowed(''readOwnerReply''::text) AS allowed) IS NOT NULL)'),
+  ('owner_reply_call_days', 'owner_reply_call_days_update_by_permission',
+   '(( SELECT app.allowed(''readOwnerReply''::text) AS allowed) IS NOT NULL)'),
+  ('owner_reply_switches', 'owner_reply_switches_read_by_permission',
+   '((( SELECT app.allowed(''viewConversations''::text) AS allowed) IS NOT NULL) OR (( SELECT app.allowed(''viewMessagingChannel''::text) AS allowed) IS NOT NULL))'),
+  ('owner_reply_switches', 'owner_reply_switches_insert_by_permission',
+   '((( SELECT app.allowed(''setReplyReading''::text) AS allowed) = ''company''::text) AND ((changed_by)::text = current_setting(''app.user_id''::text, true)))'),
+  ('owner_reply_switches', 'owner_reply_switches_update_by_permission',
+   '(( SELECT app.allowed(''setReplyReading''::text) AS allowed) = ''company''::text)'),
+  ('owner_reply_switches', 'owner_reply_switches_update_by_permission',
+   '((( SELECT app.allowed(''setReplyReading''::text) AS allowed) = ''company''::text) AND ((changed_by)::text = current_setting(''app.user_id''::text, true)))');
 
 create function pg_temp.dung_dang(bang name, luat name, lenh text, bieu_thuc text, cot text,
                                   kieu text default 'PERMISSIVE') returns boolean
@@ -956,7 +1004,13 @@ insert into ham_cho_phep values
   -- 079_lan_bam_mat_cau_tra_loi.sql (hàng ZL-5): whether a press of send whose answer was lost was stored. Only a press of the person of
   -- the session, in the company of the session; ids only, no word of a message, and it changes nothing. The owner's word of 2026-12-26,
   -- 18:22. tests/db/nhan-chu-nha-doc-lai.db.test.ts and nhan-chu-nha-cua.db.test.ts hold it.
-  ('app.messaging_stored', 'quy_hang_messaging', 'nhan-chu-nha-tu-hom-nay#d-20261226T112257Z-150');
+  ('app.messaging_stored', 'quy_hang_messaging', 'nhan-chu-nha-tu-hom-nay#d-20261226T112257Z-150'),
+  -- 085_tra_loi_thanh_ket_qua_goi.sql (hàng ZL-6): has an owner of a unit the caller keeps another unit the caller does not
+  -- keep, yes or no; the owner said yes to it at Gate 1.5 (2026-12-25). The case goi-y-tra-loi-theo-san holds it.
+  ('app.owner_has_unit_elsewhere', 'quy_hang_identity', 'tra-loi-thanh-ket-qua-goi#d-20261224T230822Z-42'),
+  -- 085_xin_ten_theo_cuoc.sql: the names of everybody who ever was of the brokerage, for hiding them before an owner's
+  -- reply is sent; only for who keeps a unit of that owner. The owner said yes on 2026-12-26. The same case holds it.
+  ('app.reply_names_to_hide', 'quy_hang_identity', 'tra-loi-thanh-ket-qua-goi#d-20261226T041414Z-110');
 do $$
 declare r record; k int := 0;
 begin
@@ -4214,5 +4268,136 @@ begin
     raise exception 'HỎNG tin-hoi-can-theo-san: đối chứng — sàn A không hỏi được căn của mình';
   end if;
   raise notice 'ok tin-hoi-can-theo-san — người làm ở hai sàn hỏi về một căn từ đúng sàn giữ nó';
+end $$;
+rollback;
+
+-- 52f. What was understood of an owner's reply (row ZL-6, hồ sơ tra-loi-thanh-ket-qua-goi, AC-7, AC-8; migration 085): of its five
+--      tables, B and a session with no company read, change and add nothing of A's; no row of B points at a conversation, a
+--      suggestion or a unit of A, whoever writes it; the narrow question answers nobody of B about an owner of A; nothing is
+--      deleted. Positive control: A's list agent who keeps the unit reads them and records. Another list agent of A reads
+--      nothing recorded until the conversation is given to them, and then reads it and writes nothing; given to a person who works
+--      at B, it shows them nothing.
+begin;
+select pg_temp.dung_hai_san();
+insert into identity.users (id, email, name) values
+  ('00000000-0000-4000-8000-0000000000a2', 'dau-chu-a@example.test', '[Tên]'), ('00000000-0000-4000-8000-0000000000b2', 'dau-chu-b@example.test', '[Tên]'),
+  ('00000000-0000-4000-8000-0000000000a4', 'dau-chu-a-khac@example.test', '[Tên]');
+insert into company_members (company_id, user_id, name, roles) values
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000a2', '[Tên]', '{ListAgent}'), ('00000000-0000-4000-8000-00000000000b', '00000000-0000-4000-8000-0000000000b2', '[Tên]', '{ListAgent}'),
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000a4', '[Tên]', '{ListAgent}');
+insert into listings (id, company_id, standard_status, list_price, list_agent_user_id, list_agent_full_name) values
+  ('00000000-0000-4000-8000-0000000000c1', '00000000-0000-4000-8000-00000000000a', 'Incomplete', 3000000000, '00000000-0000-4000-8000-0000000000a2', '[Tên]'),
+  ('00000000-0000-4000-8000-0000000000c2', '00000000-0000-4000-8000-00000000000b', 'Incomplete', 3000000000, '00000000-0000-4000-8000-0000000000b2', '[Tên]');
+insert into contacts (id, company_id, full_name, contact_types, phones, phone_key, created_by) values
+  ('00000000-0000-4000-8000-0000000000d1', '00000000-0000-4000-8000-00000000000a', '[Tên]', '{Seller}', '0900000001', '0900000001', '00000000-0000-4000-8000-0000000000a2'),
+  ('00000000-0000-4000-8000-0000000000d2', '00000000-0000-4000-8000-00000000000b', '[Tên]', '{Seller}', '0900000001', '0900000001', '00000000-0000-4000-8000-0000000000b2');
+insert into listing_owners (company_id, contact_id, listing_id, contact_type, created_by) values
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000d1', '00000000-0000-4000-8000-0000000000c1', 'Seller', '00000000-0000-4000-8000-0000000000a2'),
+  ('00000000-0000-4000-8000-00000000000b', '00000000-0000-4000-8000-0000000000d2', '00000000-0000-4000-8000-0000000000c2', 'Seller', '00000000-0000-4000-8000-0000000000b2');
+insert into messaging_channels (id, company_id, state, connected_by, connected_at) values
+  ('00000000-0000-4000-8000-0000000000f1', '00000000-0000-4000-8000-00000000000a', 'connected', '00000000-0000-4000-8000-0000000000a1', now()),
+  ('00000000-0000-4000-8000-0000000000f2', '00000000-0000-4000-8000-00000000000b', 'connected', '00000000-0000-4000-8000-0000000000b1', now());
+insert into conversations (id, company_id, channel_id, account, zalo_user, contact_id) values
+  ('00000000-0000-4000-8000-0000000000e1', '00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000f1', 'x', 'u', '00000000-0000-4000-8000-0000000000d1'),
+  ('00000000-0000-4000-8000-0000000000e2', '00000000-0000-4000-8000-00000000000b', '00000000-0000-4000-8000-0000000000f2', 'x', 'v', '00000000-0000-4000-8000-0000000000d2');
+update conversations set assigned_to = '00000000-0000-4000-8000-0000000000b2', assigned_by = '00000000-0000-4000-8000-0000000000a1',
+                         assigned_at = now(), assignment = gen_random_uuid() where id = '00000000-0000-4000-8000-0000000000e1';
+insert into owner_reply_suggestions (id, company_id, conversation_id, from_seq, to_seq, state, outcome) values
+  ('00000000-0000-4000-8000-0000000000e6', '00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000e1', 1, 1, 'suggested', 'PriceKept'),
+  ('00000000-0000-4000-8000-0000000000e7', '00000000-0000-4000-8000-00000000000b', '00000000-0000-4000-8000-0000000000e2', 1, 1, 'suggested', 'PriceKept');
+-- The keys carry the company: even the owner of the tables cannot cross them.
+do $$
+begin
+  perform pg_temp.phai_loi('goi-y-tra-loi-theo-san',
+    'insert into owner_reply_suggestions (company_id, conversation_id, from_seq, to_seq) values '
+    '(''00000000-0000-4000-8000-00000000000b'', ''00000000-0000-4000-8000-0000000000e1'', 2, 2)', 'owner_reply_suggestions_conversation');
+  perform pg_temp.phai_loi('goi-y-tra-loi-theo-san',
+    'insert into owner_reply_dismissals (company_id, conversation_id, suggestion_id, user_id) values (''00000000-0000-4000-8000-00000000000b'', '
+    '''00000000-0000-4000-8000-0000000000e2'', ''00000000-0000-4000-8000-0000000000e6'', ''00000000-0000-4000-8000-0000000000b2'')', 'owner_reply_dismissals_suggestion');
+  perform pg_temp.phai_loi('goi-y-tra-loi-theo-san',
+    'insert into owner_reply_records (company_id, conversation_id, suggestion_id, listing_id, to_seq, request_id, outcome, edited, recorded_by, recorded_name) '
+    'values (''00000000-0000-4000-8000-00000000000b'', ''00000000-0000-4000-8000-0000000000e2'', ''00000000-0000-4000-8000-0000000000e7'', '
+    '''00000000-0000-4000-8000-0000000000c1'', 1, gen_random_uuid(), ''PriceKept'', false, ''00000000-0000-4000-8000-0000000000b2'', ''[Tên]'')', 'owner_reply_records_3_listing');
+end $$;
+insert into owner_reply_records (company_id, conversation_id, suggestion_id, listing_id, to_seq, request_id, outcome, edited, recorded_by, recorded_name) values
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000e1', '00000000-0000-4000-8000-0000000000e6', '00000000-0000-4000-8000-0000000000c1', 1,
+   gen_random_uuid(), 'PriceKept', false, '00000000-0000-4000-8000-0000000000a2', '[Tên]');
+insert into owner_reply_dismissals (company_id, conversation_id, suggestion_id, user_id) values
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000e1', '00000000-0000-4000-8000-0000000000e6', '00000000-0000-4000-8000-0000000000a2');
+insert into owner_reply_call_days (company_id, day, calls) values
+  ('00000000-0000-4000-8000-00000000000a', '2026-12-25', 3), ('00000000-0000-4000-8000-00000000000b', '2026-12-25', 7);
+insert into owner_reply_switches (company_id, reading, changed_by, changed_name) values
+  ('00000000-0000-4000-8000-00000000000a', true, '00000000-0000-4000-8000-0000000000a1', '[Tên]');
+set local role quy_hang_app;
+do $$
+declare dong int; bang text; nguoi text; san text;
+begin
+  -- B's two people, then a session with no company.
+  foreach nguoi in array array['b1', 'b2', 'a2'] loop
+    san := case nguoi when 'a2' then '' else '00000000-0000-4000-8000-00000000000b' end;
+    perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000' || nguoi, true);
+    perform set_config('app.company_id', san, true);
+    foreach bang in array array['suggestions', 'records', 'dismissals', 'call_days', 'switches'] loop
+      execute format('select count(*) from owner_reply_%s where company_id = ''00000000-0000-4000-8000-00000000000a'' or %L = ''''', bang, san) into dong;
+      if dong <> 0 then raise exception 'HỎNG goi-y-tra-loi-theo-san: % thấy % dòng của owner_reply_%', nguoi, dong, bang; end if;
+    end loop;
+    perform pg_temp.phai_loi('goi-y-tra-loi-theo-san',
+      'insert into owner_reply_suggestions (company_id, conversation_id, from_seq, to_seq) values '
+      '(''00000000-0000-4000-8000-00000000000a'', ''00000000-0000-4000-8000-0000000000e1'', 2, 2)', 'row-level security');
+    perform pg_temp.phai_loi('goi-y-tra-loi-theo-san',
+      'insert into owner_reply_call_days (company_id, day, calls) values (''00000000-0000-4000-8000-00000000000a'', ''2026-12-26'', 1)', 'row-level security');
+    perform pg_temp.phai_loi('goi-y-tra-loi-theo-san',
+      'insert into owner_reply_switches (company_id, reading, changed_by, changed_name) values (''00000000-0000-4000-8000-00000000000a'', true, '
+      || quote_literal('00000000-0000-4000-8000-0000000000' || nguoi) || ', ''[Tên]'')', 'row-level security');
+    perform pg_temp.phai_loi('goi-y-tra-loi-theo-san',
+      'select app.owner_has_unit_elsewhere(''00000000-0000-4000-8000-0000000000d1'')', 'only for an owner of a unit you keep');
+    select count(*) into dong from app.reply_names_to_hide('00000000-0000-4000-8000-0000000000e1');
+    if dong <> 0 then raise exception 'HỎNG goi-y-tra-loi-theo-san: % đọc % tên người của sàn A', nguoi, dong; end if;
+    update owner_reply_switches set reading = false, changed_by = ('00000000-0000-4000-8000-0000000000' || nguoi)::uuid;
+    get diagnostics dong = row_count;
+    if dong <> 0 then raise exception 'HỎNG goi-y-tra-loi-theo-san: % đổi công tắc của sàn A', nguoi; end if;
+  end loop;
+
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a2', true);
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000a', true);
+  foreach bang in array array['suggestions', 'records', 'dismissals', 'call_days', 'switches'] loop
+    execute format('select count(*) from owner_reply_%s', bang) into dong;
+    if dong <> 1 then raise exception 'HỎNG goi-y-tra-loi-theo-san: đối chứng — Đầu chủ sàn A thấy % dòng của owner_reply_%', dong, bang; end if;
+    perform pg_temp.phai_loi('goi-y-tra-loi-theo-san', 'delete from owner_reply_' || bang, 'permission denied');
+  end loop;
+  if app.owner_has_unit_elsewhere('00000000-0000-4000-8000-0000000000d1') then
+    raise exception 'HỎNG goi-y-tra-loi-theo-san: đối chứng — chủ nhà chỉ có một căn mà nói còn căn khác'; end if;
+  select count(*) into dong from app.reply_names_to_hide('00000000-0000-4000-8000-0000000000e1');
+  if dong = 0 then raise exception 'HỎNG goi-y-tra-loi-theo-san: đối chứng — Đầu chủ giữ căn không đọc được tên nào để che'; end if;
+  update owner_reply_records set call_id = gen_random_uuid();
+  get diagnostics dong = row_count;
+  if dong <> 1 then raise exception 'HỎNG goi-y-tra-loi-theo-san: đối chứng — Đầu chủ sàn A điền % dòng đã ghi', dong; end if;
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a4', true);
+  select count(*) into dong from owner_reply_records;
+  if dong <> 0 then raise exception 'HỎNG goi-y-tra-loi-theo-san: Đầu chủ không giữ căn, không được giao thấy % dòng đã ghi', dong; end if;
+  select count(*) into dong from app.reply_names_to_hide('00000000-0000-4000-8000-0000000000e1');
+  if dong <> 0 then raise exception 'HỎNG goi-y-tra-loi-theo-san: Đầu chủ không giữ căn của chủ nhà đọc % tên', dong; end if;
+end $$;
+reset role;
+update owner_reply_records set call_id = null;
+update conversations set assigned_to = '00000000-0000-4000-8000-0000000000a4' where id = '00000000-0000-4000-8000-0000000000e1';
+set local role quy_hang_app;
+do $$
+declare dong int; bang text;
+begin
+  select count(*) into dong from owner_reply_records;
+  if dong <> 1 then raise exception 'HỎNG goi-y-tra-loi-theo-san: đối chứng — người được giao thấy % dòng đã ghi', dong; end if;
+  foreach bang in array array['suggestions', 'dismissals'] loop
+    execute format('select count(*) from owner_reply_%s', bang) into dong;
+    if dong <> 0 then raise exception 'HỎNG goi-y-tra-loi-theo-san: người được giao thấy % dòng của owner_reply_%', dong, bang; end if;
+  end loop;
+  update owner_reply_records set call_id = gen_random_uuid();
+  get diagnostics dong = row_count;
+  if dong <> 0 then raise exception 'HỎNG goi-y-tra-loi-theo-san: người được giao điền % dòng đã ghi', dong; end if;
+  perform pg_temp.phai_loi('goi-y-tra-loi-theo-san',
+    'insert into owner_reply_records (company_id, conversation_id, suggestion_id, listing_id, to_seq, request_id, outcome, edited, recorded_by, recorded_name) '
+    'values (''00000000-0000-4000-8000-00000000000a'', ''00000000-0000-4000-8000-0000000000e1'', ''00000000-0000-4000-8000-0000000000e6'', '
+    '''00000000-0000-4000-8000-0000000000c1'', 1, gen_random_uuid(), ''PriceKept'', false, ''00000000-0000-4000-8000-0000000000a4'', ''[Tên]'')', 'row-level security');
+  raise notice 'ok goi-y-tra-loi-theo-san — năm bảng: sàn B và phiên chưa chọn sàn không thấy, không thêm, không đổi gì của sàn A';
 end $$;
 rollback;

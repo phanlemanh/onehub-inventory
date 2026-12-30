@@ -155,6 +155,14 @@ it("another tab ended the session: the drafts here are gone", async () => {
   tab.close();
 });
 
+it("what was set aside goes with the session", () => {
+  const drafts = new Drafts("a");
+  drafts.aside.add("s-1");
+  expect(drafts.aside.has("s-1")).toBe(true);
+  drafts.clear();
+  expect(drafts.aside.has("s-1"), "set aside by the session before").toBe(false);
+});
+
 it("the greetings begun beside a question go with the session, and are of one unit alone", () => {
   const drafts = new Drafts("a");
   drafts.greeted("unit", "t-1", "c-1");

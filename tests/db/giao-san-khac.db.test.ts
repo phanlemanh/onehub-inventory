@@ -60,7 +60,8 @@ let ids: Record<
   | "removed"
   | "theirTalk"
   | "theirListing"
-  | "theirPhoto",
+  | "theirPhoto"
+  | "suggestion",
   string
 >;
 /** The mark each card has now, by «conversation listing»: a wrong one would be refused for that alone. */
@@ -206,6 +207,13 @@ beforeAll(async () => {
     "select request_id::text as press from messaging_tasks where company_id = $1 limit 1",
     [w.A],
   );
+  // Row ZL-6: what was understood of a reply here, so that a door is refused for the company and not for a suggestion that is missing.
+  const { id: suggestion } = await one<{ id: string }>(
+    w,
+    `insert into owner_reply_suggestions (company_id, conversation_id, from_seq, to_seq, state, outcome)
+     select company_id, id, last_in_seq, last_in_seq, 'suggested', 'PriceKept' from conversations where id = $1 returning id`,
+    [conversation],
+  );
   ids = {
     conversation,
     owner,
@@ -222,6 +230,7 @@ beforeAll(async () => {
     theirTalk,
     theirListing,
     theirPhoto,
+    suggestion,
   };
   secrets = [
     conversation,
@@ -232,6 +241,7 @@ beforeAll(async () => {
     unknown,
     number,
     given,
+    suggestion,
     other,
     carrier,
     line,
@@ -270,6 +280,10 @@ const digest = () =>
         ...NEW_COLUMNS.map((c) => c.split(".")[0]!),
         "messaging_tasks",
         "contacts",
+        "owner_reply_suggestions",
+        "owner_reply_records",
+        "owner_reply_dismissals",
+        "owner_reply_switches",
       ]),
     ]
       .map(
@@ -339,6 +353,8 @@ describe("tung cot, tung bang", () => {
 });
 
 const TYPED = "people.lookNumber";
+const SWITCH = "reply.setReading";
+const NOBODYS = { suggestion: null };
 describe("tung cua, san ben canh da noi Zalo", () => {
   it("every door of the inbox, with the ids of this company: nothing said, nothing written, nothing asked of Zalo", async () => {
     // Not connected, they would be refused for that alone, and this would prove nothing.
@@ -450,11 +466,33 @@ describe("tung cua, san ben canh da noi Zalo", () => {
         [undefined, undefined, `?listing=${ids.listing}`],
         [undefined, undefined, `?contact=${ids.owner}`],
       ],
+      "reply.open": [ids.listing, null].map((about): Ask => [talk, () => ({ about })]),
+      "reply.dismiss": [talk, ids.theirTalk].map((to): Ask => [
+        to,
+        () => ({ suggestionId: ids.suggestion }),
+      ]),
+      "reply.record": (
+        [
+          [talk, ids.listing],
+          [talk, ids.secondListing],
+          [ids.theirTalk, ids.theirListing],
+        ] as const
+      ).map(([to, listingId]): Ask => [
+        to,
+        () => ({
+          ...press(),
+          ...{ suggestionId: ids.suggestion, listingId, version: 1 },
+          ...{ as: "offered", outcome: "PriceKept", price: null },
+        }),
+      ]),
+      "reply.reading": [[]],
+      [SWITCH]: [[undefined, () => ({ on: false })]],
     };
     // These answer everybody, each with what is their own.
     const own = [
       ...["inbox.list", "assign.assignees", "people.result"],
       ...["ask.list", "ask.tasks", "ask.talks"],
+      "reply.reading",
     ];
     const mine = () =>
       rows(
@@ -468,7 +506,7 @@ describe("tung cua, san ben canh da noi Zalo", () => {
       expect(Object.keys(asks).sort(), "a door nobody asked").toEqual([...names].sort());
       const [before, tasks] = [await digest(), await mine()];
       for (const [door, times] of Object.entries(asks))
-        if (door !== TYPED)
+        if (door !== TYPED && door !== SWITCH)
           for (const [id, body, query, ...more] of times)
             await call(door, id, body?.(), query, ...more);
       for (const [door, status, text] of said) {
@@ -477,11 +515,19 @@ describe("tung cua, san ben canh da noi Zalo", () => {
           expect(text, `${door} tells ${what} of another company something`).not.toContain(secret);
         if (door === "photos.picture")
           expect([403, 404], `${door} says there is one: ${text}`).toContain(status);
-        if (!own.includes(door))
+        // Reading is off in the brokerage beside, and then no id is looked at. With it on: goi-y-tra-loi-doc.db.test.ts.
+        if (door === "reply.open")
+          expect([200, JSON.parse(text)], `${door} says there is one`).toEqual([200, NOBODYS]);
+        else if (!own.includes(door))
           expect(status, `${door} went through for ${what} of another company: ${text}`).not.toBe(
             200,
           );
       }
+      // The switch is the admin's alone, and names no company: behind the real first door they turn their own, and nobody else any.
+      const table = openDoors(w, who, said, { company: "B", tableAsks: true });
+      const [none, turned] = asks[SWITCH]![0]!;
+      await table.call(SWITCH, none, turned!());
+      expect(said.at(-1)![1], `${SWITCH} for ${what}`).toBe(who === "X" ? 200 : 403);
       expect(await mine(), "Zalo is asked about somebody of another company").toEqual(tasks);
       expect(await digest(), "another company wrote something").toEqual(before);
 

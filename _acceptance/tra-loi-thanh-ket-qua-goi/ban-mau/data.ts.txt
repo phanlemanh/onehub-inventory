@@ -1,0 +1,20 @@
+// Made-up data. No real name, number or message.
+export const q = new URLSearchParams(location.hash.slice(1));
+export const G = q.get("goi") ?? "giu";
+const D = "[Tên] D"; const t = (h: string) => `2026-12-24T${h}:00Z`;
+export const two = G === "nhieu";
+export const units = [
+  { listingId: "00000000-0000-4000-8000-000000000001", unitCode: "S1.01-0905", status: "Active", listPrice: 4_200_000_000, lastConfirmedAt: "2026-12-06T03:00:00Z" },
+  ...(two ? [{ listingId: "00000000-0000-4000-8000-000000000002", unitCode: "S1.01-1101", status: "Active", listPrice: 5_100_000_000, lastConfirmedAt: "2026-12-10T03:00:00Z" }] : []),
+];
+const SAID: Record<string, string> = { gia: "4 tỷ 1 nhé em, đăng lại giúp anh.", coc: "Anh nhận cọc hôm qua rồi em nhé.", im: "Dưới 4 tỷ anh không bán nha.", nhieu: "Vẫn giá cũ em nhé." };
+export const said = SAID[G] ?? "Vẫn giá cũ em nhé.";
+const entries = [
+  { id: "a0", seq: 1, kind: "in", body: "text", text: "Anh đi công tác, có gì nhắn anh nhé.", wroteAt: "2026-12-23T03:06:00Z" },
+  { id: "a1", seq: 2, kind: "out", text: two ? "Chào anh chị, em ở sàn Mẫu. Căn S1.01-0905 mình còn bán giá 4,2 tỷ không ạ?" : "Chào anh chị, em ở sàn Mẫu. Căn S1.01-0905 mình còn bán giá 4,2 tỷ không ạ? Có đổi gì anh chị nhắn em với ạ.", author: D, at: t("02:30"), delivery: "delivered" },
+  { id: "a2", seq: 3, kind: "in", body: "text", text: said, wroteAt: t("03:12"), hint: G },
+];
+const row = (id: string, name: string, code: string, text: string, at: string, waiting = true) => ({ id: `t-${id}`, contactId: id, name, units: [code], status: "open", waiting, last: { id: `l${id}`, seq: 9, kind: "in", body: "text", text, wroteAt: at }, lastAt: at });
+export const inbox = { channel: { state: "connected" }, held: false, dayHasRoom: true, owners: [], conversations: [row("a", "[Tên] A", "S1.01-0905", said, t("03:12")), row("b", "[Tên] B", "S1.02-0601", "Có khách nào hỏi căn nhà chị chưa?", t("00:55")), row("c", "[Tên] C", "S2.05-1203", "Cuối tuần này anh có nhà.", t("00:31"), false)] };
+export const talk = { id: "t-a", contactId: "a", name: "[Tên] A", units: units.map((u) => u.unitCode), status: "open", waiting: true, block: null, entries, more: false, keptUnits: units };
+export const answer = (url: string) => (/conversations\/?\??[^/]*$/.test(url) && !/contact|\/a/.test(url) ? inbox : /a(\?|$|\/)|contact/.test(url) ? talk : inbox);

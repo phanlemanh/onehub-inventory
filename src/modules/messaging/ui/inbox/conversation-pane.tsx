@@ -34,10 +34,12 @@ import {
   type EntryView,
   type InboxView,
 } from "../../conversation";
-import { groupPhotos } from "../../photo-groups";
+import { groupPhotos, type PhotoLine } from "../../photo-groups";
 import { hasKeeper } from "../../places";
 import { ASSIGN_COPY, assignedLine, claimLine, personName } from "./assign-copy";
 import { PERSON_COPY } from "../person/copy";
+import { ReplyBlock, ReplyPanel } from "../reply/reply-block";
+import { useReply } from "../reply/use-reply";
 import {
   blockSentence,
   dayName,
@@ -219,6 +221,8 @@ function UnitStrip({ view, onOpen }: { view: ConversationView; onOpen: () => voi
   );
 }
 
+/** As they came: a group is drawn in the order its photos were picked. */
+const inOrder = (lines: readonly PhotoLine[]) => lines.toSorted((a, b) => a.seq - b.seq);
 const writtenAt = (entry: EntryView) => (entry.kind === "in" ? entry.wroteAt : entry.at);
 
 /** For how long a list whose height changes without a pause starts the wait of «Gửi lại» again; the last wait comes on top of it. */
@@ -324,6 +328,7 @@ function Said({ view, now, actions }: { view: ConversationView; now: Date; actio
     });
   };
   const { here } = useInviting(view);
+  const reply = useReply({ view, ask: actions.ask, onChanged: () => void actions.refresh() });
   // Sent again, or written again: the same words went out after it, and the last of them says what became of them.
   const last = new Map(view.entries.map((entry) => [entry.kind === "out" && entry.text, entry.id]));
   const drawn = groupPhotos(view.entries);
@@ -351,6 +356,9 @@ function Said({ view, now, actions }: { view: ConversationView; now: Date; actio
                   {one.kind === "photos" ? (
                     <div className="px-3">
                       <PhotoGroup lines={one.lines} units={view.myUnits ?? []} />
+                      {inOrder(one.lines).map(({ id, seq }) => (
+                        <ReplyBlock key={id} reply={reply} under={seq} now={now} />
+                      ))}
                     </div>
                   ) : one.entry.kind === "assign" ? (
                     <Centred>
@@ -372,6 +380,9 @@ function Said({ view, now, actions }: { view: ConversationView; now: Date; actio
                         own={guard}
                         onResend={(text) => resend(one.entry, text)}
                       />
+                      {one.entry.kind === "in" ? (
+                        <ReplyBlock reply={reply} under={one.entry.seq} now={now} />
+                      ) : null}
                     </div>
                   )}
                 </MessageScrollerItem>
@@ -388,6 +399,7 @@ function Said({ view, now, actions }: { view: ConversationView; now: Date; actio
           <span className="sr-only">{INBOX_COPY.newest}</span>
         </MessageScrollerButton>
       </MessageScroller>
+      <ReplyPanel reply={reply} />
     </div>
   );
 }

@@ -1722,6 +1722,48 @@ concepts:
     pref: Kết bạn
     en: Invite as a friend on Zalo
 
+  # Row ZL-6 (tra-loi-thanh-ket-qua-goi): what an owner wrote, offered as the result of a call.
+  OwnerCallPriceRaised:
+    kind: value
+    own: true
+    pref: Tăng giá
+    en: Price raised
+  OwnerReplySuggestion:
+    kind: entity
+    own: true
+    pref: Gợi ý từ tin nhắn
+    en: Suggestion from an owner's message
+  OwnerReplyRecord:
+    kind: entity
+    own: true
+    pref: Kết quả từ tin
+    en: Result recorded from an owner's message
+  OwnerReplyDismissal:
+    kind: entity
+    own: true
+    pref: Gợi ý đã bỏ qua
+    en: Suggestion set aside
+  OwnerReplyReading:
+    kind: entity
+    own: true
+    pref: Đọc tin chủ nhà
+    en: Reading what owners reply
+  ReadOwnerReply:
+    kind: action
+    own: true
+    pref: Xem gợi ý từ tin
+    en: See what a reply suggests
+  RecordOwnerReply:
+    kind: action
+    own: true
+    pref: Ghi từ tin nhắn
+    en: Record a reply as a call result
+  SetReplyReading:
+    kind: action
+    own: true
+    pref: Bật đọc tin
+    en: Turn reading of replies on or off
+
   # Row ZL-1 (noi-zalo-cua-san): the brokerage's own Zalo number.
   MessagingChannel:
     kind: entity

@@ -1,7 +1,8 @@
 name: OwnerCall
 description: >-
-  One call the list agent made to the owner of a listing, saved once from the record's call mode (row 14a): its outcome,
-  an optional note, the person and the roles they held, and when it was saved. Written in the same transaction as the
+  One call the list agent made to the owner of a listing, saved once from the record's call mode (row 14a), or one reply
+  the owner wrote on Zalo that the list agent recorded as the result of a call (row ZL-6): its outcome, an optional note,
+  where it was heard, the person and the roles they held, and when it was saved. Written in the same transaction as the
   listing changes the outcome makes; «No answer» writes only the call. Not a ListingEvent: the history book is append-only
   and keeps no free text (decision 0057), while a call carries a note that may name the owner's position, so it lives in
   its own table, readable in the record's history, with the note returned only to those who may see the owner's phone.
@@ -29,15 +30,25 @@ properties:
         StillPaused,
         OwnerChangedMind,
         WantsToRelist,
+        PriceRaised,
       ]
     required: true
     display: status
     description: >-
       What the owner said: the price lowered, the price kept, a deposit taken, sold by our company, sold elsewhere, the
       owner did not answer, talked with nothing to change, paused the sale, completed what the listing needed, the deposit
-      fell through, resumed the sale, is still paused, changed their mind and stopped, or wants to sell again a unit
-      already sold or stopped (row DT-2). Which outcomes a call may have depends on the listing's status
+      fell through, resumed the sale, is still paused, changed their mind and stopped, wants to sell again a unit
+      already sold or stopped (row DT-2), or the price raised (row ZL-6). Which outcomes a call may have depends on the listing's status
       (outcome-by-status).
+  source:
+    type: enum
+    values: [Call, ZaloMessage]
+    default: Call
+    required: true
+    display: status
+    description: >-
+      Where it was heard: on the phone, or in a message the owner wrote on Zalo and a person recorded (row ZL-6). Every
+      call saved before is a phone call.
   note:
     type: text
     pii: true
@@ -72,6 +83,11 @@ rules:
       again) carry a note only and change nothing of the listing. The server refuses an outcome outside the listing's
       status before writing anything. «Details completed» and «owner resumed» move the listing to Active only when it is
       ready to list.
+    implemented_in: src/modules/listings/owner-call.ts
+  - id: raised-from-a-message-only
+    description: >-
+      «Price raised» is kept only from a message of the owner (row ZL-6), on an Active listing: the ordinary door of a call
+      and the table refuse it from a phone call.
     implemented_in: src/modules/listings/owner-call.ts
   - id: note-by-owner-phone
     description: >-

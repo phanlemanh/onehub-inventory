@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { SessionRoles } from "@/modules/identity/ui";
 import { ListingListRecord, useLastCalls, type ListingRecordDoor } from "@/modules/listings/ui";
 import { unitsOf } from "../src/app/(app)/list-units";
+import { formatMoney } from "@/lib/format";
 import * as P from "./support/inventory-page";
 import { leaveRecord } from "./support/today-units";
 
@@ -24,6 +25,8 @@ vi.mock("../src/modules/sharing/server", () => ({ sentListingIds: async () => []
 vi.mock("../src/app/(app)/inventory-source", () => ({ inventorySource: async () => null }));
 afterEach(() => (cleanup(), leaveRecord()));
 const [ONE, TWO] = P.DATA.current.map((l) => l.id) as [string, string];
+/** Under the price the unit has, and not so far under it that the save asks once more. */
+const PRICE = formatMoney(Math.round((P.DATA.current[1]!.listPrice! * 0.95) / 1e7) * 1e7);
 const of = (live: boolean, ...ids: string[]) =>
   unitsOf(
     P.DATA,
@@ -72,5 +75,19 @@ describe("a unit the page is given after it was first drawn", () => {
     await act(async () => door.current!.call(ONE));
     expect(slots("record-panel"), "no frame").toHaveLength(1);
     expect(slots("call-mode"), "no call mode").toHaveLength(1);
+  });
+
+  it("on the sample company: a call saved there wins over what the page is given again", async () => {
+    P.pageBrowser();
+    const server = P.keepServer();
+    const { rerender } = render(<Page units={of(false, TWO)} />);
+    await act(async () => door.current!.call(TWO));
+    await P.press(document.querySelector('[data-call-choice="lower"]'), "«Hạ giá»");
+    await P.typeIn(document.querySelector<HTMLElement>('[data-call-field="price"]'), PRICE);
+    await P.press(P.slot("call-save"), "«Lưu cuộc gọi»");
+    await server.answer();
+    rerender(<Page units={of(false, ONE, TWO)} />);
+    await act(async () => door.current!.call(TWO));
+    expect(P.slot("call-head")?.textContent, "the price before the call is back").toContain(PRICE);
   });
 });
