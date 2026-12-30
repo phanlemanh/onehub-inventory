@@ -3,6 +3,9 @@
 // a closed list, the library's send stands once, in the adapter's sendText, only the task table calls sendText, once, and
 // nobody calls a Zalo address directly. Row ZL-4 adds the invitation to be friends, held the same way, and that the product
 // asks for a lookup, an invitation or a message on a press alone: in no loop, on no timer, not when something opens.
+// Of the doors of row ZL-5 one alone sends, once: the press of one unit to one of its owners.
+// Row ZL-7 reads the photos owners sent, by the owner's word of 2026-12-25: one file of the product names the two places
+// they are kept, through a reader that only gets, carries nothing of a session and follows no redirect.
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -33,6 +36,9 @@ const READS = [
   ...["isSelf", "msgId", "uidFrom", "msgType", "content", "receiveChars"],
   ...["is_friend", "is_requesting", "is_requested", "uid", "avatar"],
   ...["changed_profiles", "phoneNumber"],
+  // Row ZL-7: where the photo of an owner is kept, its words and its place among the photos sent with it. Read, never called.
+  ...["thumb", "description", "params", "group_layout_id", "id_in_group"],
+  ...["parse", "isInteger", "pictureAddressChars", "captionChars"],
 ];
 const ALLOWED = new Set([...LIBRARY, ...LANGUAGE, ...READS]);
 const TASK_TABLE = "services/zalo/src/task-table.ts";
@@ -43,7 +49,25 @@ const REACHES = [
 ];
 /** Where Zalo keeps pictures: a constant of the adapter, and what its test compares with. Never an address to call. */
 const PICTURE_HOSTS = new Set([".zadn.vn", ".zdn.vn"]);
-const KNOWS_PICTURES = new Set([ADAPTER, "services/zalo/test/zalo-adapter.test.ts"]);
+const KNOWS_PICTURES = new Set([
+  ADAPTER,
+  "services/zalo/test/zalo-adapter.test.ts",
+  "src/modules/messaging/photos-http.test.ts",
+]);
+/** Row ZL-7: the one file of the product that names them, everything it may write and call, and the reader it goes through. */
+const OWNER_PICTURES = "src/modules/messaging/owner-pictures.ts";
+const PICTURE_READER = "src/lib/pictures/read.ts";
+const OWNER_PICTURE_HOSTS = new Set(["zadn.vn", "zdn.vn"]);
+const PICTURE_CALL = [
+  "url",
+  [
+    'redirect: "manual"',
+    'cache: "no-store"',
+    'credentials: "omit"',
+    'referrerPolicy: "no-referrer"',
+    "signal: call.signal",
+  ].join(", "),
+];
 const IS_TEST = /\.test\.tsx?$|^services\/zalo\/test\//;
 /** Checks by hand that the library still has these names; the service never loads it. */
 const SURFACE_CHECK = "services/zalo/test/surface.ts";
@@ -158,10 +182,29 @@ function breaksOf(file: string, text: string): string[] {
       if (inService && NETWORK_MODULE.test(loaded)) say(node, `opens the network with ${loaded}`);
     }
     const text = written(node) ?? "";
-    const isPictureHost = PICTURE_HOSTS.has(text) && KNOWS_PICTURES.has(file);
+    const isPictureHost =
+      (PICTURE_HOSTS.has(text) && KNOWS_PICTURES.has(file)) ||
+      (OWNER_PICTURE_HOSTS.has(text) && file === OWNER_PICTURES);
     if (!told && ZALO_ADDRESS.test(text) && !isPictureHost) {
       say(node, "names a Zalo address");
       told = true; // its parts say the same address
+    }
+    if (file === OWNER_PICTURES) {
+      const isImport = text === "@/lib/pictures/read" && ts.isImportDeclaration(node.parent);
+      if (text && !told && !isPictureHost && !isImport) say(node, "names another place");
+      if (ts.isCallExpression(node) && node.expression.getText(source) !== "readPicture")
+        say(node, `calls ${node.expression.getText(source)}`);
+    }
+    if (file === PICTURE_READER && ts.isCallExpression(node)) {
+      const called = node.expression.getText(source);
+      if (NETWORK_NAME.has(called)) say(node, `opens the network with ${called}`);
+      const [url, how, ...more] = node.arguments;
+      const said =
+        how && ts.isObjectLiteralExpression(how)
+          ? [url!.getText(source), how.properties.map((of) => of.getText(source)).join(", ")]
+          : [];
+      if (called === "send" && (more.length > 0 || said.join("|") !== PICTURE_CALL.join("|")))
+        say(node, "calls for a picture in another way");
     }
     // A declaration file only names types; it cannot open anything.
     if (inService && !source.isDeclarationFile && !NETWORK_FILES.has(file) && ts.isIdentifier(node))
@@ -366,6 +409,54 @@ describe("only the task table sends a Zalo message", () => {
     ]);
   });
 
+  // Row ZL-7: the four things the owner was told about the reading of a photo, each broken once.
+  const swap = (from: string, to: string) => (text: string) => {
+    expect(text.split(from), from).toHaveLength(2);
+    return text.replace(from, to);
+  };
+  const lineOf = (file: string, what: string) =>
+    files.get(file)!.slice(0, files.get(file)!.indexOf(what)).split("\n").length;
+  it.each([
+    [
+      "a photo asked for with something else than a GET",
+      PICTURE_READER,
+      swap('redirect: "manual",', 'method: "POST", redirect: "manual",'),
+      `${PICTURE_READER}:${lineOf(PICTURE_READER, "send(url")} calls for a picture in another way`,
+    ],
+    [
+      "a session that goes with the call",
+      PICTURE_READER,
+      swap('credentials: "omit"', 'credentials: "include"'),
+      `${PICTURE_READER}:${lineOf(PICTURE_READER, "send(url")} calls for a picture in another way`,
+    ],
+    [
+      "a redirect that is followed out of the two places",
+      PICTURE_READER,
+      swap('redirect: "manual"', 'redirect: "follow"'),
+      `${PICTURE_READER}:${lineOf(PICTURE_READER, "send(url")} calls for a picture in another way`,
+    ],
+    [
+      "a third place",
+      OWNER_PICTURES,
+      swap('"zdn.vn"]', '"zdn.vn", "example.com"]'),
+      `${OWNER_PICTURES}:${lineOf(OWNER_PICTURES, '"zdn.vn"')} names another place`,
+    ],
+    [
+      "a second file that names the two places",
+      CALLER,
+      () => 'const hosts = ["zadn.vn"];',
+      `${CALLER}:1 names a Zalo address`,
+    ],
+    [
+      "that file calling by itself",
+      OWNER_PICTURES,
+      last("fetch(address);"),
+      `${OWNER_PICTURES}:${files.get(OWNER_PICTURES)?.split("\n").length} calls fetch`,
+    ],
+  ])("goes red on %s", (_what, file, change, want) => {
+    expect(breaks(planted(file, change))).toEqual([want]);
+  });
+
   it("goes red in a file that may open the network", () => {
     const product = "services/zalo/src/product-client.ts";
     const at = files.get(product)!.split("\n").length;
@@ -376,7 +467,7 @@ describe("only the task table sends a Zalo message", () => {
 });
 
 /** What puts one task in the table, by the name the product calls it: the store's function, the doors, the screen's own. */
-const PLACES = new Set(["placeTask", "lookContact", "lookNumber"]);
+const PLACES = new Set(["placeTask", "placeMessage", "sendAsk", "lookContact", "lookNumber"]);
 const DOOR = /^\/(lookups\/(contact|number)|invitations|find)$/;
 /** These are words of other things too: here when asked of the screen's own holders, and `look` of anything that is called. */
 const PLACES_OF = /\b(people|held|feed|inbox)\??\.(find|invite|look)$/;
@@ -603,7 +694,7 @@ describe("the product asks for a task on a press alone", () => {
   });
 });
 
-/** The doors of row ZL-3 that only record: what each file may take from its own module, and what it may ask the database. */
+/** The doors of rows ZL-3 and ZL-7 that only record: what each file may take from its own module, and what it may ask the database. */
 const RECORDS: Record<string, { takes: Record<string, string[]>; calls: string[] }> = {
   "assign-http": {
     takes: { "./assign-store": ["assignConversation", "beHere", "readAssignees"] },
@@ -620,6 +711,21 @@ const RECORDS: Record<string, { takes: Record<string, string[]>; calls: string[]
   },
   "unlock-http": { takes: { "./unlock-store": ["confirmCall", "readCallCard"] }, calls: [] },
   "unlock-store": { takes: {}, calls: ["messaging_call_card", "messaging_confirm"] },
+  // Row ZL-7: a photo an owner sent is read and put into a unit; nobody is written to.
+  "photos-http": {
+    takes: {
+      "./inbox-http": ["entered"],
+      "./owner-pictures": ["readOwnerPicture"],
+      "./photo-store": ["addFromConversation", "markGone", "pictureOf", "sentPhotosOf"],
+      "./service-http": ["errorCode"],
+    },
+    calls: [],
+  },
+  "photo-store": {
+    takes: { "./on-line": ["readPhotoMarks", "PhotoMarks"] },
+    // Which photos of a removed contact go with their data: read, by the owner's word of 2026-12-26.
+    calls: ["conversation_people", "photo_keys_of_removed_contact"],
+  },
 };
 /** The parts of a door that every door of the inbox shares: who is asking, and how an answer is written. */
 const SHARED = ["Id", "json", "nothing", "Nothing", "personDoor", "storable", "InboxDeps", "OfOne"];
@@ -641,7 +747,7 @@ function reachesOut(files: Map<string, string>): string[] {
       if (ts.isImportDeclaration(node)) {
         const from = (node.moduleSpecifier as ts.StringLiteral).text;
         if (from.startsWith(".") || from.startsWith("@/modules/messaging")) {
-          const may = from === "./inbox-http" ? SHARED : (takes[from] ?? []);
+          const may = [...(from === "./inbox-http" ? SHARED : []), ...(takes[from] ?? [])];
           const names = node.importClause?.namedBindings;
           if (!names || !ts.isNamedImports(names) || node.importClause?.name)
             found.push(`${file} takes all of ${from}`);
@@ -710,5 +816,122 @@ describe("giving, saving, correcting, unlocking and being there only record", ()
   ])("goes red on %s", (_what, name, code, want) => {
     const file = recorder(name);
     expect(reachesOut(planted(file, (text) => `${text}${code}\n`))).toEqual([`${file} ${want}`]);
+  });
+});
+
+const ASK_STORE = "src/modules/messaging/ask-store.ts";
+const ASK_DOORS = "src/modules/messaging/ask-http.ts";
+const ASK_ROUTE = "src/app/api/v1/messaging/asks/[listing]/route.ts";
+/** Everything of the module that can put a task in the table, as a file of it may import it. */
+const SENDERS = /^(placeTask|placeMessage|findForConversation|findOwner)$/;
+
+/** Every use of a name in a file outside its imports, as the top-level function or constant it stands in. */
+function usesIn(file: string, text: string, is: (name: string) => boolean): string[] {
+  const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
+  const found: string[] = [];
+  for (const statement of source.statements) {
+    if (ts.isImportDeclaration(statement)) continue;
+    const at = ts.isFunctionDeclaration(statement)
+      ? (statement.name?.text ?? "default")
+      : ts.isVariableStatement(statement)
+        ? statement.declarationList.declarations.map((d) => d.name.getText()).join(" ")
+        : "the file";
+    const visit = (node: ts.Node): void => {
+      if (ts.isIdentifier(node) && is(node.text) && node.parent !== statement) found.push(at);
+      ts.forEachChild(node, visit);
+    };
+    visit(statement);
+  }
+  return found;
+}
+
+/** Where row ZL-5 sends beyond its one press, as `file what`; nothing when only that press reaches the task table. */
+function asksBeyond(files: Map<string, string>): string[] {
+  const store = files.get(ASK_STORE) ?? "";
+  const found = usesIn(ASK_STORE, store, (name) => SENDERS.test(name))
+    .filter((at, n) => at !== "sendAsk" || n > 0)
+    .map((at) => `${ASK_STORE} sends in ${at}`);
+  if (/messaging_place_task/.test(store)) found.push(`${ASK_STORE} places a task itself`);
+  const doors = files.get(ASK_DOORS) ?? "";
+  if (usesIn(ASK_DOORS, doors, (name) => SENDERS.test(name)).length)
+    found.push(`${ASK_DOORS} sends by itself`);
+  // One use, and it is the whole answer of the door named `send`.
+  if (
+    usesIn(ASK_DOORS, doors, (name) => name === "sendAsk").length !== 1 ||
+    !doors.includes('    send: handler("sendMessage", json, Asked, sendAsk),')
+  )
+    found.push(`${ASK_DOORS} sends from another door`);
+  for (const [file, text] of files) {
+    if (!file.startsWith("src/app/") || !text.includes("askHandlers")) continue;
+    for (const at of usesIn(file, text, (name) => name === "send"))
+      if (file !== ASK_ROUTE || at !== "POST") found.push(`${file} sends on ${at}`);
+  }
+  return found;
+}
+
+describe("of the doors of row ZL-5 the press of one unit alone sends", () => {
+  it("holds for the doors as they are", () => {
+    for (const file of [ASK_STORE, ASK_DOORS, ASK_ROUTE]) expect(files.has(file), file).toBe(true);
+    expect(usesIn(ASK_ROUTE, files.get(ASK_ROUTE)!, (name) => name === "send")).toEqual(["POST"]);
+    expect(asksBeyond(files)).toEqual([]);
+  });
+
+  const end = (code: string) => (text: string) => `${text}${code}\n`;
+  const TALKS = "src/app/api/v1/messaging/talks/route.ts";
+  it.each([
+    [
+      "a reading that sends",
+      ASK_STORE,
+      end('export const warm = (c: DbClient) => placeMessage(c, "x", {} as never);'),
+      `${ASK_STORE} sends in warm`,
+    ],
+    [
+      "a second message of the same press",
+      ASK_STORE,
+      (text: string) =>
+        text.replace(
+          "  const placed = await placeMessage(client,",
+          "  await placeMessage(client, null, written);\n  const placed = await placeMessage(client,",
+        ),
+      `${ASK_STORE} sends in sendAsk`,
+    ],
+    [
+      "a task placed in the database itself",
+      ASK_STORE,
+      end('const direct = "select app.messaging_place_task($1)";'),
+      `${ASK_STORE} places a task itself`,
+    ],
+    [
+      "a door that opens and sends",
+      ASK_DOORS,
+      (text: string) =>
+        text.replace(
+          'handler("viewConversations", query, Owner, readAsk)',
+          'handler("viewConversations", query, Owner, sendAsk as never)',
+        ),
+      `${ASK_DOORS} sends from another door`,
+    ],
+    [
+      "the opening of the drawer",
+      ASK_ROUTE,
+      (text: string) => text.replace("askHandlers().open(", "askHandlers().send("),
+      `${ASK_ROUTE} sends on GET`,
+    ],
+    [
+      "another route",
+      TALKS,
+      (text: string) => text.replace("askHandlers().talks(", "askHandlers().send("),
+      `${TALKS} sends on GET`,
+    ],
+  ])("goes red on %s", (_what, file, change, want) => {
+    const after = planted(file, change);
+    expect(after.get(file), "nothing was planted").not.toBe(files.get(file));
+    expect(asksBeyond(after)).toEqual([want]);
+  });
+
+  it("goes red on one press that asks every owner in turn", () => {
+    const FILE = "src/modules/messaging/planted.ts";
+    const every = "owners.map((o) => sendAsk(client, id, { ...asked, contactId: o.id }));";
+    expect(unpressed(planted(FILE, () => every))).toEqual([`${FILE}:1 asks in a loop`]);
   });
 });

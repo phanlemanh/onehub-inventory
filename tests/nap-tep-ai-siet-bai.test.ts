@@ -482,7 +482,7 @@ const MODULE_DOOR_FLOORS: Record<string, number> = {
   "src/modules/company-config/": 3,
   "src/modules/contacts/": 4,
   "src/modules/listings/": 9,
-  "src/modules/sharing/": 2,
+  "src/modules/sharing/": 3,
 };
 /** The least each group of the list holds today, pinned: a builder that stops finding them fails here. */
 const GROUP_FLOORS: [string, number, (f: PermissionFile) => boolean][] = [
@@ -543,6 +543,7 @@ describe("AC-8 break trials", () => {
     ).toEqual([
       "permission file outside paths: src/modules/sharing/create-share-link.ts",
       "permission file outside paths: src/modules/sharing/list-share-links.ts",
+      "permission file outside paths: src/modules/sharing/server.ts",
     ]));
   it("names the module whose doors the builder no longer finds", () =>
     expect(

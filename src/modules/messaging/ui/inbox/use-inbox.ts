@@ -4,47 +4,27 @@
 // while the tab is hidden. What is on screen stays there when an answer fails, unless it says the person may not read it.
 import { useEffect, useState, useSyncExternalStore } from "react";
 
-import type { ConversationView, EntryView, InboxView } from "../../conversation";
-import type { NotDone } from "../../service-protocol";
+import type { ConversationView, EntryView, InboxView, PhotoOnLine } from "../../conversation";
 import { useDrafts, type Drafts, type Pane } from "./drafts";
 import type { Answer, Problem } from "./inbox-api";
-import { askFor, ended, settle, type Ask } from "./press";
+import { placeLookup, type Lookup, type Sought } from "./look-up";
+import { AddsNotHeard, addEnd, pictureEnd, type PhotoDoors } from "./photo-doors";
+import { doorsFor, settle, type Ask } from "./press";
+import type { ChosenCard } from "./unit-card";
+import type { Cards } from "./write-box";
 
 const TALK_MS = 3_000;
 const LIST_MS = 15_000;
 
-export type Done = { ok: true } | { ok: false; why: Problem | "not-found" | "conflict" | string };
-export type Lookup =
-  | "found"
-  | "not-found"
-  | "attached"
-  /** Somebody unknown who wrote before, while the owner has a person already: a call comes first (row ZL-3). */
-  | "held"
-  | "refused"
-  | "offline"
-  | "waited"
-  | "unclear"
-  | "day-full"
-  | "signed-out"
-  | "forbidden"
-  | "error";
-/** Why a lookup found nobody the person can write to, as the task says it. */
-export type LookupReason = NotDone | "not-found" | "attached" | "held" | "number-changed";
-/** «unclear» is only for a lookup the chat app left without an answer; what failed otherwise is tried again. */
-const LOOKUP_ENDS: Record<LookupReason, Lookup> = {
-  refused: "refused",
-  offline: "offline",
-  waited: "waited",
-  "not-allowed": "forbidden",
-  "not-found": "not-found",
-  attached: "attached",
-  held: "held",
-  "wrong-account": "error",
-  unsupported: "error",
-  "number-changed": "error",
-};
-const endOf = (why: string): Lookup =>
-  (LOOKUP_ENDS as Partial<Record<string, Lookup>>)[why] ?? "error";
+export type Done =
+  | { ok: true }
+  | {
+      ok: false;
+      why: Problem | "not-found" | "conflict" | string;
+      /** The card as it is now, when the unit changed since it was looked at (row ZL-7). */
+      card?: ChosenCard | undefined;
+    };
+export type { Lookup, LookupReason } from "./look-up";
 
 type Asked = "list" | "talk";
 type Shown = {
@@ -93,8 +73,9 @@ class InboxFeed {
   private left = false;
   /** Also what the blocks of the conversation ask with. */
   readonly ask: Ask;
+  private readonly doors: ReturnType<typeof doorsFor>;
   constructor(private readonly drafts: Drafts) {
-    this.ask = askFor(drafts, () => {
+    this.doors = doorsFor(drafts, () => {
       this.left = true;
       this.live = false;
       this.stopTimers();
@@ -102,6 +83,7 @@ class InboxFeed {
       this.read.clear();
       this.show({ ...NOTHING, contact: this.contact });
     });
+    this.ask = this.doors.ask;
   }
   private shown = NOTHING;
   private listeners = new Set<() => void>();
@@ -240,6 +222,7 @@ class InboxFeed {
         this.pinned = next.id;
         this.seen.set(next.id, lastSeq(answer.body));
         this.read.set(key, next);
+        this.drafts.seen(next.entries);
         this.show({ conversation: next, missing: false, gone: false, ...this.told("talk", null) });
         const moved = lastSeq(before) !== lastSeq(next) || before?.status !== next.status;
         const isUnknown = this.wantsEverybody && this.shown.inbox?.everyOwner === false;
@@ -248,6 +231,7 @@ class InboxFeed {
         const { inbox, conversation } = this.shown;
         const gone = this.shown.gone || conversation !== null;
         const id = conversation?.id ?? pinned;
+        if (id) this.drafts.choose(id, null);
         // Its row, with the name and the last words, goes with it at once: the list may not be read again for long, and one
         // that was asked for before this still has the row.
         if (!this.shown.missing) {
@@ -287,6 +271,8 @@ class InboxFeed {
   private shutOut(of: Asked, why: "signed-out" | "forbidden") {
     this.tooLate();
     this.read.clear();
+    // A card was read, too: it names a unit and its price. What the person wrote themself stays.
+    this.drafts.dropCards();
     const { problems } = this.shown;
     this.show({
       inbox: null,
@@ -318,15 +304,30 @@ class InboxFeed {
     if (key === this.key) this.show({ conversation: view });
   }
 
-  /** With `instead`, a new message with the words of that one; only a press for that same one can repeat it. */
-  async write(pane: Pane, text: string, instead?: string): Promise<Done> {
+  /**
+   * With `instead`, a new message with the words of that one; only a press for that same one can repeat it. `again`: that message
+   * asked about a unit (row ZL-5) or carried the card of one (row ZL-7), and so does this one.
+   */
+  async write(
+    pane: Pane,
+    text: string,
+    instead?: string,
+    again = false,
+    card?: ChosenCard,
+  ): Promise<Done> {
     const { key, drafts } = this;
     const talk = this.shown.conversation;
     if (!talk) return { ok: false, why: "not-found" };
-    const press = drafts.press(talk.id, pane, text, instead);
+    const press = drafts.press(talk.id, pane, text, instead, card);
     const path = `/conversations/${talk.id}/${pane === "note" ? "notes" : "messages"}`;
     const answer = await settle(press, () =>
-      this.ask<EntryView>(path, "POST", { requestId: press.id, text }),
+      this.ask<EntryView>(path, "POST", {
+        requestId: press.id,
+        text,
+        ...(again && { again: instead }),
+        // The text of the card stays here: the server builds it again and compares.
+        ...(card && { card: { listingId: card.listingId, digest: card.digest } }),
+      }),
     );
     if (!answer.ok) {
       void this.refresh();
@@ -342,6 +343,59 @@ class InboxFeed {
       });
     void this.refresh();
     return { ok: true };
+  }
+
+  /** The card of a unit as it would go now, for the person to look at. */
+  readCard = async (listingId: string): ReturnType<Cards["read"]> => {
+    const talk = this.shown.conversation;
+    if (!talk) return { ok: false, why: "not-found" };
+    const answer = await this.ask<ChosenCard>(`/conversations/${talk.id}/cards/${listingId}`);
+    if (answer.ok) return { ok: true, card: answer.body };
+    // The unit went to somebody else, or the person is shut out: what is on the screen says it.
+    if (answer.why !== "offline" && answer.why !== "error") void this.refresh();
+    return { ok: false, why: answer.rule ?? answer.why };
+  };
+
+  /** Whoever is shut out of a photo is shut out of what was said: nothing that was read stays. */
+  private refused(answer: { ok: boolean; why?: string }) {
+    if (answer.why === "signed-out" || answer.why === "forbidden") this.fail("talk", answer.why);
+    else if (answer.why === "not-found") void this.refresh();
+  }
+  /** One object for as long as the page: a photo on the screen is not asked for again. */
+  readonly photos: PhotoDoors = {
+    notHeard: new AddsNotHeard(),
+    picture: async (entryId, size) => {
+      const answer = await this.doors.picture(`/photos/${entryId}/${size}`);
+      this.refused(answer);
+      return pictureEnd(answer);
+    },
+    add: async (entryId, listingId, { full, thumb }) => {
+      const form = new FormData();
+      form.append("listing", listingId);
+      form.append("full", full, "full");
+      form.append("thumb", thumb, "thumb");
+      const answer = await this.doors.form<Pick<PhotoOnLine, "units" | "elsewhere">>(
+        `/photos/${entryId}/listings`,
+        form,
+      );
+      this.refused(answer);
+      if (answer.ok) this.marked(entryId, answer.body);
+      return addEnd(answer);
+    },
+  };
+  private marked(entryId: string, { units, elsewhere }: Pick<PhotoOnLine, "units" | "elsewhere">) {
+    this.tooLate();
+    for (const [key, view] of this.read) {
+      if (!view.entries.some((entry) => entry.id === entryId)) continue;
+      this.keep(key, {
+        ...view,
+        entries: view.entries.map((entry) => {
+          if (entry.id !== entryId || entry.kind !== "in" || !entry.photo) return entry;
+          const { elsewhere: _, ...photo } = entry.photo;
+          return { ...entry, photo: { ...photo, units, ...(elsewhere && { elsewhere }) } };
+        }),
+      });
+    }
   }
 
   private async mark(status: "open" | "done"): Promise<Done> {
@@ -362,41 +416,15 @@ class InboxFeed {
   find = (contactId: string, phone: number) => this.lookUp({ contactId, phone });
   /** The number this conversation still has to be checked by. */
   findHere = (conversationId: string) => this.lookUp({ conversationId });
-  private async lookUp(
-    what: { contactId: string; phone: number } | { conversationId: string },
-  ): Promise<Lookup> {
-    const body = { requestId: crypto.randomUUID(), ...what };
-    const placed = await this.ask<{ taskId?: string; found?: true }>("/find", "POST", body);
-    if (!placed.ok) {
-      if (placed.rule === "day-full") void this.readList();
-      if (placed.rule === "day-full") return "day-full";
-      // Somebody else looked it up meanwhile: the conversation, read again, says what came of it.
-      if (placed.rule === "nothing-to-look-up") {
-        void this.readTalk();
-        return "found";
-      }
-      if (placed.why === "signed-out") this.fail("list", placed.why);
-      // Not one's owner any more, or not one's role: the doors say which.
-      if (placed.why === "forbidden") void this.refresh();
-      // «offline» of a lookup is the brokerage's connection; this one is the person's own.
-      return placed.why === "signed-out" || placed.why === "forbidden" ? placed.why : "error";
-    }
-    const { taskId } = placed.body;
-    const end = taskId ? await this.lookupOf(taskId) : "found";
-    void this.refresh();
+  private async lookUp(what: Sought): Promise<Lookup> {
+    const { end, placed } = await placeLookup(this.ask, what);
+    if (end === "signed-out") this.fail("list", end);
+    // Not one's owner any more, or not one's role: the doors say which.
+    if (placed || end === "forbidden") void this.refresh();
+    else if (end === "day-full") void this.readList();
+    // Somebody else looked it up meanwhile: the conversation, read again, says what came of it.
+    else if (end === "found") void this.readTalk();
     return end;
-  }
-  private async lookupOf(taskId: string): Promise<Lookup> {
-    const end = await ended<{ state: string; why?: string }>(this.ask, `/tasks/${taskId}`);
-    if (end === "signed-out") {
-      this.fail("list", end);
-      return end;
-    }
-    if (!end) return "error";
-    const { state, why } = end;
-    if (why) return endOf(why);
-    if (state === "done") return "found";
-    return state === "not-done" ? "error" : "unclear";
   }
 }
 
@@ -421,8 +449,11 @@ export function useInbox(contactId: string | null, conversationId: string | null
     refresh: feed.refresh,
     search: feed.search,
     older: feed.older,
-    send: (text: string) => feed.write("reply", text),
-    resend: (entryId: string, text: string) => feed.write("reply", text, entryId),
+    send: (text: string, card?: ChosenCard) => feed.write("reply", text, undefined, false, card),
+    readCard: feed.readCard,
+    photos: feed.photos,
+    resend: (entryId: string, text: string, carried = false) =>
+      feed.write("reply", text, entryId, carried),
     saveNote: (text: string) => feed.write("note", text),
     finish: feed.finish,
     reopen: feed.reopen,

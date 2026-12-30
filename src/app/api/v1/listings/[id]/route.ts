@@ -1,5 +1,5 @@
 import { myCompanyLayer } from "@/modules/company-config/server";
-import { listingsHandlers, removeListingHandler } from "@/modules/listings/server";
+import { listingsHandlers, photoHandlers, removeListingHandler } from "@/modules/listings/server";
 
 import { customCheckOf } from "./custom-check";
 
@@ -27,5 +27,8 @@ export async function DELETE(
   ctx: { params: Promise<{ id: string }> },
 ): Promise<Response> {
   const { id } = await ctx.params;
-  return removeListingHandler()(req, id);
+  const answer = await removeListingHandler()(req, id);
+  // Photos of an erased person that stayed because this unit used them go with it (row ZL-7), and so do their bytes.
+  if (answer.ok) await photoHandlers().purgeDue(req);
+  return answer;
 }

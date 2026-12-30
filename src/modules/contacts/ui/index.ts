@@ -13,6 +13,7 @@ export { useOwnerPart, type OwnerPart } from "./owner-part";
 // Row 13a (`lien-he-tren-luoi`): the Contacts screen's grid and the door it writes through.
 export {
   ContactsGrid,
+  ContactsWaysBack,
   LiveContactsScreen,
   SampleContactsScreen,
   type ContactsState,
@@ -23,6 +24,8 @@ export { httpContactsDoor, sampleContactsDoor, type ContactsDoor } from "./conta
 export { CONTACTS_COPY } from "./contacts-copy";
 /** The Contacts screen opened at one contact type: the second column's «Theo loại» entries (Hỏi-3 lối A). */
 export const contactsTypeHref = (type: string) => `/contacts?loai=${encodeURIComponent(type)}`;
+// Row ZL-7: the photos a person sent, which a page lends to the box that erases them.
+export { SentPhotosProvider, useReadSentPhotos, type ReadSentPhotos } from "./erase-photos";
 // Row ZL-4: the places at a person that a page may lend to another module.
 export {
   PersonSlotsProvider,

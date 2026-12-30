@@ -43,6 +43,21 @@ describe("khoa-nguoi-ban-giao: break cases", () => {
     expect(r.failures).toContain("nguoi-khoa-bi-chan-moi-cua: người bị khoá vẫn đọc được listings");
   });
 
+  // Row ZL-7: the two doors that write beside a line of a conversation, each opened alone, with the unit still in the name of LA.
+  it.each([
+    ["attachUnitCard", "pha-thu-the-can-bo-luat-ghi"],
+    ["addPhotoFromConversation", "pha-thu-anh-tu-tin-bo-luat-ghi"],
+  ])(
+    "break %s: the locked person still gets through that door, and that one alone",
+    async (action, file) => {
+      const s = await scene(`khoa_pha_${action.toLowerCase()}`, file);
+      expect(await lock(s.w, "CA", s.w.id.LA)).toBe("ok");
+      expect((await doorsOfLA(s, false)).failures).toEqual([
+        `nguoi-khoa-bi-chan-moi-cua: người bị khoá vẫn qua cửa của ${action}`,
+      ]);
+    },
+  );
+
   it("break pha-thu-phien-bo-khoa: the session stays on the locked company", async () => {
     const { w } = await scene("khoa_pha_phien", "pha-thu-phien-bo-khoa");
     await signIn(w, w.email.X, "tok-x-1");

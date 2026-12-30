@@ -6,7 +6,8 @@ import "server-only";
 // keep» are the sample's own (sampleKeeperOf). Real data and the sample never stand side by side.
 import type { Role } from "@/generated/ontology";
 import type { SampleOwnerSeed } from "@/modules/contacts/ui";
-import { databaseConfigured } from "@/modules/identity/server";
+import { allowedScope } from "@/modules/identity";
+import { currentSession, databaseConfigured } from "@/modules/identity/server";
 import {
   TODAY_ROLE,
   hasToday,
@@ -16,9 +17,14 @@ import {
   type InventoryData,
   type TodayData,
 } from "@/modules/listings";
+import { sampleAsks, type AsksView, type ZaloPeople } from "@/modules/messaging";
+import { myAsks, myZaloPeople } from "@/modules/messaging/server";
 import { myToday, type MyToday } from "@/modules/listings/server";
+import { QUERY_WORD } from "@/modules/listings/ui";
 
 import { inventorySource, sourceKind, standInRole } from "../inventory-source";
+import { listedOn } from "../list-units";
+import { samplePeople } from "../zalo-people";
 
 /** The person the sample company's «viewer» stands for: the keeper of its own units. */
 const SAMPLE_VIEWER = "[MAU]-viewer";
@@ -72,6 +78,12 @@ export interface TodayRead {
   source: TodaySource;
   standIn: readonly Role[] | null;
   owners: TodayOwners | null;
+  /** Row ZL-5: on the sample company with ?zalo= alone, which has no messages of its own; null when it could not be read. */
+  asks?: AsksView | null;
+  /** The brokerage as its own members read it, for the question to an owner. */
+  company?: string;
+  /** Rows ZL-4 and ZL-3: the owners this person may look up on the network, in the record of a unit as on the inventory. */
+  people?: ZaloPeople | null;
 }
 
 function sampleOwners(data: InventoryData): TodayOwners {
@@ -85,8 +97,22 @@ function sampleOwners(data: InventoryData): TodayOwners {
   };
 }
 
+/** ?zalo= on the sample (row ZL-5), as on the inventory and the contacts: the questions to the owners of what is on the page. */
+const askingOn = ({ queue }: TodayData, state: string | undefined) =>
+  sampleAsks(
+    state,
+    [...queue.items, ...(queue.reminders?.items ?? [])].map(({ listing }) => listing.id),
+  );
+
 type Query = Record<string, string | string[] | undefined>;
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
+
+/**
+ * Whether this page has a record to open: of a unit on its list, or of the one its address names. Without one nobody is looked
+ * up from here, and the channel is left alone: the rule is that of readAsks (src/modules/messaging/ask-store.ts).
+ */
+const opensRecord = ({ queue }: TodayData, query: Query): boolean =>
+  listedOn(queue).length > 0 || first(query[QUERY_WORD.record]) !== undefined;
 
 /**
  * Today of this render. On the sample company only, ?role= stands in for the session's role (a list agent when absent,
@@ -98,16 +124,28 @@ export async function todaySource(query: Query): Promise<TodayRead> {
     production: process.env.NODE_ENV === "production",
   });
   if (kind === "none") return { source: { kind: "unreadable" }, standIn: null, owners: null };
-  if (kind === "database")
-    return { source: await myToday(), standIn: null, owners: { live: true } };
+  if (kind === "database") {
+    const source = await myToday();
+    if (source.kind !== "ready") return { source, standIn: null, owners: { live: true } };
+    const [session, asks, people] = await Promise.all([
+      currentSession(),
+      myAsks(),
+      opensRecord(source.data, query) ? myZaloPeople() : null,
+    ]);
+    const company = session?.company?.name ?? "";
+    return { source, standIn: null, owners: { live: true }, asks, company, people };
+  }
   const inventory = await inventorySource();
   if (inventory.kind !== "ready")
     return { source: { kind: "unreadable" }, standIn: null, owners: null };
   const role = standInRole(inventory, first(query.role), process.env.NODE_ENV);
   const roles: readonly Role[] = role ? [role] : [TODAY_ROLE];
+  const source = sampleSource(inventory.data, roles, first(query.state));
+  const asks = source.kind === "ready" ? askingOn(source.data, first(query.zalo)) : null;
+  const looksUp = allowedScope(roles, "findOwnerOnZalo");
   return {
-    source: sampleSource(inventory.data, roles, first(query.state)),
-    standIn: roles,
-    owners: sampleOwners(inventory.data),
+    ...{ source, standIn: roles, owners: sampleOwners(inventory.data) },
+    ...(looksUp && { people: samplePeople(inventory.data, first(query.zalo), looksUp) }),
+    ...(asks && { asks, company: "[Tên sàn]" }),
   };
 }

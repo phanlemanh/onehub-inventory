@@ -107,6 +107,11 @@ export interface ContactsDoor {
   /** `goneId` folds into `keepId`: its numbers, types and units move over, it leaves the list. Not undone. */
   merge(keepId: string, goneId: string): Promise<ContactWrite>;
   /**
+   * Whether the company still has every one of these contacts; null when the server does not say. It changes no row the
+   * door holds: a version read here would let the next write go over what someone else saved. Optional, like `erase`.
+   */
+  has?(ids: readonly string[]): Promise<boolean | null>;
+  /**
    * The contact that keeps a full number the viewer typed, or none (the filter of the number column). It answers
    * with an id only, never a number: the viewer already holds the number they typed. Over /api/v1 it is a POST, so the
    * number never reaches an address or a log.
@@ -295,6 +300,7 @@ export function sampleContactsDoor(
       if (!current.canReveal) return { kind: "refused", why: "forbidden" };
       return { kind: "shown", phones: [...(phones.get(id) ?? [])] };
     },
+    has: async (ids) => (offline() ? null : ids.every((id) => rows.has(id))),
     async merge(keepId, goneId) {
       if (offline()) return { kind: "refused", why: "offline" };
       asked("POST", `/${keepId}/merge`);
@@ -572,6 +578,12 @@ export function httpContactsDoor(
       if (!r.ok) return refusedWrite(r.why, r.body);
       rows.delete(goneId);
       return saved(r.body as unknown as ContactListItem);
+    },
+    async has(ids) {
+      const r = await send(BASE, { method: "GET", cache: "no-store" });
+      if (!r.ok || !Array.isArray(r.body.contacts)) return null;
+      const now = new Set((r.body.contacts as ContactListItem[]).map((c) => c.id));
+      return ids.every((id) => now.has(id));
     },
     async lookup(digits) {
       const r = await send(`${BASE}/lookup`, json("POST", { phone: digits }));

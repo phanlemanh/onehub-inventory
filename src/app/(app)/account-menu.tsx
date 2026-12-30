@@ -12,6 +12,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
 
+import { askOpenRecord } from "@/components/candidate/record-leave";
 import { BOTTOM_BAR_ITEM } from "@/components/templates/app-shell/bottom-bar";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { loginHref } from "@/components/templates/page-state";
@@ -249,7 +250,7 @@ export function AccountMenu({
         ) : null}
         {theme}
         <DropdownMenuSeparator />
-        <DropdownMenuItem disabled={busy} onClick={() => void signOutHere()}>
+        <DropdownMenuItem disabled={busy} onClick={() => askOpenRecord(() => void signOutHere())}>
           <LogOutIcon />
           {labels.signOut}
         </DropdownMenuItem>

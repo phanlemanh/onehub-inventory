@@ -1,0 +1,187 @@
+{
+ "feature_plain": "Ở mỗi việc của Hôm nay, Đầu chủ bấm «Nhắn», đọc và sửa câu hỏi có sẵn rồi tự bấm gửi từ Zalo của sàn. Chủ nhà trả lời thì câu trả lời hiện ngay ở việc ấy.",
+ "will_do": [
+  {
+   "id": "AC-1",
+   "p": "Sẽ có «Nhắn» cạnh nút đang có ở cả hai khung «Gọi chỉnh giá» và «Hỏi lại hàng chờ»; sàn chưa nối Zalo hay chủ nhà không có số thì không có nút ấy."
+  },
+  {
+   "id": "AC-2",
+   "p": "Sẽ mở đúng tình trạng của chủ nhà: nhắn được thì có ô viết; chưa kết bạn thì có lối kết bạn, mời rồi thì tìm lại được để nhắn khi họ đồng ý; chưa tìm thì có «Tìm trên Zalo»; sàn hết lượt trong ngày hay Zalo hết phiên thì nói rõ, và vẫn gọi được. Lần đầu tiên sàn nhắn trước được, nhưng chỉ với người đã là bạn. Số của chủ nhà chỉ được ghi sau khi họ nhắn thì ngăn nhắc gọi họ trước khi gửi."
+  },
+  {
+   "id": "AC-3",
+   "p": "Sẽ điền sẵn câu hỏi về đúng căn và đúng việc; người sửa được từng chữ. Giá chốt, giá sàn và ghi chú không bao giờ có trong câu."
+  },
+  {
+   "id": "AC-4",
+   "p": "Sẽ gửi đúng một tin tới một chủ nhà cho mỗi lần bấm. Mở ngăn, để yên hay bấm Enter đều không gửi gì."
+  },
+  {
+   "id": "AC-5",
+   "p": "Sẽ giữ việc đã nhắn trong danh sách, có dấu và giờ, xếp dưới các việc chưa nhắn. Hai con số đầu trang chỉ đổi khi ghi kết quả."
+  },
+  {
+   "id": "AC-6",
+   "p": "Sẽ đưa việc có câu trả lời lên đầu trong vòng một phút, không phải tải lại; câu ấy cũng có trong Hộp thư."
+  },
+  {
+   "id": "AC-8",
+   "p": "Sẽ chỉ cho Đầu chủ đang giữ căn nhắn và đọc trả lời ở Hôm nay; vai khác bị máy chủ từ chối ở đó. Trong Hộp thư, ai đọc được cuộc trò chuyện thì đọc được tin này. Sàn khác không thấy gì."
+  },
+  {
+   "id": "AC-9",
+   "p": "Sẽ giữ câu hỏi, câu trả lời và số điện thoại khỏi trang khách và nhật ký; xoá dữ liệu cá nhân của chủ nhà thì mất theo."
+  },
+  {
+   "id": "AC-10",
+   "p": "Sẽ cho Hộp thư biết cuộc nào còn việc gì, lọc theo việc không kèm số đếm, và mở được đúng cuộc từ hồ sơ căn, hồ sơ liên hệ."
+  },
+  {
+   "id": "AC-11",
+   "p": "Sẽ dùng được trên điện thoại và máy tính, nền sáng và tối, bằng cả bàn phím."
+  },
+  {
+   "id": "AC-12",
+   "p": "Sẽ thử một lần với Zalo thật trước khi trình kết quả, bằng một số chưa từng nhắn với số của sàn."
+  }
+ ],
+ "wont_do": [
+  {
+   "id": "AC-7",
+   "p": "Sẽ KHÔNG tự gửi lại khi tin không đi: dòng việc nói rõ «Chưa đi» hay «Chưa rõ», chữ còn nguyên. Chỉ người đang giữ căn bấm gửi lại được."
+  },
+  {
+   "id": "OOS-1",
+   "p": "Chưa đọc câu trả lời thành giá mới; người tự ghi kết quả. Hàng ZL-6 làm."
+  },
+  {
+   "id": "OOS-2",
+   "p": "Không có nút hỏi nhiều chủ nhà, không tự nhắc, không hẹn giờ gửi."
+  },
+  {
+   "id": "OOS-3",
+   "p": "Chưa có câu mẫu riêng của từng sàn, chưa kèm ảnh hay thẻ căn."
+  },
+  {
+   "id": "OOS-4",
+   "p": "Chưa có «Nhắn» ở Bảng hàng; chưa nhắn khách."
+  },
+  {
+   "id": "OOS-5",
+   "p": "Trưởng nhóm và Quản trị sàn chưa nhắn thay từ Hôm nay."
+  },
+  {
+   "id": "OOS-6",
+   "p": "Tin viết mới trong Hộp thư không hiện dấu ở Hôm nay, vì máy không biết tin ấy về căn nào."
+  },
+  {
+   "id": "OOS-7",
+   "p": "Chưa báo có câu trả lời khi người dùng không mở sản phẩm."
+  },
+  {
+   "id": "OOS-8",
+   "p": "Máy không tự biết khi chủ nhà nhận lời mời hay huỷ kết bạn, phải bấm tìm lại. Trưởng nhóm và người được giao chưa gửi được tin đầu tiên."
+  }
+ ],
+ "coverage_plain": [
+  {
+   "i": 0,
+   "p": "Đủ bốn lý do một căn nằm trong Hôm nay."
+  },
+  {
+   "i": 1,
+   "p": "Đủ năm trạng thái Zalo của sàn."
+  },
+  {
+   "i": 2,
+   "p": "Đủ chín tình trạng của chủ nhà, mỗi tình trạng một màn."
+  },
+  {
+   "i": 3,
+   "p": "Đủ tám chuyện đè lên: còn lượt, hết lượt tìm, hết lượt mời, hết phiên, lời mời không rõ, gắn người khác, số vừa đổi, sàn đổi số."
+  },
+  {
+   "i": 4,
+   "p": "Tin đầu tiên thử với cả chín loại người, ở cửa và ở cơ sở dữ liệu."
+  },
+  {
+   "i": 5,
+   "p": "Có ca chủ nhà nhận lời mời và ca huỷ kết bạn sau lần tìm."
+  },
+  {
+   "i": 6,
+   "p": "Có ca không số, một chủ, hai chủ, hỏi lại và gửi lại."
+  },
+  {
+   "i": 7,
+   "p": "Đủ tám bước đời của một câu hỏi."
+  },
+  {
+   "i": 8,
+   "p": "Đủ sáu cách gửi sai."
+  },
+  {
+   "i": 9,
+   "p": "Đủ bốn vai, Đầu chủ khác và sàn khác, ở màn, cửa và cơ sở dữ liệu."
+  },
+  {
+   "i": 10,
+   "p": "Đủ năm chỗ dữ liệu có thể lộ."
+  },
+  {
+   "i": 11,
+   "p": "Đủ năm chỗ nối với Hộp thư."
+  },
+  {
+   "i": 12,
+   "p": "Bốn cỡ màn, sáng và tối, mọi trạng thái."
+  },
+  {
+   "i": 13,
+   "p": "Phần lớn đo bằng Zalo giả; tin đầu tiên cho người bạn mới được đối chứng bằng Zalo thật."
+  }
+ ],
+ "gap_probe_plain": [
+  {
+   "i": 0,
+   "p": "Hai tiêu chí nói trái nhau khi Đầu chủ mất căn lúc tin đang đi, và lúc mất mạng có thể gửi đôi. Đã tách từng ca và nói rõ ai thấy gì."
+  },
+  {
+   "i": 1,
+   "p": "Lần thử thật định dùng lại cặp số cũ nên không thử được tin đầu tiên. Đã đòi một số mới."
+  },
+  {
+   "i": 2,
+   "p": "Chưa nói khi một căn có hai chủ nhà cùng được hỏi. Đã có luật: ai trả lời trước cũng hiện."
+  },
+  {
+   "i": 3,
+   "p": "Chủ nhà đã nhắn tới sàn mà chưa là bạn thì chưa rõ có nhắn được không. Đã có bảng đủ chín tình trạng."
+  },
+  {
+   "i": 4,
+   "p": "Phần đổi ở Hộp thư và hai hồ sơ chưa có trạng thái và phép đo hình. Đã thêm."
+  },
+  {
+   "i": 5,
+   "p": "Mời xong, chủ nhà đồng ý mà vẫn không nhắn được. Nay tìm lại thì ô viết mở ra."
+  },
+  {
+   "i": 6,
+   "p": "Biết là bạn từ lần tìm trước có thể đã cũ. Nay chặn ba ca lọt và nói rõ khi Zalo từ chối."
+  },
+  {
+   "i": 7,
+   "p": "Trưởng nhóm có nút «Mở Hộp thư» hay không thì hai chỗ nói trái nhau. Nay người giữ căn và Trưởng nhóm có nút; Quản trị sàn và người được giao vào từ mục Hộp thư."
+  },
+  {
+   "i": 8,
+   "p": "Tiêu chí cấm mọi vai khác đọc tin, trong khi ZL-3 cho Trưởng nhóm và Quản trị sàn đọc. Nay tách Hôm nay khỏi Hộp thư."
+  },
+  {
+   "i": 9,
+   "p": "Căn đã sang người khác mà người cũ vẫn gửi lại được tin hỏi giá. Nay chỉ người đang giữ căn lúc bấm mới gửi lại được."
+  }
+ ]
+}

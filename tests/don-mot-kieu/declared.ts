@@ -48,6 +48,11 @@ export const CHOICES: ChoiceNames = {
       why: "the button that confirms: red when it removes something",
     },
     {
+      file: "src/components/candidate/use-change.tsx",
+      what: "...answering.guard",
+      why: HELD,
+    },
+    {
       file: "src/modules/contacts/ui/contacts-grid.tsx",
       what: "variant",
       why: `«Thêm liên hệ» at the head and in the empty list: ${PLACE}`,
@@ -104,6 +109,11 @@ export const CHOICES: ChoiceNames = {
       file: "src/components/candidate/state-menu.tsx",
       what: "lit !== null",
       why: "opens the status filter and says one is on, one button",
+    },
+    {
+      file: "src/modules/messaging/ui/inbox/task-filter.tsx",
+      what: "kind",
+      why: "opens the filter by next task and says one is on, one button",
     },
     {
       file: "src/modules/listings/ui/type-tabs.tsx",

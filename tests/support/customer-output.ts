@@ -932,7 +932,22 @@ const COPIED = {
       ['from "./public-unit"', 'from "./public-unit.ts"'],
     ],
   },
-  "inventory-view.ts": { from: "src/app/(app)/inventory-view.ts", imports: [] },
+  "catalog-attributes.ts": {
+    from: "src/modules/listings/catalog-attributes.ts",
+    imports: [
+      ['from "./inventory-data"', 'from "@/modules/listings/inventory-data"'],
+      ['from "./unit-attributes"', 'from "./unit-attributes.ts"'],
+    ],
+  },
+  "inventory-view.ts": {
+    from: "src/app/(app)/inventory-view.ts",
+    imports: [
+      [
+        'export { catalogAttributesOf } from "@/modules/listings"',
+        'export { catalogAttributesOf } from "./catalog-attributes.ts"',
+      ],
+    ],
+  },
   "inventory-send-input.ts": {
     from: "src/app/(app)/inventory-send-input.ts",
     imports: [

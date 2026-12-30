@@ -15,6 +15,11 @@ export const FRAME_COPY = {
   brand: "OneHub",
   retry: "Thử lại",
   undo: "Hoàn tác",
+  /** A save that failed after its box was left: the button of its notice, the × of the notice, and what it was about is gone. */
+  reopen: "Mở lại",
+  closeNotice: "Đóng",
+  standingNotices: "Việc chưa lưu được",
+  reopenGone: (name: string) => `${name}: không còn ở đây nữa nên không mở lại được.`,
   /** Closing a form dialog with typed input not saved (ledger row leave-unsaved-asks). */
   discard: {
     title: `${LABELS.DiscardChanges.pref}?`,

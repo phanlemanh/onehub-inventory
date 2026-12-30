@@ -2,6 +2,7 @@
 // Record ngan-goi-hoi-truoc-khi-bo (row NQ-A), E1, E2, E3, E6: the call result panel asks «Bỏ thay đổi?» before it
 // drops typed input on every way out, its keys are quiet under that question, «Lưu» says what is missing instead of
 // standing grey, and the contact record writes «Ngày tạo» as its grid does. Groups by name: leave, keys, save, date.
+// Row hom-nay-dung-khung-chung: every result is saved as one call, «Không nghe máy» too, so that one is a pick like the others.
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
@@ -22,9 +23,11 @@ import {
 import { SampleContactsScreen, type ContactsWords } from "@/modules/contacts/ui";
 import type { ListingSaveDoor, SaveOutcome, SaveRequest } from "@/modules/listings";
 import { CALL_COPY as C } from "@/modules/listings/ui/record-parts/call-copy";
+import { CALL_MODE_COPY } from "@/modules/listings/ui/record-parts/call-mode-copy";
 import { CallResultPanel, type CallOutcome } from "@/modules/listings/ui/record-parts/call-result";
 import { vnDay } from "@/modules/listings/today-queue";
 
+import { savedOneCall } from "./support/one-call";
 import { tallGridViewport } from "./virtual-viewport";
 
 let query = new URLSearchParams();
@@ -86,7 +89,7 @@ function open(answer: () => Promise<SaveOutcome> = async () => SAVED) {
     },
   };
   const onClose = vi.fn();
-  const onDone = vi.fn<(o: CallOutcome) => void>();
+  const onDone = vi.fn<(o: CallOutcome, still: boolean) => void>();
   render(
     <CallResultPanel
       listing={LISTING}
@@ -255,8 +258,14 @@ describe("leave: typed input is asked about before it is dropped (AC-1 – AC-3)
       expect(asks(), "asked while the typed input is on its way").toBeNull();
       expect(onClose).toHaveBeenCalledTimes(1);
       await act(async () => answer(SAVED));
-      expect(saves).toHaveLength(1);
-      expect(notifyResult).toHaveBeenCalledWith({ message: C.saved("lower", UNIT) });
+      const price = { listPrice: 2_800_000_000 };
+      savedOneCall(
+        LISTING,
+        saves,
+        { field: "call", outcome: "PriceLowered", ...price },
+        { field: "listPrice", ...price },
+      );
+      expect(notifyResult).toHaveBeenCalledWith({ message: CALL_MODE_COPY.saved(UNIT) });
       // The screen may have opened another unit's panel by now: the late answer must not close that one.
       expect(onClose, "a late save closed the panel a second time").toHaveBeenCalledTimes(1);
     });
@@ -288,7 +297,7 @@ describe("leave: typed input is asked about before it is dropped (AC-1 – AC-3)
   });
 });
 
-describe("keys: «Không nghe máy» asks too, and the keys are quiet under the question (AC-4, AC-5)", () => {
+describe("keys: «Không nghe máy» is a pick too, and the keys are quiet under the question (AC-4, AC-5)", () => {
   const NO_ANSWER = {
     nút: () => click(CHOICE["no-answer"]()),
     // The key works outside a field only: the focus goes to a button first.
@@ -297,34 +306,65 @@ describe("keys: «Không nghe máy» asks too, and the keys are quiet under the 
       await press("k");
     },
   };
+  /** Picked, and nothing more: the sheet stays, nothing went and nothing is said. */
+  const onlyPicked = ({ saves, onClose, onDone }: ReturnType<typeof open>) => {
+    expect(CHOICE["no-answer"]().getAttribute("aria-pressed")).toBe("true");
+    expect(asks()).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(onDone).not.toHaveBeenCalled();
+    expect(notifyResult).not.toHaveBeenCalled();
+    expect(saves).toHaveLength(0);
+  };
+  const keptAsOneCall = async ({ saves, onClose, onDone }: ReturnType<typeof open>) => {
+    await click(save());
+    expect(onDone.mock.calls).toEqual([
+      [{ kind: "called", outcome: "NoAnswer", listing: LISTING }, true],
+    ]);
+    expect(vi.mocked(notifyResult).mock.calls).toEqual([[{ message: CALL_MODE_COPY.saved(UNIT) }]]);
+    expect(onClose).toHaveBeenCalledTimes(1);
+    savedOneCall(LISTING, saves, { field: "call", outcome: "NoAnswer" }, null);
+  };
   for (const [how, go] of Object.entries(NO_ANSWER)) {
-    it(`keys: no answer by ${how}, typed — asks, and tells only when dropped`, async () => {
-      const { saves, onClose, onDone } = open();
+    it(`keys: no answer by ${how}, typed — the words stay, leaving still asks, «Lưu» keeps one call`, async () => {
+      const panel = open();
       await INPUTS[2]!.put();
       await go();
-      expect(asks(), `typed input lost on Không nghe máy (${how}) without asking`).not.toBeNull();
-      expect(onDone).not.toHaveBeenCalled();
+      onlyPicked(panel);
+      await WAYS["Thôi"]();
+      expect(
+        asks(),
+        `typed input lost after Không nghe máy (${how}) without asking`,
+      ).not.toBeNull();
+      expect(panel.onDone).not.toHaveBeenCalled();
       expect(notifyResult).not.toHaveBeenCalled();
       await stay();
       await waitFor(() => expect(asks()).toBeNull());
-      expect(onClose).not.toHaveBeenCalled();
-      expect(onDone).not.toHaveBeenCalled();
+      expect(panel.onClose).not.toHaveBeenCalled();
+      expect(panel.onDone).not.toHaveBeenCalled();
+      // This pick has no field for the price: the focus is back in the sheet, where the keys work.
+      const sheet = document.querySelector('[data-slot="sheet-content"]')!;
+      await waitFor(() => expect(sheet.contains(document.activeElement)).toBe(true));
+      await click(CHOICE.lower());
       expect(price().value).toBe("2 tỷ 8");
-      await waitFor(() => expect(document.activeElement).toBe(price()));
       await go();
-      await drop();
-      expect(onDone.mock.calls).toEqual([[{ kind: "no-answer" }]]);
-      expect(vi.mocked(notifyResult).mock.calls).toEqual([[{ message: C.noAnswer(UNIT) }]]);
-      expect(onClose).toHaveBeenCalledTimes(1);
-      expect(saves).toHaveLength(0);
+      onlyPicked(panel);
+      await keptAsOneCall(panel);
     });
 
-    it(`keys: no answer by ${how}, untouched — closes at once`, async () => {
-      const { onClose, onDone } = open();
+    it(`keys: no answer by ${how}, untouched — leaves at once with nothing kept, or keeps one call`, async () => {
+      const left = open();
       await go();
+      onlyPicked(left);
+      await WAYS["Thôi"]();
       expect(asks()).toBeNull();
-      expect(onDone.mock.calls).toEqual([[{ kind: "no-answer" }]]);
-      expect(onClose).toHaveBeenCalledTimes(1);
+      expect(left.onClose).toHaveBeenCalledTimes(1);
+      expect(left.onDone).not.toHaveBeenCalled();
+      expect(left.saves).toHaveLength(0);
+      cleanup();
+      const kept = open();
+      await go();
+      onlyPicked(kept);
+      await keptAsOneCall(kept);
     });
   }
 
@@ -475,7 +515,13 @@ describe("save: «Lưu» says what is missing instead of standing grey (AC-6)", 
     expect(saves).toHaveLength(0);
     expect(inPanel(C.confirmPrice).disabled).toBe(false);
     await click(inPanel(C.confirmPrice));
-    expect(saves.map((s) => s.change)).toEqual([{ field: "listPrice", listPrice: 2_000_000_000 }]);
+    const far = { listPrice: 2_000_000_000 };
+    savedOneCall(
+      LISTING,
+      saves,
+      { field: "call", outcome: "PriceLowered", ...far },
+      { field: "listPrice", ...far },
+    );
     expect(inPanel(C.busy).disabled).toBe(true);
     await act(async () => answer(SAVED));
   });

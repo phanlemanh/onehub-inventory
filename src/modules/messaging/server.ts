@@ -3,10 +3,15 @@ import "server-only";
 // Server API of the messaging module (row ZL-1, decision 0093): the doors of a company admin on the brokerage's channel and
 // the door of the messaging service; the inbox of a list agent and the tasks it places (row ZL-2, decision 0101).
 import { actionDoor, serverPool, sessionDoor, withCompany } from "@/modules/identity/server";
+import { photoStore } from "@/modules/listings/server";
 
+import type { AsksView } from "./ask";
+import { createAskHandlers, type AskHandlers } from "./ask-http";
+import { readAsks } from "./ask-store";
 import { createAssignHandlers, type AssignHandlers } from "./assign-http";
 import { createChannelHandlers, type ChannelHandlers } from "./channel-http";
 import { createInboxHandlers, type InboxHandlers } from "./inbox-http";
+import { createPhotosHandlers, type PhotosHandlers } from "./photos-http";
 import { createPeopleHandlers, type PeopleHandlers } from "./people-http";
 import type { ZaloPeople } from "./relation";
 import { readZaloPeople } from "./relation-store";
@@ -46,12 +51,41 @@ export function inboxHandlers(): InboxHandlers {
   return inbox;
 }
 
+let asks: AskHandlers | undefined;
+
+/** The handlers behind /api/v1/messaging/asks, next-tasks and talks (row ZL-5). */
+export function askHandlers(): AskHandlers {
+  asks ??= createAskHandlers({ door: actionDoor, withCompany });
+  return asks;
+}
+
+/** What came of the questions of this person, for the page of Today; null when it could not be read: the page asks again. */
+export async function myAsks(): Promise<AsksView | null> {
+  try {
+    const door = await sessionDoor("viewConversations");
+    if (typeof door === "string") return null;
+    const asks = await withCompany(door.pool, door.ctx, readAsks);
+    return typeof asks === "string" ? null : asks;
+  } catch (err) {
+    console.error("[messaging] reading the questions of Today failed:", errorCode(err));
+    return null;
+  }
+}
+
 let people: PeopleHandlers | undefined;
 
 /** The handlers behind /api/v1/messaging/lookups, invitations and relations (row ZL-4). */
 export function peopleHandlers(): PeopleHandlers {
   people ??= createPeopleHandlers({ door: actionDoor, withCompany });
   return people;
+}
+
+let photos: PhotosHandlers | undefined;
+
+/** The handlers behind /api/v1/messaging/photos (row ZL-7). */
+export function photosHandlers(): PhotosHandlers {
+  photos ??= createPhotosHandlers({ door: actionDoor, withCompany, store: photoStore });
+  return photos;
 }
 
 let assigning: AssignHandlers | undefined;

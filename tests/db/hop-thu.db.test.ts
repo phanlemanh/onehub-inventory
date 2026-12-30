@@ -644,12 +644,16 @@ describe("vai cua dich vu", () => {
       // Row ZL-3: this one and app.messaging_people answer in a person's session only (giao-ai-thay.db.test.ts).
       "app.conversations_in_charge()",
       "app.current_company_id()",
+      // Row ZL-5 (migration 078): whether somebody still keeps a unit of this owner; yes or no, never a unit, a name or a number.
+      "app.messaging_ask_refusal(uuid,uuid,uuid,uuid)",
       // Of migration 064: it touches the codes of the service's own table.
       "app.messaging_clean_codes()",
       "app.messaging_contact_for_phone(uuid,text,uuid)",
       // Row ZL-4 (migration 073): the owner said yes on 25/12 (decision 0102).
       "app.messaging_contact_removed(uuid,uuid)",
       "app.messaging_kept(uuid,uuid,timestamp with time zone)",
+      // Row ZL-5 (migration 079): whether the person of the session, or who pressed a message that waits, may write first.
+      "app.messaging_may_go_first(uuid,uuid)",
       "app.messaging_numbers(uuid,uuid)",
       "app.messaging_people(uuid)",
       "app.messaging_pointed(uuid,uuid[])",
@@ -659,6 +663,9 @@ describe("vai cua dich vu", () => {
       "app.messaging_task_still_stands(uuid)",
       // Row ZL-3 (a second file 077): which of these people still read this conversation, asked by somebody who reads it.
       "app.messaging_who_may_read(uuid,uuid[])",
+      // Row ZL-7 (migration 081): whether the units of a message are still what they were at the press; nothing, or a reason of a
+      // closed list, never a value (the owner's word of 2026-12-26, the-can-va-anh-chu-gui#d-20261226T005548Z-75).
+      "app.unit_card_refusal_at_grant(uuid,uuid,uuid,uuid)",
       "identity.session_user_id()",
     ]);
   });

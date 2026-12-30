@@ -200,6 +200,12 @@ export function comparablesHandlers(): ComparablesHandlers {
 let photoHandlersCache: PhotoHandlers | undefined;
 let liveStore: "postgres" | PhotoStore | undefined;
 
+/** Where the bytes of photos are kept, for one transaction; also for a photo that comes from a conversation (row ZL-7). */
+export function photoStore(client: Parameters<typeof postgresPhotoStore>[0]): PhotoStore {
+  liveStore ??= photoStoreFromEnv();
+  return liveStore === "postgres" ? postgresPhotoStore(client) : liveStore;
+}
+
 /**
  * The handlers behind /api/v1/listings/[id]/photos and /api/v1/listing-photos (row 15). The byte store is chosen from
  * the environment on first use (decision 0064): the bucket when its key is set, else photo_bytes on the transaction's
@@ -209,10 +215,7 @@ export function photoHandlers(): PhotoHandlers {
   photoHandlersCache ??= createPhotoHandlers({
     door: actionDoor,
     withCompany,
-    store: (client) => {
-      liveStore ??= photoStoreFromEnv();
-      return liveStore === "postgres" ? postgresPhotoStore(client) : liveStore;
-    },
+    store: photoStore,
   });
   return photoHandlersCache;
 }
@@ -304,15 +307,24 @@ export { listingUnitCodes } from "./unit-codes";
 // Rows ZL-2 and ZL-3: the owners' units the person of the session keeps, and the units beside a conversation.
 export {
   keepsListing,
+  readHolders,
   readKeptUnits,
   readOwnedUnits,
+  readOwnerIds,
   readUnitsById,
   readUnitsOfOwner,
   type KeptUnit,
+  type UnitHolder,
 } from "./kept-units";
 
 // Today (row 14): the list agent's «Gọi chỉnh giá» list and fresh-stock line, read for the person of the session only.
-export { readToday, noReveals, type RevealsReader, type TodayData } from "./today-read";
+export {
+  readRoundStarts,
+  readToday,
+  noReveals,
+  type RevealsReader,
+  type TodayData,
+} from "./today-read";
 
 /** What the Today read gives a screen: the list, a person who is not a list agent, or why there is none to show. */
 export type MyToday =
@@ -364,3 +376,10 @@ export async function todayThrough(
     return { kind: "unreadable" };
   }
 }
+
+// Row ZL-7 (the-can-va-anh-chu-gui): a photo taken from a conversation, and one unit read as the inventory shows it.
+export { readAsShown } from "./as-shown";
+export { readPhotoForm } from "./photos-http";
+export { readPhotosOfSource } from "./photos-of-source";
+export { holdMyUnitOf, readMyUnitsOf, type MyUnit } from "./my-units";
+export type { PhotoOrigin } from "./photos-server";

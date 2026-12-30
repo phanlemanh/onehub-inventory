@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
 import type { GridRow } from "@/components/candidate/data-region";
+import { askOpenRecord } from "@/components/candidate/record-leave";
 import { Button } from "@/components/ui/button";
 import {
   Command,
@@ -82,7 +83,7 @@ export function UnitJump({
     if (!value.trim()) return;
     setOpen(false);
     setText("");
-    router.push(searchHref(kind, value, project));
+    askOpenRecord(() => router.push(searchHref(kind, value, project)));
   };
 
   return (

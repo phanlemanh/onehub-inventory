@@ -127,7 +127,9 @@ describe("luu-lan-nhap", () => {
         { id: "l1", version: 1 },
         { id: "l2", version: 2 },
       ],
-      [{ id: "l1" }],
+      [], // the untouched ones are named to the statement that removes them
+      [],
+      [{ id: "l2" }], // what is left
       [{ code: "S1 01-0905" }],
       [],
       [],
@@ -147,7 +149,7 @@ describe("luu-lan-nhap", () => {
     expect(c.texts.filter((s) => s.includes("update company_pending_units"))).toHaveLength(1);
     // Before anything it writes, so that no two people wait for each other (row NT-D).
     const locked = c.texts.findIndex((s) => s.startsWith("set local lock_timeout"));
-    const written = c.texts.findIndex((s) => /^\s*(update|delete|insert)\b/i.test(s));
+    const written = c.texts.findIndex((s) => /^\s*(update|delete|insert|do)\b/i.test(s));
     expect(locked, "an undo writes before it takes the lock").toBeGreaterThan(-1);
     expect(locked, "an undo writes before it takes the lock").toBeLessThan(written);
   });

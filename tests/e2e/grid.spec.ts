@@ -21,10 +21,10 @@ const bodyRows = (page: Page) => page.locator('[data-slot="data-region-body"] tb
 
 async function openGrid(page: Page, query = ""): Promise<void> {
   await page.goto(`${GRID}${query}`);
-  await expect(page.locator("h2")).toHaveText("Vùng mẫu");
   // A slow server streams the page: until React swaps it in, a hidden copy (`<div hidden id="S:0">`) sits next to
   // the shown one. Wait for the swap so every check below sees one grid.
   await expect(page.locator('[hidden][id^="S:"]')).toHaveCount(0);
+  await expect(page.locator("h2")).toHaveText("Vùng mẫu");
   // Once hydrated, the grid table takes keyboard focus (WCAG 2.1.1); with cell selection (row 2a) the table, not the
   // scroll area, is the body's stop.
   const grid = page

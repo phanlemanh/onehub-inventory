@@ -9,6 +9,7 @@ sources:
     "docs/superpowers/plans/2026-12-12-ghi-cuoc-goi.md",
     "_acceptance/ghi-cuoc-goi-moi-trang-thai/contract.md",
     "docs/superpowers/specs/2026-12-18-ghi-cuoc-goi-moi-trang-thai-design.md",
+    "_acceptance/hom-nay-dung-khung-chung/contract.md",
   ]
 ---
 
@@ -16,8 +17,9 @@ sources:
 
 ## Definition
 
-Một cuộc gọi Đầu chủ gọi chủ nhà của một căn, lưu một lần từ trạng thái Gọi của hồ sơ căn: kết quả (mười bốn kết quả, mỗi
-trạng thái của căn có tập riêng — xem Rules), ghi chú tuỳ chọn tối đa 500 ký tự, người gọi và vai lúc ấy, lúc
+Một cuộc gọi Đầu chủ gọi chủ nhà của một căn, lưu một lần từ trạng thái Gọi của hồ sơ căn, hay từ ngăn «Kết quả cuộc gọi» trên
+điện thoại; cả hai mở được từ Bảng hàng và từ Hôm nay. Nó gồm: kết quả (mười bốn kết quả, mỗi
+trạng thái của căn có tập riêng — xem Rules), ghi chú tuỳ chọn tối đa 500 ký tự (chỉ ở trạng thái Gọi), người gọi và vai lúc ấy, lúc
 lưu. Không phải một việc của sổ việc (`ListingEvent`): sổ việc chỉ thêm và không giữ chữ tự do (quyết định 0057), còn
 ghi chú cuộc gọi là chữ tự do có thể nêu thế thương lượng của chủ nhà, nên cuộc gọi có bảng riêng `owner_calls`.
 
@@ -43,20 +45,27 @@ ghi chú cuộc gọi là chữ tự do có thể nêu thế thương lượng c
   035). Cuộc gọi vẫn lưu cùng lần lưu của căn; luật hàng của 034 là chốt ghi, ô quyền chỉ cho bảng quyền khớp quyền thật.
   Đọc cuộc gọi đi theo «Xem căn».
 
+Ô «thực nhận» ở chế độ gọi (hàng `gia-chua-ro-don-vi`, `call-waits-for-the-net-typed`): chừng nào nó còn là ô giá gõ sau cùng mà
+chưa cho ra giá chào, vì chữ chưa đọc được hay vì phí môi giới ngoài khoảng, thì cuộc gọi chưa gửi, ở mọi kết quả, và màn nói vì
+sao. Giá chào máy tính từ ô ấy thì bỏ, giá chào đứng trước đó trở lại: giá người gõ tay không mất mà không ai báo. Luật ở `follow`
+(`src/modules/listings/ui/record-parts/call-calc.tsx`) và `buildCall` (`call-mode-rules.ts`).
+
 ## Where in the code
 
 - Bảng, luật hàng theo sàn, quyền: `db/migrations/034_cuoc_goi_chu_nha.sql`.
 - Ghi và đọc: `src/modules/listings/owner-calls.ts`; lần lưu: `src/modules/listings/listings-http.ts`.
 - Trạng thái Gọi: `src/modules/listings/ui/record-parts/call-mode.tsx` (kèm `call-calc.tsx`, `call-missing.tsx`); khuôn:
-  `design/patterns/ho-so-can.md` (mục «Gọi»).
+  `design/patterns/ho-so-can.md` (mục «Gọi»). Ngăn trên điện thoại: `call-result.tsx` cùng thư mục.
+- Mở từ Hôm nay: `src/modules/listings/ui/listing-list-record.tsx`, nối danh sách với khung hồ sơ chung (`ListRecord`).
 - Bảng kết quả theo trạng thái: `src/modules/listings/owner-call.ts`; lần lưu ghép phần của cuộc gọi: `callParts` trong
   `src/modules/listings/save-door.ts`; kết quả mới nhận ở bảng: `db/migrations/056_cuoc_goi_moi_trang_thai.sql`.
 - Quyết định: [0079](../decisions/0079-ghi-cuoc-goi-bang-rieng.md),
-  [0087](../decisions/0087-ket-qua-cuoc-goi-theo-trang-thai.md).
+  [0087](../decisions/0087-ket-qua-cuoc-goi-theo-trang-thai.md),
+  [0110](../decisions/0110-hom-nay-mo-ho-so-trong-khung-chung.md).
 - Bài thử: `tests/db/ghi-cuoc-goi.db.test.ts`, `tests/ghi-cuoc-goi-man.test.tsx`, `tests/e2e/ghi-cuoc-goi.spec.ts`,
   `tests/e2e-db/ghi-cuoc-goi.spec.ts`; hàng DT-2: `tests/ghi-cuoc-goi-moi-trang-thai.test.ts`,
   `tests/ghi-cuoc-goi-moi-trang-thai.test.tsx`, `tests/db/ghi-cuoc-goi-moi-trang-thai.db.test.ts`,
-  `tests/e2e-db/ghi-cuoc-goi-moi-trang-thai.spec.ts`.
+  `tests/e2e-db/ghi-cuoc-goi-moi-trang-thai.spec.ts`; từ Hôm nay: `tests/hom-nay-dung-khung-chung/`.
 
 ## History
 
@@ -65,3 +74,7 @@ ghi chú cuộc gọi là chữ tự do có thể nêu thế thương lượng c
   quyền ghi và đọc bảng `owner_calls` mà 034 cấp; bài kiểm `bang-quyen` đòi điều đó.
 - 2026-12-19 — hàng DT-2 `ghi-cuoc-goi-moi-trang-thai`: cuộc gọi ghi được ở mọi trạng thái của căn, mỗi trạng thái một tập
   kết quả; tám kết quả mới (migration 056, quyết định 0087).
+- 2026-12-28 — hàng `hom-nay-dung-khung-chung`: cuộc gọi ghi ở Hôm nay cũng thành một dòng cuộc gọi của căn, «Không nghe máy» cũng vậy.
+  Trước đó Hôm nay chỉ ghi thay đổi của căn, và «Không nghe máy» không để lại gì (quyết định 0110).
+- 2026-12-27 — hàng `gia-chua-ro-don-vi`: cuộc gọi chờ ô «thực nhận» gõ sau cùng cho ra giá; giá chào gõ tay trở lại khi ô ấy
+  thôi cho giá.
