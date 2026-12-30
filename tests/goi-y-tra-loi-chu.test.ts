@@ -99,6 +99,8 @@ describe("a suggestion under a message", () => {
       failed: "Chưa ghi: sản phẩm đang lỗi.",
       not: {
         newer: "Chưa ghi: chủ nhà vừa nhắn thêm. Xem tin mới rồi ghi.",
+        moved:
+          "Chưa ghi: cuộc này có tin vừa tới hay vừa được xếp lại, nên gợi ý cũ không còn chắc.",
         changed: "Chưa ghi: căn vừa đổi. Xem lại căn rồi ghi.",
         "not-keeper": "Chưa ghi: bạn không còn giữ căn này.",
         locked: "Chưa ghi: cuộc này đang khoá gửi, chưa chắc người nhắn là chủ nhà.",

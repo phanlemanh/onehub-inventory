@@ -70,6 +70,7 @@ modules:
         MessagingChannel,
         Conversation,
         ConversationEntry,
+        ConversationSide,
         MessagingTask,
         MessagingRelation,
         OwnerReplySuggestion,

@@ -201,7 +201,9 @@ describe("the places of the inbox in the menu", () => {
 
   it("a list agent has the inbox and no column of places", () => {
     expect(places("ListAgent"), "places shown to a list agent").toEqual([]);
-    expect(places("BuyerAgent"), "no inbox at all").toBeUndefined();
+    // Row ZL-8a: a buyer's agent has the inbox too, for the buyers they look after, and gives nothing either.
+    expect(places("BuyerAgent"), "places shown to a buyer's agent").toEqual([]);
+    expect(places(), "an inbox for somebody without a role").toBeUndefined();
   });
 
   it("whoever gives conversations has the three, also beside another role", () => {

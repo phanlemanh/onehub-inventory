@@ -1136,10 +1136,11 @@ describe("bang-da-duyet", () => {
     expect(refs.filter((r) => r === "hop-thu-doc-va-tra-loi#d-20261224T080830Z-31")).toHaveLength(
       4,
     );
-    // Row ZL-4: the owner's answer of 25/12 holds the relation no one writes by hand (three cells), the two roles who do not
-    // see it, and the buyer agent who does not see the conversation beside it.
+    // Row ZL-4: the owner's answer of 25/12 holds the relation no one writes by hand (three cells) and the company admin who
+    // does not see it. The buyer agent left both cells with row ZL-8a, whose scope the owner approved on 24/12
+    // (ket-ban-va-nhan-tin-khach#d-20261224T142838Z-32): they see the relation and the conversation of the buyers they look after.
     expect(refs.filter((r) => r === "so-co-zalo-va-ket-ban#d-20261225T063116Z-141")).toHaveLength(
-      6,
+      4,
     );
     // Row ZL-5: the approved scope of 24/12 holds the buyer agent who does not see a single message.
     expect(refs.filter((r) => r === "nhan-chu-nha-tu-hom-nay#d-20261224T103715Z-40")).toHaveLength(
@@ -1160,7 +1161,7 @@ describe("bang-da-duyet", () => {
     expect(
       refs.filter((r) => r === "tra-loi-thanh-ket-qua-goi#d-20261224T220536Z-34"),
     ).toHaveLength(2);
-    expect(refs).toHaveLength(41);
+    expect(refs).toHaveLength(39);
   });
 });
 

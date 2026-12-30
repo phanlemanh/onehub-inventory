@@ -270,6 +270,7 @@ function ContactFields({
   problems,
   taken,
   team,
+  underPhones,
   saving,
 }: {
   w: ContactsWords;
@@ -280,6 +281,8 @@ function ContactFields({
   taken: { id: string; fullName: string; index: number } | null;
   /** The members a team lead may put in charge; absent for anyone else, who keeps the member in charge as it is. */
   team?: readonly ContactMember[];
+  /** What the page lends under the numbers. */
+  underPhones?: ReactNode;
   /** The answer is on its way: it closes the form, so a word typed now would go with it. */
   saving: boolean;
 }) {
@@ -433,6 +436,7 @@ function ContactFields({
           </TouchTarget>
         </div>
       ) : null}
+      {underPhones}
       <RecordField
         label={w.email}
         mode={mode}
@@ -982,6 +986,7 @@ function ContactRecordBody({
           problems={s.problems}
           taken={s.taken}
           team={team}
+          underPhones={slots?.underEdit?.(personOf(row))}
           saving={s.busy}
         />
         <SaveFoot

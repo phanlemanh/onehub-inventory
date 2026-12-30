@@ -1,0 +1,33 @@
+{
+  "id": "chosen-inbox-11",
+  "kind": "chosen",
+  "item": "chosen:inbox",
+  "choices": [
+    {
+      "kind": "words",
+      "what": "Sentences the approved state table does not have: «Khách chưa có cuộc trò chuyện», «Thử tên khác.», «Khách nhắn tới Zalo của sàn thì tin hiện ở đây.» (also after «Đã thấy trên Zalo.»), «Đang tìm số đuôi 0xx…»",
+      "where": "src/modules/messaging/ui/inbox/copy.ts:172",
+      "basis": "the approved sentences of rows ZL-2 and ZL-4 for an owner, said of a buyer"
+    },
+    {
+      "kind": "words",
+      "what": "Placing a line again: «Xếp lại tin lúc …» names the menu, «Dòng này máy tự xếp, không đổi được.» and «Chưa xếp được. Bạn thử lại.» answer a press; the word «phía» of the code is not shown to anybody",
+      "where": "src/modules/messaging/ui/inbox/copy.ts:142",
+      "basis": "design/language.md, and the two approved buttons, which do not say it either"
+    },
+    {
+      "kind": "navigation",
+      "what": "For whoever holds the inbox as a buyer's agent alone it stands right after the inventory; for everybody else it keeps its place",
+      "where": "src/modules/messaging/buyers-alone.ts:5",
+      "basis": "AC-1 of ket-ban-va-nhan-tin-khach: the inventory stays the first screen of a buyer's agent"
+    },
+    {
+      "kind": "rules",
+      "what": "ux-copy reviewed the new sentences of the inbox as text against design/language.md: the approved ones stay word for word, three derived ones were changed; the review command was not run, and the pictures of the running product are looked at in the grading round",
+      "where": "src/modules/messaging/ui/inbox/copy.ts:172",
+      "basis": "decision:plug-content"
+    }
+  ],
+  "chosen_on": "2026-12-26",
+  "filed": "d7fb1f15e2ee6719"
+}

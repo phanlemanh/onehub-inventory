@@ -13,12 +13,21 @@ properties:
     type: integer
     required: true
     display: none
-    description: The first message of the reply, by its place in the conversation.
+    description: >-
+      Where what was read begins, by its place in the conversation: the message of the brokerage that was answered, or else
+      the first message of the reply.
   toSeq:
     type: integer
     required: true
     display: none
     description: The last message of the reply; the suggestion stands under it.
+  readLines:
+    type: json
+    display: none
+    description: >-
+      The messages that were read, each by its place: the question, if any, and those of the reply (row ZL-8a). When the
+      reply has others now, for one was placed with the owner since, what was read is not offered and the reply is read
+      once more. Empty on a reading of before.
   state:
     type: enum
     values: [reading, none, failed, suggested]
@@ -109,6 +118,7 @@ not_set:
       conversationId,
       fromSeq,
       toSeq,
+      readLines,
       state,
       reads,
       startedAt,

@@ -47,6 +47,18 @@ describe("the mark of a unit, state by state", () => {
     }
   });
 
+  // Row ZL-8a: whoever owns the unit buys as well, and what they wrote is on no side yet.
+  test("something came that only the team lead reads: not a wait for the owner any more", () => {
+    const held = new Set(["a"]);
+    const of = (asks: Ask[], replies: Reply[] = []) => markOf(asks, replies, START, 1, held);
+    for (const delivery of ["delivered", "unclear"] as const)
+      expect(of([ask(1, 5, { delivery })]), delivery).toEqual({ kind: "held", at: at(5) });
+    expect(of([ask(1, 5, { delivery: "not-sent" })])?.kind, "never asked").toBe("not-sent");
+    expect(of([ask(1, 5), ask(2, 6, { delivery: "sending" })])?.kind).toBe("sending");
+    expect(of([ask(1, 5)], [reply(2, 9)])?.kind, "an answer they read").toBe("replied");
+    expect(of([ask(1, 5, B)])?.kind, "of somebody else").toBe("waiting");
+  });
+
   test("the owner answers: the answer, and no name when the unit has one owner", () => {
     const answer = reply(2, 9);
     expect(markOf([ask(1, 5)], [answer], START, 1)).toEqual({

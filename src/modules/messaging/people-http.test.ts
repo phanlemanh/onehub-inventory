@@ -191,6 +191,12 @@ describe("one press places one task", () => {
     ).toEqual([]);
   });
 
+  it("a contact: the last three digits of the number the database took go with the answer", async () => {
+    const { h } = harness({ ...FINE, messaging_place_task: { taskId: TASK, tail: "012" } });
+    const res = await h.lookContact(request("POST", CONTACT));
+    expect(await res.json()).toEqual({ taskId: TASK, tail: "012" });
+  });
+
   it("a typed number of a unit one keeps: as the contact would keep it, and tied to nobody", async () => {
     const { h, placed, queries } = harness();
     const res = await h.lookNumber(request("POST", { ...TYPED, phone: "+84 900 000 012" }));
@@ -317,7 +323,12 @@ describe("how a lookup ended", () => {
       { state: "unclear", why: "unsupported" },
       { state: "ended" },
     ],
-    ["not done, and nobody says why", { state: "not-done" }, { state: "ended" }],
+    [
+      // The database says nothing to whoever lost the person while the lookup waited (row ZL-8a).
+      "not done, and nobody says why",
+      { state: "not-done" },
+      { state: "ended", why: "forbidden" },
+    ],
     [
       "nobody has the number",
       {

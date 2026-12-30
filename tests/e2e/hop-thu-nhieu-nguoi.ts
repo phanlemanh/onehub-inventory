@@ -52,7 +52,7 @@ const lockedBy = (
   hides: [UNLOCK, FIND, "Gửi"],
 });
 /** A number written down for a stranger turns out to be somebody's. */
-const known = (row: string, answer: NonNullable<Said["known"]>, says: string): State => ({
+const known = (row: string, answer: NonNullable<Said["known"]>, says: string | RegExp): State => ({
   row,
   role: "TeamLead",
   path: STRANGER,
@@ -258,7 +258,8 @@ export const MORE_STATES: Record<string, State> = {
   "number-of-a-buyer": known(
     "so-khach-mua",
     { known: "buyer" },
-    "Số này là của một khách mua trong sàn. Bản này chưa gắn được cuộc trò chuyện với khách mua.",
+    // Row ZL-8a attaches a conversation to a buyer, so nothing says any more that it cannot be done.
+    /Số này là của một khách mua trong sàn\.(?! Bản này)/,
   ),
   "number-known": known(
     "so-da-co",

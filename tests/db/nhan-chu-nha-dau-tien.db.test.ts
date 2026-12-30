@@ -339,11 +339,23 @@ describe("bo tung dieu kien", () => {
   it("without «keeps the unit», a team lead writes first; without the brokerage, one of B is answered about A", async () => {
     const s = await make("bo_can");
     await friend(s);
-    await without(s.w, GO_FIRST, "l.list_agent_user_id = p_user", "true");
+    await without(
+      s.w,
+      GO_FIRST,
+      "app.messaging_may_reach(v.company_id, p_user, v.contact_id)",
+      "true",
+    );
     expect(await press(s, "TL")).toBe("placed");
     const other = await make("bo_san");
     expect(await askInB(other)).toBe(false);
+    // Since 084 app.messaging_may_reach stands behind this condition and says no as well: both have to go.
     await without(other.w, GO_FIRST, "v.company_id = app.current_company_id()", "true");
+    expect(await askInB(other)).toBe(false);
+    await without(
+      other.w,
+      "app.messaging_may_reach(uuid, uuid, uuid)",
+      "p_company = app.current_company_id() and ",
+    );
     expect(await askInB(other)).toBe(true);
   });
 });

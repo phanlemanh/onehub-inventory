@@ -34,7 +34,9 @@ export type Reply = {
 export type AskMark =
   /** `from` names the owner who answered, when the unit has several. */
   | { kind: "replied"; at: string; reply: Reply; from: string | null }
-  | { kind: "sending" | "waiting" | "unclear" | "not-sent"; at: string };
+  | { kind: "sending" | "waiting" | "unclear" | "not-sent"; at: string }
+  /** Something came from the owner that is on no side of the deal yet: only the team lead reads it (row ZL-8a). */
+  | { kind: "held"; at: string };
 
 /** What Today shows of the brokerage's channel: by unit, where an owner can be written to, and what came of the questions. */
 export type AsksView = {
@@ -151,13 +153,15 @@ export const askedSince = (asks: readonly Ask[], start: string | null): Ask[] =>
 /**
  * The mark of a unit whose present round of asking began at `start` (roundStart of listings), with `owners` owners. An answer
  * comes before everything: a later question that failed must not hide it. Then a question on its way, one that arrived, one
- * that may have, one that did not.
+ * that may have, one that did not. `held`: who wrote something this person may not read until the team lead has placed it. It may
+ * be older than the question; the inbox says the same sentence all the while.
  */
 export function markOf(
   asks: readonly Ask[],
   replies: readonly Reply[],
   start: string | null,
   owners: number,
+  held: ReadonlySet<string> = new Set(),
 ): AskMark | null {
   const round = askedSince(asks, start);
   const last = newest(round, (a) => a.at);
@@ -173,6 +177,11 @@ export function markOf(
   }
 
   if (last.delivery === "sending") return { kind: "sending", at: last.at };
+  const heard = newest(
+    round.filter((a) => a.delivery !== "not-sent" && held.has(a.contactId)),
+    (a) => a.at,
+  );
+  if (heard !== null) return { kind: "held", at: heard.at };
   for (const [delivery, kind] of [
     ["delivered", "waiting"],
     ["sending", "sending"],

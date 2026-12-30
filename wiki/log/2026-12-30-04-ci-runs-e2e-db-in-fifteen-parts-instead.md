@@ -1,0 +1,1 @@
+CI runs e2e-db in fifteen parts instead of eleven: the files of 1440 and the database tests are each dealt out over four machines, with the same tests and the same 150 minute limit; the count now turns red when a test file is lost at one screen size — _acceptance/ci-e2e-db-muoi-lam-phan

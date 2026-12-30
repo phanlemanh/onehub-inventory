@@ -3,19 +3,19 @@
 # part is one call of db/scripts/ci-db.sh with the variables of that part, as the e2e-db-phan matrix of
 # .github/workflows/ci.yml calls `make ci-db`; this command selects no test itself.
 #
-#   bash db/scripts/ci-db-chia-phan.sh          run: chuan-bi once on Postgres 1, the nine browser parts at most
-#                                               CHIA_PHAN_CUNG_LUC at once on it, cach-ly-bai-db then bai-db-1 on a
+#   bash db/scripts/ci-db-chia-phan.sh          run: chuan-bi once on Postgres 1, the eleven browser parts at most
+#                                               CHIA_PHAN_CUNG_LUC at once on it, the four database parts in turn on a
 #                                               second Postgres this command starts and removes, then dem over every
 #                                               report
-#   bash db/scripts/ci-db-chia-phan.sh --in     print the eleven parts, one per line: part, steps, size, half (tabs)
+#   bash db/scripts/ci-db-chia-phan.sh --in     print the fifteen parts, one per line: part, steps, size, half (tabs)
 #   CHIA_PHAN_CUNG_LUC   browser parts at once, 1 to 3 (default 2)
 #   CHIA_PHAN_PG2_CHO    seconds to wait for the second Postgres to accept connections (default 60)
 #   CI_DB_OUT            folder for every part's report and nhat-ky/<part>.log (default: a new temporary folder)
 #   DB_PORT, DB_LANE, CI_DB_CONTAINER   as for ci-db.sh: Postgres 1 is the caller's
 #
 # Every step prints one line `ci-db-chia-phan: <step> đạt|HỎNG (mã <n>, <s> giây)`, a red one its log's last 40 lines.
-# Thirteen steps: chuan-bi, the eleven parts, dem. The last line is
-# `ci-db-chia-phan: <k>/13 bước đạt (<s> giây)` (exit 0) or `… — HỎNG: <steps>` (exit 1); a red chuan-bi stops the run.
+# Seventeen steps: chuan-bi, the fifteen parts, dem. The last line is
+# `ci-db-chia-phan: <k>/17 bước đạt (<s> giây)` (exit 0) or `… — HỎNG: <steps>` (exit 1); a red chuan-bi stops the run.
 #
 # TERM or INT stops every process the parts started and removes the second Postgres; exit 143 or 130.
 #
@@ -28,17 +28,22 @@ set -uo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$root" || exit 2
 
-# The eleven parts of the CI matrix, with the steps each runs here. The nine browser parts drop CI's chuan-bi: Postgres
-# 1 runs it once for all of them (two parts running it at once would recreate each other's role). The two database parts
+# The fifteen parts of the CI matrix, with the steps each runs here. The eleven browser parts drop CI's chuan-bi: Postgres
+# 1 runs it once for all of them (two parts running it at once would recreate each other's role). The four database parts
 # keep it, on the second Postgres. tests/ci-db-chia-phan.test.ts compares this list with ci.yml.
 ke_hoach() {
   printf '%s\t%s\t%s\t%s\n' bai-db-1 "chuan-bi bai-db-1" "" ""
   printf '%s\t%s\t%s\t%s\n' cach-ly-bai-db "chuan-bi cach-ly bai-db-2" "" ""
+  printf '%s\t%s\t%s\t%s\n' bai-db-3 "chuan-bi bai-db-3" "" ""
+  printf '%s\t%s\t%s\t%s\n' bai-db-4 "chuan-bi bai-db-4" "" ""
   printf '%s\t%s\t%s\t%s\n' khong-phien khong-phien "" ""
-  local kho
-  for kho in 360 414 1024 1440; do
+  local kho n
+  for kho in 360 414 1024; do
     printf '%s\t%s\t%s\t%s\n' "co-phien-$kho-1" co-phien "$kho" 1/2
     printf '%s\t%s\t%s\t%s\n' "co-phien-$kho-2" co-phien "$kho" 2/2
+  done
+  for n in 1 2 3 4; do
+    printf '%s\t%s\t%s\t%s\n' "co-phien-1440-$n" co-phien 1440 "$n/4"
   done
 }
 
@@ -128,12 +133,12 @@ ket() {
   exit 1
 }
 
-# The second Postgres: the two database parts run there one after the other, beside the pool, each with a chuan-bi of its
+# The second Postgres: the four database parts run there one after the other, beside the pool, each with a chuan-bi of its
 # own. One after the other because chuan-bi recreates the login role of the whole server, and a machine that already runs
 # two or three browser parts has no room for a third Postgres. The command starts the container and removes it on every
 # exit; one of the same name left by an earlier run is removed first.
 PG2="onehub-inventory-db-${DB_LANE:-local}-bai"
-PG2_PHAN=(cach-ly-bai-db bai-db-1)
+PG2_PHAN=(cach-ly-bai-db bai-db-1 bai-db-3 bai-db-4)
 PG2_PID="" PG2_BAT=0 PG2_CONG=""
 PG2_LY_DO="$OUT/nhat-ky/postgres-2.ly-do"
 pg2_go() { docker rm -f -v "$PG2" >/dev/null 2>&1; }
@@ -195,7 +200,7 @@ chuoi_pg2() {
       ket_qua "$ten" "$ma" "$(($(date +%s) - PG2_BAT))"
       continue
     fi
-    # A red first part does not keep the second one from running, as on CI.
+    # A red part does not keep the next one from running, as on CI.
     chay_phan_pg2 "$ten"
   done
 }
@@ -223,7 +228,7 @@ ghi_thieu() { # <the chain's exit code>
   done
 }
 
-# The browser parts: every part of the plan but the two on the second Postgres. Fields are tab separated; only trailing ones are empty.
+# The browser parts: every part of the plan but the four on the second Postgres. Fields are tab separated; only trailing ones are empty.
 B_TEN=() B_BUOC=() B_KHO=() B_NUA=()
 while IFS=$'\t' read -r ten b kho nua; do
   case " ${PG2_PHAN[*]} " in *" $ten "*) continue ;; esac

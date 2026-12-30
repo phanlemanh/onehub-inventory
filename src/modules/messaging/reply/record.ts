@@ -14,6 +14,7 @@ import {
 
 import type { Within } from "../inbox-http";
 import type { SuggestedOutcome } from "./judge";
+import { holdSides } from "./owner-lines";
 import { offerOf, offersFor, readTalk, recordedFrom, standingOf } from "./store";
 import type { NotRecorded, Pressed } from "./view";
 
@@ -84,6 +85,8 @@ async function pressIn(
     if (!theirs.some((unit) => unit.listingId === press.listingId)) throw not("changed");
   }
 
+  // The conversation comes first of what is held, as above; from here on nobody moves a line of it to another side.
+  if (!(await holdSides(client, talkId))) throw new Stop("not-found");
   const { outcome, price } = saidIn(press);
   const { rowCount } = await client.query(
     `insert into owner_reply_records
@@ -112,7 +115,7 @@ async function pressIn(
   const talk = await readTalk(client, talkId);
   const standing = talk && (await standingOf(client, talk, press.suggestionId));
   if (!talk || !standing) throw new Stop("not-found");
-  if (standing === "newer") throw not("newer");
+  if (typeof standing === "string") throw not(standing);
   if (talk.locked) throw not("locked");
   const { row, burst, units, newest } = standing;
   const unit = units.find((one) => one.listingId === press.listingId);

@@ -25,6 +25,8 @@ import { notFoundSentence, notGoneSentence, PERSON_COPY } from "./copy";
 export type Card = Pick<FoundView, "name" | "avatarUrl" | "conversationId" | "attached">;
 type Spot = {
   looking?: true;
+  /** Of a buyer: the last three digits of the number being looked up. */
+  tail?: string;
   card?: Card;
   /** A sentence only the one who pressed reads. */
   said?: string;
@@ -139,6 +141,7 @@ export class People {
   constructor(
     private given: ZaloPeople | null,
     private readonly drafts: Drafts,
+    private readonly leads = false,
   ) {
     this.ask = askFor(drafts, () => {
       this.put({
@@ -179,9 +182,10 @@ export class People {
     const { relations } = this.state;
     if (relations) this.put({ relations: { ...relations, [contactId]: view } });
   }
-  /** What this page works out by itself while the server's own answer is missing. */
+  /** What this page works out by itself while the server's own answer is missing: of a buyer it is still of a buyer. */
   private guess(contactId: string, view: RelationView) {
-    if (!this.barred.has(contactId)) this.know(contactId, view);
+    const { buyer } = this.state.relations?.[contactId] ?? {};
+    if (!this.barred.has(contactId)) this.know(contactId, { ...view, ...(buyer && { buyer }) });
   }
   /** Not theirs any more: nothing that was read stays. `box` stays only to say why the press did not go. */
   private bar(contactId: string, keep?: "box") {
@@ -244,7 +248,10 @@ export class People {
       setTimeout(() => {
         const spot = this.state.spots[contactId];
         if (this.blocks.get(contactId) === 0 && spot)
-          this.spot(contactId, spot.looking ? { looking: true } : {});
+          this.spot(
+            contactId,
+            spot.looking ? { looking: true, ...(spot.tail && { tail: spot.tail }) } : {},
+          );
       });
     };
   };
@@ -339,7 +346,9 @@ export class People {
     if (this.state.spots[contactId]?.looking) return;
     this.spot(contactId, { looking: true });
     const edits = this.edits.get(contactId);
-    const end = await this.lookup("/lookups/contact", { contactId });
+    const buyer = this.state.relations?.[contactId]?.buyer === true;
+    const named = (tail: string) => this.spot(contactId, { looking: true, tail });
+    const end = await this.lookup("/lookups/contact", { contactId }, buyer, buyer && named);
     // It looked for the number before the edit: only what our own server says now is shown.
     await this.land(contactId, edits === this.edits.get(contactId) ? end : {});
   };
@@ -392,36 +401,50 @@ export class People {
       });
   }
 
-  private async lookup(path: string, body: object): Promise<End> {
+  private async lookup(
+    path: string,
+    body: object,
+    buyer = false,
+    named: false | ((tail: string) => void) = false,
+  ): Promise<End> {
     const requestId = crypto.randomUUID();
     const press = { again: false, over: () => {} };
     const placed = await settle(press, () =>
-      this.ask<{ taskId: string }>(path, "POST", { ...body, requestId }),
+      this.ask<{ taskId: string; tail?: string }>(path, "POST", { ...body, requestId }),
     );
-    if (placed.ok) return this.result(placed.body.taskId);
+    if (placed.ok) {
+      if (named && placed.body.tail) named(placed.body.tail);
+      return this.result(placed.body.taskId, buyer);
+    }
     if (this.closed(placed.why, "lookRoom")) return {};
     if (placed.why.startsWith("signed-out")) return this.signedOut();
-    if (placed.why === "forbidden") return { said: lookupSentence("forbidden")!, barred: true };
+    if (placed.why === "forbidden")
+      return { said: lookupSentence("forbidden", { ofBuyer: buyer })!, barred: true };
     return { said: lookupSentence("error")! };
   }
-  private async result(taskId: string): Promise<End> {
+  private async result(taskId: string, buyer = false): Promise<End> {
     let barred = false;
     const end = await ended<LookupView>(this.ask, `/lookups/${taskId}`, () => (barred = true));
     if (end === "signed-out") return this.signedOut();
     if (end?.state === "found")
       return { taskId, found: end, until: Date.now() + (end.leftMs ?? NAME_MS) };
     const why = end?.state === "going" ? "unclear" : end?.state === "ended" ? end.why : undefined;
+    // Whoever lost a buyer is told no reason: «not-allowed» is then about a contact that changed meanwhile.
+    const lost = barred || why === "forbidden" || (why === "not-allowed" && !buyer);
     return {
       taskId,
-      said: notFoundSentence(why),
+      said: notFoundSentence(why, buyer),
       ...(why === "not-found" && { missed: true }),
       ...(why === "held" && { held: true }),
-      ...((barred || why === "not-allowed") && { barred: true }),
+      ...(lost && { barred: true }),
     };
   }
   /** What stops everybody of the brokerage: one locked line says it, wherever the button was. */
   private closed(why: string, room: "lookRoom" | "inviteRoom"): boolean {
+    const buyers = this.state.offer?.buyers;
     if (why === "day-full") this.offer({ [room]: false });
+    else if (why === "buyer-day-full" && buyers)
+      this.offer({ buyers: { ...buyers, [room]: false } });
     else if (why === "expired") this.offer({ state: "expired" });
     else if (why === "not-connected") this.put({ offer: null });
     else return false;
@@ -516,7 +539,8 @@ export class People {
     const view = this.state.relations?.[contactId];
     if (!view?.conversationId || !this.state.offer) return;
     const { conversationId } = view;
-    const opened = this.state.offer.greeting;
+    const { greeting, buyers } = this.state.offer;
+    const opened = (view.buyer && buyers?.greeting) || greeting;
     this.drafts.begin(conversationId, "greeting", opened);
     this.box(contactId, { conversationId, view, opened });
   };
@@ -540,8 +564,9 @@ export class People {
         greeting,
       }),
     );
+    const says = (why: string) => notGoneSentence(why, box.view.buyer, this.leads);
     const stay = (why?: string) => {
-      this.box(contactId, { ...open, ...(why && { problem: notGoneSentence(why) }) });
+      this.box(contactId, { ...open, ...(why && { problem: says(why) }) });
       return false;
     };
     const over = async (view: RelationView, said?: string) => {
@@ -555,8 +580,8 @@ export class People {
       const { why } = placed;
       if (this.closed(why, "inviteRoom")) return stay();
       if (why === "number-changed") return over({ ...NEVER, known: "number-changed" });
-      if (why === "old-account") return over(box.view, notGoneSentence("wrong-account"));
-      if (why === "locked") return over(box.view, notGoneSentence(why));
+      if (why === "old-account") return over(box.view, says(why));
+      if (why === "locked") return over(box.view, says(why));
       if (OVER.has(why)) return over(box.view);
       if (why === "forbidden") this.bar(contactId, "box");
       if (why.startsWith("signed-out")) this.signedOut();
@@ -592,7 +617,7 @@ export class People {
     // No reason given: what is known now says it, or the owner is no longer this person's and their block goes.
     if (end?.state === "not-done" && !end.why) return over(box.view);
     // A call named somebody else, or two contacts were merged: the box was opened for whoever is no longer spoken of.
-    if (end?.why === "locked") return over(box.view, notGoneSentence(end.why));
+    if (end?.why === "locked") return over(box.view, says(end.why));
     if (end?.state === "not-done" && end.why !== "number-changed") {
       if (end.why === "not-allowed") this.bar(contactId, "box");
       return stay(end.why);

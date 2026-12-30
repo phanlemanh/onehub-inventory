@@ -3,10 +3,12 @@
 // Who looks after a conversation (row ZL-3, AC-4). For whoever may give it, the names are a box: choosing somebody is giving it to
 // them at once. The database decides who is in charge; this shows its answer and never guesses one ahead of it.
 import { CheckIcon, UserPlusIcon } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 import { foldText } from "@/components/candidate/grid-view";
-import { Button } from "@/components/ui/button";
+import { TouchTarget } from "@/components/candidate/touch-target";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Combobox,
   ComboboxContent,
@@ -18,8 +20,10 @@ import {
 } from "@/components/ui/combobox";
 import { PermittedAction, usePermitted } from "@/modules/identity/ui";
 
+import { BUYER_COPY } from "../../buyer-copy";
 import type { InCharge } from "../../places";
 import { ASSIGN_COPY, changedSentence } from "./assign-copy";
+import { BUYER_INBOX } from "./copy";
 import { useTell } from "./drafts";
 import type { Answer } from "./inbox-api";
 import type { Ask } from "./press";
@@ -36,6 +40,8 @@ export type Assignable = {
   assignedTo: string | null;
   /** The last time it was given or taken back; what an undo is about. */
   assignment: string | null;
+  /** They buy: whoever looks after them is changed at their contact, not given here (row ZL-8a). */
+  isBuyer?: true;
 };
 
 const keepersFirst = (people: readonly InCharge[]) => [
@@ -86,6 +92,7 @@ function notGiven(answer: Exclude<Answer<Given>, { ok: true }>, to: Person | nul
     >;
     return changedSentence(by, now);
   }
+  if (answer.rule === "buyer") return BUYER_COPY["buyer-not-assigned"];
   if (answer.rule === "not-a-member" && to) return ASSIGN_COPY.notAMember(to.name);
   switch (answer.why) {
     case "forbidden":
@@ -118,8 +125,30 @@ export function InChargeBox({
     );
   return (
     <PermittedAction action="assignConversation">
-      <Chooser key={talk.id} talk={talk} ask={ask} onChanged={onChanged} />
+      {talk.isBuyer ? <LookedAfter talk={talk} /> : null}
+      {/* An assignment made before they were known as a buyer stands still, and can be taken back. */}
+      {talk.isBuyer && talk.assignedTo === null ? null : (
+        <Chooser key={talk.id} talk={talk} ask={ask} onChanged={onChanged} />
+      )}
     </PermittedAction>
+  );
+}
+
+function LookedAfter({ talk }: { talk: Assignable }) {
+  const seesContacts = usePermitted()("viewContacts");
+  return (
+    <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+      <span className="truncate">{inChargeNames(talk.inCharge)}</span>
+      <span>{BUYER_COPY["buyer-not-assigned"]}</span>
+      {/* The admin gives conversations and may not open the contacts: no way that ends in a refusal. */}
+      {seesContacts ? (
+        <TouchTarget phoneOnly>
+          <Link href="/contacts" className={buttonVariants({ variant: "outline", size: "xs" })}>
+            {BUYER_INBOX.openContacts}
+          </Link>
+        </TouchTarget>
+      ) : null}
+    </span>
   );
 }
 

@@ -26,12 +26,13 @@ import { LABELS } from "@/generated/labels";
 import { usePermitted } from "@/modules/identity/ui";
 import { ListingListRecord, useLastCalls, type ListRecordUnits } from "@/modules/listings/ui";
 
-import type { Place } from "../../places";
+import { BUYER_COPY } from "../../buyer-copy";
+import { isOfBuyer, isOnlyBuyer, type Place } from "../../places";
 import { ASSIGN_COPY, personName } from "./assign-copy";
 import { ConversationList } from "./conversation-list";
 import { BackButton, ConversationPane } from "./conversation-pane";
 import { CARD_WORDS } from "./card-copy";
-import { INBOX_COPY, notConnectedSentence, talkWith } from "./copy";
+import { BUYER_INBOX, INBOX_COPY, notConnectedSentence, talkWith } from "./copy";
 import { useAnyLostCard, useDrafts, useLeftDrafts, type Place as Written } from "./drafts";
 import type { Problem } from "./inbox-api";
 import { InvitableOwners } from "./invite";
@@ -53,7 +54,7 @@ import { useInbox } from "./use-inbox";
 
 const HOME = "/inbox";
 /** What was open, kept to say how it was this person's once it no longer is. */
-type Open = { at: string; id: string; given: boolean };
+type Open = { at: string; id: string; was: "keeper" | "given" | "buyer" };
 /** Where the units have their own column (Tailwind `xl`). */
 const WIDE = "(min-width: 80rem)";
 
@@ -97,8 +98,9 @@ function Inbox({ me, units }: { me: string; units?: ListRecordUnits }) {
   const [last, setLast] = useState<Open | null>(null);
   if (at && conversation) {
     const { id, inCharge } = conversation;
-    const given = !inCharge.some((person) => person.userId === me && person.how === "unit");
-    if (id !== last?.id || given !== last.given) setLast({ at, id, given });
+    const keeps = inCharge.some((person) => person.userId === me && person.how === "unit");
+    const was = keeps ? "keeper" : isOfBuyer(conversation) ? "buyer" : "given";
+    if (id !== last?.id || was !== last.was) setLast({ at, id, was });
   }
 
   const here = withTask(inboxHref(contact, named, place), kind);
@@ -116,6 +118,7 @@ function Inbox({ me, units }: { me: string; units?: ListRecordUnits }) {
   const both = inbox !== null && !nothingYet;
   // One place for the title in every one of these, so that it is the same heading from the first answer on.
 
+  const onlyBuyers = inbox?.buyers?.mine === "only";
   const showUnits = (on: boolean) => {
     if (window.matchMedia(WIDE).matches) setUnitsOpen(on);
     else setSheet(on && conversation ? conversation.id : null);
@@ -190,16 +193,25 @@ function Inbox({ me, units }: { me: string; units?: ListRecordUnits }) {
                     onUnits={showUnits}
                   />
                 ) : at === null ? (
-                  <PaneState icon={MessagesSquareIcon} title={INBOX_COPY.choose} />
+                  <PaneState
+                    icon={MessagesSquareIcon}
+                    title={onlyBuyers ? BUYER_INBOX.choose : INBOX_COPY.choose}
+                  />
                 ) : feed.gone && last?.at === at ? (
-                  <NoLongerMine key={last.id} open={last} onBack={back} />
+                  <NoLongerMine key={last.id} open={last} paused={feed.paused} onBack={back} />
                 ) : feed.missing ? (
                   <PaneState
                     icon={MessagesSquareIcon}
-                    title={INBOX_COPY.noSuch}
+                    title={
+                      feed.paused
+                        ? BUYER_COPY["assignment-paused"]
+                        : onlyBuyers
+                          ? FRAME_COPY.forbidden.title
+                          : INBOX_COPY.noSuch
+                    }
                     action={<ToList onBack={back} />}
                   >
-                    {mayAssign ? null : INBOX_COPY.noSuchWhy}
+                    {mayAssign || onlyBuyers || feed.paused ? null : INBOX_COPY.noSuchWhy}
                   </PaneState>
                 ) : (
                   <>
@@ -211,7 +223,11 @@ function Inbox({ me, units }: { me: string; units?: ListRecordUnits }) {
                 )}
               </section>
             ) : null}
-            {both && conversation && !conversation.sender && unitsOpen ? (
+            {both &&
+            conversation &&
+            !conversation.sender &&
+            !isOnlyBuyer(conversation) &&
+            unitsOpen ? (
               <aside
                 aria-label={INBOX_COPY.unitsTitle}
                 className="hidden w-80 shrink-0 flex-col gap-3 overflow-y-auto border-s p-3 xl:flex"
@@ -272,8 +288,21 @@ function ToList({ onBack }: { onBack: () => void }) {
   );
 }
 
+const LOST: Record<Open["was"], string> = {
+  keeper: INBOX_COPY.noLongerMine,
+  given: ASSIGN_COPY.noLongerMine,
+  buyer: BUYER_COPY["no-longer-read"],
+};
 /** Nothing of the conversation stays but what this person was writing in it. */
-function NoLongerMine({ open, onBack }: { open: Open; onBack: () => void }) {
+function NoLongerMine({
+  open,
+  paused,
+  onBack,
+}: {
+  open: Open;
+  paused: boolean;
+  onBack: () => void;
+}) {
   const all = useLeftDrafts();
   const left = (place: Written, why: string) => {
     const one = all.find(({ key }) => key === `${place} ${open.id}`);
@@ -289,7 +318,7 @@ function NoLongerMine({ open, onBack }: { open: Open; onBack: () => void }) {
     <div role="status" className="flex flex-1 flex-col justify-center">
       <PaneState
         icon={UnplugIcon}
-        title={open.given ? ASSIGN_COPY.noLongerMine : INBOX_COPY.noLongerMine}
+        title={paused ? BUYER_COPY["assignment-paused"] : LOST[open.was]}
         action={
           <>
             {left("reply", INBOX_COPY.leftWords)}

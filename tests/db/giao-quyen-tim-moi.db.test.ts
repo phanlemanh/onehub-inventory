@@ -94,7 +94,7 @@ describe("truong nhom", () => {
     expect(await invite(w, "TL", (await conversationOf(w, "u2")).id)).toHaveProperty("taskId");
   });
 
-  it("never a buyer, by the contact or by the number", async () => {
+  it("a buyer too since row ZL-8a, by the contact or by the number", async () => {
     const { w } = await make("khach_mua");
     const { id } = await one<{ id: string }>(
       w,
@@ -103,9 +103,12 @@ describe("truong nhom", () => {
       [w.A, BUYER, w.id.TL],
     );
     for (const more of [{ contactId: id }, {}])
-      expect(await lookUp(w, "TL", BUYER, more), "a buyer was looked up").toEqual({
-        why: "not-allowed",
+      expect(await lookUp(w, "TL", BUYER, more), "a buyer was not looked up").toMatchObject({
+        taskId: expect.any(String) as string,
       });
+    expect(await lookUp(w, "LA", BUYER, { contactId: id }), "somebody else's buyer").toEqual({
+      why: "not-allowed",
+    });
   });
 
   it("shares the 100 lookups and 20 invitations of the day with everybody", async () => {
@@ -202,7 +205,8 @@ describe("ai doc quan he", () => {
         [buyer, w.id.TL],
       ),
     );
-    type Listed = { everyOwner?: boolean; owners: { contactId: string; units: string[] }[] };
+    type Owner = { contactId: string; units: string[]; buyer?: true };
+    type Listed = { everyOwner?: boolean; owners: Owner[] };
     const list = async (who: Person, query = "", company: "A" | "B" = "A") => {
       const { call } = openDoors(w, who, [], { tableAsks: true, company });
       const { everyOwner, owners } = (await call(
@@ -214,9 +218,14 @@ describe("ai doc quan he", () => {
       return { everyOwner, owners: owners.map((o) => o.contactId).sort(), units: owners };
     };
     const all = await list("TL", "?owners=all");
-    expect(all.owners, "a buyer is offered to be looked up, or an owner is missing").toEqual(
-      [owner, nobodys].sort(),
+    // Since row ZL-8a a lead looks buyers up too; each is told apart, because a buyer is counted and spoken of as one.
+    expect(all.owners, "somebody a lead may look up is missing").toEqual(
+      [owner, nobodys, buyer].sort(),
     );
+    expect(
+      all.units.filter((o) => o.buyer).map((o) => o.contactId),
+      "a buyer passes for an owner, or an owner for a buyer",
+    ).toEqual([buyer]);
     expect(all.everyOwner).toBe(true);
     expect(all.units.find((o) => o.contactId === owner)!.units).toHaveLength(1);
     // Not asked for, they are not sent every time the list is read.
@@ -285,9 +294,16 @@ describe("ai doc quan he", () => {
       as(w, who, async (c) => (await readZaloPeople(c))?.relations ?? {}, company);
 
     const lead = await page("TL");
+    // Row ZL-8a (AC-8): the buyers too, told apart from whoever owns a unit now.
     expect(Object.keys(lead).sort(), "the page of a lead").toEqual(
-      [owner, nobodys, both, once].sort(),
+      [owner, nobodys, both, once, buyer].sort(),
     );
+    expect(
+      Object.keys(lead)
+        .filter((id) => lead[id]!.buyer)
+        .sort(),
+      "who buys and owns nothing now",
+    ).toEqual([once, buyer].sort());
     expect(lead[owner], "the lead reads less than the keeper").toEqual((await page("X"))[owner]);
     expect(lead[owner]).toMatchObject({ known: "person", relation: "none" });
     const F = await join(w, "F", "ListAgent");
@@ -316,7 +332,7 @@ describe("ai doc quan he", () => {
       [both, true],
       [once, true],
       [gone, false],
-      [buyer, false],
+      [buyer, true],
     ] as const) {
       expect(await door("TL", id), "the door of a lead").toBe(open);
       for (const who of [F, "CA", "BA"] as Person[]) expect(await door(who, id), who).toBe(false);

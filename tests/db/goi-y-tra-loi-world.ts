@@ -256,11 +256,18 @@ export async function book(w: World, listing: string) {
 }
 /** A team lead gives the conversation to somebody, or takes it back, by the door of row ZL-3. */
 export async function give(w: World, talk: string, to: Person | null): Promise<void> {
+  // Which assignment stands is asked as the owner of the table: migration 083 shut that column to the product's role.
+  const { assignment } = await one<{ assignment: string | null }>(
+    w,
+    "select assignment from conversations where id = $1",
+    [talk],
+  );
   const { rows: said } = await as(w, "TL", (c) =>
-    c.query(
-      `select app.messaging_assign(id, $2, assignment, gen_random_uuid()) as said from conversations where id = $1`,
-      [talk, to && w.id[to]],
-    ),
+    c.query("select app.messaging_assign($1, $2, $3, gen_random_uuid()) as said", [
+      talk,
+      to && w.id[to],
+      assignment,
+    ]),
   );
   const { why } = (said[0] as { said: { why?: string } }).said;
   if (why) throw new Error(`not given: ${why}`);

@@ -250,19 +250,18 @@ describe("bai-do (1W-9)", () => {
   });
 });
 
-// Row ci-bai-db-ba-luong (_acceptance/ci-bai-db-ba-luong): the database tests come as two reports. Each half is the
-// report the repository's Vitest wrote above, its red test renamed in the second half.
-describe("bai-do doc hai nua bai co so du lieu (HP-4)", () => {
-  /** A run folder with one red test in each half, laid out as CI names the parts. */
-  function twoHalves(): string {
+// Row ci-bai-db-ba-luong (_acceptance/ci-bai-db-ba-luong): the database tests come as four reports (two until
+// row ci-e2e-db-muoi-lam-phan). Each is the
+// report the repository's Vitest wrote above, its red test renamed after the part.
+describe("bai-do doc bon phan bai co so du lieu (HP-4) (ML-4)", () => {
+  /** A run folder with one red test in each part, laid out as CI names the parts. */
+  function fourParts(): string {
     const d = tempDir("bai-do-hai-nua-");
     const whole = readFileSync(join(red, "e2e-db-cach-ly-bai-db/bai-db.json"), "utf8");
-    const put = (folder: string, name: string, text: string) => {
-      mkdirSync(join(d, folder));
-      writeFileSync(join(d, folder, name), text);
-    };
-    put("e2e-db-bai-db-1", "bai-db-1.json", whole);
-    put("e2e-db-cach-ly-bai-db", "bai-db-2.json", whole.replaceAll("do (1)", "do (2)"));
+    for (const [n, path] of Object.entries(PATHS)) {
+      mkdirSync(join(d, dirname(path)));
+      writeFileSync(join(d, path), whole.replaceAll("do (1)", `do (${n})`));
+    }
     return d;
   }
   /** The report of a green run: the same test file, its red test not selected. */
@@ -303,28 +302,33 @@ describe("bai-do doc hai nua bai co so du lieu (HP-4)", () => {
   const PATHS = {
     "1": "e2e-db-bai-db-1/bai-db-1.json",
     "2": "e2e-db-cach-ly-bai-db/bai-db-2.json",
+    "3": "e2e-db-bai-db-3/bai-db-3.json",
+    "4": "e2e-db-bai-db-4/bai-db-4.json",
   } as const;
+  const NUMBERS = ["1", "2", "3", "4"] as const;
+  /** The order bai-do reads the reports in: by path, so part 2, in the folder of cach-ly-bai-db, comes last. */
+  const BY_PATH = ["1", "3", "4", "2"] as const;
   const wanted = () =>
-    ["1", "2"].map(
+    BY_PATH.map(
       (n) => `npx vitest run -c vitest.db.config.ts ${vitestFile()} -t '^nhom > do \\(${n}\\)$'`,
     );
 
-  it("prints one Vitest command for the red test of each half", () => {
-    const r = sh("bash", ["db/scripts/bai-do.sh", twoHalves(), "--in"]);
+  it("prints one Vitest command for the red test of each part", () => {
+    const r = sh("bash", ["db/scripts/bai-do.sh", fourParts(), "--in"]);
     expect(r.code).toBe(0);
     expect(r.out.trim().split("\n")).toEqual(wanted());
     expect(r.err).not.toContain("thieu bao cao");
   });
 
-  it("both halves there, every red test green when run again: all pass, no half is called missing", () => {
-    const r = runFor(twoHalves(), 0);
-    expect(lastLine(r)).toBe("bai-do: 2/2 lenh dat");
+  it("every part there, every red test green when run again: all pass, no part is called missing", () => {
+    const r = runFor(fourParts(), 0);
+    expect(lastLine(r)).toBe("bai-do: 4/4 lenh dat");
     expect(r.out + r.err).not.toContain("thieu bao cao");
     expect(r.code).toBe(0);
   });
 
-  it("both halves green: 'khong co bai do', exit 0, no half is called missing", () => {
-    const d = twoHalves();
+  it("every part green: 'khong co bai do', exit 0, no part is called missing", () => {
+    const d = fourParts();
     for (const path of Object.values(PATHS)) writeFileSync(join(d, path), greenReport);
     const r = runFor(d, 0);
     expect(r.out.trim()).toBe("bai-do: khong co bai do");
@@ -332,63 +336,65 @@ describe("bai-do doc hai nua bai co so du lieu (HP-4)", () => {
     expect(r.code).toBe(0);
   });
 
-  it.each(["1", "2"] as const)(
-    "half %s left no report, the red test of the other green when run again: not a pass, and the last line says which",
+  it.each(NUMBERS)(
+    "part %s left no report, the red tests of the others green when run again: not a pass, and the last line says which",
     (n) => {
-      const d = twoHalves();
+      const d = fourParts();
       rmSync(join(d, PATHS[n]));
       const r = runFor(d, 0);
-      expect(r.out).toContain("bai-do: 1/1 lenh dat");
+      expect(r.out).toContain("bai-do: 3/3 lenh dat");
       expect(lastLine(r)).toBe(`bai-do: chua du: thieu bao cao bai-db-${n}.json`);
       expect(r.code).toBe(2);
     },
   );
 
-  it("half 2 left no report and the red test is red again: exit 1, and the last line still says which half", () => {
-    const d = twoHalves();
+  it("part 2 left no report and the red tests are red again: exit 1, and the last line still says which part", () => {
+    const d = fourParts();
     rmSync(join(d, PATHS["2"]));
     const r = runFor(d, 1);
-    expect(r.out).toContain("bai-do: 0/1 lenh dat");
+    expect(r.out).toContain("bai-do: 0/3 lenh dat");
     expect(lastLine(r)).toBe("bai-do: chua du: thieu bao cao bai-db-2.json");
     expect(r.code).toBe(1);
   });
 
-  it("break: a copy that always calls half 2 missing is caught by a run with both halves", () => {
-    const blind = (s: string) => s.replace('"" | *1*2* | *2*1*) ;;', '"") ;;');
-    expect(blind(readFileSync(join(ROOT, "db/scripts/bai-do.sh"), "utf8"))).toContain('"") ;;');
-    const r = runFor(twoHalves(), 0, blind);
+  it("break: a copy that always calls part 4 missing is caught by a run with every part", () => {
+    const blind = (s: string) =>
+      s.replace('case "$nua_co" in *"$n"*) ;;', 'case "$nua_co" in *[123]"$n") ;;');
+    const src = readFileSync(join(ROOT, "db/scripts/bai-do.sh"), "utf8");
+    expect(blind(src)).not.toBe(src);
+    const r = runFor(fourParts(), 0, blind);
     expect(r.code).toBe(2);
     expect(r.out + r.err).toContain("thieu bao cao");
   });
 
-  it.each([
-    ["1", "e2e-db-bai-db-1/bai-db-1.json"],
-    ["2", "e2e-db-cach-ly-bai-db/bai-db-2.json"],
-  ])("half %s left no report: said, and the red test of the other half still listed", (n, path) => {
-    const d = twoHalves();
-    rmSync(join(d, path));
-    const r = sh("bash", ["db/scripts/bai-do.sh", d, "--in"]);
-    expect(r.code).toBe(0);
-    expect(r.out.trim().split("\n")).toEqual([wanted()[n === "1" ? 1 : 0]]);
-    expect(r.err).toContain(`bai-do: thieu bao cao bai-db-${n}.json`);
-  });
+  it.each(NUMBERS)(
+    "part %s left no report: said, and the red tests of the others still listed",
+    (n) => {
+      const d = fourParts();
+      rmSync(join(d, PATHS[n]));
+      const r = sh("bash", ["db/scripts/bai-do.sh", d, "--in"]);
+      expect(r.code).toBe(0);
+      expect(r.out.trim().split("\n")).toEqual(wanted().filter((_, i) => BY_PATH[i] !== n));
+      expect(r.err).toContain(`bai-do: thieu bao cao bai-db-${n}.json`);
+    },
+  );
 
-  it("one half green, the other without a report: exit 2, never 'khong co bai do'", () => {
+  it("one part green, the others without a report: exit 2, never 'khong co bai do'", () => {
     const d = tempDir("bai-do-mot-nua-");
     mkdirSync(join(d, "e2e-db-bai-db-1"));
     writeFileSync(join(d, "e2e-db-bai-db-1/bai-db-1.json"), greenReport);
     const r = sh("bash", ["db/scripts/bai-do.sh", d]);
     expect(r.code).toBe(2);
-    expect(r.err).toContain("bai-do: thieu bao cao bai-db-2.json");
+    expect(r.err).toContain("bai-do: thieu bao cao bai-db-2.json, bai-db-3.json, bai-db-4.json");
     expect(r.out).not.toContain("khong co bai do");
   });
 
   it("break: a copy that knows only the whole report is caught: it finds no report at all", () => {
     const src = readFileSync(join(ROOT, "db/scripts/bai-do.sh"), "utf8");
-    const old = src.replace("bai-db.json | bai-db-[12].json)", "bai-db.json)");
+    const old = src.replace("bai-db.json | bai-db-[1-4].json)", "bai-db.json)");
     expect(old).not.toBe(src);
     const d = copyWorld(() => old);
-    const r = sh("bash", [join(d, "db/scripts/bai-do.sh"), twoHalves(), "--in"], {}, d);
+    const r = sh("bash", [join(d, "db/scripts/bai-do.sh"), fourParts(), "--in"], {}, d);
     expect(r.code).toBe(2);
     expect(r.out.trim()).toBe("bai-do: luot khong co bao cao tai duoc");
   });

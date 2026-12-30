@@ -34,6 +34,8 @@ export const FIELD_DISPLAY = {
   "ConversationEntry.delivery": "status",
   "ConversationEntry.text": "text",
   "ConversationEntry.wroteAt": "datetime",
+  "ConversationSide.lastEntryAt": "datetime",
+  "ConversationSide.status": "status",
   "CustomField.kind": "select",
   "CustomField.name": "text",
   "FeeItem.changedAt": "datetime",

@@ -21,6 +21,7 @@ import type { AskDeps } from "./ask";
 import { type Burst, type BurstWords, currentBurst, type Line, TOO_OLD_MS, wordsOf } from "./burst";
 import { type Offer, offersOf, type Reading, SUGGESTED_BY_STATUS, unitAsked } from "./judge";
 import type { Names } from "./outgoing";
+import { isAllOwners, OWNER_LINES } from "./owner-lines";
 import { readBurst } from "./reading";
 import { isReadingOn, type ReadingLimits, takeReading } from "./switch";
 import type { RecordedLine, ReplyAnswer, ShownOffer, ShownOffers } from "./view";
@@ -62,8 +63,8 @@ type LineRow = Omit<Said, "seq"> & { seq: string };
 export async function readLines(client: DbClient, talkId: string): Promise<Said[]> {
   const { rows } = await client.query(
     `select seq::text as seq, kind, body, text, cut, wrote_at as "wroteAt", arrived_at as "arrivedAt", author_name as author
-       from conversation_entries
-      where conversation_id = $1 and kind in ('in', 'out') and delivery is distinct from 'not-sent'
+       from ${OWNER_LINES} said
+      where conversation_id = $1
       order by seq desc limit ${LINES}`,
     [talkId],
   );
@@ -72,7 +73,11 @@ export async function readLines(client: DbClient, talkId: string): Promise<Said[
 
 export interface Row {
   id: string;
+  /** What was read for it: from the company's question, or else the first line of the reply, to the last line. */
+  fromSeq: number;
   toSeq: number;
+  /** The lines that were read, each by its place; null for a reading of before migration 086. */
+  readLines: number[] | null;
   state: "reading" | "none" | "failed" | "suggested";
   reads: number;
   startedAt: Date;
@@ -83,15 +88,17 @@ export interface Row {
 
 async function readRows(client: DbClient, talkId: string): Promise<Row[]> {
   const { rows } = await client.query(
-    `select s.id::text as id, s.to_seq::text as "toSeq", s.state, s.reads, s.started_at as "startedAt", s.outcome,
+    `select s.id::text as id, s.from_seq::text as "fromSeq", s.to_seq::text as "toSeq", s.read_lines::text[] as "readLines", s.state, s.reads, s.started_at as "startedAt", s.outcome,
             s.price::text as price, s.price_bare::text as bare, s.recorded_to_seq::text as "recordedToSeq",
             exists (select 1 from owner_reply_dismissals d
                      where d.suggestion_id = s.id and d.user_id::text = current_setting('app.user_id', true)) as dismissed
        from owner_reply_suggestions s where s.conversation_id = $1 order by s.to_seq desc`,
     [talkId],
   );
-  type Stored = Omit<Row, "toSeq" | "recordedToSeq" | "reading"> & {
+  type Stored = Omit<Row, "fromSeq" | "toSeq" | "readLines" | "recordedToSeq" | "reading"> & {
+    fromSeq: string;
     toSeq: string;
+    readLines: string[] | null;
     recordedToSeq: string | null;
     outcome: Reading["outcome"] | null;
     price: string | null;
@@ -101,7 +108,9 @@ async function readRows(client: DbClient, talkId: string): Promise<Row[]> {
     const said = bare ?? price;
     return {
       ...row,
+      fromSeq: Number(row.fromSeq),
       toSeq: Number(row.toSeq),
+      readLines: row.readLines?.map(Number) ?? null,
       recordedToSeq: row.recordedToSeq === null ? null : Number(row.recordedToSeq),
       reading: outcome && {
         outcome,
@@ -176,21 +185,47 @@ export type Standing = {
   newest: number;
 };
 
-/** The suggestion a person presses on, or "newer" when the owner has said something since; null when there is none such. */
+/**
+ * The suggestion a person presses on; "moved" when a line it was read from is no longer on the owner's side, or one it was not
+ * read from is now a part of the reply; "newer" when the owner has said something since; null when there is none such.
+ */
 export async function standingOf(
   client: DbClient,
   talk: Talk,
   suggestionId: string,
-): Promise<Standing | "newer" | null> {
+): Promise<Standing | "newer" | "moved" | null> {
   const rows = await readRows(client, talk.id);
   const row = rows.find((one) => one.id === suggestionId);
   if (!row || row.state !== "suggested") return null;
   const lines = await readLines(client, talk.id);
+  if (lostALine(row, lines)) return "moved";
   // As it was when it was read: time passing alone makes no reply older, and a line that came since is one too fresh.
   const burst = currentBurst(lines, rows, row.startedAt);
   if (!("to" in burst) || burst.to !== row.toSeq) return "newer";
+  if (!isReadFrom(row, burst) || !(await isAllOwners(client, talk.id, burst))) return "moved";
   const newest = Math.max(...lines.map((line) => line.seq));
   return { row, burst, units: await readReplyUnits(client, talk.contactId), newest };
+}
+
+/** Where the reading of a reply begins: the question goes with it, so it counts as much as the words do. */
+function readFrom(burst: Burst): number {
+  return burst.asked?.seq ?? burst.from;
+}
+
+/** The lines whose words the machine is given: the question, then the reply. */
+function linesOfReading(burst: Burst): number[] {
+  return [...(burst.asked ? [burst.asked] : []), ...burst.said].map((line) => line.seq);
+}
+
+/** Whether the reply as it stands is what was read: a line placed since may have made it longer, with the same two ends. */
+function isReadFrom(row: Row, burst: Burst): boolean {
+  return row.readLines?.join() === linesOfReading(burst).join();
+}
+
+/** Whether a line that was read is the owner's no more: what was read of it is over, and is not read again without it. */
+function lostALine(row: Row, lines: readonly Said[]): boolean {
+  const theirs = new Set(lines.map((line) => line.seq));
+  return row.readLines?.some((seq) => !theirs.has(seq)) ?? false;
 }
 
 const NOTHING: ReplyAnswer = { suggestion: null };
@@ -215,16 +250,18 @@ async function claim(
   const at = now();
   const { rows } = row
     ? await client.query(
-        `update owner_reply_suggestions set state = 'reading', reads = reads + 1, started_at = $2
-          where id = $1 and reads = $3 and reads < 2 and state in ('reading', 'failed') and started_at = $4
+        `update owner_reply_suggestions set state = 'reading', reads = reads + 1, started_at = $2, from_seq = $5, read_lines = $6,
+                outcome = null, price = null, price_bare = null
+          where id = $1 and reads = $3 and reads < 2 and started_at = $4
+            and (state in ('reading', 'failed') or read_lines is distinct from $6)
           returning id::text as id, reads`,
-        [row.id, at, row.reads, row.startedAt],
+        [row.id, at, row.reads, row.startedAt, readFrom(burst), linesOfReading(burst)],
       )
     : await client.query(
-        `insert into owner_reply_suggestions (company_id, conversation_id, from_seq, to_seq, started_at)
-         values (app.current_company_id(), $1, $2, $3, $4)
+        `insert into owner_reply_suggestions (company_id, conversation_id, from_seq, to_seq, started_at, read_lines)
+         values (app.current_company_id(), $1, $2, $3, $4, $5)
          on conflict (conversation_id, to_seq) do nothing returning id::text as id, reads`,
-        [talk.id, burst.from, burst.to, at],
+        [talk.id, readFrom(burst), burst.to, at, linesOfReading(burst)],
       );
   const mine = (rows as { id: string; reads: number }[])[0];
   if (!mine) return null;
@@ -256,8 +293,14 @@ async function readTurn(
   if (left.length === 0) return NOTHING;
 
   const row = rows.find((one) => one.toSeq === burst.to);
-  if (row?.state === "none" || row?.dismissed) return NOTHING;
-  if (row?.reading) {
+  // Asked at every opening, so also of a reply that was read before one of its lines was placed with the buyer.
+  if (row && lostALine(row, lines)) return NOTHING;
+  if (!(await isAllOwners(client, talk.id, burst))) return NOTHING;
+  if (row?.dismissed) return NOTHING;
+  // What was read of a part of the reply says nothing of the whole: it is read once more, as a reading that failed is.
+  const whole = row !== undefined && isReadFrom(row, burst);
+  if (whole && row.state === "none") return NOTHING;
+  if (whole && row.reading) {
     // All the units, not only those left: a unit already recorded still tells which one the words are about.
     const offers = await offersFor(client, talk, { reading: row.reading, burst, units, about });
     return offers ? { suggestion: { id: row.id, under: row.toSeq, offers } } : NOTHING;
@@ -410,7 +453,7 @@ export async function readUnkept(
 ): Promise<UnkeptUnit[]> {
   if (limits.shut || limits.perDay < 1 || !(await isReadingOn(client))) return [];
   const { rows } = await client.query(
-    "select 1 from conversation_entries where conversation_id = $1 and kind = 'in' and wrote_at > $2 limit 1",
+    `select 1 from ${OWNER_LINES} said where conversation_id = $1 and kind = 'in' and wrote_at > $2 limit 1`,
     [talk.id, new Date(now().getTime() - TOO_OLD_MS)],
   );
   return rows.length === 0 ? [] : readUnkeptUnits(client, talk.beside);

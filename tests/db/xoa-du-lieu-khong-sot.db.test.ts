@@ -734,6 +734,9 @@ const SCAN_TABLES: readonly string[] = [
   "public.conversation_photos",
   // Only who of the company has a conversation open and when (row ZL-3); it goes with the conversation.
   "public.conversation_viewers",
+  // Which sides a conversation has, how far each was read and answered, and which waiting tasks are a buyer's (row ZL-8a,
+  // migration 082): no name, number or text, and the rows go with their conversation or task.
+  "public.conversation_sides",
   "public.conversations",
   // Only a company, a day and a count of AI calls: no name, number or text of a person, so the scan reads it and erasing
   // a contact has nothing to remove here (migration 052).
@@ -747,6 +750,7 @@ const SCAN_TABLES: readonly string[] = [
   "public.listings",
   "public.member_handover_items",
   "public.member_handovers",
+  "public.messaging_buyer_tasks",
   // The brokerage's own Zalo account and a scan of it: the account's name, never a contact's name or number, nor what a
   // message says (row ZL-1, migration 064), so the scan reads them and erasing a contact has nothing to remove here.
   "public.messaging_channel_codes",

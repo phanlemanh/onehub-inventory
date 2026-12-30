@@ -104,6 +104,52 @@ export function sampleZaloPeople(
   };
 }
 
+/**
+ * Of buyers (row ZL-8a), by the name of the state: how they stand on the network, one after another, and what is so for all of
+ * them. In `buyers` they have the six words of the column.
+ */
+type BuyersState = {
+  stands: (keyof typeof KNOWN)[];
+  /** Their own share of the day is used up, or that of the whole brokerage. */
+  full?: "lookups" | "invites" | "brokerage";
+  merged?: true;
+};
+const BUYERS: Record<string, BuyersState> = {
+  buyers: { stands: ["ready", "found-before", "invited", "friend", "not-found", "unclear"] },
+  "buyers-full": { stands: ["found-before"], full: "invites" },
+  "buyers-no-lookups": { stands: ["ready"], full: "lookups" },
+  "buyers-none-left": { stands: ["found-before"], full: "brokerage" },
+  "buyers-number-changed": { stands: ["number-changed"] },
+  "buyers-second": { stands: ["other-contact"] },
+  "buyers-merged": { stands: ["ready"], merged: true },
+};
+/** The same for the buyers somebody looks after; a colleague who invited one is not named. Null: not a state of buyers. */
+export function sampleZaloBuyers(
+  state: string,
+  contactIds: readonly string[],
+  now = Date.now(),
+): ZaloPeople | null {
+  const all = Object.hasOwn(BUYERS, state) ? BUYERS[state] : undefined;
+  if (!all) return null;
+  const greeting = openingGreeting("[Tên]");
+  const room = { lookRoom: true, inviteRoom: true, greeting };
+  const left = all.full === "brokerage" ? { lookRoom: false, inviteRoom: false } : {};
+  const share = { lookRoom: all.full !== "lookups", inviteRoom: all.full !== "invites" };
+  const buyer = (id: string, n: number): RelationView => {
+    const { invitation, ...view } = (KNOWN[all.stands[n % all.stands.length]!] as Known)(id, now);
+    const { by: _by, ...unnamed } = invitation ?? {};
+    return {
+      ...{ ...view, buyer: true },
+      ...(all.merged && { merged: true }),
+      ...(invitation && { invitation: unnamed as typeof invitation }),
+    };
+  };
+  return {
+    offer: { state: "connected", ...room, ...left, buyers: { ...room, ...share } },
+    relations: Object.fromEntries(contactIds.map((id, n) => [id, buyer(id, n)])),
+  };
+}
+
 /** What can become of a question to an owner, one of each (row ZL-5). */
 const MARKS: ((at: string) => AskMark)[] = [
   (at) => ({ kind: "waiting", at }),

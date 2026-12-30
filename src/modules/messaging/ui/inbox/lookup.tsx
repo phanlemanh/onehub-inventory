@@ -12,17 +12,20 @@ import { usePermitted } from "@/modules/identity/ui";
 
 import type { InboxView } from "../../conversation";
 import { isGone } from "../person/use-people";
-import { INBOX_COPY, lookupSentence, phoneTurn } from "./copy";
+import { findingNumber, INBOX_COPY, lookupSentence, phoneTurn } from "./copy";
 import type { Lookup } from "./use-inbox";
 
 /** Where the lookups of one owner have come to: which of their numbers is next, and how the last one ended. */
 export type Search = {
   phone: number;
   busy: boolean;
+  /** The last three digits of the number being looked up, once the server took the press. */
+  tail?: string;
   end?: Lookup;
   /** The version of the owner whose number it was. */
-  version?: number;
+  version?: number | undefined;
 };
+type Named = (tail: string) => void;
 /** The number answered, and not with somebody to write to. */
 const isSpoken = (end: Lookup) => end === "not-found" || end === "attached" || end === "held";
 const NOT_ASKED: Search = { phone: 0, busy: false };
@@ -30,9 +33,9 @@ const NOT_ASKED: Search = { phone: 0, busy: false };
 const placeOf = (phone: number, phones: number) => (phone < phones ? phone : 0);
 
 export function useLookups(
-  find: (contactId: string, phone: number) => Promise<Lookup>,
+  find: (contactId: string, phone: number, named?: Named) => Promise<Lookup>,
   /** The one number a locked conversation still has to be checked by (row ZL-3); its place is under the conversation's id. */
-  findHere: (conversationId: string) => Promise<Lookup>,
+  findHere: (conversationId: string, named?: Named) => Promise<Lookup>,
   owners?: InboxView["owners"],
 ) {
   const [searches, setSearches] = useState<Record<string, Search>>({});
@@ -58,22 +61,31 @@ export function useLookups(
     if (version === undefined || kept.version === version || kept.busy) return kept;
     return { phone: kept.phone, busy: false };
   };
-  const lookUp = async (contactId: string, phones: number, version: number | undefined) => {
+  /** `ofBuyer`: while it runs, the number is named by its last three digits. */
+  const lookUp = async (
+    contactId: string,
+    phones: number,
+    version: number | undefined,
+    ofBuyer = false,
+  ) => {
     const { phone: next, busy } = of(contactId);
     if (busy) return;
     const phone = placeOf(next, phones);
     const put = (search: Search) => setSearches((all) => ({ ...all, [contactId]: search }));
     put({ phone, busy: true, version });
-    const end = await find(contactId, phone);
+    const named = (tail: string) => put({ phone, busy: true, tail, version });
+    const end = await (ofBuyer ? find(contactId, phone, named) : find(contactId, phone));
     // This number has nothing more to say: the next press tries the next one.
     const told = end === "found" || isSpoken(end);
     put({ phone: told ? (phone + 1) % phones : phone, busy: false, end, version });
   };
-  const lookUpHere = async (conversationId: string) => {
+  const lookUpHere = async (conversationId: string, ofBuyer = false) => {
     if (of(conversationId).busy) return;
     const put = (search: Search) => setSearches((all) => ({ ...all, [conversationId]: search }));
     put({ phone: 0, busy: true });
-    put({ phone: 0, busy: false, end: await findHere(conversationId) });
+    const named = (tail: string) => put({ phone: 0, busy: true, tail });
+    const end = await (ofBuyer ? findHere(conversationId, named) : findHere(conversationId));
+    put({ phone: 0, busy: false, end });
   };
   /** Another number is to be looked up under `key`: what the last one came to is not about it. */
   const outdated = useCallback(
@@ -112,9 +124,12 @@ export function FindStatus({
   phones,
   offered,
   instead,
+  ofBuyer = false,
 }: {
   search: Search;
   phones: number;
+  /** They buy, and own nothing (row ZL-8a). */
+  ofBuyer?: boolean;
   /** The button stands beside this. */
   offered: boolean;
   /** What to say whatever the last lookup came to. */
@@ -125,9 +140,9 @@ export function FindStatus({
     <>
       <p role="status" className="text-xs text-muted-foreground empty:hidden">
         {search.busy ? (
-          <Working>{INBOX_COPY.finding}</Working>
+          <Working>{findingNumber(search.tail)}</Working>
         ) : (
-          (instead ?? (search.end && lookupSentence(search.end, mayMerge)))
+          (instead ?? (search.end && lookupSentence(search.end, { mayMerge, ofBuyer })))
         )}
       </p>
       {offered && !search.busy && phones > 1 ? (
