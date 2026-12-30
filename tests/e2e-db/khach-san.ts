@@ -85,7 +85,7 @@ export const SEEN = { timeout: 30_000 };
  * Looks the buyer up at the door the button presses, in the session of this page: for a test that only needs them found.
  * The button itself is pressed in khach-moi.spec.ts and khach-tim.spec.ts.
  */
-export async function known(page: Page, who: { contact: string }): Promise<void> {
+export async function known(page: Page, who: { contact: string }): Promise<string> {
   const placed = await door(page, "POST", "/lookups/contact", {
     contactId: who.contact,
     requestId: crypto.randomUUID(),
@@ -95,6 +95,7 @@ export async function known(page: Page, who: { contact: string }): Promise<void>
   await expect
     .poll(async () => (await door(page, "GET", `/lookups/${task}`)).body["state"], SEEN)
     .toBe("found");
+  return task;
 }
 
 /** Looks the buyer up from their record; Zalo says that they are not a friend. */

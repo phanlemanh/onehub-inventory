@@ -129,7 +129,7 @@ describe("the expected answers of the contract", () => {
     expect(new Set(REFUSED_FIRST).size).toBe(13);
   });
 
-  it("a press of K the service has not taken goes in none of the hand-overs", () => {
+  it("the contract lets no call through after a hand-over; the calls are counted in tests/db/khach-doi-tay.db.test.ts", () => {
     expect(CALLS_AFTER_HAND_OVER).toBe(0);
   });
 

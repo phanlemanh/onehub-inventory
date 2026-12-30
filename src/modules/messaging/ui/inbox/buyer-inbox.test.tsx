@@ -87,11 +87,14 @@ const inbox = (more: Partial<InboxView> = {}): InboxView => ({
 
 let answers: Record<string, object | number>;
 let calls: { door: string; body: unknown }[];
+/** The doors that were read, apart from what was sent. */
+let reads: string[];
 beforeEach(() => {
   vi.useFakeTimers({ now: NOW });
   notifyResult.mockReset();
   answers = {};
   calls = [];
+  reads = [];
   vi.stubGlobal("matchMedia", () => ({
     matches: true,
     addEventListener() {},
@@ -101,7 +104,8 @@ beforeEach(() => {
     const door = path.slice("/api/v1/messaging".length).replace(/\?.*$/, "");
     if (door.endsWith("/here")) return Response.json({ others: [] });
     const method = init.method ?? "GET";
-    if (method !== "GET") calls.push({ door, body: JSON.parse(String(init.body)) });
+    if (method === "GET") reads.push(door);
+    else calls.push({ door, body: JSON.parse(String(init.body)) });
     const answer = (await answers[method === "GET" ? door : `${method} ${door}`]) ?? 404;
     if (typeof answer === "number") return Response.json({ error: "x" }, { status: answer });
     const { httpStatus = 200, ...body } = answer as { httpStatus?: number };
@@ -364,6 +368,11 @@ describe("the conversation of a buyer", () => {
       await show(inbox({ conversations: [row("m")] }), ["BuyerAgent"], view);
       fireEvent.click(button(LOOK));
       await pass(1_500);
+      expect(
+        calls.map((c) => c.door),
+        "nothing was looked up",
+      ).toEqual(["/find"]);
+      if (why !== "forbidden") expect(reads, "the answer was not read").toContain("/tasks/x");
       expect(text()).not.toMatch(OF_OWNER);
       if (why === "attached") expect(text()).toContain(BUYER_COPY["second-person"]);
     },

@@ -311,8 +311,8 @@ describe("giao tay", () => {
     expect((await marked(w, "LA", "P")) ?? null, "a list agent was told that P buys").toBeNull();
     const ended = await rows(
       w,
-      "select 1 from conversation_entries where conversation_id = $1 and kind = 'assign' and request_id is not null and author_user_id = $2",
-      [w.conversations.Q, w.id.CA],
+      "select 1 from conversation_entries where conversation_id = $1 and kind = 'assign' and request_id is not null and author_user_id = any ($2)",
+      [w.conversations.Q, [w.id.TL, w.id.CA]],
     );
     expect(ended, "a line was written all the same").toEqual([]);
   });
