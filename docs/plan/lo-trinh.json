@@ -2014,7 +2014,7 @@
         "design/patterns/trang-chu.md",
         "design/screens/today.yaml"
       ],
-      "ghi_chu": "Mốc 31/12. Số tiêu chí và hạng theo bản nháp hợp đồng của hàng, Cổng Phạm vi chốt lại. Dùng lại khung chung RecordPanel của hàng 3 và 3a, không vẽ khung mới"
+      "ghi_chu": "Mốc 31/12. Đã ký ngày 29/12, vào nhánh chính ngày 29/12 (PR #469). Dùng lại khung chung RecordPanel của hàng 3 và 3a, không vẽ khung mới"
     },
     {
       "ma": "15",
