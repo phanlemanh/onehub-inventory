@@ -45,9 +45,9 @@ export function CardLines({
   );
 }
 
-/** Opens the drawer that sends units, so it stands for whoever may open that; everybody else who reads the message has no use for it. */
+/** Opens the drawer on the lane that sends units, so it stands for whoever may send them: an owner's agent has the drawer without it. */
 export function ComposeAgain({ entryId, size }: { entryId: string; size: "xs" | "sm" }) {
-  if (!usePermitted()("createShareLink")) return null;
+  if (!usePermitted()("sendListings")) return null;
   return (
     <TouchTarget phoneOnly>
       <Link href={composePath(entryId)} className={buttonVariants({ variant: "outline", size })}>

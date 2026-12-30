@@ -6,7 +6,7 @@ import { readUnitsById } from "@/modules/listings/server";
 
 import type { NotSentReason } from "./conversation";
 import { wordsBefore } from "./send-units";
-import type { SentCard, SentOutcome, SentRecord, SentRow } from "./sent";
+import type { SentCard, SentOutcome, SentRecord, SentRow, UnitMoved } from "./sent";
 
 type Row = {
   entryId: string;
@@ -19,7 +19,7 @@ type Row = {
   repliedAt: Date | null;
   press: string | null;
   text: string;
-  why: NotSentReason | null;
+  why: NotSentReason | UnitMoved | null;
 };
 /**
  * `repliedAt`: the first thing the buyer wrote after this message and before the next one with units that went, by when they wrote it

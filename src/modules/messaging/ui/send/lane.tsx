@@ -17,6 +17,7 @@ import {
 } from "react";
 
 import { useOwnPress } from "@/components/candidate/own-press";
+import { rememberFocus, restoreFocus } from "@/components/candidate/focus-after-remove";
 import { TouchTarget } from "@/components/candidate/touch-target";
 import { Working } from "@/components/candidate/pane-state";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -28,6 +29,7 @@ import { useSendDraft, type SendDraft, type SendLane } from "@/modules/sharing/u
 
 import type { NotSentReason } from "../../conversation";
 import { fullFor, type RelationView, type ZaloOffer } from "../../relation";
+import { UNIT_MOVED } from "../../sent";
 import { blockSentence, notSentSentence } from "../inbox/copy";
 import { inboxHref } from "../inbox/places";
 import type { Ask } from "../inbox/press";
@@ -50,6 +52,8 @@ type Told = {
   listingIds: readonly string[];
   /** Null: the words the drawer opens with, whatever they say of the number of units. */
   words: string | null;
+  /** Refused while the lane was out of sight, so nobody has read it yet. */
+  unseen?: boolean;
   units: number;
   conversationId: string;
   end: SendEnd;
@@ -72,8 +76,10 @@ type Lane = {
   tell: (told: Told) => void;
   /** The drawer opened for these units: what is known to have become of other ones is not about them. */
   openedFor: (contactId: string, listingIds: readonly string[]) => void;
-  /** What the drawer shows now, for an answer that comes after the press. Null: it is closed. */
+  /** What the lane shows now, for an answer that comes after the press. Null: the drawer is closed, or stands on its other lane. */
   nowRef: RefObject<Shown | null>;
+  /** The buyer chosen by now, whichever lane the drawer stands on. */
+  buyerRef: RefObject<string | undefined>;
 };
 type Shown = {
   contactId: string | undefined;
@@ -133,6 +139,8 @@ export function useUnitsLane(
     [],
   );
   const nowRef = useRef<Shown | null>(null);
+  const buyerRef = useRef<string | undefined>(undefined);
+  useLayoutEffect(() => void (buyerRef.current = chosen?.contactId));
   const offer = usePeople()?.[1].offer ?? null;
   const again = useCallback(
     ({ buyer, conversationId, listingIds, gone }: Again) => {
@@ -147,7 +155,10 @@ export function useUnitsLane(
     },
     [tell],
   );
-  const lane: Lane = { ...doors, chosen, choose, going, setGoing, told, tell, openedFor, nowRef };
+  const lane: Lane = {
+    ...doors,
+    ...{ chosen, choose, going, setGoing, told, tell, openedFor, nowRef, buyerRef },
+  };
   return {
     label: C.lane,
     body: <Body lane={lane} />,
@@ -234,7 +245,12 @@ function Body({ lane }: { lane: Lane }) {
                   size="icon-xs"
                   variant="ghost"
                   aria-label={C.dropUnit(code)}
-                  onClick={() => draft.drop(id)}
+                  onClick={(event) => {
+                    // This button goes with its unit: the keyboard goes on to the next one, as in every list.
+                    const from = rememberFocus(event.currentTarget);
+                    draft.drop(id);
+                    if (from) void restoreFocus(from);
+                  }}
                 >
                   <XIcon aria-hidden />
                 </Button>
@@ -256,6 +272,10 @@ function Body({ lane }: { lane: Lane }) {
   );
 }
 
+/** The keyboard has lost its place: it is on the page, or on a drawer as a whole, around where it should go on. */
+const isAround = (what: HTMLElement | null) =>
+  what !== null && document.activeElement?.contains(what) === true;
+
 /** How the buyer stands with the account: one line when they can be written to, the block of the relation as it is otherwise. */
 function Relation({
   buyer: { contactId, name },
@@ -267,6 +287,19 @@ function Relation({
   offer: ZaloOffer;
 }) {
   const [people, state] = usePeople() ?? [];
+  const line = useRef<HTMLParagraphElement>(null);
+  /** Whose block stood here, with its buttons, before they could be written to. */
+  const block = useRef<string | null>(null);
+  useEffect(() => {
+    // Being read, or read again: what stood here before still counts.
+    if (!view) return;
+    const writes = canWrite(view);
+    // The block went with the button that was pressed in it: the keyboard goes on from what it came to. A drawer that opens on
+    // somebody who can be written to had no block, and its name is read first.
+    if (writes && block.current === contactId && isAround(line.current))
+      line.current?.focus({ preventScroll: true });
+    block.current = writes ? null : contactId;
+  }, [view, contactId]);
   if (canWrite(view))
     return (
       <Item variant="muted" size="sm" data-slot="buyer-relation">
@@ -277,7 +310,7 @@ function Relation({
         </ItemMedia>
         <ItemContent>
           <ItemTitle>{name}</ItemTitle>
-          <p className="text-sm text-success-foreground">
+          <p ref={line} tabIndex={-1} className="text-sm text-success-foreground outline-none">
             {view.relation === "friend" ? relationSentence("friend", view, new Date()) : C.wrote}
           </p>
         </ItemContent>
@@ -320,11 +353,20 @@ function SendFoot({ lane }: { lane: Lane }) {
     same(told.listingIds, ids) &&
     (told.words === null ? !draft.edited : told.words === draft.words);
   const end = holds ? told.end.is : null;
+  /** «Gửi» was pressed since the drawer opened, and what it came to is not read yet. */
+  const awaited = useRef(false);
   useEffect(() => {
+    if (!end || !awaited.current) return;
+    awaited.current = false;
     // The button that was pressed is gone: the keyboard goes on from what it came to.
-    if (end && document.activeElement === document.body) says.current?.focus();
+    if (isAround(says.current)) says.current?.focus();
   }, [end]);
-  const { nowRef } = lane;
+  const { nowRef, tell } = lane;
+  useLayoutEffect(() => {
+    // Back on this lane: a refusal nobody has read is told of what stands here now, whatever was written on the other lane.
+    if (told?.unseen && same(told.listingIds, ids))
+      tell({ ...told, words: draft.edited ? draft.words : null, unseen: false });
+  });
   const contactId = chosen?.contactId;
   useLayoutEffect(() => {
     nowRef.current = {
@@ -348,6 +390,7 @@ function SendFoot({ lane }: { lane: Lane }) {
     // Two presses in one breath are one.
     if (pressed.current) return;
     pressed.current = true;
+    awaited.current = true;
     lane.setGoing(true);
     const codeOf = (id: string) => units.find((unit) => unit.id === id)?.code ?? "";
     const what = { contactId: buyer.contactId, listingIds: ids, words };
@@ -362,19 +405,24 @@ function SendFoot({ lane }: { lane: Lane }) {
       );
       const left = new Set(moved.filter((unit) => unit.gone).map(({ listingId }) => listingId));
       const changed =
-        came.is === "not-sent" && came.why === "unit-moved"
+        came.is === "not-sent" && UNIT_MOVED.some((why) => why === came.why)
           ? await movedOf(lane.ask, came.entryId)
           : moved.filter((unit) => !unit.gone).map(({ listingId }) => listingId);
       // The words of this message, to this buyer: what was typed since, or to somebody else, is not theirs to take.
       const shown = nowRef.current;
-      const untouched =
-        shown === null || (shown.contactId === buyer.contactId && shown.words === words);
-      if (came.is === "sent" && untouched) draft.resetWords();
+      const untouched = shown
+        ? shown.contactId === buyer.contactId && shown.words === words
+        : lane.buyerRef.current === buyer.contactId;
+      if (came.is === "sent" && untouched) draft.resetWords(words);
       // Refused whatever it says: told of what the drawer shows by now, or it would be read of a message that can go.
       const here = shown?.contactId === buyer.contactId ? shown : null;
       const about =
         came.is === "refused"
-          ? { listingIds: here?.listingIds ?? ids, words: here?.edited ? here.words : null }
+          ? {
+              listingIds: here?.listingIds ?? ids,
+              words: here?.edited ? here.words : null,
+              unseen: here === null,
+            }
           : {
               listingIds: ids.filter((id) => !left.has(id)),
               words: (came.is === "sent" && untouched) || !draft.edited ? null : words,

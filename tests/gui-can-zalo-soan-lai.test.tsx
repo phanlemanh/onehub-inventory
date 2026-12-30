@@ -93,12 +93,19 @@ describe("a message that did not go", () => {
     expect(screen.queryByRole("button", { name: INBOX_COPY.resend })).toBeNull();
   });
 
-  it("because units moved, read by whoever may not send units: the reason and no way on", () => {
-    show(message({ delivery: "not-sent", cards: moved(2) }), { roles: ["CompanyAdmin"] });
-    expect(document.body.textContent).toContain("Chưa đi: căn S1.01-1303 vừa đổi.");
-    expect(screen.queryByRole("link", { name: "Soạn lại" })).toBeNull();
-    expect(screen.queryByRole("button", { name: INBOX_COPY.resend })).toBeNull();
-  });
+  // An owner's agent opens the drawer to copy, and reads a buyer's message once its line is put on the selling side.
+  it.each(["CompanyAdmin", "ListAgent"] as const)(
+    "because units moved, read by a %s, who may not send units: the reason and no way on",
+    (role) => {
+      show(message({ delivery: "not-sent", cards: moved(2) }), { roles: [role] });
+      expect(document.body.textContent).toContain("Chưa đi: căn S1.01-1303 vừa đổi.");
+      expect(
+        screen.queryByRole("link", { name: "Soạn lại" }),
+        "a button that leads nowhere",
+      ).toBeNull();
+      expect(screen.queryByRole("button", { name: INBOX_COPY.resend })).toBeNull();
+    },
+  );
 
   it("because units moved, and the same words went since: the reason alone", () => {
     show(message({ delivery: "not-sent", cards: moved(2) }), { resent: true });

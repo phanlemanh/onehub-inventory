@@ -116,6 +116,71 @@ describe("the list", () => {
     ]);
   });
 
+  describe("sorted and filtered by each of its columns", () => {
+    const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
+    const three = [
+      row({ buyer: "[Tên] M", sentAt: daysAgo(20.5), repliedAt: daysAgo(19.5), units: 3 }),
+      row({
+        ...{ entryId: "e2", buyer: "[Tên] M2", sentAt: daysAgo(10.5), sender: "[Tên] T" },
+        ...{ units: 1, outcome: "not-sent" as const },
+      }),
+      row({
+        ...{ entryId: "e10", buyer: "[Tên] M10", sentAt: daysAgo(2.5), repliedAt: daysAgo(1.5) },
+        ...{ units: 10, outcome: "unclear" as const, sender: "[Tên] K2" },
+      }),
+    ];
+    /** Written before any of it is read: whom the rows are for, going up and going down, and once the column is filtered. */
+    const COLUMNS: Record<string, { up: string; down: string; by: string; left: string }> = {
+      Khách: { up: "M M2 M10", down: "M10 M2 M", by: "m2", left: "M2" },
+      // As the words read, not as they are kept: Chưa đi, Chưa rõ, Đã chuyển.
+      "Kết quả": { up: "M2 M10 M", down: "M M10 M2", by: "Chưa rõ", left: "M10" },
+      // Whoever has not answered stands last both ways.
+      "Khách trả lời": { up: "M M10 M2", down: "M10 M M2", by: ">14", left: "M" },
+      "Gửi lúc": { up: "M M2 M10", down: "M10 M2 M", by: "<5", left: "M10" },
+      "Số căn": { up: "M2 M M10", down: "M10 M M2", by: ">=3", left: "M10 M" },
+      "Người gửi": { up: "M M10 M2", down: "M2 M10 M", by: "k2", left: "M10" },
+    };
+    const listed = () =>
+      [...document.querySelectorAll("tbody tr[data-row-id]")]
+        .map((tr) => /\[Tên\] (M\d*)/.exec(tr.textContent ?? "")?.[1])
+        .join(" ");
+    const head = (header: string) =>
+      screen
+        .getAllByRole("columnheader")
+        .find((th) => within(th).queryAllByRole("button", { name: header }).length > 0)!;
+    const sort = async (header: string, way: string) => {
+      const menu = within(head(header)).getAllByRole("button", { name: header })[0]!;
+      await act(async () => {
+        fireEvent.pointerDown(menu, { button: 0, pointerType: "mouse" });
+        fireEvent.mouseDown(menu, { button: 0 });
+        fireEvent.click(menu);
+      });
+      await press(await screen.findByRole("menuitem", { name: way }));
+    };
+    const filter = async (header: string, by: string) => {
+      const box = within(head(header)).queryByRole("textbox");
+      if (box) return act(async () => void fireEvent.change(box, { target: { value: by } }));
+      await press(head(header).querySelector<HTMLElement>('[data-slot="column-filter"] button')!);
+      await press(await screen.findByRole("button", { name: new RegExp(`^${by}( ?\\d+)?$`) }));
+    };
+
+    it("the table names every column", () => {
+      expect(sentColumns().map((c) => c.header)).toEqual(Object.keys(COLUMNS));
+    });
+    it.each(Object.entries(COLUMNS))("«%s»", async (header, { up, down, by, left }) => {
+      draw(three);
+      expect(listed()).toBe("M10 M2 M");
+      await sort(header, "Tăng dần");
+      expect(listed(), `«${header}» going up`).toBe(up);
+      await sort(header, "Giảm dần");
+      expect(listed(), `«${header}» going down`).toBe(down);
+      cleanup();
+      draw(three);
+      await filter(header, by);
+      expect(listed(), `«${header}» filtered by ${by}`).toBe(left);
+    });
+  });
+
   it("opens in the state the sample company was asked for; «Thử lại» brings the rows back and asks no server", async () => {
     const many = Array.from({ length: 9 }, (_, n) =>
       row({ entryId: `e${n}`, buyer: `[Tên] ${n}` }),
@@ -204,7 +269,7 @@ describe("one of them opened", () => {
 
   it("did not go because a unit moved: names that unit, and offers to compose it again", async () => {
     const moved = record(M2, {
-      why: "unit-moved",
+      why: "unit-changed",
       cards: [
         { position: 1, listingId: "l1", code: "S1.03-0703" },
         { position: 2, listingId: "l2", code: "S1.01-1303", moved: "unit-changed" },

@@ -359,15 +359,17 @@ relations:
     to: ConversationCard
     cardinality: one-to-many
     description: >-
-      The unit a message carried (row ZL-7). Written with the message by the same press and gone with it; a message to an
-      owner has one at most.
+      The units a message carried. Written with the message by the same press and gone with it; a message to an owner has
+      one at most (row ZL-7), a message to a buyer up to ten (row ZL-8).
     lifecycle: { via: ConversationCard }
 
   - from: Listing
     name: went_as
     to: ConversationCard
     cardinality: one-to-many
-    description: The messages this unit went in as a card (row ZL-7). What went stays as it went when the unit changes.
+    description: >-
+      The messages this unit went in, to its owner (row ZL-7) or to a buyer (row ZL-8). What went stays as it went when the
+      unit changes.
     lifecycle: { via: ConversationCard }
 
   - from: ConversationEntry

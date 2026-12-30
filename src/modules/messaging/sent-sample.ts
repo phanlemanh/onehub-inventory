@@ -17,7 +17,7 @@ type Plan = { buyer: string; sentAt: string; units: number } & (
   | { outcome: "sending" | "unclear" }
   | { outcome: "delivered"; repliedAt?: string }
   /** `moved`: the numbers of the units that kept it from going. */
-  | { outcome: "not-sent"; why: "unit-moved"; moved: readonly number[] }
+  | { outcome: "not-sent"; why: "unit-changed"; moved: readonly number[] }
   | { outcome: "not-sent"; why: "refused" | "waited"; moved?: undefined }
 );
 
@@ -43,7 +43,7 @@ const PLANS: readonly Plan[] = [
     sentAt: at(11, 19),
     units: 2,
     outcome: "not-sent",
-    why: "unit-moved",
+    why: "unit-changed",
     moved: [2],
   },
   { buyer: "Khách 05", sentAt: at(11, 14, 20), units: 10, outcome: "delivered" },

@@ -2,9 +2,10 @@
 // (_acceptance/gui-can-qua-zalo-cua-san/design.md): how to come to it on the sample company, and the words that must be read there,
 // written by hand from the table and never read from the code. The sample company has no server behind it, so the doors are answered
 // here and nothing leaves the page. Test data only.
-import { expect, type Page, type Route } from "@playwright/test";
+import { expect, type Locator, type Page, type Route } from "@playwright/test";
 
 import { sampleInventoryData } from "../../src/app/(app)/inventory-sample-data";
+import { OWN_PRESS_MS } from "../../src/components/candidate/own-press";
 import { notSendableWhy } from "../../src/modules/sharing";
 import type { UnitsScreen } from "./gui-can-zalo-trang-thai";
 import { stripOf, tickShown } from "./gui-link-chon";
@@ -20,7 +21,10 @@ const NOBODY = { relation: "unknown", missed: false, talked: false, buyer: true 
 type Json = { status?: number; json: unknown };
 /** What the doors answer in a state. An answer may be made from what the page asks. */
 type Doors = {
-  relation?: object;
+  /** How this buyer stands, or how each of them does by now. */
+  relation?: object | ((contactId: string) => object);
+  /** What the day has left, where it is not the whole of it. */
+  offer?: object;
   buyers?: (asked: { words?: string; contactId?: string }) => (typeof M)[];
   /** «Gửi». */
   send?: (route: Route, page: Page) => Promise<Json | "lost" | "never">;
@@ -28,19 +32,26 @@ type Doors = {
   task?: object;
   /** Saving a new buyer. */
   save?: Json;
+  /** A door the states above have no use for: what it answers, or nothing when it is not that one either. */
+  other?: (path: string, method: string) => Json | undefined;
 };
 
 async function answer(page: Page, doors: Doors): Promise<void> {
   const say = (route: Route, { status = 200, json }: Json) => route.fulfill({ status, json });
   await page.route(/\/api\/v1\/(messaging|contacts)(\/|\?|$)/, async (route) => {
     const path = new URL(route.request().url()).pathname.replace("/api/v1", "");
+    const other = doors.other?.(path, route.request().method());
+    if (other) return say(route, other);
     if (path === "/contacts") return say(route, doors.save ?? { status: 500, json: {} });
     if (path === "/messaging/buyers") {
       const buyers = (doors.buyers ?? (() => [M]))(route.request().postDataJSON());
       return say(route, { json: { buyers } });
     }
-    if (path.startsWith("/messaging/relations/"))
-      return say(route, { json: { offer: OFFER, relation: doors.relation ?? FRIEND } });
+    if (path.startsWith("/messaging/relations/")) {
+      const { relation = FRIEND } = doors;
+      const now = typeof relation === "function" ? relation(path.split("/").at(-1)!) : relation;
+      return say(route, { json: { offer: { ...OFFER, ...doors.offer }, relation: now } });
+    }
     if (path.startsWith("/messaging/tasks/"))
       return say(route, { json: doors.task ?? { state: "done" } });
     if (!path.endsWith("/listings")) return say(route, { status: 404, json: {} });
@@ -68,6 +79,8 @@ const units = (n: number): string[] => {
   return CAN_GO.slice(0, n);
 };
 const [FIRST] = units(1) as [string];
+const idOf = (code: string) =>
+  sampleInventoryData().current.find((unit) => String(unit.unitNumber) === code)!.id;
 
 const drawer = (page: Page) => page.locator('[data-slot="record-panel"]').filter({ visible: true });
 const button = (page: Page, name: string | RegExp) =>
@@ -136,6 +149,15 @@ const at = (then: (page: Page) => Promise<unknown>, says: string[], hides?: stri
 
 const RELATION = ["Chưa nhắn được cho khách này.", "Sang «Chép hoặc chia sẻ»"];
 const NO_SEND = ["Gửi 1 căn cho"];
+const INVITED = {
+  state: "asked",
+  at: "2026-12-24T03:00:00.000Z",
+  mine: true,
+  held: true,
+  lookedSince: false,
+};
+/** The brokerage may still invite; the share of its buyers is used up. */
+const NO_INVITES = { buyers: { lookRoom: true, inviteRoom: false, greeting: OFFER.greeting } };
 
 export const DRAWER_STATES: Record<string, UnitsScreen> = {
   "ST-inventory-zalo-not-connected": {
@@ -196,6 +218,26 @@ export const DRAWER_STATES: Record<string, UnitsScreen> = {
   "ST-inventory-zalo-relation · không có Zalo": at(
     (page) => chosen(page, { relation: { ...NOBODY, known: "not-found" } }),
     RELATION,
+    [...NO_SEND, "Kết bạn"],
+  ),
+  "ST-inventory-zalo-relation · đã mời": at(
+    (page) => chosen(page, { relation: { ...FRIEND, relation: "unknown", invitation: INVITED } }),
+    [...RELATION, "Đã mời kết bạn 24/12", "Khách đồng ý thì nhắn được."],
+    NO_SEND,
+  ),
+  "ST-inventory-zalo-relation · không rõ": at(
+    (page) => chosen(page, { relation: { ...FRIEND, relation: "unknown" } }),
+    [...RELATION, "Đã thấy trên Zalo, chưa rõ đã kết bạn chưa.", "Kết bạn"],
+    NO_SEND,
+  ),
+  "ST-inventory-zalo-relation · hết lượt": at(
+    (page) => chosen(page, { relation: { ...FRIEND, relation: "none" }, offer: NO_INVITES }),
+    [...RELATION, "Chưa kết bạn với Zalo của sàn.", "Hôm nay đã hết lượt mời khách kết bạn."],
+    [...NO_SEND, "Kết bạn"],
+  ),
+  "ST-inventory-zalo-relation · bị khoá": at(
+    (page) => chosen(page, { relation: { ...NOBODY, known: "number-changed" } }),
+    [...RELATION, "Số của khách đã đổi. Tìm lại trên Zalo trước khi nhắn."],
     [...NO_SEND, "Kết bạn"],
   ),
   "ST-inventory-zalo-ready": at(
@@ -279,3 +321,167 @@ export const DRAWER_STATES: Record<string, UnitsScreen> = {
     NO_SEND,
   ),
 };
+
+/** What a person does in the drawer without a mouse, by the words of the contract (AC-9); a test asks that the two are the same. */
+export const BY_KEYS = [
+  "chọn khách",
+  "lưu khách",
+  "tìm",
+  "kết bạn",
+  "bỏ căn",
+  "sửa lời nhắn",
+  "gửi",
+] as const;
+type Job = (typeof BY_KEYS)[number];
+/** More stops than the drawer has. */
+const STOPS = 40;
+
+/**
+ * The seven jobs one after the other on the way to one message, by the keyboard alone from the moment the drawer stands open: M is
+ * chosen, then somebody nobody had is saved in their place, looked up, invited, and gets two of the three units under other words.
+ * Gives the jobs done, each once what it came to stood on the screen.
+ */
+export async function sendByKeys(page: Page): Promise<Job[]> {
+  const N = { id: "khach-n", fullName: "[Tên] N" };
+  const talk = { conversationId: "cuoc-n", missed: false, talked: false, buyer: true };
+  let stands: object = { ...NOBODY, known: "never" };
+  let left: { path: string; listingIds: string[]; words: string } | undefined;
+  await open(
+    page,
+    {
+      relation: (contactId) => (contactId === N.id ? stands : FRIEND),
+      save: { status: 201, json: { ...N, ownerListings: [], canEdit: true } },
+      other: (path, method) => {
+        if (path === "/messaging/lookups/contact") {
+          stands = { ...talk, known: "person", relation: "none" };
+          return { status: 201, json: { taskId: "tim" } };
+        }
+        if (path === "/messaging/lookups/tim")
+          return {
+            json: { state: "found", conversationId: "cuoc-n", relation: "none", leftMs: 60_000 },
+          };
+        if (path === "/messaging/invitations" && method === "POST") {
+          stands = { ...talk, known: "person", relation: "friend" };
+          return { status: 201, json: { taskId: "moi" } };
+        }
+        if (path === "/messaging/tasks/moi") return { json: { state: "done", now: "friend" } };
+        return undefined;
+      },
+      send: async (route) => {
+        const { listingIds, words } = route.request().postDataJSON();
+        left = { path: new URL(route.request().url()).pathname, listingIds, words };
+        return { status: 201, json: { taskId: "viec", entryId: "tin" } };
+      },
+    },
+    3,
+  );
+  await page.evaluate(() => {
+    const w = window as unknown as { __pointers: number };
+    w.__pointers = 0;
+    addEventListener("pointerdown", () => (w.__pointers += 1), true);
+  });
+
+  const done: Job[] = [];
+  const here = drawer(page);
+  const key = page.keyboard;
+  const job = async (name: Job, steps: () => Promise<void>) => {
+    await steps();
+    done.push(name);
+  };
+  /** `Shift+Tab` to what stands above: on a wide screen `Tab` goes on out of the drawer, into the grid behind it. */
+  const to = async (name: Job, what: Locator, by: "Tab" | "Shift+Tab" = "Tab") => {
+    await expect(what, `${name}: it is not on the screen`).toBeVisible();
+    const there = () => what.evaluate((el) => el === document.activeElement);
+    for (let i = 0; i < STOPS && !(await there()); i += 1) {
+      await key.press(by);
+      // Out in the grid the drawer gives way to a record, so the way may not even pass there.
+      const inside = await here.evaluate((el) => el.contains(document.activeElement));
+      expect(inside, `${name}: the way to it leads out of the drawer`).toBe(true);
+    }
+    await expect(what, `${name}: the keyboard never came to it`).toBeFocused();
+  };
+  /** Something that came up with a sentence is read first: any sooner the press is still the one before. */
+  const press = async (name: Job, what: Locator, sends = false) => {
+    await to(name, what);
+    if (sends) await page.waitForTimeout(OWN_PRESS_MS + 100);
+    await key.press("Enter");
+  };
+  const act = (name: string) => here.getByRole("button", { name, exact: true });
+  /** Where the keyboard stands once the button that was pressed is gone: on `at`, or on something of the drawer. */
+  const keyboardAt = async (name: Job, at?: Locator) => {
+    const lost = `${name}: the keyboard lost its place`;
+    if (at) return expect.soft(at, lost).toBeFocused();
+    const held = () =>
+      here.evaluate((el) => el !== document.activeElement && el.contains(document.activeElement));
+    await expect.soft.poll(held, lost).toBe(true);
+  };
+
+  await job("chọn khách", async () => {
+    await to("chọn khách", whom(page));
+    await key.type("M");
+    await expect(page.getByRole("option")).toHaveText(["[Tên] M · số đuôi 021"]);
+    await key.press("ArrowDown");
+    await key.press("Enter");
+    await expect(whom(page)).toHaveValue(M.name);
+    await expect(act("Gửi 3 căn cho [Tên] M")).toBeVisible();
+  });
+  await job("lưu khách", async () => {
+    await press("lưu khách", act("Lưu khách mới"));
+    const block = here.locator('[data-slot="save-buyer"]');
+    await keyboardAt("lưu khách", block.getByRole("textbox").nth(0));
+    await to("lưu khách", block.getByRole("textbox").nth(0));
+    await key.type(N.fullName);
+    await to("lưu khách", block.getByRole("textbox").nth(1));
+    await key.type("0900 000 022");
+    const kind = block.getByRole("radio", { name: "Người mua", exact: true });
+    await to("lưu khách", kind);
+    await key.press("Space");
+    await expect(kind).toBeChecked();
+    await press("lưu khách", block.getByRole("button", { name: "Lưu", exact: true }));
+    await expect(whom(page)).toHaveValue(N.fullName);
+    await keyboardAt("lưu khách", whom(page));
+  });
+  await job("tìm", async () => {
+    await press("tìm", act("Tìm trên Zalo").first());
+    await expect(act("Kết bạn")).toBeVisible();
+    await keyboardAt("tìm");
+  });
+  await job("kết bạn", async () => {
+    await press("kết bạn", act("Kết bạn"));
+    await press("kết bạn", act("Gửi lời mời"), true);
+    await expect(act("Gửi 3 căn cho [Tên] N")).toBeVisible();
+    await keyboardAt("kết bạn");
+  });
+  await job("bỏ căn", async () => {
+    await press("bỏ căn", act(`Bỏ căn ${FIRST} khỏi lần gửi`));
+    await expect(act("Gửi 2 căn cho [Tên] N")).toBeVisible();
+    await keyboardAt(
+      "bỏ căn",
+      here.getByRole("button", { name: /^Bỏ căn .+ khỏi lần gửi$/ }).first(),
+    );
+  });
+  const WORDS = "Hai căn này hợp với anh chị.";
+  await job("sửa lời nhắn", async () => {
+    await to("sửa lời nhắn", words(page), "Shift+Tab");
+    await key.press("ControlOrMeta+A");
+    await key.type(WORDS);
+    await expect(page.locator('[data-slot="units-message"]')).toContainText(WORDS);
+  });
+  await job("gửi", async () => {
+    await press("gửi", act("Gửi 2 căn cho [Tên] N"), true);
+    await expect(here.getByText("Đã chuyển 2 căn cho [Tên] N.")).toBeVisible();
+    await keyboardAt("gửi");
+    // The button that was pressed is gone, and the next stop is what came of it.
+    await to("gửi", here.getByRole("link", { name: "Xem ở Đã gửi", exact: true }));
+  });
+
+  expect(left, "not what was on the screen went").toMatchObject({ words: WORDS });
+  expect(left!.path).toBe("/api/v1/messaging/conversations/cuoc-n/listings");
+  const kept = units(3).slice(1).map(idOf);
+  expect(left!.listingIds, "not the units that were left went").toEqual(kept);
+  expect(
+    await page.evaluate(() => (window as unknown as { __pointers: number }).__pointers),
+    "a mouse was used",
+  ).toBe(0);
+  return done;
+}

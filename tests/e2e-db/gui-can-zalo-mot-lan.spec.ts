@@ -78,6 +78,36 @@ test("the drawer is closed as soon as it was pressed: the message goes on its wa
   expect(world.texts()).toEqual([shown]);
 });
 
+test("the service dies once the message has gone, and dies again after it is back: one message, and the drawer says nobody knows", async ({
+  page,
+}) => {
+  const unit = await world.unit();
+  await signInWithCode(page, world.K.email);
+  const M = await world.inTouch(page, 54, world.K);
+  await openDrawer(page, [unit]);
+  await choose(page, M.name);
+  const shown = await willGet(page);
+  // Zalo has it and has not answered yet, so the service dies in the middle of it.
+  at.w.zalo.answerNext("silence");
+  await pressSend(page, 1, M.name);
+  await expect.poll(() => world.texts(), SOON).toEqual([shown]);
+  for (const back of [1, 2]) {
+    await at.w.kill(at.w.services.at(-1)!);
+    at.w.startService();
+    // It is there before it may do anything: what the dead one held is looked at once it is let into the account again.
+    await allOver(at.w);
+    expect(world.texts(), `it went again when the service was back, time ${back}`).toEqual([shown]);
+  }
+  await at.w.pass(61);
+  await expect(
+    drawer(page).getByText(
+      "Chưa rõ tin đã đi chưa. Xem Zalo của sàn trên điện thoại trước khi gửi lại.",
+    ),
+  ).toBeVisible({ timeout: 20_000 });
+  await allOver(at.w);
+  expect(world.texts(), "one press became two messages").toEqual([shown]);
+});
+
 test("Zalo refuses, then says nothing: «Chưa đi» with why, then «Chưa rõ», and nothing goes again by itself", async ({
   page,
 }) => {

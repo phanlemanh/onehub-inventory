@@ -158,6 +158,33 @@ describe("the trial of units sent on the real Zalo", () => {
     },
   );
 
+  // A number has no place on any line, also where the field is one of ours and the rest of its value is right.
+  it.each<[string, Line]>([
+    ["beside the hour", { at: "2026-12-28 08:01:00 UTC (0900000011)" }],
+    ["after the hour", { at: "2026-12-28T08:01:00.000Z 0900000011" }],
+    ["in the version of the library", { adapter: "zca-js@0900000011.0.0" }],
+    ["split over the version of the library", { adapter: "zca-js@090.000.0011" }],
+    ["behind the version of the library", { adapter: "zca-js@2.0.4 0900000011" }],
+  ])("refuses a number %s, and does not repeat it", (_, more) => {
+    const said = problems(with_("ten-units", more), none);
+    expect(said, "it was taken").not.toEqual([]);
+    expect(said.join()).not.toMatch(/900000011|0011/);
+  });
+
+  it("refuses a field said twice, whose first value reading alone would hide", () => {
+    const twice = JSON.stringify(trial()[1]).replace("{", '{"at":"0900000011",');
+    const { lines, broken } = linesOf(`${JSON.stringify(trial()[0])}\n${twice}\n`);
+    expect(lines).toEqual([trial()[0]]);
+    expect(broken).toEqual(["line 2 is not a record"]);
+  });
+
+  it("reads every line as the trial writes it", () => {
+    const text = trial()
+      .map((line) => `${JSON.stringify(line)}\n`)
+      .join("");
+    expect(linesOf(text)).toEqual({ lines: trial(), broken: [] });
+  });
+
   it.each([
     ["half a line", '{"step":"ten-units","phone":"0900000011'],
     ["a bare number", "900000011"],

@@ -286,13 +286,15 @@ export interface Conversation {
   earlierContactIds: Record<string, unknown> | unknown[];
 }
 
-/** The unit a list agent attached to a message to its owner: which unit, the words about it that went with the message, and what the unit was at that press. The owner reads words only, built from the redaction rule. Our own (row ZL-7, decision 0106). */
+export type ConversationCardMoved = "unit-not-active" | "unit-not-ready" | "unit-changed";
+
+/** A unit a message from the brokerage's Zalo carried: which unit, the words about it that went with the message, and what the unit was at that press. A list agent attaches one to a message to its owner (row ZL-7, decision 0106); a message to a buyer carries up to ten (row ZL-8, decision 0108). Whoever gets the message reads words only, built from the redaction rule. Our own. */
 export interface ConversationCard {
   /** id of Company */
   companyId: string;
   /** id of ConversationEntry */
   entryId: string;
-  /** Which card of the message it is. A message to an owner has one. */
+  /** Which card of the message it is. A message to an owner has one; in a message to a buyer it is the number the buyer sees in front of the unit, from 1. */
   position: number;
   /** id of Listing */
   listingId: string;
@@ -300,6 +302,10 @@ export interface ConversationCard {
   text: string;
   /** Two digests of the unit at the press, only to tell whether it is still the same. No door gives it out and no screen shows it. */
   mark: string;
+  /** Whether the message went to a buyer or tenant (row ZL-8). Who may write the card and what is compared follow from it. */
+  forBuyer: boolean;
+  /** On a card to a buyer, why this unit kept the message from going (row ZL-8). Written by the database as it refuses the message; the people of the brokerage read it, the Zalo service is not told. */
+  moved?: ConversationCardMoved;
 }
 
 export type ConversationEntryKind = "in" | "out" | "note" | "assign" | "confirm";

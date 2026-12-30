@@ -5,8 +5,12 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { useSyncExternalStore } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { typedColumn } from "@/components/candidate/column-kind";
+import { DataRegion } from "@/components/candidate/data-region";
 import { useRowPick } from "@/components/candidate/row-pick";
+import { FRAME_COPY } from "@/components/templates/frame-copy";
 import type { Role } from "@/generated/ontology";
+import { ROLES } from "@/modules/identity";
 import { SessionRoles } from "@/modules/identity/ui";
 import type { RelationView, ZaloPeople as Read } from "@/modules/messaging/relation";
 import { SendToCustomers } from "@/modules/messaging/ui";
@@ -19,6 +23,7 @@ import { InventorySend, SEND_COPY } from "@/modules/sharing/ui";
 
 import { pressesKeepTime } from "./event-clock";
 import { pageSend, ruleText, sendListing } from "./support/send-units";
+import { tallGridViewport } from "./virtual-viewport";
 
 pressesKeepTime();
 vi.mock("@/components/templates/notify", () => ({ notifyResult: vi.fn() }));
@@ -131,6 +136,28 @@ function Grid() {
   );
 }
 
+const COLUMNS = [typedColumn({ field: "Listing.unitNumber", header: "Căn" })];
+/** The grid of the page with its record beside it: what the drawer really stands in on a wide screen. */
+function WideGrid() {
+  const pick = useRowPick()!;
+  return (
+    <>
+      <button onClick={() => pick.toggle("u1")}>tích 0703</button>
+      {pick.strip}
+      <DataRegion
+        title="Vùng"
+        columns={COLUMNS}
+        rows={LISTINGS.map(({ id }) => ({ id, "Listing.unitNumber": PAGE.units[id]?.code ?? id }))}
+        status="ready"
+        record={{
+          render: (row) => ({ title: row.id, body: <p data-testid="record">{row.id}</p> }),
+          draft: () => pick.draft ?? { title: "", body: null },
+        }}
+      />
+    </>
+  );
+}
+
 const pass = async (ms = 500) => {
   // The digest is made outside the clock of the test.
   for (let n = 0; n < 4; n += 1) {
@@ -160,15 +187,19 @@ const write = (value: string) => fireEvent.change(words(), { target: { value } }
 const willGet = () => panel().querySelector('[data-slot="units-message"]')!.textContent;
 const sent = () => door.to(SEND).map(({ body }) => body!);
 
-async function page(role: Role, people: Read | null, codes: string[], plain = false) {
+async function page(
+  role: Role,
+  people: Read | null,
+  codes: string[],
+  plain = false,
+  grid = <Grid />,
+) {
   const Send = plain ? InventorySend : SendToCustomers;
   const shown = render(
     <InboxDrafts owner="me">
       <SessionRoles roles={[role]}>
         <ZaloPeople people={people}>
-          <Send {...PAGE}>
-            <Grid />
-          </Send>
+          <Send {...PAGE}>{grid}</Send>
         </ZaloPeople>
       </SessionRoles>
     </InboxDrafts>,
@@ -341,6 +372,105 @@ describe("two lanes, one message", () => {
   });
 });
 
+describe("the other lane is opened while a message is on its way (E2)", () => {
+  const COPY = "Chép hoặc chia sẻ";
+  const GO = "Gửi 1 căn cho [Tên] M";
+  const going = async (typed?: string) => {
+    answers["GET /tasks/t"] = { state: "going" };
+    await page("BuyerAgent", CONNECTED, ["0703"]);
+    await choose("[Tên] M");
+    const sample = words().value;
+    if (typed) write(typed);
+    await click(button(GO));
+    expect(foot(), "the scene: it is not on its way").toBe("Đang gửi…");
+    return sample;
+  };
+  const goes = async (state = "done") => {
+    answers["GET /tasks/t"] = { state, ...(state === "not-done" && { why: "refused" }) };
+    await pass(4_000);
+  };
+
+  it.each([
+    ["the words the drawer opened with", undefined],
+    ["words of their own", "Chị xem"],
+  ])("sent with %s: what is typed there since stays", async (_, typed) => {
+    await going(typed);
+    await click(tab(COPY));
+    write("Riêng cho nhóm");
+    await goes();
+    expect(words().value, "what was typed meanwhile is gone").toBe("Riêng cho nhóm");
+    await click(tab("Zalo của sàn"));
+    expect(words().value, "what was typed meanwhile is gone").toBe("Riêng cho nhóm");
+    expect(foot(), "what became of the message is not said").toContain("Đã chuyển 1 căn");
+  });
+
+  it("nothing typed there: the words that went are put away, and can be taken back", async () => {
+    const sample = await going("Chị xem");
+    await click(tab(COPY));
+    await goes();
+    expect(words().value, "the words of a message that went are still there").toBe(sample);
+    await click(tab("Zalo của sàn"));
+    await click(button("Lấy lại lời vừa viết"));
+    expect(words().value, "the words put away cannot be taken back").toBe("Chị xem");
+  });
+
+  it("nothing typed there, and it did not go: its words stay", async () => {
+    await going("Chị xem");
+    await click(tab(COPY));
+    await goes("not-done");
+    expect(words().value, "the words of a message that did not go are gone").toBe("Chị xem");
+  });
+
+  it("the same words, by now to nobody: they stay", async () => {
+    await going("Chị xem");
+    await act(
+      async () =>
+        void fireEvent.change(screen.getByRole<HTMLInputElement>("combobox"), {
+          target: { value: "" },
+        }),
+    );
+    write("Chị xem");
+    await click(tab(COPY));
+    await goes();
+    expect(words().value, "words written to nobody yet were taken").toBe("Chị xem");
+  });
+
+  it.each([
+    ["the words the drawer opened with", undefined, undefined],
+    ["words of their own", "Chị xem", undefined],
+    ["words changed there since", "Chị xem", "Riêng cho nhóm"],
+    ["the first words, changed there since", undefined, "Riêng cho nhóm"],
+  ])("refused with %s: that is said on coming back", async (_, typed, since) => {
+    let answer = (_: Awaited<Answers[string]>) => {};
+    const later = new Promise((done) => (answer = done));
+    answers[SEND] = (() => later) as unknown as Answers[string];
+    await page("BuyerAgent", CONNECTED, ["0703"]);
+    await choose("[Tên] M");
+    if (typed) write(typed);
+    await click(button(GO));
+    expect(foot(), "the scene: it is not on its way").toBe("Đang gửi…");
+    await click(tab(COPY));
+    if (since) write(since);
+    answer({ httpStatus: 409, why: "locked" });
+    await pass(4_000);
+    await click(tab("Zalo của sàn"));
+    const said = "Chưa nhắn được cho khách này." + "Sang «Chép hoặc chia sẻ»";
+    expect(foot(), "nothing went, and nobody says so").toBe(said);
+    write("Chị xem ạ");
+    expect(foot(), "said above a button that works").not.toContain("Chưa nhắn được");
+    button(GO);
+  });
+
+  it("the same words, by now to another buyer: they stay", async () => {
+    await going("Chị xem");
+    await choose("[Tên] M2");
+    write("Chị xem");
+    await click(tab(COPY));
+    await goes();
+    expect(words().value, "the words to another buyer were taken").toBe("Chị xem");
+  });
+});
+
 describe("a message composed again (E3)", () => {
   const card = (position: number, listingId: string, code: string, moved?: string) => ({
     ...{ position, listingId, code },
@@ -352,7 +482,7 @@ describe("a message composed again (E3)", () => {
     ...{
       units: cards.length,
       outcome: "not-sent",
-      why: "unit-moved",
+      why: "unit-changed",
       text: "x",
       words: "x",
       cards,
@@ -498,6 +628,24 @@ describe("a message composed again (E3)", () => {
     },
   );
 
+  it.each(ROLES)(
+    "%s: the button stands exactly for whoever it opens the drawer for",
+    async (role) => {
+      answers[ONE] = message(card(1, "u1", "0703"));
+      const drawn = render(
+        <SessionRoles roles={[role]}>
+          <ComposeAgain entryId="e 1" size="sm" />
+        </SessionRoles>,
+      );
+      const stands = screen.queryByRole("link", { name: "Soạn lại" }) !== null;
+      drawn.unmount();
+      await come(role);
+      expect(stands, "a button that leads nowhere, or no way to a drawer that opens").toBe(
+        panel() !== null,
+      );
+    },
+  );
+
   it.each(["ListAgent", "CompanyAdmin"] as const)(
     "%s, who may not send: not even asked for",
     async (role) => {
@@ -507,4 +655,61 @@ describe("a message composed again (E3)", () => {
       expect(panel()).toBeNull();
     },
   );
+});
+
+describe("the keyboard goes out of the drawer, into the grid beside it", () => {
+  const TYPED = "Căn này hợp với anh chị.";
+  const question = () => screen.queryByRole("alertdialog", { name: FRAME_COPY.discard.title });
+  const record = () => screen.queryByTestId("record")?.textContent;
+  beforeEach(() => {
+    tallGridViewport();
+    Element.prototype.scrollIntoView ??= () => {};
+    vi.stubGlobal("innerWidth", 1440);
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      ...{ matches: false, media: query, onchange: null, dispatchEvent: () => false },
+      ...{ addEventListener: () => {}, removeEventListener: () => {} },
+    }));
+  });
+  const open = async () => {
+    await page("BuyerAgent", CONNECTED, [], false, <WideGrid />);
+    await click(screen.getByText("tích 0703"));
+    await openDrawer(1);
+    await choose("[Tên] M");
+  };
+  /** `Tab` past the last button of the drawer comes to the grid, which takes the next one as a step to a unit. */
+  const tabIntoTheGrid = async () => {
+    const grid = screen.getByRole("grid", { name: "Vùng" });
+    act(() => grid.focus());
+    await act(async () => void fireEvent.keyDown(document.activeElement!, { key: "Tab" }));
+    // A question is read first: its answer that drops something takes no press made as it comes up.
+    await pass(1_000);
+  };
+
+  it("words nobody has sent: it asks; who stays has the drawer and the words as they were", async () => {
+    await open();
+    write(TYPED);
+    for (const time of ["the first time", "after staying once"]) {
+      await tabIntoTheGrid();
+      expect(question(), `the words were dropped without asking, ${time}`).not.toBeNull();
+      expect(record(), "the record took the place of the drawer before the answer").toBeUndefined();
+      await click(button(FRAME_COPY.discard.stay));
+      expect(question()).toBeNull();
+      expect(words().value, "staying lost the words").toBe(TYPED);
+      expect(
+        screen.queryByRole("button", { name: "Gửi 1 căn cho [Tên] M" }),
+        "staying lost the buyer",
+      ).not.toBeNull();
+    }
+    await tabIntoTheGrid();
+    await click(button(FRAME_COPY.discard.discard));
+    expect(record(), "leaving did not go on to the unit").toBeDefined();
+    expect(sent(), "a message went by itself").toEqual([]);
+  });
+
+  it("words nobody has touched: the record of the unit comes at once", async () => {
+    await open();
+    await tabIntoTheGrid();
+    expect(question(), "asked though nothing would be lost").toBeNull();
+    expect(record(), "the grid did not take the step").toBeDefined();
+  });
 });

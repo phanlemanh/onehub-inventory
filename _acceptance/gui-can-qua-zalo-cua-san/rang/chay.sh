@@ -29,7 +29,7 @@ unit() {
     E2) echo "tests/$G-chu.test.ts tests/$G-gui.test.ts tests/$G-loi-gui.test.tsx tests/$G-ma-bam.test.ts src/modules/messaging/ui/inbox/inbox-screen.test.tsx" ;;
     E3) echo "tests/$G-gui.test.ts tests/$G-loi-gui.test.tsx tests/$G-ngan.test.tsx tests/$G-soan-lai.test.tsx src/modules/messaging/ui/inbox/entry.test.tsx src/modules/messaging/ui/inbox/inbox-screen.test.tsx src/modules/messaging/ui/inbox/use-inbox.test.tsx src/modules/messaging/ui/inbox/write-box.test.tsx" ;;
     E4) echo "tests/$G-chon-khach.test.tsx tests/$G-loi-gui.test.tsx" ;;
-    E5) echo "tests/$G-luu-khach.test.tsx" ;;
+    E5) echo "tests/$G-luu-khach.test.tsx tests/$G-con-tro.test.tsx" ;;
     # Row 16a's own files run again, unchanged: a brokerage without Zalo has the drawer of before.
     E6) echo "tests/$G-gia-doi.test.tsx tests/$G-gui.test.ts tests/$G-loi-gui.test.tsx tests/$G-ma-bam.test.ts tests/$G-ngan.test.tsx tests/chep-cho-khach-anh.test.ts tests/chep-cho-khach-cua-chep.test.ts tests/chep-cho-khach-luat-an.test.ts tests/chep-cho-khach-ngan.test.tsx tests/chep-cho-khach-nut-dien-thoai.test.ts" ;;
     E7) echo "tests/$G-da-gui.test.tsx tests/$G-soan-lai.test.tsx tests/chep-cho-khach-trinh-don.test.ts" ;;

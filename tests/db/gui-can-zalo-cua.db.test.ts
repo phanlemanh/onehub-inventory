@@ -4,6 +4,9 @@ import { randomUUID } from "node:crypto";
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { PUBLIC_UNIT_WORDS } from "@/app/(app)/public-unit-words";
+import { withCompany } from "@/modules/identity/with-company";
+import { createSendUnitsHandlers } from "@/modules/messaging/send-units-http";
 import { tabOwner, TAB_OWNER } from "@/modules/messaging/tab-owner";
 import { unitsMessage } from "@/modules/sharing";
 
@@ -169,6 +172,49 @@ describe("a body the door does not take", () => {
     const fits = await d.press("K", w.conversations.M, units, { words: "a".repeat(room) });
     expect(fits.status).toBe(200);
     expect((await entryOf(fits.body.entryId!)).text).toHaveLength(2_000);
+  });
+});
+
+describe("a press without a person, or for more than one buyer", () => {
+  it("nobody is signed in: the door says so, and the database is not asked", async () => {
+    const asked = vi.fn();
+    const { send } = createSendUnitsHandlers({
+      door: async () => "unauthenticated",
+      withCompany: asked,
+    });
+    const body = { requestId: randomUUID(), listingIds: three(), words: WORDS };
+    const said = await send(
+      new Request("http://127.0.0.1:3485/api/v1/x", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ ...body, digest: "0".repeat(64) }),
+      }),
+      w.conversations.M,
+      PUBLIC_UNIT_WORDS,
+    );
+    expect(said.status, "a press of nobody was let in").toBe(401);
+    expect(asked).not.toHaveBeenCalled();
+    await nothingStored();
+  });
+
+  /** The statement that stores a message, under the API role, without the door in front of it. */
+  const written = (userId: string, conversationId: unknown): Promise<string> =>
+    withCompany(w.pool, { userId, companyId: w.A }, async (c) => {
+      const task = { kind: "send-text", requestId: randomUUID(), text: "[lời]", author: "[Tên]" };
+      const { rows: said } = await c.query("select app.messaging_place_task($1::jsonb) as r", [
+        JSON.stringify({ ...task, conversationId }),
+      ]);
+      return (said[0] as { r: { why?: string } }).r.why ?? "stored";
+    }).catch((error: { code?: string }) => String(error.code));
+  it.each<[string, () => [string, unknown], string]>([
+    ["nobody", () => ["", w.conversations.M], "42501"],
+    ["two buyers", () => [w.id[PERSON.T], [w.conversations.M, w.conversations.Q]], "22P02"],
+    ["a group", () => [w.id[PERSON.T], "nhom-1"], "22P02"],
+  ])("%s, at the statement itself: refused, and nothing is stored", async (who, press, code) => {
+    expect(await written(...press()), `the statement took a press of ${who}`).toBe(code);
+    await nothingStored();
+    // The same statement takes a press of one person for one buyer: what refused was not the way it was asked here.
+    expect(await written(w.id[PERSON.T], w.conversations.M)).toBe("stored");
   });
 });
 

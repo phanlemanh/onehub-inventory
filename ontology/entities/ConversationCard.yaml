@@ -1,8 +1,9 @@
 name: ConversationCard
 description: >-
-  The unit a list agent attached to a message to its owner: which unit, the words about it that went with the message, and
-  what the unit was at that press. The owner reads words only, built from the redaction rule. Our own (row ZL-7,
-  decision 0106).
+  A unit a message from the brokerage's Zalo carried: which unit, the words about it that went with the message, and what the
+  unit was at that press. A list agent attaches one to a message to its owner (row ZL-7, decision 0106); a message to a
+  buyer carries up to ten (row ZL-8, decision 0108). Whoever gets the message reads words only, built from the redaction
+  rule. Our own.
 reso: none (our own)
 
 properties:
@@ -13,7 +14,9 @@ properties:
     required: true
     default: 1
     display: none
-    description: Which card of the message it is. A message to an owner has one.
+    description: >-
+      Which card of the message it is. A message to an owner has one; in a message to a buyer it is the number the buyer
+      sees in front of the unit, from 1.
   listingId: { type: ref, target: Listing, required: true, display: none }
   text:
     type: text
@@ -27,6 +30,19 @@ properties:
     description: >-
       Two digests of the unit at the press, only to tell whether it is still the same. No door gives it out and no
       screen shows it.
+  forBuyer:
+    type: boolean
+    required: true
+    default: false
+    display: none
+    description: Whether the message went to a buyer or tenant (row ZL-8). Who may write the card and what is compared follow from it.
+  moved:
+    type: enum
+    values: [unit-not-active, unit-not-ready, unit-changed]
+    display: none
+    description: >-
+      On a card to a buyer, why this unit kept the message from going (row ZL-8). Written by the database as it refuses the
+      message; the people of the brokerage read it, the Zalo service is not told.
 
 rules:
   - id: card-from-the-redaction-rule
@@ -36,18 +52,30 @@ rules:
     implemented_in: src/modules/sharing/unit-card.ts
   - id: card-only-of-ones-own-unit
     description: >-
-      Only a list agent attaches one, only a unit in their own name whose owner is the person of the conversation, on
-      offer and ready to send. The database asks again as the row is written.
+      To an owner, only a list agent attaches one, only a unit in their own name whose owner is the person of the
+      conversation, on offer and ready to send. The database asks again as the row is written.
     implemented_in: db/migrations/081_hop_thu_the_can_va_anh_chu_gui.sql
+  - id: card-to-a-buyer-by-who-may-send-units
+    description: >-
+      To a buyer or tenant, whoever may send units (`sendListings`) to that person, and only units they can read, whoever
+      keeps them (row ZL-8). The database asks again as the row is written.
+    implemented_in: db/migrations/086_hoi_khach_mot_lan.sql
+  - id: up-to-ten-units-in-one-message
+    description: >-
+      A message to a buyer carries up to ten units, numbered from 1 in the order they were ticked, and none that was
+      removed (row ZL-8).
+    implemented_in: db/migrations/086_gui_can_qua_zalo.sql
   - id: nothing-goes-that-is-not-what-was-seen
     description: >-
       The unit is compared with the mark at the press, and its own row once more when the service takes the message. A
-      difference stops the message, and nothing puts a new card in by itself.
+      difference stops the message, and nothing puts a new card in by itself. In a message to a buyer one unit that
+      differs stops the whole message; who keeps the unit and who owns it do not count there (row ZL-8).
     implemented_in: db/migrations/081_hop_thu_the_can_va_anh_chu_gui.sql
 
 not_set:
   # Written with the message by the press on send; the mark and the words are read by the server, not taken from the browser.
-  system: [companyId, entryId, position, listingId, text, mark]
+  # Whose message it is comes from the door that was called; why it did not go is written by the database.
+  system: [companyId, entryId, position, listingId, text, mark, forBuyer, moved]
 
 vong_doi:
   them: { co: attachUnitCard }

@@ -78,6 +78,20 @@ describe("the units of one message", () => {
     });
     expect(await linesOf()).toBe(before);
   });
+
+  it("2.001 characters written straight into the table: refused by its own rule; 2.000 are stored", async () => {
+    const write = (length: number) =>
+      store(w, "K", w.conversations.M, cardsOf(w.ready.slice(0, 1)), {
+        ...{ as: "owner", text: "a".repeat(length) },
+      });
+    const before = await linesOf();
+    expect(await write(2_001), "the database took a message too long to go").toEqual({
+      refused: "23514",
+      by: "conversation_entries_text",
+    });
+    expect(await linesOf()).toBe(before);
+    expect(await write(2_000)).toEqual({ entry: expect.any(String) });
+  });
 });
 
 describe("who may store them", () => {

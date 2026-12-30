@@ -34,23 +34,25 @@ export const PATHS = [
 /** At each the owner counts the messages that came: to the buyer's phone at the first two, to the brokerage's at the last. */
 export const STEPS = ["three-units", "ten-units", "answered"];
 const FIELDS = new Set(["step", "at", "result", "received", "adapter", "commit"]);
-/** A rehearsal with the fake Zalo writes another name here. */
-const ADAPTER = /^zca-js@\d+\.\d+\.\d+$/;
+/** A rehearsal with the fake Zalo writes another name here. The parts are short: a telephone number does not fit in them. */
+const ADAPTER = /^zca-js@\d{1,2}\.\d{1,2}\.\d{1,2}$/;
 const GOOD = "đạt";
 const RESULTS = new Set([GOOD, "không đạt"]);
+
+/** The hour as the trial writes it, to the letter: Date.parse alone passes over whatever stands in brackets beside it. */
+const isHour = (at) => typeof at === "string" && !Number.isNaN(Date.parse(at)) && new Date(at).toISOString() === at;
 
 /** What is wrong with one line; `before` is the line above it. */
 function wrongIn(line, before) {
   const { step } = line;
-  const at = Date.parse(line.at);
   const said = [];
   for (const field of Object.keys(line)) if (!FIELDS.has(field)) said.push("a field nobody asked for");
   if (line.result !== GOOD) said.push(RESULTS.has(line.result) ? `«${line.result}»` : "no result");
   if (!ADAPTER.test(line.adapter)) said.push("not the real library");
   // The number itself is not repeated: a phone number is a number too.
   if (line.received !== 1) said.push("the phone did not get exactly one");
-  if (Number.isNaN(at)) said.push("no hour");
-  else if (before && at < Date.parse(before.at)) said.push("before the step above it");
+  if (!isHour(line.at)) said.push("no hour");
+  else if (before && Date.parse(line.at) < Date.parse(before.at)) said.push("before the step above it");
   return said.map((words) => `${step}: ${words}`);
 }
 
@@ -72,7 +74,8 @@ export function problems(lines, changed) {
 }
 
 /**
- * The lines of the log, and which ones cannot be read. Such a line is named by its place only: whatever is on it may be a number.
+ * The lines of the log, and which ones cannot be read: a line has to be written as the trial writes it, for of a field said twice
+ * reading alone keeps the last and hides the first. Such a line is named by its place only: whatever is on it may be a number.
  */
 export function linesOf(text) {
   const lines = [];
@@ -85,7 +88,7 @@ export function linesOf(text) {
     } catch {
       // Named below, like any other line that is no record: the parser's own words would repeat the line.
     }
-    if (line && typeof line === "object" && !Array.isArray(line)) lines.push(line);
+    if (line && typeof line === "object" && !Array.isArray(line) && JSON.stringify(line) === raw) lines.push(line);
     else broken.push(`line ${i + 1} is not a record`);
   }
   return { lines, broken };

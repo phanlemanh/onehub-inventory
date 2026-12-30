@@ -1,7 +1,9 @@
 // Row ZL-8 (gui-can-qua-zalo-cua-san, AC-1, AC-2): what the drawer shows, what «Chép tất cả» copies and what the brokerage's Zalo
 // sends are one string, built in one place, and the browser and the server give it the same digest.
 import { webcrypto } from "node:crypto";
+import { readdirSync, readFileSync } from "node:fs";
 
+import ts from "typescript";
 import { describe, expect, it, vi } from "vitest";
 
 import { PUBLIC_UNIT_WORDS } from "@/app/(app)/public-unit-words";
@@ -69,6 +71,110 @@ describe("the text of a message", () => {
     expect(MAX_UNITS_IN_MESSAGE).toBe(10);
     expect(MAX_MESSAGE_CHARS).toBe(2_000);
     expect(message.length).toBeLessThanOrEqual(MAX_MESSAGE_CHARS);
+  });
+});
+
+/** The code of the product by file, without its tests. */
+const SOURCES = new Map(
+  readdirSync("src", { recursive: true, encoding: "utf8" })
+    .filter((file) => /\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file))
+    .map((file) => [`src/${file}`, readFileSync(`src/${file}`, "utf8")] as [string, string]),
+);
+function walk(file: string, text: string, see: (node: ts.Node) => void): void {
+  const visit = (node: ts.Node): void => (see(node), ts.forEachChild(node, visit));
+  visit(ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true));
+}
+const calledName = (node: ts.CallExpression) => node.expression.getText().split(".").at(-1)!;
+
+/** The files that use the rule writing the text of a unit; a name only brought in or handed on writes nothing. */
+function writersOfUnits(sources: Map<string, string>): string[] {
+  return [...sources].flatMap(([file, text]) => {
+    let uses = false;
+    if (text.includes("publicUnitText"))
+      walk(file, text, (node) => {
+        uses ||=
+          ts.isIdentifier(node) &&
+          node.text === "publicUnitText" &&
+          !ts.isImportSpecifier(node.parent) &&
+          !ts.isExportSpecifier(node.parent) &&
+          !ts.isFunctionDeclaration(node.parent);
+      });
+    return uses ? [file] : [];
+  });
+}
+
+/** What places a message for a person, at the server and in the browser. */
+const PLACES = ["placeTask", "placedAs", "sendUnits", "sendUnitsAgain", "resendUnits"];
+const REPEATS = /^(map|forEach|flatMap|filter|reduce|some|every|from)$/;
+/** The files where one of them, or a function of the file that comes to one, is called from a loop. */
+function placersInLoops(sources: Map<string, string>): string[] {
+  return [...sources].flatMap(([file, text]) => {
+    if (!PLACES.some((name) => text.includes(name))) return [];
+    const placing = new Set(PLACES);
+    let looped = false;
+    // Again while a function of the file turns out to place a message: what calls it does too.
+    for (let before = -1; before !== placing.size;) {
+      before = placing.size;
+      walk(file, text, (node) => {
+        const isCall = ts.isCallExpression(node) && placing.has(calledName(node));
+        const isHandedOn =
+          ts.isIdentifier(node) &&
+          placing.has(node.text) &&
+          ts.isCallExpression(node.parent) &&
+          node.parent.expression !== node;
+        if (!isCall && !isHandedOn) return;
+        for (let at: ts.Node = node; at.parent; at = at.parent) {
+          const by = at.parent;
+          looped ||=
+            ts.isIterationStatement(by, false) ||
+            (ts.isCallExpression(by) && by.expression !== at && REPEATS.test(calledName(by)));
+          if (ts.isFunctionDeclaration(by) && by.name) placing.add(by.name.text);
+          if (
+            ts.isVariableDeclaration(by) &&
+            (ts.isArrowFunction(at) || ts.isFunctionExpression(at))
+          )
+            placing.add(by.name.getText());
+        }
+      });
+    }
+    return looped ? [file] : [];
+  });
+}
+
+describe("the source of the product", () => {
+  it("writes the text of a unit in one place", () => {
+    expect(SOURCES.size).toBeGreaterThan(300);
+    expect(writersOfUnits(SOURCES), "the text of a unit is written in a second place").toEqual([
+      "src/modules/sharing/customer-copy.ts",
+    ]);
+  });
+
+  it("places no message from a loop", () => {
+    for (const name of PLACES)
+      expect(
+        [...SOURCES.values()].some((text) => text.includes(`${name}(`)),
+        `nothing is called ${name} any more`,
+      ).toBe(true);
+    expect(placersInLoops(SOURCES), "a message is placed from a loop").toEqual([]);
+  });
+
+  it.each([
+    ["for each unit", "for (const id of ids) await sendUnits(ask, presses, { ...what, id });"],
+    ["for each buyer", "buyers.map((b) => placeTask(client, { ...task, to: b }));"],
+    ["while some are left", "while (left.length) await feed.resendUnits(left.pop());"],
+    [
+      "through a function",
+      "const one = (b) => placedAs(client, b); buyers.forEach((b) => one(b));",
+    ],
+    ["handed on by name", "function one(b) { return sendUnits(b); } Promise.all(buyers.map(one));"],
+  ])("a loop is seen: %s", (_, line) => {
+    expect(placersInLoops(new Map([["a.ts", line]]))).toEqual(["a.ts"]);
+  });
+
+  it("a press of its own is no loop, and neither is a loop beside it", () => {
+    const line =
+      "for (const id of ids) see(id); const press = () => sendUnits(ask, presses, what);";
+    expect(placersInLoops(new Map([["a.ts", line]]))).toEqual([]);
   });
 });
 

@@ -45,6 +45,12 @@ beforeAll(async () => {
     [listing, w.A, free[0]!.upi],
   );
   await rows(w, "update catalog_units set floor = '12' where unit_key = $1", [unit.unit_key]);
+  await rows(
+    w,
+    `insert into import_runs (id, company_id, imported_by, list_agent_user_id, file_name, signature, row_count)
+     values (gen_random_uuid(), $1, $2, $2, 'bang.xlsx', '{ma can}', 1)`,
+    [w.A, w.id[PERSON.D]],
+  );
   units = [w.ready[0]!, listing, w.ready[2]!];
   seen = await d.shown(PERSON.K, units);
   expect(seen).toHaveLength(3);
@@ -59,7 +65,9 @@ const columnsOf = async (table: string) =>
       [table],
     )
   ).map(({ c }) => c);
-/** Runs `during` with this row changed by `sql`, then puts the row back. */
+/** The row as it is: what every case that changes something is compared with. */
+const AS_IT_IS = "version = version";
+/** Runs `during` with this row changed by `sql`, then puts the row back. A change that leaves the row as it was measures nothing. */
 async function changed<T>(
   table: string,
   key: string,
@@ -76,6 +84,12 @@ async function changed<T>(
   await rows(w, free);
   try {
     await rows(w, `update ${table} set ${sql} where ${key} = $1`, [id]);
+    const { same } = await one<{ same: boolean }>(
+      w,
+      `select to_jsonb(t) = $2::jsonb as same from ${table} t where ${key} = $1`,
+      [id, JSON.stringify(kept.row)],
+    );
+    expect(same && sql !== AS_IT_IS, `nothing changed: ${table} set ${sql}`).toBe(false);
     return await during();
   } finally {
     const names = (
@@ -136,8 +150,8 @@ const LISTING_COUNTS: Walk = {
 const LISTING_SILENT: Record<string, string> = {
   close_price: "close_price = 1",
   close_date: "close_date = current_date",
-  withdrawn_reason: "withdrawn_reason = null",
-  fee_inclusion: "fee_inclusion = null",
+  withdrawn_reason: "withdrawn_reason = 'unreachable'",
+  fee_inclusion: "fee_inclusion = 'Included'",
   financing: "financing = 'x'",
   custom_fields: `custom_fields = '{"x": "y"}'`,
   list_agent_user_id:
@@ -149,20 +163,20 @@ const LISTING_SILENT: Record<string, string> = {
   created_at: "created_at = now() - interval '9 days'",
   updated_at: "updated_at = now()",
   price_set_at: "price_set_at = now()",
-  import_run_id: "import_run_id = null",
-  removed_by: "removed_by = null",
+  import_run_id:
+    "import_run_id = (select id from import_runs where company_id = listings.company_id limit 1)",
   lot_size_area: typed("lot_size_area", "100"),
   building_area_total: typed("building_area_total", "100"),
   lot_width: typed("lot_width", "5"),
   lot_depth: typed("lot_depth", "20"),
-  lot_shape: "lot_shape = null",
-  road_frontage_type: "road_frontage_type = null",
+  lot_shape: typed("lot_shape", "'Irregular'"),
+  road_frontage_type: typed("road_frontage_type", "'Car Alley'"),
   road_width: typed("road_width", "6"),
   open_sides: typed("open_sides", "2"),
   stories: typed("stories", "3"),
 };
-/** Never another value of the same unit. */
-const LISTING_ITSELF = ["id", "company_id"];
+/** Never another value of the same unit; `removed_by` changes with `removed_at` only, so that case above is its own too. */
+const LISTING_ITSELF = ["id", "company_id", "removed_by"];
 const CATALOG_COUNTS: Walk = {
   living_area: ["living_area = 191.5", "changed"],
   floor: ["floor = '2'", "changed"],
@@ -173,16 +187,17 @@ const CATALOG_COUNTS: Walk = {
 const CATALOG_SILENT: Record<string, string> = {
   unit_number: "unit_number = '9999'",
   stories: "stories = 3",
-  finish_level: "finish_level = null",
-  lot_position: "lot_position = null",
-  low_rise_type: "low_rise_type = null",
+  finish_level: "finish_level = case when finish_level = 'Shell' then 'Finished' else 'Shell' end",
+  lot_position:
+    "lot_position = case when lot_position = 'Corner' then 'Interior' else 'Corner' end",
+  low_rise_type: "low_rise_type = case when low_rise_type = 'Quad' then 'Detached' else 'Quad' end",
   lot_size_area: "lot_size_area = 100",
   building_area_total: "building_area_total = 100",
   lot_width: "lot_width = 5",
   lot_depth: "lot_depth = 20",
-  lot_shape: "lot_shape = null",
+  lot_shape: "lot_shape = 'Irregular'",
   street_name: "street_name = 'Đường khác'",
-  road_frontage_type: "road_frontage_type = null",
+  road_frontage_type: "road_frontage_type = 'Car Alley'",
   road_width: "road_width = 6",
   open_sides: "open_sides = 2",
   street_number: "street_number = '9'",
@@ -220,8 +235,14 @@ describe("before the press", () => {
     ).toEqual([...(await columnsOf("catalog_units"))].sort());
   });
 
+  it("a change that changes nothing is named, so no column passes unmeasured", async () => {
+    const twice = "fee_inclusion = fee_inclusion";
+    await expect(after("listings", "id", listing, twice)).rejects.toThrow(
+      `nothing changed: listings set ${twice}`,
+    );
+  });
   it("nothing changed: it goes", async () => {
-    expect(await after("listings", "id", listing, "version = version")).toBe("goes");
+    expect(await after("listings", "id", listing, AS_IT_IS)).toBe("goes");
   });
   it.each(Object.entries(LISTING_COUNTS))("the listing's %s stops it", async (_, [sql, says]) => {
     expect(await after("listings", "id", listing, sql)).toBe(says);
@@ -315,7 +336,7 @@ describe("while the message waits for the service", () => {
   };
 
   it("nothing changed: it goes", async () => {
-    expect(await waiting("listings", "id", listing, "version = version")).toMatchObject(GOES);
+    expect(await waiting("listings", "id", listing, AS_IT_IS)).toMatchObject(GOES);
   });
   it.each([
     ...Object.entries(LISTING_COUNTS),
@@ -332,7 +353,13 @@ describe("while the message waits for the service", () => {
     ).toMatchObject(GOES);
   });
   it("what the catalog says of it goes with the words that were seen", async () => {
-    for (const [sql] of Object.values(CATALOG_COUNTS))
+    const counts = Object.entries(CATALOG_COUNTS).map(([column, [change]]) => [column, change]);
+    const walk = [...counts, ...Object.entries(CATALOG_SILENT)] as [string, string][];
+    expect(
+      walk.map(([column]) => column).sort(),
+      "a column of the catalog is not changed while the message waits",
+    ).toEqual((await columnsOf("catalog_units")).filter((c) => !CATALOG_ITSELF.includes(c)).sort());
+    for (const [, sql] of walk)
       expect(await waiting("catalog_units", "unit_key", unit.unit_key, sql), sql).toMatchObject(
         GOES,
       );

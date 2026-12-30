@@ -7,7 +7,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { pictured, TAKES_PICTURES } from "./chup-man";
 import { dungYen } from "./dung-yen";
-import { DRAWER_STATES } from "./gui-can-zalo-ngan";
+import { BY_KEYS, DRAWER_STATES, sendByKeys } from "./gui-can-zalo-ngan";
 import { SENT_STATES, type UnitsScreen } from "./gui-can-zalo-trang-thai";
 import { isPhone } from "./phone-list";
 import { chupAnh, pageReady, suaTrang } from "./sua-trang";
@@ -38,6 +38,13 @@ async function reach(
     await expect(page.locator(`[data-slot="${state.slot}"]`).first(), name).toBeVisible();
   await expect.poll(() => wordsMissing(page, name, state)).toEqual([]);
 }
+/** «Gửi … căn cho» of the drawer: wherever a state draws it, the whole of it is on the screen without scrolling. */
+const SENDS = /^Gửi \d+ căn cho /;
+const mustSend = (state: UnitsScreen) => state.says.some((says) => SENDS.test(says));
+async function sendInView(page: Page, name: string): Promise<void> {
+  const button = page.getByRole("button", { name: SENDS }).filter({ visible: true });
+  await expect(button, `${name}: «Gửi» is off the screen`).toBeInViewport({ ratio: 1 });
+}
 const tooWide = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
@@ -45,6 +52,7 @@ test("every state says its words and fits its screen; a sentence taken out is na
   page,
 }) => {
   test.setTimeout(TAKES_PICTURES ? 900_000 : 240_000);
+  const inView: string[] = [];
   for (const [name, state] of Object.entries(STATES))
     await test.step(name, async () => {
       await reach(page, name, state);
@@ -62,7 +70,23 @@ test("every state says its words and fits its screen; a sentence taken out is na
             .map((el) => el.textContent),
         );
       expect(small, `${name}: too small for a finger`).toEqual([]);
+      if (mustSend(state)) {
+        await sendInView(page, name);
+        inView.push(name);
+      }
     });
+  if (isPhone(page)) {
+    expect(inView.length, "«Gửi» was looked for in no state").toBeGreaterThan(3);
+    // Break: the same reading once the foot of the drawer is pushed below the screen.
+    const [name, ready] = ["ST-inventory-zalo-ready", DRAWER_STATES["ST-inventory-zalo-ready"]!];
+    await reach(page, name, ready);
+    await suaTrang(page.getByRole("button", { name: SENDS }).first(), (el) => {
+      el.style.transform = "translateY(200px)";
+    });
+    await expect(page.getByRole("button", { name: SENDS }).first()).not.toBeInViewport({
+      ratio: 1,
+    });
+  }
   if (TAKES_PICTURES) {
     // Beside them the drawer of a list agent, on a brokerage whose Zalo is connected: as before this row.
     const theirs = {
@@ -177,6 +201,16 @@ test("the keyboard alone: open a message, read it, go to the conversation", asyn
       url.pathname === "/login" &&
       (url.searchParams.get("next") ?? "").startsWith("/inbox/4d415500-0013-"),
   );
+});
+
+test("the keyboard alone, in the drawer: every job the contract names, on the way to one message", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await page.goto("/inventory?zalo=buyers&role=BuyerAgent");
+  await pageReady(page);
+  await page.evaluate(() => sessionStorage.clear());
+  expect(await sendByKeys(page)).toEqual(BY_KEYS);
 });
 
 const axe = async (page: Page) => {

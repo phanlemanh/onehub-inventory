@@ -13,8 +13,11 @@ export type SendDraft = {
   /** The words are not the ones the drawer opened with. */
   edited: boolean;
   setWords: (words: string) => void;
-  /** Back to the words the drawer opens with; what was written can still be taken back there. */
-  resetWords: () => void;
+  /**
+   * Back to the words the drawer opens with; what was written can still be taken back there. `only`: these words and no others, for a
+   * message that ended after the press: what stands there by now may have been typed since.
+   */
+  resetWords: (only?: string) => void;
   /** The field of the words, with everything it says of them: drawn once, by the drawer. */
   wordsField: ReactNode;
   drop: (id: string) => void;

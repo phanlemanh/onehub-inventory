@@ -121,14 +121,14 @@ export const writeCards = (
 export type Written = { entry: string } | { refused: string; by: string };
 /**
  * One message of `who` in a conversation with these units, written by them under the API role. `author`: in whose name the line is;
- * `delivery`: how it went; `earlier`: the line is of a transaction before.
+ * `delivery`: how it went; `earlier`: the line is of a transaction before; `text`: what it says.
  */
 export async function store(
   w: SendWorld,
   who: Reader,
   conversation: string,
   cards: Card[],
-  more: { author?: Reader; delivery?: string; earlier?: true; as?: "owner" } = {},
+  more: { author?: Reader; delivery?: string; earlier?: true; as?: "owner"; text?: string } = {},
 ): Promise<Written> {
   const person = PERSON[who];
   const o = w.writer;
@@ -137,11 +137,11 @@ export async function store(
     const { rows: line } = await o.query<{ id: string }>(
       `insert into conversation_entries (company_id, conversation_id, kind, text, author_user_id, author_name, delivery, request_id,
                                          wrote_at)
-       values ($1, $2, 'out', '[lời]', $3, $4, $5, gen_random_uuid(), now() - case when $6 then interval '1 second' else '0' end)
+       values ($1, $2, 'out', $7, $3, $4, $5, gen_random_uuid(), now() - case when $6 then interval '1 second' else '0' end)
        returning id`,
       [
         ...[w.A, conversation, w.id[PERSON[more.author ?? who]], await called(w, person)],
-        ...[more.delivery ?? "sending", more.earlier ?? false],
+        ...[more.delivery ?? "sending", more.earlier ?? false, more.text ?? "[lời]"],
       ],
     );
     const entry = line[0]!.id;

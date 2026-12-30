@@ -765,7 +765,8 @@ actions:
     status: live
     scope: { ListAgent: own, TeamLead: company }
     # Row 18b (sua-go-xoa-du-lieu, Hỏi-5, Hỏi-9): the row stays with removed_at and removed_by; the read rule of
-    # listings hides it. Sold or leased units and units in a sent link are refused. One privileged function writes it.
+    # listings hides it. Sold or leased units and units in a sent link are refused, and since row ZL-8 (086) units in a
+    # message to a buyer that is going, went or may have gone. One privileged function writes it.
     doors:
       api: ["DELETE /api/v1/listings/[id]"]
       db: ["function app.remove_listing(uuid, integer)"]

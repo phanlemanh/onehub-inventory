@@ -146,6 +146,8 @@ export function SaveBuyer({
         error={nameError}
       >
         <Input
+          // Opened by a press on the button that gives it its place, as the greeting is.
+          autoFocus
           id={`${id}-name`}
           value={fullName}
           maxLength={120}

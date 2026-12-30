@@ -12,7 +12,15 @@
 // «Chép tất cả» steps back. The message sits beside «Chép tất cả», the only button that takes it; on a phone it folds
 // to one line until opened.
 import { CheckIcon, CopyIcon, DownloadIcon, PlusIcon, SendIcon, XIcon } from "lucide-react";
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 
 import {
   useRecordLeave,
@@ -182,8 +190,13 @@ export function useCopyPanel(props: CopyPanelProps): RecordView {
     setMessage(words);
     setWrittenOver(units.length);
   }
-  function resetWords() {
-    if (edited) setPutAway(message);
+  // The end of a message comes to the function of the press: it asks what is written now, not what was then.
+  const written = useRef(message);
+  useLayoutEffect(() => void (written.current = message));
+  function resetWords(only?: string) {
+    const now = written.current;
+    if (now === null || (only !== undefined && now !== only)) return;
+    if (now !== sample) setPutAway(now);
     setMessage(null);
   }
   const draft: SendDraft = {
@@ -206,7 +219,7 @@ export function useCopyPanel(props: CopyPanelProps): RecordView {
           <div role="status" className="flex flex-wrap items-center gap-x-2 text-sm">
             <span>{COPY_COPY.countChanged(units.length, u)}</span>
             <TouchTarget phoneOnly>
-              <Button type="button" variant="link" size="sm" onClick={resetWords}>
+              <Button type="button" variant="link" size="sm" onClick={() => resetWords()}>
                 {COPY_COPY.useSample}
               </Button>
             </TouchTarget>

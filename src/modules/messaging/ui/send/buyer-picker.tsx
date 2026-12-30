@@ -2,7 +2,7 @@
 
 // Whom the units go to (row ZL-8, AC-4 and AC-5): one buyer, found by a name or the last digits of a number, or saved here. The store's
 // one block of suggestions (ReUI Autocomplete), as the project field composes it. Enter takes only a row the person has marked.
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 
 import { TouchTarget } from "@/components/candidate/touch-target";
 import {
@@ -59,6 +59,8 @@ export function BuyerPicker({
   const [typed, setTyped] = useState("");
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const opener = useRef<HTMLButtonElement>(null);
+  const block = useRef<HTMLDivElement>(null);
   /** One of theirs whose number was typed again: the only one the block may offer. */
   const [met, setMet] = useState<ChosenBuyer | null>(null);
   const words = typed.trim();
@@ -67,9 +69,16 @@ export function BuyerPicker({
   const status = statusOf(state, words, everybody);
   const nobody = !words && state.is === "read" && state.view.buyers.length === 0;
 
+  /** The block and its button take each other's place: the keyboard goes on from there, unless the person went elsewhere by then. */
+  const leaveBlock = (to: () => HTMLElement | null) => {
+    const at = document.activeElement;
+    const elsewhere = at && !at.contains(block.current) && !block.current?.contains(at);
+    setSaving(false);
+    if (!elsewhere) requestAnimationFrame(() => to()?.focus());
+  };
   const choose = ({ contactId, name }: ChosenBuyer) => {
     setTyped("");
-    setSaving(false);
+    if (saving) leaveBlock(() => document.getElementById(id));
     onChoose({ contactId, name });
   };
   /** A number that is taken: whether it is one of theirs is asked before the sentence is drawn, since the save that made them may have lost its answer. */
@@ -124,18 +133,26 @@ export function BuyerPicker({
       </Autocomplete>
       {nobody ? <p className="text-sm text-muted-foreground">{C.none(everybody)}</p> : null}
       {saving ? (
-        <SaveBuyer
-          door={{ add: saveNew }}
-          mine={(contactId) => (met?.contactId === contactId ? met.name : undefined)}
-          tell={tell}
-          onSaved={(contact) => choose({ contactId: contact.id, name: contact.name })}
-          onChoose={() => met && choose(met)}
-          onCancel={() => setSaving(false)}
-        />
+        <div ref={block}>
+          <SaveBuyer
+            door={{ add: saveNew }}
+            mine={(contactId) => (met?.contactId === contactId ? met.name : undefined)}
+            tell={tell}
+            onSaved={(contact) => choose({ contactId: contact.id, name: contact.name })}
+            onChoose={() => met && choose(met)}
+            onCancel={() => leaveBlock(() => opener.current)}
+          />
+        </div>
       ) : (
         <div>
           <TouchTarget phoneOnly>
-            <Button type="button" size="sm" variant="outline" onClick={() => setSaving(true)}>
+            <Button
+              ref={opener}
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => setSaving(true)}
+            >
               {C.saveNew}
             </Button>
           </TouchTarget>

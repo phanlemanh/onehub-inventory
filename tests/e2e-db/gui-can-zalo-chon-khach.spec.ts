@@ -15,6 +15,7 @@ import {
   whom,
   wordsOf,
 } from "./gui-can-zalo-san";
+import { door } from "./hop-thu-san";
 import {
   FRIEND,
   greeting,
@@ -22,6 +23,8 @@ import {
   LOOK,
   MARK,
   NOT_FRIEND,
+  openContact,
+  panel,
   pressOnceRead,
   SEND,
   SOON,
@@ -85,6 +88,45 @@ test("K is offered M and N and nobody else; N is looked up and invited inside th
   expect(await codesIn(page)).toEqual([first.code, second.code]);
   await expect(wordsOf(page)).toHaveValue(WORDS);
   expect(world.texts(), "a message went by itself").toEqual([]);
+});
+
+test("the last look-up of the buyers' share is made in the drawer: the record of another buyer says none is left, and so does the door", async ({
+  page,
+}) => {
+  const unit = await world.unit();
+  await signInWithCode(page, world.K.email);
+  const [N, next] = [await world.buyer(37, world.K), await world.buyer(38, world.K)];
+  // Forty a day for all buyers: thirty-nine were made elsewhere.
+  await at.owner.query(
+    `with placed as (
+       insert into messaging_tasks (company_id, channel_id, account, kind, requested_by, request_id, contact_id, state, ended_at)
+       select $1, c.id, 'x', 'find-user', $2, gen_random_uuid(), $3, 'done', now()
+         from messaging_channels c, generate_series(1, 39) where c.company_id = $1 returning id)
+     insert into messaging_buyer_tasks (task_id, company_id) select id, $1 from placed on conflict do nothing`,
+    [at.w.companyId, world.lead.id, next.contact],
+  );
+  await openContact(page, next.name);
+  // Somebody never looked up has it beside the number: the block of the result is for what Zalo said of them.
+  const look = panel(page).getByRole("button", { name: LOOK, exact: true });
+  await expect(look, "none was left before the drawer").toBeVisible(SOON);
+  await openDrawer(page, [unit]);
+  await choose(page, N.name);
+  await drawer(page).getByRole("button", { name: LOOK, exact: true }).first().click();
+  await expect(drawer(page).getByText(NOT_FRIEND)).toBeVisible(SOON);
+  await allOver(at.w);
+
+  await openContact(page, next.name);
+  await expect(panel(page), "the look-up made in the drawer was not counted").toContainText(
+    "Hôm nay đã hết lượt tìm khách trên Zalo.",
+    SOON,
+  );
+  await expect(look).toHaveCount(0);
+  const refused = await door(page, "POST", "/lookups/contact", {
+    ...{ contactId: next.contact, requestId: crypto.randomUUID() },
+  });
+  expect([refused.status, refused.body["why"]]).toEqual([409, "buyer-day-full"]);
+  await allOver(at.w);
+  expect(at.asked("find-user").map((call) => call["phone"])).toEqual([N.phone]);
 });
 
 test("M goes to K2 while K has the drawer open: the press sends nothing, and K may still choose somebody else", async ({

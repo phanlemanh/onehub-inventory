@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 // Row ZL-8 (gui-can-qua-zalo-cua-san, E2, E3 and E6): the lane «Zalo của sàn» of the send drawer, against the approved state table. Below
 // the text stands either the one button or one sentence that says why there is none; what became of a press takes the button's place.
+import { readdirSync, readFileSync } from "node:fs";
+
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -13,6 +15,7 @@ import { ZaloPeople } from "@/modules/messaging/ui/person/people";
 import { useUnitsLane } from "@/modules/messaging/ui/send/lane";
 import { UnitPresses } from "@/modules/messaging/ui/send/presses";
 import type { RelationView, ZaloOffer } from "@/modules/messaging/relation";
+import { UNIT_MOVED } from "@/modules/messaging/sent";
 import { unitsMessage } from "@/modules/sharing";
 import { SendDraftContext, type DraftUnit } from "@/modules/sharing/ui";
 
@@ -360,15 +363,34 @@ describe("what became of a press", () => {
     expect(foot()).toBe("Chưa đi: Zalo từ chối tin này.Mở cuộc trò chuyện");
   });
 
-  it("it did not go because a unit moved while it waited: which one", async () => {
-    answers["GET /tasks/t"] = { state: "not-done", why: "unit-moved" };
-    answers["GET /sent/e"] = {
-      cards: [{ listingId: "1" }, { listingId: "3", moved: "unit-changed" }],
-    };
-    await show();
-    await choose("[Tên] M");
-    await press(GO, 3_000);
-    expect(foot()).toBe("Chưa đi: căn S1.01-1303 vừa đổi.Mở cuộc trò chuyện");
+  it.each(UNIT_MOVED)(
+    "it did not go because a unit moved while it waited (%s): which one",
+    async (why) => {
+      answers["GET /tasks/t"] = { state: "not-done", why };
+      answers["GET /sent/e"] = { cards: [{ listingId: "1" }, { listingId: "3", moved: why }] };
+      await show();
+      await choose("[Tên] M");
+      await press(GO, 3_000);
+      expect(foot(), "the unit that kept it from going is not named").toBe(
+        "Chưa đi: căn S1.01-1303 vừa đổi.Mở cuộc trò chuyện",
+      );
+    },
+  );
+
+  // The words above are the database's own: one it gives that the drawer does not know leaves the person without the name of the unit.
+  it.each([
+    ["gives", /create (?:or replace )?function app\.unit_buyer_refusal\([\s\S]*?\$\$;/],
+    ["writes beside the units", /create (?:or replace )?trigger note_moved_units[\s\S]*?;/],
+  ])("knows every reason the database %s", (_, body) => {
+    const written = readdirSync("db/migrations")
+      .toSorted()
+      .map((file) => body.exec(readFileSync(`db/migrations/${file}`, "utf8"))?.[0])
+      .findLast(Boolean);
+    expect(written, "the scene: no such thing in the migrations").toBeDefined();
+    const reasons = [...written!.matchAll(/'(unit-[a-z-]+)'/g)].map((found) => found[1]!);
+    expect([...new Set(reasons)].toSorted(), "a reason of the database nobody here knows").toEqual(
+      [...UNIT_MOVED].toSorted(),
+    );
   });
 
   it("nobody can tell whether it went", async () => {
