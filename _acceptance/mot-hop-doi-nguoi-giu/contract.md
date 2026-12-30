@@ -5,7 +5,7 @@ slug: mot-hop-doi-nguoi-giu
 risk_tier: T2
 surfaces: [ui]
 screens: []
-status: implemented
+status: verified
 approved_by: Manh Phan
 approved_at: 2026-12-30
 design_doc: _acceptance/mot-hop-doi-nguoi-giu/design.md
@@ -91,3 +91,4 @@ Kê tay: nơi vẽ hộp × nơi mở × khổ.
   lúc xếp cuối.
 - `make e2e` không là phép riêng: bước chấm chung của kho đã chạy nó.
 - Không khai màn ở `screens` theo lệ của `cham-hai-lan-khong-doi-gia`.
+- Ngoài-1 (máy định tuyến 2026-12-30, đề xuất S4 known-limits): Hôm nay người dùng không thấy gì khác: các câu báo trong hộp «Đổi người giữ» vẫn như cũ. Nhưng nếu sau này có ai lỡ sửa chữ của một số câu ấy, bộ kiểm tra có thể không phát hiện. — `_acceptance/mot-hop-doi-nguoi-giu/evals.yaml`
