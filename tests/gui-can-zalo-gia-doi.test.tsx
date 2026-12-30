@@ -167,7 +167,7 @@ function Page({ units }: { units: DraftUnit[] }) {
   return (
     <SendDraftContext
       value={{
-        ...{ units, words, setWords, edited: words !== WORDS, wordsField: null },
+        ...{ opening: 1, units, words, setWords, edited: words !== WORDS, wordsField: null },
         resetWords: () => setWords(WORDS),
         ...{ drop: () => {}, replaceText: () => {}, toCopy: () => {} },
       }}

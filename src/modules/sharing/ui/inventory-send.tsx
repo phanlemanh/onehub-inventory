@@ -90,6 +90,9 @@ function SendSession({
     return text?.was === copyText ? text.now : copyText;
   };
   const open = usePickOpen();
+  // The browser's way forward brings the panel back without a press: another time all the same.
+  const [seen, setSeen] = useState({ open, times: 0 });
+  if (seen.open !== open) setSeen({ open, times: seen.times + (open ? 1 : 0) });
   const pick = useMemo(
     () =>
       readPick(order, (id) =>
@@ -139,6 +142,7 @@ function SendSession({
     onRemove: (id) => setOrder((o) => dropFromPick(o, [id])),
     loadPhotos,
     opening,
+    shows: seen.times,
     lane,
     onReplaceText: (id, now) =>
       setNewer((m) => new Map(m).set(id, { was: units[id]?.copyText ?? "", now })),

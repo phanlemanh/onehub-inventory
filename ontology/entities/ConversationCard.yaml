@@ -70,7 +70,7 @@ rules:
       The unit is compared with the mark at the press, and its own row once more when the service takes the message. A
       difference stops the message, and nothing puts a new card in by itself. In a message to a buyer one unit that
       differs stops the whole message; who keeps the unit and who owns it do not count there (row ZL-8).
-    implemented_in: db/migrations/081_hop_thu_the_can_va_anh_chu_gui.sql
+    implemented_in: db/migrations/086_gui_can_qua_zalo.sql
 
 not_set:
   # Written with the message by the press on send; the mark and the words are read by the server, not taken from the browser.

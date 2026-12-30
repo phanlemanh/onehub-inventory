@@ -70,9 +70,9 @@ export function BuyerPicker({
   const nobody = !words && state.is === "read" && state.view.buyers.length === 0;
 
   /** The block and its button take each other's place: the keyboard goes on from there, unless the person went elsewhere by then. */
-  const leaveBlock = (to: () => HTMLElement | null) => {
+  const leaveBlock = (to: () => HTMLElement | null, asked = false) => {
     const at = document.activeElement;
-    const elsewhere = at && !at.contains(block.current) && !block.current?.contains(at);
+    const elsewhere = at && !asked && !at.contains(block.current) && !block.current?.contains(at);
     setSaving(false);
     if (!elsewhere) requestAnimationFrame(() => to()?.focus());
   };
@@ -146,7 +146,13 @@ export function BuyerPicker({
             tell={tell}
             onSaved={(contact) => choose({ contactId: contact.id, name: contact.name })}
             onChoose={() => met && choose(met)}
-            onCancel={() => leaveBlock(() => opener.current)}
+            onCancel={() =>
+              leaveBlock(
+                () => opener.current,
+                // The question whether to let go of what was typed is asked by the block, and drawn outside it.
+                Boolean(document.activeElement?.closest('[role="alertdialog"]')),
+              )
+            }
           />
         </div>
       ) : (

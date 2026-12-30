@@ -129,6 +129,56 @@ test("the last look-up of the buyers' share is made in the drawer: the record of
   expect(at.asked("find-user").map((call) => call["phone"])).toEqual([N.phone]);
 });
 
+test("the last invitation of the buyers' share is sent from the drawer: the record of another buyer says none is left, and so does the door", async ({
+  page,
+}) => {
+  const unit = await world.unit();
+  await signInWithCode(page, world.K.email);
+  const [N, next] = [await world.buyer(41, world.K), await world.buyer(42, world.K)];
+  // Eight a day for all buyers: seven were sent elsewhere.
+  await at.owner.query(
+    `with placed as (
+       insert into messaging_tasks (company_id, channel_id, account, kind, requested_by, request_id, contact_id, state, ended_at)
+       select $1, c.id, 'x', 'ask-friend', $2, gen_random_uuid(), $3, 'done', now()
+         from messaging_channels c, generate_series(1, 7) where c.company_id = $1 returning id)
+     insert into messaging_buyer_tasks (task_id, company_id) select id, $1 from placed on conflict do nothing`,
+    [at.w.companyId, world.lead.id, N.contact],
+  );
+  await openContact(page, next.name);
+  await panel(page).getByRole("button", { name: LOOK, exact: true }).click();
+  await expect(panel(page).getByText(NOT_FRIEND)).toBeVisible(SOON);
+  const invite = panel(page).getByRole("button", { name: INVITE, exact: true });
+  await expect(invite, "none was left before the drawer").toBeVisible();
+  await allOver(at.w);
+
+  await openDrawer(page, [unit]);
+  await choose(page, N.name);
+  await drawer(page).getByRole("button", { name: LOOK, exact: true }).first().click();
+  await expect(drawer(page).getByText(NOT_FRIEND)).toBeVisible(SOON);
+  await drawer(page).getByRole("button", { name: INVITE, exact: true }).click();
+  await expect(greeting(page)).not.toHaveValue("");
+  await pressOnceRead(drawer(page).getByRole("button", { name: SEND, exact: true }));
+  await expect(drawer(page).getByText(MARK).first()).toBeVisible(SOON);
+  await allOver(at.w);
+
+  await openContact(page, next.name);
+  await expect(panel(page), "the invitation sent from the drawer was not counted").toContainText(
+    "Hôm nay đã hết lượt mời khách kết bạn.",
+    SOON,
+  );
+  await expect(invite).toHaveCount(0);
+  const [talk] = await at.w.rows<{ id: string }>(
+    "select id from conversations where contact_id = $1",
+    [next.contact],
+  );
+  const refused = await door(page, "POST", "/invitations", {
+    ...{ requestId: crypto.randomUUID(), conversationId: talk!.id, greeting: "Chào chị ạ." },
+  });
+  expect([refused.status, refused.body["why"]]).toEqual([409, "buyer-day-full"]);
+  await allOver(at.w);
+  expect(at.asked("ask-friend")).toHaveLength(1);
+});
+
 test("M goes to K2 while K has the drawer open: the press sends nothing, and K may still choose somebody else", async ({
   page,
 }) => {

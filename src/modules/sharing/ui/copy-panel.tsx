@@ -69,6 +69,8 @@ export interface CopyPanelProps {
   loadPhotos?: (unitId: string, position: number) => Promise<File[]>;
   device?: CopyDevice;
   opening?: number;
+  /** Another number each time the panel comes up, whatever brought it. */
+  shows?: number;
   /** Another way to send the same units and the same message (row ZL-8). Without one the panel is the copy alone. */
   lane?: SendLane | null;
   /** The server has a newer text of this unit than the page. */
@@ -200,6 +202,7 @@ export function useCopyPanel(props: CopyPanelProps): RecordView {
     setMessage(null);
   }
   const draft: SendDraft = {
+    opening: props.shows ?? opening,
     units: units.map(({ id, code, copyText }) => ({ id, code, copyText })),
     words: greeting,
     edited,

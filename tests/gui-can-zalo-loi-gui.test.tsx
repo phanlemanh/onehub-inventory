@@ -105,12 +105,15 @@ function Lane({ sample }: { sample: string }) {
     </>
   );
 }
+let openings = 0;
 function Drawer({ lane, sample }: { lane: ReturnType<typeof useUnitsLane>; sample: string }) {
+  const [opening] = useState(() => (openings += 1));
   const [units, setUnits] = useState(UNITS_NOW);
   const [words, setWords] = useState<string | null>(null);
   return (
     <SendDraftContext
       value={{
+        opening,
         units,
         words: words ?? sample,
         edited: words !== null && words !== sample,

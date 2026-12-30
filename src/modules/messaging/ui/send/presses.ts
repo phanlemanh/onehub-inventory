@@ -2,6 +2,7 @@
 // nobody knows what became of that message: the same press again must stay the same message, also on a page that was loaded again, and a
 // message whose end was seen must not swallow the next one. What a press was of stays in the memory of the App Shell and nowhere else.
 import { forgetPresses, keepPress, keptPress, pressDigest } from "../inbox/kept-press";
+import { ToldEnds } from "./told";
 
 /** What one press sends. */
 export type UnitsFor = { contactId: string; listingIds: readonly string[]; words: string };
@@ -28,6 +29,8 @@ export class UnitPresses {
     /** The person and the company they are pressed for. */
     readonly owner: string,
   ) {}
+  /** What became of them, as the drawer tells it. */
+  readonly ends = new ToldEnds();
   /** The one pressed last stands last. */
   private readonly presses = new Map<string, Press>();
   private readonly listeners = new Set<() => void>();
@@ -39,10 +42,11 @@ export class UnitPresses {
   };
   /** Another number whenever `unsure` may say something else. */
   version = () => this.changes;
-  private changed() {
+  /** Something `unsure` goes by has changed, or time went by. */
+  drawAgain = () => {
     this.changes += 1;
     for (const listener of this.listeners) listener();
-  }
+  };
 
   /** The id to send `what` with, in the shape `settle` asks for. */
   press(what: UnitsFor) {
@@ -67,16 +71,21 @@ export class UnitPresses {
         if (!ours()) return;
         this.presses.delete(key);
         forgetPresses(new Set([press.id]));
-        this.changed();
+        this.drawAgain();
       },
       /** Nobody can tell what became of it. */
       lost: () => {
         if (!ours()) return;
         this.presses.set(key, { ...press, going: false });
-        this.changed();
+        this.drawAgain();
+        // From then on the same press is another message, and the page must not go on saying that it counts once.
+        setTimeout(this.drawAgain, press.at + HELD_MS - Date.now());
       },
     };
   }
+
+  /** The id of the last press of exactly this. */
+  idOf = (what: UnitsFor) => this.presses.get(keyOf(what))?.id;
 
   /** The last message to this buyer that nobody knows the end of, for the drawer that opens again. */
   unsure = (contactId: string): UnitsFor | undefined =>
@@ -87,6 +96,7 @@ export class UnitPresses {
   /** Somebody else is signed in. What this tab keeps is under the name of the person before, for when they come back. */
   clear() {
     this.presses.clear();
-    this.changed();
+    this.ends.clear();
+    this.drawAgain();
   }
 }

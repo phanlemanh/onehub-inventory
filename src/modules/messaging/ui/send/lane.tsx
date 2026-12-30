@@ -37,30 +37,13 @@ import { LookButton, ZaloPerson } from "../person/person";
 import { relationSentence } from "../person/copy";
 import { usePeople } from "../person/use-people";
 import { BuyerPicker, type ChosenBuyer } from "./buyer-picker";
+import { isKnownPress } from "../inbox/kept-press";
 import type { UnitPresses, UnitsFor } from "./presses";
-import { sendUnits, type MovedUnit, type SendEnd } from "./send";
+import { sendUnits, type MovedUnit } from "./send";
 import { SEND_UNITS_COPY as C } from "./send-copy";
+import { mayHaveGone, same, saidOver, type Told } from "./told";
 import type { FindBuyers } from "./use-buyers";
 
-type Gone = NonNullable<MovedUnit["gone"]>;
-/**
- * What became of the last message to a buyer. While the drawer shows the same units and words it takes the place of the button; once
- * they changed, on the way or since, it stands above the button of the next message, until that one is pressed.
- */
-type Told = {
-  contactId: string;
-  listingIds: readonly string[];
-  /** Null: the words the drawer opens with, whatever they say of the number of units. */
-  words: string | null;
-  /** Refused while the lane was out of sight, so nobody has read it yet. */
-  unseen?: boolean;
-  units: number;
-  conversationId: string;
-  end: SendEnd;
-  /** The codes of the units that changed. */
-  changed: readonly string[];
-  gone: readonly { code: string; gone: Gone }[];
-};
 type Lane = {
   ask: Ask;
   presses: UnitPresses;
@@ -71,11 +54,10 @@ type Lane = {
   choose: (buyer: ChosenBuyer | null) => void;
   going: boolean;
   setGoing: (going: boolean) => void;
-  /** By buyer: a message to the next one says nothing of the one before. The last one told stands last. */
-  told: ReadonlyMap<string, readonly Told[]>;
-  tell: (told: Told) => void;
-  /** The drawer opened for these units: what is known to have become of other ones is not about them. */
-  openedFor: (contactId: string, listingIds: readonly string[]) => void;
+  /** This page among those of the session: an opening of the drawer is one of its own. */
+  page: string;
+  /** The opening the lane was last seen in. */
+  openingRef: RefObject<string | null>;
   /** What the lane shows now, for an answer that comes after the press. Null: the drawer is closed, or stands on its other lane. */
   nowRef: RefObject<Shown | null>;
   /** The buyer chosen by now, whichever lane the drawer stands on. */
@@ -88,10 +70,6 @@ type Shown = {
   edited: boolean;
 };
 
-const same = (a: readonly string[], b: readonly string[]) =>
-  a.length === b.length && a.every((id, i) => id === b[i]);
-/** The customer may have got it, so a unit of it that is sent again may come twice. */
-const mayHaveGone = ({ end }: Told) => end.is === "unsure" || end.is === "unclear";
 const idsOf = ({ units }: SendDraft) => units.map(({ id }) => id);
 /** Somebody the account can write to now; the server decides again at the press. */
 const canWrite = (
@@ -115,30 +93,10 @@ export function useUnitsLane(
 ): SendLane & { again: (of: Again) => void } {
   const [chosen, choose] = useState<ChosenBuyer | null>(null);
   const [going, setGoing] = useState(false);
-  const [told, setTold] = useState<Lane["told"]>(() => new Map());
-  const tell = useCallback<Lane["tell"]>(
-    (next) =>
-      setTold((before) => {
-        const covers = ["sent", "unsure", "unclear"].includes(next.end.is);
-        const kept = (before.get(next.contactId) ?? []).filter(
-          (told) =>
-            mayHaveGone(told) &&
-            !(covers && told.listingIds.every((id) => next.listingIds.includes(id))),
-        );
-        return new Map(before).set(next.contactId, [...kept, next]);
-      }),
-    [],
-  );
-  const openedFor = useCallback<Lane["openedFor"]>(
-    (contactId, listingIds) =>
-      setTold((before) => {
-        const all = before.get(contactId) ?? [];
-        const kept = all.filter((told) => mayHaveGone(told) || same(told.listingIds, listingIds));
-        return kept.length === all.length ? before : new Map(before).set(contactId, kept);
-      }),
-    [],
-  );
+  const [page] = useState(() => crypto.randomUUID());
+  const { tell } = doors.presses.ends;
   const nowRef = useRef<Shown | null>(null);
+  const openingRef = useRef<string | null>(null);
   const buyerRef = useRef<string | undefined>(undefined);
   useLayoutEffect(() => void (buyerRef.current = chosen?.contactId));
   const offer = usePeople()?.[1].offer ?? null;
@@ -150,6 +108,7 @@ export function useUnitsLane(
         ...{ contactId: buyer.contactId, conversationId, listingIds, words: null, changed: [] },
         units: listingIds.length + gone.length,
         end: { is: "moved", units: [] },
+        opening: null,
         gone,
       });
     },
@@ -157,7 +116,7 @@ export function useUnitsLane(
   );
   const lane: Lane = {
     ...doors,
-    ...{ chosen, choose, going, setGoing, told, tell, openedFor, nowRef, buyerRef },
+    ...{ chosen, choose, going, setGoing, page, openingRef, nowRef, buyerRef },
   };
   return {
     label: C.lane,
@@ -174,6 +133,8 @@ function useUnsure({ presses, chosen }: Lane, draft: SendDraft): UnitsFor | unde
   const unsure = chosen ? presses.unsure(chosen.contactId) : undefined;
   return unsure && same(unsure.listingIds, idsOf(draft)) ? unsure : undefined;
 }
+
+const openingOf = ({ page }: Lane, { opening }: SendDraft) => `${page} ${opening}`;
 
 /** What stands in place of the lane while the account is not connected. */
 const offline = (offer: ZaloOffer) =>
@@ -199,11 +160,13 @@ function Body({ lane }: { lane: Lane }) {
 
   const unsure = useUnsure(lane, draft);
   const opened = useRef(false);
+  const { keepFor } = lane.presses.ends;
+  const opening = openingOf(lane, draft);
   useEffect(() => {
     // The drawer opens again on a message nobody knows the end of: with its words, so that the same press stays the same message.
     if (!opened.current && unsure && !draft.edited) draft.setWords(unsure.words);
-    if (!opened.current && contactId) lane.openedFor(contactId, idsOf(draft));
     opened.current = true;
+    keepFor(opening, idsOf(draft));
   });
 
   if (!state?.offer) return null;
@@ -338,14 +301,17 @@ function SendFoot({ lane }: { lane: Lane }) {
   const [people, state] = usePeople() ?? [];
   const pressed = useRef(false);
   const says = useRef<HTMLDivElement>(null);
+  const above = useRef<HTMLDivElement>(null);
   const unsure = useUnsure(lane, draft);
   const { chosen, going, presses } = lane;
   const ids = idsOf(draft);
-  const about = ((chosen && lane.told.get(chosen.contactId)) ?? []).filter(
+  const opening = openingOf(lane, draft);
+  const { ends } = presses;
+  const all = useSyncExternalStore(ends.subscribe, ends.read, ends.read);
+  const about = ((chosen && all.get(chosen.contactId)) ?? []).filter(
     (one) =>
       // Its end may have been seen since, on another screen.
-      !(one.end.is === "unsure" && !presses.unsure(one.contactId)) &&
-      (!mayHaveGone(one) || one.listingIds.some((id) => ids.includes(id))),
+      !(one.press && isKnownPress(one.press)) && saidOver(one, opening, ids),
   );
   const told = about.at(-1);
   const holds =
@@ -358,17 +324,27 @@ function SendFoot({ lane }: { lane: Lane }) {
   useEffect(() => {
     if (!end || !awaited.current) return;
     awaited.current = false;
-    // The button that was pressed is gone: the keyboard goes on from what it came to.
-    if (isAround(says.current)) says.current?.focus();
+    // The button that was pressed is gone: the keyboard goes on from what it came to, which may stand above another button.
+    const said = says.current ?? above.current;
+    if (isAround(said)) said?.focus();
   }, [end]);
-  const { nowRef, tell } = lane;
+  const { nowRef, openingRef } = lane;
+  const { tell } = ends;
   useLayoutEffect(() => {
-    // Back on this lane: a refusal nobody has read is told of what stands here now, whatever was written on the other lane.
-    if (told?.unseen && same(told.listingIds, ids))
-      tell({ ...told, words: draft.edited ? draft.words : null, unseen: false });
+    // Back on this lane: a refusal nobody has read is told of what stands here now, whatever was written or taken out on the other
+    // lane.
+    if (told?.unseen)
+      tell({
+        ...told,
+        opening,
+        listingIds: ids,
+        words: draft.edited ? draft.words : null,
+        unseen: false,
+      });
   });
   const contactId = chosen?.contactId;
   useLayoutEffect(() => {
+    openingRef.current = opening;
     nowRef.current = {
       contactId,
       listingIds: idsOf(draft),
@@ -376,7 +352,7 @@ function SendFoot({ lane }: { lane: Lane }) {
       edited: draft.edited,
     };
     return () => void (nowRef.current = null);
-  }, [nowRef, contactId, draft]);
+  }, [nowRef, openingRef, opening, contactId, draft]);
   if (!state?.offer) return null;
 
   const view = chosen ? state.relations?.[chosen.contactId] : undefined;
@@ -386,9 +362,13 @@ function SendFoot({ lane }: { lane: Lane }) {
     units.map(({ copyText }) => copyText),
   );
 
+  /** The same press again is still the message nobody knows the end of. */
+  const unsureHere = unsure?.words === words;
   const send = async (buyer: ChosenBuyer, conversationId: string) => {
     // Two presses in one breath are one.
     if (pressed.current) return;
+    // The page slept past the half hour: the promise that it counts once is taken back before anything is sent.
+    if (unsureHere && !presses.unsure(buyer.contactId)) return presses.drawAgain();
     pressed.current = true;
     awaited.current = true;
     lane.setGoing(true);
@@ -427,9 +407,11 @@ function SendFoot({ lane }: { lane: Lane }) {
               listingIds: ids.filter((id) => !left.has(id)),
               words: (came.is === "sent" && untouched) || !draft.edited ? null : words,
             };
-      lane.tell({
+      tell({
         contactId: buyer.contactId,
         ...about,
+        opening: openingRef.current ?? opening,
+        ...(came.is === "unsure" && { press: presses.idOf(what) }),
         units: ids.length,
         conversationId,
         end: came,
@@ -458,7 +440,6 @@ function SendFoot({ lane }: { lane: Lane }) {
         <Working>{C.sending}</Working>
       </Says>
     );
-  const unsureHere = unsure?.words === words;
   if (chosen && told && holds && told.end.is !== "moved" && told.end.is !== "unsure")
     return (
       <Says ref={says} next={told.end.is === "refused" ? toCopy : undefined}>
@@ -468,6 +449,7 @@ function SendFoot({ lane }: { lane: Lane }) {
   if (!chosen) return <Says>{C.chooseFirst}</Says>;
   const last = (
     <LastMessage
+      ref={above}
       told={told}
       unknown={about.findLast(mayHaveGone)}
       name={chosen.name}
@@ -509,12 +491,14 @@ function SendFoot({ lane }: { lane: Lane }) {
 
 /** Above the button, what the person must know of the message before. `changed`: the drawer shows another message by now. */
 function LastMessage({
+  ref,
   told,
   unknown,
   name,
   changed,
   unsureHere,
 }: {
+  ref: React.Ref<HTMLDivElement>;
   told: Told | undefined;
   /** The last one the customer may have got: a known end that came after it does not hide it. */
   unknown: Told | undefined;
@@ -528,7 +512,12 @@ function LastMessage({
   const known = told && !mayHaveGone(told) && told.end.is !== "refused" && !moved && changed;
   const others = unsureHere ? [] : [...(known ? [told] : []), ...(unknown ? [unknown] : [])];
   return (
-    <div role="status" className="flex flex-col gap-1 text-sm empty:hidden">
+    <div
+      ref={ref}
+      role="status"
+      tabIndex={-1}
+      className="flex flex-col gap-1 text-sm outline-none empty:hidden"
+    >
       {moved && moved.gone.length > 0 ? <p>{C.dropped(moved.gone)}</p> : null}
       {moved && moved.changed.length > 0 ? <p>{C.changed(moved.changed)}</p> : null}
       {others.map((other) => (

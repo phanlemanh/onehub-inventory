@@ -346,6 +346,7 @@ export async function sendByKeys(page: Page): Promise<Job[]> {
   const talk = { conversationId: "cuoc-n", missed: false, talked: false, buyer: true };
   let stands: object = { ...NOBODY, known: "never" };
   let left: { path: string; listingIds: string[]; words: string } | undefined;
+  let lost = 0;
   await open(
     page,
     {
@@ -368,6 +369,8 @@ export async function sendByKeys(page: Page): Promise<Job[]> {
         return undefined;
       },
       send: async (route) => {
+        // The first press gets no answer, however often it is asked again.
+        if (lost < 1) return "lost";
         const { listingIds, words } = route.request().postDataJSON();
         left = { path: new URL(route.request().url()).pathname, listingIds, words };
         return { status: 201, json: { taskId: "viec", entryId: "tin" } };
@@ -429,6 +432,19 @@ export async function sendByKeys(page: Page): Promise<Job[]> {
     await press("lưu khách", act("Lưu khách mới"));
     const block = here.locator('[data-slot="save-buyer"]');
     await keyboardAt("lưu khách", block.getByRole("textbox").nth(0));
+    // Typed, and let go after all: the question is asked outside the block, and the block is gone once it is answered.
+    await key.type("[Tên]");
+    await press("lưu khách", block.getByRole("button", { name: "Thôi", exact: true }));
+    const letGo = page.locator('[data-slot="record-leave-drop"]');
+    await expect(letGo).toBeVisible();
+    await page.waitForTimeout(OWN_PRESS_MS + 100);
+    await letGo.focus();
+    await key.press("Enter");
+    await expect(letGo).toHaveCount(0);
+    await expect(block).toHaveCount(0);
+    await keyboardAt("lưu khách", act("Lưu khách mới"));
+    await press("lưu khách", act("Lưu khách mới"));
+    await keyboardAt("lưu khách", block.getByRole("textbox").nth(0));
     await to("lưu khách", block.getByRole("textbox").nth(0));
     await key.type(N.fullName);
     await to("lưu khách", block.getByRole("textbox").nth(1));
@@ -468,6 +484,11 @@ export async function sendByKeys(page: Page): Promise<Job[]> {
     await expect(page.locator('[data-slot="units-message"]')).toContainText(WORDS);
   });
   await job("gửi", async () => {
+    await press("gửi", act("Gửi 2 căn cho [Tên] N"), true);
+    const unsure = here.getByRole("status").filter({ hasText: "Chưa rõ đã gửi chưa." });
+    await expect(unsure).toBeVisible({ timeout: 20_000 });
+    await keyboardAt("gửi", unsure);
+    lost += 1;
     await press("gửi", act("Gửi 2 căn cho [Tên] N"), true);
     await expect(here.getByText("Đã chuyển 2 căn cho [Tên] N.")).toBeVisible();
     await keyboardAt("gửi");

@@ -104,13 +104,23 @@ function writersOfUnits(sources: Map<string, string>): string[] {
 }
 
 /** What places a message for a person, at the server and in the browser. */
-const PLACES = ["placeTask", "placedAs", "sendUnits", "sendUnitsAgain", "resendUnits"];
+const PLACES = [
+  "placeTask",
+  "placeMessage",
+  "placedAs",
+  "sendUnits",
+  "sendUnitsAgain",
+  "resendUnits",
+];
 const REPEATS = /^(map|forEach|flatMap|filter|reduce|some|every|from)$/;
 /** The files where one of them, or a function of the file that comes to one, is called from a loop. */
-function placersInLoops(sources: Map<string, string>): string[] {
+function placersInLoops(
+  sources: Map<string, string>,
+  places: readonly string[] = PLACES,
+): string[] {
   return [...sources].flatMap(([file, text]) => {
-    if (!PLACES.some((name) => text.includes(name))) return [];
-    const placing = new Set(PLACES);
+    if (!places.some((name) => text.includes(name))) return [];
+    const placing = new Set(places);
     let looped = false;
     // Again while a function of the file turns out to place a message: what calls it does too.
     for (let before = -1; before !== placing.size;) {
@@ -141,6 +151,28 @@ function placersInLoops(sources: Map<string, string>): string[] {
   });
 }
 
+/**
+ * The functions a file hands out that place a message themselves, so that one written later is looked for in loops too. Not what only
+ * makes a set of doors or a hook: calling those places nothing.
+ */
+function handedOut(sources: Map<string, string>, names: ReadonlySet<string>): string[] {
+  const found = new Set<string>();
+  for (const [file, text] of sources) {
+    if (![...names].some((name) => text.includes(`${name}(`))) continue;
+    walk(file, text, (node) => {
+      if (!ts.isCallExpression(node) || !names.has(calledName(node))) return;
+      for (let at: ts.Node = node; at.parent; at = at.parent)
+        if (
+          ts.isFunctionDeclaration(at) &&
+          at.name &&
+          at.modifiers?.some(({ kind }) => kind === ts.SyntaxKind.ExportKeyword)
+        )
+          found.add(at.name.text);
+    });
+  }
+  return [...found].filter((name) => !/^(create|use)[A-Z]/.test(name));
+}
+
 describe("the source of the product", () => {
   it("writes the text of a unit in one place", () => {
     expect(SOURCES.size).toBeGreaterThan(300);
@@ -155,11 +187,14 @@ describe("the source of the product", () => {
         [...SOURCES.values()].some((text) => text.includes(`${name}(`)),
         `nothing is called ${name} any more`,
       ).toBe(true);
-    expect(placersInLoops(SOURCES), "a message is placed from a loop").toEqual([]);
+    const places = [...PLACES, ...handedOut(SOURCES, new Set(PLACES))];
+    expect(places, "the functions of the store are not looked for").toContain("sendMessage");
+    expect(placersInLoops(SOURCES, places), "a message is placed from a loop").toEqual([]);
   });
 
   it.each([
     ["for each unit", "for (const id of ids) await sendUnits(ask, presses, { ...what, id });"],
+    ["at the store", "for (const b of buyers) await placeMessage(client, b.talk, body);"],
     ["for each buyer", "buyers.map((b) => placeTask(client, { ...task, to: b }));"],
     ["while some are left", "while (left.length) await feed.resendUnits(left.pop());"],
     [

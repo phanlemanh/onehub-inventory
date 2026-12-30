@@ -118,6 +118,18 @@ it("left without saving: the button that opened it", async () => {
   await wait();
   expect(document.activeElement, "the keyboard lost its place").toBe(button("Lưu khách mới"));
 });
+it("left with something typed, and it is let go: the button that opened it", async () => {
+  await opened();
+  fireEvent.change(screen.getByLabelText(LABELS.ContactFullName.pref), {
+    target: { value: "[Tên] P" },
+  });
+  await press("Thôi");
+  await wait();
+  await press("Bỏ thay đổi");
+  await wait(1_500);
+  expect(screen.queryByLabelText(LABELS.ContactFullName.pref), "the scene: it is open").toBeNull();
+  expect(document.activeElement, "the keyboard lost its place").toBe(button("Lưu khách mới"));
+});
 
 describe("the drawer opens again on the buyer it had", () => {
   const PAGE = {
@@ -165,7 +177,7 @@ describe("the drawer opens again on the buyer it had", () => {
       }),
     );
   /** M is chosen in the drawer. */
-  async function drawer() {
+  async function drawer(other: object = {}) {
     vi.useRealTimers();
     vi.useFakeTimers({
       toFake: [
@@ -184,6 +196,7 @@ describe("the drawer opens again on the buyer it had", () => {
       },
       [SEND]: { httpStatus: 201, taskId: "t", entryId: "e" },
       "GET /tasks/t": { state: "done" },
+      ...other,
     } as Parameters<typeof doors>[0]);
     render(
       <InboxDrafts owner="me">
@@ -223,6 +236,27 @@ describe("the drawer opens again on the buyer it had", () => {
     expect(document.activeElement, "the opening of the drawer moved the keyboard").toBe(
       document.body,
     );
+  });
+  it.each([
+    [
+      "a unit changed on the way",
+      {
+        httpStatus: 409,
+        why: "units-moved",
+        units: [{ listingId: "u1", copyText: "0703 · giá mới" }],
+      },
+      "Căn 0703 vừa đổi.",
+    ],
+    ["the answer was lost", { httpStatus: 500 }, "Chưa rõ đã gửi chưa"],
+  ])("pressed by the keyboard, and %s: it goes on from the sentence", async (_, answer, said) => {
+    await drawer({ [SEND]: answer });
+    const send = screen.getByRole("button", { name: "Gửi 1 căn cho [Tên] M" });
+    act(() => send.focus());
+    await click(send, 5_000);
+    expect(screen.getByText(said, { exact: false }), "the scene: it is not said").toBeTruthy();
+    const at = document.activeElement;
+    expect(at?.getAttribute("role"), "the keyboard lost its place").toBe("status");
+    expect(at?.textContent, "the keyboard is on another sentence").toContain(said);
   });
   it("nor does what came of the press before", async () => {
     await drawer();

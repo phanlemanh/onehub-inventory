@@ -7,6 +7,11 @@ import { createContext, use, type ReactNode } from "react";
 /** One unit as the drawer holds it: `copyText` is the text of the redaction rule, the only one a customer gets. */
 export type DraftUnit = { id: string; code: string; copyText: string };
 export type SendDraft = {
+  /**
+   * Another number each time the drawer comes up, also by the browser's own way forward. A lane is drawn afresh on every change of
+   * lanes, so being drawn is not coming up.
+   */
+  opening: number;
   /** In the order ticked. */
   units: readonly DraftUnit[];
   words: string;
