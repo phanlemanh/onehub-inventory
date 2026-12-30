@@ -30,6 +30,11 @@ export const SCENES: Scenes = {};
 const scene = desk(SCENES);
 /** How much later than with reading off a message may stand there. */
 const SAME_MS = 200;
+/**
+ * How long a row of the list may keep a press waiting. Playwright tries again after 0, 20, 120, 220, 720 and 1220 ms: a busy
+ * machine may lose one half second. Where every owner is known, the latest of 60 presses landed after 54 ms (30 December).
+ */
+const PRESS_MS = 1_000;
 const DEAF_MS = 11_000;
 
 const readsOf = async (w: Desk, talk: string) =>
@@ -49,6 +54,41 @@ async function quiet(page: Page, what: string) {
   ).toHaveCount(0);
   await expect(page.locator('[data-slot="reply-block"]'), what).toHaveCount(0);
 }
+
+/**
+ * How long after the next press the words stand in the conversation, by the clock of the page and looked for at every frame.
+ * `toBeVisible` looks after 0, 20, 70, 170, 270 and 770 ms, then every 500: past the fifth look a few milliseconds more read as
+ * half a second. Called before the press; what it gives is asked for once the words are there. `at`: when the press landed.
+ */
+async function nextPress(page: Page, words: string) {
+  const seen = await page.evaluateHandle((text) => {
+    const isThere = () =>
+      [...document.querySelectorAll("[role=log] [data-kind]")].some(
+        (line) =>
+          line.textContent.includes(text) &&
+          line.getClientRects().length > 0 &&
+          line.checkVisibility({ visibilityProperty: true }),
+      );
+    return {
+      shown: new Promise<{ at: number; ms: number }>((tell) => {
+        const pressed = ({ timeStamp }: Event) => {
+          const look = () => {
+            if (!isThere()) return void requestAnimationFrame(look);
+            const at = Math.round(performance.timeOrigin + timeStamp);
+            tell({ at, ms: Math.round(performance.now() - timeStamp) });
+          };
+          look();
+        };
+        addEventListener("pointerdown", pressed, { capture: true, once: true });
+      }),
+    };
+  }, words);
+  return () => seen.evaluate(({ shown }) => shown);
+}
+
+/** The ways of one round. Inside the rounds none comes right after the same other one twice, so what one leaves behind is spread. */
+const inTurn = (ways: string[], round: number) =>
+  [0, 5, 1, 4, 2, 3].map((place) => ways[(place + round) % ways.length]!);
 
 /** A line that asks nothing is sent, and a call is written down by hand, both on the screen. */
 async function asBefore(
@@ -114,8 +154,11 @@ scene(
       "says rubbish": { as: "text", text: "khong phai ket qua" },
       "used up": "spent",
     };
-    // By turns, so that a busy minute of this machine weighs on all of them.
-    const turns = Array.from({ length: TIMES }, () => Object.keys(WAYS)).flat();
+    // By turns, so that a busy minute of this machine weighs on all of them, and in another order each time: a reading that is
+    // still running when the next conversations open weighs on no one way alone.
+    const turns = Array.from({ length: TIMES }, (_, round) =>
+      inTurn(Object.keys(WAYS), round),
+    ).flat();
     const words = (n: number) => `Để 4 tỷ 1 nhé, lần ${n}.`;
     // The first conversation of a page is built by the dev server; it counts for no side.
     const owners: Awaited<ReturnType<typeof seller>>[] = [];
@@ -133,11 +176,25 @@ scene(
       "message lost",
       LOOKED_MS,
     );
+    // A list agent sees a conversation once its owner is known (app.my_conversations), at the next read of the list, 15 seconds
+    // apart. The service finds out who wrote one after the other, about two seconds each: before that there is no row to press.
+    await until(
+      async () =>
+        (
+          await w.rows(
+            "select 1 from conversations where company_id = $1 and contact_id = any($2)",
+            [w.companyId, owners.map((a) => a.contactId)],
+          )
+        ).length === owners.length,
+      "an owner was not recognised",
+      3 * LOOKED_MS,
+    );
     await w.pass(25);
     await enter(page, w.D.email);
     await rowOf(page, owners[0]!).click();
     await expect(entryOf(page, words(0))).toBeVisible();
-    const times: Record<string, number[]> = {};
+    /** From the press, and from when the person was about to press. */
+    const times: Record<string, { shown: number; whole: number }[]> = {};
     /** Of which conversations the machine was asked, in turn. */
     const read = () => [
       ...new Set(w.machine.requests.map((one) => /lần \d+/.exec(wordsIn(one).said.join(" "))?.[0])),
@@ -166,10 +223,16 @@ scene(
       // Rows of the list come up at one place as it scrolls: a press there right after the last one is a double click
       // (second-press.ts), and opens nothing.
       await page.waitForTimeout(OWN_PRESS_MS);
-      const from = performance.now();
+      const shown = await nextPress(page, words(n));
+      const waiting = open.length;
+      const from = Date.now();
       await rowOf(page, owners[n]!).click();
       await expect(entryOf(page, words(n))).toBeVisible({ timeout: LOOKED_MS });
-      (times[way] ??= []).push(performance.now() - from);
+      const { at, ms } = await shown();
+      const late = at - from;
+      (times[way] ??= []).push({ shown: ms, whole: late + ms });
+      console.log(`E6, ${n} ${way}: ${ms} ms, pressed after ${late}, ${waiting} unanswered`);
+      expect(late, `a row cannot be pressed: ${way}, opened ${n}`).toBeLessThan(PRESS_MS);
       if (way !== "off" && way !== "used up") {
         asked.push(`lần ${n}`);
         await expect
@@ -191,11 +254,15 @@ scene(
     // The dev server mounts a page twice, and the second one asks again where the first reading failed. Never a third time.
     expect(w.machine.requests.length, "asked too often").toBeLessThanOrEqual(2 * asked.length);
     const middle = (of: number[]) => [...of].sort((x, y) => x - y)[Math.floor(of.length / 2)]!;
-    const said = Object.entries(times).map(([way, of]) => [way, Math.round(middle(of))] as const);
-    console.log(`E6: ${said.map(([way, ms]) => `${way} ${ms} ms`).join(", ")}`);
-    const off = middle(times["off"]!);
-    for (const [way, ms] of said)
-      expect(ms - off, `thread waits for the model: ${way}`).toBeLessThan(SAME_MS);
+    for (const from of ["shown", "whole"] as const) {
+      const said = Object.entries(times).map(
+        ([way, of]) => [way, middle(of.map((one) => one[from]))] as const,
+      );
+      console.log(`E6, ${from}: ${said.map(([way, ms]) => `${way} ${ms} ms`).join(", ")}`);
+      const off = middle(times["off"]!.map((one) => one[from]));
+      for (const [way, ms] of said)
+        expect(ms - off, `thread waits for the model: ${way}, ${from}`).toBeLessThan(SAME_MS);
+    }
   },
   { reading: false },
 );
