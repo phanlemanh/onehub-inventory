@@ -8,6 +8,7 @@ import { createContext, createElement, useContext, type ReactNode } from "react"
 
 import type { WriteOutcome } from "@/components/candidate/use-change";
 import { failureOfStatus, writeFetch, WriteRefused } from "@/lib/write-failure";
+import { hearRefusal, isTabOver, markFor, TAB_OWNER } from "@/modules/identity";
 
 export type PhotoTab = "Public" | "Private";
 
@@ -84,14 +85,19 @@ export const HTTP_PHOTO_SOURCE: PhotoSource = {
     form.append("thumb", parts.thumb, "thumb");
     // XMLHttpRequest, not fetch: it is the browser's one way to report how much of a body went up (the tile's bar).
     return new Promise<UploadOutcome>((resolve) => {
+      const address = `/api/v1/listings/${encodeURIComponent(listingId)}/photos`;
       const request = new XMLHttpRequest();
-      request.open("POST", `/api/v1/listings/${encodeURIComponent(listingId)}/photos`);
+      request.open("POST", address);
+      // The mark every other write gets from the frame, which sees fetch alone (record trang-cu-khong-ghi-nham).
+      const mark = markFor(address, "POST");
+      if (mark !== null) request.setRequestHeader(TAB_OWNER, mark);
       request.upload.onprogress = (event) => {
         if (event.lengthComputable && event.total > 0) progress(event.loaded / event.total);
       };
       request.onerror = () => resolve({ kind: "failed", why: "offline" });
       request.onabort = () => resolve({ kind: "failed", why: "offline" });
-      request.onload = () => {
+      request.onload = async () => {
+        if (mark !== null) await hearRefusal(request.status);
         if (request.status === 201) {
           progress(1);
           resolve({ kind: "added" });
@@ -114,7 +120,7 @@ export const HTTP_PHOTO_SOURCE: PhotoSource = {
           why: why === "expired" || why === "refused" ? why : "fault",
         });
       };
-      request.send(form);
+      if (!isTabOver()) request.send(form);
     });
   },
   async change(photoId, change) {

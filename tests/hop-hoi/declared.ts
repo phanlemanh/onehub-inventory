@@ -34,6 +34,11 @@ export const BY_HAND: readonly { file: string; boxes: number; why: string }[] = 
     why: "shows a code to scan: nothing is typed and nothing is answered",
   },
   {
+    file: "src/components/candidate/one-way-dialog.tsx",
+    boxes: 1,
+    why: "says the page is over and offers only the way on: nothing is typed, nothing is saved, and it cannot be left, which the form dialog always allows",
+  },
+  {
     file: "src/components/candidate/pane-sheet.tsx",
     boxes: 1,
     why: "a pane of the screen on a narrow window: nothing is sent from the sheet itself",
