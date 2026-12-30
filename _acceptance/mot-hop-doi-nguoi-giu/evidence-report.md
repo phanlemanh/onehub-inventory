@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 9b5ce7b1e937cd01cb33d35761d0d0d5255daf68
+verified_commit: 34a16cb352b08a0eeeb06a37446b9387b7400af3
 human_signoff: Manh Phan 2026-12-31
 ---
 
@@ -111,3 +111,7 @@ none — every multi-run eval is uniform
 ## Iterations
 
 Round 1: E1, E2, E3, E4 đạt; make check, npm run build và make e2e xanh. Một phát hiện ngoài hợp đồng nằm trong review-findings.md, chờ người quyết ở Gate 2.
+
+### Re-pin lần 1 — 2026-12-30, do merged #468 and the browser suites of row A; every machine eval runs again
+run_id: repin-20261230T223735Z-54115
+sha: 34a16cb352b08a0eeeb06a37446b9387b7400af3 · suites: 3 lệnh exit 0 · evals: 3/3 eval máy đạt kỳ vọng · ngoài làn máy: E3 · chập chờn (đỏ lần đầu, đạt khi chạy lại): suite 1/3 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
