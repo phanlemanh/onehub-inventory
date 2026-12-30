@@ -4,7 +4,7 @@
 // sentences.
 import type { ConceptCode } from "../../../../generated/labels";
 import type { OwnerCallOutcome } from "../../../../generated/ontology";
-import { formatMoney } from "../../../../lib/format";
+import { formatDate, formatDateTime, formatMoney, formatTime } from "../../../../lib/format";
 import { label } from "@/modules/company-config";
 
 import { outcomeLabelCode } from "../../owner-call";
@@ -41,10 +41,16 @@ const REASON = {
 export const mayBeSaved = (why: CallFailure): why is "offline" | "fault" =>
   why === "offline" || why === "fault";
 
+const LOST = { offline: "mất kết nối mạng", fault: "máy chủ báo lỗi" };
+
+/** When a call was saved: the hour, with the day when it was not today. */
+const savedAt = (at: string, now: Date) =>
+  formatDate(at) === formatDate(now) ? formatTime(at) : formatDateTime(at);
+
 /** Look first. The one sentence for both places: with the unit once the call was left, without it while it is open. */
 const notSure = (why: "offline" | "fault", w: Word, unit?: string): string =>
   `Chưa rõ cuộc gọi${unit ? ` của ${unit}` : ""} đã lưu chưa vì ` +
-  `${why === "offline" ? "mất kết nối mạng" : "máy chủ báo lỗi"}. ` +
+  `${LOST[why]}. ` +
   `Xem «${w("ListingHistory")}» của căn trước khi ghi lại.`;
 
 export const CALL_COPY = {
@@ -95,6 +101,20 @@ export const CALL_COPY = {
   confirmPrice: "Đúng, lưu giá này",
   closePriceNeeded: (w: Word) => `Cần ${w("ClosePrice").toLocaleLowerCase("vi")} để ghi.`,
   closeDateNeeded: (w: Word) => `Cần ${w("CloseDate").toLocaleLowerCase("vi")} để ghi.`,
+  /** The answer was lost and the words are the same (row mot-lan-luu-mot-dong): `button` is the save of the open block. */
+  pressAgain: (why: "offline" | "fault", button: string) =>
+    `Chưa rõ cuộc gọi đã lưu chưa vì ${LOST[why]}. ` +
+    `Bấm «${button}» lại là được, không bị ghi thành hai cuộc.`,
+  /** A call like it was saved at `at`, and the page cannot know whether this is another one. */
+  onceMore: (outcome: string, at: string, now = new Date()): string =>
+    `${CALL_COPY.justSaved(outcome, at, now)} Ghi thêm một cuộc nữa?`,
+  /** The unit takes that result no second time: nothing to ask. */
+  justSaved: (outcome: string, at: string, now = new Date()) =>
+    `Bạn vừa ghi «${outcome}» cho căn này lúc ${savedAt(at, now)}.`,
+  confirmOnceMore: "Ghi thêm cuộc này",
+  /** The same, told once the call was left: nothing asks there. */
+  notOnceMore: (unit: string, outcome: string, at: string, now = new Date()) =>
+    `Chưa ghi thêm cuộc gọi của ${unit}: bạn đã ghi «${outcome}» lúc ${savedAt(at, now)}.`,
   save: "Lưu",
   busy: "Đang lưu…",
   cancel: "Thôi",
@@ -113,9 +133,8 @@ export const CALL_COPY = {
 };
 
 /**
- * Told under the choices of a panel still open. `twice`: saving again could keep the call twice. That is a call only
- * noted, which leaves the listing's version as it is, or one of a unit whose earlier answer was lost (./call-lost.ts).
- * Every other result moves the version, and the server refuses the second save: pressing save again is right there.
+ * Told under the choices of a panel still open. `twice`: an earlier answer of the unit was lost and this save is not that
+ * call pressed again (./call-lost.ts), so the history comes first.
  */
 export const callFailed = (why: CallFailure, w: Word, twice: boolean): string =>
   twice && mayBeSaved(why) ? notSure(why, w) : CALL_COPY.failed(why, w);

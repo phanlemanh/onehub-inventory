@@ -155,7 +155,9 @@ describe.each(Object.entries(WAYS))("%s", (_, { go, at }) => {
     expect(P.questions(), "chữ đang gõ mất").toHaveLength(1);
     await P.stay();
     expect(note()?.value).toBe(SAID);
-    expect(P.slot("call-failed")?.textContent).toContain(CALL_COPY.failed("fault", P.word));
+    expect(P.slot("call-failed")?.textContent).toContain(
+      CALL_COPY.pressAgain("fault", CALL_MODE_COPY.save),
+    );
     expect(told()).toEqual([]);
   });
 });
@@ -195,7 +197,9 @@ it("a save that breaks before any answer: said in place, and the words are asked
   T.serverKeeps([]);
   await pressSave();
   expect(P.slot("call-failed"), "lưu vỡ mà không ai nói").not.toBeNull();
-  expect(P.slot("call-failed")!.textContent).toContain(CALL_COPY.failed("fault", P.word));
+  expect(P.slot("call-failed")!.textContent).toContain(
+    CALL_COPY.pressAgain("fault", CALL_MODE_COPY.save),
+  );
   await P.closeRecord();
   expect(P.questions(), "chữ đang gõ mất").toHaveLength(1);
 });

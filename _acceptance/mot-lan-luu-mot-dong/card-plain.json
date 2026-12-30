@@ -1,0 +1,68 @@
+{
+ "feature_plain": "Ghi cuộc gọi mà mạng hay máy chủ trục trặc thì bấm «Lưu» lại vẫn chỉ có một cuộc trong Lịch sử.",
+ "will_do": [
+  {
+   "id": "AC-1",
+   "p": "Câu báo còn trên màn mà bấm «Lưu» lại: một cuộc, một giá sàn, màn báo đã lưu."
+  },
+  {
+   "id": "AC-2",
+   "p": "Rời ra rồi mở lại và ghi như cũ: cuộc trước đã ghi thì màn hỏi kèm giờ, chưa ghi thì ghi (Hỏi-1)."
+  },
+  {
+   "id": "AC-3",
+   "p": "Hai cuộc gọi thật liền nhau vẫn ghi đủ hai cuộc, không hỏi."
+  },
+  {
+   "id": "AC-4",
+   "p": "Đã sửa nội dung, hay căn đã đổi nên không chọn lại được: màn bảo xem Lịch sử trước."
+  },
+  {
+   "id": "AC-5",
+   "p": "Một lần bấm tới máy chủ hai lần cùng lúc vẫn chỉ có một cuộc."
+  },
+  {
+   "id": "AC-6",
+   "p": "Người khác, sàn khác không dùng lại được lần bấm ấy; mất quyền thì bị từ chối."
+  },
+  {
+   "id": "AC-7",
+   "p": "Lần đầu bị từ chối hay hỏng giữa chừng thì bấm lại là lưu được, một cuộc."
+  },
+  {
+   "id": "AC-8",
+   "p": "Tải lại trang rồi ghi đúng cuộc vừa ghi trong 10 phút: màn hỏi trước (Hỏi-1)."
+  },
+  {
+   "id": "AC-9",
+   "p": "Khi chưa rõ đã lưu chưa, màn bảo bấm «Lưu» lại, không bị ghi thành hai cuộc (Hỏi-2)."
+  },
+  {
+   "id": "AC-10",
+   "p": "Trang mở từ trước khi phát hành vẫn lưu được; mọi chỗ khác tạo dòng mới đều được kê xem đã chống trùng chưa."
+  }
+ ],
+ "wont_do": [
+  {
+   "id": "OOS-1",
+   "p": "KHÔNG chữa ảnh căn và lần nạp tệp trong hàng này; làm ở lát sau."
+  },
+  {
+   "id": "OOS-2",
+   "p": "KHÔNG gộp hay xoá các cuộc trùng đã có từ trước."
+  },
+  {
+   "id": "OOS-3",
+   "p": "KHÔNG chặn khi ghi cùng một cuộc trên hai máy hay hai tab; chỉ hỏi."
+  },
+  {
+   "id": "OOS-4",
+   "p": "KHÔNG tự gửi lại khi có mạng; người dùng luôn là người bấm."
+  },
+  {
+   "id": "OOS-5",
+   "p": "KHÔNG đổi cuộc gọi ghi từ tin nhắn của chủ nhà; phần ấy đã chống lặp riêng."
+  }
+ ],
+ "scope_plain": "Chỉ phần ghi cuộc gọi. Không thêm màn, không thêm bước khi mọi thứ bình thường."
+}
