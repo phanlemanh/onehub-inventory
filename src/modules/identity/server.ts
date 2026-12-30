@@ -25,7 +25,13 @@ export {
   membersHandlers,
   type CurrentSession,
 } from "./runtime";
-export { actionDoor, databaseConfigured, serverPool, sessionDoor } from "./runtime";
+export {
+  actionDoor,
+  actionDoorForAnyTab,
+  databaseConfigured,
+  serverPool,
+  sessionDoor,
+} from "./runtime";
 export { isDoorError, openDoor, type DoorError, type OpenedDoor } from "./action-door";
 export {
   captureInviteSender,

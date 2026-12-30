@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { isDoorError, openDoor } from "./action-door";
 import type { ActionName } from "./permissions";
+import { TAB_OWNER, tabOwner } from "./tab-owner";
 import { CHECK_LOGIN_ROLE_SQL, type DbClient, type DbPool } from "./with-company";
 
 const A = "00000000-0000-4000-8000-00000000000a";
@@ -66,6 +67,28 @@ describe("action door", () => {
     const p = pool(["ListAgent", "CompanyAdmin"]);
     const door = await openDoor(() => p, "t", "readCompany");
     expect(isDoorError(door) ? door : door.scope).toBe("company");
+  });
+
+  const write = (mark?: string, method = "POST") =>
+    new Request("http://127.0.0.1/api/v1/x", {
+      method,
+      ...(mark === undefined ? {} : { headers: { [TAB_OWNER]: mark } }),
+    });
+
+  it("opens for a write of this very tab, for one that says nothing, and for any read", async () => {
+    for (const req of [write(tabOwner(P, A)), write(), write(tabOwner(P, B), "GET")]) {
+      const p = pool(["ListAgent"]);
+      expect(isDoorError(await openDoor(() => p, "t", "saveView", req))).toBe(false);
+    }
+  });
+
+  it("stays shut for a write of a tab drawn for somebody else, before the rights are asked", async () => {
+    const another = "00000000-0000-4000-8000-0000000000a2";
+    for (const mark of [tabOwner(P, B), tabOwner(another, A), "", P, `${P} ${A} `.repeat(2)]) {
+      const p = pool([]);
+      expect(await openDoor(() => p, "t", "saveView", write(mark))).toBe("unauthenticated");
+      expect(p.seen.some((text) => text.startsWith("select app.member_roles"))).toBe(false);
+    }
   });
 
   it("stays shut without a session cookie", async () => {
