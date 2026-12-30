@@ -326,6 +326,12 @@ export const REASONS: readonly {
   },
   {
     check: "openers",
+    file: "src/modules/messaging/ui/send/send-to-customers.tsx",
+    what: 'window.history.replaceState(null, "", `${pathname}${query.size > 0 ? `?${query}` : ""}${hash}`)',
+    why: "takes the message to compose again out of the address only; the open record stays (row ZL-8)",
+  },
+  {
+    check: "openers",
     file: "src/modules/company-config/ui/match-address.ts",
     what: 'window.history.replaceState(null, "", url)',
     why: "writes the filter only; no record opens on this screen",

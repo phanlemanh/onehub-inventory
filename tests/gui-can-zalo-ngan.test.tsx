@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-// Row ZL-8 (gui-can-qua-zalo-cua-san, E6 and E8): the send drawer of Inventory with a second lane in it, as the page joins the two. Who may
+// Row ZL-8 (gui-can-qua-zalo-cua-san, E3, E6 and E8): the send drawer of Inventory with a second lane in it, as the page joins the two. Who may
 // not send this way gets the drawer of row 16a, element for element. Both lanes speak of one message and the same units.
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { useSyncExternalStore } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useRowPick } from "@/components/candidate/row-pick";
@@ -12,6 +13,7 @@ import { SendToCustomers } from "@/modules/messaging/ui";
 import { InboxDrafts } from "@/modules/messaging/ui/inbox/drafts";
 import { doors, OFFER, view, type Answers } from "@/modules/messaging/ui/person/fixture";
 import { ZaloPeople } from "@/modules/messaging/ui/person/people";
+import { ComposeAgain } from "@/modules/messaging/ui/sent/card-lines";
 import { messageDigest } from "@/modules/sharing";
 import { InventorySend, SEND_COPY } from "@/modules/sharing/ui";
 
@@ -20,6 +22,24 @@ import { pageSend, ruleText, sendListing } from "./support/send-units";
 
 pressesKeepTime();
 vi.mock("@/components/templates/notify", () => ({ notifyResult: vi.fn() }));
+/** The address the router of Next.js holds, which is not always the one of the browser. Null: a page without that router. */
+const router = vi.hoisted(() => ({
+  search: null as string | null,
+  hear: new Set<() => void>(),
+}));
+vi.mock("next/navigation", async (actual) => ({
+  ...(await actual<object>()),
+  useSearchParams: () => {
+    const search = useSyncExternalStore(
+      (change) => {
+        router.hear.add(change);
+        return () => void router.hear.delete(change);
+      },
+      () => router.search,
+    );
+    return search === null ? null : new URLSearchParams(search);
+  },
+}));
 
 const LISTINGS = [
   sendListing("u1", "0703", "[Tòa A]", { bedroomsTotal: 2, livingArea: 70 }),
@@ -80,6 +100,8 @@ afterEach(() => {
   cleanup();
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  router.search = null;
   window.history.replaceState(null, "", "/");
 });
 
@@ -317,4 +339,172 @@ describe("two lanes, one message", () => {
       "it became another message",
     ).toBe(1);
   });
+});
+
+describe("a message composed again (E3)", () => {
+  const card = (position: number, listingId: string, code: string, moved?: string) => ({
+    ...{ position, listingId, code },
+    ...(moved && { moved }),
+  });
+  const ONE = "GET /sent/e%201";
+  const message = (...cards: ReturnType<typeof card>[]) => ({
+    ...{ entryId: "e 1", conversationId: "talk-x", contactId: "m", buyer: "[Tên] M" },
+    ...{
+      units: cards.length,
+      outcome: "not-sent",
+      why: "unit-moved",
+      text: "x",
+      words: "x",
+      cards,
+    },
+  });
+  const asked = () => door.to(ONE).length;
+  /** The way the person comes: the address of the button itself, never one written by hand. */
+  const come = async (
+    role: Role = "BuyerAgent",
+    people: Read | null = CONNECTED,
+    ready = () => {},
+  ) => {
+    const button = render(
+      <SessionRoles roles={["BuyerAgent"]}>
+        <ComposeAgain entryId="e 1" size="sm" />
+      </SessionRoles>,
+    );
+    const href = screen.getByRole("link", { name: "Soạn lại" }).getAttribute("href")!;
+    button.unmount();
+    window.history.replaceState(null, "", href);
+    ready();
+    return page(role, people, []);
+  };
+  /**
+   * What the router of Next.js 16.4 does with the address (app-router.js): a write with its own state in it is one it does not hear of;
+   * any other it takes over a moment later, here late enough for a drawer that does not wait to be open by then; and each time it takes one over, or reads the page again, it writes the address it holds.
+   */
+  const withRouter = () => {
+    const write = window.history.replaceState.bind(window.history);
+    const OWN = { __NA: true };
+    const writeOwn = () => write(OWN, "", `/inventory${router.search}`);
+    router.search = window.location.search;
+    writeOwn();
+    vi.spyOn(window.history, "replaceState").mockImplementation((state, unused, url) => {
+      write(state?.__NA ? state : OWN, unused, url);
+      if (state?.__NA) return;
+      const { search } = window.location;
+      setTimeout(() => {
+        router.search = search;
+        writeOwn();
+        for (const change of router.hear) change();
+      }, 200);
+    });
+    return { readAgain: writeOwn };
+  };
+  const ticked = () =>
+    screen
+      .getAllByRole<HTMLInputElement>("checkbox")
+      .filter(({ checked }) => checked)
+      .map((box) => box.getAttribute("aria-label"));
+  const buyer = () => screen.getByRole<HTMLInputElement>("combobox").value;
+
+  it("opens the drawer on its buyer and its units as they are now, and sends nothing", async () => {
+    answers[ONE] = message(
+      card(1, "u3", "0601"),
+      card(2, "x1", "0905", "unit-not-active"),
+      card(3, "u1", "0703", "unit-changed"),
+    );
+    await come();
+    expect(panel(), "composing again opened nothing").not.toBeNull();
+    expect(buyer(), "not on the buyer of the message").toBe("[Tên] M");
+    expect(willGet()).toContain(`1. ${textOf(2)}\n\n2. ${textOf(0)}`);
+    expect(panel().querySelector('[data-slot="send-excluded"]')!.textContent).toContain("0905");
+    expect(button("Gửi 2 căn cho [Tên] M")).toBeTruthy();
+    expect(sent()).toEqual([]);
+  });
+
+  it("opens once: neither a reload nor coming back opens it again", async () => {
+    answers[ONE] = message(card(1, "u1", "0703"));
+    const first = await come();
+    expect(panel(), "composing again opened nothing").not.toBeNull();
+    first.unmount();
+    await page("BuyerAgent", CONNECTED, []);
+    expect(panel(), "opened again by itself").toBeNull();
+    expect(asked()).toBe(1);
+    expect(window.location.search).not.toContain("compose");
+  });
+
+  it("the router forgets the message too: it neither closes the drawer nor brings the message back when the page is read again", async () => {
+    answers[ONE] = message(card(1, "u1", "0703"));
+    let next!: ReturnType<typeof withRouter>;
+    await come("BuyerAgent", CONNECTED, () => (next = withRouter()));
+    await pass(1_000);
+    expect(
+      panel(),
+      "the drawer is not open once the router has written its address",
+    ).not.toBeNull();
+    expect(window.location.search).toContain("gui=1");
+    next.readAgain();
+    expect(window.location.search, "the router brought the message back").not.toContain("compose");
+  });
+
+  it("none of its units may go: the drawer says why of each, and has nothing to send", async () => {
+    answers[ONE] = message(card(1, "x1", "0905", "unit-not-active"));
+    await come();
+    expect(panel(), "composing again opened nothing").not.toBeNull();
+    expect(buyer()).toBe("[Tên] M");
+    expect(panel().querySelector('[data-slot="send-excluded"]')!.textContent).toContain("0905");
+    expect(screen.queryByRole("button", { name: /^Gửi \d/ })).toBeNull();
+  });
+
+  it.each([
+    ["one of them", [card(1, "gone", ""), card(2, "u1", "0703")], 1],
+    ["all of them", [card(1, "gone", "")], 0],
+  ] as const)("%s was removed from the brokerage: said by its number", async (_, cards, left) => {
+    answers[ONE] = message(...cards);
+    await come();
+    expect(panel(), "composing again opened nothing").not.toBeNull();
+    expect(foot()).toContain("Đã bỏ số 1 (đã xoá khỏi sàn) — không gửi được.");
+    expect(screen.queryAllByRole("button", { name: /^Gửi \d/ })).toHaveLength(left);
+  });
+
+  it("one is offered no more under its old listing: said by its code, and not that it was removed", async () => {
+    answers[ONE] = message(card(1, "earlier", "0812"), card(2, "u1", "0703"));
+    await come();
+    expect(foot()).toContain("Đã bỏ 0812 (không còn đang chào) — không gửi được.");
+    expect(button("Gửi 1 căn cho [Tên] M")).toBeTruthy();
+  });
+
+  it("answered after they began to tick: what they ticked stays, and its buyer is not chosen for it", async () => {
+    let answer!: (message: object) => void;
+    answers[ONE] = () => new Promise<object>((done) => (answer = done));
+    await come();
+    await tick("1304");
+    answer(message(card(1, "u1", "0703")));
+    await pass();
+    expect(ticked(), "their own pick was taken away").toEqual([SEND_COPY.pickLabel("1304", "căn")]);
+    expect(panel()).toBeNull();
+    await openDrawer(1);
+    expect(buyer(), "the buyer of another message").toBe("");
+  });
+
+  it.each([404, 403, 500, "broken"] as const)(
+    "not to be read (%s): the page as ever",
+    async (no) => {
+      answers[ONE] = no;
+      await come();
+      await pass(5_000);
+      expect(asked(), "the scene: nobody asked for the message").toBeGreaterThan(0);
+      expect(panel()).toBeNull();
+      expect(ticked()).toEqual([]);
+      expect(window.location.search).toBe("");
+    },
+  );
+
+  it.each(["ListAgent", "CompanyAdmin"] as const)(
+    "%s, who may not send: not even asked for",
+    async (role) => {
+      answers[ONE] = message(card(1, "u1", "0703"));
+      await come(role);
+      expect(asked(), "asked for by somebody who may not send").toBe(0);
+      expect(panel()).toBeNull();
+    },
+  );
 });

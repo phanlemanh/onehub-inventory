@@ -36,6 +36,7 @@ const kept: Mark = { kept: true };
 const typed: Mark = { set: "Typed" };
 const noColumn: Mark = { none: "no column" };
 const brokerage: Mark = { none: "the service is told which brokerage it serves" };
+// A whole number is looked for in logs full of random ids: it is nine digits long, for four were found inside an address by chance.
 /** Somebody of its own for every field that says who did it. */
 const somebody = (n: number) => `dada0000-0000-4000-8000-00000000000${n}`;
 /** What the marked unit carries once it is removed, which only that one test makes it. */
@@ -69,7 +70,7 @@ const TABLES = {
       ...{ bedroomsTotal: { goes: 3 }, bedroomsTotalSource: typed },
       ...{ directionFaces: { goes: "Đông Nam" }, directionFacesSource: typed },
       ...{ propertySubType: { goes: "Condominium" }, propertySubTypeSource: typed },
-      ...{ stories: { set: 7301 }, storiesSource: typed },
+      ...{ stories: { set: 730_100_019 }, storiesSource: typed },
       ...{ finishLevel: noColumn, finishLevelSource: noColumn },
       ...{ lotPosition: noColumn, lotPositionSource: noColumn },
       ...{ lowRiseType: noColumn, lowRiseTypeSource: noColumn },
@@ -98,9 +99,9 @@ const TABLES = {
       // The same words are the approved name of the building.
       buildingName: { goes: null },
       ...{ unitNumber: { set: "dau-ma-can" }, floor: { set: "29C" }, livingArea: { set: 7311.5 } },
-      ...{ bedroomsTotal: { set: 7312 }, directionFaces: { set: "dau-huong-danh-muc" } },
+      ...{ bedroomsTotal: { set: 731_200_019 }, directionFaces: { set: "dau-huong-danh-muc" } },
       ...{ propertyType: { set: "Residential" }, propertySubType: { set: "Townhouse" } },
-      ...{ stories: { set: 7313 }, finishLevel: { set: "ExteriorFinished" } },
+      ...{ stories: { set: 731_300_019 }, finishLevel: { set: "ExteriorFinished" } },
       ...{ lotPosition: { set: "EndUnit" }, lowRiseType: { set: "SemiDetached" } },
       ...{ lotSizeArea: { set: 7314.5 }, buildingAreaTotal: { set: 7315.5 } },
       ...{ lotWidth: { set: 7316.5 }, lotDepth: { set: 7317.5 } },

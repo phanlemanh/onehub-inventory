@@ -83,13 +83,15 @@ Không có khối mới trong `src/components`: `BuyerPicker`, `Relation` và `S
 | 1024 | evidence/sent-1024.png | evidence/inventory-1024.png | sàn thử của `rang/anh-man.pw.ts` (ba khách, ba lần gửi, một lần Zalo từ chối), vai Đầu khách, nền sáng |
 | 1440 | evidence/sent-1440.png | evidence/inventory-1440.png | sàn thử của `rang/anh-man.pw.ts` (ba khách, ba lần gửi, một lần Zalo từ chối), vai Đầu khách, nền sáng |
 
+Ảnh Bảng hàng chụp lại ngày 30/12: màn mẫu nay có thêm lọc «Loại hình» (dãy thẻ từ 1024, nút ở điện thoại), vào `main` 26/12 bằng `605a6cd99`. Hàng này không đổi Bảng hàng ở chỗ ấy.
+
 ### Mặt so
 
 | Mặt | Kết quả | Căn cứ |
 | --- | --- | --- |
 | Khung và bố cục | giống | ảnh 1440: App Shell, đầu màn, khung vùng có tên, thanh công cụ, lưới và chân bảng ở cùng chỗ như Bảng hàng; đầu màn có thêm nút «Gửi căn» |
 | Cột chính và góc nhìn | khác — có lý do | `src/modules/messaging/ui/sent/sent-rows.ts`: cột đầu là Khách rồi Kết quả, Khách trả lời, Gửi lúc, Số căn, Người gửi; một dòng là một tin, không có toà hay dự án để nhóm, nên không có góc nhìn |
-| Thanh công cụ, lọc, tìm, sắp xếp | khác — có lý do | `src/components/candidate/data-region.tsx`: cùng thanh công cụ, ô lọc và mũi tên sắp xếp ở đầu cột; Đã gửi không có «Trạng thái», «Góc nhìn» và «Thêm góc nhìn» của riêng Bảng hàng |
+| Thanh công cụ, lọc, tìm, sắp xếp | khác — có lý do | `src/components/candidate/data-region.tsx`: cùng thanh công cụ, ô lọc và mũi tên sắp xếp ở đầu cột; Đã gửi không có «Loại hình», «Trạng thái», «Góc nhìn» và «Thêm góc nhìn» của riêng Bảng hàng |
 | Bảng | khác — có lý do | `src/components/candidate/column-kind.ts`: cùng cột số dòng, đường kẻ, số canh phải; ở 1440 dòng của Đã gửi cao 48 px và chữ to hơn (Bảng hàng 34 px), vì sáu cột vừa chỗ nên lưới chọn cỡ dòng thường. Ở 1024 hai màn cùng cỡ dòng; ở điện thoại xem dòng Điện thoại |
 | Mở chi tiết cạnh bảng | giống | ảnh 1440: chữ ở cột đầu là nút mở hồ sơ, cùng chỗ và cùng kiểu như mã căn |
 | Trạng thái tải, trống, lỗi | khác — có lý do | `src/modules/messaging/ui/sent/sent-units.tsx`: cùng các trạng thái của lưới; lúc trống nói lần chép không ghi ở đây và dẫn về Bảng hàng, vì gửi bắt đầu ở đó |

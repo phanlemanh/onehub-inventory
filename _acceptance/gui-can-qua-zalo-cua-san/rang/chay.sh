@@ -26,8 +26,8 @@ G=gui-can-zalo
 unit() {
   case "$1" in
     E1) echo "tests/$G-chu.test.ts tests/do-dau-ra-trang-khach.test.ts tests/them-can-canh-trang-khach.test.ts" ;;
-    E2) echo "tests/$G-chu.test.ts tests/$G-gui.test.ts tests/$G-loi-gui.test.tsx tests/$G-ma-bam.test.ts" ;;
-    E3) echo "tests/$G-gui.test.ts tests/$G-loi-gui.test.tsx tests/$G-soan-lai.test.tsx src/modules/messaging/ui/inbox/entry.test.tsx src/modules/messaging/ui/inbox/use-inbox.test.tsx src/modules/messaging/ui/inbox/write-box.test.tsx" ;;
+    E2) echo "tests/$G-chu.test.ts tests/$G-gui.test.ts tests/$G-loi-gui.test.tsx tests/$G-ma-bam.test.ts src/modules/messaging/ui/inbox/inbox-screen.test.tsx" ;;
+    E3) echo "tests/$G-gui.test.ts tests/$G-loi-gui.test.tsx tests/$G-ngan.test.tsx tests/$G-soan-lai.test.tsx src/modules/messaging/ui/inbox/entry.test.tsx src/modules/messaging/ui/inbox/inbox-screen.test.tsx src/modules/messaging/ui/inbox/use-inbox.test.tsx src/modules/messaging/ui/inbox/write-box.test.tsx" ;;
     E4) echo "tests/$G-chon-khach.test.tsx tests/$G-loi-gui.test.tsx" ;;
     E5) echo "tests/$G-luu-khach.test.tsx" ;;
     # Row 16a's own files run again, unchanged: a brokerage without Zalo has the drawer of before.

@@ -19,7 +19,12 @@ export {
 // Sending units to a customer (roadmap row 16, _acceptance/gui-link; row 16a, _acceptance/chep-cho-khach: copy, no link).
 export { SEND_COPY } from "./send-copy";
 export { SendStrip, type SendStripProps } from "./send-strip";
-export { InventorySend, type InventorySendProps, type SendUnit } from "./inventory-send";
+export {
+  InventorySend,
+  type InventorySendProps,
+  type SendUnit,
+  type StartWith,
+} from "./inventory-send";
 // Row ZL-8 (`gui-can-qua-zalo-cua-san`): a second lane in the drawer, drawn by another module.
 export {
   SendDraftContext,

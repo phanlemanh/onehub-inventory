@@ -40,6 +40,9 @@ export interface SendUnit {
   copyText?: string;
 }
 
+/** Taken once for each one given, and not at all when the person has ticked units of their own by then. */
+export type StartWith = { listingIds: readonly string[]; onStart: () => void };
+
 export interface InventorySendProps {
   /** Every unit the grid shows, by listing id. */
   units: Readonly<Record<string, SendUnit>>;
@@ -51,6 +54,8 @@ export interface InventorySendProps {
   live: boolean;
   /** Another way to send the ticked units, drawn by the module that owns it (row ZL-8). */
   lane?: SendLane | null;
+  /** Units to tick and open the panel on by itself (row ZL-8: a message composed again). */
+  startWith?: StartWith | null;
   children: ReactNode;
 }
 
@@ -71,6 +76,7 @@ function SendSession({
   unitWord: u,
   live,
   lane,
+  startWith,
   children,
 }: InventorySendProps) {
   // The ticked listing ids, in the order they were ticked: the order of the copy.
@@ -141,10 +147,26 @@ function SendSession({
   // The address opens the panel with nothing ticked (a reload, a link kept from before): close it, there is nothing to
   // send. A panel already open stays when its last unit is taken out, so the line saying why is still read.
   const wasOpen = useRef(false);
+  // Opened by `startWith` with no unit left of its list: what became of them is read there.
+  const startedEmpty = useRef(false);
   useEffect(() => {
-    if (open && !wasOpen.current && pick.picked === 0) closePickAddress();
+    if (open && !wasOpen.current && pick.picked === 0 && !startedEmpty.current) closePickAddress();
+    if (open) startedEmpty.current = false;
     wasOpen.current = open;
   }, [open, pick.picked]);
+
+  const own = useRef(false);
+  useEffect(() => void (own.current = order.length > 0));
+  useEffect(() => {
+    if (!startWith || own.current) return;
+    leaveOpenRecord(() => {
+      startWith.onStart();
+      startedEmpty.current = true;
+      setOrder([...startWith.listingIds]);
+      setOpening((n) => n + 1);
+      openPickAddress();
+    });
+  }, [startWith]);
 
   // Both take an edited message with them, so the record panel asks before either runs (row NQ-B). The units ticked are
   // let go only after the answer: staying leaves the panel as it was.

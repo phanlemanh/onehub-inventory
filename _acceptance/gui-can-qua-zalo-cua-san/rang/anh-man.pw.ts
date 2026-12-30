@@ -1,7 +1,8 @@
 // Row ZL-8 (gui-can-qua-zalo-cua-san): the pictures of its proof of screens. «Đã gửi» as a buyer's agent sees it, with a message in
 // each state it can end in, beside Bảng hàng (the model screen of the family), at the four widths, light, the same brokerage on both
-// sides. It measures nothing and writes into the record's evidence folder, so it stands here and not among the browser tests:
-//   DB_LANE=… DB_PORT=… ZALO_RANG=anh-man.pw.ts npx playwright test -c _acceptance/gui-can-qua-zalo-cua-san/rang/playwright.config.ts
+// sides. It measures nothing and writes into the record's evidence folder, so it stands here and not among the browser tests. GUI_CAN_ANH=1 tells
+// the guard of the records (tests/e2e-db/canh-ho-so.ts) that this run writes there on purpose:
+//   GUI_CAN_ANH=1 DB_LANE=… DB_PORT=… ZALO_RANG=anh-man.pw.ts npx playwright test -c _acceptance/gui-can-qua-zalo-cua-san/rang/playwright.config.ts
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 

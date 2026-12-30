@@ -17,6 +17,7 @@ p2: 11
 | P1 | evals | Chỉ thử đổi giá và phần từ danh mục | Quên hướng hay nội thất trong dấu mà bài vẫn xanh | AC-3, E3 | Đã sửa: thử từng cột, đếm đủ số cột |
 | P1 | design | Chữ và dấu của căn có thể đọc ở hai lúc | Giá đổi xen giữa, khách nhận giá cũ mà cả hai lần so đều qua | AC-3, E3 | Đã sửa: khoá căn, đọc một lần; thêm ca hai giao dịch |
 | P1 | contract | «Gửi lại» khi căn đã đổi đưa Đầu khách vào ngõ cụt | Màn bảo kèm lại căn, mà Đầu khách không có nút ấy | AC-3, E3 | Đã sửa: «Soạn lại» mở ngăn với đúng khách và căn |
+| P1 | evals | Đính chính dòng trên, 30/12: ghi «Đã sửa» mà mới đúng một nửa. Nút «Soạn lại» có, nhưng Bảng hàng không đọc địa chỉ của nút; bài kiểm chỉ so địa chỉ, không bấm | Đầu khách bấm «Soạn lại», tới Bảng hàng, không ngăn nào mở, phải tích và chọn khách lại từ đầu | AC-3, E3 | Đã sửa: ngăn mở với đúng khách và các căn còn gửi được; thêm bài bấm thật và tám phép phá vào E3; bộ định tuyến cũng quên địa chỉ ấy, nên trang làm mới không đưa nó trở lại |
 | P1 | ledger | Mở sẵn lối Zalo khi chưa có ảnh được coi là chủ kho đã chọn | Khách thôi nhận ảnh mà chủ kho không được hỏi | Hỏi-3 | Đã sửa: thành câu hỏi, nói rõ mất gì |
 | P1 | evals | Bài cho phép nhật ký chứa chữ của tin; không bài nào kiểm mục trình đơn, lọc, sắp xếp | Lộ lời nhắn ở nhật ký; quên mục «Đã gửi» | AC-1, AC-7 | Đã sửa cả hai |
 | P1 | contract | Bảng Vai × Màn ghi Quản trị sàn không mở được Bảng hàng; «chưa nối» và «đã ngắt» khác nhau | Khoá nhầm Quản trị sàn khỏi Bảng hàng | AC-6, AC-8 | Đã sửa theo mã hôm nay |

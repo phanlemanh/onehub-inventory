@@ -214,7 +214,7 @@ describe("one of them opened", () => {
     await open("[Tên] M2");
     expect(said()).toContain("Chưa đi: căn S1.01-1303 vừa đổi.");
     expect(screen.getByRole("link", { name: "Soạn lại" }).getAttribute("href")).toBe(
-      "/inventory?soan-lai=e2",
+      "/inventory?compose=e2",
     );
   });
 

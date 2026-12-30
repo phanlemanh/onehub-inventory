@@ -88,7 +88,7 @@ describe("a message that did not go", () => {
     show(message({ delivery: "not-sent", cards: moved(1, 2) }));
     expect(document.body.textContent).toContain("Chưa đi: căn S1.03-0703, S1.01-1303 vừa đổi.");
     expect(screen.getByRole("link", { name: "Soạn lại" }).getAttribute("href")).toBe(
-      "/inventory?soan-lai=e+1",
+      "/inventory?compose=e%201",
     );
     expect(screen.queryByRole("button", { name: INBOX_COPY.resend })).toBeNull();
   });

@@ -95,10 +95,18 @@ const canWrite = (
   view.conversationId !== undefined &&
   (view.relation === "friend" || view.talked);
 
+/** A message composed again: to whom, the units of it that may still go, and why others are not on this page. */
+export type Again = {
+  buyer: ChosenBuyer;
+  conversationId: string;
+  listingIds: readonly string[];
+  gone: Told["gone"];
+};
+
 /** For a page with `ZaloPeople` around it. */
 export function useUnitsLane(
   doors: Pick<Lane, "ask" | "presses" | "find" | "contacts" | "everybody">,
-): SendLane {
+): SendLane & { again: (of: Again) => void } {
   const [chosen, choose] = useState<ChosenBuyer | null>(null);
   const [going, setGoing] = useState(false);
   const [told, setTold] = useState<Lane["told"]>(() => new Map());
@@ -126,12 +134,26 @@ export function useUnitsLane(
   );
   const nowRef = useRef<Shown | null>(null);
   const offer = usePeople()?.[1].offer ?? null;
+  const again = useCallback(
+    ({ buyer, conversationId, listingIds, gone }: Again) => {
+      choose(buyer);
+      if (gone.length === 0) return;
+      tell({
+        ...{ contactId: buyer.contactId, conversationId, listingIds, words: null, changed: [] },
+        units: listingIds.length + gone.length,
+        end: { is: "moved", units: [] },
+        gone,
+      });
+    },
+    [tell],
+  );
   const lane: Lane = { ...doors, chosen, choose, going, setGoing, told, tell, openedFor, nowRef };
   return {
     label: C.lane,
     body: <Body lane={lane} />,
     foot: <SendFoot lane={lane} />,
     opensFirst: offer?.state === "connected",
+    again,
   };
 }
 

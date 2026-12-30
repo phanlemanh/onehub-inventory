@@ -49,6 +49,20 @@ not_set:
   # Written with the message by the press on send; the mark and the words are read by the server, not taken from the browser.
   system: [companyId, entryId, position, listingId, text, mark]
 
+vong_doi:
+  them: { co: attachUnitCard }
+  xem: { co: viewConversations }
+  sua:
+    {
+      khong: "Thẻ là một phần của tin đã gửi, không sửa.",
+      duyet: "hop-thu-doc-va-tra-loi#d-20261224T080830Z-31",
+    }
+  go:
+    {
+      khong: "Thẻ đã gửi không xoá lẻ; nó mất cùng dòng tin.",
+      duyet: "hop-thu-doc-va-tra-loi#d-20261224T080830Z-31",
+    }
+
 code:
   model: src/modules/messaging/
   tests: tests/db/the-can-anh-tin.db.test.ts
