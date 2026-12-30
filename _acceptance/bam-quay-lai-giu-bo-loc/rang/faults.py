@@ -269,8 +269,9 @@ FAULTS = [
     ("the filters of a failed read are kept", [(VISIT, " && !(now.unread && !readFailed)", "")], PAGE, "the first that works", "place filter lost after the failed read"),
     ("Ngoài-4: the screen is not drawn anew", [(VISIT, "<Fragment key={visit - inPlace}>", "<Fragment key={(visit - inPlace) * 0}>")], MEMORY, "looks a unit up", "the screen was not drawn again"),
     ("the page as it was brings a new grid, between two calls", FORGOT, MEMORY, "goes to a building of the tree|presses a status shortcut", "the grid went, and the product keeps it", 8),
-    ("a lost answer is forgotten where the grid stays", [(LOST_CALL, "if (first === undefined || why !== \"conflict\")", "if ((true as boolean) || first === undefined || why !== \"conflict\")")],
-     MEMORY, "goes to a building of the tree: look|presses a status shortcut: look", "to contain"),
+    # Row mot-lan-luu-mot-dong: with the call forgotten the save is refused as moved, and nobody is asked about one more.
+    ("a lost answer is forgotten where the grid stays", [(LOST_CALL, "            if (over !== null) {\n", "            if ((false as boolean) && over !== null) {\n")],
+     MEMORY, "goes to a building of the tree: asked|presses a status shortcut: asked", "to contain 'Bạn vừa ghi"),
     ("Ngoài-4: one thing a person does is left out", [(MEMORY, '  "goes to Today": { places: GRID, steps: () => [{ place: "Today" }] },\n', "")], MEMORY,
      "every place and everything", "to have a length of 22"),
     ("«Tất cả hàng» beside an open unit leaves the filter", [(GRID, "kept ?? openingAt(lit)", "kept ?? openingAt(asked)")],

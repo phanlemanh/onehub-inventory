@@ -1,0 +1,143 @@
+Bề cao 616, câu lý do dài nhất. main = ba tệp sản phẩm như trước hàng này; moi = mã của nhánh.
+== main
+DO 100% 320: tran 0, chu cat [], nut {"x":32,"y":368.5,"width":256,"height":32}
+DO 100% 360: tran 0, chu cat [], nut {"x":32,"y":368.5,"width":296,"height":32}
+DO 100% 393: tran 0, chu cat [], nut {"x":32,"y":358.5,"width":329,"height":32}
+DO 100% 430: tran 0, chu cat [], nut {"x":32,"y":348.5,"width":366,"height":32}
+DO 200% 320: tran 35, chu cat ["Chưa chắc","Đúng là họ nhắn"], nut {"x":64,"y":548.5,"width":259.375,"height":64}
+DO 200% 360: tran 0, chu cat [], nut {"x":64,"y":548.5,"width":259.375,"height":64}
+DO 200% 393: tran 0, chu cat [], nut {"x":64,"y":548.5,"width":265,"height":64}
+DO 200% 430: tran 0, chu cat [], nut {"x":64,"y":528.5,"width":302,"height":64}
+== moi
+DO 100% 320: tran 0, chu cat [], nut {"x":144.40625,"y":388.5,"width":143.59375,"height":32}
+DO 100% 360: tran 0, chu cat [], nut {"x":184,"y":388.5,"width":144,"height":32}
+DO 100% 393: tran 0, chu cat [], nut {"x":200.5,"y":378.5,"width":160.5,"height":32}
+DO 100% 430: tran 0, chu cat [], nut {"x":219,"y":368.5,"width":179,"height":32}
+DO 200% 320: tran 91, chu cat ["Đúng là họ nhắn"], nut {"x":265.546875,"y":539.5,"width":113.84375,"height":122}
+DO 200% 360: tran 51, chu cat ["Đúng là họ nhắn"], nut {"x":265.546875,"y":539.5,"width":113.84375,"height":122}
+DO 200% 393: tran 18, chu cat ["Đúng là họ nhắn"], nut {"x":265.546875,"y":539.5,"width":113.84375,"height":122}
+DO 200% 430: tran 0, chu cat [], nut {"x":265.546875,"y":539.5,"width":113.84375,"height":122}
+
+Hai lối chữa đã thử ngày 28/12, chữ 200 %, ba câu lý do, bề cao 500 580 616 710 900. mo = nút mở hộp; chua = «Chưa chắc»; dung = «Đúng là họ nhắn»; DUOI-MAN = có nút nằm hẳn dưới mép màn; YES-TRUNG = nút xác nhận đè lên chỗ nút mở.
+== lối thử 1: xếp dọc, «Chưa chắc» ở trên
+merged-nobody 320x500 mo x48-241 y811-899 | chua x64-256 y618-682 | dung x64-256 y698-780 | tran 0 cat 0   DUOI-MAN
+merged-nobody 320x580 mo x48-241 y254-342 | chua x64-256 y658-722 | dung x64-256 y738-820 | tran 0 cat 0   DUOI-MAN
+merged-nobody 320x616 mo x48-241 y254-342 | chua x64-256 y676-740 | dung x64-256 y756-838 | tran 0 cat 0   DUOI-MAN
+merged-nobody 320x710 mo x48-241 y264-352 | chua x64-256 y722-786 | dung x64-256 y802-884 | tran 0 cat 0   DUOI-MAN
+merged-nobody 320x900 mo x48-241 y454-542 | chua x64-256 y818-882 | dung x64-256 y898-980 | tran 0 cat 0
+merged-nobody 360x500 mo x48-241 y374-462 | chua x64-296 y558-622 | dung x64-296 y638-720 | tran 0 cat 0   DUOI-MAN
+merged-nobody 360x580 mo x48-241 y374-462 | chua x64-296 y598-662 | dung x64-296 y678-760 | tran 0 cat 0   DUOI-MAN
+merged-nobody 360x616 mo x48-241 y374-462 | chua x64-296 y616-680 | dung x64-296 y696-778 | tran 0 cat 0   DUOI-MAN
+merged-nobody 360x710 mo x48-241 y374-462 | chua x64-296 y662-726 | dung x64-296 y742-824 | tran 0 cat 0   DUOI-MAN
+merged-nobody 360x900 mo x48-241 y454-542 | chua x64-296 y758-822 | dung x64-296 y838-920 | tran 0 cat 0
+merged-nobody 393x500 mo x48-241 y454-542 | chua x64-329 y490-554 | dung x64-329 y570-634 | tran 0 cat 0  no-trung DUOI-MAN
+merged-nobody 393x580 mo x48-241 y428-516 | chua x64-329 y530-594 | dung x64-329 y610-674 | tran 0 cat 0   DUOI-MAN
+merged-nobody 393x616 mo x48-241 y428-516 | chua x64-329 y548-612 | dung x64-329 y628-692 | tran 0 cat 0   DUOI-MAN
+merged-nobody 393x710 mo x48-241 y428-516 | chua x64-329 y596-660 | dung x64-329 y676-740 | tran 0 cat 0
+merged-nobody 393x900 mo x48-241 y486-574 | chua x64-329 y690-754 | dung x64-329 y770-834 | tran 0 cat 0
+merged-nobody 430x500 mo x48-241 y446-534 | chua x64-250 y482-546 | dung x266-366 y482-604 | tran 0 cat 0  no-trung
+merged-nobody 430x580 mo x48-241 y428-516 | chua x64-250 y522-586 | dung x266-366 y522-644 | tran 0 cat 0
+merged-nobody 430x616 mo x48-241 y428-516 | chua x64-250 y540-604 | dung x266-366 y540-662 | tran 0 cat 0
+merged-nobody 430x710 mo x48-241 y428-516 | chua x64-250 y586-650 | dung x266-366 y586-708 | tran 0 cat 0
+merged-nobody 430x900 mo x48-241 y486-574 | chua x64-250 y682-746 | dung x266-366 y682-804 | tran 0 cat 0
+late-message 320x500 mo x48-241 y891-979 | chua x64-256 y618-682 | dung x64-256 y698-780 | tran 0 cat 0   DUOI-MAN
+late-message 320x580 mo x48-241 y254-342 | chua x64-256 y658-722 | dung x64-256 y738-820 | tran 0 cat 0   DUOI-MAN
+late-message 320x616 mo x48-241 y254-342 | chua x64-256 y676-740 | dung x64-256 y756-838 | tran 0 cat 0   DUOI-MAN
+late-message 320x710 mo x48-241 y264-352 | chua x64-256 y722-786 | dung x64-256 y802-884 | tran 0 cat 0   DUOI-MAN
+late-message 320x900 mo x48-241 y454-542 | chua x64-256 y818-882 | dung x64-256 y898-980 | tran 0 cat 0
+late-message 360x500 mo x48-241 y414-502 | chua x64-296 y558-622 | dung x64-296 y638-720 | tran 0 cat 0   DUOI-MAN
+late-message 360x580 mo x48-241 y414-502 | chua x64-296 y598-662 | dung x64-296 y678-760 | tran 0 cat 0   DUOI-MAN
+late-message 360x616 mo x48-241 y414-502 | chua x64-296 y616-680 | dung x64-296 y696-778 | tran 0 cat 0   DUOI-MAN
+late-message 360x710 mo x48-241 y414-502 | chua x64-296 y662-726 | dung x64-296 y742-824 | tran 0 cat 0   DUOI-MAN
+late-message 360x900 mo x48-241 y454-542 | chua x64-296 y758-822 | dung x64-296 y838-920 | tran 0 cat 0
+late-message 393x500 mo x48-241 y414-502 | chua x64-329 y490-554 | dung x64-329 y570-634 | tran 0 cat 0  no-trung DUOI-MAN
+late-message 393x580 mo x48-241 y414-502 | chua x64-329 y530-594 | dung x64-329 y610-674 | tran 0 cat 0   DUOI-MAN
+late-message 393x616 mo x48-241 y414-502 | chua x64-329 y548-612 | dung x64-329 y628-692 | tran 0 cat 0   DUOI-MAN
+late-message 393x710 mo x48-241 y414-502 | chua x64-329 y596-660 | dung x64-329 y676-740 | tran 0 cat 0
+late-message 393x900 mo x48-241 y486-574 | chua x64-329 y690-754 | dung x64-329 y770-834 | tran 0 cat 0
+late-message 430x500 mo x48-241 y446-534 | chua x64-250 y482-546 | dung x266-366 y482-604 | tran 0 cat 0  no-trung
+late-message 430x580 mo x48-241 y428-516 | chua x64-250 y522-586 | dung x266-366 y522-644 | tran 0 cat 0
+late-message 430x616 mo x48-241 y428-516 | chua x64-250 y540-604 | dung x266-366 y540-662 | tran 0 cat 0
+late-message 430x710 mo x48-241 y428-516 | chua x64-250 y586-650 | dung x266-366 y586-708 | tran 0 cat 0
+late-message 430x900 mo x48-241 y486-574 | chua x64-250 y682-746 | dung x266-366 y682-804 | tran 0 cat 0
+merged-late 320x500 mo x48-241 y1051-1139 | chua x64-256 y618-682 | dung x64-256 y698-780 | tran 0 cat 0   DUOI-MAN
+merged-late 320x580 mo x48-241 y254-342 | chua x64-256 y658-722 | dung x64-256 y738-820 | tran 0 cat 0   DUOI-MAN
+merged-late 320x616 mo x48-241 y254-342 | chua x64-256 y676-740 | dung x64-256 y756-838 | tran 0 cat 0   DUOI-MAN
+merged-late 320x710 mo x48-241 y264-352 | chua x64-256 y722-786 | dung x64-256 y802-884 | tran 0 cat 0   DUOI-MAN
+merged-late 320x900 mo x48-241 y454-542 | chua x64-256 y818-882 | dung x64-256 y898-980 | tran 0 cat 0
+merged-late 360x500 mo x48-241 y374-462 | chua x64-296 y558-622 | dung x64-296 y638-720 | tran 0 cat 0   DUOI-MAN
+merged-late 360x580 mo x48-241 y374-462 | chua x64-296 y598-662 | dung x64-296 y678-760 | tran 0 cat 0   DUOI-MAN
+merged-late 360x616 mo x48-241 y374-462 | chua x64-296 y616-680 | dung x64-296 y696-778 | tran 0 cat 0   DUOI-MAN
+merged-late 360x710 mo x48-241 y374-462 | chua x64-296 y662-726 | dung x64-296 y742-824 | tran 0 cat 0   DUOI-MAN
+merged-late 360x900 mo x48-241 y454-542 | chua x64-296 y758-822 | dung x64-296 y838-920 | tran 0 cat 0
+merged-late 393x500 mo x48-241 y414-502 | chua x64-329 y490-554 | dung x64-329 y570-634 | tran 0 cat 0  no-trung DUOI-MAN
+merged-late 393x580 mo x48-241 y414-502 | chua x64-329 y530-594 | dung x64-329 y610-674 | tran 0 cat 0   DUOI-MAN
+merged-late 393x616 mo x48-241 y414-502 | chua x64-329 y548-612 | dung x64-329 y628-692 | tran 0 cat 0   DUOI-MAN
+merged-late 393x710 mo x48-241 y414-502 | chua x64-329 y596-660 | dung x64-329 y676-740 | tran 0 cat 0
+merged-late 393x900 mo x48-241 y486-574 | chua x64-329 y690-754 | dung x64-329 y770-834 | tran 0 cat 0
+merged-late 430x500 mo x48-241 y406-494 | chua x64-250 y482-546 | dung x266-366 y482-604 | tran 0 cat 0  no-trung
+merged-late 430x580 mo x48-241 y406-494 | chua x64-250 y522-586 | dung x266-366 y522-644 | tran 0 cat 0
+merged-late 430x616 mo x48-241 y406-494 | chua x64-250 y540-604 | dung x266-366 y540-662 | tran 0 cat 0
+merged-late 430x710 mo x48-241 y406-494 | chua x64-250 y586-650 | dung x266-366 y586-708 | tran 0 cat 0
+merged-late 430x900 mo x48-241 y486-574 | chua x64-250 y682-746 | dung x266-366 y682-804 | tran 0 cat 0
+== lối thử 2: cạnh nhau, ngắt chữ cả hai nút, bớt lề
+merged-nobody 320x500 mo x48-241 y811-899 | chua x64-161 y638-720 | dung x169-256 y638-760 | tran 0 cat 0   DUOI-MAN
+merged-nobody 320x580 mo x48-241 y254-342 | chua x64-161 y678-760 | dung x169-256 y678-800 | tran 0 cat 0   DUOI-MAN
+merged-nobody 320x616 mo x48-241 y254-342 | chua x64-161 y696-778 | dung x169-256 y696-818 | tran 0 cat 0   DUOI-MAN
+merged-nobody 320x710 mo x48-241 y264-352 | chua x64-161 y742-824 | dung x169-256 y742-864 | tran 0 cat 0   DUOI-MAN
+merged-nobody 320x900 mo x48-241 y454-542 | chua x64-161 y838-920 | dung x169-256 y838-960 | tran 0 cat 0
+merged-nobody 360x500 mo x48-241 y374-462 | chua x64-161 y578-660 | dung x169-296 y578-700 | tran 0 cat 0   DUOI-MAN
+merged-nobody 360x580 mo x48-241 y374-462 | chua x64-161 y618-700 | dung x169-296 y618-740 | tran 0 cat 0   DUOI-MAN
+merged-nobody 360x616 mo x48-241 y374-462 | chua x64-161 y636-718 | dung x169-296 y636-758 | tran 0 cat 0   DUOI-MAN
+merged-nobody 360x710 mo x48-241 y374-462 | chua x64-161 y682-764 | dung x169-296 y682-804 | tran 0 cat 0
+merged-nobody 360x900 mo x48-241 y454-542 | chua x64-161 y778-860 | dung x169-296 y778-900 | tran 0 cat 0
+merged-nobody 393x500 mo x48-241 y454-542 | chua x64-161 y522-604 | dung x169-329 y522-604 | tran 0 cat 0 YES-TRUNG no-trung DUOI-MAN
+merged-nobody 393x580 mo x48-241 y428-516 | chua x64-161 y562-644 | dung x169-329 y562-644 | tran 0 cat 0
+merged-nobody 393x616 mo x48-241 y428-516 | chua x64-161 y580-662 | dung x169-329 y580-662 | tran 0 cat 0
+merged-nobody 393x710 mo x48-241 y428-516 | chua x64-161 y626-708 | dung x169-329 y626-708 | tran 0 cat 0
+merged-nobody 393x900 mo x48-241 y486-574 | chua x64-161 y722-804 | dung x169-329 y722-804 | tran 0 cat 0
+merged-nobody 430x500 mo x48-241 y446-534 | chua x64-250 y482-546 | dung x266-366 y482-604 | tran 0 cat 0  no-trung
+merged-nobody 430x580 mo x48-241 y428-516 | chua x64-250 y522-586 | dung x266-366 y522-644 | tran 0 cat 0
+merged-nobody 430x616 mo x48-241 y428-516 | chua x64-250 y540-604 | dung x266-366 y540-662 | tran 0 cat 0
+merged-nobody 430x710 mo x48-241 y428-516 | chua x64-250 y586-650 | dung x266-366 y586-708 | tran 0 cat 0
+merged-nobody 430x900 mo x48-241 y486-574 | chua x64-250 y682-746 | dung x266-366 y682-804 | tran 0 cat 0
+late-message 320x500 mo x48-241 y891-979 | chua x64-161 y638-720 | dung x169-256 y638-760 | tran 0 cat 0   DUOI-MAN
+late-message 320x580 mo x48-241 y254-342 | chua x64-161 y678-760 | dung x169-256 y678-800 | tran 0 cat 0   DUOI-MAN
+late-message 320x616 mo x48-241 y254-342 | chua x64-161 y696-778 | dung x169-256 y696-818 | tran 0 cat 0   DUOI-MAN
+late-message 320x710 mo x48-241 y264-352 | chua x64-161 y742-824 | dung x169-256 y742-864 | tran 0 cat 0   DUOI-MAN
+late-message 320x900 mo x48-241 y454-542 | chua x64-161 y838-920 | dung x169-256 y838-960 | tran 0 cat 0
+late-message 360x500 mo x48-241 y414-502 | chua x64-161 y578-660 | dung x169-296 y578-700 | tran 0 cat 0   DUOI-MAN
+late-message 360x580 mo x48-241 y414-502 | chua x64-161 y618-700 | dung x169-296 y618-740 | tran 0 cat 0   DUOI-MAN
+late-message 360x616 mo x48-241 y414-502 | chua x64-161 y636-718 | dung x169-296 y636-758 | tran 0 cat 0   DUOI-MAN
+late-message 360x710 mo x48-241 y414-502 | chua x64-161 y682-764 | dung x169-296 y682-804 | tran 0 cat 0
+late-message 360x900 mo x48-241 y454-542 | chua x64-161 y778-860 | dung x169-296 y778-900 | tran 0 cat 0
+late-message 393x500 mo x48-241 y414-502 | chua x64-161 y522-604 | dung x169-329 y522-604 | tran 0 cat 0   DUOI-MAN
+late-message 393x580 mo x48-241 y414-502 | chua x64-161 y562-644 | dung x169-329 y562-644 | tran 0 cat 0
+late-message 393x616 mo x48-241 y414-502 | chua x64-161 y580-662 | dung x169-329 y580-662 | tran 0 cat 0
+late-message 393x710 mo x48-241 y414-502 | chua x64-161 y626-708 | dung x169-329 y626-708 | tran 0 cat 0
+late-message 393x900 mo x48-241 y486-574 | chua x64-161 y722-804 | dung x169-329 y722-804 | tran 0 cat 0
+late-message 430x500 mo x48-241 y446-534 | chua x64-250 y482-546 | dung x266-366 y482-604 | tran 0 cat 0  no-trung
+late-message 430x580 mo x48-241 y428-516 | chua x64-250 y522-586 | dung x266-366 y522-644 | tran 0 cat 0
+late-message 430x616 mo x48-241 y428-516 | chua x64-250 y540-604 | dung x266-366 y540-662 | tran 0 cat 0
+late-message 430x710 mo x48-241 y428-516 | chua x64-250 y586-650 | dung x266-366 y586-708 | tran 0 cat 0
+late-message 430x900 mo x48-241 y486-574 | chua x64-250 y682-746 | dung x266-366 y682-804 | tran 0 cat 0
+merged-late 320x500 mo x48-241 y1051-1139 | chua x64-161 y638-720 | dung x169-256 y638-760 | tran 0 cat 0   DUOI-MAN
+merged-late 320x580 mo x48-241 y254-342 | chua x64-161 y678-760 | dung x169-256 y678-800 | tran 0 cat 0   DUOI-MAN
+merged-late 320x616 mo x48-241 y254-342 | chua x64-161 y696-778 | dung x169-256 y696-818 | tran 0 cat 0   DUOI-MAN
+merged-late 320x710 mo x48-241 y264-352 | chua x64-161 y742-824 | dung x169-256 y742-864 | tran 0 cat 0   DUOI-MAN
+merged-late 320x900 mo x48-241 y454-542 | chua x64-161 y838-920 | dung x169-256 y838-960 | tran 0 cat 0
+merged-late 360x500 mo x48-241 y374-462 | chua x64-161 y578-660 | dung x169-296 y578-700 | tran 0 cat 0   DUOI-MAN
+merged-late 360x580 mo x48-241 y374-462 | chua x64-161 y618-700 | dung x169-296 y618-740 | tran 0 cat 0   DUOI-MAN
+merged-late 360x616 mo x48-241 y374-462 | chua x64-161 y636-718 | dung x169-296 y636-758 | tran 0 cat 0   DUOI-MAN
+merged-late 360x710 mo x48-241 y374-462 | chua x64-161 y682-764 | dung x169-296 y682-804 | tran 0 cat 0
+merged-late 360x900 mo x48-241 y454-542 | chua x64-161 y778-860 | dung x169-296 y778-900 | tran 0 cat 0
+merged-late 393x500 mo x48-241 y414-502 | chua x64-161 y522-604 | dung x169-329 y522-604 | tran 0 cat 0   DUOI-MAN
+merged-late 393x580 mo x48-241 y414-502 | chua x64-161 y562-644 | dung x169-329 y562-644 | tran 0 cat 0
+merged-late 393x616 mo x48-241 y414-502 | chua x64-161 y580-662 | dung x169-329 y580-662 | tran 0 cat 0
+merged-late 393x710 mo x48-241 y414-502 | chua x64-161 y626-708 | dung x169-329 y626-708 | tran 0 cat 0
+merged-late 393x900 mo x48-241 y486-574 | chua x64-161 y722-804 | dung x169-329 y722-804 | tran 0 cat 0
+merged-late 430x500 mo x48-241 y406-494 | chua x64-250 y482-546 | dung x266-366 y482-604 | tran 0 cat 0  no-trung
+merged-late 430x580 mo x48-241 y406-494 | chua x64-250 y522-586 | dung x266-366 y522-644 | tran 0 cat 0
+merged-late 430x616 mo x48-241 y406-494 | chua x64-250 y540-604 | dung x266-366 y540-662 | tran 0 cat 0
+merged-late 430x710 mo x48-241 y406-494 | chua x64-250 y586-650 | dung x266-366 y586-708 | tran 0 cat 0
+merged-late 430x900 mo x48-241 y486-574 | chua x64-250 y682-746 | dung x266-366 y682-804 | tran 0 cat 0

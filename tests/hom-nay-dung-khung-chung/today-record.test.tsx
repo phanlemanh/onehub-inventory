@@ -379,7 +379,10 @@ describe("a call from Today, beside the list", () => {
       expect(T.sent).toHaveLength(1);
       expect(P.recordShown(), "khung đóng khi lưu hỏng").toBe(T.ONE);
       expect(P.slot("call-failed")?.textContent, "không phải câu của hồ sơ").toContain(
-        CALL_COPY.failed(why.kind, P.word),
+        // Row mot-lan-luu-mot-dong: the server may have kept it, and saving again keeps one.
+        why.kind === "offline" || why.kind === "fault"
+          ? CALL_COPY.pressAgain(why.kind, CALL_MODE_COPY.save)
+          : CALL_COPY.failed(why.kind, P.word),
       );
       expect(note()?.value, LOST).toBe(TYPED);
       expect(document.querySelector('[data-call-choice="keep"]')?.ariaPressed, LOST).toBe("true");

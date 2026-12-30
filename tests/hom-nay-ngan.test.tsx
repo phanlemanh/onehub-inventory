@@ -212,7 +212,10 @@ describe("call result panel (row 14)", () => {
         fireEvent.click(screen.getByRole("button", { name: CALL_COPY.save }));
       });
       await waitFor(() => expect(saves).toHaveLength(1));
-      expect(await screen.findByText(CALL_COPY.failed(why, w))).toBeTruthy();
+      // Row mot-lan-luu-mot-dong: with the answer lost the server may have kept it, and saving again keeps one.
+      const says =
+        why === "offline" ? CALL_COPY.pressAgain(why, CALL_COPY.save) : CALL_COPY.failed(why, w);
+      expect(await screen.findByText(says)).toBeTruthy();
       expect(
         choice("lower").getAttribute("aria-pressed"),
         `luu-bi-tu-choi-giu-ngan: ${why} mất lựa chọn`,

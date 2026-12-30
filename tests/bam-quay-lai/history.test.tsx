@@ -109,9 +109,9 @@ describe("the list, the address and what was left agree after every step", () =>
   it("a question answered with staying: the step is this list's, and what was read is known of", async () => {
     const [stays, forward] = ["is asked at the entry, and stays", "is asked at Forward, and stays"];
     const twice = "goes Back twice";
-    // Opened a step further on, so that Back twice has somewhere to go.
+    // Opened a step further on, so that Back twice has somewhere to go, and at another list than the one it leaves.
     const began = [
-      { search: "?status=Hold", state: {} },
+      { search: "?status=Active", state: {} },
       { search: "", state: {} },
     ];
     const open = ["picks another status", "has the page read again", "opens a unit", stays];

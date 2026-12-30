@@ -16,6 +16,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { OWN_PRESS_MS } from "@/components/candidate/own-press";
 import { SecondPress } from "@/components/candidate/second-press";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { formatMoneyPrecise } from "@/lib/format";
@@ -1135,6 +1136,9 @@ describe("call mode · every box is locked while the call saves", () => {
     expect([inclusion(), field("price")!.value]).toEqual(["Included", included]);
     await exclude();
     expect(inclusion()).toBe("Excluded");
+    // The first was lost and this is another price: told to look at the history once (row mot-lan-luu-mot-dong, AC-4).
+    await P.press(P.slot("call-save"));
+    await act(() => new Promise((done) => setTimeout(done, OWN_PRESS_MS + 50)));
     await P.press(P.slot("call-save"));
     const sent = save.mock.calls as unknown as [SaveRequest][];
     expect(sent[1]![0].change, "a price of the other fee condition was sent").toMatchObject({

@@ -18,6 +18,7 @@ import type { Listing } from "@/generated/ontology";
 import { defaultFeeSchedule } from "@/modules/company-config";
 import { SessionRoles } from "@/modules/identity/ui";
 import { holdBack, type TodayQueue } from "@/modules/listings";
+import { UNHEARD_HEADER } from "@/modules/listings/owner-call";
 import { httpSaveDoor } from "@/modules/listings/ui/http-save-door";
 import { geoTree } from "@/modules/listings/ui/geo-tree";
 import { GridVisits } from "@/modules/listings/ui/grid-visit";
@@ -42,6 +43,7 @@ import { TodayScreen } from "@/modules/workspace/ui/today-screen";
 
 import { setWidth } from "../hom-nay-kho";
 import { emptyRecord, leaveRecord, unitsFor } from "../support/today-units";
+import { CALLED_AT, PressBook } from "../mot-lan-luu/press-book";
 
 const news = vi.hoisted(() => ({ hear: new Set<() => void>() }));
 vi.mock("@/modules/identity", async (original) => ({
@@ -104,6 +106,8 @@ let server: {
   kept: number;
   sent: number;
   answer: (lost: boolean) => void;
+  /** Set: it knows a press it kept, as the server does since row mot-lan-luu-mot-dong. */
+  book: PressBook | null;
 };
 const listing = (): Listing => ({
   id: HERE,
@@ -122,7 +126,7 @@ beforeEach(() => {
   setWidth(false);
   sessionStorage.clear();
   vi.mocked(notifyResult).mockClear();
-  server = { status: "Active", version: 4, kept: 0, sent: 0, answer: () => {} };
+  server = { status: "Active", version: 4, kept: 0, sent: 0, answer: () => {}, book: null };
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -131,10 +135,15 @@ beforeEach(() => {
           ? Response.json({ items: defaultFeeSchedule() })
           : emptyRecord();
       server.sent += 1;
+      const again = server.book?.again(String(input), init, listing());
+      if (again) return again;
       const { version } = JSON.parse(String(init.body)) as { version: number };
-      if (version !== server.version)
+      // With the book it goes over the calls the page says it never heard of, as movedByOwnCalls does: all are its own here.
+      const unheard = server.book ? Number(new Headers(init.headers).get(UNHEARD_HEADER) ?? 0) : 0;
+      if (version > server.version || server.version - version > unheard)
         return Response.json({ error: "conflict", current: listing() }, { status: 409 });
       server.kept += 1;
+      server.book?.keep(String(input), init);
       server.version += 1;
       const kept = listing();
       // Kept at once; the answer comes, or is lost, when the test says so.
@@ -351,6 +360,16 @@ const cells = Object.entries(TURNS).flatMap(([turn, { places }]) =>
   places.map((from) => ({ from, turn })),
 );
 
+/**
+ * The very call saved again after it was left (row mot-lan-luu-mot-dong): the server is asked, and says when it kept it.
+ * Today's «Gọi chỉnh giá» saves a call too since the one record frame, so it is asked the same.
+ */
+const ONCE_MORE = (from: Place) =>
+  C.onceMore(C.outcome(from.startsWith("Today's reminders") ? "Talked" : "PriceKept"), CALLED_AT);
+const question = () =>
+  document.querySelector("[data-slot=call-ask], [data-slot=call-problem]")?.textContent ?? "";
+const onceMore = () => click(screen.getByRole("button", { name: C.confirmOnceMore }));
+
 async function lose(from: Place) {
   read = null;
   if (from.startsWith("Today's reminders")) server.status = "Hold";
@@ -360,20 +379,6 @@ async function lose(from: Place) {
   await save(from);
   expect(server.kept).toBe(1);
   return view;
-}
-/**
- * The press after the person was told to look. A new grid reads the unit anew, so it told without sending and this press
- * keeps the call. The grid that stays has the version the call was sent over: its press went out, and the refusal told.
- * That refusal gives the call mode the new version. The sheet does not take it, so there the person is told to load the
- * page again, as in a sheet that was never left.
- */
-async function saveAfterLooking(turn: string, to: Place) {
-  const { stays } = TURNS[turn]!;
-  await save(to);
-  const stuck = stays && to === "the sheet of the record";
-  expect(server.kept, "whoever has looked may still save").toBe(stuck ? 1 : 2);
-  if (stuck) expect(says(), "refused, and no way out said").toBe(callFailed("conflict", w, false));
-  expect(server.sent, "sent, and nothing said why").toBe(stays ? 3 : 2);
 }
 const drawn = () => document.querySelector('[data-slot="record-panel"], [data-listing]')!;
 async function go(view: ReturnType<typeof render>, steps: At[], stays?: boolean) {
@@ -392,31 +397,34 @@ describe("a lost answer is remembered when the screen is drawn again", () => {
     expect(cells).toHaveLength(22);
   });
 
-  it.each(cells)(
-    "$from · the person $turn: look first, nothing kept twice",
-    async ({ from, turn }) => {
-      const view = await lose(from);
-      await act(async () => server.answer(true));
-      const to = await go(view, TURNS[turn]!.steps(from), TURNS[turn]!.stays);
-      await open(to);
-      await save(to);
-      expect(server.kept, "the call was kept twice and nothing said so").toBe(1);
-      expect(says()).toContain(LOOK);
-      await saveAfterLooking(turn, to);
-    },
-  );
+  it.each(cells)("$from · the person $turn: asked first, nothing kept", async ({ from, turn }) => {
+    server.book = new PressBook();
+    const view = await lose(from);
+    await act(async () => server.answer(true));
+    const to = await go(view, TURNS[turn]!.steps(from), TURNS[turn]!.stays);
+    await open(to);
+    await save(to);
+    expect(server.kept, "the call was kept twice and nothing said so").toBe(1);
+    expect(question()).toContain(ONCE_MORE(from));
+    await onceMore();
+    expect(server.kept, "whoever has looked may still save").toBe(2);
+    expect(server.sent, "whoever has looked may still save").toBe(3);
+  });
 
   it.each(cells)(
-    "$from · the person $turn while the call is being saved, then its answer is lost: look first",
+    "$from · the person $turn while the call is being saved, then its answer is lost: asked first",
     async ({ from, turn }) => {
+      server.book = new PressBook();
       const view = await lose(from);
       const to = await go(view, TURNS[turn]!.steps(from), TURNS[turn]!.stays);
       await open(to);
       await save(to);
       await act(async () => server.answer(true));
       expect(server.kept, "sent beside a call nobody knows of").toBe(1);
-      expect(says()).toContain(LOOK);
-      await saveAfterLooking(turn, to);
+      expect(question()).toContain(ONCE_MORE(from));
+      await onceMore();
+      expect(server.kept, "whoever has looked may still save").toBe(2);
+      expect(server.sent).toBe(3);
     },
   );
 

@@ -203,12 +203,16 @@ scene(
 scene("E6 · hết lượt trong ngày và đang tắt thì không gọi", 420_000, async (page, w) => {
   const a = await seller(w, 1, "S1.01-0905");
   w.reads({ "4 tỷ 1": ["PriceLowered", "4 tỷ 1"] });
-  const other = await w.unit(w.D, "S1.01-1203", [a.contactId], { price: ty(4.2) });
+  // One for each turn: the same call on the same unit within minutes is asked about before it is kept once more.
+  const others = [
+    await w.unit(w.D, "S1.01-1203", [a.contactId], { price: ty(4.2) }),
+    await w.unit(w.D, "S1.01-1204", [a.contactId], { price: ty(4.2) }),
+  ] as const;
   await said(w, a, "Để 4 tỷ 1 nhé em");
   await enter(page, w.D.email);
-  for (const [what, set, line] of [
-    ["used up", () => spend(w, 200), "Dạ em ghi nhận ạ"],
-    ["turned off", () => turn(w, false), "Dạ được ạ, em cảm ơn chị"],
+  for (const [what, set, line, other] of [
+    ["used up", () => spend(w, 200), "Dạ em ghi nhận ạ", others[0]],
+    ["turned off", () => turn(w, false), "Dạ được ạ, em cảm ơn chị", others[1]],
   ] as const) {
     await set();
     await openInbox(page, a);

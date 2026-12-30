@@ -802,6 +802,8 @@ for (const width of [1440, 360])
     await page.goForward();
     expect(await still(page), "Forward: not what was left").toEqual(second);
   });
+/** The units whose call a case saved: the same call told again within minutes may be refused, so each case takes its own. */
+const called = new Set<string>();
 for (const width of [1440, 360])
   test(`ways-on · ${width}: a call logged after Back, words typed while the page is read again`, async ({
     browser,
@@ -811,7 +813,16 @@ for (const width of [1440, 360])
     await keeper(page);
     const left = await pick(page, statusLabel("Active"));
     expect(await awayAndBack(page), LOST).toEqual(left);
-    await page.locator("[data-record-open]:visible").first().click();
+    const unit = await page
+      .locator("[data-record-open]:visible")
+      .evaluateAll(
+        (els, done) =>
+          els.map((el) => el.getAttribute("data-record-open")!).find((id) => !done.includes(id)),
+        [...called],
+      );
+    expect(unit, "control: every unit drawn has its call saved already").toBeDefined();
+    called.add(unit!);
+    await page.locator(`[data-record-open="${unit}"]:visible`).first().click();
     await record(page).locator('[data-slot="record-call-open"]:visible').click();
     // The page is read again after the call: that answer waits until something is typed.
     let release = () => {};
@@ -1961,7 +1972,7 @@ async function readAgain(page: Page): Promise<void> {
   await page.evaluate(() =>
     (window as unknown as { next: { router: { refresh(): void } } }).next.router.refresh(),
   );
-  await (await answered).finished();
+  await (await answered).body();
   await page.waitForTimeout(400);
 }
 /** The page read again after a filter, where the person goes then, and what they have to find there. */

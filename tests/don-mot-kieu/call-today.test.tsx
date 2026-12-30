@@ -93,11 +93,11 @@ interface Way {
   leaves: number;
 }
 
-/** Opens the call of one unit, saves «keeps the price», reads what it says, and closes it. */
-async function call(id: string, way: Way): Promise<string> {
+/** Opens the call of one unit, saves «keeps the price» unless told another result, reads what it says, and closes it. */
+async function call(id: string, way: Way, pick: "keep" | "no-answer" = "keep"): Promise<string> {
   const card = document.querySelector<HTMLElement>(`[data-listing="${id}"]`)!;
   fireEvent.click(within(card).getByRole("button", { name: way.button }));
-  const keep = await screen.findByRole("button", { name: new RegExp(C.choice.keep) });
+  const keep = await screen.findByRole("button", { name: new RegExp(C.choice[pick]) });
   expect(document.querySelectorAll(way.holds(id)), "the one place of the call").toHaveLength(1);
   if (keep.getAttribute("aria-pressed") !== "true") fireEvent.click(keep);
   fireEvent.click(screen.getByRole("button", { name: way.save }));
@@ -167,13 +167,23 @@ describe.each([
 ])("Today, $at", ({ phone, way, dials }) => {
   beforeEach(() => setWidth(phone));
 
-  it("the same unit opened again after a lost answer: a refusal says look at the history first", async () => {
+  it("the same unit opened again after a lost answer, with another result: look at the history first, nothing sent", async () => {
+    const today = show();
+    await call("l-001", way);
+    const said = await call("l-001", way, "no-answer");
+    expect(said, "Today asked to save again a call that may be saved").toContain("Lịch sử");
+    expect(today.ids()).toEqual(["l-001"]);
+    expect(today.dial).toHaveBeenCalledTimes(dials);
+  });
+
+  // Row mot-lan-luu-mot-dong: the server looks for the very press first, so a refusal says that it never kept it.
+  it("the same words saved again after a lost answer, and refused: says the unit changed elsewhere", async () => {
     const today = show();
     await call("l-001", way);
     const said = await call("l-001", way);
     expect(today.ids()).toEqual(["l-001", "l-001"]);
     expect(today.dial).toHaveBeenCalledTimes(dials);
-    expect(said, "Today asked to save again a call that may be saved").toContain("Lịch sử");
+    expect(said, "the server never kept it").toBe(C.failed("conflict", w));
   });
 
   it("control: another unit refused after a lost answer says it changed elsewhere", async () => {
