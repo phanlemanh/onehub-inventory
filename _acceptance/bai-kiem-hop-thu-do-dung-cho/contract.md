@@ -5,7 +5,9 @@ slug: bai-kiem-hop-thu-do-dung-cho
 owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [tests]
-status: draft
+status: approved
+approved_by: Manh Phan
+approved_at: 2026-12-30
 design_doc: _acceptance/bai-kiem-hop-thu-do-dung-cho/design.md
 ---
 
