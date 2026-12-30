@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 00086dc3d794a960e4be6b7a0b7740a060682c73
+verified_commit: e940b08692f0ebb4b1a20855d5f76956c2be43b6
 human_signoff: Manh Phan 2026-12-30
 ---
 
@@ -231,3 +231,17 @@ Round 4: E8 failed — 3 trong 124 lỗi cài vào không làm bài đỏ đúng
 Round 5: mọi eval đạt (E8 làm đỏ đúng 124 trên 124), nhưng `make check` đỏ 1 bài. Đã quá mức 3 lượt của khuôn hồ sơ, nên việc đi tiếp cần đưa lên người quyết.
 
 Round 6: E6 và E8 chạy lại và đạt, 11 eval mang sang từ lượt 4, ba lệnh chung xanh. Soát mã không còn mục trong hợp đồng; một mục mới ngoài hợp đồng mức vừa để người quyết.
+
+### Re-pin lần 1 — 2026-12-30, do ghép #468, hàng ZL-8a và main mới; chủ kho cho một lượt đo lại tới 180 phút (30/12)
+run_id: repin-20261230T191100Z-99002
+sha: e940b08692f0ebb4b1a20855d5f76956c2be43b6 · suites: 3 lệnh exit 0 · evals: 12/12 eval máy đạt kỳ vọng · ngoài làn máy: E9 · diff chạm vật đo ngoài làn máy: E9 — chưa chứng lại, đi vòng S4 delta · chập chờn (đỏ lần đầu, đạt khi chạy lại): bam-quay-lai-giu-bo-loc E8 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · chạy lại theo phần đổi: E1 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/bam-quay-lai-giu-bo-loc/rang/faults.py), E2 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/bam-quay-lai-giu-bo-loc/rang/faults.py), E3 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/bam-quay-lai-giu-bo-loc/rang/faults.py), E4 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/bam-quay-lai-giu-bo-loc/rang/faults.py), E5 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/bam-quay-lai-giu-bo-loc/rang/faults.py), E6 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/bam-quay-lai-giu-bo-loc/rang/faults.py), E7 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/bam-quay-lai-giu-bo-loc/rang/faults.py), E8 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/bam-quay-lai-giu-bo-loc/rang/faults.py), E10 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/bam-quay-lai-giu-bo-loc/rang/faults.py), E11 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/bam-quay-lai-giu-bo-loc/rang/faults.py), E12 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/bam-quay-lai-giu-bo-loc/rang/faults.py), E13 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/bam-quay-lai-giu-bo-loc/rang/faults.py)
+
+### Ảnh E9 sau lượt ghim — 2026-12-31 (máy ghi, sau chữ ký; không phải lời chủ kho)
+E9 do người chấm xem ảnh, không phải lượt ghim máy chứng.
+
+- **Kết quả:** PASS, trên commit `e940b08692f0ebb4b1a20855d5f76956c2be43b6`, ngay sau lượt `repin-20261230T191100Z-99002`. Người chấm là một tác tử `feature-loop:cham-ui` riêng, không được cho biết kết quả các vòng trước.
+- **Lệnh chụp:** `chay.sh shots`, chạy một lần, mã thoát 0; 12 ảnh chụp từ 04:18:32 tới 04:18:51. Ảnh và địa chỉ: `evidence/E9-ghim-*`. Bộ `evidence/E9-step*.png` là bộ ảnh lúc ký, giữ nguyên.
+- **Lời người chấm về sáu cặp:** cả sáu cặp khớp: cùng địa chỉ, cùng số dòng, cùng các căn, cùng thứ tự; «Không cặp nào có khung trống hay chữ bị cắt mới ở ảnh quay lại.»
+- **Chỗ không đọc trọn:** ở hai ảnh lúc rời khổ 360 của Bảng hàng (`bang-hang-360`, `bang-hang-goc-nhin-360`), bong bóng «Nhóm theo Toà» che một phần chữ trên nút lọc, chỉ đọc được «Chưa đủ». Người chấm dựa vào địa chỉ, phần chữ đọc được, bề rộng nút, nhãn trên các căn, số «8 / 60 dòng» và bảy căn thấy được. Căn thứ tám nằm dưới mép màn ở cả bốn ảnh khổ này.
+- **Khác nhỏ, không ảnh hưởng:** nền của mục «Hôm nay», của ô «Chọn» và của dòng đầu đổi nhẹ, nhiều khả năng vì con trỏ nằm ở đó.
+- **E8 đỏ lần đầu trong lượt ghim:** 03:35 macOS dọn thư mục tạm của người dùng và xoá thư viện trình duyệt trong bản chép của phép phá; 110 ca đầu đỏ đúng lời, 14 ca sau không chạy được. Lần chạy lại có sẵn của làn ghim đạt đủ 124 ca. Trong lần ấy, phiên BL-1 làm mới giờ truy cập của tệp trong bản chép tạm để macOS bỏ qua, không đổi nội dung tệp nào.
