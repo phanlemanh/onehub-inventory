@@ -44,6 +44,9 @@ it("the chat builds no text of a unit: it reads none of the fields, and asks the
   expect(reads, "second redaction rule").toEqual([
     "src/modules/messaging/on-line.ts: listPrice",
     "src/modules/messaging/on-line.ts: unitNumber",
+    // Row ZL-6: the price an owner states is held against the one of the unit, and recorded. Neither builds words for a customer.
+    "src/modules/messaging/reply/judge.ts: listPrice",
+    "src/modules/messaging/reply/record.ts: listPrice",
   ]);
   expect(chat.filter((file) => /\bunitCard\(/.test(code(file)))).toEqual([
     "src/modules/messaging/card-store.ts",

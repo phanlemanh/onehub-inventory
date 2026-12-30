@@ -5,7 +5,9 @@
 // list may open as it reads them for the inventory; the screen keeps its list and hears of every call saved.
 import { useRouter } from "next/navigation";
 import {
+  createContext,
   useCallback,
+  useContext,
   useImperativeHandle,
   useMemo,
   useRef,
@@ -33,7 +35,16 @@ import { DetailsEditProvider, type DetailsEditApi } from "./listing-details-edit
 import { listingRecord, type FullRecordInput } from "./listing-record";
 import { samplePhotoSource } from "./photos/sample-source";
 import { PhotoSourceProvider } from "./photos/source";
-import { callModeNow, enterCallMode, type CallStart } from "./record-parts/call-mode-store";
+import {
+  callModeNow,
+  callStart,
+  enterCallMode,
+  putAwayCall,
+  useCallFromMessage,
+  type CallStart,
+  type MessageCall,
+} from "./record-parts/call-mode-store";
+import { withCalled } from "./record-parts/called-unit";
 import { CallSavedContext, type OnCallSaved } from "./record-parts/call-saved";
 import type { LastCalls } from "./record-parts/last-calls";
 import { ReadAgainContext } from "./record-parts/read-again";
@@ -76,6 +87,12 @@ export interface ListingRecordDoor {
    * the record as it was, and what is typed there is asked about first.
    */
   finish: () => void;
+  /**
+   * Opens a call on what the unit's owner wrote (row ZL-6): before the question while one is open, which stays behind it,
+   * else in the unit's record, which closes with it. It asks nothing: whoever has it opened over another call goes through
+   * `ask` first. Returns what puts it away without a word.
+   */
+  callFrom: (id: string, message: MessageCall) => () => void;
   ask: ListRecordDoor["ask"];
   close: ListRecordDoor["close"];
   focus: ListRecordDoor["focus"];
@@ -89,6 +106,9 @@ interface ListPart {
   returnFocus?: (id: string) => boolean;
   /** Something else of a unit in the same frame, in place of its record. */
   instead?: ListRecordInstead;
+  /** A record opens there only to take a call; an address that names one opens none. */
+  callsOnly?: boolean;
+  fill?: boolean;
   children: ReactNode;
 }
 
@@ -157,7 +177,12 @@ interface UnitsRead {
  * read it leaves none of its data. What was read for another person or another brokerage is nobody's here; a reading that
  * could not tell for whom it was says nothing of that either.
  */
-function useUnitsRead(units: ListRecordUnits | undefined, open: string | null): UnitsRead {
+function useUnitsRead(
+  units: ListRecordUnits | undefined,
+  open: string | null,
+  /** The message whose call is open: it says enough of its unit where no reading does. */
+  called: MessageCall | undefined,
+): UnitsRead {
   const [held, setHeld] = useState<UnitsRead>({
     given: units,
     open,
@@ -172,7 +197,8 @@ function useUnitsRead(units: ListRecordUnits | undefined, open: string | null): 
   const owner = given?.owner || held.owner;
   const isAnother = held.owner !== "" && owner !== held.owner;
   const hands = held.hands + Number(isAnother);
-  const now = { given, open, read: given, gone: null, owner, hands };
+  const read = given && open !== null && called ? withCalled(given, open, called) : given;
+  const now = { given, open, read, gone: null, owner, hands };
   const next = (): UnitsRead => {
     if (!given || open === null || isAnother || readsWhole(given, open)) return now;
     // What the list alone says of it is less than its whole record, read before; and more than nothing.
@@ -187,10 +213,14 @@ function useUnitsRead(units: ListRecordUnits | undefined, open: string | null): 
     }
     return { ...now, read: withOpen(given, held.read, open) };
   };
-  const read = next();
-  setHeld(read);
-  return read;
+  const after = next();
+  setHeld(after);
+  return after;
 }
+
+const ListingRecordContext = createContext<ListingRecordDoor | null>(null);
+/** The record beside the list this is drawn in or by; null where there is none. */
+export const useListingRecord = (): ListingRecordDoor | null => useContext(ListingRecordContext);
 
 /**
  * Reads the page again, the open record with it. The sample company, made anew at each read, would forget what was just saved:
@@ -219,6 +249,7 @@ export function ListingListRecord({
   saveDoor,
   calls,
   onCallSaved,
+  callsOnly = false,
   ...list
 }: ListPart &
   RecordPart & {
@@ -229,11 +260,14 @@ export function ListingListRecord({
   const router = useRouter();
   const frame = useRef<ListRecordDoor>(null);
   const [open, setOpen] = useState<string | null>(null);
-  const { read, gone, hands } = useUnitsRead(units, open);
+  // Before a question the record of a call stands without an address: it is as open as one that has it.
+  const front = useCallFromMessage();
+  const called = front === null ? undefined : callStart()?.message;
+  const { read, gone, hands } = useUnitsRead(units, front ?? open, called);
   const live = read?.live === true;
   const sample = read?.live === false;
-  useImperativeHandle(
-    door,
+  const questioned = list.instead?.open === true;
+  const beside = useMemo<ListingRecordDoor>(
     () => ({
       call: (id, start) => {
         const recording = callModeNow() === id ? callResults() : null;
@@ -245,13 +279,32 @@ export function ListingListRecord({
         if (callModeNow() === null) its?.ask(its.close);
         else its?.close();
       },
+      callFrom: (id, message) => {
+        if (questioned) {
+          enterCallMode(id, { outcome: null, message });
+          return () => putAwayCall(message);
+        }
+        const close = () => frame.current?.close();
+        const own: MessageCall = {
+          ...message,
+          onLeft: (dropped) => (close(), message.onLeft(dropped)),
+        };
+        const before = () => enterCallMode(id, { outcome: null, message: own });
+        frame.current?.open(id, { before, focus: callResults, asked: true });
+        return () => {
+          if (callModeNow() !== id) return;
+          putAwayCall(own);
+          close();
+        };
+      },
       ask: (go) => (frame.current ? frame.current.ask(go) : go()),
       close: () => frame.current?.close(),
       focus: () => frame.current?.focus(),
       reading: (go) => (frame.current ? frame.current.reading(go) : go()),
     }),
-    [],
+    [questioned],
   );
+  useImperativeHandle(door, () => beside, [beside]);
   // Over HTTP on the sample company too, as Today has always saved its calls.
   const save = useMemo(() => saveDoor ?? httpSaveDoor(), [saveDoor]);
   const photos = useMemo(() => (sample ? samplePhotoSource() : null), [sample]);
@@ -300,20 +353,24 @@ export function ListingListRecord({
         <CallSavedContext.Provider value={onCallSaved}>
           <ReadAgainContext.Provider value={readAgain ?? null}>
             {edit.dialogs}
-            <ListRecord
-              // Another person, or another brokerage, starts with a closed frame: nothing typed for the one before stays in it.
-              key={hands}
-              {...list}
-              door={frame}
-              onOpen={setOpen}
-              onDraft={add}
-              render={(id) => {
-                // Before its row: the rows with their edits over them come one drawing after the reading.
-                if (gone?.id === id) return { title: gone.code, body: <RecordGone /> };
-                const row = rows.get(id);
-                return row === undefined || record === undefined ? null : record.render(row);
-              }}
-            />
+            <ListingRecordContext value={beside}>
+              <ListRecord
+                // Another person, or another brokerage, starts with a closed frame: nothing typed for the one before stays in it.
+                key={hands}
+                {...list}
+                door={frame}
+                front={front}
+                onOpen={setOpen}
+                onDraft={add}
+                render={(id) => {
+                  if (callsOnly && front !== id) return null;
+                  // Before its row: the rows with their edits over them come one drawing after the reading.
+                  if (gone?.id === id) return { title: gone.code, body: <RecordGone /> };
+                  const row = rows.get(id);
+                  return row === undefined || record === undefined ? null : record.render(row);
+                }}
+              />
+            </ListingRecordContext>
           </ReadAgainContext.Provider>
         </CallSavedContext.Provider>
       </DetailsEditProvider>

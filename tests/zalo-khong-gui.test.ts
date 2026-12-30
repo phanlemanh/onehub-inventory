@@ -694,7 +694,7 @@ describe("the product asks for a task on a press alone", () => {
   });
 });
 
-/** The doors of rows ZL-3 and ZL-7 that only record: what each file may take from its own module, and what it may ask the database. */
+/** The doors of rows ZL-3, ZL-6 and ZL-7 that only record: what each file may take from its own module, and what it may ask the database. */
 const RECORDS: Record<string, { takes: Record<string, string[]>; calls: string[] }> = {
   "assign-http": {
     takes: { "./assign-store": ["assignConversation", "beHere", "readAssignees"] },
@@ -725,6 +725,28 @@ const RECORDS: Record<string, { takes: Record<string, string[]>; calls: string[]
     takes: { "./on-line": ["readPhotoMarks", "PhotoMarks"] },
     // Which photos of a removed contact go with their data: read, by the owner's word of 2026-12-26.
     calls: ["conversation_people", "photo_keys_of_removed_contact"],
+  },
+  // Row ZL-6: an owner's words are read, set aside or recorded on a unit, and nobody is written to.
+  "reply-http": {
+    takes: {
+      "./inbox-http": ["personDoorApart"],
+      "./reply/ask": ["AskDeps", "defaultReplyDeps", "readingModel"],
+      "./reply/judge": ["SuggestedOutcome"],
+      "./reply/record": ["Press", "recordPress"],
+      "./reply/release": ["marksOf", "shutBy"],
+      "./reply/store": ["dismiss", "openReply"],
+      "./reply/switch": ["ReadingLimits", "readReading", "setReading"],
+    },
+    calls: [],
+  },
+  "reply/record": {
+    takes: {
+      "../inbox-http": ["Within"],
+      "./judge": ["SuggestedOutcome"],
+      "./store": ["offerOf", "offersFor", "readTalk", "recordedFrom", "standingOf"],
+      "./view": ["NotRecorded", "Pressed"],
+    },
+    calls: [],
   },
 };
 /** The parts of a door that every door of the inbox shares: who is asking, and how an answer is written. */
@@ -811,6 +833,12 @@ describe("giving, saving, correcting, unlocking and being there only record", ()
       "unlock-http",
       'import * as tasks from "./tasks";',
       "takes all of ./tasks",
+    ],
+    [
+      "an answer to the owner after the press that records",
+      "reply/record",
+      'import { placeTask } from "../tasks";',
+      "takes placeTask from ../tasks",
     ],
     ["a file loaded later", "assign-http", 'await import("./tasks");', "loads a file later"],
   ])("goes red on %s", (_what, name, code, want) => {
@@ -906,8 +934,8 @@ describe("of the doors of row ZL-5 the press of one unit alone sends", () => {
       ASK_DOORS,
       (text: string) =>
         text.replace(
-          'handler("viewConversations", query, Owner, readAsk)',
-          'handler("viewConversations", query, Owner, sendAsk as never)',
+          "readAsk(client, listingId, of, deps.replies?.())",
+          "sendAsk(client, listingId, of as never)",
         ),
       `${ASK_DOORS} sends from another door`,
     ],

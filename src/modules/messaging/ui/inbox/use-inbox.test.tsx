@@ -44,6 +44,8 @@ const talk = (contactId: string, entries: EntryView[], more = false): Conversati
   entries,
   more,
   keptUnits: [],
+  recorded: [],
+  unkept: [],
   inCharge: [],
   assignedTo: null,
   assignment: null,

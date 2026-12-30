@@ -8,6 +8,7 @@ import { createAssignHandlers } from "@/modules/messaging/assign-http";
 import { createInboxHandlers, type InboxDeps } from "@/modules/messaging/inbox-http";
 import { createPeopleHandlers } from "@/modules/messaging/people-http";
 import { createPhotosHandlers } from "@/modules/messaging/photos-http";
+import { createReplyHandlers } from "@/modules/messaging/reply-http";
 import { createSenderHandlers } from "@/modules/messaging/sender-http";
 import { createUnlockHandlers } from "@/modules/messaging/unlock-http";
 
@@ -41,6 +42,14 @@ const HANDLERS = {
       ...deps,
       store: postgresPhotoStore,
       load: async () => new Response(PICTURE as BodyInit),
+    }),
+  // Row ZL-6. Nobody is there to read a reply: what a door answers and writes by itself is what is asked here.
+  reply: (deps: InboxDeps) =>
+    createReplyHandlers({
+      ...deps,
+      limits: () => ({ shut: null, perDay: 200 }),
+      ask: { client: () => null, log: () => undefined, timeoutMs: 1 },
+      now: () => new Date(),
     }),
 };
 /** All the doors of the inbox for one person; each answer is kept with the name of its door. */

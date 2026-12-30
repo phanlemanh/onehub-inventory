@@ -137,6 +137,8 @@ it("nothing is left out in silence: whoever may read a conversation gets the sam
   // The answer itself is whole, so that four empty ones do not pass for the same.
   expect(lead.units).toEqual(["MAU-01", "MAU-02"]);
   expect(lead.keptUnits).toHaveLength(2);
+  // Whose a unit is, seen by who keeps none of them (row ZL-6).
+  expect(lead.keptUnits.map((u) => u.keeper)).toEqual(["other", "other"]);
   expect(lead.inCharge).toHaveLength(3);
   expect(lead.entries.map((e) => e.kind)).toEqual(["in", "assign", "note"]);
   for (const who of [F, "CA"] as const) {
@@ -151,7 +153,9 @@ it("nothing is left out in silence: whoever may read a conversation gets the sam
   expect(keeper.all).toEqual({
     ...lead,
     units: ["MAU-01"],
-    keptUnits: lead.keptUnits.filter((u) => u.listingId === listing),
+    keptUnits: lead.keptUnits
+      .filter((u) => u.listingId === listing)
+      .map((u) => ({ ...u, keeper: "me" })),
   });
 
   const row = async (who: Person) => {
@@ -218,6 +222,8 @@ it("whoever it was given to is told the name of the owner and nothing else about
       "more",
       "myUnits",
       "name",
+      "recorded",
+      "unkept",
       "status",
       "units",
       "waiting",
@@ -226,7 +232,7 @@ it("whoever it was given to is told the name of the owner and nothing else about
   // They keep none of the units: the field of ZL-7 is there, and says nothing.
   expect(body.myUnits, "a unit is named as theirs that they do not keep").toEqual([]);
   expect(body.keptUnits.map((u) => Object.keys(u).sort())).toEqual([
-    ["lastConfirmedAt", "listPrice", "listingId", "status", "unitCode"],
+    ["keeper", "lastConfirmedAt", "listPrice", "listingId", "status", "unitCode"],
   ]);
   const keys = (of: object) => Object.keys(of).sort();
   expect(body.inCharge.map(keys)).toEqual(body.inCharge.map(() => ["how", "name", "userId"]));

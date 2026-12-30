@@ -6,6 +6,7 @@ audience: staff
 status: built
 vao: null
 # findOwnerOnZalo, sendFriendInvitation: the two buttons of row ZL-4 in the message box of «Nhắn» (row ZL-5).
+# readOwnerReply, recordOwnerReply: under the owner's reply in the same box (row ZL-6).
 # activateListing and those after it: the unit record of the inventory, which a call opens beside the list (row
 # hom-nay-dung-khung-chung, decision 0110). Its buttons and who may press them are the inventory's.
 nut:
@@ -15,6 +16,8 @@ nut:
   - sendMessage
   - findOwnerOnZalo
   - sendFriendInvitation
+  - readOwnerReply
+  - recordOwnerReply
   - activateListing
   - claimListing
   - changeListAgent
@@ -29,6 +32,7 @@ nut:
 nut_chung: []
 # ConversationEntry: what became of the question about a unit (row ZL-5). Unit, PendingUnit, ListingPhoto, Contact: the unit
 # record a call opens beside the list shows them, as it does on the inventory (row hom-nay-dung-khung-chung).
+# OwnerReplySuggestion, OwnerReplyRecord: what stands under the owner's reply in the message box (row ZL-6).
 hien:
   - Listing
   - Unit
@@ -40,6 +44,8 @@ hien:
   - ConversationEntry
   - Conversation
   - MessagingRelation
+  - OwnerReplySuggestion
+  - OwnerReplyRecord
 # The call result panel's states (row NQ-A; the state table of _acceptance/ngan-goi-hoi-truoc-khi-bo/design.md): the
 # question before typed input is dropped, and «Lưu» pressed with something missing.
 states:

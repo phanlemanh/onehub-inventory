@@ -198,6 +198,11 @@ export const mergeContacts = (w: World, from: string, into: string, who: Person 
     ),
   );
 
+/**
+ * What a unit of the scene is asked for (`unit`), as the drawer writes it since row ZL-6: this very price in this very field. It
+ * has nine digits in a row, as a phone number has; any other number, in this field too, is still searched for.
+ */
+export const SCENE_PRICE = /"listPrice":3000000000(?=[,}])/g;
 /** A unit `keeper` keeps, owned by `owner`. */
 export async function unit(
   w: World,
@@ -337,10 +342,11 @@ export async function carryOut(
   w: World,
   taskId: string,
   result: TaskResult extends infer R ? (R extends unknown ? Omit<R, "taskId"> : never) : never,
+  company: Company = "A",
 ): Promise<void> {
-  const { granted } = await poll(w, { claims: [taskId] });
+  const { granted } = await poll(w, { claims: [taskId] }, company);
   expect(granted?.map((g) => g.taskId)).toEqual([taskId]);
-  const { settled } = await poll(w, { results: [{ taskId, ...result } as TaskResult] });
+  const { settled } = await poll(w, { results: [{ taskId, ...result } as TaskResult] }, company);
   expect(settled).toContain(taskId);
 }
 
@@ -351,15 +357,15 @@ export async function recognise(
   contactId: string,
   phone: string,
   user: string,
+  company: Company = "A",
 ): Promise<string> {
-  const { taskId } = await lookUp(w, who, phone, { contactId });
-  await carryOut(w, taskId, {
-    outcome: "done",
-    kind: "find-user",
-    found: true,
-    user,
-    relation: "none",
-  });
+  const { taskId } = await lookUp(w, who, phone, { contactId }, company);
+  await carryOut(
+    w,
+    taskId,
+    { outcome: "done", kind: "find-user", found: true, user, relation: "none" },
+    company,
+  );
   return (await conversationOf(w, user)).id;
 }
 

@@ -21,7 +21,7 @@ export async function readMyUnitsOf(client: DbClient, contactId: string): Promis
     ),
   );
   if (mine.size === 0) return [];
-  return (await readUnitsById(client, [...mine.keys()])).map((unit) => ({
+  return (await readUnitsById(client, [...mine.keys()])).map(({ keeper: _mine, ...unit }) => ({
     ...unit,
     ...mine.get(unit.listingId)!,
   }));

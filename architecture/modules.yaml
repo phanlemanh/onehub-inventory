@@ -72,6 +72,10 @@ modules:
         ConversationEntry,
         MessagingTask,
         MessagingRelation,
+        OwnerReplySuggestion,
+        OwnerReplyRecord,
+        OwnerReplyDismissal,
+        OwnerReplyReading,
         NumberLookup,
         ConversationViewer,
         ConversationCard,
@@ -82,4 +86,6 @@ modules:
     # Row ZL-2 (decision 0101): the inbox shows the owner's name and masked number from contacts, and the units the person
     # keeps, with status and price, from listings; neither of the two knows messaging.
     # Row ZL-7 (decision 0106): the card of a unit in a message is built by sharing's redaction rule, the one of the customer page.
-    depends_on: [identity, contacts, listings, sharing]
+    # Row ZL-6 (decision 0107): a reply of the owner is read for the units of listings, and masked by the one redaction
+    # rule, which imports owns.
+    depends_on: [identity, contacts, listings, sharing, imports]

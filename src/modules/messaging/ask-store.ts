@@ -201,7 +201,12 @@ const FRIEND = `exists (select from messaging_relations r
  * certainly the owner, as a record chooses too, for whoever is not may have written last; then the account connected now, the one
  * who can be written to, the one who wrote and a friend. It is chosen when a drawer opens, and never at a press.
  */
-async function talkWith(client: DbClient, contactId: string, { account }: InboxState) {
+async function talkWith(
+  client: DbClient,
+  contactId: string,
+  { account }: InboxState,
+  replies?: Parameters<typeof readConversation>[3],
+) {
   const { rows } = await client.query(
     `select v.id::text as chosen from conversations v ${UNSURE("v")} where v.contact_id = $1
       order by ${byCertainty("k.unsure")}, (v.account is not distinct from $2 and v.phone_changed_at is null) desc,
@@ -211,17 +216,24 @@ async function talkWith(client: DbClient, contactId: string, { account }: InboxS
     [contactId, account],
   );
   const chosen = (rows as { chosen: string }[])[0]?.chosen;
-  return chosen ? readConversation(client, contactId, { conversation: chosen }) : "not-found";
+  return chosen
+    ? readConversation(client, contactId, { conversation: chosen }, replies)
+    : "not-found";
 }
 
 /** The conversation the drawer shows: what is read and what is sent stay with it, as long as it is one of this owner's. */
-async function talkShown(client: DbClient, contactId: string, conversationId: string) {
+async function talkShown(
+  client: DbClient,
+  contactId: string,
+  conversationId: string,
+  replies?: Parameters<typeof readConversation>[3],
+) {
   const { rows } = await client.query(
     "select 1 as theirs from conversations where id = $1 and contact_id = $2",
     [conversationId, contactId],
   );
   if (rows.length === 0) return "not-found";
-  return readConversation(client, contactId, { conversation: conversationId });
+  return readConversation(client, contactId, { conversation: conversationId }, replies);
 }
 
 /** What a press would be answered now. The database knows only that the channel is not ready; its state says what to call that. */
@@ -246,6 +258,8 @@ export async function readAsk(
   client: DbClient,
   listingId: string,
   { owner, talk: shown, press }: { owner?: string | undefined; talk?: string | undefined } & Lost,
+  /** Whether owners' replies are read (row ZL-6), as `readConversation` asks. */
+  replies?: Parameters<typeof readConversation>[3],
 ): Promise<AskView | NotOwner | "forbidden" | "not-found"> {
   if (!hasToday(await rolesOf(client))) return "not-found";
   const state = await readInboxState(client);
@@ -269,8 +283,8 @@ export async function readAsk(
   const { contactId } = chosen;
 
   const found = shown
-    ? await talkShown(client, contactId, shown)
-    : await talkWith(client, contactId, state);
+    ? await talkShown(client, contactId, shown, replies)
+    : await talkWith(client, contactId, state, replies);
   if (found === "forbidden") return found;
   const { channel } = state;
   // The conversation on the screen is not this owner's any more: it is closed, and nobody else is put in its place.
@@ -288,6 +302,7 @@ export async function readAsk(
           conversationId: found.id,
           entries: found.entries.slice(-SHOWN),
           block,
+          replies: { keptUnits: found.keptUnits, recorded: found.recorded, unkept: found.unkept },
           ...(away && opens && !found.closed && { waits: true }),
           ...(found.lock && { lock: found.lock }),
           ...(found.lateNumber && { lateNumber: true }),

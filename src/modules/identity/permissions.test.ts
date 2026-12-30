@@ -132,6 +132,10 @@ const CELLS: Record<string, Partial<Record<Role, Scope>>> = {
   // owner's photo into it; a team lead and an admin write to the owner without them.
   attachUnitCard: { ListAgent: "own" },
   addPhotoFromConversation: { ListAgent: "own" },
+  // Row ZL-6 (tra-loi-thanh-ket-qua-goi, scope gate 25/12): the same agent reads and records what the owner wrote; the switch is the company admin's.
+  readOwnerReply: { ListAgent: "own" },
+  recordOwnerReply: { ListAgent: "own" },
+  setReplyReading: { CompanyAdmin: "company" },
   // Row 10 (bang-hang-du-lieu-that, owner 2026-11-15): every role reads the inventory, the admin read-only (Hỏi-1 A);
   // three roles change listings company-wide (Hỏi-2 A); Active stays the keeper's or the team lead's.
   viewListings: {
@@ -201,6 +205,12 @@ const API_DOORS = [
   "POST /api/v1/members/[id]/unlock",
   // Row 18c (go-thanh-vien): remove a member.
   "POST /api/v1/members/[id]/remove",
+  // Row ZL-6 (tra-loi-thanh-ket-qua-goi): what an owner's reply suggests, one press on it, and the switch of the brokerage.
+  "POST /api/v1/messaging/conversations/[id]/reply",
+  "POST /api/v1/messaging/conversations/[id]/reply/record",
+  "POST /api/v1/messaging/conversations/[id]/reply/dismiss",
+  "GET /api/v1/messaging/reading",
+  "PUT /api/v1/messaging/reading",
   "GET /api/v1/handovers",
   "POST /api/v1/handovers",
   "POST /api/v1/handovers/[id]/undo",
@@ -363,7 +373,7 @@ describe("cong-quyen-15-to-hop", () => {
     expect(Object.fromEntries(LIVE_ACTIONS.map((a) => [a.name, a.scope]))).toEqual(CELLS);
   });
 
-  it("every live action × every set of roles gets the widest scope: 74 × 15 = 1110 asserts (row 2c: +4 rows, row 7e: +5, row 19: +2, row 10: +3, row 11: +5, row 13: +3, row 15: +4, row 13a: +5, row 16: +2, row 19a: +2, row 14a: +1, row 18a: +5, row 18b: +2, row NT-G: +1, row 18c: +1, row 18d: +2, row 20a: +1, row DT-11: +2, row ZL-1: +3, row ZL-2: +5, row ZL-4: +1, row ZL-3: +3, row ZL-7: +2)", () => {
+  it("every live action × every set of roles gets the widest scope: 77 × 15 = 1155 asserts (row 2c: +4 rows, row 7e: +5, row 19: +2, row 10: +3, row 11: +5, row 13: +3, row 15: +4, row 13a: +5, row 16: +2, row 19a: +2, row 14a: +1, row 18a: +5, row 18b: +2, row NT-G: +1, row 18c: +1, row 18d: +2, row 20a: +1, row DT-11: +2, row ZL-1: +3, row ZL-2: +5, row ZL-4: +1, row ZL-3: +3, row ZL-7: +2, row ZL-6: +3)", () => {
     const r = addUp(allowedScope);
     expect(r.failures).toEqual([]);
     // Row 14a (ghi-cuoc-goi): recordOwnerCall, 675 → 690 = 46 × 15. Row 18a: four rows, 690 → 750 = 50 × 15, and listHandovers in its S3, 750 → 765 = 51 × 15.
@@ -373,7 +383,8 @@ describe("cong-quyen-15-to-hop", () => {
     // (noi-zalo-cua-san): three rows, 900 → 945 = 63 × 15. Row ZL-2: 945 → 1020 = 68 × 15. Row ZL-4: 1020 → 1035 = 69 × 15.
     // Row ZL-3 (hop-thu-giao-va-quyen): assignConversation, saveSenderAsContact and unlockConversation, 1035 → 1080 = 72 × 15.
     // Row ZL-7: attachUnitCard and addPhotoFromConversation, 1080 → 1110 = 74 × 15.
-    expect(r.count).toBe(1110);
+    // Row ZL-6: readOwnerReply, recordOwnerReply and setReplyReading, 1110 → 1155 = 77 × 15.
+    expect(r.count).toBe(1155);
   });
 
   it("break: taking the narrowest scope names the first set that differs", () => {
