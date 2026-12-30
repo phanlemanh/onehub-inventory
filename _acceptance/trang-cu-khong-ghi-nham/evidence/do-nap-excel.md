@@ -16,3 +16,20 @@
 | **3. Xem trước ở A, đổi sang B, rồi mới bấm Áp** (đo một lần) | **Cả 372 dòng vào B**, màn báo «Đã thêm 372 dòng» | Đổi công ty là về bước Chọn tệp trống, không còn nút Áp. B thêm 0 dòng |
 
 Chưa đo: tệp có mã căn chưa nằm trong danh mục chung; tệp nhiều hơn hai lô; đổi công ty ở một trang khác trong lúc lô đang đi.
+
+## Đo thêm, 3:15 tới 3:22: mã của bản thật đang chạy, và nút Hoàn tác
+
+Cùng tệp 372 dòng, thêm hai cột tên và số điện thoại chủ nhà (giả). `a668d8b89` là mã của bản thật đang chạy, dựng ở máy này; không đụng bản thật.
+
+| Câu hỏi | `a668d8b89` | Bản chính `460a56fd9` |
+| --- | --- | --- |
+| Xem trước ở A, đổi sang B, bấm Áp | 372 dòng vào B, A không đổi. Bảng chọn công ty còn mở sau khi chọn, phải bấm ra ngoài một lần mới bấm được Áp bằng chuột | 372 dòng vào B, A không đổi |
+| Người giữ các tin ấy | Chính người nạp | Chính người nạp |
+| Tên, số điện thoại chủ nhà trong tệp có vào B không | Không | Không |
+| Bấm Hoàn tác ở màn vừa nạp xong | Gỡ hết 372 tin | Gỡ hết 372 tin |
+| Còn lại sau Hoàn tác | Dòng lần nạp đã hoàn tác, 1 mẫu nhập và 2 nhãn riêng đã ngừng dùng, 6 dòng nhật ký | Như bên trái |
+| Rời màn rồi mở lại màn nạp | Không ai ở B còn nút Hoàn tác | Như bên trái |
+| Gọi thẳng cửa Hoàn tác ở B | Trưởng nhóm được, gỡ hết; Đầu chủ khác 404; Đầu khách và Quản trị sàn 403 | Như bên trái |
+| Đứng ở A | Không thấy lần nạp ấy; gọi Hoàn tác nhận 404 | Như bên trái |
+
+Chưa đo: người nạp tự gọi thẳng cửa Hoàn tác sau khi rời màn; tin đã có người sửa trước khi hoàn tác (lời trên màn nói các tin ấy ở lại).

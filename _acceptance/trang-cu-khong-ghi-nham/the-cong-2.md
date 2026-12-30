@@ -1,7 +1,7 @@
 # Thẻ ký Cổng Bằng chứng · Trang cũ không ghi nhầm
 
 > **Máy kết luận: ĐẠT**, ở vòng chấm hai trên ba. Bản được chấm: `903264bd7`.
-> Hàng này nhắm bản thật **1/1**. Bản 31/12 ra với lỗi này, đúng như anh đã chọn lúc 20:56:57 ngày 30/12.
+> Hàng này nhắm bản thật **1/1**. Bản 31/12 ra với lỗi này theo lời anh lúc 20:56:57 ngày 30/12. Lời ấy dựa trên cảnh hai trang; đêm nay đo ra thêm cảnh một trang, giám sát sẽ hỏi anh riêng.
 > Chưa đẩy lên GitHub, nên CI chưa chạy.
 
 ## Cần anh hai điều
@@ -19,12 +19,16 @@ Kho công khai: đẩy lên là ai cũng đọc được cách lỗi này xảy 
 
 ## Hàng này làm gì
 
-Mở hai trang trong cùng một trình duyệt. Ở trang thứ hai, đổi sang công ty khác, hoặc người khác đăng nhập.
+Chặn hai cách ghi nhầm công ty.
 
-| | Trước | Nay |
+| Người dùng làm gì | Trước | Nay |
 | --- | --- | --- |
-| Bấm lưu ở trang thứ nhất | Ghi vào công ty mới, dưới tên người mới | Máy chủ từ chối, không ghi gì |
-| Màn hình nói gì | «Đã thêm …», vẫn mang tên công ty cũ | Một hộp báo, chỉ có nút «Tải lại trang» |
+| **Một trang.** Xem trước tệp Excel ở công ty cũ, đổi công ty ngay trên trang, rồi bấm Áp | **Cả tệp vào công ty mới** (đo: 372 trên 372 dòng), màn báo «Đã thêm 372 dòng» | Đổi công ty là màn về bước chọn tệp; không ghi gì |
+| **Hai trang.** Ở trang thứ hai, đổi công ty hoặc người khác đăng nhập; rồi bấm lưu ở trang thứ nhất | Ghi vào công ty mới, dưới tên người mới. Màn báo «Đã thêm …», vẫn mang tên công ty cũ | Máy chủ từ chối, không ghi gì. Một hộp báo, chỉ có nút «Tải lại trang» |
+
+**Cảnh một trang là điều mới biết đêm nay**; tối 30/12 em chỉ báo anh cảnh hai trang. Nó có sẵn ở mã của bản thật đang chạy (`a668d8b89`, đo trên bản dựng ở máy này), không phải lỗi mới của bản 31/12.
+
+Ai lỡ nạp nhầm thì bấm «Hoàn tác lần nạp tệp» ngay ở màn vừa nạp xong: gỡ hết 372 dòng. Rời màn ấy rồi thì không màn nào còn nút này; hàng này không đổi điều đó.
 
 Bốn ảnh hộp báo: `evidence/hop-bao-360.png`, `-414`, `-1024`, `-1440`. Lời trong hộp anh đã duyệt; **hình thì chưa**, ký là nhận cả hình.
 
@@ -37,7 +41,7 @@ Bốn ảnh hộp báo: `evidence/hop-bao-360.png`, `-414`, `-1024`, `-1440`. L�
    | Xem trước ở A, đổi sang B, rồi bấm Áp | **Cả 372 dòng vào B** | Màn về bước chọn tệp; B không thêm dòng nào |
    | Đã bấm Áp, đổi sang B khi đang nạp | 200 dòng vào A, dừng; B không thêm dòng nào. Còn nút «Thử lại»: về A bấm là nạp đủ | Cũng 200 dòng vào A, dừng; B không thêm dòng nào. **Màn về trống, không báo gì, mất nút «Thử lại»** |
 
-   Gặp dòng dưới ở bản sửa thì về A nạp lại đúng tệp ấy: máy thêm nốt 172 dòng, không căn nào bị trùng. Màn không tự nhắc còn thiếu; người dùng chỉ thấy «200 dòng» ở mục Lần nạp tệp gần đây, và nút ghi «Áp 172 dòng» khi nạp lại. Khuyến nghị: nhận, và mở một hàng riêng sau phát hành để màn báo lại (Ngoài-5).
+   Gặp dòng dưới ở bản sửa thì về A nạp lại đúng tệp ấy: máy thêm nốt 172 dòng, không căn nào bị trùng. Màn không tự nhắc còn thiếu; người dùng chỉ thấy «200 dòng» ở mục Lần nạp tệp gần đây, và nút ghi «Áp 172 dòng» khi nạp lại. Khuyến nghị: nhận, và mở một hàng riêng sau phát hành để màn báo lại (Ngoài-5). Hai cảnh này đo tay ngoài vòng chấm, chưa có bài tự động giữ; bài sẵn có (E15) đo đổi công ty ở màn Zalo và biểu phí. Hàng riêng ấy sẽ thêm bài.
 2. **Khi trang nhất thời không đọc được phiên, lời ghi bị từ chối dù phiên có thể vẫn còn.** Màn nói câu lưu lỗi sẵn có của nó: có màn nói hết phiên, có màn chỉ mời bấm lại. Bấm lại không được; tải lại trang là dùng tiếp, nhưng chữ đang gõ sẽ mất. Chỉ xảy ra khi máy chủ hỏi cơ sở dữ liệu bị lỗi đúng lúc vẽ trang; tần suất chưa đo.
 3. **Trang mở từ trước bản này chưa được bảo vệ** tới khi tải lại. Anh đã chọn cho qua (20:56:57 ngày 30/12).
 4. **Nạp tệp Excel hay tải nhiều ảnh thì trang gửi từng lô.** Trang cũ bị chặn giữa chừng thì các lô trước đã vào công ty cũ, dù hộp nói «Việc vừa bấm chưa được làm». Nạp lại đúng tệp Excel ấy thì không trùng căn (đã đo ở mục 1, với mã căn có trong danh mục chung; mã lạ chưa đo). Ảnh thì chưa đo.
