@@ -14,8 +14,8 @@ evals:
     criterion: AC-2
     executor: script
     cmd: bash _acceptance/ci-e2e-db-muoi-lam-phan/rang/vitest.sh ML-2
-    paths: ["db/scripts/ci-db.sh", "tests/ci-db.test.ts", "tests/e2e-db/*.spec.ts"]
-    expected: "exit 0; --lua-chon 1440 1/4 tới 4/4 cộng lại bằng đúng các tệp *.spec.ts, mỗi tệp một lần, cùng ba project của khổ; 1440 1/2 bằng 1/4 cộng 3/4; 360 1/4 thoát 2. Chiều đỏ: bản sao bỏ một tệp đỏ với 'ML-2 HONG: missing' kèm tên; bản sao cho một tệp vào hai phần đỏ với 'ML-2 HONG: twice' kèm tên"
+    paths: ["db/scripts/ci-db.sh", "tests/ci-db.test.ts", "tests/ci-yml-patch.test.ts", "tests/e2e-db/**", "playwright.db.config.ts", ".github/workflows/ci.yml"]
+    expected: "exit 0; --lua-chon 1440 1/4 tới 4/4 cộng lại bằng đúng các tệp *.spec.ts, mỗi tệp một lần, cùng ba project của khổ; 1440 1/2 bằng 1/4 cộng 3/4; 360 1/4 thoát 2; mỗi tệp Playwright tự liệt kê, ở mỗi khổ của nó, chạy ở đúng một phần của ci.yml. Chiều đỏ: thêm một tệp trong thư mục con hay đuôi .test.ts đỏ với 'ML-2 HONG: 0 parts run at 1440' kèm tên, thêm khổ 768 đỏ với 'ML-2 HONG: no part of size: 768'; bản sao bỏ một tệp đỏ với 'ML-2 HONG: missing' kèm tên; bản sao cho một tệp vào hai phần đỏ với 'ML-2 HONG: twice' kèm tên"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E3
     criterion: AC-3

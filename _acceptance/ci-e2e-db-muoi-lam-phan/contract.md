@@ -5,7 +5,7 @@ slug: ci-e2e-db-muoi-lam-phan
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ci]
-status: approved
+status: implemented
 design_doc: _acceptance/ci-e2e-db-muoi-lam-phan/design.md
 approved_by: Phan Le Manh
 approved_at: 2026-12-30
@@ -83,6 +83,8 @@ Không sửa chữ trong ba hồ sơ ấy: chúng ghi đúng điều đã ký l�
 - Khi một phần đỏ, CI dừng ở kết quả đỏ và không chạy bước đếm, như hôm nay. Vì vậy AC-8 tự chạy bước đếm trên báo cáo của lượt ấy.
 - Một tệp có mặt ở một khổ mà mọi bài đều bị bỏ qua nhầm thì bước đếm của CI không thấy. AC-8 so một lần với `main`; về sau không ai so.
 - Khổ 1440 không có cảnh báo sắp chạm trần; chỉ các phần `bai-db` có.
+- `make bai-do` với một lượt CI trước hàng này báo thiếu `bai-db-3` và `bai-db-4` rồi thoát 2, vì lượt ấy chỉ có hai báo cáo `bai-db`.
+- Trước lượt CI của AC-8, bước đếm mới chưa có kết quả xanh nào trên trọn bộ báo cáo của một lượt CI thật.
 - Mỗi lượt CI đầy đủ dùng thêm bốn máy GitHub, và bốn lần dựng máy, mỗi lần khoảng 2 phút. Đã thấy 32 việc chạy cùng lúc mà không phần nào phải chờ.
 - Số phút ở `main` sau ZL-8 là số ước: 53/180 tệp khổ 1440 và 35/197 tệp cơ sở dữ liệu chưa chạy trên GitHub lần nào.
 - Bộ đọc CI trong hồ sơ `ve-sinh-bai-do-va-luat-cham` chỉ biết tám phần trình duyệt cũ, nên không tự đòi hai phần mới. Việc tổng của CI vẫn đòi đủ.
@@ -108,7 +110,7 @@ Theo tiền lệ của hai hàng CI trước, không hồ sơ nào phải ghim l
 
 | Tệp | Được đổi gì |
 | --- | --- |
-| `tests/ci-yml-patch.test.ts` | danh sách phần đã chốt và số phần, 11 thành 15 |
+| `tests/ci-yml-patch.test.ts` | danh sách phần đã chốt và số phần, 11 thành 15; thêm phép so với danh sách Playwright tự liệt kê |
 | `tests/ci-db-chia-phan.test.ts` | số phần 11 thành 15, số bước 13 thành 17, chuỗi trên Postgres thứ hai từ hai thành bốn phần |
 | `tests/ci-db.test.ts` | các ca hai nửa `bai-db` thành bốn phần, tên báo cáo bài có ảnh; thêm ca |
 | `tests/dem-giao-nhan.test.ts`, `tests/bai-do.test.ts` | các ca hai báo cáo thành bốn, mốc cảnh báo 65 thành 120; thêm ca |
