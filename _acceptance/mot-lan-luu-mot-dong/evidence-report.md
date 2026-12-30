@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 4121e45a7d92197f31b97709e3b08711dd4d7261
+verified_commit: 4b79290564a92674fcf0b97180978453f0b1fb3d
 human_signoff: Manh Phan 2026-12-30
 ---
 
@@ -209,3 +209,7 @@ none — every multi-run eval is uniform
 ## Iterations
 
 Round 1: mọi eval E1 đến E10 và ba lệnh suite đạt; không eval nào hỏng.
+
+### Re-pin lần 1 — 2026-12-30, do row ZL-8a (PR 480) makes rows in four more places, declared in tests/mot-lan-luu/doors.yaml
+run_id: repin-20261230T174450Z-38494
+sha: 4b79290564a92674fcf0b97180978453f0b1fb3d · suites: 3 lệnh exit 0 · evals: 9/9 eval máy đạt kỳ vọng · ngoài làn máy: E8 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · giữ theo phần đổi từ 4121e45 (paths không giao phần đổi, không chạy lại): E1←minted-mot-lan-luu-mot-dong-E1-r1, E2←minted-mot-lan-luu-mot-dong-E2-r1, E3←minted-mot-lan-luu-mot-dong-E3-r1, E4←minted-mot-lan-luu-mot-dong-E4-r1, E5←minted-mot-lan-luu-mot-dong-E5-r1, E7←minted-mot-lan-luu-mot-dong-E7-r1 · chạy lại theo phần đổi: E6 (vùng bị chạm: tests/mot-lan-luu/doors.yaml), E9 (lệnh mang biến shell — không biết lệnh đọc tệp nào), E10 (lệnh mang biến shell — không biết lệnh đọc tệp nào)
