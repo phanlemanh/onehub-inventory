@@ -35,3 +35,11 @@ Bộ công cụ không mang điểm trong hợp đồng sang lượt sau, nên g
 | Trưởng nhóm gắn nhầm phía rồi mở lại cuộc thì có thể không thấy trình đơn sửa, khi khách từng là chủ nhà qua hai lần gộp | AC-12 | vừa; người kiểm chéo cho là thấp | không bác được; ca biên, chỉ thiếu trình đơn, không lộ dữ liệu |
 
 Cả hai chưa sửa. Giám sát chọn ghi thành hạn chế để chủ kho quyết ở Cổng Bằng chứng.
+
+## Lượt chạy lại, số 3 trong sổ máy: `27ce00dd6`, ĐẠT
+
+- Trước khi mở: dựng lại một lần ở Mini M6 trên đúng `27ce00dd6`; 111 đường dẫn trong `.next/types/validator.ts`, 0 đường không có tệp.
+- Mở 18:58, xong 20:04. `27ce00dd6` chỉ thêm tệp hồ sơ so với `df6e0e00a`; mã, bài kiểm và phép đo y nguyên.
+- 17 phép giữ kết quả của vòng hai. Chạy lại: `make check` mã 0 (19:08), `npm run build` mã 0, `make e2e` mã 0 (20:02; 3.564 bài đạt, 0 đỏ, 0 lần tải tệp hỏng).
+- Ba người soát không nêu điểm nào, nhưng ở lượt này họ chỉ xem tệp đổi từ `df6e0e00a`, tức tệp hồ sơ. Lần đọc trọn mã là ở vòng hai.
+- `make check` xanh lại trên cùng mã khớp với nguyên nhân đã ghi: tệp dựng cũ, không phải mã.

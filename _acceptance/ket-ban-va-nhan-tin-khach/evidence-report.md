@@ -1,40 +1,42 @@
 ---
 schema_version: 2
 feature_slug: ket-ban-va-nhan-tin-khach
-verdict: REJECT
+verdict: PASS
 failed_evals: []
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: df6e0e00acd0ccec03564046fd10196e2c44e7da
+verified_commit: 27ce00dd6cdb542aefc8bfc63248d4e6a4517637
 human_signoff:
 ---
 
 # Evidence Report: ket-ban-va-nhan-tin-khach
 
-Vòng 2 bị từ chối vì lệnh suite `make check` không xanh. Lệnh này không gắn với eval nào, nên `failed_evals` rỗng. Mọi eval trong bảng đều đạt ở vòng này.
+Vòng 3 đạt. Ba lệnh suite (`make check`, `npm run build`, `DATABASE_URL= make e2e`) được chạy lại trên Mini M6 phụ và đều xanh. Cả 17 eval mang kết quả từ vòng 2 sang, vòng này không chạy lại.
+
+Còn hai điểm trong hợp đồng (AC-8, AC-12) do vòng 2 nêu và chưa sửa. Người ký quyết ở Cổng Bằng chứng, xem mục Known limits.
 
 | Eval | Criterion | Executor | Verdict |
 |---|---|---|---|
-| E1 | AC-1 | script | PASS |
-| E2 | AC-2 | script | PASS |
-| E3 | AC-3 | script | PASS |
-| E4 | AC-4 | script | PASS |
-| E5 | AC-5 | script | PASS |
-| E6 | AC-6 | script | PASS |
-| E7 | AC-7 | script | PASS |
-| E8 | AC-8 | script | PASS |
-| E9 | AC-9 | script | PASS |
-| E10 | AC-10 | script | PASS |
-| E11 | AC-11 | script | PASS |
-| E12 | AC-12 | script | PASS |
-| E15 | AC-13 | script | PASS |
-| E16 | AC-13 | script | PASS |
-| E10U | AC-10 | ui-check | PASS |
-| E13 | AC-10 | script | PASS |
-| E14 | AC-10 | script | PASS |
+| E1 | AC-1 | script | PASS (mang từ vòng 2) |
+| E2 | AC-2 | script | PASS (mang từ vòng 2) |
+| E3 | AC-3 | script | PASS (mang từ vòng 2) |
+| E4 | AC-4 | script | PASS (mang từ vòng 2) |
+| E5 | AC-5 | script | PASS (mang từ vòng 2) |
+| E6 | AC-6 | script | PASS (mang từ vòng 2) |
+| E7 | AC-7 | script | PASS (mang từ vòng 2) |
+| E8 | AC-8 | script | PASS (mang từ vòng 2) |
+| E9 | AC-9 | script | PASS (mang từ vòng 2) |
+| E10 | AC-10 | script | PASS (mang từ vòng 2) |
+| E11 | AC-11 | script | PASS (mang từ vòng 2) |
+| E12 | AC-12 | script | PASS (mang từ vòng 2) |
+| E15 | AC-13 | script | PASS (mang từ vòng 2) |
+| E16 | AC-13 | script | PASS (mang từ vòng 2) |
+| E10U | AC-10 | ui-check | PASS (mang từ vòng 2) |
+| E13 | AC-10 | script | PASS (mang từ vòng 2) |
+| E14 | AC-10 | script | PASS (mang từ vòng 2) |
 
-`verified_at` trong mọi khối dưới đây là mốc bắt đầu lượt chấm (theo tên lượt 20261230075608), không phải giờ từng lệnh kết thúc.
+`verified_at` của các khối eval là mốc của lượt chấm vòng 2, không phải giờ từng lệnh kết thúc.
 
 ## Evidence
 
@@ -44,10 +46,9 @@ Vòng 2 bị từ chối vì lệnh suite `make check` không xanh. Lệnh này 
   baseline: n-a
   verifier: _acceptance/ket-ban-va-nhan-tin-khach/rang/chay.sh
   verified_at: 2026-12-30T07:56:08Z
+  carried_from_round: 2
   output: |
-    Received: "assignment-paused"
-
-    __EXIT=0
+    carry-forward từ round 2 — delta không chạm paths của eval
 
 - eval: E2
   run_id: r2-l2-1-20261230075608
@@ -55,10 +56,9 @@ Vòng 2 bị từ chối vì lệnh suite `make check` không xanh. Lệnh này 
   baseline: n-a
   verifier: _acceptance/ket-ban-va-nhan-tin-khach/rang/chay.sh
   verified_at: 2026-12-30T07:56:08Z
+  carried_from_round: 2
   output: |
-    -   "sent": "number-changed",
-
-    __EXIT=0
+    carry-forward từ round 2 — delta không chạm paths của eval
 
 - eval: E3
   run_id: minted-ket-ban-va-nhan-tin-khach-E3-r2
@@ -66,10 +66,9 @@ Vòng 2 bị từ chối vì lệnh suite `make check` không xanh. Lệnh này 
   baseline: n-a
   verifier: _acceptance/ket-ban-va-nhan-tin-khach/rang/chay.sh
   verified_at: 2026-12-30T07:56:08Z
+  carried_from_round: 2
   output: |
-    Received: "Chào anh/chị, sàn xin phép kết bạn."
-
-    __EXIT=0
+    carry-forward từ round 2 — delta không chạm paths của eval
 
 - eval: E4
   run_id: minted-ket-ban-va-nhan-tin-khach-E4-r2
@@ -77,10 +76,9 @@ Vòng 2 bị từ chối vì lệnh suite `make check` không xanh. Lệnh này 
   baseline: n-a
   verifier: _acceptance/ket-ban-va-nhan-tin-khach/rang/chay.sh
   verified_at: 2026-12-30T07:56:08Z
+  carried_from_round: 2
   output: |
-    +   "taskId": "c184c3c5-297c-4bd7-93a0-3d0cfaf96490",
-
-    __EXIT=0
+    carry-forward từ round 2 — delta không chạm paths của eval
 
 - eval: E5
   run_id: minted-ket-ban-va-nhan-tin-khach-E5-r2
@@ -88,10 +86,9 @@ Vòng 2 bị từ chối vì lệnh suite `make check` không xanh. Lệnh này 
   baseline: n-a
   verifier: _acceptance/ket-ban-va-nhan-tin-khach/rang/chay.sh
   verified_at: 2026-12-30T07:56:08Z
+  carried_from_round: 2
   output: |
-    Received: "not-allowed"
-
-    __EXIT=0
+    carry-forward từ round 2 — delta không chạm paths của eval
 
 - eval: E6
   run_id: minted-ket-ban-va-nhan-tin-khach-E6-r2
@@ -99,10 +96,9 @@ Vòng 2 bị từ chối vì lệnh suite `make check` không xanh. Lệnh này 
   baseline: n-a
   verifier: _acceptance/ket-ban-va-nhan-tin-khach/rang/chay.sh
   verified_at: 2026-12-30T07:56:08Z
+  carried_from_round: 2
   output: |
-    may-phu-xuat-xu: Mini M6 phu
-
-    __EXIT=0
+    carry-forward từ round 2 — delta không chạm paths của eval
 
 - eval: E7
   run_id: r2-l7-1-20261230075608
@@ -110,10 +106,9 @@ Vòng 2 bị từ chối vì lệnh suite `make check` không xanh. Lệnh này 
   baseline: n-a
   verifier: _acceptance/ket-ban-va-nhan-tin-khach/rang/chay.sh
   verified_at: 2026-12-30T07:56:08Z
+  carried_from_round: 2
   output: |
-    + 1
-
-    __EXIT=0
+    carry-forward từ round 2 — delta không chạm paths của eval
 
 - eval: E8
   run_id: minted-ket-ban-va-nhan-tin-khach-E8-r2
@@ -121,10 +116,9 @@ Vòng 2 bị từ chối vì lệnh suite `make check` không xanh. Lệnh này 
   baseline: n-a
   verifier: _acceptance/ket-ban-va-nhan-tin-khach/rang/chay.sh
   verified_at: 2026-12-30T07:56:08Z
+  carried_from_round: 2
   output: |
-    -   "find U",
-
-    __EXIT=0
+    carry-forward từ round 2 — delta không chạm paths của eval
 
 - eval: E9
   run_id: r2-l9-1-20261230075608
@@ -132,10 +126,9 @@ Vòng 2 bị từ chối vì lệnh suite `make check` không xanh. Lệnh này 
   baseline: n-a
   verifier: _acceptance/ket-ban-va-nhan-tin-khach/rang/chay.sh
   verified_at: 2026-12-30T07:56:08Z
+  carried_from_round: 2
   output: |
-    + true
-
-    __EXIT=0
+    carry-forward từ round 2 — delta không chạm paths của eval
 
 - eval: E10
   run_id: minted-ket-ban-va-nhan-tin-khach-E10-r2
@@ -143,10 +136,9 @@ Vòng 2 bị từ chối vì lệnh suite `make check` không xanh. Lệnh này 
   baseline: n-a
   verifier: _acceptance/ket-ban-va-nhan-tin-khach/rang/chay.sh
   verified_at: 2026-12-30T07:56:08Z
+  carried_from_round: 2
   output: |
-    - Timeout 5000ms exceeded while waiting on the predicate
-
-    __EXIT=0
+    carry-forward từ round 2 — delta không chạm paths của eval
 
 - eval: E11
   run_id: minted-ket-ban-va-nhan-tin-khach-E11-r2
@@ -154,10 +146,9 @@ Vòng 2 bị từ chối vì lệnh suite `make check` không xanh. Lệnh này 
   baseline: n-a
   verifier: _acceptance/ket-ban-va-nhan-tin-khach/rang/chay.sh
   verified_at: 2026-12-30T07:56:08Z
+  carried_from_round: 2
   output: |
-    src/modules/messaging/ui/inbox/photo-group.tsx
-
-    __EXIT=0
+    carry-forward từ round 2 — delta không chạm paths của eval
 
 - eval: E12
   run_id: bm8b386hw
@@ -165,10 +156,9 @@ Vòng 2 bị từ chối vì lệnh suite `make check` không xanh. Lệnh này 
   baseline: n-a
   verifier: _acceptance/ket-ban-va-nhan-tin-khach/rang/chay.sh
   verified_at: 2026-12-30T07:56:08Z
+  carried_from_round: 2
   output: |
-    + false
-
-    __EXIT=0
+    carry-forward từ round 2 — delta không chạm paths của eval
 
 - eval: E15
   run_id: minted-ket-ban-va-nhan-tin-khach-E15-r2
@@ -176,10 +166,9 @@ Vòng 2 bị từ chối vì lệnh suite `make check` không xanh. Lệnh này 
   baseline: n-a
   verifier: _acceptance/ket-ban-va-nhan-tin-khach/rang/chay.sh
   verified_at: 2026-12-30T07:56:08Z
+  carried_from_round: 2
   output: |
-    + Received:
-
-    __EXIT=0
+    carry-forward từ round 2 — delta không chạm paths của eval
 
 - eval: E16
   run_id: minted-ket-ban-va-nhan-tin-khach-E16-r2
@@ -187,10 +176,9 @@ Vòng 2 bị từ chối vì lệnh suite `make check` không xanh. Lệnh này 
   baseline: n-a
   verifier: _acceptance/ket-ban-va-nhan-tin-khach/rang/chay.sh
   verified_at: 2026-12-30T07:56:08Z
+  carried_from_round: 2
   output: |
-    red as written: measured another version
-
-    __EXIT=0
+    carry-forward từ round 2 — delta không chạm paths của eval
 
 - eval: E10U
   run_id: minted-ket-ban-va-nhan-tin-khach-E10U-r2
@@ -198,6 +186,7 @@ Vòng 2 bị từ chối vì lệnh suite `make check` không xanh. Lệnh này 
   baseline: n-a
   verifier: config:executors.ui-check
   verified_at: 2026-12-30T07:56:08Z
+  carried_from_round: 2
   screenshot: evidence/E10U-step1.png
   observed: |
     Every frame below was opened with Read and compared with the approved pictures (hop-thu-1440, hop-thu-360, hop-thu-360-toi, ho-so-1440, ho-so-360).
@@ -222,75 +211,64 @@ Vòng 2 bị từ chối vì lệnh suite `make check` không xanh. Lệnh này 
 - eval: E13
   run_id: minted-ket-ban-va-nhan-tin-khach-E13-r2
   exit_code: 0
-  baseline: green
+  baseline: n-a
   verifier: config:executors.design.khuon
   verified_at: 2026-12-30T07:56:08Z
+  carried_from_round: 2
   output: |
-    51 tệp giao diện ngoài bản đồ
-
-    __EXIT=0
+    carry-forward từ round 2 — delta không chạm paths của eval
 
 - eval: E14
   run_id: minted-ket-ban-va-nhan-tin-khach-E14-r2
   exit_code: 0
-  baseline: green
+  baseline: n-a
   verifier: config:executors.design.khuon
   verified_at: 2026-12-30T07:56:08Z
+  carried_from_round: 2
   output: |
-    51 tệp giao diện ngoài bản đồ
-
-    __EXIT=0
+    carry-forward từ round 2 — delta không chạm paths của eval
 
 ### Lệnh suite (hồi quy)
 
 - cmd: make check
-  run_id: minted-ket-ban-va-nhan-tin-khach-SUITE-make_check-r2
-  exit_code: 2
-  verified_at: 2026-12-30T07:56:08Z
+  run_id: minted-ket-ban-va-nhan-tin-khach-SUITE-make_check-r3
+  exit_code: 0
+  verified_at: 2026-12-30T11:57:56Z
 
 - cmd: npm run build
-  run_id: minted-ket-ban-va-nhan-tin-khach-SUITE-build-r2
+  run_id: minted-ket-ban-va-nhan-tin-khach-SUITE-build-r3
   exit_code: 0
-  verified_at: 2026-12-30T07:56:08Z
+  verified_at: 2026-12-30T11:57:56Z
 
 - cmd: DATABASE_URL= make e2e
-  run_id: r2-l18-1-20261230075608
+  run_id: minted-ket-ban-va-nhan-tin-khach-SUITE-DATABASE_URL_make_e2e-r3
   exit_code: 0
-  verified_at: 2026-12-30T07:56:08Z
+  verified_at: 2026-12-30T11:57:56Z
 
-`make check` dừng ở bước typecheck (chạy trên Mini M6 phụ) với bốn lỗi TS2307 trong `.next/types/validator.ts`. Bốn lỗi trỏ tới các route `messaging/buyers`, `messaging/conversations/[id]/listings`, `messaging/sent/[entry]` và `messaging/sent`. Cây đang chấm không có tệp `route.ts` nào ở bốn đường ấy. Suy đoán là thư mục `.next` cũ còn lại trên máy phụ; điều này chưa được chạy lại để xác nhận. Các bước đứng sau typecheck trong lệnh này không chạy.
+`verified_at` của ba lệnh suite là giờ của quyết định mở lượt vòng 3 (d-20261230T115358Z-140), không phải giờ từng lệnh kết thúc.
 
 ## Known limits
 
 - E11 (AC-11): mới thử trọn với Zalo thật 5 trên 11 bước. Bước khách trả lời mới thấy ở màn «Đã gửi» của hồ sơ khác, chưa thấy ở Hộp thư. Năm bước chủ nhà được thử ở bản trước hàng này.
+- AC-8, chưa sửa: người vừa Đầu chủ vừa Đầu khách bấm «Xong» bị từ chối khi cuộc chỉ có dòng họ tự viết, chưa rõ phía.
+- AC-12, chưa sửa: sau hai lần gộp liên hệ, trình đơn sửa phía của dòng tin có thể không hiện.
+- Hai điểm AC-8 và AC-12 chờ chủ kho quyết ở Cổng Bằng chứng (d-20261230T115358Z-141). Chi tiết ở review-findings.md.
 
 ## Ngoài hợp đồng
 
+- Các mục ngoài hợp đồng mang từ vòng trước nằm ở review-findings.md, người quyết ở Cổng Bằng chứng.
+
 ## Analyst
 
-Eval không phân biệt (xanh trên cả nhánh lẫn bản nền): E13, E14. Cả hai chạy bước chấm khuôn giao diện; cần xác nhận đây là gác hồi quy có chủ ý.
+carried tu round 2 — baseline khong do lai round nay
 
-Ghi chú đọc kết quả:
+Eval không phân biệt (xanh trên cả nhánh lẫn bản nền, đo ở vòng 2): E13, E14. Cả hai chạy bước chấm khuôn giao diện; cần xác nhận đây là gác hồi quy có chủ ý.
 
-- E5 và E8: các dòng «red with» trong nhật ký là chiều đỏ của phép phá. `rang/pha.mjs` chỉ kết thúc xanh khi mọi phép phá đỏ đúng câu đã ghim, và `rang/chay.sh` dừng ngay khi một lệnh đỏ.
-- E10U: lời chào trong ô mời khách mua ở ảnh khác lời đã duyệt, và ảnh không có thẻ tên Zalo như bản vẽ. Tiêu đề bị rút gọn ở khổ 360 («[Tên] Người ...»), trong khi phần mong đợi ghi không chữ nào bị cắt. Người ký nên xem ba điểm này trên ảnh.
+Ghi chú cho người ký về E10U: lời chào trong ô mời khách mua ở ảnh khác lời đã duyệt, và ảnh không có thẻ tên Zalo như bản vẽ. Tiêu đề bị rút gọn ở khổ 360 («[Tên] Người ...»), trong khi phần mong đợi ghi không chữ nào bị cắt. Nên xem ba điểm này trên ảnh.
 
 ### Baseline khong do
 
-- bash _acceptance/ket-ban-va-nhan-tin-khach/rang/chay.sh E1: bo qua baseline: tep _acceptance/ket-ban-va-nhan-tin-khach/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 489baef78bc55c3859010d6871d41a1a2d013522 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/ket-ban-va-nhan-tin-khach/rang/chay.sh E2: bo qua baseline: tep _acceptance/ket-ban-va-nhan-tin-khach/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 489baef78bc55c3859010d6871d41a1a2d013522 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/ket-ban-va-nhan-tin-khach/rang/chay.sh E3: bo qua baseline: tep _acceptance/ket-ban-va-nhan-tin-khach/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 489baef78bc55c3859010d6871d41a1a2d013522 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/ket-ban-va-nhan-tin-khach/rang/chay.sh E4: bo qua baseline: tep _acceptance/ket-ban-va-nhan-tin-khach/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 489baef78bc55c3859010d6871d41a1a2d013522 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/ket-ban-va-nhan-tin-khach/rang/chay.sh E5: bo qua baseline: tep _acceptance/ket-ban-va-nhan-tin-khach/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 489baef78bc55c3859010d6871d41a1a2d013522 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/ket-ban-va-nhan-tin-khach/rang/chay.sh E6: bo qua baseline: tep _acceptance/ket-ban-va-nhan-tin-khach/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 489baef78bc55c3859010d6871d41a1a2d013522 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/ket-ban-va-nhan-tin-khach/rang/chay.sh E7: bo qua baseline: tep _acceptance/ket-ban-va-nhan-tin-khach/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 489baef78bc55c3859010d6871d41a1a2d013522 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/ket-ban-va-nhan-tin-khach/rang/chay.sh E8: bo qua baseline: tep _acceptance/ket-ban-va-nhan-tin-khach/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 489baef78bc55c3859010d6871d41a1a2d013522 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/ket-ban-va-nhan-tin-khach/rang/chay.sh E9: bo qua baseline: tep _acceptance/ket-ban-va-nhan-tin-khach/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 489baef78bc55c3859010d6871d41a1a2d013522 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/ket-ban-va-nhan-tin-khach/rang/chay.sh E10: bo qua baseline: tep _acceptance/ket-ban-va-nhan-tin-khach/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 489baef78bc55c3859010d6871d41a1a2d013522 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/ket-ban-va-nhan-tin-khach/rang/chay.sh E11: bo qua baseline: tep _acceptance/ket-ban-va-nhan-tin-khach/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 489baef78bc55c3859010d6871d41a1a2d013522 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/ket-ban-va-nhan-tin-khach/rang/chay.sh E12: bo qua baseline: tep _acceptance/ket-ban-va-nhan-tin-khach/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 489baef78bc55c3859010d6871d41a1a2d013522 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/ket-ban-va-nhan-tin-khach/rang/chay.sh E15: bo qua baseline: tep _acceptance/ket-ban-va-nhan-tin-khach/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 489baef78bc55c3859010d6871d41a1a2d013522 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/ket-ban-va-nhan-tin-khach/rang/chay.sh E16: bo qua baseline: tep _acceptance/ket-ban-va-nhan-tin-khach/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 489baef78bc55c3859010d6871d41a1a2d013522 — eval moi, chay tren code cu khong phan biet gi
+- E1 tới E12, E15, E16: ở vòng 2, baseline được bỏ qua vì tệp `rang/chay.sh` chưa có ở merge-base 489baef78bc55c3859010d6871d41a1a2d013522. Đây là eval mới, chạy trên mã cũ không phân biệt được gì.
 
 ## Variance
 
@@ -300,4 +278,6 @@ none — every multi-run eval is uniform
 
 Round 1: bị cắt vì máy khởi động lại, không có phán quyết (commit c13e2a13a793730d5e131f203714545fc660bb79; quyết định d-20261230T073344Z-139). Sửa theo điều người soát nêu rồi mở lượt chấm mới.
 
-Round 2: các eval đạt; `make check` dừng ở typecheck nên vòng bị từ chối. Trả về khâu triển khai.
+Round 2: các eval đạt; `make check` dừng ở typecheck trên máy phụ nên vòng bị từ chối.
+
+Round 3: giữ kết quả 17 eval, chạy lại ba lệnh suite, cả ba xanh. Theo d-20261230T115358Z-140, lượt này không tính vào trần ba vòng.
