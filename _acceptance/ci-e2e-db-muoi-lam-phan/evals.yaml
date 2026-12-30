@@ -1,0 +1,68 @@
+schema_version: 1
+feature_slug: ci-e2e-db-muoi-lam-phan
+# rang/vitest.sh ML-<n> runs exactly the blocks «(ML-<n>)» of the test files named beside it and asks for at least one passed test and
+# none red. Fake npx, docker and ci-db.sh; no eval but E8 reads a real run, and none needs a Postgres or a browser.
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: script
+    cmd: bash _acceptance/ci-e2e-db-muoi-lam-phan/rang/vitest.sh ML-1
+    paths: ["db/scripts/ci-db.sh", "tests/ci-db.test.ts", "tests/db/**"]
+    expected: "exit 0; bốn danh sách tệp ci-db.sh in cộng lại bằng đúng các tệp *.db.test.ts đọc từ thư mục, mỗi tệp một lần; thêm một tệp giả ở đầu, giữa, cuối thì nó có mặt ở đúng một phần; phần 5 thoát 2. Chiều đỏ: bản sao bỏ một tệp đỏ với 'ML-1 HONG: missing' kèm tên; bản sao cho một tệp vào hai phần đỏ với 'ML-1 HONG: twice' kèm tên"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2
+    criterion: AC-2
+    executor: script
+    cmd: bash _acceptance/ci-e2e-db-muoi-lam-phan/rang/vitest.sh ML-2
+    paths: ["db/scripts/ci-db.sh", "tests/ci-db.test.ts", "tests/ci-yml-patch.test.ts", "tests/e2e-db/**", "playwright.db.config.ts", ".github/workflows/ci.yml"]
+    expected: "exit 0; --lua-chon 1440 1/4 tới 4/4 cộng lại bằng đúng các tệp *.spec.ts, mỗi tệp một lần, cùng ba project của khổ; 1440 1/2 bằng 1/4 cộng 3/4; 360 1/4 thoát 2; mỗi tệp Playwright tự liệt kê, ở mỗi khổ của nó, chạy ở đúng một phần của ci.yml. Chiều đỏ: thêm một tệp trong thư mục con hay đuôi .test.ts đỏ với 'ML-2 HONG: 0 parts run at 1440' kèm tên, thêm khổ 768 đỏ với 'ML-2 HONG: no part of size: 768'; bản sao bỏ một tệp đỏ với 'ML-2 HONG: missing' kèm tên; bản sao cho một tệp vào hai phần đỏ với 'ML-2 HONG: twice' kèm tên"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3
+    criterion: AC-3
+    executor: script
+    cmd: bash _acceptance/ci-e2e-db-muoi-lam-phan/rang/vitest.sh ML-3
+    paths: [".github/workflows/ci.yml", "tests/ci-yml-patch.test.ts"]
+    expected: "exit 0; ma trận đúng mười lăm phần viết trước trong bài; trần 150, fail-fast false, postgres:16, tải báo cáo ở always() và đoạn xét kết quả của việc tổng giữ nguyên. Chiều đỏ: bản sao bỏ bai-db-4, bản sao bỏ co-phien-1440-3, bản sao để co-phien-1440-3 chạy lại 1/4 đều đỏ với 'parts are not the fifteen agreed'; bản sao coi phần bị cắt là xanh đỏ với 'a cancelled part passes'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E4
+    criterion: AC-4
+    executor: script
+    cmd: bash _acceptance/ci-e2e-db-muoi-lam-phan/rang/vitest.sh ML-4
+    paths: ["tests/e2e-db/dem-giao-nhan.ts", "db/scripts/bai-do.sh", "tests/dem-giao-nhan.test.ts", "tests/bai-do.test.ts"]
+    expected: "exit 0; báo cáo bai-db thật đã lưu, tách làm bốn: bước đếm in cùng các dòng tep: như khi chưa tách; bai-do in đúng lệnh cho một ca đỏ ở mỗi phần. Chiều đỏ, cho từng phần trong bốn: thiếu nó thì bước đếm thoát 1 với 'thieu bao cao: bai-db-<n>.json' và bai-do thoát 2 nêu tên nó; có hai lần thì thoát 1 với 'bao cao trung phan'. Mất cả bốn khi co-phien về theo phần: thoát 1, nêu đủ bốn tên. Cảnh báo: 120 phút không in, 121 phút in tên phần và không đỏ"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E5
+    criterion: AC-5
+    executor: script
+    cmd: bash _acceptance/ci-e2e-db-muoi-lam-phan/rang/vitest.sh ML-5
+    paths: ["tests/e2e-db/dem-giao-nhan.ts", "tests/dem-giao-nhan.test.ts"]
+    expected: "exit 0; đủ mọi tệp ở bốn khổ thì xanh; tệp có mặt mà mọi bài đều bỏ qua ở một khổ thì KHÔNG đỏ. Chiều đỏ: bỏ một tệp khỏi riêng báo cáo 1440 thoát 1 với 'tep vang o kho 1440' kèm tên, kể cả khi tệp ấy có trong báo cáo bài có ảnh; bản sao không đếm theo khổ đỏ với 'ML-5 HONG: a file lost at one size is green'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E6
+    criterion: AC-6
+    executor: script
+    cmd: bash _acceptance/ci-e2e-db-muoi-lam-phan/rang/vitest.sh ML-6
+    paths: ["db/scripts/ci-db.sh", "tests/ci-db.test.ts"]
+    expected: "exit 0; chạy cả mười phần trình duyệt với npx giả: mười một tên báo cáo khác nhau, báo cáo bài có ảnh là co-phien-1440-9.json. Chiều đỏ: bản sao ghi báo cáo ấy là co-phien-1440-3.json đỏ với 'ML-6 HONG: two runs write one report'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E7
+    criterion: AC-7
+    executor: script
+    cmd: bash _acceptance/ci-e2e-db-muoi-lam-phan/rang/vitest.sh ML-7
+    paths: ["db/scripts/ci-db-chia-phan.sh", "tests/ci-db-chia-phan.test.ts", ".github/workflows/ci.yml", "mk/db.mk"]
+    expected: "exit 0; kế hoạch --in khớp mười lăm phần của ci.yml; docker giả chỉ dựng một container; bốn phần bai-db chạy nối đuôi trên container ấy; phần trước đỏ thì phần sau vẫn chạy; dòng cuối đếm 17 bước. Chiều đỏ: bản sao chạy hai phần chồng nhau đỏ với 'ML-7 HONG: parts overlap'; bản sao mất kết quả của bai-db-4 đỏ với 'ML-7 HONG: a part without a result is green'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E8
+    criterion: AC-8
+    executor: script
+    cmd: node _acceptance/ci-e2e-db-muoi-lam-phan/rang/luot-ci.mjs
+    paths: ["db/**", "src/**", "tests/**", "vitest.db.config.ts", "playwright.db.config.ts", ".github/workflows/ci.yml", "package-lock.json"]
+    expected: "exit 0; đọc hai lượt CI đã lưu ở do/, lượt của PR và một lượt main, mỗi lượt có mã lượt và commit. Commit của lượt PR và HEAD chỉ khác tệp CI không đọc; đủ mười lăm phần theo tên, không phần nào bị huỷ hay quá 120 phút; dem-giao-nhan.ts chạy trên các báo cáo ấy thoát 0; tập bài theo khoá project + tệp + tên bằng tập kho liệt kê; bài đỏ, bỏ qua hay không chạy phải có đúng khoá và cùng kết cục ấy ở lượt main. Chiều đỏ, mỗi ca thoát 1 với lời riêng 'ML-8 HONG: …': bớt một phần, bớt một báo cáo, một phần bị huỷ, một phần 121 phút, bớt một bài ở riêng 1440, thêm một bài đỏ lạ, thêm một bài bỏ qua lạ, lượt ở mã khác"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E9
+    criterion: AC-9
+    executor: script
+    cmd: node _acceptance/ci-e2e-db-muoi-lam-phan/rang/khong-noi.mjs
+    paths: [".github/workflows/ci.yml", "tests/**", "db/scripts/**", "mk/db.mk", "vitest.db.config.ts", "playwright.config.ts", "playwright.db.config.ts"]
+    expected: "exit 0; so với chỗ tách khỏi main: không tệp nào của tests/db, không *.spec.ts nào của tests/e2e-db, không cấu hình chạy bài nào đổi; ci.yml bằng đúng gốc cộng rang/ci-yml.patch; không dòng thêm nào có skip, retry hay hạn giờ lớn hơn. Chiều đỏ: một dòng lạ ở ci.yml đỏ với 'ML-9 HONG: ci.yml differs from the patch'; một dòng thêm có skip đỏ với 'ML-9 HONG: loosened'. Năm tệp bài canh: số ca và số expect của từng khối không giảm, ca mất tên chỉ gồm danh sách viết trước; bỏ một expect đỏ với 'ML-9 HONG: expect lost', bỏ một ca đỏ với 'ML-9 HONG: case lost'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
