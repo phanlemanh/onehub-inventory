@@ -5,7 +5,7 @@ slug: ci-e2e-db-muoi-lam-phan
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ci]
-status: verified
+status: signed-off
 design_doc: _acceptance/ci-e2e-db-muoi-lam-phan/design.md
 approved_by: Phan Le Manh
 approved_at: 2026-12-30
@@ -93,6 +93,14 @@ Không sửa chữ trong ba hồ sơ ấy: chúng ghi đúng điều đã ký l�
 
 - Hạng T3 vì chạm `db/**` và `mk/**`. Kế hoạch nằm trong thiết kế, trình cùng lúc với hợp đồng để chủ kho chỉ phải trả lời một lần.
 - Agent không được sửa `.github/workflows/`. Bản vá nằm trong hồ sơ, chủ kho áp bằng một lệnh.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-30:
+  - Ngoài-1: `make bai-do` nói không có bài đỏ khi mất cả bốn báo cáo cơ sở dữ liệu; bước đếm của CI vẫn đỏ ở ca ấy.
+  - Ngoài-2: phép E8 có thể bỏ sót một bài đỏ nếu bài cùng khoá đã đạt ở báo cáo khác.
+  - Ngoài-3: phép E8 có thể nhận một lượt có bài đỏ mới, nếu bài ấy trùng tên với một bài xanh.
+  - Ngoài-4: phép E8 tính lượt bài có ảnh thay cho lượt thường ở khổ 1440, nên không thấy một bài ảnh mất ở lượt thường.
+  - Ngoài-5: lấy số liệu của một lượt CI khác mà không xoá bộ cũ thì hai bộ báo cáo có thể lẫn nhau.
+  - Ngoài-6: phép E8 không so từng bài của phần không đăng nhập, nên mất một bài ở đó thì nó vẫn báo đủ.
+  - Ngoài-7: phép E9 không thấy khi một bài kiểm dạng bảng mất vài hàng.
 
 ### Phép đo của hồ sơ đã ký
 
