@@ -1,5 +1,5 @@
 {
- "feature_plain": "Đầu khách tích căn trên Bảng hàng rồi gửi thẳng cho một khách bằng Zalo của sàn, ngay trong ngăn «Gửi cho khách». Đây là phần hai của việc gửi căn: phần này gửi bằng chữ, ảnh là phần sau (ZL-8b). Dùng luật kết bạn và nhắn tin anh vừa duyệt ở ZL-8a.",
+ "feature_plain": "Đầu khách tích căn trên Bảng hàng rồi gửi thẳng cho một khách bằng Zalo của sàn, ngay trong ngăn «Gửi cho khách», và xem lại các lần gửi ở «Đã gửi». Tin gửi bằng chữ; phần kèm ảnh để sau 31/12. Hai mục «Ngoài hợp đồng» dưới đây đã được chữa từ trước, bài kiểm chạy lại ngày 31/12 đều đạt: «Soạn lại» hiện với Đầu chủ (Ngoài-13), và lời đang gõ bị xoá khi tin gửi xong (Ngoài-15). Dòng «Khuôn: 1 lệch mới» là số trước khi ghim lại bản đồ khuôn; sau khi ghim lại ngày 31/12 thì không còn lệch.",
  "will_do": [
   {
    "id": "AC-1",
