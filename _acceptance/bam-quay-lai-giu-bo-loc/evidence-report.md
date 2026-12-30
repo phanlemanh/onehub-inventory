@@ -8,7 +8,7 @@ verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: 00086dc3d794a960e4be6b7a0b7740a060682c73
-human_signoff:
+human_signoff: Manh Phan 2026-12-30
 ---
 
 # Evidence Report: bam-quay-lai-giu-bo-loc

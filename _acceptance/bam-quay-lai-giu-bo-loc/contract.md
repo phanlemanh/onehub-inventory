@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
 screens: []
-status: verified
+status: signed-off
 design_doc: _acceptance/bam-quay-lai-giu-bo-loc/design.md
 approved_by: Manh Phan
 approved_at: 2026-12-27
@@ -73,9 +73,11 @@ Core: AC-1 tới AC-10. Later: giữ sắp xếp, gom nhóm và chỗ đang cu�
 - Mỗi lần đổi bộ lọc không thành một bước của nút quay lại: bấm một lần vẫn rời màn, như quyết định đã có.
 - Cách sắp xếp, gom nhóm và chỗ đang cuộn của Bảng hàng (Hỏi-1). Hôm nay tải lại cũng mất.
 - Ngoài-1 và Ngoài-2 của NQ-C: giữ là giới hạn đã biết.
-- Hỏi trước khi mất chữ lúc bấm quay lại hay bấm menu: hôm nay không hỏi, đã ký là giới hạn ở `_acceptance/canh-mot-khoi-mot-kieu/`.
+- Gõ dở trong hồ sơ rồi bấm Quay lại thì được hỏi; chọn ở lại thì chữ còn nguyên. Bấm Quay lại lần nữa khi câu hỏi đang hiện thì đi luôn và
+  chữ ấy mất. Đường bấm menu không đo ở hàng này. (Chủ kho cho sửa câu này ngày 30/12/2026.)
 - Dữ liệu căn cũ đi vài giây khi quay lại: không đổi.
-- `src/modules/listings/ui/inventory-grid.tsx` và `src/components/candidate/data-region.tsx`: không chạm, hàng khác đang sửa.
+- Hai tệp của lưới dùng chung (`src/modules/listings/ui/inventory-grid.tsx`, `src/components/candidate/data-region.tsx`): chỉ thêm phần để danh
+  sách mở lại theo địa chỉ và một dòng cho nơi khác dùng lại một luật có sẵn. Không đổi gì khác. (Chủ kho cho sửa câu này ngày 30/12/2026.)
 
 ## Vai × Màn
 
@@ -117,3 +119,34 @@ Không đổi quyền hay đường vào của vai nào.
 - Ngoài-24 (máy định tuyến 2026-12-29, đề xuất S4 known-limits): Người dùng chưa gặp gì. Một số đường rời hồ sơ đang gõ dở chưa được kiểm, nên nếu đường nào bắt đầu làm mất chữ chưa lưu thì có thể không bị phát hiện. — `tests/e2e-db/bam-quay-lai.spec.ts`
 - Ngoài-25 (máy định tuyến 2026-12-29, đề xuất S4 known-limits): Người dùng không thấy khác gì. Hồ sơ nói đã đếm đủ số trường hợp lọc và đã chứng minh mỗi lỗi chỉ làm đỏ đúng bài của nó, nhưng hai điều này chưa được đo. — `_acceptance/bam-quay-lai-giu-bo-loc/evals.yaml`
 - Ngoài-26 (máy định tuyến 2026-12-29, đề xuất S4 known-limits): Người dùng chưa gặp gì. Trường hợp đang gõ dở rồi mới ghi cuộc gọi trên điện thoại chưa được kiểm, cũng chưa kiểm cuộc gọi chỉ được ghi đúng một lần. — `tests/e2e-db/bam-quay-lai.spec.ts`
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-30:
+  - Ngoài-1: bài tự kiểm cho đoạn chọn ở lại rồi quay lại hai lần không báo nếu sau này danh sách không khớp địa chỉ ở bước cuối. Sản phẩm không sao.
+  - Ngoài-2: đã sửa ở vòng sau khi được nêu: lời giải thích của một phép tự kiểm nay nói đúng chiều.
+  - Ngoài-3: đã sửa ở vòng sau khi được nêu: phép tự kiểm nay tách được thông báo «căn không còn» hiện thiếu và hiện thừa.
+  - Ngoài-4: sau này sửa phần giữ bộ lọc thì một kết quả đo cũ vẫn có thể được tin là còn đúng.
+  - Ngoài-5: đã sửa ở vòng sau khi được nêu: bước quay lại hai lần nay có chạy. Phần còn yếu của bước ấy là Ngoài-1.
+  - Ngoài-6: vài con số khai trong hồ sơ không khớp với số thực sự được đo.
+  - Ngoài-7: trên điện thoại, gõ ghi chú trước rồi mới ghi cuộc gọi chưa được thử; chưa kiểm rằng cuộc gọi chỉ được lưu một lần.
+  - Ngoài-8: bài thử xác nhận giá đã đổi và không về giá cũ, chưa so với con số vừa gõ.
+  - Ngoài-9: đã sửa ở vòng sau khi được nêu: thêm căn đúng lúc chuyển chỗ nay báo kết quả.
+  - Ngoài-10: bài trên trình duyệt không so giá với con số vừa gõ; một bài nhỏ khác đã ghim con số.
+  - Ngoài-11: phần chính đã sửa: nhóm bài đi nhiều bước trên trình duyệt nay đã được chứng là biết báo sai. Phần dẫn số đo trong hồ sơ chưa sửa.
+  - Ngoài-12: số tình huống quay lại mà hồ sơ khai lớn hơn số thực sự được thử.
+  - Ngoài-13: lượt tự kiểm độ nhạy có thể báo đỏ vì môi trường máy, không phải vì sản phẩm.
+  - Ngoài-14: quay lại mà thẻ loại hình hay các cột hiện sai thì bài kiểm có thể không phát hiện.
+  - Ngoài-17: vài cách đổi danh sách khi đang gõ dở chưa được kiểm tự động.
+  - Ngoài-18: quay lại khi đang lọc theo một toà có thể chưa được kiểm riêng so với lọc theo dự án.
+  - Ngoài-19: trên điện thoại, gõ dở rồi mới ghi cuộc gọi chưa được kiểm; số lần ghi không được đếm. Cùng chuyện với Ngoài-7.
+  - Ngoài-20: sau này đổi phần chống bấm đúp thì hai kết quả đo có thể không được đánh dấu phải chạy lại.
+  - Ngoài-21: lọc đúng dự án sau một lần đọc hỏng chỉ còn một bài kiểm canh.
+  - Ngoài-22: lọc theo người giữ mà mất khi quay lại thì bài kiểm này không phát hiện.
+  - Ngoài-23: lọc theo một toà rồi quay lại có thể chưa được kiểm thật. Cùng chuyện với Ngoài-18.
+  - Ngoài-24: một số đường rời hồ sơ đang gõ dở chưa được kiểm. Cùng chuyện với Ngoài-17.
+  - Ngoài-25: hồ sơ nói đã đếm đủ số trường hợp lọc và mỗi lỗi chỉ làm đỏ đúng bài của nó; hai điều này chưa được đo.
+  - Ngoài-26: trên điện thoại, gõ dở rồi mới ghi cuộc gọi chưa được kiểm. Cùng chuyện với Ngoài-7.
+  - Việc a: một đường đổi bộ lọc có thể làm mất chữ chưa lưu trong hồ sơ mà không hỏi. Có từ trước hàng này; sửa ở hàng riêng, sau 31/12.
+  - Việc d: bài kiểm của hàng đã ký về ghi lại cuộc gọi khi mạng đứt có chỗ nới; nhận tạm tới khi PR 468 vào.
+- Chữ ký ngày 2026-12-30 đặt trên bản `89c20ce89`. Bản ấy chưa có các hàng vào `main` sáng 30/12; ghép rồi thì phần bằng chứng cũ đi được đo lại
+  trước khi gộp. Chủ kho cho lượt đo lại ấy chạy tới 180 phút, một lượt, không bỏ phép đo nào.
+- Làn máy trước chữ ký ngày 2026-12-30 là phép chỉ đọc `pr-san-sang.mjs --chi-xet` (mã 0, «0 tệp vật đổi so verified_commit 00086dc»), không phải
+  `repin-lane`: lúc ấy khoá máy chấm đang thuộc lượt chạy khác.
