@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [api, ui]
 screens: []
-status: implemented
+status: verified
 design_doc: _acceptance/trang-cu-khong-ghi-nham/design.md
 approved_by: phanlemanh@gmail.com
 approved_at: 2026-12-30T13:56:57Z

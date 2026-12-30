@@ -1,13 +1,13 @@
 ---
 schema_version: 2
 feature_slug: trang-cu-khong-ghi-nham
-verdict: REJECT
+verdict: PASS
 failed_evals: []
 reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 444500265f9ff5ddd76af82a29ca3be3f0db9950
+verified_commit: 903264bd7d7a1c93096baa6c31ad054694c24a68
 human_signoff:
 ---
 
@@ -34,198 +34,178 @@ human_signoff:
 ## Evidence
 
 - eval: E1
-  run_id: minted-trang-cu-khong-ghi-nham-E1-r1
+  run_id: minted-trang-cu-khong-ghi-nham-E1-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/trang-cu-khong-ghi-nham/rang/chay.sh
-  verified_at: 2026-12-30T16:15:03Z
+  verified_at: 2026-12-30T18:23:43Z
   output: |
     $ bash _acceptance/trang-cu-khong-ghi-nham/rang/chay.sh may-chu
-    may-phu-xuat-xu: Mini M6 phu
-
     __EXIT=0
 
 - eval: E2
-  run_id: minted-trang-cu-khong-ghi-nham-E2-r1
+  run_id: minted-trang-cu-khong-ghi-nham-E2-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/trang-cu-khong-ghi-nham/rang/chay.sh
-  verified_at: 2026-12-30T16:15:03Z
+  verified_at: 2026-12-30T18:23:43Z
   output: |
     $ bash _acceptance/trang-cu-khong-ghi-nham/rang/chay.sh may-chu
-    may-phu-xuat-xu: Mini M6 phu
-
     __EXIT=0
 
 - eval: E3
-  run_id: minted-trang-cu-khong-ghi-nham-E3-r1
+  run_id: minted-trang-cu-khong-ghi-nham-E3-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/trang-cu-khong-ghi-nham/rang/chay.sh
-  verified_at: 2026-12-30T16:15:03Z
+  verified_at: 2026-12-30T18:23:43Z
   output: |
     $ bash _acceptance/trang-cu-khong-ghi-nham/rang/chay.sh may-chu
-    may-phu-xuat-xu: Mini M6 phu
-
     __EXIT=0
 
 - eval: E4
-  run_id: minted-trang-cu-khong-ghi-nham-E4-r1
+  run_id: minted-trang-cu-khong-ghi-nham-E4-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/trang-cu-khong-ghi-nham/rang/chay.sh
-  verified_at: 2026-12-30T16:15:03Z
+  verified_at: 2026-12-30T18:23:43Z
   output: |
     $ bash _acceptance/trang-cu-khong-ghi-nham/rang/chay.sh canh
-
     __EXIT=0
 
 - eval: E5
-  run_id: minted-trang-cu-khong-ghi-nham-E5-r1
+  run_id: minted-trang-cu-khong-ghi-nham-E5-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/trang-cu-khong-ghi-nham/rang/chay.sh
-  verified_at: 2026-12-30T16:15:03Z
+  verified_at: 2026-12-30T18:23:43Z
   output: |
     $ bash _acceptance/trang-cu-khong-ghi-nham/rang/chay.sh khung
-
     __EXIT=0
 
 - eval: E6
-  run_id: minted-trang-cu-khong-ghi-nham-E6-r1
+  run_id: r2-l4-1-20261230182343
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/trang-cu-khong-ghi-nham/rang/chay.sh
-  verified_at: 2026-12-30T16:15:03Z
+  verified_at: 2026-12-30T18:23:43Z
   output: |
     $ bash _acceptance/trang-cu-khong-ghi-nham/rang/chay.sh trinh-duyet
-    may-phu-xuat-xu: Mini M6 phu
-
+    gac-hydration: 0 canh bao
     __EXIT=0
 
 - eval: E7
-  run_id: minted-trang-cu-khong-ghi-nham-E7-r1
+  run_id: r2-l4-1-20261230182343
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/trang-cu-khong-ghi-nham/rang/chay.sh
-  verified_at: 2026-12-30T16:15:03Z
+  verified_at: 2026-12-30T18:23:43Z
   output: |
     $ bash _acceptance/trang-cu-khong-ghi-nham/rang/chay.sh trinh-duyet
-    may-phu-xuat-xu: Mini M6 phu
-
+    gac-hydration: 0 canh bao
     __EXIT=0
 
 - eval: E8
-  run_id: minted-trang-cu-khong-ghi-nham-E8-r1
+  run_id: r2-l4-1-20261230182343
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/trang-cu-khong-ghi-nham/rang/chay.sh
-  verified_at: 2026-12-30T16:15:03Z
+  verified_at: 2026-12-30T18:23:43Z
   output: |
     $ bash _acceptance/trang-cu-khong-ghi-nham/rang/chay.sh trinh-duyet
-    may-phu-xuat-xu: Mini M6 phu
-
+    gac-hydration: 0 canh bao
     __EXIT=0
 
 - eval: E9
-  run_id: minted-trang-cu-khong-ghi-nham-E9-r1
+  run_id: minted-trang-cu-khong-ghi-nham-E9-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/trang-cu-khong-ghi-nham/rang/chay.sh
-  verified_at: 2026-12-30T16:15:03Z
+  verified_at: 2026-12-30T18:23:43Z
   output: |
     $ bash _acceptance/trang-cu-khong-ghi-nham/rang/chay.sh may-chu
-    may-phu-xuat-xu: Mini M6 phu
-
     __EXIT=0
 
 - eval: E10
-  run_id: minted-trang-cu-khong-ghi-nham-E10-r1
+  run_id: minted-trang-cu-khong-ghi-nham-E10-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/trang-cu-khong-ghi-nham/rang/chay.sh
-  verified_at: 2026-12-30T16:15:03Z
+  verified_at: 2026-12-30T18:23:43Z
   output: |
     $ bash _acceptance/trang-cu-khong-ghi-nham/rang/chay.sh may-chu
-    may-phu-xuat-xu: Mini M6 phu
-
     __EXIT=0
 
 - eval: E11
-  run_id: minted-trang-cu-khong-ghi-nham-E11-r1
+  run_id: r2-l4-1-20261230182343
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/trang-cu-khong-ghi-nham/rang/chay.sh
-  verified_at: 2026-12-30T16:15:03Z
+  verified_at: 2026-12-30T18:23:43Z
   output: |
     $ bash _acceptance/trang-cu-khong-ghi-nham/rang/chay.sh trinh-duyet
-    may-phu-xuat-xu: Mini M6 phu
-
+    gac-hydration: 0 canh bao
     __EXIT=0
 
 - eval: E12
-  run_id: beqhpr71u
+  run_id: r2-l5-1-20261230182343
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/trang-cu-khong-ghi-nham/rang/chay.sh
-  verified_at: 2026-12-30T16:15:03Z
+  verified_at: 2026-12-30T18:23:43Z
   output: |
     $ bash _acceptance/trang-cu-khong-ghi-nham/rang/chay.sh pha-may-chu
-    may-phu-xuat-xu: Mini M6 phu
-
+    the screens stay for another owner: red with «the key over the screens: expected null to be 'u1 san-a'»
     __EXIT=0
 
 - eval: E13
-  run_id: r1-l6-1-20261230161503
+  run_id: minted-trang-cu-khong-ghi-nham-E13-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/trang-cu-khong-ghi-nham/rang/chay.sh
-  verified_at: 2026-12-30T16:15:03Z
+  verified_at: 2026-12-30T18:23:43Z
   output: |
     $ bash _acceptance/trang-cu-khong-ghi-nham/rang/chay.sh pha-trinh-duyet
-    may-phu-xuat-xu: Mini M6 phu
-
+    the screens stay for another owner: red with «[Tên] Zalo sàn mới»
     __EXIT=0
 
 - eval: E14
-  run_id: minted-trang-cu-khong-ghi-nham-E14-r1
+  run_id: minted-trang-cu-khong-ghi-nham-E14-r2
   exit_code: 0
   baseline: green
   verifier: config:executors.design.khuon
-  verified_at: 2026-12-30T16:15:03Z
+  verified_at: 2026-12-30T18:23:43Z
   output: |
     51 tệp giao diện ngoài bản đồ
-
     __EXIT=0
 
 - eval: E15
-  run_id: minted-trang-cu-khong-ghi-nham-E15-r1
+  run_id: r2-l4-1-20261230182343
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/trang-cu-khong-ghi-nham/rang/chay.sh
-  verified_at: 2026-12-30T16:15:03Z
+  verified_at: 2026-12-30T18:23:43Z
   output: |
     $ bash _acceptance/trang-cu-khong-ghi-nham/rang/chay.sh trinh-duyet
-    may-phu-xuat-xu: Mini M6 phu
-
+    gac-hydration: 0 canh bao
     __EXIT=0
 
 ### Lệnh suite (hồi quy)
 
 - cmd: make check
-  run_id: minted-trang-cu-khong-ghi-nham-SUITE-make_check-r1
+  run_id: minted-trang-cu-khong-ghi-nham-SUITE-make_check-r2
   exit_code: 0
-  verified_at: 2026-12-30T16:15:03Z
+  verified_at: 2026-12-30T18:23:43Z
 
 - cmd: npm run build
-  run_id: minted-trang-cu-khong-ghi-nham-SUITE-build-r1
+  run_id: minted-trang-cu-khong-ghi-nham-SUITE-build-r2
   exit_code: 0
-  verified_at: 2026-12-30T16:15:03Z
+  verified_at: 2026-12-30T18:23:43Z
 
 - cmd: DATABASE_URL= make e2e
-  run_id: minted-trang-cu-khong-ghi-nham-SUITE-DATABASE_URL_make_e2e-r1
+  run_id: minted-trang-cu-khong-ghi-nham-SUITE-DATABASE_URL_make_e2e-r2
   exit_code: 0
-  verified_at: 2026-12-30T16:15:03Z
+  verified_at: 2026-12-30T18:23:43Z
 
 ## Known limits
 
@@ -252,6 +232,8 @@ none — mọi eval chạy một lượt, không eval nào có tỷ lệ lẫn.
 
 ## Iterations
 
-Round 1: REJECT — mọi eval máy và lệnh suite đều xanh, nhưng rà soát có hai lỗi trong hợp đồng: AC-5 (khung đọc phiên lỗi thoáng qua thì lời ghi đi không dấu; suy từ mã, chưa tái hiện) và AC-9 (vế «Hộp thư không ghi gì» thiếu đối chứng ghi được). Chi tiết ở review-findings.md.
+Round 1: REJECT — mọi eval máy và lệnh suite đều xanh, nhưng rà soát có hai lỗi trong hợp đồng: AC-5 (khung đọc phiên lỗi thoáng qua thì lời ghi đi không dấu; suy từ mã, chưa tái hiện) và AC-9 (vế «Hộp thư không ghi gì» thiếu đối chứng ghi được). Quay lại phần làm.
 
-Ghi chú về giờ: verified_at là mốc chung của vòng, lấy từ mã lượt chạy của E13; giờ riêng của từng lệnh không được truyền xuống bản báo cáo.
+Round 2: PASS — mọi eval máy và lệnh suite đều xanh trên commit đã ghim; rà soát không còn lỗi nào trong hợp đồng. Các lỗi ngoài hợp đồng nằm ở review-findings.md, chờ người quyết ở Cổng 2.
+
+Ghi chú về giờ: verified_at là mốc chung của vòng, lấy từ mã lượt chạy của E6; giờ riêng của từng lệnh không được truyền xuống bản báo cáo.
