@@ -421,6 +421,8 @@ export function CallMode({
       listPrice &&
       priceAsksAgain(listPrice, built.price)
     ) {
+      // «Bấm lại là được» no longer holds while a question waits for its answer.
+      setFailed((told) => (told?.again ? null : told));
       setAsking({ text: C.askAgain(listPrice, built.price), more: false });
       return;
     }

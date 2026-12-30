@@ -121,8 +121,9 @@ export interface LostCall {
    */
   lookFirst: (listingId: string, change: CallChange, version: number) => CallFailure | null;
   /**
-   * These very words were sent before over the same list price and never answered: what was asked about their price then is
-   * answered. Over another price that stands now it is a new question.
+   * These very words were sent before over the same list price, and the network was lost before the answer: what was asked
+   * about their price then is answered (the owner's word of 30/12). Over another price that stands now, or after a failure
+   * of the server, it is asked again. Whether they are one call is another matter: `call` sees to it in every case.
    */
   sentBefore: (listingId: string, change: CallChange, standing: number | undefined) => boolean;
   /** The lost answer to tell of a call whose outcome no longer `fits` the unit, once; null while a call is on its way. */
@@ -289,10 +290,10 @@ export function newLostCall(): LostCall {
       };
     },
     lookFirst: (id, change, version) => look(id, callContent(change), version),
-    sentBefore: (id, change, standing) =>
-      of(id).some(
-        ({ call }) => call?.content === callContent(change) && call.standing === standing,
-      ),
+    sentBefore: (id, change, standing) => {
+      const last = of(id).findLast((one) => one.call?.content === callContent(change));
+      return last?.why === "offline" && last.call?.standing === standing;
+    },
     unsure: (id, fits) =>
       (pressed.get(id) ?? []).length > 0
         ? null

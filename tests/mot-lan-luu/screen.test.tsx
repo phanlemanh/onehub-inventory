@@ -841,7 +841,7 @@ describe("the person's own newer call from another device", () => {
 
 describe("a price far off, whose answer was lost", () => {
   it.each(RECORD)(
-    "%s: pressed again it is saved, and the price is not asked again",
+    "%s: the network was lost: pressed again it is saved, and the price is not asked again",
     async (place) => {
       await start(place);
       await open(place);
@@ -908,6 +908,105 @@ describe("a price far off, whose answer was lost", () => {
       expect(asks(), "the price was asked about twice").toBe("");
       expect(server.calls).toHaveLength(1);
       expect(now().listPrice).toBe(2_900_000_000);
+    },
+  );
+});
+
+// The owner's word of 30/12 is about a lost network and an unchanged price alone: after a failure of the server the price is
+// asked about as it always was, and the press is still the one it was.
+describe("a price far off, whose answer the server failed to give", () => {
+  const LOWER = PLACES.filter((place) => SAY.lower(place) !== null);
+  const QUESTIONED = C.askAgain(3_000_000_000, 2_000_000_000);
+  const agree = async () => {
+    await readIt();
+    await click(screen.getByRole("button", { name: C.confirmPrice }));
+  };
+  const first = async (place: Place, fate: "broken" | "never") => {
+    await start(place);
+    await open(place);
+    await say(place, { outcome: "PriceLowered", price: "2 tỷ" });
+    await save(place);
+    server.fates = [fate];
+    await agree();
+  };
+
+  it.each(LOWER)(
+    "%s: the server failed: asked about again, in place of the sentence, and it is one call",
+    async (place) => {
+      await first(place, "broken");
+      expect(says()).toBe(AGAIN(place, "fault"));
+      await save(place);
+      expect(asks(), "the server failed, and nobody was asked about the price").toContain(
+        QUESTIONED,
+      );
+      expect(says(), "told to press save again beside the question").not.toContain(
+        AGAIN(place, "fault"),
+      );
+      expect(server.sent, "sent before the answer").toHaveLength(1);
+      await agree();
+      expect(server.sent[1]!.key, "sent again as another call").toBe(server.sent[0]!.key);
+      expect(server.calls).toHaveLength(1);
+      expect(isOpen()).toBe(false);
+    },
+  );
+
+  it.each(LOWER)("%s: failed, then the network was lost: the last one counts", async (place) => {
+    await first(place, "broken");
+    await save(place);
+    server.fates = ["never"];
+    await agree();
+    expect(says()).toBe(AGAIN(place));
+    await save(place);
+    expect(asks(), "the price was asked about twice").toBe("");
+    expect(server.sent).toHaveLength(3);
+    expect(server.calls).toHaveLength(1);
+  });
+
+  it.each(LOWER)("%s: the network was lost, then failed: the last one counts", async (place) => {
+    await first(place, "never");
+    server.fates = ["broken"];
+    await save(place);
+    expect(says()).toBe(AGAIN(place, "fault"));
+    await save(place);
+    expect(asks(), "the server failed last, and nobody was asked about the price").toContain(
+      QUESTIONED,
+    );
+    expect(server.sent).toHaveLength(2);
+    await agree();
+    expect(server.calls).toHaveLength(1);
+  });
+});
+
+describe("a price far off, the network lost, then something else of the unit changed", () => {
+  const LOWER = PLACES.filter((place) => SAY.lower(place) !== null);
+  it.each([
+    ...LOWER.filter((place) => RECORD.includes(place)).map((place) => ({ place, how: "open" })),
+    ...LOWER.map((place) => ({ place, how: "left and opened again" })),
+  ])(
+    "$place, $how: the unit read again at the same price is not asked about, and is one call",
+    async ({ place, how }) => {
+      const words: Words = { outcome: "PriceLowered", price: "2 tỷ" };
+      await start(place);
+      await open(place);
+      await say(place, words);
+      await save(place);
+      server.fates = ["never"];
+      await readIt();
+      await click(screen.getByRole("button", { name: C.confirmPrice }));
+      expect(says()).toBe(AGAIN(place));
+      if (how !== "open") await leave(place);
+      server.elsewhere(HERE);
+      await act(async () => drive.read());
+      await settle();
+      if (how !== "open") {
+        await open(place);
+        await say(place, words);
+      }
+      await save(place);
+      expect(asks(), "the same price stands, and it was asked about twice").toBe("");
+      expect(server.sent).toHaveLength(2);
+      expect(server.sent[1]!.key, "sent again as another call").toBe(server.sent[0]!.key);
+      expect(server.calls).toHaveLength(1);
     },
   );
 });

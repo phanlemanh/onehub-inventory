@@ -120,5 +120,5 @@ Core: AC-1 tới AC-10. Later: ảnh căn, lần nạp tệp. Never: tự gửi 
 
 - Mốc 10 phút là ước, chưa có số đo. Đổi được bằng một dòng.
 - Sửa sau duyệt, dòng «Câu hỏi giá lệch quá 20%» của bảng «Màn cùng khối»: đã đồng ý giá lệch xa rồi mất mạng, bấm «Lưu» lại cùng nội
-  dung mà giá và căn không đổi so với lần vừa xác nhận, thì không hỏi giá lần nữa. Đây là đổi một hành vi đang có: bản trước hàng
-  này có hỏi lại. Lời này chỉ nói cảnh ấy; ngoài cảnh ấy dòng «giữ» còn nguyên. Hỏi: «Khi lưu lại sau khi mất mạng mà giá không đổi, anh chọn «Không hỏi lại» hay «Vẫn hỏi lại»?» Chủ kho trả lời lúc 06:48:27 ngày 30/12, nguyên văn: «Không hỏi lại» (nguồn: phiên giám sát chuyển).
+  dung mà giá không đổi, thì không hỏi giá lần nữa. Đây là đổi một hành vi đang có: bản trước hàng này có hỏi lại. Ngoài cảnh ấy
+  dòng «giữ» còn nguyên: giá của căn đã đổi, máy chủ báo lỗi, hay máy chủ từ chối thì bấm lại vẫn hỏi giá. Hỏi: «Khi lưu lại sau khi mất mạng mà giá không đổi, anh chọn «Không hỏi lại» hay «Vẫn hỏi lại»?» Chủ kho trả lời lúc 06:48:27 ngày 30/12, nguyên văn: «Không hỏi lại» (nguồn: phiên giám sát chuyển).

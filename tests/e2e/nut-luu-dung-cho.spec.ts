@@ -123,7 +123,7 @@ function clear(when: string, leave: Box, pressed: readonly Box[]) {
 }
 /**
  * What becomes of each save, one after another, and whether its far-off price is asked about first. Row mot-lan-luu-mot-dong:
- * pressed again after a lost answer it goes at once, the same call over the same price. A refusal keeps nothing, so the
+ * pressed again after the network was lost it goes at once, the same call over the same price. A refusal keeps nothing, so the
  * press after it is a new one and is asked about again.
  */
 const SAVES = [
