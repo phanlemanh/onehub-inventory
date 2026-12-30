@@ -57,9 +57,19 @@ jobs:
   # acceptance round already runs this whole suite locally on the graded commit, so a pull request
   # does not wait for it twice). A red run here is a red main, read by the next row's baseline.
   e2e:
+    # Five parts at once, one runner each: a screen size, and 1440 in two halves (Playwright --shard keeps a file whole).
+    # No `name:` here: a pull request, where the job is skipped, still shows it as `e2e`.
     needs: quick
     if: github.event_name == 'push'
     runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    strategy:
+      # One red part does not stop the others: every red test of the run shows at once.
+      fail-fast: false
+      matrix:
+        phan: ["360", "414", "1024", "1440-1", "1440-2"]
+    outputs:
+      key: ${{ steps.key.outputs.key }}
     steps:
       - uses: actions/checkout@v7
       - name: Key of what this job reads
@@ -68,51 +78,125 @@ jobs:
         run: |
           key=$(python3 tools/ci_inputs.py key)
           echo "key=heavy-ok-e2e-$key" >> "$GITHUB_OUTPUT"
-      - name: Look for a green run with the same inputs
-        id: earlier
-        if: github.event_name == 'pull_request'
-        uses: actions/cache/restore@v4
-        with:
-          path: .heavy-ok
-          key: ${{ steps.key.outputs.key }}
-      - name: Same inputs as a green run
-        if: steps.earlier.outputs.cache-hit == 'true'
-        run: |
-          echo "e2e not run again: same inputs as run $(sed -n 1p .heavy-ok) at commit $(sed -n 2p .heavy-ok)." \
-            | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/setup-node@v7
-        if: steps.earlier.outputs.cache-hit != 'true'
         with:
           node-version-file: .nvmrc
           cache: npm
-      - if: steps.earlier.outputs.cache-hit != 'true'
-        run: npm ci
-      - if: steps.earlier.outputs.cache-hit != 'true'
-        run: npx playwright install --with-deps chromium
-      - if: steps.earlier.outputs.cache-hit != 'true'
-        run: make e2e
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      # What `make e2e` draws before it starts the browser tests: the suite reads the screens ledger.
+      - run: make -s design-role-table
+      # --add-reporter, not --reporter: the guards of playwright.config.ts (gac-hydration, gac-bien-dich) stay on.
+      - name: Browser tests of this part
+        env:
+          PHAN: ${{ matrix.phan }}
+          PLAYWRIGHT_JSON_OUTPUT_NAME: e2e-out/${{ matrix.phan }}.json
+        run: |
+          nua=()
+          case "$PHAN" in *-*) nua=("--shard=${PHAN#*-}/2") ;; esac
+          npm run test:e2e -- "--project=${PHAN%%-*}" "${nua[@]}" --add-reporter=json
+      - name: Report of this part
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-phan-${{ matrix.phan }}
+          path: e2e-out/*.json
+          overwrite: true
+          if-no-files-found: warn
+
+  # The total of e2e: red unless every part is green and the parts together ran every test of the suite exactly once.
+  e2e-tong:
+    needs: e2e
+    if: always() && github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Result of the parts
+        env:
+          PHAN: ${{ needs.e2e.result }}
+        run: |
+          if [ "$PHAN" != "success" ]; then
+            echo "e2e-tong: the parts ended ${PHAN:-without a result}; the red part is named above"
+            exit 1
+          fi
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: make -s design-role-table
+      # The whole suite as the configuration lists it, no part chosen: nothing runs here.
+      - name: List every test of the suite
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_NAME: ds-e2e.json
+        run: npm run test:e2e -- --list --add-reporter=json > /dev/null
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: e2e-phan-*
+          path: e2e-out
+      - name: Every test ran in exactly one part
+        run: |
+          node - ds-e2e.json e2e-out <<'JS'
+          const { readFileSync, readdirSync } = require("node:fs");
+          const [list, dir] = process.argv.slice(2);
+          // Size, spec file, place and titles. Not the test id of the report: it changes with the sizes asked for.
+          const tests = (file) => {
+            const out = [];
+            const walk = (suite, top, path) => {
+              for (const s of suite.specs ?? [])
+                for (const t of s.tests)
+                  out.push({
+                    key: [t.projectName, top, s.file, s.line, ...path, s.title].join(" › "),
+                    // `status` is the verdict against what the test expects, so a test marked to fail counts as green.
+                    status: t.results.length === 0 ? "did not run" : t.status,
+                  });
+              for (const c of suite.suites ?? []) walk(c, top, [...path, c.title]);
+            };
+            for (const top of JSON.parse(readFileSync(file, "utf8")).suites) walk(top, top.file, []);
+            return out;
+          };
+          const GREEN = new Set(["expected", "flaky", "skipped"]);
+          const want = new Set(tests(list).map((t) => t.key));
+          const reports = readdirSync(dir, { recursive: true }).filter((f) => f.endsWith(".json"));
+          const ran = reports.flatMap((f) => tests(`${dir}/${f}`));
+          const seen = new Set();
+          const bad = [];
+          for (const { key, status } of ran) {
+            if (seen.has(key)) bad.push(`twice: ${key}`);
+            if (!want.has(key)) bad.push(`not in the list: ${key}`);
+            if (!GREEN.has(status)) bad.push(`${status}: ${key}`);
+            seen.add(key);
+          }
+          for (const key of want) if (!seen.has(key)) bad.push(`missing: ${key}`);
+          const n = (s) => ran.filter((t) => t.status === s).length;
+          console.log(
+            `e2e-tong: ${reports.length} parts · ${want.size} tests listed · ${ran.length} in the reports · ` +
+              `${n("expected")} passed · ${n("flaky")} flaky · ${n("skipped")} skipped · ${bad.length} problems`,
+          );
+          for (const line of bad.slice(0, 50)) console.log(`  ${line}`);
+          if (want.size === 0 || bad.length > 0) process.exit(1);
+          JS
       - name: Record the green run
-        if: steps.earlier.outputs.cache-hit != 'true'
         env:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+          COMMIT: ${{ github.sha }}
         run: |
           printf '%s\n%s\n' "$RUN_URL" "$COMMIT" > .heavy-ok
-          echo "e2e ran: make e2e is green at commit $COMMIT." | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "e2e ran: every part is green at commit $COMMIT." | tee -a "$GITHUB_STEP_SUMMARY"
       # A key that is already saved (a run with the same inputs saved it first) is no failure.
-      - if: steps.earlier.outputs.cache-hit != 'true'
-        continue-on-error: true
+      - continue-on-error: true
         uses: actions/cache/save@v4
         with:
           path: .heavy-ok
-          key: ${{ steps.key.outputs.key }}
+          key: ${{ needs.e2e.outputs.key }}
 
   # The heavy tier, part 2 (row 1s): browser tests with a session, the isolation suite and the database
   # tests, each part on a Postgres of its own runner (db/scripts/ci-db.sh, connected as quy_hang_login). On main it
   # runs after every merge; a pull request that changes only E2E_DB_NOT_INPUTS reuses the green run of the same
   # inputs. Ceiling 90 minutes for each of its jobs (owner, 2026-12-02).
   # Row 1w (_acceptance/bo-thu-dang-nhap-duoi-tran, owner 2026-12-05: way (b)): three jobs instead of one.
-  # e2e-db-khoa holds the key and the two shortcuts and says whether the parts run; e2e-db-phan runs eleven parts at
+  # e2e-db-khoa holds the key and the two shortcuts and says whether the parts run; e2e-db-phan runs fifteen parts at
   # once, each on its own runner and Postgres, and uploads its JSON report, red or green; e2e-db, the total, keeps
   # the old name for every reader of it: red unless every part is green, then the hand-over count over every
   # report, then the green run is recorded. "Re-run failed jobs" runs the red part and the total again, no more.
@@ -193,7 +277,7 @@ jobs:
             printf 'chay=false\ntom-tat=%s\n' "$MAIN" >> "$GITHUB_OUTPUT"
           else
             echo "chay=true" >> "$GITHUB_OUTPUT"
-            echo "e2e-db runs: eleven parts"
+            echo "e2e-db runs: fifteen parts"
           fi
 
   e2e-db-phan:
@@ -209,6 +293,8 @@ jobs:
         include:
           - { phan: bai-db-1, buoc: "chuan-bi bai-db-1", kho: "", nua: "" }
           - { phan: cach-ly-bai-db, buoc: "chuan-bi cach-ly bai-db-2", kho: "", nua: "" }
+          - { phan: bai-db-3, buoc: "chuan-bi bai-db-3", kho: "", nua: "" }
+          - { phan: bai-db-4, buoc: "chuan-bi bai-db-4", kho: "", nua: "" }
           - { phan: khong-phien, buoc: "chuan-bi khong-phien", kho: "", nua: "" }
           - { phan: co-phien-360-1, buoc: "chuan-bi co-phien", kho: "360", nua: "1/2" }
           - { phan: co-phien-360-2, buoc: "chuan-bi co-phien", kho: "360", nua: "2/2" }
@@ -216,8 +302,10 @@ jobs:
           - { phan: co-phien-414-2, buoc: "chuan-bi co-phien", kho: "414", nua: "2/2" }
           - { phan: co-phien-1024-1, buoc: "chuan-bi co-phien", kho: "1024", nua: "1/2" }
           - { phan: co-phien-1024-2, buoc: "chuan-bi co-phien", kho: "1024", nua: "2/2" }
-          - { phan: co-phien-1440-1, buoc: "chuan-bi co-phien", kho: "1440", nua: "1/2" }
-          - { phan: co-phien-1440-2, buoc: "chuan-bi co-phien", kho: "1440", nua: "2/2" }
+          - { phan: co-phien-1440-1, buoc: "chuan-bi co-phien", kho: "1440", nua: "1/4" }
+          - { phan: co-phien-1440-2, buoc: "chuan-bi co-phien", kho: "1440", nua: "2/4" }
+          - { phan: co-phien-1440-3, buoc: "chuan-bi co-phien", kho: "1440", nua: "3/4" }
+          - { phan: co-phien-1440-4, buoc: "chuan-bi co-phien", kho: "1440", nua: "4/4" }
     services:
       postgres:
         image: postgres:16
