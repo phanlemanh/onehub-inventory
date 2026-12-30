@@ -10,7 +10,7 @@ import type { Listing, Role } from "@/generated/ontology";
 import { myFeeSchedule } from "@/modules/company-config/server";
 import { allowedScope, type Scope } from "@/modules/identity";
 import { currentSession } from "@/modules/identity/server";
-import { keeperOf, type InventoryData, type TodayQueue } from "@/modules/listings";
+import { keeperOf, OPEN_STATUSES, type InventoryData, type TodayQueue } from "@/modules/listings";
 import type { ListRecordUnits } from "@/modules/listings/ui";
 import { tabOwner } from "@/modules/messaging";
 import { sentListingIds } from "@/modules/sharing/server";
@@ -170,4 +170,22 @@ export async function listUnits(
     live,
     now,
   });
+}
+
+/**
+ * The open units this person keeps (row ZL-6), whose records take a call beside a conversation: an owner's reply is offered
+ * only to who keeps the unit. Read with the page and not at the press, so nothing has to be fetched under a message half
+ * written; one that came to them since opens all the same, on what the reply says of it.
+ */
+export async function keptUnits(
+  named: string | undefined,
+  overrides: Partial<Record<ConceptCode, string>>,
+  standIn: readonly Role[] | null,
+): Promise<ListRecordUnits> {
+  const source = await inventorySource();
+  const { current, keepers } = source.kind === "ready" ? source.data : NOTHING;
+  const kept = current.filter(
+    (l) => keepers[l.id]?.kind === "viewer" && OPEN_STATUSES.includes(l.standardStatus),
+  );
+  return listUnits(kept, named, overrides, standIn);
 }

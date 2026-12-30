@@ -66,6 +66,7 @@ ngăn kết quả.
   trang mới gửi tới máy chủ của bản trước, Then cuộc gọi vẫn lưu được; Given danh sách mọi nơi máy chủ tạo dòng dữ liệu mới, Then mỗi
   nơi khai một trong bốn loại: có mã lần bấm; chống lặp bằng cách khác; lặp là đúng ý; chưa có, để lát sau. Ảnh căn và lần nạp tệp
   khai loại thứ tư. Cuộc gọi ghi từ gợi ý trả lời tin nhắn khai «chống lặp bằng cách khác»: lối ấy không phải gửi mã và không đổi.
+  Ảnh lấy từ tin nhắn khai «chống lặp bằng cách khác».
 
 Nếu Hỏi-1 chọn không hỏi: AC-8 bỏ; ở AC-2, thay câu hỏi bằng câu bảo xem «Lịch sử» trước, một lần; cuộc trùng sau khi tải lại trang
 ghi thành giới hạn. Nếu Hỏi-2 giữ câu cũ: AC-9 bỏ, các tiêu chí khác không đổi.

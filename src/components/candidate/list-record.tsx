@@ -28,6 +28,8 @@ export interface ListRecordOpening {
   before?: () => void;
   /** What takes the focus as the frame opens, in place of the record's name: a state of the record worked by keys. */
   focus?: () => HTMLElement | null;
+  /** The person already agreed to drop what is typed in the frame: nothing is asked again. */
+  asked?: boolean;
 }
 
 /** How the screen moves the frame beside its list. */
@@ -70,6 +72,20 @@ const FILLED = [
   "[&_[data-slot=record-panel-content]]:flex-col",
 ].join(" ");
 
+const FILLS = "flex min-h-0 flex-1 flex-col";
+
+/** A record drawn before something else, which keeps its place in the page and with it all that is typed there. */
+const beforeIt = (behind: RecordView, record: RecordView | null): RecordView => ({
+  ...behind,
+  title: record?.title ?? behind.title,
+  body: (
+    <>
+      <div className={record ? "hidden" : "contents"}>{behind.body}</div>
+      {record?.body}
+    </>
+  ),
+});
+
 const InsteadOpen = createContext(false);
 
 /**
@@ -95,6 +111,8 @@ export function ListRecord({
   render,
   returnFocus,
   instead,
+  front = null,
+  fill = false,
   door,
   onOpen,
   onDraft,
@@ -107,6 +125,10 @@ export function ListRecord({
   /** Gives the focus back when the record closes; false when the row has nothing to take it. */
   returnFocus?: (id: string) => boolean;
   instead?: ListRecordInstead;
+  /** The row whose record stands before what is shown `instead`: that stays behind it as it is, and is there again after. */
+  front?: string | null;
+  /** The list has the whole height of the page and scrolls inside itself, as a conversation does. */
+  fill?: boolean;
   door?: Ref<ListRecordDoor>;
   /** Hears which record is open now, null for none. */
   onOpen?: (id: string | null) => void;
@@ -117,6 +139,7 @@ export function ListRecord({
 }) {
   const { openId, draftOpen, show, reading } = useListAddress();
   const view = openId === null ? null : render(openId);
+  const closed = view === null;
   const guard = useRef<RecordGuard | null>(null);
   const insteadOpen = instead?.open === true;
   const closeInstead = instead?.onClose;
@@ -129,18 +152,21 @@ export function ListRecord({
     door,
     () => ({
       ask,
-      open: (id, how) =>
-        ask(() => {
+      open: (id, how) => {
+        const go = () => {
           if (insteadOpen) closeInstead?.();
           how?.before?.();
-          focus.current = id === openId ? undefined : how?.focus;
+          focus.current = id === openId && !closed ? undefined : how?.focus;
           show(id);
-        }),
+        };
+        if (how?.asked) go();
+        else ask(go);
+      },
       close: () => show(null),
       focus: focusFrame,
       reading,
     }),
-    [ask, show, reading, openId, insteadOpen, closeInstead],
+    [ask, show, reading, openId, closed, insteadOpen, closeInstead],
   );
   useEffect(() => onOpen?.(openId), [openId, onOpen]);
   // After the frame's own effect, which gives the focus to the record's name.
@@ -148,13 +174,12 @@ export function ListRecord({
     const take = focus.current;
     focus.current = undefined;
     take?.()?.focus();
-  }, [openId]);
+  }, [openId, closed]);
   const focusAfter = useRef<ListRecordInstead["returnFocus"]>(undefined);
   useEffect(() => {
     // As it was while it stood there: a screen that closed it no longer knows whose row it was.
     if (insteadOpen) focusAfter.current = instead?.returnFocus;
   });
-  const closed = openId === null || view === null;
   const about = insteadOpen ? instead.about : null;
   const wasAbout = useRef<string | null>(null);
   useEffect(() => {
@@ -167,17 +192,18 @@ export function ListRecord({
   useEffect(() => {
     if (draftOpen) onDraft?.();
   }, [draftOpen, onDraft]);
+  const before = insteadOpen && front !== null ? render(front) : null;
   const standing = instead && {
     ...instead,
     render: () => {
-      const its = instead.render();
+      const its = beforeIt(instead.render(), before);
       return { ...its, body: <WhileOpen>{its.body}</WhileOpen> };
     },
   };
   return (
     <>
       {/* Before the list in page order, as before a grid: Tab from the record goes on into the list. */}
-      <div className={insteadOpen ? FILLED : "contents"}>
+      <div className={insteadOpen && before === null ? FILLED : "contents"}>
         <InsteadOpen.Provider value={insteadOpen}>
           <RecordPanel
             ids={ids}
@@ -190,8 +216,11 @@ export function ListRecord({
           />
         </InsteadOpen.Provider>
       </div>
-      <div data-record-region className="mr-(--record-pinned,0px) min-w-0">
-        <div data-record-clears className="mr-(--record-float-clear,0px) min-w-0">
+      <div data-record-region className={`mr-(--record-pinned,0px) min-w-0 ${fill ? FILLS : ""}`}>
+        <div
+          data-record-clears
+          className={`mr-(--record-float-clear,0px) min-w-0 ${fill ? FILLS : ""}`}
+        >
           {children}
         </div>
       </div>

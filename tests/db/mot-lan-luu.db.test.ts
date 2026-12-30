@@ -340,10 +340,14 @@ describe("a call after one the page never heard the answer of", () => {
       "by a call",
       "update owner_calls set caller_user_id = gen_random_uuid() where listing_id = $1",
     ],
-  ])("somebody else changed the unit %s: told, and nothing is kept", async (_, how) => {
+    [
+      "by a message it recorded",
+      "update owner_calls set source = 'ZaloMessage' where listing_id = $1",
+    ],
+  ])("something else changed the unit %s: told, and nothing is kept", async (_, how) => {
     const id = await unheard("PriceKept");
     if (how) await w.db.owner.query(how, [id]);
-    if (_ !== "by a call")
+    if (!_.startsWith("by "))
       await w.db.owner.query("update listings set version = 3 where id = $1", [id]);
     const before = await kept(w, id);
     const res = await press(w, id, call("PriceLowered"), { press: newPress(), unheard: 5 });
@@ -446,6 +450,7 @@ describe("asked first: a call like it was just kept", () => {
     ["no note", { now: { note: undefined } }],
     ["another outcome", { now: { outcome: "Talked" as const } }],
     ["somebody else's", { set: ", caller_user_id = gen_random_uuid()" }],
+    ["read in a message of the owner", { set: ", source = 'ZaloMessage'" }],
   ])("%s: kept without a question", async (_, how) => {
     const { res, after } = await asks("NoAnswer", how);
     expect(res.status).toBe(200);

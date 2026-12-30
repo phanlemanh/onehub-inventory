@@ -3,10 +3,14 @@
 // status of the listing takes (OwnerCall rule outcome-by-status). Pure and browser-safe; the table's reads and writes
 // are in owner-calls.ts.
 import type { ConceptCode } from "../../generated/labels";
-import type { ListingStandardStatus, OwnerCallOutcome } from "../../generated/ontology";
+import type {
+  ListingStandardStatus,
+  OwnerCallOutcome,
+  OwnerCallSource,
+} from "../../generated/ontology";
 import type { CallChange } from "./save-door";
 
-/** The fourteen outcomes, in the model's order. */
+/** The fifteen outcomes, in the model's order. */
 export const OWNER_CALL_OUTCOMES = [
   "PriceLowered",
   "PriceKept",
@@ -22,11 +26,31 @@ export const OWNER_CALL_OUTCOMES = [
   "StillPaused",
   "OwnerChangedMind",
   "WantsToRelist",
+  "PriceRaised",
 ] as const satisfies readonly OwnerCallOutcome[];
+
+/** Where a call was heard (row ZL-6): on the phone, or read in a message the owner wrote. */
+export type { OwnerCallSource };
+
+/**
+ * The outcomes kept only from a message of the owner (OwnerCall rule raised-from-a-message-only, row ZL-6): the call
+ * mode and the result panel keep the choices they had.
+ */
+const FROM_MESSAGE_ONLY: ReadonlySet<OwnerCallOutcome> = new Set(["PriceRaised"]);
+
+/** Whether a call from this source may have this outcome; the table checks the same. */
+export const sourceTakes = (source: OwnerCallSource, outcome: OwnerCallOutcome): boolean =>
+  source === "ZaloMessage" || !FROM_MESSAGE_ONLY.has(outcome);
+
+/** The outcomes the ordinary door takes: the fourteen of a phone call. */
+export const OWNER_CALL_DOOR_OUTCOMES = OWNER_CALL_OUTCOMES.filter(
+  (outcome): outcome is Exclude<(typeof OWNER_CALL_OUTCOMES)[number], "PriceRaised"> =>
+    sourceTakes("Call", outcome),
+);
 
 /**
  * The outcomes a call on a listing of each status may have, in the order the screen shows them: the ones that move the
- * listing first, then the ones that only record (contract, Context).
+ * listing first, then the ones that only record (contract, Context). «Price raised» is no choice of the screen.
  */
 export const OUTCOMES_BY_STATUS: Readonly<
   Record<ListingStandardStatus, readonly OwnerCallOutcome[]>
@@ -57,7 +81,7 @@ export const RECORD_ONLY_OUTCOMES: ReadonlySet<OwnerCallOutcome> = new Set([
   "WantsToRelist",
 ]);
 
-/** The status an outcome moves the listing to; price lowered and price kept keep it Active. */
+/** The status an outcome moves the listing to; a price lowered, raised or kept leaves it Active. */
 export const OUTCOME_TARGET: Readonly<Partial<Record<OwnerCallOutcome, ListingStandardStatus>>> = {
   Deposited: "Pending",
   SoldHere: "Closed",
@@ -75,9 +99,12 @@ export const NEEDS_READY: ReadonlySet<OwnerCallOutcome> = new Set([
   "OwnerResumed",
 ]);
 
-/** Whether a call on a listing of this status may have this outcome. */
+/**
+ * Whether a call on a listing of this status may have this outcome. A price is raised where it can be lowered; whether
+ * the source may say so is `sourceTakes`.
+ */
 export const outcomeFits = (status: ListingStandardStatus, outcome: OwnerCallOutcome): boolean =>
-  OUTCOMES_BY_STATUS[status].includes(outcome);
+  OUTCOMES_BY_STATUS[status].includes(outcome === "PriceRaised" ? "PriceLowered" : outcome);
 
 /**
  * How long the same words from the same person may still be one call told twice (row mot-lan-luu-mot-dong): past it the

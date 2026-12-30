@@ -11,3 +11,5 @@ export * from "./suggestion";
 export * from "./file-context";
 export * from "./group-rows";
 export * from "./supplement";
+// The one redaction rule of the product: row ZL-6 masks an owner's reply with it before a reading.
+export { NUMBER_GAP, REDACT_MARKS, redactText } from "./redact";

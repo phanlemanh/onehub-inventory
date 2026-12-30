@@ -27,10 +27,14 @@ import type { Listing, ListingStandardStatus } from "@/generated/ontology";
 import { formatMoney, formatMoneyPrecise } from "@/lib/format";
 
 import { priceAsksAgain, readPrice } from "../../edit-rules";
-import { OWNER_CALL_NOTE_MAX, outcomeFits, outcomeLabelCode } from "../../owner-call";
-import type { ReadyCondition } from "../../ready";
+import {
+  OWNER_CALL_NOTE_MAX,
+  outcomeFits,
+  outcomeLabelCode,
+  RECORD_ONLY_OUTCOMES,
+} from "../../owner-call";
 import { MISSING_PART_CONCEPT, type CompletenessUnit } from "../../record";
-import type { Invalid, ListingChange, ListingSaveDoor } from "../../save-door";
+import type { ListingChange } from "../../save-door";
 import { vnDay } from "../../today-queue";
 import { DetailsEditContext, type WriteTurn } from "../listing-details-edit";
 
@@ -56,13 +60,16 @@ import { useLostCall, useOpening, type Press } from "./call-lost";
 import { handPress } from "./call-press-key";
 import { CALL_MODE_COPY as M } from "./call-mode-copy";
 import {
+  asksPrice,
   buildCall,
+  byPrice,
   CALL_DETAILS,
   callHead,
   callOptions,
   callTabs,
   compareSide,
   lastCallLine,
+  messageOptions,
   outcomeOf,
   pickFits,
   recordsOnly,
@@ -74,18 +81,21 @@ import {
   type CallPick,
   type CallProblem,
 } from "./call-mode-rules";
-import { callStart, leaveCallMode } from "./call-mode-store";
+import { failedOf, type Failed } from "./call-failed";
+import { leaveCallMode } from "./call-mode-store";
 import { CallSavedContext } from "./call-saved";
 import { callInWords } from "./call-words";
 import { CompareCompact } from "./compare-compact";
 import { COMPARE_COPY } from "./compare-copy";
 import { useComparables, useFloorPrices, type CompareReads } from "./compare-load";
 import { CompareTab } from "./compare-tab";
-import { ANSWERS_WRAP, OutcomeRow, SAVE_PLACE } from "./call-result";
+import { ANSWERS_WRAP, OutcomeRow, SAVE_PLACE, type CallDoor } from "./call-result";
 import { CALL_CHOICES, CALL_KEYS, DEAL_KEYS, DEAL_PATHS } from "./call-rules";
 import { HistoryContent, useHistory, type Load } from "./history";
+import { typedOf, useCallStart, useToldTyped } from "./message-call";
 import { useReadAgain } from "./read-again";
 import { RecordUnread } from "./record-unread";
+import { useWidth } from "./use-width";
 
 /** The tab's history where nothing is read: the same lines as Xem, none. */
 const NO_HISTORY: Load = {
@@ -103,28 +113,8 @@ export type CallModeListing = CallHeadListing &
     standardStatus?: ListingStandardStatus;
   };
 
-/** Why the last save did not go through: the failure, and what the listing misses when it was not ready to list. */
-type Failed = {
-  why: CallFailure;
-  missing: readonly ReadyCondition[] | null;
-  misfit: boolean;
-  /** Its answer was lost: the same words saved again keep one call. */
-  again?: boolean;
-  /** An earlier answer was lost and this is not that call pressed again: the history comes first. */
-  twice?: boolean;
-};
-
 /** The call is kept; the listing as the server answered, when this page holds nothing newer. */
 type Saved = { listing: Listing | undefined };
-
-/** What a refusal says beyond its kind: the not-ready parts (AC-5), or an outcome the status no longer takes. */
-function failedOf(why: CallFailure, refusal: Invalid | null | undefined): Failed {
-  return {
-    why,
-    missing: refusal?.rule === "not-ready" ? refusal.missing : null,
-    misfit: refusal?.rule === "call",
-  };
-}
 
 /** The words the locked tabs read: their sentence names the record-only outcome chosen, not always «no answer». */
 const lockedWords =
@@ -142,7 +132,7 @@ export interface CallModeProps {
   /** The unit's kind and counted fields, so the head counts completeness by the record's own rule (DT-7, AC-7). */
   unit?: CompletenessUnit;
   /** A test's door; the grid's write when the record has one, else the listing save door over HTTP. */
-  door?: ListingSaveDoor;
+  door?: CallDoor;
   /**
    * Whether the unit's history is read, by the rule of the reading record's history part (record-parts/history.tsx RecordHistory): a
    * sample screen reads no server, so its tab shows the empty history instead of a failed read (S4 round 1, AC-3).
@@ -162,21 +152,6 @@ const isTyping = (target: EventTarget | null) =>
 /** The button that opened the mode, where the focus goes back. */
 const OPENER = '[data-slot="record-call-open"]';
 
-function useWidth(ref: React.RefObject<HTMLElement | null>): number {
-  const [width, setWidth] = useState(0);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const read = () => setWidth(el.getBoundingClientRect().width);
-    read();
-    if (typeof ResizeObserver === "undefined") return;
-    const watch = new ResizeObserver(read);
-    watch.observe(el);
-    return () => watch.disconnect();
-  }, [ref]);
-  return width;
-}
-
 /** The words of the field a problem is about: its sentence names them. */
 function typedFor(problem: CallProblem, draft: CallDraft, net: string | undefined): string {
   switch (problem) {
@@ -194,7 +169,7 @@ function typedFor(problem: CallProblem, draft: CallDraft, net: string | undefine
 }
 
 export function CallMode({
-  listing,
+  listing: read0,
   unitName,
   w,
   many,
@@ -206,6 +181,8 @@ export function CallMode({
 }: CallModeProps) {
   const readAgain = useReadAgain();
   const api = useContext(DetailsEditContext);
+  // Row ZL-6: opened on what an owner wrote, it starts from that, offers «price raised» too, and saves through its place.
+  const { from, listing, start } = useCallStart(read0);
   const onSaved = useContext(CallSavedContext);
   const { hold, release } = useRecordWidthHold();
   const root = useRef<HTMLDivElement>(null);
@@ -231,9 +208,9 @@ export function CallMode({
   // from that one, and compares with it. `price` is null until a price is typed, so the one shown is never sent by itself.
   const listPrice = api?.onWay?.(listing.id)?.listPrice ?? listing.listPrice;
   const [draft, setDraft] = useState<Omit<CallDraft, "price"> & { price: string | null }>(() => ({
-    outcome: callStart()?.outcome ?? null,
-    deal: null,
-    price: null,
+    outcome: start.outcome,
+    deal: start.deal,
+    price: start.price || null,
     closePrice: "",
     closeDate: startDate,
     answers: {},
@@ -278,10 +255,13 @@ export function CallMode({
 
   const status = listing.standardStatus ?? "Active";
   const tx = listing.transaction;
-  const options = callOptions(status, tx);
+  const plain = callOptions(status, tx);
+  const options = from ? messageOptions(plain, status) : plain;
   const oneRow = status !== "Active";
   // A pick the status no longer offers (the listing was read again) is no pick; the rest of the draft stays.
-  const picked = draft.outcome !== null && pickFits(draft.outcome, status) ? draft.outcome : null;
+  const fits = (pick: CallPick) =>
+    pickFits(pick, status) || (from !== undefined && options.some((o) => o.outcome === pick));
+  const picked = draft.outcome !== null && fits(draft.outcome) ? draft.outcome : null;
   const locked = recordsOnly(picked, draft.deal);
   const pickedOutcome = picked === null ? null : outcomeOf(picked, draft.deal);
   const lockW = locked && pickedOutcome ? lockedWords(w, C.outcome(pickedOutcome, tx)) : w;
@@ -291,15 +271,17 @@ export function CallMode({
     (CALL_DETAILS as readonly string[]).includes(p),
   );
   // A pick is one press to make again, so it alone never asks (row NQ-C, AC-6); what was typed or answered does.
+  const typed = typedOf(draft, [startPrice, start.price], startDate);
   const dirty =
     draft.note.trim() !== "" ||
     Object.keys(draft.answers).length > 0 ||
     draft.floor.trim() !== "" ||
     typedNet !== undefined ||
-    (draft.price !== null && draft.price !== startPrice) ||
+    (draft.price !== null && draft.price !== startPrice && draft.price !== start.price) ||
     draft.closePrice.trim() !== "" ||
     draft.closeDate !== startDate ||
     typedBroker !== null;
+  useToldTyped(from, typed);
 
   const lookFirst = (why: CallFailure) => {
     setAsking(null);
@@ -320,6 +302,8 @@ export function CallMode({
 
   const back = () => {
     leaveCallMode();
+    // What it was opened from takes the focus itself.
+    if (from) return;
     requestAnimationFrame(() => document.querySelector<HTMLElement>(OPENER)?.focus());
   };
   const leaveWords = {
@@ -362,20 +346,21 @@ export function CallMode({
     c: ListingChange,
     /** `kept`: the server had kept this very press before, and says how the unit stands now. */
     turn: WriteTurn & { kept: () => boolean },
-  ): Promise<Saved | Failed> => {
+  ): Promise<Saved | Failed | "told"> => {
     const at = new Date().toISOString();
-    if (!door && api) {
+    if (!door && !from && api) {
       const out = await api.write(id, c, at, undefined, undefined, undefined, turn);
       if (out === "saved" || turn.kept()) return { listing: api.saved(id) };
       const refusal = api.refusal?.(id);
       return failedOf(out === "fault" && refusal ? "invalid" : out, refusal);
     }
-    const to = door ?? (await import("../http-save-door")).httpSaveDoor();
+    const to = door ?? from?.door ?? (await import("../http-save-door")).httpSaveDoor();
     if (turn.ahead) await turn.ahead;
     // The call before it may have moved the unit, and no grid is here to say so.
     const version = lost.newest(id, listing.version);
     if (!turn.leaves(version)) return failedOf("fault", null);
     const out = await to.save({ id, version, change: c, at });
+    if (out.kind === "told") return out.kind;
     const now =
       out.kind === "saved"
         ? out.listing
@@ -412,11 +397,15 @@ export function CallMode({
       lost.newest(listing.id, listing.version),
       api?.saved(listing.id)?.version ?? 0,
     );
-    const unsure = more ? null : lost.lookFirst(listing.id, built.change, version);
+    const unsure = more
+      ? null
+      : from
+        ? lost.moved(listing.id, version)
+        : lost.lookFirst(listing.id, built.change, version);
     if (unsure) return lookFirst(unsure);
     if (
       !confirmed &&
-      !lost.sentBefore(listing.id, built.change, listPrice) &&
+      (from || !lost.sentBefore(listing.id, built.change, listPrice)) &&
       built.price !== undefined &&
       listPrice &&
       priceAsksAgain(listPrice, built.price)
@@ -426,6 +415,7 @@ export function CallMode({
       setAsking({ text: C.askAgain(listPrice, built.price), more: false });
       return;
     }
+    const sends = from ? byPrice(built.change, listPrice ?? undefined) : built.change;
     sending.current = true;
     setSentOver(listPrice);
     setBusy(true);
@@ -436,16 +426,22 @@ export function CallMode({
     const gone: { press?: Press } = {};
     /** Kept here as its turn came: the answer of the call before it was lost meanwhile. */
     let kept: CallFailure | null = null;
-    const turn = lost.call(listing.id, built.change, opening.current, more, listPrice);
+    /** A reply recorded from its own place has a press of its own there, and none here (row ZL-6). */
+    const turn = from ? null : lost.call(listing.id, sends, opening.current, more, listPrice);
+    const going = turn ?? lost.going(listing.id);
+    /** The version a reply was sent over; null while nothing left. */
+    let sent: number | null = null;
     // Over only once what became of it is told: the next call of this unit asks right after.
     try {
-      const out = await write(listing.id, built.change, {
-        ahead: turn.ahead,
+      const out = await write(listing.id, sends, {
+        ahead: going.ahead,
         kept: () => gone.press?.kept === true,
         leaves: (at) => {
-          const out = turn.leaves(at, navigator.onLine);
-          if ("look" in out) kept = out.look;
-          else handPress(listing.id, (gone.press = out.press));
+          const carries = turn?.leaves(at, navigator.onLine);
+          if (!carries) kept = lost.moved(listing.id, at);
+          else if ("look" in carries) kept = carries.look;
+          else handPress(listing.id, (gone.press = carries.press));
+          sent = kept === null && navigator.onLine ? at : null;
           return kept === null;
         },
         // What sends it may not load, or break: a save that failed, never one that goes on for good.
@@ -457,9 +453,14 @@ export function CallMode({
         changed();
         return notifyResult({ message: callNotSaved({ why: kept }, unitName, w, tx) });
       }
-      if (gone.press?.at) {
+      if (out === "told") {
+        // Its own place shows what became of it.
+        if (still()) leaveCallMode();
+        return;
+      }
+      if (turn && gone.press?.at) {
         const { at, once = false } = gone.press;
-        const outcome = C.outcome(built.change.outcome, tx);
+        const outcome = C.outcome(sends.outcome, tx);
         turn.asked();
         changed();
         if (!still()) return notifyResult({ message: C.notOnceMore(unitName, outcome, at, now()) });
@@ -472,23 +473,28 @@ export function CallMode({
         return;
       }
       if ("why" in out) {
-        const { why, again, look } = turn.failed(out.why);
+        const told = turn?.failed(out.why);
+        const { why, before } = told
+          ? { why: told.why, before: told.look }
+          : lost.failed(listing.id, out.why, sent);
+        const twice = before || (!turn && sent !== null && RECORD_ONLY_OUTCOMES.has(sends.outcome));
         // Whatever was opened again from this call goes back to what is kept (row NQ-B), and the history the person may be
         // sent to reads again: the server may have kept the call.
         changed();
         if (!still())
           return notifyResult({ message: callNotSaved({ ...out, why }, unitName, w, tx) });
         press.shown();
-        setFailed({ ...out, why, again, twice: look });
+        setFailed({ ...out, why, again: told?.again ?? false, twice });
         return;
       }
-      turn.saved();
+      if (turn) turn.saved();
+      else lost.saved(listing.id);
       changed();
       // Left before the answer came: the mode open now, if any, is of another call.
       const here = still();
       // The screen around the record may go on from here by itself: Today, to its next row.
       if (onSaved && out.listing) {
-        const { outcome } = built.change;
+        const { outcome } = sends;
         const said = onSaved({ kind: "called", outcome, listing: out.listing }, here);
         if (here) leaveCallMode();
         return notifyResult({ message: said ?? M.saved(unitName) });
@@ -497,7 +503,7 @@ export function CallMode({
       if (here) back();
       readAgain();
     } finally {
-      turn.over();
+      going.over();
     }
   };
 
@@ -660,7 +666,7 @@ export function CallMode({
           transaction={tx}
           onPick={pick}
         />
-        {picked === "lower" || picked === "DetailsCompleted" ? (
+        {asksPrice(picked) || picked === "DetailsCompleted" ? (
           <label className="flex flex-col gap-1 text-sm">
             <span className="flex items-baseline justify-between gap-2">
               <span className="text-muted-foreground">{C.newPrice}</span>

@@ -31,6 +31,8 @@ vi.mock("next/navigation", () => {
       () => of(new URL(address.path, "http://localhost")),
     );
   return {
+    // The record beside the conversations is read again through it (row ZL-6).
+    useRouter: () => ({ refresh: vi.fn(), replace: vi.fn(), push: vi.fn() }),
     usePathname: () => read((url) => url.pathname),
     useSearchParams: () => new URLSearchParams(read((url) => url.search)),
   };
@@ -59,11 +61,13 @@ const row = (contact: string, more: Partial<ConversationRow> = {}): Conversation
 const unit = (listingId: string, unitCode: string) => ({
   ...{ listingId, unitCode, status: "Active" as const, listPrice: 3_250_000_000 },
   lastConfirmedAt: AT,
+  keeper: "me" as const,
 });
 const talk = (contact: string, more: Partial<ConversationView> = {}): ConversationView => ({
   ...{ id: `t-${contact}`, contactId: contact, name: `[Tên] ${contact}`, units: ["SA5 12.08"] },
   ...{ status: "open", waiting: true, block: null, entries: [came], more: false },
   keptUnits: [unit("l-1", "S1.01-0905"), unit("l-9", "S1.01-0909")],
+  ...{ recorded: [], unkept: [] },
   ...{ inCharge: ME, assignedTo: null, assignment: null },
   ...more,
 });

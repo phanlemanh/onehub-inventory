@@ -12,7 +12,7 @@ import {
   personDoor,
   query,
   Written,
-  type InboxDeps,
+  type ConversationDeps,
   type OfOne,
 } from "./inbox-http";
 
@@ -37,7 +37,8 @@ const Owner = Lost.extend({ owner: Id.optional(), talk: Id.optional() }).strict(
 const Asked = Written.extend({ contactId: Id, conversationId: Id });
 const Beside = z.union([z.strictObject({ listing: Id }), z.strictObject({ contact: Id })]);
 
-export function createAskHandlers(deps: InboxDeps): AskHandlers {
+/** With `replies`, what row ZL-6 shows beside a conversation, as in the inbox. */
+export function createAskHandlers(deps: ConversationDeps): AskHandlers {
   const handler = personDoor(deps, "ask");
   const list = handler("viewConversations", query, Lost, (client, _id, lost) =>
     readAsks(client, lost),
@@ -50,7 +51,9 @@ export function createAskHandlers(deps: InboxDeps): AskHandlers {
   );
   return {
     list: (req) => list(req, null),
-    open: handler("viewConversations", query, Owner, readAsk),
+    open: handler("viewConversations", query, Owner, (client, listingId, of) =>
+      readAsk(client, listingId, of, deps.replies?.()),
+    ),
     send: handler("sendMessage", json, Asked, sendAsk),
     tasks: (req) => tasks(req, null),
     talks: (req) => talks(req, null),

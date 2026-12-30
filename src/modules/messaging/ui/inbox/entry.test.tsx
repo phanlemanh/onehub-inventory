@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { LABELS } from "@/generated/labels";
 
 import type { Words } from "../../conversation";
+import { CARD_WORDS, stoppedSentence } from "./card-copy";
 import { bodySentence, INBOX_COPY, notSentSentence } from "./copy";
 import { Entry } from "./entry";
 
@@ -102,4 +103,29 @@ describe("what became of a message", () => {
     expect(screen.queryByRole("button")).toBeNull();
     expect(text).not.toContain(INBOX_COPY.cannotResend);
   });
+});
+
+// Row ZL-7: a unit that reads otherwise now is said under the very message, not in a passing notice.
+it("sent again about a unit that has changed: the sentence stands under it until it goes", async () => {
+  const { container, onResend } = show(went({ delivery: "not-sent", why: "offline", card: {} }));
+  const press = async () => {
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: INBOX_COPY.resend }));
+    });
+    return container.textContent ?? "";
+  };
+  onResend.mockResolvedValueOnce("card-moved");
+  expect(await press()).toContain(CARD_WORDS.stale);
+  expect(await press()).not.toContain(CARD_WORDS.stale);
+});
+
+// Row ZL-7: a message with a card that was stopped after the press says why.
+it.each([
+  "unit-changed",
+  "unit-not-active",
+  "unit-not-ready",
+  "unit-not-kept",
+  "unit-not-theirs",
+] as const)("stopped after the press: %s", (why) => {
+  expect(show(went({ delivery: "not-sent", why })).text).toContain(stoppedSentence(why));
 });

@@ -192,6 +192,8 @@ export function TodayScreen({
     else refresh();
   };
   const asks = useAsks(first, ended);
+  // Row ZL-6: where the row stood whose drawer recorded something, for the focus when a new read takes it off the list.
+  const recordedAt = useRef<{ id: string; place: number } | null>(null);
   /** The drawer of another person, or of another brokerage, is nobody's here. */
   const messaging = opened?.door === asks.door ? opened : null;
   const asked = useRef(new Set<string>());
@@ -215,6 +217,22 @@ export function TodayScreen({
     focusRow(buttons.current, focusTo.current);
     focusTo.current = null;
   }, [active, queue]);
+
+  useEffect(() => {
+    const from = recordedAt.current;
+    if (from === null || queue === null) return;
+    recordedAt.current = null;
+    // Whoever is somewhere else by now stays there.
+    if (document.activeElement !== null && document.activeElement !== document.body) return;
+    const rows = document.querySelectorAll<HTMLElement>("[data-listing]");
+    const next = rows[Math.min(from.place, rows.length - 1)]?.dataset.listing ?? "";
+    (
+      messageButtons.current.get(from.id) ??
+      messageButtons.current.get(next) ??
+      buttons.current.get(next) ??
+      firstPress()
+    )?.focus();
+  }, [queue]);
 
   // A call kept by this tab goes on after a reload, with the choice made so far (AC-7): on a phone in its sheet, on a wider
   // window in the unit's record. Checked once, when the tab's storage and the window's width can first be read; later the
@@ -535,6 +553,10 @@ export function TodayScreen({
       }}
       onMoved={(tell) => told("moved", tell)}
       onRefused={(tell) => told("notSent", tell)}
+      onPressed={() => {
+        recordedAt.current = { id: about, place: messaging?.place ?? 0 };
+        router.refresh();
+      }}
       returnFocus={() => afterMessage(about)}
     />
   ) : null;

@@ -55,6 +55,7 @@ export {
 // The unit record beside a list that is not the grid (Today), in the same frame.
 export {
   ListingListRecord,
+  useListingRecord,
   type ListRecordUnits,
   type ListingRecordDoor,
 } from "./listing-list-record";
@@ -131,6 +132,21 @@ export { PasteAddOpener, type AddRowPasteColumn, type OpenPasteAdd } from "./add
 // The photos that go with a unit sent to a customer (row 16a): one door for the server and the sample company.
 export { sharePhotos, type SampleRows, type SharePhoto } from "./photos/share-photos";
 export { LostCallMemory } from "./record-parts/call-lost";
-export { CallResultPanel, type CallOutcome } from "./record-parts/call-result";
+export {
+  CallResultPanel,
+  type CallDoor,
+  type CallOutcome,
+  type CallTyped,
+} from "./record-parts/call-result";
+export { CALL_NOTE, NEW_PRICE } from "./record-parts/call-copy";
+// Row ZL-6: a unit nobody keeps, beside the message that cannot be recorded for want of a keeper.
+export { claimOverHttp, claimWords } from "./record-parts/claim";
+export {
+  ChangeKeeperDialog,
+  closeChangeKeeper,
+  openChangeKeeper,
+} from "./record-parts/keeper-change";
+// Row ZL-7: a photo taken from a conversation is drawn again in the browser as one picked by hand is.
+export { redraw } from "./photos/redraw";
 export type { CallPick } from "./record-parts/call-mode-rules";
 export { useLastCalls } from "./record-parts/last-calls";

@@ -3,7 +3,14 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-import { doorsOf, migrationFiles, srcFiles, standingFunctions, type Door } from "./doors-read";
+import {
+  doorsOf,
+  migrationFiles,
+  reaches,
+  srcFiles,
+  standingFunctions,
+  type Door,
+} from "./doors-read";
 
 const KINDS = ["press-key", "another-way", "repeat-is-right", "later"] as const;
 interface Declared {
@@ -15,6 +22,33 @@ interface Declared {
   kind: (typeof KINDS)[number];
   why: string;
 }
+
+/**
+ * Files that call something else by the name of a writer: no place that makes a row, so no line of the list and none of its
+ * four kinds. Each is held to it below: the day it reaches a writer it is a door, and red until it is declared.
+ */
+const SAME_NAME: readonly { door: string; file: string }[] = [
+  {
+    door: "src/modules/messaging/reply/store.ts owner_reply_dismissals",
+    file: "src/modules/messaging/ui/reply/reply-block.tsx",
+  },
+  {
+    door: "src/modules/messaging/reply/store.ts owner_reply_dismissals",
+    file: "src/app/api/v1/messaging/conversations/[id]/reply/dismiss/route.ts",
+  },
+  {
+    door: "src/modules/messaging/reply/switch.ts owner_reply_switches",
+    file: "src/app/api/v1/messaging/reading/route.ts",
+  },
+  {
+    door: "src/modules/messaging/reply/store.ts owner_reply_dismissals",
+    file: "src/components/templates/notify.ts",
+  },
+  {
+    door: "src/modules/messaging/reply/switch.ts owner_reply_switches",
+    file: "src/modules/contacts/ui/erase-dialog.tsx",
+  },
+];
 
 /** The list, in the one shape this file is written in: a line `key: value`, a new item at `- `. */
 function declared(text: string): Declared[] {
@@ -45,11 +79,26 @@ const linesOf = (doors: Door[]): (Omit<Declared, "kind" | "why"> & { file: strin
       : from.map(([caller, calls]) => ({ at, table, times, caller, calls, file: caller }));
   });
 
+const sameName = (line: { at: string; table: string; file: string }) =>
+  SAME_NAME.some(
+    (one) => one.door === nameOf({ at: line.at, table: line.table }) && one.file === line.file,
+  );
+
+/** What is wrong with the files said to share only a name: one that reaches a writer, or one that holds the name no more. */
+function notOnlyNames(src: Record<string, string>, doors: Door[]): string[] {
+  return SAME_NAME.flatMap(({ door, file }) => {
+    const of = doors.find((d) => nameOf({ at: d.at, table: d.table }) === door);
+    if (!of?.callers[file]) return [`the name is gone: ${file}`];
+    return reaches(src[file]!, of.names) ? [`undeclared: ${file}`] : [];
+  });
+}
+
 function differences(doors: Door[], list: Declared[]): string[] {
   const out: string[] = [];
   const said = new Map(list.map((d) => [nameOf(d), d]));
   if (said.size !== list.length) out.push("declared twice");
   for (const line of linesOf(doors)) {
+    if (sameName(line)) continue;
     const d = said.get(nameOf(line));
     said.delete(nameOf(line));
     const calls = line.calls ?? 0;
@@ -75,6 +124,10 @@ describe("every place that makes a row", () => {
     expect(differences(doors, list)).toEqual([]);
   });
 
+  it("a file that shares only the name of a writer reaches none", () => {
+    expect(notOnlyNames(src, doors)).toEqual([]);
+  });
+
   it("has one of the four kinds, and why", () => {
     for (const d of list) {
       expect(KINDS, nameOf(d)).toContain(d.kind);
@@ -86,8 +139,18 @@ describe("every place that makes a row", () => {
     const kindOf = (table: string) => [
       ...new Set(list.filter((d) => d.table === table).map((d) => d.kind)),
     ];
-    expect(kindOf("owner_calls")).toEqual(["press-key"]);
-    for (const table of ["listing_photos", "photo_bytes", "import_runs"])
+    const byCaller = (table: string) =>
+      Object.fromEntries(list.filter((d) => d.table === table).map((d) => [d.caller, d.kind]));
+    expect(byCaller("owner_calls")).toEqual({
+      "src/modules/listings/listings-http.ts": "press-key",
+      "src/modules/messaging/reply/record.ts": "another-way",
+    });
+    // A photo taken from a message finds the one it made before (row ZL-7); one a person picks does not yet.
+    expect(byCaller("listing_photos")).toEqual({
+      "src/modules/listings/photos-http.ts": "later",
+      "src/modules/messaging/photo-store.ts": "another-way",
+    });
+    for (const table of ["photo_bytes", "import_runs"])
       expect(kindOf(table), table).toEqual(["later"]);
   });
 });
@@ -114,6 +177,10 @@ describe("the reading itself", () => {
     expect(differences(doorsOf({ ...src, "src/new.ts": call }, migrations), list)).toEqual([
       "undeclared: src/new.ts",
     ]);
+    const through = "await saveChange(c, door, input, { source });";
+    expect(differences(doorsOf({ ...src, "src/new.ts": through }, migrations), list)).toEqual([
+      "undeclared: src/new.ts",
+    ]);
     const http = "src/modules/listings/listings-http.ts";
     expect(
       differences(doorsOf({ ...src, [http]: `${src[http]}\n${call}` }, migrations), list),
@@ -123,11 +190,29 @@ describe("the reading itself", () => {
     const without = Object.fromEntries(Object.entries(src).filter(([path]) => path !== CALLS));
     expect(differences(doorsOf(without, migrations), list)).toEqual([
       `declared but gone: ${CALLS} owner_calls by src/modules/listings/listings-http.ts`,
+      `declared but gone: ${CALLS} owner_calls by src/modules/messaging/reply/record.ts`,
     ]);
     const drop = "drop function app.messaging_here(uuid, boolean);";
     expect(
       differences(doorsOf(src, { ...migrations, "db/migrations/999_x.sql": drop }), list),
     ).toEqual(["declared but gone: db: app.messaging_here conversation_viewers"]);
+  });
+  it("a file that shared only a name, and now takes the writer: undeclared", () => {
+    for (const { door, file } of SAME_NAME) {
+      const name = doors.find((d) => nameOf({ at: d.at, table: d.table }) === door)!.names[0]!;
+      for (const more of [
+        `import { ${name} } from "@/modules/messaging/server";`,
+        `import {\n  other,\n  ${name} as mine,\n} from "../store";`,
+        `import * as store from "../store";`,
+        `const store = await import("../store");`,
+        "const sql = `insert into owner_calls (id)`;",
+      ]) {
+        const now = { ...src, [file]: `${more}\n${src[file]}` };
+        expect(notOnlyNames(now, doorsOf(now, migrations)), more).toContain(`undeclared: ${file}`);
+      }
+      const gone = { ...src, [file]: "" };
+      expect(notOnlyNames(gone, doorsOf(gone, migrations))).toContain(`the name is gone: ${file}`);
+    }
   });
   it("a word in a comment is no statement and no call", () => {
     const words = "// insert into listings\n/* recordOwnerCall( */\n";

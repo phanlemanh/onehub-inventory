@@ -37,7 +37,10 @@ export async function savedByPress(
   );
 }
 
-/** The last call of the signed-in person on `listingId` with this outcome and note, saved in the last minutes, or null. */
+/**
+ * The last phone call of the signed-in person on `listingId` with this outcome and note, saved in the last minutes, or null.
+ * What was read in a message of the owner (row ZL-6) is no call the person may be making again.
+ */
 export async function callLikeIt(
   c: Queryable,
   listingId: string,
@@ -48,7 +51,7 @@ export async function callLikeIt(
       await c.query(
         `select called_at from owner_calls
           where listing_id = $1 and caller_user_id = current_setting('app.user_id')::uuid
-            and outcome = $2 and note is not distinct from $3
+            and source = 'Call' and outcome = $2 and note is not distinct from $3
             and called_at >= now() - make_interval(mins => $4)
           order by called_at desc limit 1`,
         [listingId, call.outcome, call.note, CALL_RETRY_MINUTES],
@@ -58,8 +61,9 @@ export async function callLikeIt(
 }
 
 /**
- * Whether every change of `listingId` after version `from`, up to `to`, is a call of the signed-in person. Then nobody else
- * changed it: the page only never heard the answer of its own call.
+ * Whether every change of `listingId` after version `from`, up to `to`, is a phone call of the signed-in person. Then nobody
+ * else changed it: the page only never heard the answer of its own call. A message recorded meanwhile (row ZL-6) is a change
+ * this page never sent.
  */
 export async function movedByOwnCalls(
   c: Queryable,
@@ -70,7 +74,7 @@ export async function movedByOwnCalls(
   if (to <= from) return false;
   const { rows } = await c.query(
     `select count(distinct left_version)::int as own from owner_calls
-      where listing_id = $1 and caller_user_id = current_setting('app.user_id')::uuid
+      where listing_id = $1 and caller_user_id = current_setting('app.user_id')::uuid and source = 'Call'
         and left_version > $2 and left_version <= $3`,
     [listingId, from, to],
   );

@@ -12,6 +12,8 @@ export interface Door {
   times: number;
   /** The files that call the function the statement stands in, when there is more than one; with the number of calls. */
   callers: Record<string, number>;
+  /** The names its callers are found by. */
+  names: string[];
 }
 type Files = Record<string, string>;
 
@@ -33,6 +35,37 @@ const bare = (code: string) =>
 const INSERT = /\binsert\s+into\s+"?([a-z_]+(?:\.[a-z_]+)?)"?/gi;
 const tableOf = (name: string) => name.toLowerCase().replace(/^public\./, "");
 
+/**
+ * A writer whose caller serves other files in its turn: they are doors too, or a way of their own would hide behind it. The
+ * save of a unit writes the call for the ordinary door and for a message of the owner (row ZL-6).
+ */
+const SAVES_FOR_OTHERS: Record<string, string> = { recordOwnerCall: "saveChange" };
+
+const namesOf = (name: string | undefined) =>
+  [name, name && SAVES_FOR_OTHERS[name]].filter(
+    (one) => one !== undefined && one !== "",
+  ) as string[];
+
+/**
+ * Whether a file that holds one of these names can reach the writer behind it: it makes a row itself, or it takes the name,
+ * or a whole module, from another file. A file that does none of it calls something else by the same name.
+ */
+export function reaches(text: string, names: readonly string[]): boolean {
+  const code = bare(text);
+  const taken = [
+    ...code.matchAll(/^(?:import|export)\s[^;]*?\sfrom\s*["'][^"']+["']/gm),
+    ...code.matchAll(/^.*\b(?:import|require)\(.*$/gm),
+  ].map((m) => m[0]);
+  return (
+    [...code.matchAll(INSERT)].length > 0 ||
+    taken.some(
+      (line) =>
+        /\*|\b(?:import|require)\(/.test(line) ||
+        names.some((name) => new RegExp(`(?<![\\w$])${name}(?![\\w$])`).test(line)),
+    )
+  );
+}
+
 /** The functions of the database as the last migration leaves them, by name: a later body takes the place of an earlier. */
 export function standingFunctions(migrations: Files): Files {
   const standing: Files = {};
@@ -49,18 +82,31 @@ export function standingFunctions(migrations: Files): Files {
 export function doorsOf(src: Files, migrations: Files): Door[] {
   const code = Object.fromEntries(Object.entries(src).map(([path, text]) => [path, bare(text)]));
   const doors = new Map<string, Door>();
-  const add = (at: string, table: string, callers: Record<string, number>) => {
+  const add = (
+    at: string,
+    table: string,
+    callers: Record<string, number>,
+    names: string[] = [],
+  ) => {
     const key = `${at} ${table}`;
-    const door = doors.get(key) ?? { at, table, times: 0, callers: {} };
-    doors.set(key, { ...door, times: door.times + 1, callers: { ...door.callers, ...callers } });
+    const door = doors.get(key) ?? { at, table, times: 0, callers: {}, names: [] };
+    doors.set(key, {
+      ...door,
+      times: door.times + 1,
+      callers: { ...door.callers, ...callers },
+      names: [...new Set([...door.names, ...names])],
+    });
   };
   const callersOf = (name: string | undefined, own: string) => {
     const out: Record<string, number> = {};
     if (!name) return out;
-    const call = new RegExp(`(?<!function )(?<![\\w$])${name.replace(".", "\\.")}\\(`, "g");
-    for (const [path, text] of Object.entries(code)) {
-      const n = [...text.matchAll(call)].length;
-      if (n > 0 && path !== own) out[path] = n;
+    for (const one of namesOf(name)) {
+      const call = new RegExp(`(?<!function )(?<![\\w$])${one.replace(".", "\\.")}\\(`, "g");
+      for (const [path, text] of Object.entries(code)) {
+        const n = [...text.matchAll(call)].length;
+        const itsOwn = path === own || (one !== name && text.includes(`function ${one}(`));
+        if (n > 0 && !itsOwn) out[path] = (out[path] ?? 0) + n;
+      }
     }
     return Object.values(out).reduce((a, b) => a + b, 0) > 1 ? out : {};
   };
@@ -70,7 +116,7 @@ export function doorsOf(src: Files, migrations: Files): Door[] {
       const inside = [
         ...before.matchAll(/^export (?:async )?(?:function|const) ([A-Za-z_$][\w$]*)/gm),
       ].at(-1)?.[1];
-      add(path, tableOf(found[1]!), callersOf(inside, path));
+      add(path, tableOf(found[1]!), callersOf(inside, path), namesOf(inside));
     }
   for (const [name, body] of Object.entries(standingFunctions(migrations)))
     for (const found of body.matchAll(INSERT)) add(`db: ${name}`, tableOf(found[1]!), {});

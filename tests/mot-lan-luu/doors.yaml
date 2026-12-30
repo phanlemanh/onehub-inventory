@@ -373,6 +373,13 @@
   calls: 2
   kind: press-key
   why: "the save of a unit: idempotency-key, owner_calls_one_press (migration 089)"
+- at: "src/modules/listings/owner-calls.ts"
+  table: owner_calls
+  times: 1
+  caller: src/modules/messaging/reply/record.ts
+  calls: 1
+  kind: another-way
+  why: "a message of the owner: one record a suggestion and unit goes in first (migration 085), a second press finds it"
 - at: "src/modules/listings/photo-store.ts"
   table: photo_bytes
   times: 1
@@ -381,8 +388,17 @@
 - at: "src/modules/listings/photos-server.ts"
   table: listing_photos
   times: 1
+  caller: "src/modules/listings/photos-http.ts"
+  calls: 1
   kind: later
   why: "the photos of a unit, a slice of their own with their own migration"
+- at: "src/modules/listings/photos-server.ts"
+  table: listing_photos
+  times: 1
+  caller: "src/modules/messaging/photo-store.ts"
+  calls: 1
+  kind: another-way
+  why: "one a unit and message line: listing_photos_one_source (migration 080), looked for under the lock of the unit"
 - at: "src/modules/listings/record-events.ts"
   table: listing_events
   times: 1
@@ -417,6 +433,45 @@
   times: 1
   kind: press-key
   why: "requestId of the note: on conflict"
+- at: "src/modules/messaging/card-store.ts"
+  table: conversation_cards
+  times: 1
+  kind: press-key
+  why: "requestId of the message: under its own lock, the press stored before is given back"
+- at: "src/modules/messaging/photo-store.ts"
+  table: conversation_photos
+  times: 1
+  kind: another-way
+  why: "goes with the photo of the unit, which a second press does not make; conversation_photos_one"
+- at: "src/modules/messaging/reply/record.ts"
+  table: owner_reply_records
+  times: 1
+  kind: another-way
+  why: "requestId of the press, one a suggestion and unit: on conflict"
+- at: "src/modules/messaging/reply/store.ts"
+  table: owner_reply_dismissals
+  times: 1
+  caller: "src/modules/messaging/reply-http.ts"
+  calls: 1
+  kind: another-way
+  why: "one a suggestion and person: on conflict"
+- at: "src/modules/messaging/reply/store.ts"
+  table: owner_reply_suggestions
+  times: 1
+  kind: another-way
+  why: "one a conversation and last message: on conflict"
+- at: "src/modules/messaging/reply/switch.ts"
+  table: owner_reply_call_days
+  times: 1
+  kind: repeat-is-right
+  why: "counts the readings of a day, each only once its suggestion is new"
+- at: "src/modules/messaging/reply/switch.ts"
+  table: owner_reply_switches
+  times: 1
+  caller: "src/modules/messaging/reply-http.ts"
+  calls: 2
+  kind: another-way
+  why: "one a company, and only when it really changes: on conflict"
 - at: "src/modules/metrics/web-vitals-http.ts"
   table: web_vital_samples
   times: 1

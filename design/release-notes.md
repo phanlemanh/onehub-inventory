@@ -2,6 +2,39 @@
 
 What changed in this repository's design system, newest first.
 
+## 2026-12-25: rule written: `structure:OwnerReplyReading/edit`
+
+<!-- design-assembly: rule -->
+
+- changed: `structure:OwnerReplyReading/edit` written: surface page, mode edit
+- why: «/acceptance-gate:approve tra-loi-thanh-ket-qua-goi duyệt; Hỏi-1: A»
+- screens to bring over: company-zalo
+
+## 2026-12-25: rule written: `structure:OwnerReplyRecord/create`
+
+<!-- design-assembly: rule -->
+
+- changed: `structure:OwnerReplyRecord/create` written: surface page, mode edit
+- why: «/acceptance-gate:approve tra-loi-thanh-ket-qua-goi duyệt; Hỏi-1: A»
+- screens to bring over: inbox
+
+## 2026-12-25: rule written: `structure:OwnerReplySuggestion/create`
+
+<!-- design-assembly: rule -->
+
+- changed: `structure:OwnerReplySuggestion/create` written: surface page, mode edit
+- why: «/acceptance-gate:approve tra-loi-thanh-ket-qua-goi duyệt; Hỏi-1: A»
+- screens to bring over: inbox
+
+## 2026-12-24: rule written: `structure:ConversationCard/create`, `structure:ConversationPhoto/create`
+
+<!-- design-assembly: rule -->
+
+- changed: `structure:ConversationCard/create` written: surface page, mode draft
+- changed: `structure:ConversationPhoto/create` written: surface page, mode draft
+- why: «/acceptance-gate:approve the-can-va-anh-chu-gui duyệt» — Cổng Phạm vi hàng ZL-7, trang có bản bấm được của thẻ căn và ảnh chủ nhà gửi trong Hộp thư
+- screens to bring over: inbox
+
 ## 2026-12-28: rules changed: `decision:record-panel`, `decision:record-call-width`
 
 <!-- design-assembly: rule -->

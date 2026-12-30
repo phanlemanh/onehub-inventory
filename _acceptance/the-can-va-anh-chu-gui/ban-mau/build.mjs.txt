@@ -1,0 +1,28 @@
+// node build.mjs <repo copy with ZL-2's src> <this folder> <font folder> <out.html>. Patches the copy in memory only.
+import { createRequire } from "node:module"; import { readFileSync, writeFileSync } from "node:fs";
+const [repo, B, M, out] = process.argv.slice(2); const req = createRequire(repo + "/package.json");
+const esbuild = req("esbuild"), postcss = req("postcss"), tw = req("@tailwindcss/postcss");
+const I = repo + "/src/modules/messaging/ui/inbox/";
+const PATCH = {
+  "entry.tsx": [['import { bodySentence', `import { CardInBubble, Photos } from "${B}/zl7";\nimport { bodySentence`],
+    [/<Bubble align=\{side\}[\s\S]*?<\/Bubble>/, (m) => `{entry.kind === "in" && entry.body === "photo" ? <Photos /> : (${m})}`],
+    ['<span className="whitespace-pre-wrap">{entry.text}</span>', '<span className="whitespace-pre-wrap">{entry.text}</span>{(entry as any).card ? <CardInBubble kind={(entry as any).card} /> : null}']],
+  "write-box.tsx": [['import { LIMITS }', `import { AttachUnit, CardOnBox } from "${B}/zl7";\nimport { LIMITS }`],
+    ["<InputGroup>", "<InputGroup>{note ? null : <div data-align=\"block-start\" className=\"order-first w-full\"><CardOnBox /></div>}"],
+    ["{locked ? null : (", "{note || locked ? null : <AttachUnit />}{locked ? null : ("]],
+};
+const r = await esbuild.build({ entryPoints: [B + "/entry.tsx"], bundle: true, minify: true, write: false, format: "iife", jsx: "automatic", target: "es2022", loader: { ".svg": "dataurl" }, nodePaths: [repo + "/node_modules"], tsconfigRaw: { compilerOptions: { jsx: "react-jsx" } }, define: { "process.env.NODE_ENV": '"production"' }, logLevel: "error", legalComments: "none",
+  plugins: [{ name: "a", setup(b) {
+    b.onResolve({ filter: /^@\// }, (a) => b.resolve("./" + a.path.slice(2), { resolveDir: repo + "/src", kind: a.kind }));
+    b.onResolve({ filter: /^next\/(link|navigation)$/ }, () => ({ path: B + "/nav-stub.tsx" }));
+    b.onResolve({ filter: /^next\/image$/ }, () => ({ path: B + "/image-stub.tsx" }));
+    b.onResolve({ filter: /logo-mark\.svg$/ }, () => ({ path: repo + "/public/brand/logo-mark.svg" }));
+    b.onLoad({ filter: /ui\/inbox\/(entry|write-box)\.tsx$/ }, (a) => { let s = readFileSync(a.path, "utf8"); for (const [x, y] of PATCH[a.path.split("/").pop()]) { const n = s.replace(x, y); if (n === s) throw new Error("patch missed: " + x); s = n; } return { contents: s, loader: "tsx" }; });
+  } }] });
+const src = readFileSync(repo + "/src/app/globals.css", "utf8").replace('@import "tailwindcss";', `@import "tailwindcss" source(none);\n@source "${repo}/src/components";\n@source "${repo}/src/modules/messaging";\n@source "${B}/zl7.tsx";\n@source "${B}/entry.tsx";`);
+const css = (await postcss([tw({ base: repo, optimize: { minify: true } })]).process(src, { from: repo + "/src/app/globals.css" })).css;
+const f = (n, u) => `@font-face{font-family:Inter;font-weight:100 900;src:url(data:font/woff2;base64,${readFileSync(M + "/" + n).toString("base64")})format("woff2");unicode-range:${u}}`;
+const fonts = f("5f7025a340c0f0da-s.p.27fa3ydrbgk29.woff2", "U+??,U+131,U+152-153,U+2BB-2BC,U+2C6,U+2DA,U+2DC,U+304,U+308,U+329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD") + f("c40ab104e8736d09-s.p.40nt-n84502dc.woff2", "U+102-103,U+110-111,U+128-129,U+168-169,U+1A0-1A1,U+1AF-1B0,U+300-301,U+303-304,U+308-309,U+323,U+329,U+1EA0-1EF9,U+20AB");
+const js = r.outputFiles[0].text.replaceAll("</script", "<\\/script");
+writeFileSync(out, `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Hộp thư: thẻ căn và ảnh chủ nhà gửi, bản mẫu</title><style>${fonts}${css}:root{--font-sans:Inter,system-ui,sans-serif}</style></head><body><div id="root"></div><script>${js}</script></body></html>`);
+console.log("html", (js.length + css.length) >> 10, "KB");
