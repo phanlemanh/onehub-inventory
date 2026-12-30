@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [api, ui]
 screens: [contacts, inbox]
-status: verified
+status: signed-off
 design_doc: _acceptance/ket-ban-va-nhan-tin-khach/design.md
 approved_by: Phan Le Manh
 approved_at: 2026-12-24
@@ -192,6 +192,21 @@ Màn Hộp thư chưa có trong sổ màn của nhánh chính nên chưa khai �
   - Bài `khach-nhan.spec.ts` từng đỏ 2 trên 5 lượt vì không mở được trình đơn. Bài đã sửa một dòng để chờ trang sẵn sàng rồi mới bấm, nên không còn bắt được lỗi bấm quá sớm. Không còn dấu vết của hai lượt đỏ ấy: nguyên nhân mới là tái hiện cùng kiểu trên trình duyệt bị làm chậm, dòng cũ hỏng 12 trên 12, dòng mới 0 trên 12.
 - **Hạn chế đã biết, màn thấp (giám sát chốt 27/12):** điện thoại xoay ngang, hoặc đang mở bàn phím mà cuộc có câu báo dài, thì không đọc được tin và không bấm được «Gửi lại», «Xếp lại tin». Đóng bàn phím và để máy dọc thì được. Ô viết và nút «Gửi» vẫn cuộn tới được. Đo bằng cửa sổ thấp trên trình duyệt máy tính, chưa trên điện thoại thật.
 - **Phụ thuộc hàng ZL-3:** câu «số này là của một khách mua» hỏi hàm `app.messaging_claimed_is` của ZL-3, một hàm còn chờ lời chủ kho. Chủ kho không cho hàm ấy thì chỗ này phải làm lại trước khi chấm.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-30:
+  - Trong-1 (AC-8): «Xong» bị từ chối với người vừa là Đầu chủ vừa là Đầu khách khi cuộc chỉ có dòng họ viết, và màn báo sai là khách vừa nhắn thêm. Sửa sau 31/12.
+  - Trong-2 (AC-12): Khách từng là chủ nhà qua hai lần gộp liên hệ: Trưởng nhóm gắn nhầm phía rồi mở lại cuộc thì có thể không thấy trình đơn sửa. Suy từ mã, chưa đo. Sửa sau 31/12.
+  - SP-1: luật cách ly bị chạm theo chữ ở hai tệp phá thử, chỉ chạy trên cơ sở dữ liệu tạm.
+  - SP-3: luật «người luôn bấm gửi» bị chạm theo chữ ở tên một hàm kiểm quyền; hàm không gửi gì.
+  - Ngoài-1: Hộp thư đọc thẳng bảng liên hệ và căn, thay vì hỏi qua cửa của hai mô-đun ấy. Người dùng không thấy khác.
+  - Ngoài-2: Trần 150 chữ của lời chào viết ở hai chỗ; ngày ký hai chỗ bằng nhau.
+  - Ngoài-3: Bộ mẫu của khách mua dùng lời chào của chủ nhà. Khách thật nhận đúng câu đã duyệt.
+  - Ngoài-4: Cuộc đã «Xong» tự về «Đang mở» khi Trưởng nhóm giao cuộc của người lạ, hoặc khi thêm ghi chú sau lúc khách mua đứng tên một căn.
+  - Ngoài-5: Lớp màn của bảng quyền mới đo ba tình huống; cửa máy chủ và cơ sở dữ liệu đo đủ mọi vai, mọi việc.
+  - Ngoài-6: 12 ô của bảng kiểm quyền báo đạt mà chưa thật sự đo; các việc ấy có bài khác đo.
+  - Ngoài-7: Phép kiểm trên trình duyệt rằng Quản trị sàn không nhận được số của khách còn lỏng; ở cơ sở dữ liệu đã đo chặt.
+  - Ngoài-8: Phép kiểm trên trình duyệt rằng không ai đọc được cuộc của liên hệ đã gỡ vẫn đạt cả khi trang báo lỗi; ở cơ sở dữ liệu đã đo đủ.
+  - Ngoài-9: Bài trên trình duyệt không nhận ra khi khung chờ của danh sách biến mất; có bài khác giữ.
+  - Ngoài-10: Bài về quyền của dịch vụ Zalo trên bảng tin mới thử việc sửa, chưa thử xoá và tạo.
 
 ### Thứ tự và tệp đang có hàng khác giữ (24/12, 20:15)
 

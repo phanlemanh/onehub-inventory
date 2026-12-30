@@ -7,7 +7,7 @@ verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: 27ce00dd6cdb542aefc8bfc63248d4e6a4517637
-human_signoff:
+human_signoff: Phan Le Manh 2026-12-30
 ---
 
 # Evidence Report: ket-ban-va-nhan-tin-khach
