@@ -1,0 +1,29 @@
+{
+ "ban": "a23cc4317a4a1add62dd74437ff4fb6c21926865",
+ "base": "489baef78bc55c3859010d6871d41a1a2d013522",
+ "den": "df6e0e00acd0ccec03564046fd10196e2c44e7da",
+ "sua_tep_luat": {
+  "may": [],
+  "nguoi": []
+ },
+ "cham": [
+  {
+   "ma": "SP-1",
+   "tep": "db/tests/pha-thu/phia-dong-khong-ep.sql",
+   "dong": 3,
+   "chu": "alter table conversation_sides no force row level security;"
+  },
+  {
+   "ma": "SP-1",
+   "tep": "db/tests/pha-thu/viec-khach-mua-khong-ep.sql",
+   "dong": 3,
+   "chu": "alter table messaging_buyer_tasks no force row level security;"
+  },
+  {
+   "ma": "SP-3",
+   "tep": "src/generated/ontology.ts",
+   "dong": 3331,
+   "chu": "      db: [\"table conversations select (id)\", \"table conversations select (company_id)\", \"table conversations select (channel_id)\", \"table conversations select "
+  }
+ ]
+}
