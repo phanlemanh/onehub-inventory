@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui, api, db]
 screens: [inventory, sent]
-status: implemented
+status: verified
 design_doc: _acceptance/gui-can-qua-zalo-cua-san/design.md
 approved_by: Phan Le Manh
 approved_at: 2026-12-25
