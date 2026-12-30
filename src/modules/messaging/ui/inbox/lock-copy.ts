@@ -3,6 +3,7 @@
 import { LABELS } from "@/generated/labels";
 import { formatTime } from "@/lib/format";
 
+import { BUYER_COPY } from "../../buyer-copy";
 import type { Lock, LockView } from "../../lock";
 import { CHANGED_MEANWHILE, dayName, lookupSentence, OTHER_PERSON, TODAY } from "./copy";
 
@@ -41,6 +42,8 @@ function whySentence({ why, find, mayAddNumber }: LockView): string {
           ? `Thêm số của ${OWNER} rồi tìm trên ${ZALO}. Đừng lấy số trong ${TALK}, có thể là số của người khác.`
           : `Nhờ ${LEAD} thêm số của ${OWNER}.`
       }`;
+    case "locked":
+      return BUYER_COPY.locked;
     default:
       return WHY[why];
   }
@@ -75,7 +78,8 @@ export const UNLOCK_COPY = {
 /** Whom to call, and the only number to call them on. */
 export const callSentence = (name: string, tail: string) =>
   `Gọi ${name} bằng số trong sổ, đuôi ${tail}. Không gọi số nào khác nhận trong ${TALK}.`;
-/** Both halves: who is on the phone, and whether they wrote to us from this account. The hour is of their own last message. */
+/** Both halves: who is on the phone, and whether they wrote to us from this account. The hour is of their
+ * last message, or of their first when every message is gone after 30 days. */
 export function askSentence(units: readonly string[], wroteAt: string, now: Date): string {
   const which = units.length > 0 ? ` ${units.join(", ")}` : "";
   const day = dayName(wroteAt, now);

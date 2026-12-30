@@ -5,6 +5,7 @@ import {
   ArrowDownIcon,
   ArrowLeftIcon,
   CheckIcon,
+  HourglassIcon,
   PanelRightIcon,
   PhoneIcon,
   RotateCcwIcon,
@@ -28,6 +29,7 @@ import {
 } from "@/components/ui/message-scroller";
 import { formatMoney, formatTime, statusLabel } from "@/lib/format";
 
+import { BUYER_COPY } from "../../buyer-copy";
 import {
   endsWithLookup,
   type ConversationView,
@@ -35,12 +37,13 @@ import {
   type InboxView,
 } from "../../conversation";
 import { groupPhotos, type PhotoLine } from "../../photo-groups";
-import { hasKeeper } from "../../places";
+import { hasKeeper, isOnlyBuyer } from "../../places";
 import { ASSIGN_COPY, assignedLine, claimLine, personName } from "./assign-copy";
 import { PERSON_COPY } from "../person/copy";
 import { ReplyBlock, ReplyPanel } from "../reply/reply-block";
 import { useReply } from "../reply/use-reply";
 import {
+  BUYER_INBOX,
   blockSentence,
   dayName,
   INBOX_COPY,
@@ -51,6 +54,7 @@ import {
   wroteMeanwhile,
 } from "./copy";
 import { Closed } from "./closed";
+import { useTell } from "./drafts";
 import { Entry } from "./entry";
 import { Face } from "./face";
 import { InChargeBox } from "./in-charge";
@@ -58,12 +62,14 @@ import { confirmedLine, lockSentence, STILL_THEM } from "./lock-copy";
 import { InviteFoot, useInviting } from "./invite";
 import { LeftWords } from "./left-words";
 import type { Lookups } from "./lookup";
+import { MergeNotice } from "./merge-notice";
 import { Notice } from "./notice";
 import { PhotoDoorsContext, type PhotoDoors } from "./photo-doors";
 import { PhotoGroup } from "./photo-group";
 import { nobodyKnows, type Ask } from "./press";
 import type { Done } from "./use-inbox";
 import { SenderStrip } from "./sender-strip";
+import { SideMenu, SideTag, type Placed } from "./side-tag";
 import type { ChosenCard } from "./unit-card";
 import { Unlock } from "./unlock";
 import { AlsoHere } from "./viewers";
@@ -78,6 +84,8 @@ export type TalkActions = {
   /** `again`: the message asked about a unit from Today (row ZL-5) or carried the card of one, and so does this one. */
   resend: (entryId: string, text: string, again: boolean) => Promise<Done>;
   saveNote: (text: string) => Promise<Done>;
+  /** Which side of a deal a line belongs to (row ZL-8a). */
+  place: (entryId: string, side: Placed) => Promise<Done>;
   finish: () => Promise<Done>;
   reopen: () => Promise<Done>;
   older: () => Promise<void>;
@@ -134,8 +142,9 @@ export function ConversationPane({
         <span className="order-last flex w-full min-w-0 md:order-none md:w-auto md:max-w-1/2">
           <InChargeBox talk={view} ask={actions.ask} onChanged={actions.refresh} />
         </span>
-        <MarkButton view={view} actions={actions} />
-        {view.sender ? null : (
+        {/* «Xong» is of the lines this person reads (row ZL-8a): without one there is nothing to be done with. */}
+        {view.entries.length > 0 ? <MarkButton view={view} actions={actions} /> : null}
+        {view.sender || isOnlyBuyer(view) ? null : (
           <span className="hidden xl:block">
             <Button
               variant="ghost"
@@ -153,11 +162,16 @@ export function ConversationPane({
         <UnitStrip view={view} onOpen={() => onUnits(true)} />
       </div>
       <SenderStrip me={me} view={view} inbox={inbox} actions={actions} lookups={lookups} />
-      {view.sender || kept ? null : (
+      {view.sender || kept || isOnlyBuyer(view) ? null : (
         <div className="border-b px-3 py-2">
           <Notice icon={UserXIcon}>{ASSIGN_COPY.noKeeper}</Notice>
         </div>
       )}
+      {view.beingRead ? (
+        <div className="border-b px-3 py-2">
+          <Notice icon={HourglassIcon}>{BUYER_COPY["side-waits"]}</Notice>
+        </div>
+      ) : null}
       <PhotoDoorsContext value={actions.photos}>
         <Said view={view} now={now} actions={actions} />
       </PhotoDoorsContext>
@@ -223,6 +237,7 @@ function UnitStrip({ view, onOpen }: { view: ConversationView; onOpen: () => voi
 
 /** As they came: a group is drawn in the order its photos were picked. */
 const inOrder = (lines: readonly PhotoLine[]) => lines.toSorted((a, b) => a.seq - b.seq);
+const isPlaced = (side: EntryView["side"]): side is Placed => side === "list" || side === "buyer";
 const writtenAt = (entry: EntryView) => (entry.kind === "in" ? entry.wroteAt : entry.at);
 
 /** For how long a list whose height changes without a pause starts the wait of «Gửi lại» again; the last wait comes on top of it. */
@@ -329,6 +344,43 @@ function Said({ view, now, actions }: { view: ConversationView; now: Date; actio
   };
   const { here } = useInviting(view);
   const reply = useReply({ view, ask: actions.ask, onChanged: () => void actions.refresh() });
+  const tell = useTell();
+  /** Placed by the buttons of this screen: they stay, so a wrong press is put right at once. Later the line's menu does it. */
+  const [placed, setPlaced] = useState<ReadonlySet<string>>(new Set());
+  const place = async (entry: EntryView, side: Placed) => {
+    const end = await actions.place(entry.id, side);
+    if (end.ok) return true;
+    tell({
+      message: end.why === "not-unclear" ? INBOX_COPY.sideOfMachine : INBOX_COPY.notPlaced,
+    });
+    return false;
+  };
+  /** Photos that stand together are placed together; the first that is not placed says why, and the rest are left as they are. */
+  const placeAll = async (lines: readonly EntryView[], side: Placed) => {
+    for (const line of lines) if (!(await place(line, side))) return false;
+    return true;
+  };
+  const tag = async (lines: readonly EntryView[], side: Placed) => {
+    // Before the answer: the line is read again before the press is over, and the buttons would go for a moment and come back.
+    setPlaced((all) => new Set([...all, ...lines.map((line) => line.id)]));
+    await placeAll(lines, side);
+  };
+  /** What stands beside the hour of these lines, and what stands under them: they are all of one side. */
+  const sideOf = (lines: readonly EntryView[]) => {
+    const { side } = lines[0]!;
+    const at = writtenAt(lines.at(-1)!);
+    const here = lines.some((line) => placed.has(line.id));
+    return {
+      menu:
+        view.bothSides && isPlaced(side) && !here ? (
+          <SideMenu side={side} at={at} onTag={(to) => placeAll(lines, to)} />
+        ) : null,
+      tag:
+        side === "unclear" || (isPlaced(side) && here) ? (
+          <SideTag side={side} at={at} onTag={(to) => tag(lines, to)} />
+        ) : null,
+    };
+  };
   // Sent again, or written again: the same words went out after it, and the last of them says what became of them.
   const last = new Map(view.entries.map((entry) => [entry.kind === "out" && entry.text, entry.id]));
   const drawn = groupPhotos(view.entries);
@@ -355,7 +407,12 @@ function Said({ view, now, actions }: { view: ConversationView; now: Date; actio
                 <MessageScrollerItem messageId={one.id}>
                   {one.kind === "photos" ? (
                     <div className="px-3">
-                      <PhotoGroup lines={one.lines} units={view.myUnits ?? []} />
+                      <PhotoGroup
+                        lines={one.lines}
+                        units={view.myUnits ?? []}
+                        menu={sideOf(one.lines).menu}
+                      />
+                      {sideOf(one.lines).tag}
                       {inOrder(one.lines).map(({ id, seq }) => (
                         <ReplyBlock key={id} reply={reply} under={seq} now={now} />
                       ))}
@@ -379,7 +436,9 @@ function Said({ view, now, actions }: { view: ConversationView; now: Date; actio
                         }
                         own={guard}
                         onResend={(text) => resend(one.entry, text)}
+                        menu={sideOf([one.entry]).menu}
                       />
+                      {sideOf([one.entry]).tag}
                       {one.entry.kind === "in" ? (
                         <ReplyBlock reply={reply} under={one.entry.seq} now={now} />
                       ) : null}
@@ -389,7 +448,9 @@ function Said({ view, now, actions }: { view: ConversationView; now: Date; actio
               </Fragment>
             ))}
             <div className="pb-3">
-              {here ? <Centred>{INBOX_COPY.willWrite}</Centred> : null}
+              {here ? (
+                <Centred>{(isOnlyBuyer(view) ? BUYER_INBOX : INBOX_COPY).willWrite}</Centred>
+              ) : null}
               {view.waiting ? <Centred>{INBOX_COPY.answeredElsewhere}</Centred> : null}
             </div>
           </MessageScrollerContent>
@@ -446,12 +507,13 @@ function Foot({
   const [calling, setCalling] = useState<typeof view.lock>();
   const lock = calling ?? view.lock;
   const { here, greeting, left, unsure } = useInviting(view);
-  // The block of the owner says itself why nobody can be invited; a lookup opens the other two again.
+  const ofBuyer = isOnlyBuyer(view);
+  // The block of the person says itself why nobody can be invited; a lookup opens the other two again.
   const stop = lock
     ? lockSentence(lock)
     : here && !endsWithLookup(view.block)
       ? null
-      : blockSentence(view.block, channel, now, view);
+      : blockSentence(view.block, channel, now, { ...view, ofBuyer });
   const numbers = inbox?.owners.find((o) => o.contactId === view.contactId)?.phones ?? 0;
   /** The person's own words are the last ones: show them. */
   const thenShow =
@@ -468,6 +530,8 @@ function Foot({
         stop={stop}
         channel={channel}
         dayHasRoom={inbox?.dayHasRoom ?? true}
+        buyers={inbox?.buyers}
+        ofBuyer={ofBuyer}
         lookups={lookups}
         instead={
           lock?.call === "mine" ? (
@@ -484,6 +548,7 @@ function Foot({
         }
       />
       {view.lateNumber ? <Notice icon={PhoneIcon}>{STILL_THEM}</Notice> : null}
+      {view.merged ? <MergeNotice merge={view.merged} /> : null}
       <AlsoHere conversationId={view.id} ask={actions.ask} />
       {here ? <InviteFoot view={view} phones={numbers} /> : null}
       <LeftWords

@@ -174,10 +174,12 @@ describe("so go tay", () => {
     return taskId ? "placed" : why;
   }
 
-  it("a team lead's typed number that is only a buyer's is refused at the press", async () => {
+  // Row ZL-8a: a team lead looks buyers up as well, so the refusal ZL-3 put here until then is gone (migration 083).
+  it("a team lead's typed number that is only a buyer's goes, and a buyer's agent types none", async () => {
     const w = await make("so_khach_mua");
     await book(w);
-    expect(await type(w, "TL", BUYER), "a buyer was looked up").toBe("not-allowed");
+    expect(await type(w, "TL", BUYER)).toBe("placed");
+    expect(await type(w, "BA", BUYER), "a buyer's agent typed a number").toBe("not-allowed");
   });
 
   it("with both roles nobody has less than one role gives", async () => {

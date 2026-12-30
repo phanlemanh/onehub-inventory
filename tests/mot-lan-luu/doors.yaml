@@ -458,8 +458,17 @@
 - at: "src/modules/messaging/reply/store.ts"
   table: owner_reply_suggestions
   times: 1
+  caller: src/modules/messaging/conversation-store.ts
+  calls: 2
   kind: another-way
-  why: "one a conversation and last message: on conflict"
+  why: "one reading a conversation and its last line: on conflict"
+- at: "src/modules/messaging/reply/store.ts"
+  table: owner_reply_suggestions
+  times: 1
+  caller: src/modules/messaging/reply/record.ts
+  calls: 1
+  kind: another-way
+  why: "one reading a conversation and its last line: on conflict"
 - at: "src/modules/messaging/reply/switch.ts"
   table: owner_reply_call_days
   times: 1
@@ -487,3 +496,13 @@
   times: 1
   kind: later
   why: "the units of the link above"
+- at: "db: app.messaging_keep_sides"
+  table: conversation_sides
+  times: 2
+  kind: another-way
+  why: "one line a conversation and a side: on conflict"
+- at: "db: app.messaging_mark_buyer_task"
+  table: messaging_buyer_tasks
+  times: 1
+  kind: another-way
+  why: "one line a task: on conflict"

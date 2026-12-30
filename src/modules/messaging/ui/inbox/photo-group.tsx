@@ -3,7 +3,7 @@
 // Photos an owner sent, together as the chat app shows them (row ZL-7, AC-4 and AC-5). Under them, the button that puts all
 // of them into a unit: only while none is in one, since who came before may have left one out on purpose.
 import { CheckIcon, CircleAlertIcon } from "lucide-react";
-import { useRef, useState, type RefCallback } from "react";
+import { useRef, useState, type ReactNode, type RefCallback } from "react";
 
 import { PictureWaiting } from "@/components/candidate/pane-state";
 import { Bubble, BubbleContent } from "@/components/ui/bubble";
@@ -27,10 +27,13 @@ const PLACES = 9;
 export function PhotoGroup({
   lines,
   units,
+  menu,
 }: {
   lines: PhotoLine[];
   /** The units of this owner that the person keeps; without one they only look. */
   units: PhotoUnit[];
+  /** What else can be done with these lines, beside their hour. */
+  menu?: ReactNode;
 }) {
   const adding = useAddPhotos(lines);
   const [large, setLarge] = useState({ id: lines[0]!.id, open: false });
@@ -108,6 +111,7 @@ export function PhotoGroup({
         </div>
         <MessageFooter>
           <span className="tabular-nums">{formatTime(lines.at(-1)!.wroteAt)}</span>
+          {menu}
         </MessageFooter>
       </MessageContent>
       <PhotoLarge

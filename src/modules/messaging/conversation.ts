@@ -2,6 +2,7 @@
 // message cannot be sent right now. Safe in the browser.
 import type { KeptUnit, UnitBeside, UnkeptUnit } from "@/modules/listings";
 
+import type { EntrySide } from "./entry-side";
 import type { LockView } from "./lock";
 import type { InCharge } from "./places";
 import type { RelationView, ZaloOffer } from "./relation";
@@ -42,7 +43,10 @@ export type PhotoOnLine = {
 /** Which press made it, said to the one who pressed alone: an answer that was lost is found again by it (row ZL-7). */
 type Pressed = { press?: string };
 
-export type EntryView =
+export type EntryView = {
+  /** Which side of a deal the line belongs to (row ZL-8a); sent only to whoever may place a line. */
+  side?: EntrySide;
+} & (
   | {
       id: string;
       seq: number;
@@ -79,7 +83,8 @@ export type EntryView =
       ask?: AskOf;
       /** It carried the card of a unit; which one is said to its keeper alone (row ZL-7). */
       card?: { listingId?: string; code?: string };
-    });
+    })
+);
 
 /** What was said or noted; the other lines say what was done about the conversation. */
 export type Words = Exclude<EntryView, { kind: "assign" | "confirm" }>;
@@ -103,6 +108,8 @@ export type Sender = {
   saved?: true;
   /** They gave a number: nobody looked, or nobody is found by it, or it is another person's on the chat app. */
   claim?: "unchecked" | "someone-else";
+  /** That number is one of a buyer of the brokerage (row ZL-8a). Which buyer is not said. */
+  ofBuyer?: true;
   /** That number can be looked up now, by this person. Of a locked conversation `lock` says it. */
   find?: true;
 };
@@ -115,12 +122,17 @@ export type ConversationRow = {
   name: string | null;
   sender?: Sender;
   units: string[];
+  /** Of the lines this person reads: `done` when nothing of them is open. */
   status: "open" | "done";
   waiting: boolean;
-  /** The last message; a note is not one. */
-  last: EntryView;
-  lastAt: string;
+  /** The last message this person reads; a note is not one. Missing, with its hour, only beside `beingRead`. */
+  last?: EntryView;
+  lastAt?: string;
+  /** A line waits for the team lead to say which side it belongs to (row ZL-8a). No hour comes with it. */
+  beingRead?: true;
   inCharge: InCharge[];
+  /** They buy, so the conversation is given to nobody by hand (row ZL-8a); told to whoever reads the whole brokerage. */
+  isBuyer?: true;
   /** Who gave it to the person of the session, until they open it. */
   givenBy?: string;
 };
@@ -141,12 +153,18 @@ export type InboxView = {
   dayHasRoom: boolean;
   /** What inviting an owner needs; absent while the brokerage is not connected (row ZL-4). */
   offer?: ZaloOffer;
+  /**
+   * For whoever may look a buyer up (row ZL-8a): whether the buyers' share of the day has room, and, of somebody who looks after
+   * buyers of their own, whether the inbox is about buyers alone or about owners beside them.
+   */
+  buyers?: { dayHasRoom: boolean; mine?: "only" | "beside" };
   conversations: ConversationRow[];
   /**
    * Only for whoever looks up everybody of the brokerage (row ZL-3): whether `owners` holds them all, or those of the units
    * they keep, as when nobody asked for more. `unread`: they were asked for, and could not be read.
    */
   everyOwner?: boolean | "unread";
+  /** Whom this person may look up; `buyer`: they buy, and own nothing now. */
   owners: {
     contactId: string;
     name: string;
@@ -160,6 +178,7 @@ export type InboxView = {
     found: boolean;
     /** What is known of them on the network, while no conversation of theirs has a message (row ZL-4). */
     relation?: RelationView;
+    buyer?: true;
   }[];
 };
 
@@ -173,6 +192,13 @@ export type ConversationView = Omit<ConversationRow, "last" | "lastAt" | "givenB
   lock?: LockView;
   /** The number they gave of themselves is what counts here, and can be corrected. */
   correctable?: true;
+  /** Open, and two contacts were made one since it began (row ZL-8a): the day, who did it, and the end of the number that found them. */
+  merged?: { at: string; by: string; tail?: string };
+  /**
+   * They sell and buy, or did, so a line may stand on the wrong side (row ZL-8a, AC-12). Told only to whoever may move a line; the
+   * database says which lines were placed by a person and can be moved.
+   */
+  bothSides?: true;
   /** Open, by a number that may have come from this person: to be read once, before the next message. */
   lateNumber?: true;
   /** Stays when the owner was found again in another conversation, where `block` is `never-wrote`. */

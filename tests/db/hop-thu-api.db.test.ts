@@ -287,7 +287,7 @@ describe("gui va ghi chu", () => {
     const { body } = await la.open(owner);
     expect(body.entries.map((e) => e.kind)).toEqual(["in", "note"]);
     expect(body.waiting).toBe(true);
-    expect((await la.list()).conversations[0]!.last.kind).toBe("in");
+    expect((await la.list()).conversations[0]!.last?.kind).toBe("in");
     expect((await poll(w)).offers).toEqual([]);
   });
 
@@ -401,7 +401,9 @@ describe("tim chu nha", () => {
     await bring(w, await message(w, "u2", "từ số thứ hai"));
     const { held, conversations } = await la.list();
     expect(held).toBe(false);
-    expect(conversations.map((c) => [c.contactId, "text" in c.last && c.last.text])).toEqual(
+    expect(
+      conversations.map((c) => [c.contactId, c.last && "text" in c.last && c.last.text]),
+    ).toEqual(
       expect.arrayContaining([
         [owner, "từ số thứ nhất"],
         [owner, "từ số thứ hai"],

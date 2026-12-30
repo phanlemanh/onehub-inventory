@@ -377,38 +377,54 @@ it("somebody unknown who wrote stands in the list of a team lead beside the owne
   });
 });
 
-// Row ZL-8a names them later, to whoever may know a buyer; until then nobody is told that this is one.
-it("a buyer of the contacts who writes is somebody unknown too, and is answered (AC-6)", async () => {
+// Row ZL-8a, the owner's word of 26/12/2026 («Vào thẳng»): Zalo shows the number of who wrote, and it is one buyer's, so the
+// conversation is theirs at once. Row ZL-3 left them unknown. Nobody looks after this buyer, so the team lead still answers.
+it("a buyer of the contacts who writes is known by the number Zalo shows, and is answered (AC-6)", async () => {
   const w = await make("khach_mua");
   const phone = "0900000008";
   const buyer = await contact(w, [phone]);
   await changeContact(w, buyer, "contact_types = $2", "{Buyer}");
   /** They write, and Zalo gives the number of their profile: the number of that contact. */
-  const shows = async (user: string) => {
+  const shows = async (user: string, number = phone) => {
     const id = await stranger(w, user);
     const profile = await one<{ id: string }>(
       w,
       "select id from messaging_tasks where kind = 'read-profile' and zalo_user = $1",
       [user],
     );
-    await carryOut(w, profile.id, { outcome: "done", kind: "read-profile", phone });
+    await carryOut(w, profile.id, { outcome: "done", kind: "read-profile", phone: number });
     return { id, of: (await conversationOf(w, user)).contact_id };
   };
   const { id: talked, of } = await shows("u-mua");
-  expect(of, "the contact of a buyer is tied to the conversation").toBeNull();
+  expect(of, "the number leads to nobody").toBe(buyer);
   const { conversations } = await list(w, "TL");
   expect(conversations, "a buyer who wrote is nowhere").toHaveLength(1);
   expect(conversations[0]).toMatchObject({
-    ...{ id: talked, contactId: null, name: null, inCharge: [], waiting: true },
+    ...{ id: talked, contactId: buyer, inCharge: [], waiting: true },
   });
-  expect(JSON.stringify(conversations)).not.toContain(buyer);
-  expect((await list(w, "X")).conversations, "a list agent reads a stranger").toEqual([]);
+  expect((await list(w, "X")).conversations, "a list agent reads a buyer").toEqual([]);
   expect(await send(w, "TL", talked, "Chào anh/chị")).toMatchObject({
     taskId: expect.any(String),
   });
-  // The number does lead to that contact: once they own a unit too, whoever shows it is recognised.
+  // Row ZL-3 asked here whether whoever shows the number is recognised once the contact owns a unit. They are recognised already, so a
+  // second person with the same number is nobody's until somebody says who they are, as 076 has it, and the question goes to a
+  // contact nobody stands at yet.
   await unit(w, "LA", buyer);
-  expect((await shows("u-chu")).of, "the number leads to nobody").toBe(buyer);
+  expect(
+    (await shows("u-chu")).of,
+    "two people stand at one buyer and nobody was asked",
+  ).toBeNull();
+  const number = "0900000009";
+  const both = await contact(w, [number]);
+  await changeContact(w, both, "contact_types = $2", "{Buyer}");
+  await unit(w, "LA", both);
+  expect((await shows("u-ca-hai", number)).of, "the number leads to nobody").toBe(both);
+  const plain = "0900000010";
+  await contact(w, [plain]);
+  expect(
+    (await shows("u-khong-can", plain)).of,
+    "somebody who owns nothing and buys nothing is recognised",
+  ).toBeNull();
 });
 
 it("a contact that was removed takes its conversation out of every list, as before this row", async () => {
@@ -552,6 +568,7 @@ describe("the conversation of a removed contact, open on a screen when they were
       one(
         w,
         `select (select to_jsonb(v) from conversations v where v.id = $1) as talk,
+                (select jsonb_agg(s order by s.transaction_side) from conversation_sides s where s.conversation_id = $1) as sides,
                 (select count(*)::int from conversation_entries where conversation_id = $1) as lines,
                 (select count(*)::int from conversation_viewers where conversation_id = $1) as viewers,
                 (select count(*)::int from messaging_tasks where company_id = $2) as tasks`,

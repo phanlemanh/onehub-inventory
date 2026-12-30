@@ -4,8 +4,8 @@
 export type InCharge = {
   userId: string;
   name: string;
-  /** Keeps a unit of the owner, or was given the conversation. */
-  how: "unit" | "assigned";
+  /** Keeps a unit of the owner, was given the conversation, or looks after the buyer (row ZL-8a). */
+  how: "unit" | "assigned" | "contact";
 };
 
 export type Place = "unassigned" | "mine" | "all";
@@ -13,6 +13,14 @@ export type Place = "unassigned" | "mine" | "all";
 /** Somebody who works here keeps a unit of the owner. */
 export const hasKeeper = (row: { inCharge: readonly InCharge[] }) =>
   row.inCharge.some((person) => person.how === "unit");
+
+/** A buyer (row ZL-8a): somebody looks after them as one, or whoever reads the whole brokerage is told. No sentence of an owner fits. */
+export const isOfBuyer = (row: { inCharge: readonly InCharge[]; isBuyer?: true }) =>
+  row.isBuyer === true || row.inCharge.some((person) => person.how === "contact");
+
+/** The same, and nobody keeps a unit of theirs: the words for a buyer fit, and none for an owner. */
+export const isOnlyBuyer = (row: { inCharge: readonly InCharge[]; isBuyer?: true }) =>
+  isOfBuyer(row) && !hasKeeper(row);
 
 /**
  * «Unassigned» asks for people in charge, not for an empty assignment: a unit in the name of a locked person has nobody, and a

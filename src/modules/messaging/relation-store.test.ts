@@ -6,13 +6,18 @@ vi.mock("server-only", () => ({}));
 
 import type { DbClient } from "@/modules/identity/server";
 
+import { buyerGreeting } from "./buyer-greeting";
 import { openingGreeting } from "./greeting";
 import { readRelation, readRelations, readZaloOffer, readZaloPeople } from "./relation-store";
 
-const client = (state: object | null, scope: string | null = "own") =>
+const client = (state: object | null, agent = false, acts = true) =>
   ({
     query: async (sql: string) => ({
-      rows: sql.includes("companies") ? [{ name: "[Tên]" }] : [{ answer: state, lookup: scope }],
+      rows: sql.includes("companies")
+        ? [{ name: "[Tên]" }]
+        : sql.includes("member_roles")
+          ? [{ acts, everybody: false, agent, beside: false }]
+          : [{ answer: state }],
     }),
   }) as unknown as DbClient;
 const room = { "find-user": true, "ask-friend": false };
@@ -25,6 +30,14 @@ it.each([
   expect(await readZaloOffer(client(state))).toBeNull();
 });
 
+it("whoever may neither look up nor invite gets nothing of the connection, connected or not", async () => {
+  for (const state of ["connected", "lost", "expired"])
+    expect(
+      await readZaloOffer(client(row(state, { account: "acc" }), false, false)),
+      state,
+    ).toBeNull();
+});
+
 it.each(["connected", "lost"])("%s: the room of the day and the greeting", async (state) => {
   expect(await readZaloOffer(client(row(state, { account: "acc" })))).toEqual({
     state,
@@ -34,8 +47,19 @@ it.each(["connected", "lost"])("%s: the room of the day and the greeting", async
   });
 });
 
+it("whoever may look a buyer up also gets the buyers' share and their greeting; a list agent gets neither", async () => {
+  const buyerRoom = { "find-user": false, "ask-friend": true };
+  const state = row("connected", { account: "acc", buyerRoom });
+  expect((await readZaloOffer(client(state, true)))?.buyers).toEqual({
+    lookRoom: false,
+    inviteRoom: true,
+    greeting: buyerGreeting("[Tên]"),
+  });
+  expect(await readZaloOffer(client(state))).not.toHaveProperty("buyers");
+});
+
 it("whoever reads the inbox and looks nobody up: nothing to show, on the page too (row ZL-3)", async () => {
-  const admin = client(row("connected", { account: "acc" }), null);
+  const admin = client(row("connected", { account: "acc" }), false, false);
   expect(await readZaloOffer(admin)).toBeNull();
   expect(await readZaloPeople(admin)).toBeNull();
 });

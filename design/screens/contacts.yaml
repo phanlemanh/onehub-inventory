@@ -59,3 +59,13 @@ states:
   - erase-photos
   - erase-no-photos
   - erase-photos-failed
+  # Buyers (row ZL-8a, the state table of _acceptance/ket-ban-va-nhan-tin-khach/design.md).
+  - zalo-buyer-column
+  - zalo-buyer-not-from-inbox
+  - zalo-buyer-look-again
+  - zalo-buyer-merged-number
+  - zalo-buyer-locked
+  - zalo-buyer-second
+  - zalo-buyer-old-account
+  - zalo-buyer-lookups-full
+  - zalo-buyer-invites-full

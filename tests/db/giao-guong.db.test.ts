@@ -13,6 +13,7 @@ import {
   undone,
   undoneInside,
   without,
+  writtenAgain,
   type Probe,
 } from "./giao-guong-world";
 import {
@@ -306,6 +307,21 @@ const TOGETHER = [
   ["mark_same_number_for_erase #4", "mark_same_number_for_erase #6"],
 ];
 /**
+ * Seen by the case about whoever pressed, below: in the copy everybody of A is a member there too, so the questions of this case cannot
+ * tell whose member they were found to be.
+ */
+const OF_WHO_PRESSED = ["messaging_may_go_first #3"];
+/** The function that says who may write first, and those it asks since row ZL-8a. */
+const ASKED_FOR_WHO_PRESSED = new Set([
+  "messaging_may_go_first",
+  "messaging_may_reach",
+  "messaging_task_still_stands",
+  "messaging_right_holds",
+  "messaging_in_charge",
+  "messaging_keeps_a_unit",
+  "messaging_buyer_in_charge",
+]);
+/**
  * Conditions of a function that reads with the rights of whoever calls it: row security has left the other brokerage out of both
  * tables before they are asked. `heldBelow` holds that reason; what it comes to is measured in giao-doc-mot-lan.db.test.ts, by
  * somebody who keeps units in two brokerages.
@@ -338,6 +354,9 @@ const SEEN_APART = ["messaging_unsure #1"];
 /** Policies of tables the API role may not read at all: there is nobody to see them gone. */
 const NOBODY_READS = ["contact_numbers", "conversation_viewers", "number_lookups"];
 
+/** The migrations whose conditions are taken out here. */
+const OF_THESE_ROWS = /^07[4-9]_/;
+
 /** Later than A by half a minute; then earlier by a quarter of an hour, when what is tidied in time is due there and not here. */
 const OFFSETS = [30, -900];
 
@@ -369,13 +388,17 @@ describe("san kia la mot ban y het", () => {
   });
 
   it("nothing of it is told to A or changed by A, and without any one condition something is", async () => {
-    const all = await conditions(w, /^07[4-9]_/);
+    const all = await conditions(w, OF_THESE_ROWS);
     const names = all.map((c) => c.name);
+    const again = writtenAgain(OF_THESE_ROWS);
+    const here = (name: string) => !again.has(name.split(" ")[0]!);
+    const together = TOGETHER.filter((some) => some.every(here));
     const known = [
-      ...Object.keys(BESIDE_AN_ID),
-      ...TOGETHER.flat(),
-      ...Object.keys(HELD_BELOW),
-      ...SEEN_APART,
+      ...Object.keys(BESIDE_AN_ID).filter(here),
+      ...together.flat(),
+      ...OF_WHO_PRESSED.filter(here),
+      ...Object.keys(HELD_BELOW).filter(here),
+      ...SEEN_APART.filter(here),
       ...NOBODY_READS.map((t) => `${t}_read #1`),
     ];
     expect(
@@ -398,12 +421,13 @@ describe("san kia la mot ban y het", () => {
     expect(
       all.filter((c) => c.name in HELD_BELOW).map((c) => [c.name, c.text]),
       "not the conditions row security stands under",
-    ).toEqual(Object.entries(HELD_BELOW));
+      // Written again by a later row: khach-hai-san.db.test.ts takes its conditions out one by one.
+    ).toEqual(Object.entries(HELD_BELOW).filter(([name]) => here(name)));
     expect(await heldBelow(), "row security no longer answers before these").toEqual([]);
 
     const cuts = [
       ...all.filter((c) => !known.includes(c.name)).map((c) => ({ name: c.name, sql: without(c) })),
-      ...TOGETHER.map((some) => ({
+      ...together.map((some) => ({
         name: some.join(),
         sql: without(...all.filter((c) => some.includes(c.name))),
       })),
@@ -530,9 +554,10 @@ describe("san kia la mot ban y het", () => {
       );
       expect(waiting, "no message of L waits in A").toHaveLength(1);
       expect(await answers(), "a right of one brokerage counts in the other").toEqual(right);
-      // By what they compare and not by their number: a later migration may write the function anew with more in it.
-      const mine = (await conditions(w, /^079_/)).filter((c) =>
-        c.name.startsWith("messaging_may_go_first "),
+      // By what they compare and not by their number or their file: migration 084 writes the function anew, and asks part of it of the
+      // functions named here, so the same comparison goes out of every one of them at once.
+      const mine = (await conditions(w, /^\d{3}_/)).filter((c) =>
+        ASKED_FOR_WHO_PRESSED.has(c.name.split(" ")[0]!),
       );
       for (const [what, compared] of [
         ["the membership of whoever presses", /^m\.company_id/],
@@ -541,7 +566,18 @@ describe("san kia la mot ban y het", () => {
         const those = mine.filter((c) => compared.test(c.text));
         expect(those, what).not.toEqual([]);
         await undoneInside(w, async () => {
-          await owner.query(without(...those));
+          for (const body of new Set(those.map((c) => c.body)))
+            await owner.query(without(...those.filter((c) => c.body === body)));
+          // Migration 082 compares the brokerage of the session a second time, by the name of an argument.
+          if (what === "the brokerage of the session") {
+            const { body } = await one<{ body: string }>(
+              w,
+              "select pg_get_functiondef('app.messaging_may_reach(uuid, uuid, uuid)'::regprocedure) as body",
+            );
+            const second = "p_company = app.current_company_id()";
+            expect(body).toContain(second);
+            await owner.query(body.replace(second, "true"));
+          }
           expect(await answers(), `nobody misses ${what}`).not.toEqual(right);
         });
       }

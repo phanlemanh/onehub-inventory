@@ -48,7 +48,10 @@ export type NoBurst = { none: "nothing" | "not-words" | "too-old" } | { none: "w
 export const SETTLED_MS = 20_000;
 /** An older answer says nothing sure of today's price. */
 export const TOO_OLD_MS = 3 * 24 * 60 * 60 * 1000;
-/** Lines this far apart are two answers: «để 4 tỷ nhé» of last week is not said again by «alo em ơi» today. */
+/**
+ * Lines this far apart are two answers: «để 4 tỷ nhé» of last week is not said again by «alo em ơi» today.
+ * Migration 086 says the same in app.reply_all_owners.
+ */
 export const APART_MS = 24 * 60 * 60 * 1000;
 /** How far above an answer a word may still say what its numbers are. */
 const ABOVE = 20;

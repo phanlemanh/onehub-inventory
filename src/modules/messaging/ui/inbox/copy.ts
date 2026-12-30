@@ -4,17 +4,19 @@ import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { LABELS } from "@/generated/labels";
 import { formatDate, formatTime } from "@/lib/format";
 
+import { BUYER_COPY } from "../../buyer-copy";
 import type {
   CardStop,
   ChannelState,
   Closed,
+  ConversationRow,
   ConversationView,
   EntryView,
   InboxView,
   NotSentReason,
   SendBlock,
-  Sender,
 } from "../../conversation";
+import { isOnlyBuyer } from "../../places";
 import { moment } from "../copy";
 import { stoppedSentence } from "./card-copy";
 import type { Lookup } from "./use-inbox";
@@ -27,11 +29,15 @@ export const TODAY = LABELS.Today.pref;
 const OWNER = LABELS.Seller.alt[0];
 /** Whoever writes, where nobody knows whether they are an owner (row ZL-3). */
 const SOMEBODY = "Người này";
-export const whoWrites = (of: { sender?: Sender }) => (of.sender ? SOMEBODY : OWNER);
+const BUYER = "Khách";
+export const whoWrites = (of: Pick<ConversationRow, "sender" | "inCharge" | "isBuyer">) =>
+  of.sender ? SOMEBODY : isOnlyBuyer(of) ? BUYER : OWNER;
 const NOUN = LABELS.Unit.pref.toLocaleLowerCase("vi");
 const FIND = `Tìm trên ${ZALO}`;
-const WILL_WRITE = `${OWNER} nhắn tới ${OURS} thì tin hiện ở đây.`;
-const FOUND_SILENT = `Đã thấy trên ${ZALO}. ${WILL_WRITE}`;
+const willWrite = (who: string) => `${who} nhắn tới ${OURS} thì tin hiện ở đây.`;
+const WILL_WRITE = willWrite(OWNER);
+const foundSilent = (who: string) => `Đã thấy trên ${ZALO}. ${willWrite(who)}`;
+const FOUND_SILENT = foundSilent(OWNER);
 const NOT_CONNECTED = `${LABELS.Company.pref} chưa nối ${ZALO}`;
 const NO_LONGER_MINE = `Bạn không còn giữ ${NOUN} của chủ nhà này.`;
 const DAY_FULL = `${TODAY} sàn đã hết lượt tìm trên ${ZALO}.`;
@@ -134,6 +140,10 @@ export const INBOX_COPY = {
   reopen: "Mở lại",
   wroteMeanwhile: wroteMeanwhile(),
   notMarked: "Chưa đổi được trạng thái cuộc trò chuyện. Bạn thử lại.",
+  /** Of the side of a line (row ZL-8a). */
+  notPlaced: "Chưa xếp được. Bạn thử lại.",
+  moveSide: (at: string) => `Xếp lại tin lúc ${at}`,
+  sideOfMachine: "Dòng này máy tự xếp, không đổi được.",
   notResent: "Chưa gửi lại được. Bạn thử lại.",
   resentUnsure: "Chưa rõ đã gửi lại chưa. Bấm lại vẫn chỉ tính một lần.",
   answeredElsewhere: "Đã trả lời trên điện thoại của sàn thì bấm «Xong»: tin ấy không hiện ở đây.",
@@ -157,6 +167,17 @@ export const INBOX_COPY = {
   noCode: `Chưa có mã ${NOUN}`,
 } as const;
 
+/** Where the inbox speaks of buyers and of nobody else (row ZL-8a), as in the approved pictures. */
+export const BUYER_INBOX = {
+  search: "Gõ tên khách của bạn",
+  choose: "Chọn một khách để đọc tin.",
+  noMatchWhy: "Thử tên khác.",
+  others: `${BUYER} chưa có cuộc trò chuyện`,
+  foundSilent: foundSilent(BUYER),
+  willWrite: willWrite(BUYER),
+  openContacts: `Mở ${LABELS.Contact.pref}`,
+} as const;
+
 /** «Dạ còn ạ» of the box: a note's placeholder never reads as a message's. */
 export const placeholder = (pane: "reply" | "note", name: string) =>
   pane === "note" ? "Ghi cho người trong sàn…" : `${LABELS.MessageOwner.pref} cho ${name}…`;
@@ -167,6 +188,9 @@ export const talkWith = (name: string) => `${LABELS.Conversation.pref} với ${n
 /** What became of something in a conversation that is not in front of the person any more. */
 export const inTalkWith = (name: string, said: string) => `${talkWith(name)}: ${said}`;
 export const openRecord = (code: string) => `Mở hồ sơ ${code || NOUN}`;
+/** Which number of a buyer is being looked up, by its last three digits (row ZL-8a). */
+export const findingNumber = (tail: string | undefined) =>
+  tail ? `Đang tìm số đuôi ${tail.slice(-3)}…` : INBOX_COPY.finding;
 export const phoneTurn = (phones: number, turn: number) =>
   `Có ${phones} số, sẽ tìm bằng số thứ ${turn}.`;
 
@@ -255,6 +279,10 @@ const CLOSED: Record<Closed, string> = {
   "number-changed": NUMBER_CHANGED,
   "old-account": `Cuộc này thuộc số ${ZALO} trước của sàn.`,
 };
+const CLOSED_BUYER: Record<Closed, string> = {
+  "number-changed": BUYER_COPY["number-changed"],
+  "old-account": BUYER_COPY["earlier-channel"],
+};
 /**
  * Why nothing can be sent in a conversation. One that is `closed` though its owner was found in another says why first, and
  * nothing else once they have written there. Where a new lookup helps, whoever may not make one is told whom to ask.
@@ -268,8 +296,13 @@ export function blockSentence(
     wroteElsewhere,
     find,
     sender,
-  }: Pick<ConversationView, "closed" | "wroteElsewhere" | "find" | "sender"> = {},
+    ofBuyer = false,
+  }: Pick<ConversationView, "closed" | "wroteElsewhere" | "find" | "sender"> & {
+    /** They buy, and own nothing (row ZL-8a). */
+    ofBuyer?: boolean;
+  } = {},
 ): string | null {
+  const ofClosed = (why: Closed) => (ofBuyer ? CLOSED_BUYER : CLOSED)[why];
   switch (block) {
     case null:
       return null;
@@ -280,18 +313,21 @@ export function blockSentence(
     case "not-connected":
       return `${NOT_CONNECTED}. ${notConnectedSentence(channel)}`;
     case "number-changed":
+      if (ofBuyer) return ofClosed(block);
       return `${CLOSED[block]} ${find ? `Tìm lại trên ${ZALO} trước khi gửi.` : `Nhờ ${ASK_AGAIN}`}`;
     case "old-account":
       // There is no number to look them up by, and nobody knows whom to call.
       if (sender)
         return `${LABELS.Company.pref} đã đổi số ${ZALO}. ${SOMEBODY} nhắn tới số mới thì trả lời được.`;
+      if (ofBuyer) return ofClosed(block);
       return `${CLOSED[block]} Gọi chủ nhà, hoặc ${find ? `tìm lại trên ${ZALO}.` : `nhờ ${ASK_AGAIN}`}`;
     // Said by lock-copy, from the reason that comes with it.
     case "locked":
       return null;
     case "never-wrote":
-      if (!closed) return FOUND_SILENT;
-      return wroteElsewhere ? CLOSED[closed] : `${CLOSED[closed]} ${FOUND_SILENT}`;
+      if (!closed) return ofBuyer ? BUYER_INBOX.foundSilent : FOUND_SILENT;
+      if (wroteElsewhere || ofBuyer) return ofClosed(closed);
+      return `${CLOSED[closed]} ${FOUND_SILENT}`;
   }
 }
 
@@ -317,6 +353,16 @@ export const attachedSentence = (mayMerge: boolean) =>
   mayMerge
     ? `${ELSEWHERE} Gọi hỏi lại; đúng là một người thì gộp hai liên hệ.`
     : `${ELSEWHERE} Nhờ ${LABELS.TeamLead.pref} gộp hai liên hệ.`;
+/** The same for one person: a buyer has a share of their own inside the brokerage's day, which is said after it. */
+export function noFindFor(
+  inbox: Pick<InboxView, "channel" | "dayHasRoom" | "buyers"> | null,
+  ofBuyer: boolean,
+): string | null {
+  if (!inbox) return null;
+  const { channel, dayHasRoom, buyers } = inbox;
+  const usedUp = ofBuyer && buyers?.dayHasRoom === false;
+  return noFindSentence(channel, dayHasRoom) ?? (usedUp ? BUYER_COPY["no-lookups-left"] : null);
+}
 
 const LOOKUP: Record<Exclude<Lookup, "found">, string> = {
   refused: `Chưa tìm được: ${ZALO} từ chối lần tìm này.`,
@@ -327,12 +373,30 @@ const LOOKUP: Record<Exclude<Lookup, "found">, string> = {
   attached: attachedSentence(false),
   held: OTHER_PERSON,
   "day-full": DAY_FULL,
+  "buyer-day-full": BUYER_COPY["no-lookups-left"],
   forbidden: NO_LONGER_MINE,
   "signed-out": `${FRAME_COPY.sessionExpired.title}. Bạn đăng nhập lại rồi tìm.`,
   error: "Chưa tìm được. Bạn thử lại.",
 };
-export const lookupSentence = (end: Lookup, mayMerge = false) =>
-  end === "found" ? null : end === "attached" ? attachedSentence(mayMerge) : LOOKUP[end];
+/**
+ * The ends whose sentence names the owner or their units, said of a buyer (row ZL-8a); any other is said as it is. Whoever lost
+ * the buyer is told no reason, so `not-allowed` only reaches somebody who still looks after them: the contact changed while the
+ * task waited, and a new press is the way on (the owner's choice of 25/12).
+ */
+const OF_BUYER: Partial<Record<string, string>> = {
+  forbidden: BUYER_COPY["no-longer-read"],
+  "number-changed": BUYER_COPY["number-changed"],
+  attached: BUYER_COPY["second-person"],
+};
+export const buyerSentence = (why: string) => OF_BUYER[why];
+export const lookupSentence = (
+  end: Lookup,
+  { mayMerge = false, ofBuyer = false }: { mayMerge?: boolean; ofBuyer?: boolean } = {},
+) => {
+  if (end === "found") return null;
+  if (ofBuyer) return buyerSentence(end) ?? LOOKUP[end];
+  return end === "attached" ? attachedSentence(mayMerge) : LOOKUP[end];
+};
 
 export const gapSentence = ({ from, to }: NonNullable<InboxView["gap"]>, now: Date) =>
   `${OURS} mất kết nối từ ${moment(from, now)} tới ${moment(to, now)}, có thể thiếu tin.`;

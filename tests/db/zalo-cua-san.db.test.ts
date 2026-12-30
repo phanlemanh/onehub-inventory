@@ -659,9 +659,9 @@ describe("vai cua dich vu", () => {
        order by 1`);
     expect(rows.map((r) => r.door)).toEqual([
       // A stored entry changes by columns only: how a message left, never its words (hop-thu.db.test.ts).
+      // Read by columns as well since row ZL-8a: not which side of a deal an entry belongs to (khach-quyen.db.test.ts).
       "conversation_entries delete",
       "conversation_entries insert",
-      "conversation_entries select",
       "conversation_viewers delete",
       "conversation_viewers insert",
       "conversation_viewers select",
@@ -710,6 +710,8 @@ describe("vai cua dich vu", () => {
       select table_name::text as t, array_agg(column_name::text order by column_name::text) as cols
         from information_schema.columns where table_name like 'messaging%' group by 1 order by 1`);
     expect(Object.fromEntries(rows.map((r) => [r.t, r.cols]))).toEqual({
+      // Row ZL-8a: which tasks were for a buyer, for the count of the day. No name, no number, nobody's words.
+      messaging_buyer_tasks: ["company_id", "handed_over", "task_id"],
       messaging_channel_codes: [
         "channel_id",
         "company_id",

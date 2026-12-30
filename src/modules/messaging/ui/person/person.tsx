@@ -14,9 +14,10 @@ import { Item, ItemActions, ItemContent, ItemMedia, ItemTitle } from "@/componen
 import { readPhone } from "@/modules/contacts";
 import { usePermitted } from "@/modules/identity/ui";
 
-import { standing } from "../../relation";
-import { noFindSentence } from "../inbox/copy";
-import { PERSON_COPY as C, relationSentence } from "./copy";
+import { BUYER_COPY } from "../../buyer-copy";
+import { fullFor, standing } from "../../relation";
+import { findingNumber, noFindSentence } from "../inbox/copy";
+import { FULL, fromSentence, PERSON_COPY as C, relationSentence, strangerSentence } from "./copy";
 import { GreetingBox } from "./greeting-box";
 import { Locked } from "./locked";
 import { usePeople, viewOf, type Card } from "./use-people";
@@ -181,16 +182,20 @@ export function ZaloPerson({
   if (looking)
     body = (
       <Shown>
-        <Working>{C.looking}</Working>
+        <Working>{findingNumber(spot?.tail)}</Working>
       </Shown>
     );
   else if (!spoken) {
-    // Whoever has every owner of the brokerage and not this one looks at somebody who only buys.
-    if (!theirs && !live) body = everyOwner ? null : <Locked>{C.notOwner}</Locked>;
     // Nothing is known of them, not even that they are still this person's: why the press came to nothing is.
-    else if (spot?.said) body = <Shown>{spot.said}</Shown>;
+    if (spot?.said) body = <Shown>{spot.said}</Shown>;
+    else if (!theirs && !live)
+      body = everyOwner ? null : <Locked>{strangerSentence(offer)}</Locked>;
   } else {
     const { says, offers } = standing(spoken);
+    const [noLook, noInvite] = [
+      fullFor(offer, spoken, "lookRoom"),
+      fullFor(offer, spoken, "inviteRoom"),
+    ];
     const found = photo ? spot?.card : undefined;
     const same = found?.attached
       ? spoken.known === "attached"
@@ -204,11 +209,11 @@ export function ZaloPerson({
         elsewhere,
         mayMerge: permitted("mergeContacts"),
       });
-    const canLook = hasPhone && offer.lookRoom && !off;
+    const canLook = hasPhone && !noLook && !off;
     // In the list a greeting begun is written elsewhere: the button goes back to it, to the person it was begun for.
     const begun = onInvite && writing;
     const button =
-      box || writing?.sending ? null : offers === "invite" && offer.inviteRoom && !off ? (
+      box || writing?.sending ? null : offers === "invite" && !noInvite && !off ? (
         <TouchTarget phoneOnly>
           <Button
             ref={invite}
@@ -233,15 +238,16 @@ export function ZaloPerson({
         ? live
           ? C.noInvite(offer)
           : C.expired(offer.admins)
-        : offer.inviteRoom
-          ? undefined
-          : C.inviteFull;
+        : noInvite
+          ? FULL.inviteRoom[noInvite]
+          : undefined;
       next = (
         <GreetingBox
           key={box.conversationId}
           conversationId={box.conversationId}
           opened={box.opened}
           sending={Boolean(box.sending)}
+          from={fromSentence(spoken)}
           problem={box.problem}
           locked={locked}
           main={live}
@@ -261,14 +267,16 @@ export function ZaloPerson({
         ? [
             offers === "invite" &&
               !writing?.sending &&
-              (off ? C.noInvite(offer) : !offer.inviteRoom && C.inviteFull),
-            offers === "look" && !later && noFindSentence(offer, offer.lookRoom),
+              (off ? C.noInvite(offer) : noInvite && FULL.inviteRoom[noInvite]),
+            offers === "look" &&
+              !later &&
+              (noFindSentence(offer, offer.lookRoom) ?? (noLook && FULL.lookRoom[noLook])),
           ]
         : expired
           ? [!later && C.expired(offer.admins)]
           : [
-              offers === "invite" && !offer.inviteRoom && C.inviteFull,
-              hasPhone && !offer.lookRoom && !later && C.lookFull,
+              offers === "invite" && noInvite && FULL.inviteRoom[noInvite],
+              hasPhone && noLook && !later && FULL.lookRoom[noLook],
             ];
       const said = lines.filter((line) => typeof line === "string");
       if (said.length > 0) next = said.map((line) => <Locked key={line}>{line}</Locked>);
@@ -284,6 +292,10 @@ export function ZaloPerson({
         {sentence ? (
           <Shown card={card} action={button} more={next}>
             {sentence}
+            {/* Whoever wrote already is answered as they are. */}
+            {says === "asked" && spoken.buyer && !spoken.talked && !elsewhere ? (
+              <span className="block">{BUYER_COPY["invited-next"]}</span>
+            ) : null}
           </Shown>
         ) : null}
       </>
