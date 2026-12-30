@@ -111,6 +111,6 @@ Theo tiền lệ của hai hàng CI trước, không hồ sơ nào phải ghim l
 | Tệp | Được đổi gì |
 | --- | --- |
 | `tests/ci-yml-patch.test.ts` | danh sách phần đã chốt và số phần, 11 thành 15; thêm phép so với danh sách Playwright tự liệt kê |
-| `tests/ci-db-chia-phan.test.ts` | số phần 11 thành 15, số bước 13 thành 17, chuỗi trên Postgres thứ hai từ hai thành bốn phần |
+| `tests/ci-db-chia-phan.test.ts` | số phần 11 thành 15, số bước 13 thành 17, chuỗi trên Postgres thứ hai từ hai thành bốn phần; ca bấm giờ từng phần: phần đầu ngủ 5,2 giây thay cho 2,2 và mức so 5 giây thay cho 2, vẫn bắt lỗi tính giây cộng dồn |
 | `tests/ci-db.test.ts` | các ca hai nửa `bai-db` thành bốn phần, tên báo cáo bài có ảnh; thêm ca |
 | `tests/dem-giao-nhan.test.ts`, `tests/bai-do.test.ts` | các ca hai báo cáo thành bốn, mốc cảnh báo 65 thành 120; thêm ca |

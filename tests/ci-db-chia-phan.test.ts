@@ -889,13 +889,14 @@ describe("bon phan noi duoi tren Postgres thu hai (HP-5) (ML-7)", () => {
 
   it("each part has its own log, result line and seconds", () => {
     const d = world();
-    const r = run(d, { SLEEP: "0.1", SLEEP_CACH_LY_BAI_DB: "2.2" });
+    const r = run(d, { SLEEP: "0.1", SLEEP_CACH_LY_BAI_DB: "5.2" });
     const seconds = (ten: string) =>
       Number(
         new RegExp(`^ci-db-chia-phan: ${ten} đạt \\(mã 0, (\\d+) giây\\)$`, "m").exec(r.text)?.[1],
       );
-    expect(seconds("cach-ly-bai-db")).toBeGreaterThanOrEqual(2);
-    expect(seconds("bai-db-1")).toBeLessThan(2);
+    expect(seconds("cach-ly-bai-db")).toBeGreaterThanOrEqual(5);
+    // A part whose seconds were counted from the start of the chain would read 5 or more.
+    expect(seconds("bai-db-1")).toBeLessThan(5);
     for (const ten of DB_PARTS)
       expect(readFileSync(join(d, "out/nhat-ky", `${ten}.log`), "utf8")).toContain(
         `phan ${ten}: dong nhat ky`,
