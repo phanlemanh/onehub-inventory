@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [api, ui]
 screens: []
-status: verified
+status: signed-off
 design_doc: _acceptance/trang-cu-khong-ghi-nham/design.md
 approved_by: phanlemanh@gmail.com
 approved_at: 2026-12-30T13:56:57Z
@@ -90,3 +90,18 @@ Không đổi quyền hay đường vào của vai nào, không màn mới.
 - AC-5: bài đơn vị cho lớp gắn dấu và đường tải ảnh.
 - AC-6, AC-7, AC-8, AC-11: hai trang trình duyệt có Postgres, đọc cả màn lẫn bảng dữ liệu. Chạy trên bản dựng thật (`next build` rồi `next start`), không phải `next dev`. Ca nào đòi hộp báo (gõ sau khi đổi; mọi ca khi tin bị chặn) phải thấy đúng một lời ghi rời trang và bị từ chối; không có lời ghi nào thì bài ĐỎ. Ca gõ trước mà tin tới được chỉ đòi không dòng mới ở cả hai sàn và không câu báo thành công; chữ mất không làm bài đỏ, và ca này không được tính là bằng chứng máy chủ từ chối. Đối chứng «không đổi phiên» phải ghi được, kể cả ngắt Zalo.
 - Bản phá: bỏ phép so ở từng cửa trong ba cửa (`actionDoor`, thành viên, bàn giao), so mỗi mã sàn mà bỏ mã người, bỏ lớp gắn dấu. Mỗi bản phải đỏ đúng câu; bản bỏ phép so ở `actionDoor` và bản bỏ lớp gắn dấu phải làm đỏ cả «Thêm khách», «Thêm căn» lẫn «Ngắt Zalo».
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-31:
+  - Ngoài-1: bảng kê tệp của các phép đo cửa ghi còn thiếu, nên lần sửa sau có thể dùng lại kết quả cũ.
+  - Ngoài-2: luật mới cho mọi cửa ghi chưa có trang quyết định trong wiki (bản nháp giữ số 0115).
+  - Ngoài-3: phép so dấu viết ở hai chỗ, hôm nay cho cùng kết quả; đổi một chỗ thì Hộp thư có thể lệch.
+  - Ngoài-6: bài hai trang chưa chứng minh nó nghe được câu báo thành công.
+  - Ngoài-7: phép tháo lớp chặn trên trình duyệt chưa ghim lý do đỏ.
+  - Ngoài-8: bài đọc từ trang cũ chỉ đo «không bị từ chối», chưa đo nội dung.
+  - Ngoài-9: bài canh chưa bắt hết các cách một cửa tự nói «hết phiên»; sót thì có ngày hộp báo hiện sai.
+  - Ngoài-10: bài đo nhật ký chưa chứng minh nó thu được dòng nào.
+  - Ngoài-11: chưa có bài quét cách gửi mới không đi qua đường gắn dấu.
+  - Ngoài-12: bộ đếm «tên công ty mới đứng cạnh dữ liệu cũ» chưa từng được thấy tăng.
+  - Ngoài-13: phép đúng khuôn màn (E14) chưa chứng minh nó đỏ được.
+- Ngoài-5 (đang nạp Excel mà đổi công ty ngay trên trang) mở hợp đồng mới sau phát hành; số đo ở `evidence/do-nap-excel.md`.
+- Chữ ký ngày 2026-12-31 không phải lời cho đẩy nhánh lên GitHub: câu ấy hỏi riêng trên thẻ và chưa có lời.
+- Làn máy trước chữ ký ngày 2026-12-31 là phép chỉ đọc `pr-san-sang.mjs --chi-xet`, không phải `repin-lane`: lúc ấy khoá máy chấm đang dùng cho hàng khác.

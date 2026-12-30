@@ -8,7 +8,7 @@ verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: 903264bd7d7a1c93096baa6c31ad054694c24a68
-human_signoff:
+human_signoff: phanlemanh@gmail.com 2026-12-31
 ---
 
 # Evidence Report: trang-cu-khong-ghi-nham
