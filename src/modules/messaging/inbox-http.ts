@@ -4,14 +4,16 @@ import { z } from "zod";
 
 import type { ActionName } from "@/modules/identity";
 import type { DbClient, DbPool, DoorError, OpenedDoor } from "@/modules/identity/server";
+import type { PublicWords } from "@/modules/sharing";
 
+import { readCard, sendPressed } from "./card-store";
 import {
   addNote,
+  findForConversation,
   findOwner,
   markConversation,
   readConversation,
   readInbox,
-  sendMessage,
 } from "./conversation-store";
 import { errorCode } from "./service-http";
 import { LIMITS } from "./service-protocol";
@@ -27,11 +29,16 @@ export interface InboxDeps {
   ): Promise<T>;
 }
 
-type OfOne = (req: Request, id: string) => Promise<Response>;
+export type OfOne = (req: Request, id: string) => Promise<Response>;
 export type InboxHandlers = {
   list(req: Request): Promise<Response>;
   open: OfOne;
-  send: OfOne;
+  /** By its own id: the only address of a conversation with somebody unknown. */
+  read: OfOne;
+  /** `words`: how a card names things; without them a message with a card fails (row ZL-7). */
+  send(req: Request, id: string, words?: PublicWords): Promise<Response>;
+  /** The card of one unit, to look at before it goes (row ZL-7). */
+  card(req: Request, id: string, listing: string, words: PublicWords): Promise<Response>;
   note: OfOne;
   mark: OfOne;
   find(req: Request): Promise<Response>;
@@ -49,32 +56,71 @@ const STATUS = {
 type Problem = keyof typeof STATUS;
 const error = (code: Problem) => Response.json({ error: code }, { status: STATUS[code] });
 
-const refused = (why: unknown) => Response.json({ error: "conflict", why }, { status: 409 });
+const refused = (why: unknown, more: object = {}) =>
+  Response.json({ error: "conflict", why, ...more }, { status: 409 });
 
-const Id = z.uuid();
+export const Id = z.uuid();
 const Seq = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
-const Written = z.strictObject({
+/** Half of a pair of characters cannot be stored. */
+export const storable = (text: string) => text.replace(/\p{Surrogate}/gu, "\uFFFD");
+export const Written = z.strictObject({
   requestId: Id,
   text: z
     .string()
     .max(LIMITS.sendChars)
     .refine((text) => text.trim() !== "" && !text.includes("\u0000"))
-    // Half of a pair of characters cannot be stored.
-    .transform((text) => text.replace(/\p{Surrogate}/gu, "\uFFFD")),
+    .transform(storable),
 });
+/**
+ * Sent again, a message names the one it repeats: the unit it asks about is copied from there (row ZL-5). With the card of a
+ * unit it says which text was looked at, never the text, and needs no words of its own (row ZL-7).
+ */
+const Sent = z.union([
+  Written.extend({ again: Id.optional() }),
+  z.strictObject({
+    requestId: Id,
+    text: z
+      .string()
+      .max(LIMITS.sendChars)
+      .refine((text) => !text.includes("\u0000"))
+      .transform(storable),
+    card: z.strictObject({ listingId: Id, digest: z.string().regex(/^[0-9a-f]{64}$/) }),
+  }),
+]);
 const Marked = z.strictObject({ status: z.enum(["open", "done"]), seenSeq: Seq });
-const Find = z.strictObject({ requestId: Id, contactId: Id, phone: z.number().int().min(0) });
+const Find = z.union([
+  z.strictObject({ requestId: Id, contactId: Id, phone: z.number().int().min(0) }),
+  z.strictObject({ requestId: Id, conversationId: Id }),
+]);
 const Page = z.object({
   conversation: z.string().optional(),
   before: z.coerce.number().pipe(Seq).optional(),
 });
-const Nothing = z.unknown();
+/** Whom a search goes over; any other word asks for nothing more. */
+const Listed = z.object({ owners: z.literal("all").optional().catch(undefined) });
+export const Nothing = z.unknown();
 
-const json = (req: Request) => req.json().catch(() => undefined);
-const query = async (req: Request) => Object.fromEntries(new URL(req.url).searchParams);
-const nothing = async () => undefined;
+export const json = (req: Request) => req.json().catch(() => undefined);
+export const query = async (req: Request) => Object.fromEntries(new URL(req.url).searchParams);
+export const nothing = async () => undefined;
 
-export function createInboxHandlers(deps: InboxDeps): InboxHandlers {
+/** Who asks, and from a tab of their own; or the answer that refuses them. */
+export async function entered(
+  deps: InboxDeps,
+  req: Request,
+  action: ActionName,
+  id: string | null,
+): Promise<OpenedDoor | Response> {
+  const door = await deps.door(req, action);
+  if (typeof door === "string") return error(door);
+  const drawnFor = req.headers.get(TAB_OWNER);
+  if (drawnFor !== null && drawnFor !== tabOwner(door.ctx.userId, door.ctx.companyId))
+    return refused(ANOTHER_OWNER);
+  return id !== null && !Id.safeParse(id).success ? error("not-found") : door;
+}
+
+/** One door of a person: who, then the body, then one transaction; `what` names it in the log. */
+export function personDoor(deps: InboxDeps, what: string) {
   const handler =
     <Body>(
       action: ActionName,
@@ -89,12 +135,8 @@ export function createInboxHandlers(deps: InboxDeps): InboxHandlers {
     ) =>
     async (req: Request, id: string | null): Promise<Response> => {
       try {
-        const door = await deps.door(req, action);
-        if (typeof door === "string") return error(door);
-        const drawnFor = req.headers.get(TAB_OWNER);
-        if (drawnFor !== null && drawnFor !== tabOwner(door.ctx.userId, door.ctx.companyId))
-          return refused(ANOTHER_OWNER);
-        if (id !== null && !Id.safeParse(id).success) return error("not-found");
+        const door = await entered(deps, req, action, id);
+        if (door instanceof Response) return door;
         const parsed = body.safeParse(await read(req));
         if (!parsed.success) return error("bad-request");
         const result = await deps.withCompany(door.pool, door.ctx, (client) =>
@@ -102,16 +144,26 @@ export function createInboxHandlers(deps: InboxDeps): InboxHandlers {
         );
         if (typeof result === "string") return error(result);
         // Refused by a rule of the conversation or of the day: the screen says which one.
-        if ("refused" in result) return refused(result.refused);
+        if ("refused" in result) {
+          const { refused: why, ...more } = result;
+          return refused(why, more);
+        }
         return Response.json(result, { headers: { "cache-control": "no-store" } });
       } catch (err) {
-        console.error("[messaging] inbox call failed:", errorCode(err));
+        console.error(`[messaging] ${what} call failed:`, errorCode(err));
         return error("server-error");
       }
     };
-  const list = handler("viewConversations", nothing, Nothing, (client) => readInbox(client));
+  return handler;
+}
+
+export function createInboxHandlers(deps: InboxDeps): InboxHandlers {
+  const handler = personDoor(deps, "inbox");
+  const list = handler("viewConversations", query, Listed, (client, _id, of) =>
+    readInbox(client, of),
+  );
   const find = handler("findOwnerOnZalo", json, Find, (client, _id, body) =>
-    findOwner(client, body),
+    "conversationId" in body ? findForConversation(client, body) : findOwner(client, body),
   );
   const open = handler("viewConversations", query, Page, readConversation);
   return {
@@ -121,7 +173,17 @@ export function createInboxHandlers(deps: InboxDeps): InboxHandlers {
       const named = new URL(req.url).searchParams.get("conversation");
       return open(req, named === null || Id.safeParse(named).success ? id : named);
     },
-    send: handler("sendMessage", json, Written, sendMessage),
+    read: handler("viewConversations", query, Page.omit({ conversation: true }), (client, id, of) =>
+      readConversation(client, null, { ...of, conversation: id }),
+    ),
+    send: (req, id, words) =>
+      handler("sendMessage", json, Sent, (client, talk, body, who) =>
+        sendPressed(client, who, talk, body, words),
+      )(req, id),
+    card: (req, id, listing, words) =>
+      handler("attachUnitCard", nothing, Nothing, async (client, talk, _body, who) =>
+        Id.safeParse(listing).success ? readCard(client, who, talk, listing, words) : "not-found",
+      )(req, id),
     note: handler("addInternalNote", json, Written, (client, id, body, who) =>
       addNote(client, who, id, body),
     ),

@@ -1,0 +1,177 @@
+{
+ "feature_plain": "Ở mọi nơi có số của chủ nhà, Đầu chủ bấm «Tìm trên Zalo» để thấy đúng người, rồi tự bấm gửi một lời mời kết bạn từ Zalo của sàn. Mỗi lần một người.",
+ "will_do": [
+  {
+   "id": "AC-1",
+   "p": "Sẽ cho tìm ở bốn lối: lúc đang ghi chủ nhà, ở chủ nhà đã ghi, ở hồ sơ liên hệ và ở bảng Liên hệ. Tên và ảnh trên Zalo hiện ngay dưới số trong 10 giây."
+  },
+  {
+   "id": "AC-3",
+   "p": "Sẽ cho sửa lời chào rồi bấm gửi, ở Liên hệ, Bảng hàng và Hộp thư. Mỗi lần bấm ra đúng một lời mời, tới đúng người."
+  },
+  {
+   "id": "AC-4",
+   "p": "Sẽ ghi «Đã mời kết bạn», ngày và người mời. Đồng nghiệp cùng giữ căn của chủ nhà ấy đều thấy, và 30 ngày sau mới mời lại được."
+  },
+  {
+   "id": "AC-5",
+   "p": "Sẽ nói đúng sự thật ở mọi kết cục: đã là bạn, họ đã mời trước, Zalo từ chối, mất kết nối, chưa rõ đã đi chưa."
+  },
+  {
+   "id": "AC-7",
+   "p": "Sẽ chỉ cho Đầu chủ dùng, với chủ nhà của căn mình đang giữ, đúng người đọc được tin của họ trong Hộp thư. Sàn khác không thấy gì, kể cả khi ghi cùng một số."
+  },
+  {
+   "id": "AC-10",
+   "p": "Sẽ dùng được trên điện thoại và máy tính, nền sáng và tối, bằng cả bàn phím, cùng một bộ chữ ở mọi nơi."
+  },
+  {
+   "id": "AC-11",
+   "p": "Sẽ thử với hai số Zalo thật của chủ kho trước khi trình kết quả."
+  },
+  {
+   "id": "AC-12",
+   "p": "Sẽ có cột «Zalo» ở bảng Liên hệ cho biết ai chưa tìm, chưa kết bạn, đã mời; lọc rồi đi lần lượt từng người."
+  }
+ ],
+ "wont_do": [
+  {
+   "id": "AC-2",
+   "p": "Sẽ KHÔNG làm mất chữ đang gõ khi Zalo không thấy, từ chối, chậm hay mất kết nối; vẫn lưu được chủ nhà như thường."
+  },
+  {
+   "id": "AC-6",
+   "p": "Sẽ KHÔNG hiện gì thêm khi sàn chưa nối Zalo: hai màn y như hôm nay."
+  },
+  {
+   "id": "AC-8",
+   "p": "Sẽ KHÔNG lưu tên, ảnh trên Zalo hay lời chào. Có lưu mã người dùng Zalo của chủ nhà và điều biết gần nhất về họ; họ yêu cầu xoá thì mất cùng lúc."
+  },
+  {
+   "id": "AC-9",
+   "p": "Sẽ KHÔNG có lối nào tìm hay mời nhiều người một lần, hẹn giờ, hay máy tự mời; thêm một lối như vậy thì máy báo lỗi."
+  },
+  {
+   "id": "OOS-1",
+   "p": "Không tự tìm khi vừa gõ xong số, không tìm hay mời nhiều người một lần, không tự nhắc."
+  },
+  {
+   "id": "OOS-2",
+   "p": "Chưa có cho Trưởng nhóm, khách mua, người chưa là chủ căn nào, và trong lúc Nạp tệp."
+  },
+  {
+   "id": "OOS-3",
+   "p": "Chưa có «Kết bạn» ở cuộc đã có tin trong Hộp thư: mời ở hồ sơ."
+  },
+  {
+   "id": "OOS-4",
+   "p": "Chưa nhắn tin ở đây: đó là Hộp thư. Mời hay nhắn từ màn Hôm nay, nhắc người chưa trả lời: để hàng sau."
+  },
+  {
+   "id": "OOS-5",
+   "p": "Chưa có câu mẫu dùng chung của sàn, chưa có nhật ký từng lần tiếp cận."
+  },
+  {
+   "id": "OOS-6",
+   "p": "Chủ nhà có nhiều số thì chỉ tìm số đầu."
+  },
+  {
+   "id": "OOS-7",
+   "p": "Không lấy tên trên Zalo điền vào tên chủ nhà."
+  },
+  {
+   "id": "OOS-8",
+   "p": "Chưa cho từng sàn tự đổi trần mỗi ngày."
+  },
+  {
+   "id": "OOS-9",
+   "p": "Chưa rút lại được lời mời, chưa báo khi họ đồng ý."
+  }
+ ],
+ "scope_plain": "Hàng này chạm màn Liên hệ, phần «Chủ nhà» của Bảng hàng và Hộp thư, mỗi lần một người.",
+ "coverage_plain": [
+  {
+   "i": 0,
+   "p": "Bốn lối tìm và ba nơi mời đều có tiêu chí; Hôm nay, Nạp tệp và khách mua nằm ngoài, có ghi rõ."
+  },
+  {
+   "i": 1,
+   "p": "Số đang gõ, số vốn đã có trong sàn, số đã ghi, nhiều số, số vừa sửa, số ghi sai: đều có tiêu chí."
+  },
+  {
+   "i": 2,
+   "p": "Mọi kết quả tìm có câu riêng trên màn, kể cả khi Zalo không nói rõ."
+  },
+  {
+   "i": 3,
+   "p": "Mọi kết cục của lời mời có câu riêng trên màn."
+  },
+  {
+   "i": 4,
+   "p": "Sáu tình trạng nối Zalo của sàn, kể cả đổi sang số khác."
+  },
+  {
+   "i": 5,
+   "p": "Bốn vai, người kiêm hai vai, người đã hết vai, người của sàn khác, và bốn loại người không mời được."
+  },
+  {
+   "i": 6,
+   "p": "Năm chỗ dữ liệu cá nhân có thể lọt ra, cả lúc dịch vụ nối Zalo đã dừng."
+  },
+  {
+   "i": 7,
+   "p": "Lưu lúc đang tìm, ngay sau khi mời, khi đóng trang, ngày 29, ngày 31; và khi liên hệ được sửa số, gộp, xoá hay ghi lại ở chỗ khác."
+  },
+  {
+   "i": 8,
+   "p": "Mở bảng, lọc, sắp xếp, sang người kế, hai dòng cùng rời bảng, đổi bộ lọc khi hồ sơ còn mở."
+  },
+  {
+   "i": 9,
+   "p": "Bốn khổ màn, sáng và tối. Mã trả lời của Zalo mới lấy từ thư viện; lần thử thật chỉ đối chứng bốn kết quả chính."
+  }
+ ],
+ "gap_probe_plain": [
+  {
+   "i": 0,
+   "p": "Người đã thấy trên Zalo từ trước mà không có nút mời; nay mời được ngay."
+  },
+  {
+   "i": 1,
+   "p": "Máy có thể kéo nhầm cuộc trò chuyện của đồng nghiệp; nay chỉ chuyển khi liên hệ cũ đã bị xoá hay đã bỏ số ấy. (Sửa 24/12, sau khi duyệt, theo lời chủ kho «Không giữ dấu»: chỉ chuyển khi liên hệ cũ đã bị xoá; liên hệ cũ chỉ bỏ số thì cuộc ở lại.)"
+  },
+  {
+   "i": 2,
+   "p": "Gộp hai liên hệ rồi mà màn vẫn đòi gộp; nay hết."
+  },
+  {
+   "i": 3,
+   "p": "Trang chưa nói máy tự chuyển cả cuộc trò chuyện; nay có một dòng riêng."
+  },
+  {
+   "i": 4,
+   "p": "Người kiêm hai vai, và người đã hết vai mà còn đứng tên căn, thì chưa có luật; nay có."
+  },
+  {
+   "i": 5,
+   "p": "Tìm lại mà không thấy thì hồ sơ và cột nói hai điều; nay nói một điều."
+  },
+  {
+   "i": 6,
+   "p": "Chuyển người Zalo thì mất dấu «Đã mời»; nay dấu đi theo."
+  },
+  {
+   "i": 7,
+   "p": "Phép kiểm chủ nhà có hai số không chạy được đúng như viết; đã sửa."
+  },
+  {
+   "i": 8,
+   "p": "Bốn chỗ nhỏ trong phép kiểm; đã sửa."
+  },
+  {
+   "i": 9,
+   "p": "Vài câu trên trang chưa đủ hoặc khó đọc; đã viết lại."
+  }
+ ],
+ "decisions": []
+}

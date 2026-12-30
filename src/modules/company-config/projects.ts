@@ -353,6 +353,29 @@ export async function resolveProject(
   c: DbClient,
   choice: ProjectChoice,
 ): Promise<ResolvedProject | ProjectRefused> {
+  const stands = await standingProject(c, choice);
+  if (stands) return stands;
+  // Only a new name is left unanswered, and it reads as one.
+  const name = projectName((choice as { newSubdivisionName: string }).newSubdivisionName)!;
+  const key = projectNameKey(name);
+  await c.query(
+    `insert into company_pending_subdivisions (company_id, name, name_key)
+     values (app.current_company_id(), $1, $2)
+     on conflict (company_id, name_key) where retired_at is null do nothing`,
+    [name, key],
+  );
+  const own = (await ownProject(c, "name_key", key))!;
+  return decided(own) ?? { pendingSubdivisionId: own.id };
+}
+
+/**
+ * The project a choice leads to as things stand, by the same rules and with nothing written: null for a name no project
+ * has. What a person SAW is asked for this way (row NQ-B): a project that is gone is not made again by asking for it.
+ */
+export async function standingProject(
+  c: DbClient,
+  choice: ProjectChoice,
+): Promise<ResolvedProject | ProjectRefused | null> {
   if ("subdivisionKey" in choice)
     return (await isOffered(c, choice.subdivisionKey))
       ? { subdivisionKey: choice.subdivisionKey }
@@ -368,14 +391,5 @@ export async function resolveProject(
   const key = projectNameKey(name);
   const had = await ownProject(c, "name_key", key);
   const known = (had && decided(had)) ?? (await inCatalog(c, key));
-  if (known) return known;
-  if (had) return { pendingSubdivisionId: had.id };
-  await c.query(
-    `insert into company_pending_subdivisions (company_id, name, name_key)
-     values (app.current_company_id(), $1, $2)
-     on conflict (company_id, name_key) where retired_at is null do nothing`,
-    [name, key],
-  );
-  const own = (await ownProject(c, "name_key", key))!;
-  return decided(own) ?? { pendingSubdivisionId: own.id };
+  return known ?? (had ? { pendingSubdivisionId: had.id } : null);
 }

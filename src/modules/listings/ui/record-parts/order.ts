@@ -9,6 +9,9 @@ import { CallMode, type CallModeProps } from "./call-mode";
 
 /** Whether the record of a listing is in its call mode (row 14a): the frame reads the slot's state through this door. */
 export { useCallModeOf } from "./call-mode-store";
+/** The draft and how it opened, with the rule that says whether closing it would lose something (row NQ-C). */
+export { draftTyped } from "./draft-rules";
+export { resetDraft, useDraft, useDraftStart } from "./draft-state";
 import { useConfirmAction } from "./confirm";
 import { DraftOffer } from "./draft-offer";
 import { DRAFT_SAVE_FILLED, useDraftSave } from "./draft-save";
@@ -25,6 +28,7 @@ import { RecordPhotoManager } from "./photo-manager";
 import { RecordPhotos } from "./photos";
 import { RecordQuickEdit, useQuickEdit, type QuickEdit } from "./quick-edit";
 import { RecordReadyLabel, useReadyAction } from "./ready";
+import { RecordUnread } from "./record-unread";
 import { RecordReuse } from "./reuse";
 import type { DraftPartProps, RecordAction, RecordMenuItem, RecordPartProps } from "./types";
 
@@ -152,6 +156,13 @@ export const RECORD_CALL_MODE: {
   row: "14a";
   Component: ComponentType<CallModeProps>;
 } = { slot: "record-call-mode", row: "14a", Component: CallMode };
+
+/** Row hom-nay-dung-khung-chung: in place of the reading parts, where the page could not read the unit's record. */
+export const RECORD_UNREAD: {
+  slot: "record-unread";
+  row: "hom-nay-dung-khung-chung";
+  Component: ComponentType;
+} = { slot: "record-unread", row: "hom-nay-dung-khung-chung", Component: RecordUnread };
 
 /**
  * Row 18d (nhan-can-va-doi-nguoi-giu): the foot of an open unit nobody keeps (the claim button for a person who may

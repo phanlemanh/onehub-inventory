@@ -51,11 +51,18 @@ describe("sua-go-xoa-du-lieu-mo-hinh", () => {
     // removed contact of a number, not the newest alone (045's function is gone), and the same-number mark before an erase.
     // Row 18f (G-1812-62): the read-only GET of the same path asks whether the contact was erased, behind this door.
     expect(a.doors).toEqual({
-      api: ["POST /api/v1/contacts/[id]/erase", "GET /api/v1/contacts/[id]/erase"],
+      api: [
+        "POST /api/v1/contacts/[id]/erase",
+        "GET /api/v1/contacts/[id]/erase",
+        // Row ZL-7: which photos the person sent go and which stay, read-only, behind this door too.
+        "GET /api/v1/messaging/contacts/[id]/photos",
+      ],
       db: [
         "function app.erase_contact(uuid, integer, date)",
         "function app.removed_contacts_for_phone(text)",
         "function app.mark_same_number_for_erase(uuid, text, date)",
+        // Row ZL-7: which photos a removed contact sent, asked before the erase (the owner's word of 2026-12-26).
+        "function app.photo_keys_of_removed_contact(uuid)",
       ],
     });
   });

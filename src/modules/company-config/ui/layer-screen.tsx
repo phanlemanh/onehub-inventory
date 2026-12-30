@@ -1,13 +1,29 @@
 "use client";
 
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
-import { customColumn, typedColumn, type TypedColumn } from "@/components/candidate/column-kind";
+import {
+  customColumn,
+  typedColumn,
+  valueColumn,
+  type TypedColumn,
+  type ValueTone,
+} from "@/components/candidate/column-kind";
 import { DataRegion, type GridRow, type RegionStatus } from "@/components/candidate/data-region";
+import type { GridView } from "@/components/candidate/grid-view";
 import type { RecordAction } from "@/components/candidate/row-actions";
+import {
+  StateMenu,
+  countByState,
+  filtersWithState,
+  focusStateMenu,
+  litStateOf,
+} from "@/components/candidate/state-menu";
+import { useWayBack } from "@/components/candidate/way-back";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { notifyResult } from "@/components/templates/notify";
 import { PageHeader } from "@/components/templates/page-header";
+import { usePlaceChange } from "@/components/templates/app-shell/place-change";
 import { Button } from "@/components/ui/button";
 import type { ConceptCode } from "@/generated/labels";
 import { PermittedAction, usePermitted } from "@/modules/identity/ui";
@@ -16,15 +32,22 @@ import { label } from "../index";
 import { STANDARD_VALUE_SETS, type FieldKind } from "../rules";
 import type { CompanyLayer } from "../layer-types";
 
-import { useAssignPick } from "./assign-project";
+import { useAssignPick, type AssignDraft } from "./assign-project";
 import { LAYER_COPY as C, PART_TITLE, type ForcedState, type GridPart } from "./copy";
 import { useLayerCellEdit } from "./layer-cell-edit";
+import { MATCH_STATES, matchStateFrom, writeMatchAddress, type MatchState } from "./match-address";
 import {
   AliasDialog,
   FieldDialog,
   LabelDialog,
   LAYER_API,
   RenameDialog,
+  useLayerSends,
+  type AliasDraft,
+  type FieldDraft,
+  type LabelDraft,
+  type LayerSends,
+  type RenameDraft,
   send,
   type SpellingField,
 } from "./layer-dialogs";
@@ -96,6 +119,21 @@ function spellingFields(layer: CompanyLayer): SpellingField[] {
   ];
 }
 
+/** Row NQ-C, AC-5: a pending unit's state is a code; the words are the screen's, the colour is the code's. */
+const STATE_FIELD = "custom.state" as const;
+const STATE_WORDS: Record<MatchState, string> = { waiting: C.waiting, matched: C.matchedState };
+const STATES = MATCH_STATES.map((value) => ({ value, label: STATE_WORDS[value] }));
+const STATE_COLUMN: TypedColumn = {
+  ...valueColumn({
+    field: STATE_FIELD,
+    header: C.col.state,
+    kind: "text",
+    valueLabels: STATE_WORDS,
+  }),
+  valueTones: { waiting: "waiting", matched: "done" } satisfies Record<MatchState, ValueTone>,
+  filterBy: { as: "choice", order: MATCH_STATES },
+};
+
 /** Columns and rows of one part, in the words of the screen. */
 function partGrid(
   part: GridPart,
@@ -148,13 +186,13 @@ function partGrid(
           typedColumn({ field: "PendingUnit.rawCode", header: C.col.code }),
           // Row NT-G: the project the unit belongs to, by its name; empty until someone gives it one.
           typedColumn({ field: "PendingUnit.subdivisionKey", header: C.col.project }),
-          customColumn({ code: "state", header: C.col.state, kind: "text" }),
+          STATE_COLUMN,
         ],
         rows: layer.pendingUnits.map((p) => ({
           id: p.id,
           "PendingUnit.rawCode": p.rawCode,
           "PendingUnit.subdivisionKey": p.subdivisionName ?? p.subdivisionKey,
-          "custom.state": p.matchedAt ? C.matchedState : C.waiting,
+          [STATE_FIELD]: (p.matchedAt ? "matched" : "waiting") satisfies MatchState,
         })),
       };
     case "templates":
@@ -177,6 +215,18 @@ type Load = { kind: "loading" } | { kind: "error" } | { kind: "ready"; layer: Co
 /** An edit dialog opened from a row's «…»: which part, which row. */
 type Editing = { part: GridPart; id: string } | null;
 
+/** The way back to each kind of box this screen opens, once it was left and its save failed (way-back.ts). */
+function useLayerWays() {
+  return {
+    labels: useWayBack<LabelDraft>(),
+    fields: useWayBack<FieldDraft>(),
+    aliases: useWayBack<AliasDraft>(),
+    templates: useWayBack<RenameDraft>(),
+    assign: useWayBack<AssignDraft>(),
+  };
+}
+type LayerWays = ReturnType<typeof useLayerWays>;
+
 /**
  * The company layer screen (row 7e, shape A): the screen's title heads the page, and the part chosen in the App Shell's second column fills the content
  * area as one grid, with its add button at the head and «…» at the end of each row, each through the permission
@@ -186,24 +236,63 @@ export function CompanyLayerScreen({
   part,
   concepts,
   forced: forcedAtOpen,
+  match,
 }: {
   part: GridPart;
   /** The concepts a company may give its own words. */
   concepts: readonly string[];
   /** A region state a development build opens with `?state=`, as the inventory does; never set in production. */
   forced?: ForcedState | undefined;
+  /** Pending units only: the state the address filters on (`?match=`); a word it does not know filters nothing. */
+  match?: string | undefined;
 }) {
   const [load, setLoad] = useState<Load>({ kind: "loading" });
   // «Thử lại» and «Tải lại» drop a forced state, as the inventory does: the next read is a real one.
   const [forced, setForced] = useState<ForcedState | undefined>(forcedAtOpen);
   const [tick, setTick] = useState(0);
+  // A read after a cut line keeps what is on screen when it fails too (row NQ-B).
+  const quiet = useRef(false);
   const [editing, setEditing] = useState<Editing>(null);
   const reload = useCallback(() => setTick((t) => t + 1), []);
+  // Row NQ-C, AC-5: the state button is the grid's own filter on the state column seen another way, as on the inventory.
+  // A pick reopens the grid (its key holds `picked`) on the same arrangement with that one filter changed.
+  const byState = part === "pending-units";
+  const [opening, setOpening] = useState(() => {
+    const state = byState ? matchStateFrom(match) : null;
+    return state ? filtersWithState({}, STATE_FIELD, state) : {};
+  });
+  const [view, setView] = useState<GridView | null>(null);
+  const [picked, setPicked] = useState<{ n: number; view?: GridView }>({ n: 0 });
+  // Pressing the open entry again opens the part afresh, as on the inventory: its address names no state then.
+  const { reopened } = usePlaceChange();
+  const [openedAt, setOpenedAt] = useState(reopened);
+  if (openedAt !== reopened) {
+    setOpenedAt(reopened);
+    if (byState) {
+      setOpening({});
+      setView(null);
+      setPicked((p) => ({ n: p.n + 1 }));
+    }
+  }
+  const filters = view?.filters ?? opening;
+  const lit = litStateOf(filters, STATE_FIELD, MATCH_STATES);
+  useEffect(() => {
+    if (byState && view) writeMatchAddress(lit === "several" ? null : lit);
+  }, [byState, view, lit]);
+  // The button the keyboard was on goes with the reopened grid; the new one takes it once that grid stands.
+  const pickedNow = useRef(false);
+  useEffect(() => {
+    if (!pickedNow.current) return;
+    pickedNow.current = false;
+    focusStateMenu();
+  }, [picked]);
 
   useEffect(() => {
     // A forced loading state stays loading: nothing is read.
     if (forced === "loading") return;
     let alive = true;
+    const keep = quiet.current;
+    quiet.current = false;
     fetch(LAYER_API, { cache: "no-store" })
       .then(async (res) => {
         if (!res.ok) throw new Error(String(res.status));
@@ -211,7 +300,7 @@ export function CompanyLayerScreen({
       })
       .then(
         (layer) => alive && setLoad({ kind: "ready", layer }),
-        () => alive && setLoad({ kind: "error" }),
+        () => alive && !keep && setLoad({ kind: "error" }),
       );
     return () => {
       alive = false;
@@ -222,12 +311,20 @@ export function CompanyLayerScreen({
     notifyResult({ message });
     reload();
   };
+  const reread = () => {
+    quiet.current = true;
+    reload();
+  };
   const title = label(PART_TITLE[part]);
   // Every place of the settings entry heads Settings › <place> (row IA-1, design/ia.md rule T-3).
   const screenTitle = label("Settings");
   const layer = load.kind === "ready" ? load.layer : null;
 
-  const head = headButton(part, layer, concepts, done);
+  // The dialogs and the cells write the same rows: one record of what is on its way.
+  const sends = useLayerSends(layer, reread);
+
+  const ways = useLayerWays();
+  const head = headButton(part, layer, concepts, done, ways);
   const permitted = usePermitted();
   const loaded: RegionStatus =
     load.kind === "loading" ? "loading" : load.kind === "error" ? "error" : "ready";
@@ -250,6 +347,8 @@ export function CompanyLayerScreen({
     rowIds: grid.rows.map((r) => r.id),
     unitWord: label("Unit").toLocaleLowerCase("vi"),
     done,
+    way: ways.assign,
+    reread,
   });
 
   const rowActions = (row: GridRow): RecordAction[] => {
@@ -288,6 +387,7 @@ export function CompanyLayerScreen({
       <PageHeader title={screenTitle} action={head} />
       <p className="text-sm text-muted-foreground">{C.partWhy[part]}</p>
       <DataRegion
+        key={picked.n}
         title={title}
         resizeName={`layer-${part}`}
         columns={grid.columns}
@@ -300,11 +400,52 @@ export function CompanyLayerScreen({
         }}
         emptyWhy={C.empty[part](permitted("addCompanyLayer") ? addName(part) : null, title)}
         headAction={head}
+        {...(byState
+          ? {
+              initialFilters: opening,
+              ...(picked.view ? { initialView: picked.view } : {}),
+              onViewChange: setView,
+              toolbarFilter: {
+                ...(lit === "several" ? {} : { told: STATE_FIELD }),
+                node: (
+                  <StateMenu
+                    concept={C.col.state}
+                    states={STATES}
+                    lit={lit}
+                    counts={countByState(
+                      grid.rows,
+                      grid.columns,
+                      filters,
+                      STATE_FIELD,
+                      MATCH_STATES,
+                    )}
+                    onPick={(state) => {
+                      const now = view ?? {
+                        filters: opening,
+                        sort: [],
+                        grouped: false,
+                        hidden: [],
+                      };
+                      pickedNow.current = true;
+                      setPicked((p) => ({
+                        n: p.n + 1,
+                        view: { ...now, filters: filtersWithState(filters, STATE_FIELD, state) },
+                      }));
+                    }}
+                  />
+                ),
+              },
+            }
+          : {})}
         rowActions={(row) => ({ actions: rowActions(row), mine: true })}
-        cellEdit={useLayerCellEdit(part, layer, done)}
+        cellEdit={useLayerCellEdit(part, layer, done, sends)}
         {...(assignPick ? { rowSelection: assignPick } : {})}
       />
-      {layer && editing ? editDialog(editing, layer, concepts, setEditing, done) : null}
+      {layer && editing
+        ? editDialog(editing, layer, concepts, sends, setEditing, done, reload, ways)
+        : null}
+      {openedAgain(ways, layer, concepts, sends, done, reload)}
+      {assignPick?.again}
     </div>
   );
 }
@@ -349,24 +490,29 @@ function headButton(
   layer: CompanyLayer | null,
   concepts: readonly string[],
   done: (message: string) => void,
+  ways: LayerWays,
 ): ReactNode {
   switch (part) {
     case "labels":
       return (
         <PermittedAction action="addCompanyLayer">
-          <LabelDialog concepts={concepts} onDone={done} />
+          <LabelDialog concepts={concepts} onDone={done} onLeft={ways.labels.offer} />
         </PermittedAction>
       );
     case "fields":
       return (
         <PermittedAction action="addCompanyLayer">
-          <FieldDialog onDone={done} />
+          <FieldDialog onDone={done} onLeft={ways.fields.offer} />
         </PermittedAction>
       );
     case "aliases":
       return (
         <PermittedAction action="addCompanyLayer">
-          <AliasDialog fields={layer ? spellingFields(layer) : []} onDone={done} />
+          <AliasDialog
+            fields={layer ? spellingFields(layer) : []}
+            onDone={done}
+            onLeft={ways.aliases.offer}
+          />
         </PermittedAction>
       );
     case "pending-units":
@@ -416,8 +562,11 @@ function editDialog(
   editing: NonNullable<Editing>,
   layer: CompanyLayer,
   concepts: readonly string[],
+  sends: LayerSends,
   set: (e: Editing) => void,
   done: (message: string) => void,
+  reload: () => void,
+  ways: LayerWays,
 ): ReactNode {
   const close = (open: boolean) => {
     if (!open) set(null);
@@ -427,7 +576,16 @@ function editDialog(
     case "labels": {
       const l = layer.labels.find((x) => x.id === editing.id);
       return l ? (
-        <LabelDialog key={key} concepts={concepts} editing={l} open setOpen={close} onDone={done} />
+        <LabelDialog
+          key={key}
+          concepts={concepts}
+          editing={l}
+          sends={sends}
+          open
+          setOpen={close}
+          onDone={done}
+          onLeft={ways.labels.offer}
+        />
       ) : null;
     }
     case "fields": {
@@ -436,9 +594,12 @@ function editDialog(
         <FieldDialog
           key={key}
           editing={{ code: f.code, name: f.name, kind: f.kind as FieldKind, options: f.options }}
+          sends={sends}
           open
           setOpen={close}
           onDone={done}
+          onStale={reload}
+          onLeft={ways.fields.offer}
         />
       ) : null;
     }
@@ -449,17 +610,121 @@ function editDialog(
           key={key}
           fields={spellingFields(layer)}
           editing={a}
+          sends={sends}
           open
           setOpen={close}
           onDone={done}
+          onLeft={ways.aliases.offer}
         />
       ) : null;
     }
     case "templates": {
       const t = layer.templates.find((x) => x.id === editing.id);
-      return t ? <RenameDialog key={key} editing={t} open setOpen={close} onDone={done} /> : null;
+      return t ? (
+        <RenameDialog
+          key={key}
+          editing={t}
+          sends={sends}
+          open
+          setOpen={close}
+          onDone={done}
+          onLeft={ways.templates.offer}
+        />
+      ) : null;
     }
     case "pending-units":
       return null;
   }
+}
+
+/** Behind the permission of what the box does: a change to what is there, or a new one. */
+const permitted = (edits: boolean, box: ReactNode) =>
+  edits ? (
+    <PermittedAction action="editCompanyLayer">{box}</PermittedAction>
+  ) : (
+    <PermittedAction action="addCompanyLayer">{box}</PermittedAction>
+  );
+
+/**
+ * The box «Mở lại» brought back, on its own words. It stands beside the grid, not under the button that opened it: that
+ * one may be gone (the empty state's button, a row someone else moved). The row it edits is the one the screen shows, or
+ * the one it was sent about while the list cannot be read.
+ */
+function openedAgain(
+  { labels, fields, aliases, templates }: LayerWays,
+  layer: CompanyLayer | null,
+  concepts: readonly string[],
+  sends: LayerSends,
+  done: (message: string) => void,
+  reload: () => void,
+): ReactNode {
+  const shared = { sends, open: true, onDone: done };
+  const closing = (way: { close: () => void }) => (open: boolean) => {
+    if (!open) way.close();
+  };
+  if (labels.back) {
+    const { n, draft } = labels.back;
+    const row = layer?.labels.find((x) => x.id === draft.editing?.id) ?? draft.editing;
+    return permitted(
+      row !== undefined,
+      <LabelDialog
+        key={n}
+        {...shared}
+        concepts={concepts}
+        editing={row}
+        start={labels.back}
+        onLeft={labels.offer}
+        setOpen={closing(labels)}
+      />,
+    );
+  }
+  if (fields.back) {
+    const { n, draft } = fields.back;
+    const now = layer?.fields.find((x) => x.code === draft.editing?.code);
+    const row = now ? { ...now, kind: now.kind as FieldKind } : draft.editing;
+    return permitted(
+      row !== undefined,
+      <FieldDialog
+        key={n}
+        {...shared}
+        editing={row}
+        start={fields.back}
+        onLeft={fields.offer}
+        setOpen={closing(fields)}
+        onStale={reload}
+      />,
+    );
+  }
+  if (aliases.back) {
+    const { n, draft } = aliases.back;
+    const row = layer?.aliases.find((x) => x.id === draft.editing?.id) ?? draft.editing;
+    return permitted(
+      row !== undefined,
+      <AliasDialog
+        key={n}
+        {...shared}
+        fields={layer ? spellingFields(layer) : []}
+        editing={row}
+        start={aliases.back}
+        onLeft={aliases.offer}
+        setOpen={closing(aliases)}
+      />,
+    );
+  }
+  if (templates.back) {
+    const { n, draft } = templates.back;
+    return (
+      <PermittedAction action="editCompanyLayer">
+        <RenameDialog
+          key={n}
+          {...shared}
+          editing={layer?.templates.find((x) => x.id === draft.editing.id) ?? draft.editing}
+          start={templates.back}
+          onLeft={templates.offer}
+          setOpen={closing(templates)}
+        />
+      </PermittedAction>
+    );
+  }
+  return null;
 }

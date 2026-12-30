@@ -6,11 +6,37 @@ import type { ChannelState } from "./conversation";
 import type { TaskResult } from "./service-protocol";
 
 export type PlaceTask =
-  | { kind: "send-text"; conversationId: string; text: string; requestId: string }
-  | { kind: "find-user"; phone: string; contactId?: string; card: boolean; requestId: string };
+  | {
+      kind: "send-text";
+      /** Null: only to hear of a press that may have been stored; nothing new is placed. */
+      conversationId: string | null;
+      text: string;
+      requestId: string;
+      /** The unit it asks about (row ZL-5). */
+      listingId?: string;
+      /** A message of this conversation that is sent again: it asks about the same unit. */
+      again?: string;
+    }
+  | { kind: "find-user"; phone: string; contactId?: string; card: boolean; requestId: string }
+  /** The number that a conversation still has to be checked by: the database picks it (row ZL-3). */
+  | { kind: "find-user"; conversationId: string; card: false; requestId: string }
+  | { kind: "ask-friend"; conversationId: string; greeting: string; requestId: string };
 
+/** `asked`, `look-first`, `friend` are of an invitation: one still holds, look the person up first, friends already. */
 export type PlaceRefusal =
-  "day-full" | "not-allowed" | "never-wrote" | "number-changed" | "old-account";
+  | "day-full"
+  | "not-allowed"
+  | "never-wrote"
+  | "number-changed"
+  | "old-account"
+  | "asked"
+  | "look-first"
+  | "friend"
+  /** It is not certain that this person is the owner (row ZL-3). */
+  | "locked"
+  | "nothing-to-look-up"
+  /** Whoever pressed does not keep the unit, or the receiver is not its owner (row ZL-5). */
+  | "unit-moved";
 
 export type OutcomeView = {
   state: "going" | "done" | "not-done" | "unclear";
@@ -57,11 +83,11 @@ export async function readOutcome(client: DbClient, taskId: string): Promise<Out
   return { state, ...(why && { why }), ...(at && { at }), ...(now && { now }) };
 }
 
-/** Ties the person a lookup found to a contact saved after it. */
+/** Ties what a lookup found to a contact saved after it. `missed`: nobody was found, and that is noted for the contact. */
 export const linkFound = (
   client: DbClient,
   { taskId, contactId }: { taskId: string; contactId: string },
-): Promise<"linked" | "not-found" | "attached"> =>
+): Promise<"linked" | "missed" | "attached" | "not-found"> =>
   one(client, "app.messaging_link_found($1, $2)", [taskId, contactId]);
 
 export type InboxState = {
@@ -71,13 +97,21 @@ export type InboxState = {
   gap?: { from: string; to: string };
   held: boolean;
   room: Record<"find-user" | "ask-friend", boolean>;
+  /** How far the person looks owners up; a company admin reads the inbox and looks nobody up (row ZL-3). */
+  lookup: "own" | "company" | null;
 };
 
 /** Null for someone without an inbox. */
 export async function readInboxState(client: DbClient): Promise<InboxState | null> {
-  const row = await one<
-    (ChannelState & Omit<InboxState, "channel" | "account"> & { account?: string }) | null
-  >(client, "app.messaging_state()");
+  type Row = ChannelState &
+    Omit<InboxState, "channel" | "account" | "lookup"> & { account?: string };
+  const { rows } = await client.query(
+    "select app.messaging_state() as answer, app.allowed('findOwnerOnZalo') as lookup",
+  );
+  const { answer: row, lookup } = rows[0] as {
+    answer: Row | null;
+    lookup?: InboxState["lookup"];
+  };
   if (!row) return null;
   return {
     channel: {
@@ -89,6 +123,7 @@ export async function readInboxState(client: DbClient): Promise<InboxState | nul
     ...(row.gap && { gap: { from: time(row.gap.from), to: time(row.gap.to) } }),
     held: row.held,
     room: row.room,
+    lookup: lookup ?? null,
   };
 }
 

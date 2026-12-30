@@ -1,0 +1,33 @@
+{
+  "id": "chosen-today-5",
+  "kind": "chosen",
+  "item": "chosen:today",
+  "choices": [
+    {
+      "kind": "components",
+      "what": "Trên máy tính, «Ghi cuộc gọi» và «Nhắn» mở trong khung hồ sơ chung của ứng dụng, danh sách vẫn thấy và bấm được. Điều này thay lựa chọn đầu của tờ chosen-today-3 (ngăn bên riêng của Hôm nay). Điện thoại giữ ngăn đáy.",
+      "where": "src/components/candidate/list-record.tsx:92",
+      "basis": "Quyết định 0024 và 0110"
+    },
+    {
+      "kind": "actions",
+      "what": "«Không nghe máy» là một lựa chọn rồi mới lưu, như mọi kết quả khác, và vào lịch sử của căn. Lưu xong thì khung đóng, con trỏ ở nút của dòng kế; không ai nghe thì ở nút của chính căn ấy.",
+      "where": "src/modules/workspace/ui/today-screen.tsx:307",
+      "basis": "Quyết định 0110, điều 5"
+    },
+    {
+      "kind": "states",
+      "what": "Chưa đọc được hồ sơ của căn thì khung vẫn mở, vẫn ghi và lưu được cuộc gọi, kèm một câu và nút «Thử lại». Căn không còn đọc được thì khung nói lý do, không hiện số liệu nào của căn, và để chữ đang gõ cho người dùng chép.",
+      "where": "src/modules/listings/ui/record-parts/record-unread.tsx:33",
+      "basis": "Quyết định 0024, điều 1: một khung cho cả ứng dụng, nên không có ngăn dự phòng"
+    },
+    {
+      "kind": "rules",
+      "what": "Năm câu mới viết bằng ux-copy, soát dưới dạng chữ theo design/language.md: câu báo sau cuộc không ai nghe, và bốn câu của hai trạng thái trên. Chưa soát trên ảnh, chưa chạy lệnh review.",
+      "where": "src/modules/listings/ui/record-parts/record-reading-copy.ts:8",
+      "basis": "decision:plug-content"
+    }
+  ],
+  "chosen_on": "2026-12-28",
+  "filed": "d6a19dcc3ef27be7"
+}

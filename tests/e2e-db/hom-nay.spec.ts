@@ -11,6 +11,8 @@ import pg from "pg";
 
 import { DB_URL } from "../../playwright.db.config";
 import { seedSampleInventory } from "../db/can-mau";
+import { readFirst } from "../e2e/dung-yen";
+import { pageReady } from "../e2e/sua-trang";
 import { signInWithCode } from "./dang-nhap-vai";
 
 let owner: pg.Client;
@@ -175,6 +177,7 @@ test.describe("hom-nay «Gọi» (Postgres của dãy)", () => {
     const contact = await seedOwner(w, first);
     await page.reload();
     const button = card(page, first).getByRole("button", { name: /^Gọi · / });
+    await pageReady(page, { el: button });
     await button.click();
     await expect(panel(page)).toBeVisible();
     expect(await dialled(page)).toEqual([`tel:${DIGITS}`]);
@@ -230,9 +233,9 @@ test.describe("hom-nay «Gọi» (Postgres của dãy)", () => {
     const first = (await cards(page).first().getAttribute("data-listing"))!;
     await seedOwner(w, first);
     await page.reload();
-    await card(page, first)
-      .getByRole("button", { name: /^Gọi · / })
-      .click();
+    const button = card(page, first).getByRole("button", { name: /^Gọi · / });
+    await pageReady(page, { el: button });
+    await button.click();
     await panel(page)
       .getByRole("button", { name: /Giữ giá/ })
       .click();
@@ -254,9 +257,9 @@ test.describe("hom-nay «Gọi» (Postgres của dãy)", () => {
     const first = (await cards(page).first().getAttribute("data-listing"))!;
     await seedOwner(w, first);
     await page.reload();
-    await card(page, first)
-      .getByRole("button", { name: /^Gọi · / })
-      .click();
+    const button = card(page, first).getByRole("button", { name: /^Gọi · / });
+    await pageReady(page, { el: button });
+    await button.click();
     await panel(page)
       .getByRole("button", { name: /Giữ giá/ })
       .click();
@@ -270,14 +273,22 @@ test.describe("hom-nay «Gọi» (Postgres của dãy)", () => {
 });
 
 // ---------------------------------------------------------------------------------------------------------------------
-// Task 8 (E2c, E4, E5, E6, E12b): the result panel writes for real, on a wide screen (1440), where each row opens it with
-// «Ghi cuộc gọi». A save writes the one change through PATCH /api/v1/listings/{id}, which records exactly one event;
-// every save that does not go through records none and keeps the panel's choice.
+// Task 8 (E2c, E4, E5, E6, E12b): a call writes for real, on a wide screen (1440), where each row opens the unit's record
+// beside the list, in its call mode (row hom-nay-dung-khung-chung). A save writes the one change through
+// PATCH /api/v1/listings/{id}, which records exactly one event and one call; every save that does not go through records
+// neither and keeps the choice.
 
 const WIDE = "1440";
 const line = (page: Page) => page.locator('[data-slot="today-result"]').filter({ visible: true });
 const onScreen = (page: Page, id: string) => card(page, id).filter({ visible: true });
-const problem = (page: Page) => panel(page).locator('[data-slot="call-problem"]');
+const frame = (page: Page) => page.locator('[data-slot="record-panel"]');
+const results = (page: Page) => frame(page).locator('[data-slot="call-result"]');
+const field = (page: Page, name: string) => frame(page).locator(`[data-call-field="${name}"]`);
+/** What a save did not go through for: under the results, or at the frame's foot. */
+const problem = (page: Page) =>
+  frame(page).locator(
+    ["call-problem", "call-failed", "call-ask"].map((slot) => `[data-slot="${slot}"]`).join(", "),
+  );
 
 /** P signed in on Today at 1440, the list drawn; the ids of the cards on screen, in order. */
 async function openWide(page: Page, w: World): Promise<string[]> {
@@ -294,12 +305,22 @@ async function openWide(page: Page, w: World): Promise<string[]> {
 }
 
 const openPanel = async (page: Page, id: string) => {
-  await onScreen(page, id)
-    .getByRole("button", { name: /^Ghi cuộc gọi · / })
-    .click();
-  await expect(panel(page)).toBeVisible();
+  const button = onScreen(page, id).getByRole("button", { name: /^Ghi cuộc gọi · / });
+  // The server draws the button before the page takes it over; a press made in between opens nothing.
+  await pageReady(page, { el: button });
+  await button.click();
+  await expect(results(page)).toBeFocused();
 };
-const save = (page: Page) => panel(page).getByRole("button", { name: /^Lưu/ }).click();
+const save = (page: Page) => frame(page).locator('[data-slot="call-save"]').click();
+
+/** The calls kept of a listing, oldest first. */
+const callsOf = async (id: string) =>
+  (
+    await owner.query<{ outcome: string; caller_user_id: string }>(
+      "select outcome, caller_user_id from owner_calls where listing_id = $1 order by called_at, id",
+      [id],
+    )
+  ).rows;
 
 interface Row {
   list_price: string | null;
@@ -353,33 +374,38 @@ const KIND: Record<Path, string> = {
   "sold-elsewhere": "StatusChanged",
 };
 
+const OUTCOME: Record<Path, string> = {
+  lower: "PriceLowered",
+  keep: "PriceKept",
+  deposit: "Deposited",
+  "sold-here": "SoldHere",
+  "sold-elsewhere": "SoldElsewhere",
+};
+
 /** A lower price 5 % under the one on offer, in full đồng, as a person would type it. */
 const lowerOf = (price: string | null) => String(Math.round(Number(price) * 0.95));
 
-/** Makes the choice of `path` in the open panel; the three deal paths by the keys B then 1–3 (E6). */
+/** Makes the choice of `path` in the open call; the three deal paths by the keys B then 1–3 (E6). */
 async function choose(page: Page, path: Path, before: Row): Promise<void> {
   if (path === "lower") {
-    await panel(page)
+    await results(page)
       .getByRole("button", { name: /Hạ giá/ })
       .click();
-    await panel(page).getByLabel("Giá mới").fill(lowerOf(before.list_price));
+    await field(page, "price").fill(lowerOf(before.list_price));
     return;
   }
   if (path === "keep") {
-    await panel(page)
+    await results(page)
       .getByRole("button", { name: /Giữ giá/ })
       .click();
     return;
   }
-  await panel(page).getByRole("heading").first().click();
   await page.keyboard.press("b");
   await page.keyboard.press(path === "deposit" ? "1" : path === "sold-here" ? "2" : "3");
-  await expect(panel(page).getByRole("button", { pressed: true })).toHaveCount(2);
+  await expect(results(page).getByRole("button", { pressed: true })).toHaveCount(2);
   if (path === "sold-here") {
-    await expect(panel(page).locator('input[type="date"]')).toHaveValue(await vnToday());
-    await panel(page)
-      .locator('input[inputmode="decimal"]')
-      .fill(String(Number(before.list_price)));
+    await expect(field(page, "close-date")).toHaveValue(await vnToday());
+    await field(page, "close-price").fill(String(Number(before.list_price)));
   }
 }
 
@@ -410,16 +436,20 @@ function expectSaved(path: Path, before: Row, after: Row, today: string): void {
   }
 }
 
-/** A save that did not go through: the panel says `why`, keeps its choice, and the listing and its history are as before. */
+/** A save that did not go through: the call says `why`, keeps its choice, and the listing and its history are as before. */
 async function refused(page: Page, id: string, before: Row, why: RegExp, cell: string) {
   await expect(problem(page), `ket-qua-25-o: ${cell} — câu báo`).toHaveText(why);
-  await expect(panel(page), `ket-qua-25-o: ${cell} — ngăn còn mở`).toBeVisible();
+  await expect(results(page), `ket-qua-25-o: ${cell} — khung còn mở`).toBeVisible();
   expect(await eventsOf(id), `ket-qua-25-o: ${cell} — có việc ghi`).toEqual([]);
+  expect(await callsOf(id), `ket-qua-25-o: ${cell} — có cuộc gọi`).toEqual([]);
   const now = await rowOf(id);
   expect([now.list_price, now.standard_status], `ket-qua-25-o: ${cell} — căn đổi`).toEqual([
     before.list_price,
     before.standard_status,
   ]);
+  // A press right after the sentence came up is not one made after reading it (row NQ-C), and nothing on screen says
+  // when that pause ends.
+  await readFirst(page);
 }
 
 /** P keeps at least `n` units on offer, all due: units kept by the sample's other people are handed to P. */
@@ -501,12 +531,14 @@ test.describe("hom-nay ghi thật (Postgres của dãy, 1440)", () => {
       await save(page);
       await refused(page, id, before, /vừa đổi từ chỗ khác/, `${path} 409`);
 
-      // The save, after the page reads the listing again.
+      // The save, after the page reads the listing again. The address still names the record, which opens by itself and
+      // moves the list: a press made across that move ends beside its button.
       await page.reload();
+      await expect(frame(page)).toBeVisible();
       await openPanel(page, id);
       await choose(page, path, before);
       await save(page);
-      await expect(panel(page)).toHaveCount(0);
+      await expect(frame(page)).toHaveCount(0);
       await expect(
         onScreen(page, id),
         `ket-qua-25-o: ${path} lưu — căn còn trong danh sách`,
@@ -514,6 +546,9 @@ test.describe("hom-nay ghi thật (Postgres của dãy, 1440)", () => {
       const events = await eventsOf(id);
       expect(events, `ket-qua-25-o: ${path} lưu — số việc`).toEqual([
         { kind: KIND[path], actor_user_id: w.agent.id, actor_roles: ["ListAgent"] },
+      ]);
+      expect(await callsOf(id), `ket-qua-25-o: ${path} lưu — số cuộc gọi`).toEqual([
+        { outcome: OUTCOME[path], caller_user_id: w.agent.id },
       ]);
       expectSaved(path, before, await rowOf(id), await vnToday());
     });
@@ -527,21 +562,22 @@ test.describe("hom-nay ghi thật (Postgres của dãy, 1440)", () => {
     const before = await rowOf(id);
     const price = Number(before.list_price);
     await openPanel(page, id);
-    await panel(page)
+    await results(page)
       .getByRole("button", { name: /Hạ giá/ })
       .click();
-    const input = panel(page).getByLabel("Giá mới");
+    const input = field(page, "price");
 
     await input.fill(String(price));
-    await expect(panel(page).locator('[data-slot="price-read"]')).toHaveText(/^Hiểu là /);
+    await expect(results(page).locator('[data-slot="price-read"]')).toHaveText(/^Hiểu là /);
     await save(page);
     await expect(problem(page), "ha-gia-hieu-la: giá bằng giá cũ").toHaveText(/bằng giá đang chào/);
 
     await input.fill(String(Math.round(price / 2)));
     await save(page);
     await expect(problem(page), "ha-gia-hieu-la: lệch quá 20% không hỏi lại").toHaveText(/quá 20%/);
-    await expect(panel(page).getByRole("button", { name: "Đúng, lưu giá này" })).toBeVisible();
+    await expect(frame(page).getByRole("button", { name: "Đúng, lưu giá này" })).toBeVisible();
     expect(await eventsOf(id), "ha-gia-hieu-la: ghi khi chưa xác nhận").toEqual([]);
+    expect(await callsOf(id), "ha-gia-hieu-la: có cuộc gọi khi chưa xác nhận").toEqual([]);
     expect((await rowOf(id)).list_price).toBe(before.list_price);
   });
 
@@ -551,7 +587,7 @@ test.describe("hom-nay ghi thật (Postgres của dãy, 1440)", () => {
     const w = await world(info, "tro-lai");
     const id = (await openWide(page, w))[0]!;
     await openPanel(page, id);
-    await panel(page)
+    await results(page)
       .getByRole("button", { name: /Giữ giá/ })
       .click();
     await save(page);
@@ -651,8 +687,9 @@ test.describe("hom-nay ghi thật (Postgres của dãy, 1440)", () => {
       await openPanel(page, id);
       await choose(page, path, before);
       await save(page);
-      await expect(panel(page)).toHaveCount(0);
+      await expect(frame(page)).toHaveCount(0);
       await expect(onScreen(page, id)).toHaveCount(0);
+      expect(await callsOf(id), `hang-tuoi-nam-loi-ghi: cuộc gọi ${path}`).toHaveLength(1);
       seen.push(await lineCounts(page));
     }
     const [a] = seen as [{ held: number; due: number }];
@@ -842,13 +879,14 @@ const pin = (page: Page) =>
 const pinned = (page: Page) =>
   page.evaluate(() => (window as unknown as { __kept?: boolean }).__kept === true);
 
-/** On a phone: «Gọi» on the card of `id`, then K («Không nghe máy») closes the panel. */
+/** On a phone: «Gọi» on the card of `id`, then K («Không nghe máy») and «Lưu», which closes the panel. */
 async function callThenNoAnswer(page: Page, id: string): Promise<void> {
   await onScreen(page, id)
     .getByRole("button", { name: /^Gọi · / })
     .click();
   await expect(panel(page)).toBeVisible();
   await page.keyboard.press("k");
+  await panel(page).getByRole("button", { name: /^Lưu/ }).click();
   await expect(panel(page)).toHaveCount(0);
 }
 
@@ -880,7 +918,7 @@ test.describe("hom-nay dấu «Đã mở số hôm nay» (Postgres của dãy, E
     expect(await dialled(page)).toEqual([`tel:${THREE_DIGITS[0]}`, `tel:${THREE_DIGITS[1]}`]);
   });
 
-  test("ghi-cuoc-goi-1440-khong-dau: «Ghi cuộc gọi» then K keeps the order, no mark, no new reveal", async ({
+  test("ghi-cuoc-goi-1440-khong-dau: «Ghi cuộc gọi», K and a save keep the order, no mark, no new reveal", async ({
     page,
   }, info) => {
     test.skip(info.project.name !== WIDE, "«Ghi cuộc gọi» of the wide screen (1440)");
@@ -889,8 +927,16 @@ test.describe("hom-nay dấu «Đã mở số hôm nay» (Postgres của dãy, E
     const ids = await openWide(page, w);
     expect(ids, "ghi-cuoc-goi-1440-khong-dau: thứ tự đầu").toEqual([d30, d20, d12]);
     await openPanel(page, d30);
+    const before = await rowOf(d30);
     await page.keyboard.press("k");
-    await expect(panel(page)).toHaveCount(0);
+    await expect(results(page).getByRole("button", { pressed: true })).toHaveText(/Không nghe máy/);
+    expect(await callsOf(d30), "ghi-cuoc-goi-1440-khong-dau: phím K đã ghi").toEqual([]);
+    await save(page);
+    await expect(frame(page)).toHaveCount(0);
+    expect(await callsOf(d30), "ghi-cuoc-goi-1440-khong-dau: số cuộc gọi").toEqual([
+      { outcome: "NoAnswer", caller_user_id: w.agent.id },
+    ]);
+    expect(await rowOf(d30), "ghi-cuoc-goi-1440-khong-dau: căn đổi").toEqual(before);
     expect(await order(page), "ghi-cuoc-goi-1440-khong-dau: thứ tự đổi").toEqual([d30, d20, d12]);
     await expect(
       list(page).locator('[data-part="revealed"]').filter({ visible: true }),

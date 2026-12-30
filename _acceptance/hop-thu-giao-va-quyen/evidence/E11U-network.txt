@@ -1,0 +1,1 @@
+driver: playwright test (rang/anh.pw.ts) - network not captured by this verifier

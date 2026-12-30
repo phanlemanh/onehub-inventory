@@ -72,3 +72,6 @@ hệ đã gỡ bằng số đủ (Hỏi-12) (`_acceptance/sua-go-xoa-du-lieu/`).
 Hàng 18e `xoa-du-lieu-khong-sot`, 17/12/2026: dấu đến hạn xoá trên liên hệ đã gỡ cùng số, lưới đọc lại từ máy chủ nên
 không còn sót tên hay số khi câu trả lời bị mất, khi tải lại trang hay khi hai số trùng ba chữ số cuối
 (`_acceptance/xoa-du-lieu-khong-sot/`).
+
+Hàng ZL-4 `so-co-zalo-va-ket-ban`, 25/12/2026: dấu đến hạn xoá đặt cả trên liên hệ đang giữ cuộc trò chuyện Zalo từng thuộc
+người vừa xoá, kể cả khi liên hệ ấy đang dùng và mang số khác ([0102](../decisions/0102-quan-he-zalo.md)).

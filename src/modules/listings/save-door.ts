@@ -26,7 +26,7 @@ import {
   statusNeeds,
   type StatusNeed,
 } from "./edit-rules";
-import type { UnitProject, WaitingUnitRead } from "./inventory-data";
+import type { WaitingUnitRead } from "./inventory-data";
 import { NEEDS_READY, OUTCOME_TARGET, outcomeFits, RECORD_ONLY_OUTCOMES } from "./owner-call";
 import {
   LAND_ROAD_FIELDS,
@@ -170,6 +170,11 @@ export type RecordChange = {
    * of the unit shows it. Not one of RECORD_PARTS: nothing on the listing changes, the server writes it (unit-project.ts).
    */
   project?: ProjectChoice | null;
+  /**
+   * Row NQ-B: with a project, the one the person saw the unit had (`null`: none). Another listing of the unit may have
+   * changed it since, which this listing's version does not say: the server refuses the change then, as a conflict.
+   */
+  projectRead?: ProjectChoice | null;
   /** Row NT-D: with a project an undo gives back, who had said it and the phân khu that left with it. */
   projectSaid?: PlaceSaid;
 };
@@ -482,7 +487,8 @@ function applyCall(
  * (row DT-11); a link taken back meanwhile leads it to the company's project, where the unit would be by now.
  */
 export interface UnitBefore {
-  project: UnitProject | null;
+  /** By its name when a save just made it: the same name leads back to it. */
+  project: ProjectChoice | null;
   said?: PlaceSaid;
 }
 export function unitBefore(waiting: WaitingUnitRead | undefined): UnitBefore {

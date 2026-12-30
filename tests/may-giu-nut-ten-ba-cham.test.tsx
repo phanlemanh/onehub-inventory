@@ -45,7 +45,7 @@ describe("AC-9 ten «…»", () => {
   it("the fee item «…» reads «Việc với <tên khoản>»", () => {
     expect(FEE_COPY.more("Phí môi giới")).toBe("Việc với Phí môi giới");
     const part = readFileSync(join(ROOT, "src/modules/company-config/ui/fee-part.tsx"), "utf8");
-    expect(part, "fee «…» hint").toMatch(/title=\{C\.more\(name\)\}/);
+    expect(part, "fee «…» hint").toMatch(/<RowActions[^>]*\bname=\{C\.more\(name\)\}/);
   });
 
   it("no source file of the product still says «Việc khác»", () => {

@@ -1,0 +1,3 @@
+# The row this branch stands on while it is not in main: can-moi-nap-tu-khop. Read by chay.sh E3, which compares the
+# files this record may not change with that commit; once the row is in main, main is the base and this line says nothing.
+d6158e3fd972b8cd5c9448d8285cde491b39037d

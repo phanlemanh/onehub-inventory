@@ -52,6 +52,12 @@ export {
   type RecordLabels,
   type RecordListing,
 } from "./listing-record-full";
+// The unit record beside a list that is not the grid (Today), in the same frame.
+export {
+  ListingListRecord,
+  type ListRecordUnits,
+  type ListingRecordDoor,
+} from "./listing-list-record";
 export { RECORD_COPY, confirmationSentence } from "./record-copy";
 export {
   DetailsEditProvider,
@@ -77,6 +83,9 @@ export {
 } from "./query-words";
 export { SAVED_VIEW_PARAM, gridView, savedViewHref, storedView } from "./saved-view-api";
 export { savedViewCopy, type SavedViewCopy, type SavedViewLabels } from "./saved-view-copy";
+export { GridVisits } from "./grid-visit";
+export { InventoryWaysBack } from "./ways-back";
+export { MissingViewNote } from "./missing-view";
 export { VIEW_NAME_ON_BUTTON_MAX, ViewsButton, viewsButtonLabel } from "./views-button";
 export {
   CELL_EDIT_CONCEPTS,
@@ -108,7 +117,7 @@ export {
   type BuildingPlace,
   type GeoNode,
 } from "./geo-tree";
-export { RecordStandInProvider, type RecordStandIns } from "./record-parts/stand-ins";
+export { RecordStandInProvider, standInTyped, type RecordStandIns } from "./record-parts/stand-ins";
 export type {
   DraftPartProps,
   RecordAction as RecordSlotRequest,
@@ -121,4 +130,9 @@ export { AddRow, type AddRowProps } from "./add-row";
 export { PasteAddOpener, type AddRowPasteColumn, type OpenPasteAdd } from "./add-row-paste";
 // The photos that go with a unit sent to a customer (row 16a): one door for the server and the sample company.
 export { sharePhotos, type SampleRows, type SharePhoto } from "./photos/share-photos";
+export { LostCallMemory } from "./record-parts/call-lost";
 export { CallResultPanel, type CallOutcome } from "./record-parts/call-result";
+// Row ZL-7: a photo taken from a conversation is drawn again in the browser as one picked by hand is.
+export { redraw } from "./photos/redraw";
+export type { CallPick } from "./record-parts/call-mode-rules";
+export { useLastCalls } from "./record-parts/last-calls";

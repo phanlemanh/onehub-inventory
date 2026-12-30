@@ -1,0 +1,346 @@
+// BẢN MẪU (ZL-4): bảng chọn cảnh cho chủ kho bấm thử, ở màn Liên hệ và ở Bảng hàng. Không phải mã sản phẩm.
+const CAN = "4d415500-0001-4000-8000-000000000015";
+const NGUOI = (n: number) => `4d415500-0003-4000-8000-${n.toString(16).padStart(12, "0")}`;
+type Step = "form" | "tim" | "dong" | "ketban" | "gui";
+type Canh = [id: string, nhom: string, ten: string, nhin: string, duong: string, steps: Step[]];
+const LH = (q: string, n?: number) =>
+  `/contacts?role=ListAgent${n ? `&record=${NGUOI(n)}` : ""}&${q}`;
+const BH = (q: string) => `/inventory?role=ListAgent&record=${CAN}&${q}`;
+
+const CANH: Canh[] = [
+  [
+    "lh-bang",
+    "Mời ở Liên hệ",
+    "Bảng Liên hệ có cột «Zalo»",
+    "Cột «Zalo» nói từng chủ nhà đang ở bước nào. Bấm «…» ở một dòng rồi «Tìm trên Zalo», hoặc bấm tên để mở hồ sơ.",
+    LH("zalo=co"),
+    [],
+  ],
+  [
+    "lh-loc",
+    "Mời ở Liên hệ",
+    "Đi lần lượt người chưa tìm",
+    "Bảng đang lọc «Chưa tìm». Mở một người, tìm, mời, rồi bấm mũi tên sang người kế.",
+    LH("zalo=co&loc=chua-tim"),
+    [],
+  ],
+  [
+    "lh-thay",
+    "Mời ở Liên hệ",
+    "Hồ sơ: vừa tìm thấy",
+    "Ảnh và tên trên Zalo hiện ngay dưới số, có nút «Kết bạn».",
+    LH("zalo=co", 1),
+    ["tim"],
+  ],
+  [
+    "lh-loi-chao",
+    "Mời ở Liên hệ",
+    "Hồ sơ: soạn lời chào",
+    "Có sẵn một câu, sửa được. Bấm «Gửi lời mời» mới gửi.",
+    LH("zalo=co", 1),
+    ["tim", "ketban"],
+  ],
+  [
+    "lh-gui",
+    "Mời ở Liên hệ",
+    "Hồ sơ: vừa gửi lời mời",
+    "Khối đổi thành «Đã mời kết bạn 24/12», ô «Zalo» trên bảng đổi theo.",
+    LH("zalo=co", 1),
+    ["tim", "ketban", "gui"],
+  ],
+  [
+    "lh-mo-lai",
+    "Mời ở Liên hệ",
+    "Mở lại người đã tìm hôm trước",
+    "Tên và ảnh Zalo không lưu lại, nhưng «Kết bạn» vẫn bấm được ngay, khỏi tìm lần nữa.",
+    LH("zalo=co", 10),
+    [],
+  ],
+  [
+    "lh-khong-chu",
+    "Mời ở Liên hệ",
+    "Người không phải chủ nhà của mình",
+    "Một dòng có ổ khoá nói vì sao chưa kết bạn từ đây được.",
+    LH("zalo=co", 42),
+    [],
+  ],
+  [
+    "tu-dau",
+    "Mời ở Bảng hàng",
+    "Từ đầu, tự bấm hết",
+    "Bấm «Ghi chủ nhà», gõ tên và số 0900 000 099. Hoặc bấm «…» ở dòng chủ nhà đầu tiên.",
+    BH("zalo=co"),
+    [],
+  ],
+  [
+    "so-moi",
+    "Mời ở Bảng hàng",
+    "Đang ghi số mới",
+    "Ảnh và tên hiện dưới ô số. Bấm «Lưu» thì có «Kết bạn».",
+    BH("zalo=co"),
+    ["form", "tim"],
+  ],
+  [
+    "da-luu",
+    "Mời ở Bảng hàng",
+    "Chủ nhà đã ghi",
+    "Cùng khối ấy nằm dưới dòng chủ nhà, có nút «Kết bạn».",
+    BH("zalo=co"),
+    ["dong"],
+  ],
+  [
+    "loi-chao",
+    "Mời ở Bảng hàng",
+    "Soạn lời chào",
+    "Cùng ô lời chào như ở Liên hệ.",
+    BH("zalo=co"),
+    ["dong", "ketban"],
+  ],
+  [
+    "da-moi",
+    "Mời ở Bảng hàng",
+    "Đã mời, trong 30 ngày",
+    "Dòng «Đã mời kết bạn 24/12» và tên người mời.",
+    BH("zalo=co&dau=da-moi"),
+    [],
+  ],
+  [
+    "qua-han",
+    "Mời ở Bảng hàng",
+    "Đã mời, quá 30 ngày",
+    "Có thêm nút «Tìm trên Zalo» để biết họ đã đồng ý chưa.",
+    BH("zalo=co&dau=qua-han"),
+    [],
+  ],
+  [
+    "khong",
+    "Không mời được",
+    "Số không có Zalo",
+    "Một câu nói rõ hai khả năng: không có Zalo, hoặc chặn tìm bằng số.",
+    BH("zalo=khong"),
+    ["dong"],
+  ],
+  [
+    "loi",
+    "Không mời được",
+    "Zalo từ chối lần tìm",
+    "Câu nói lý do và nút «Tìm trên Zalo» để thử lại.",
+    BH("zalo=tu-choi"),
+    ["dong"],
+  ],
+  [
+    "mat",
+    "Không mời được",
+    "Zalo của sàn mất kết nối",
+    "Cùng dáng, lý do khác.",
+    BH("zalo=mat"),
+    ["dong"],
+  ],
+  [
+    "het-luot-tim",
+    "Không mời được",
+    "Hết lượt tìm trong ngày",
+    "Một dòng có ổ khoá, không có nút mờ.",
+    BH("zalo=het-luot"),
+    ["dong"],
+  ],
+  [
+    "het-phien",
+    "Không mời được",
+    "Zalo của sàn hết phiên",
+    "Một dòng có ổ khoá, nói tên người cần nhờ.",
+    BH("zalo=het-phien"),
+    ["dong"],
+  ],
+  [
+    "het-luot",
+    "Không mời được",
+    "Hết lượt mời trong ngày",
+    "Vẫn thấy người ấy; chỗ nút «Kết bạn» là một dòng có ổ khoá.",
+    BH("zalo=co&moi=het-luot"),
+    ["dong"],
+  ],
+  [
+    "tu-choi",
+    "Không mời được",
+    "Zalo từ chối lời mời",
+    "Câu đỏ dưới ô, lời chào còn nguyên.",
+    BH("zalo=co&moi=tu-choi"),
+    ["dong", "ketban", "gui"],
+  ],
+  [
+    "chua-ro",
+    "Không mời được",
+    "Chưa rõ lời mời đã đi chưa",
+    "Không có nút mời, chỉ có «Tìm trên Zalo» để biết trước đã.",
+    BH("zalo=co&moi=chua-ro"),
+    ["dong", "ketban", "gui"],
+  ],
+  [
+    "van-chua-ro",
+    "Không mời được",
+    "Tìm lại mà Zalo vẫn không cho biết",
+    "Màn nói thế, và người bấm tự quyết có mời lại hay không.",
+    BH("zalo=co&moi=chua-ro&lai=khong-ro"),
+    ["dong", "ketban", "gui", "tim"],
+  ],
+  [
+    "la-ban",
+    "Quan hệ khác",
+    "Đã là bạn",
+    "«Đã là bạn với Zalo của sàn.», không có nút.",
+    BH("zalo=la-ban"),
+    ["dong"],
+  ],
+  [
+    "ho-moi",
+    "Quan hệ khác",
+    "Họ đã mời sàn trước",
+    "«Người này đã mời kết bạn…», vẫn có «Kết bạn».",
+    BH("zalo=ho-moi"),
+    ["dong"],
+  ],
+  [
+    "khac",
+    "Quan hệ khác",
+    "Đang gắn với liên hệ khác",
+    "Câu nói phải nhờ ai, không có nút.",
+    BH("zalo=khac"),
+    ["dong"],
+  ],
+  [
+    "tat",
+    "Quan hệ khác",
+    "Sàn chưa nối Zalo",
+    "Không có gì của Zalo: y như hôm nay.",
+    BH("zalo=tat"),
+    ["form"],
+  ],
+  [
+    "hoi1a",
+    "So lối ở Cổng Phạm vi",
+    "Hỏi-1, khuyên: bấm mới tìm",
+    "Số đã đủ, máy chưa hỏi Zalo. Bấm «Tìm trên Zalo» mới hỏi.",
+    BH("zalo=co"),
+    ["form"],
+  ],
+  [
+    "hoi1b",
+    "So lối ở Cổng Phạm vi",
+    "Hỏi-1, lối khác: tự tìm",
+    "Số đang thiếu một chữ số. Gõ nốt số 9: tên, ảnh tự hiện, không có nút để bấm.",
+    BH("zalo=co&tu=1"),
+    ["form"],
+  ],
+  [
+    "hoi3a",
+    "So lối ở Cổng Phạm vi",
+    "Hỏi-3, khuyên: một câu chung",
+    "Câu có tên sàn, không có mã căn. Giống nhau ở mọi nơi, sửa được.",
+    BH("zalo=co"),
+    ["dong", "ketban"],
+  ],
+  [
+    "hoi3c",
+    "So lối ở Cổng Phạm vi",
+    "Hỏi-3, lối khác: có mã căn",
+    "Câu nói rõ căn nào. Mã căn đi sang Zalo cùng lời mời.",
+    BH("zalo=co&cocan=1"),
+    ["dong", "ketban"],
+  ],
+  [
+    "hoi3b",
+    "So lối ở Cổng Phạm vi",
+    "Hỏi-3, lối khác: lời chào trống",
+    "Ô lời chào trống, người bấm tự viết từng lần.",
+    BH("zalo=co&trong=1"),
+    ["dong", "ketban"],
+  ],
+];
+
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** Chỗ có số của người đang xem: phần «Chủ nhà» của căn, hay hồ sơ liên hệ. */
+const part = () =>
+  document.querySelector<HTMLElement>('[data-slot="record-owner"], [data-slot="contact-record"]');
+async function button(name: string) {
+  for (let i = 0; i < 60; i++) {
+    const b = [...(part()?.querySelectorAll("button") ?? [])].find(
+      (x) => x.textContent?.trim() === name,
+    );
+    if (b && !b.disabled) return b;
+    await wait(100);
+  }
+  return null;
+}
+function type(input: HTMLInputElement | null | undefined, text: string) {
+  if (!input) return;
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, text);
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+}
+
+let started = false;
+/** Chạy đúng một lần. Ở Bảng hàng thì sau khi danh sách chủ nhà đã có; `lookLine` tìm số của dòng đầu. */
+export async function moCanh(lookLine?: () => void) {
+  if (started) return;
+  started = true;
+  const here = new URLSearchParams(window.location.search).get("canh");
+  if (!here) return;
+  const now = CANH.find((c) => c[0] === here) ?? CANH[0]!;
+  bar(now[0]);
+  for (const s of now[5]) {
+    if (s === "form") {
+      (await button("Ghi chủ nhà"))?.click();
+      await wait(250);
+      const tel = part()?.querySelector<HTMLInputElement>("input[inputmode=tel]");
+      type(part()?.querySelector<HTMLInputElement>("input"), "[Tên] Chủ 03");
+      await wait(50);
+      type(tel, now[0] === "hoi1b" ? "0900 000 09" : "0900 000 099");
+    } else if (s === "dong") lookLine?.();
+    else
+      (
+        await button(s === "tim" ? "Tìm trên Zalo" : s === "ketban" ? "Kết bạn" : "Gửi lời mời")
+      )?.click();
+    await wait(150);
+  }
+  if (!lookLine) return;
+  for (let i = 0; i < 8; i++) {
+    part()?.scrollIntoView({ block: "center" });
+    await wait(200);
+  }
+}
+
+function bar(id: string) {
+  document.getElementById("zl4-canh")?.remove();
+  const box = document.createElement("details");
+  box.id = "zl4-canh";
+  box.open = window.innerWidth >= 900;
+  box.style.cssText =
+    "position:fixed;left:12px;bottom:12px;z-index:2147483000;width:290px;max-height:min(460px,calc(100vh - 90px));overflow:auto;background:#fff;color:#1f1f1d;border:1px solid #b9b6ad;border-radius:10px;box-shadow:0 8px 30px #0004;font:14px/1.4 -apple-system,sans-serif;pointer-events:auto";
+  const cur = CANH.find((c) => c[0] === id)!;
+  const head = document.createElement("summary");
+  head.style.cssText =
+    "padding:10px 12px;font-weight:600;cursor:pointer;position:sticky;top:0;background:#fff";
+  head.textContent = `Cảnh: ${cur[2]}`;
+  const note = document.createElement("p");
+  note.style.cssText = "margin:0;padding:8px 12px;background:#e1f5ee";
+  note.textContent = cur[3];
+  box.append(head, note);
+  let group = "";
+  for (const [cid, nhom, ten, , duong] of CANH) {
+    if (nhom !== group) {
+      group = nhom;
+      const t = document.createElement("div");
+      t.style.cssText = "padding:8px 12px 2px;font-size:12px;color:#5d5b54";
+      t.textContent = nhom;
+      box.append(t);
+    }
+    const a = document.createElement("a");
+    a.href = `${duong}&canh=${cid}`;
+    a.textContent = ten;
+    a.style.cssText = `display:block;padding:5px 12px;color:inherit;text-decoration:none;${cid === id ? "background:#0b5fff;color:#fff" : ""}`;
+    box.append(a);
+  }
+  document.body.append(box);
+  const chosen = box.querySelector<HTMLElement>("a[style*='0b5fff']");
+  if (chosen) box.scrollTop = Math.max(0, chosen.offsetTop - box.clientHeight / 2);
+}

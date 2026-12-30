@@ -42,6 +42,8 @@ export type ContactErased =
        * request or an earlier one): not done while there is one (S4-r7 t7).
        */
       left?: ContactRow[];
+      /** Row ZL-4: those of `left` this erase did not mark: they wait from another request, for somebody else. */
+      others?: string[];
       /** The server named as many as one answer holds; others with the number stay. */
       more?: boolean;
       /** The answer could not be read: whatever it left is read again from the server (row 18e). */
@@ -82,7 +84,14 @@ export interface ContactDueRows {
 }
 
 /** The list read again from the server: the rows the door now holds, and who is due; or a read that failed. */
-export type ContactRefreshed = { ok: true; due: ContactDueRows | null } | { ok: false };
+export type ContactRefreshed =
+  | {
+      ok: true;
+      due: ContactDueRows | null;
+      /** What the page reads beside its list (row ZL-4); absent when the answer carries none. */
+      beside?: unknown;
+    }
+  | { ok: false };
 
 export type ContactRemoved =
   { kind: "removed" } | { kind: "refused"; why: ContactRefusal; units?: number };
@@ -97,6 +106,11 @@ export interface ContactsDoor {
   reveal(id: string): Promise<ContactRevealed>;
   /** `goneId` folds into `keepId`: its numbers, types and units move over, it leaves the list. Not undone. */
   merge(keepId: string, goneId: string): Promise<ContactWrite>;
+  /**
+   * Whether the company still has every one of these contacts; null when the server does not say. It changes no row the
+   * door holds: a version read here would let the next write go over what someone else saved. Optional, like `erase`.
+   */
+  has?(ids: readonly string[]): Promise<boolean | null>;
   /**
    * The contact that keeps a full number the viewer typed, or none (the filter of the number column). It answers
    * with an id only, never a number: the viewer already holds the number they typed. Over /api/v1 it is a POST, so the
@@ -286,6 +300,7 @@ export function sampleContactsDoor(
       if (!current.canReveal) return { kind: "refused", why: "forbidden" };
       return { kind: "shown", phones: [...(phones.get(id) ?? [])] };
     },
+    has: async (ids) => (offline() ? null : ids.every((id) => rows.has(id))),
     async merge(keepId, goneId) {
       if (offline()) return { kind: "refused", why: "offline" };
       asked("POST", `/${keepId}/merge`);
@@ -362,6 +377,7 @@ function refusalOf(status: number, body: { error?: string }): ContactRefusal {
   if (status === 409 && body.error === "conflict") return "conflict";
   if (status === 409 && body.error === "still-owner") return "still-owner";
   if (status === 409 && body.error === "erased") return "erased";
+  if (status === 409 && body.error === "not-erased") return "not-erased";
   return "fault";
 }
 
@@ -485,6 +501,7 @@ export function httpContactsDoor(
           ...(Array.isArray(r.body.left)
             ? { left: (r.body.left as ContactListItem[]).map(rowOf) }
             : {}),
+          ...(Array.isArray(r.body.others) ? { others: r.body.others as string[] } : {}),
           ...(r.body.more === true ? { more: true } : {}),
         };
       }
@@ -530,7 +547,9 @@ export function httpContactsDoor(
       rows.clear();
       for (const c of r.body.contacts as ContactListItem[]) rows.set(c.id, rowOf(c));
       const due = r.body.due as { rows?: unknown; more?: unknown; since?: unknown } | undefined;
-      if (!due || !Array.isArray(due.rows) || due.rows.length === 0) return { ok: true, due: null };
+      const beside = "beside" in r.body ? { beside: r.body.beside } : {};
+      if (!due || !Array.isArray(due.rows) || due.rows.length === 0)
+        return { ok: true, due: null, ...beside };
       return {
         ok: true,
         due: {
@@ -538,6 +557,7 @@ export function httpContactsDoor(
           more: due.more === true,
           since: typeof due.since === "string" ? due.since : "",
         },
+        ...beside,
       };
     },
     async reveal(id) {
@@ -558,6 +578,12 @@ export function httpContactsDoor(
       if (!r.ok) return refusedWrite(r.why, r.body);
       rows.delete(goneId);
       return saved(r.body as unknown as ContactListItem);
+    },
+    async has(ids) {
+      const r = await send(BASE, { method: "GET", cache: "no-store" });
+      if (!r.ok || !Array.isArray(r.body.contacts)) return null;
+      const now = new Set((r.body.contacts as ContactListItem[]).map((c) => c.id));
+      return ids.every((id) => now.has(id));
     },
     async lookup(digits) {
       const r = await send(`${BASE}/lookup`, json("POST", { phone: digits }));

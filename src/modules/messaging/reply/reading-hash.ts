@@ -19,6 +19,9 @@ export const READING_FILES: readonly string[] = [
 /** Single functions of files that otherwise have nothing to do with reading. */
 export const READING_PARTS: readonly { file: string; name: string }[] = [
   { file: "src/modules/company-config/rules.ts", name: "fold" },
+  // The masking rule stands beside the reading of a column header, which uses these two; no reply goes through them.
+  { file: "src/modules/imports/targets.ts", name: "cleanHeader" },
+  { file: "src/modules/imports/targets.ts", name: "isOwnerHeader" },
 ];
 
 /** Files the reading passes through that decide nothing of it, each with why. */
@@ -28,5 +31,5 @@ export const NOT_READING: Readonly<Record<string, string>> = {
 
 export const READING_HASH = {
   words: "bb5d0437b0732fde7c9df58e47d05f7bc1e705d07957e5143e54b5f1ef2a59c2",
-  code: "ce9bc8ce0177299e95d40c2eae97608a799bf0e4a345b994c862a9cb4583c0ff",
+  code: "c1afad7e26dcc349b24b88473d9cee49a6475cca390c42ba13fb40ce411c6017",
 } as const;

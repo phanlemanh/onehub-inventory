@@ -1,6 +1,7 @@
 // The Sent page itself (roadmap row 6, E6): the state it hands the grid in each environment, and the units it lists
 // for a link — measured on the page function, not only on the pure reader it calls.
-import type { ReactElement } from "react";
+import type { ReactElement, ReactNode } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 // Row 16: the page reads a real company's links through the sharing module's server door when a database is
@@ -47,6 +48,9 @@ type GridProps = {
   unitsByLink: Record<string, readonly string[]>;
 };
 type PageFn = (props: { searchParams: Promise<Record<string, string>> }) => Promise<ReactElement>;
+
+/** Where the link in the empty state's words goes; undefined without the sentence. */
+const hintHref = (hint: ReactNode) => /href="([^"]*)"/.exec(renderToStaticMarkup(<>{hint}</>))?.[1];
 
 /** Opens the page with `?state=<param>` in one environment and returns the props it gives the Sent grid. */
 async function gridProps(page: PageFn, param: string, env: string): Promise<GridProps> {
@@ -212,7 +216,7 @@ describe("sent page of a real company (gui-link E5, E8)", () => {
       const [head, grid] = (tree.props as { children: ReactElement[] }).children;
       return {
         action: (head!.props as { action?: unknown }).action !== undefined,
-        empty: (grid!.props as { emptyActionHref?: string }).emptyActionHref,
+        empty: hintHref((grid!.props as { emptyHint?: ReactNode }).emptyHint),
       };
     };
     expect(await header(["BuyerAgent"], false)).toEqual({ action: true, empty: "/inventory" });

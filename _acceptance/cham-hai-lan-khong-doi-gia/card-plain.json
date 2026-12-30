@@ -1,0 +1,27 @@
+{
+  "feature_plain": "Bấm hay gõ phím hai lần liền tay không còn tự trả lời câu hỏi mà người dùng chưa kịp đọc: ở «Đã bán», ở bảng «Đổi giá» và ở bảng «Kết quả cuộc gọi».",
+  "will_do": [
+    { "id": "AC-7", "p": "Sẽ không đổi căn sang «Đã bán» khi gõ Enter hai lần hay giữ phím Enter. Hộp hỏi đóng lại, căn giữ trạng thái cũ. Giá chốt và ngày bán vẫn điền sẵn." },
+    { "id": "AC-1", "p": "Sẽ không ghi giá khi chạm «Lưu» hai lần ở bảng «Đổi giá» trên điện thoại; câu hỏi còn mở, giá đã gõ còn nguyên." },
+    { "id": "AC-2", "p": "Sẽ như vậy ở bảng «Kết quả cuộc gọi», trên điện thoại lẫn máy tính." },
+    { "id": "AC-3", "p": "Sẽ không ghi giá khi gõ Enter hai lần hay giữ phím Enter; câu hỏi vừa mở thì phím đứng ở «Thôi»." },
+    { "id": "AC-4", "p": "Sẽ đặt hai nút của câu hỏi sang mép trái, xa chỗ ngón tay vừa bấm «Lưu», kể cả khi bàn phím điện thoại đang mở hay vừa đóng lại." },
+    { "id": "AC-5", "p": "Sẽ ghi đúng một lần khi bấm nút xác nhận. Nút «Thôi» và câu chữ giữ y như hôm nay." },
+    { "id": "AC-6", "p": "Sẽ lưu ngay như hôm nay khi giá lệch không quá 20%, và có máy canh để chỗ hỏi giá mới thêm sau này không quên luật này." }
+  ],
+  "wont_do": [
+    { "id": "OOS-1", "p": "KHÔNG đổi ô giá trên lưới và chế độ gọi: đã đo, hai chỗ ấy không dính lỗi." },
+    { "id": "OOS-2", "p": "KHÔNG đổi hai màn thử nội bộ, người dùng không mở được." },
+    { "id": "OOS-3", "p": "KHÔNG thêm nút «Hoàn tác» cho bảng «Kết quả cuộc gọi» ở hàng này: đó là câu hỏi dành cho anh." },
+    { "id": "OOS-4", "p": "KHÔNG đo bằng ngón tay trên máy thật và ở cỡ chữ 200%: bài đo dùng chuột giả lập." },
+    { "id": "OOS-5", "p": "KHÔNG khoá nút bằng hẹn giờ: người chậm tay vẫn dính." }
+  ],
+  "scope_plain": "Cái giá cho người dùng phím: ở hộp «Đã bán», con trỏ không còn đứng sẵn trong ô giá chốt. Muốn sửa giá thì bấm Shift+Tab để lùi về ô, hay chạm vào ô.",
+  "coverage_plain": [
+    { "i": 0, "p": "Mọi chỗ máy hỏi lại giá: hai chỗ dính lỗi nằm trong hàng này (AC-1, AC-2, AC-3); hai chỗ khác đã đo, không dính." },
+    { "i": 1, "p": "Mọi cách bấm: chạm hai lần (AC-1, AC-2), Enter hai lần và giữ phím Enter (AC-3, AC-7), bấm một lần như bình thường (AC-5, AC-6)." },
+    { "i": 2, "p": "Ba điều làm nút xê dịch: câu hỏi dài hai dòng, bàn phím điện thoại đang mở, bàn phím vừa đóng lại (AC-4)." },
+    { "i": 3, "p": "Hai cỡ điện thoại và hai cỡ máy tính, ở «Đã bán» (AC-7) và ở bảng gọi (AC-2)." },
+    { "i": 4, "p": "Các hộp hỏi khác của sản phẩm: soát bằng đọc mã, chỉ hộp đổi trạng thái dính lỗi (AC-7)." }
+  ]
+}

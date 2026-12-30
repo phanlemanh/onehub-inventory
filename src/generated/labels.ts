@@ -327,6 +327,8 @@ export const LABELS = {
   PriceUnitMillion: {"pref": "Triệu đồng"},
   PriceUnitDong: {"pref": "Đồng, viết đủ số"},
   PriceUnitMillionPerSqm: {"pref": "Triệu đồng mỗi m²"},
+  MessagingRelation: {"pref": "Quan hệ kết bạn"},
+  SendFriendInvitation: {"pref": "Kết bạn"},
   MessagingChannel: {"pref": "Zalo của sàn"},
   ViewMessagingChannel: {"pref": "Xem kết nối"},
   ConnectMessagingChannel: {"pref": "Nối bằng quét mã"},
@@ -341,6 +343,19 @@ export const LABELS = {
   AddInternalNote: {"pref": "Viết ghi chú"},
   ChangeConversationStatus: {"pref": "Xong hay mở lại"},
   FindOwnerOnZalo: {"pref": "Tra số chủ nhà"},
+  MessageOwner: {"pref": "Nhắn"},
+  NextTask: {"pref": "Việc kế"},
+  ConversationCard: {"pref": "Thẻ căn trong tin"},
+  ConversationPhoto: {"pref": "Ảnh từ tin nhắn"},
+  AttachUnitCard: {"pref": "Kèm căn"},
+  AddPhotoFromConversation: {"pref": "Thêm ảnh từ tin"},
+  ContactNumber: {"pref": "Số của liên hệ"},
+  NumberLookup: {"pref": "Lần tìm theo số"},
+  ConversationViewer: {"pref": "Người đang mở"},
+  AssignConversation: {"pref": "Giao cuộc"},
+  SaveSenderAsContact: {"pref": "Lưu thành liên hệ"},
+  UnlockConversation: {"pref": "Mở khoá gửi"},
+  UnassignedConversations: {"pref": "Chưa giao"},
 } as const;
 
 export type ConceptCode = keyof typeof LABELS;

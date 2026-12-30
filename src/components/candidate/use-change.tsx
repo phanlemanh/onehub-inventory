@@ -15,8 +15,13 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogOverlay,
+  DialogPortal,
   DialogTitle,
 } from "@/components/ui/dialog";
+
+import { useInDialog } from "./form-dialog";
+import { useOwnPress } from "./own-press";
 
 type Work = () => Promise<void> | void;
 
@@ -80,10 +85,13 @@ export function needsConfirmation(change: Pick<Change, "reversible" | "leavesCom
 /**
  * The one door for saving and undoing. `run(change)` applies the rule above; a save that fails because the device
  * is offline goes to the screen banner and leaves the form alone (1a). A `FieldError` goes down the `field` channel —
- * the field itself — and back to the screen, never to a toast. Render `dialog` once in the screen.
+ * the field itself — and back to the screen, never to a toast. Render `dialog` once in the screen. The button that does
+ * the work takes no press for a moment after the question is drawn: the press that brought it up is not its answer.
  */
 export function useChange(): { run: (change: Change) => Promise<boolean>; dialog: ReactNode } {
   const [pending, setPending] = useState<Change | null>(null);
+  const answering = useOwnPress(pending !== null);
+  const nested = useInDialog();
   /** The pending `run` call: it settles when the person confirms (with the save's own outcome) or cancels. */
   const settle = useRef<{
     resolve: (ran: boolean) => void;
@@ -137,6 +145,13 @@ export function useChange(): { run: (change: Change) => Promise<boolean>; dialog
         if (!open) close(false);
       }}
     >
+      {/* Inside the record on a phone it is nested, and the library draws no backdrop there: a press beside it would land on
+          the record (row NQ-B). */}
+      {nested ? (
+        <DialogPortal>
+          <DialogOverlay forceRender data-slot="confirm-change-backdrop" />
+        </DialogPortal>
+      ) : null}
       <DialogContent showCloseButton={false} data-slot="confirm-change">
         <DialogHeader>
           <DialogTitle>{pending ? FRAME_COPY.confirm.title(pending.verb) : null}</DialogTitle>
@@ -149,7 +164,11 @@ export function useChange(): { run: (change: Change) => Promise<boolean>; dialog
           <DialogClose render={<Button variant="outline" />}>
             {pending?.keep ?? FRAME_COPY.confirm.cancel}
           </DialogClose>
-          <Button variant={pending?.danger ? "destructive" : "default"} onClick={() => close(true)}>
+          <Button
+            variant={pending?.danger ? "destructive" : "default"}
+            onClick={() => close(true)}
+            {...answering.guard}
+          >
             {pending?.verb}
           </Button>
         </DialogFooter>

@@ -4,9 +4,12 @@ import { LoginQRCallbackEventType, ThreadType, Zalo, type PersonalOrGroupMessage
 import {
   LIMITS,
   type InboundMessage,
+  type InboundPicture,
   type Relation,
 } from "../../../src/modules/messaging/service-protocol.ts";
 import {
+  endOfInvitation,
+  relationOf,
   SessionEnded,
   SessionRefused,
   ZaloRefused,
@@ -19,6 +22,7 @@ import {
 } from "./adapter.ts";
 import { faultOf, ZaloFault, type Why } from "./fault.ts";
 import type { SessionKey } from "./key-file.ts";
+import { log } from "./log.ts";
 
 type Session = Awaited<ReturnType<Zalo["login"]>>;
 
@@ -31,6 +35,10 @@ const REFUSED_STATUS = [401, 403];
 const LIBRARY_ERROR = "ZcaApiError";
 /** Zalo's number for «nobody with this phone number». */
 const NOBODY = 216;
+/** The longest wait for the friendship of somebody who was found already. */
+const FRIENDSHIP_MS = 5_000;
+/** What a lookup leaves of LIMITS.zaloCallMs, so that it ends before it is given up. */
+const SPARE_MS = 1_000;
 /** Where Zalo keeps pictures. A picture from anywhere else is left out. */
 const PICTURE_HOSTS = [".zadn.vn", ".zdn.vn"];
 const KINDS = new Map<unknown, "photo" | "file" | "voice" | "sticker">([
@@ -60,15 +68,66 @@ function deferred<T>() {
   return { promise, resolve, reject };
 }
 
+/** A text of a person as a row can hold it. */
+function kept(text: string, most: number): string {
+  // The database holds no half of a letter, and a cut can leave one.
+  return text
+    .replaceAll("\0", "")
+    .slice(0, most)
+    .replace(/\p{Surrogate}/gu, "\ufffd");
+}
+
+function pictureAt(address: unknown): string | undefined {
+  if (typeof address !== "string" || !URL.canParse(address)) return undefined;
+  const { protocol, hostname, href } = new URL(address);
+  return protocol === "https:" && PICTURE_HOSTS.some((host) => hostname.endsWith(host))
+    ? href
+    : undefined;
+}
+
+/** The set a photo was sent in. Zalo writes it as text inside the message; what cannot be read is left out. */
+function setOf(params: unknown): InboundPicture["set"] {
+  if (typeof params !== "string") return undefined;
+  try {
+    const said = JSON.parse(params) as { group_layout_id?: unknown; id_in_group?: unknown } | null;
+    const id = String(said?.group_layout_id ?? "");
+    const index = Number(said?.id_in_group ?? -1);
+    return /^[\w-]{1,100}$/.test(id) && Number.isInteger(index) && index >= 0 && index < 1_000
+      ? { id, index }
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Where a photo is, or nothing when Zalo gave no address that can be read from. One size stands in for the other. */
+function pictureOf(content: Partial<Record<string, unknown>>): InboundPicture | undefined {
+  const readable = (address: unknown) => {
+    const at = pictureAt(address);
+    return at && at.length <= LIMITS.pictureAddressChars ? at : undefined;
+  };
+  const thumb = readable(content.thumb);
+  const whole = readable(content.href);
+  const small = thumb ?? whole;
+  const large = whole ?? thumb;
+  if (!small || !large) return undefined;
+  const { description } = content;
+  const caption = typeof description === "string" ? kept(description, LIMITS.captionChars) : "";
+  const set = setOf(content.params);
+  return { small, large, ...(caption !== "" && { caption }), ...(set && { set }) };
+}
+
 function bodyOf(type: unknown, content: unknown): InboundMessage["body"] {
   const kind = KINDS.get(type);
+  if (kind === "photo" && typeof content === "object" && content !== null) {
+    const picture = pictureOf(content);
+    return { kind, ...(picture && { picture }) };
+  }
   if (kind) return { kind };
   if (typeof content !== "string") return { kind: "other" };
-  const whole = content.replaceAll("\0", "");
-  // The database holds no half of a letter, and a cut can leave one.
-  const text = whole.slice(0, LIMITS.receiveChars).replace(/\p{Surrogate}/gu, "\ufffd");
+  const text = kept(content, LIMITS.receiveChars);
   if (text === "") return { kind: "other" };
-  return whole.length > LIMITS.receiveChars
+  return content.replaceAll("\0", "").length > LIMITS.receiveChars
     ? { kind: "text", text, cut: true }
     : { kind: "text", text };
 }
@@ -102,26 +161,43 @@ async function answered<T>(work: Promise<T>): Promise<T> {
   }
 }
 
-function pictureAt(address: unknown): string | undefined {
-  if (typeof address !== "string" || !URL.canParse(address)) return undefined;
-  const { protocol, hostname, href } = new URL(address);
-  return protocol === "https:" && PICTURE_HOSTS.some((host) => hostname.endsWith(host))
-    ? href
-    : undefined;
-}
+const numeric = (value: unknown) => (typeof value === "number" ? value : undefined);
 
 /** What the session is asked for one person. */
-function requests(session: Session): Pick<Connection, "sendText" | "findUser" | "readProfile"> {
-  /** The library does not say what its two words mean; row ZL-4 checks them with the real Zalo. */
-  async function relationTo(user: string): Promise<Relation> {
+function requests(
+  session: Session,
+): Pick<Connection, "sendText" | "askFriend" | "findUser" | "readProfile"> {
+  /**
+   * What the numbers mean is said by `relationOf`; the log keeps them as they came. Waited for until `end` and no longer than
+   * FRIENDSHIP_MS: the person was found, and a Zalo that never answers must not lose them. What comes later is neither read
+   * nor logged, for the log would give it to the next lookup.
+   */
+  async function relationTo(user: string, end: number): Promise<Relation> {
+    const left = end - Date.now();
+    const wait = left < FRIENDSHIP_MS ? left : FRIENDSHIP_MS;
+    const late = deferred<"late">();
+    const clock = setTimeout(() => late.resolve("late"), wait);
     try {
-      const status = await session.getFriendRequestStatus(user);
+      const status =
+        wait > 0
+          ? await Promise.race([session.getFriendRequestStatus(user), late.promise])
+          : ("late" as const);
+      if (status === "late") {
+        log("friendship", { fault: "timeout" });
+        return "unknown";
+      }
       if (!status) return "unknown";
-      if (status.is_friend === 1) return "friend";
-      if (status.is_requesting === 1) return "asked";
-      return status.is_requested === 1 ? "asked-us" : "none";
+      const friendship = {
+        isFriend: numeric(status.is_friend),
+        isRequested: numeric(status.is_requested),
+        isRequesting: numeric(status.is_requesting),
+      };
+      log("friendship", friendship);
+      return relationOf(friendship);
     } catch {
       return "unknown"; // the person was found; only the friendship is not known
+    } finally {
+      clearTimeout(clock);
     }
   }
   return {
@@ -139,7 +215,18 @@ function requests(session: Session): Pick<Connection, "sendText" | "findUser" | 
       if (!ref) throw new Error("no id of the message in the answer");
       return { ref: String(ref) };
     },
+    async askFriend(to, greeting) {
+      try {
+        await session.sendFriendRequest(greeting, to);
+        return { now: "asked" };
+      } catch (error) {
+        const code = numberOf(error);
+        if (code === null) throw error;
+        return endOfInvitation(code);
+      }
+    },
     async findUser(phone, card) {
+      const end = Date.now() + LIMITS.zaloCallMs - SPARE_MS;
       let person: Awaited<ReturnType<Session["findUser"]>>;
       try {
         person = await answered(session.findUser(phone));
@@ -149,13 +236,14 @@ function requests(session: Session): Pick<Connection, "sendText" | "findUser" | 
       }
       if (!person?.uid) return { found: false };
       const user = String(person.uid);
-      if (!card) return { found: true, user, relation: "unknown" };
+      const relation = await relationTo(user, end);
+      if (!card) return { found: true, user, relation };
       const { display_name: name, avatar } = person;
       const avatarUrl = pictureAt(avatar);
       return {
         found: true,
         user,
-        relation: await relationTo(user),
+        relation,
         ...(typeof name === "string" && name !== "" && { name }),
         ...(avatarUrl && { avatarUrl }),
       };

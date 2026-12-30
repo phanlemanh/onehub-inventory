@@ -1,4 +1,4 @@
-// The seven doors of a person on the inbox (row ZL-2): what each asks the permission table, and what it refuses before a
+// The doors of a person on the inbox (row ZL-2): what each asks the permission table, and what it refuses before a
 // query. What they do to the rows is measured on a database: tests/db/hop-thu-api.db.test.ts.
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -19,6 +19,7 @@ const DOORS: [string, string, (h: InboxHandlers) => Promise<Response>][] = [
   ["list", "viewConversations", (h) => h.list(request("GET"))],
   ["open", "viewConversations", (h) => h.open(request("GET"), ID)],
   ["send", "sendMessage", (h) => h.send(request("POST", MESSAGE), ID)],
+  ["card", "attachUnitCard", (h) => h.card(request("GET"), ID, ID, {} as never)],
   ["note", "addInternalNote", (h) => h.note(request("POST", MESSAGE), ID)],
   [
     "mark",
@@ -111,6 +112,40 @@ describe.each(["send", "note"] as const)("%s refuses with 400", (door) => {
   });
 });
 
+// Row ZL-7: a card is named by its unit and by what the person saw of it; the text is never the browser's.
+describe("send with the card of a unit", () => {
+  const CARD = { listingId: ID, digest: "a".repeat(64) };
+  const WITH = { requestId: ID, text: "", card: CARD };
+  it.each([
+    ["the text of the card", { ...WITH, card: { ...CARD, text: "Giá 1 tỷ" } }],
+    ["two cards", { ...WITH, card: [CARD, CARD] }],
+    ["a second card", { ...WITH, cards: [CARD] }],
+    ["the tab of a photo", { ...WITH, tab: "Public" }],
+    ["no digest", { ...WITH, card: { listingId: ID } }],
+    ["a digest that is none", { ...WITH, card: { ...CARD, digest: "x" } }],
+    ["a message to repeat too", { ...WITH, again: ID }],
+    ["words that cannot be kept", { ...WITH, text: "a\u0000b" }],
+  ])("refuses %s", async (_what, body) => {
+    const { h, withCompany } = harness(OPEN);
+    expect((await h.send(request("POST", body), ID)).status).toBe(400);
+    expect(withCompany).not.toHaveBeenCalled();
+  });
+  it("needs no words beside it", async () => {
+    const { h, withCompany } = harness(OPEN, vi.fn().mockResolvedValue({}));
+    expect((await h.send(request("POST", WITH), ID)).status).toBe(200);
+    expect(withCompany).toHaveBeenCalledOnce();
+  });
+  it("what refuses it comes with the card of now", async () => {
+    const card = { listingId: ID, code: "S1-01", text: "[Thẻ]", digest: "b" };
+    const said = vi.fn().mockResolvedValue({ refused: "unit-changed", card });
+    const res = await harness(OPEN, said).h.send(request("POST", WITH), ID);
+    expect([res.status, await res.json()]).toEqual([
+      409,
+      { error: "conflict", why: "unit-changed", card },
+    ]);
+  });
+});
+
 it.each([
   ["a list of contacts", { requestId: ID, contactId: [ID], phone: 0 }],
   ["a number instead of its place", { requestId: ID, contactId: ID, phone: "0900000001" }],
@@ -164,4 +199,55 @@ it("a message a rule of the conversation refuses: 409, and which rule", async ()
   const res = await h.send(request("POST", MESSAGE), ID);
   expect(res.status).toBe(409);
   expect(await res.json()).toEqual({ error: "conflict", why: "number-changed" });
+});
+
+describe("a lookup from the inbox", () => {
+  /** The database answers each query by a word of it. */
+  const answering = (answers: Record<string, unknown>) => {
+    const queries: [string, unknown[]][] = [];
+    const client = {
+      async query(sql: string, values: unknown[] = []) {
+        queries.push([sql, values]);
+        const word = Object.keys(answers).find((w) => sql.includes(w));
+        return { rows: word ? [{ answer: answers[word], phones: answers[word] }] : [] };
+      },
+    };
+    const run = vi.fn((_pool: unknown, _who: unknown, fn: (c: never) => unknown) =>
+      Promise.resolve(fn(client as never)),
+    );
+    return { queries, ...harness(OPEN, run as never) };
+  };
+
+  it("asks for no name and no picture", async () => {
+    const { h, queries } = answering({
+      messaging_state: { state: "connected", account: "acc", held: false, room: {} },
+      contact_phones: ["0900000012", "0900000013"],
+      messaging_place_task: { taskId: ID },
+    });
+    const res = await h.find(request("POST", { requestId: ID, contactId: ID, phone: 1 }));
+    expect(await res.json()).toEqual({ taskId: ID });
+    const placed = queries.filter(([sql]) => sql.includes("messaging_place_task"));
+    expect(
+      placed.map(([, [task]]) => JSON.parse(task as string) as unknown),
+      "asked for a name of the chat app",
+    ).toEqual([
+      { kind: "find-user", phone: "0900000013", contactId: ID, card: false, requestId: ID },
+    ]);
+  });
+
+  it("tells how it ended, and neither a name nor a picture", async () => {
+    const { h } = answering({
+      messaging_read_task: {
+        ...{ state: "done", kind: "find-user", found: true, relation: "none" },
+        ...{
+          name: "[Tên] X",
+          avatarUrl: "https://pictures.test/x.jpg",
+          at: "2026-12-25T01:00:00Z",
+        },
+      },
+    });
+    const body = await (await h.task(request("GET"), ID)).text();
+    expect(JSON.parse(body)).toMatchObject({ state: "done" });
+    expect(body, "a name or a picture in the inbox").not.toMatch(/\[Tên\]|pictures|avatar|name/);
+  });
 });

@@ -59,6 +59,14 @@ rules:
       A pending unit belongs to at most one project: one of the catalog (`subdivisionKey`) or one the company made
       (`pendingSubdivisionId`), never both. Choosing one drops the other.
     implemented_in: db/migrations/061_du_an_cho_khop.sql
+  - id: pending-unit-project-from-seen
+    description: >-
+      A save that changes a pending unit's project in the unit's record may name the project it was made from, or that
+      there was none. When the unit has another one by then, or none any more, the whole save is refused and nothing is
+      written, no project made by a new name either. It is no conflict when the unit already has the project chosen, or
+      when the project seen, made by the company, was linked to the catalog's since. A save that does not say what was
+      seen is not weighed against this.
+    implemented_in: src/modules/listings/unit-project.ts
 
 code:
   model: src/modules/company-config/

@@ -4,6 +4,8 @@ import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 
 import { FieldMissing, FormDialog, type Missing } from "@/components/candidate/form-dialog";
+import { useOpenings } from "@/components/candidate/late-answer";
+import { canSendAgain, type WayBackProps } from "@/components/candidate/way-back";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { notifyResult } from "@/components/templates/notify";
 import { Button } from "@/components/ui/button";
@@ -17,7 +19,7 @@ import {
 } from "@/components/ui/select";
 import { formatDateTime } from "@/lib/format";
 import { HANDOVERS_BASE_PATH } from "@/modules/identity";
-import type { ListedHandover } from "@/modules/identity/ui";
+import { waitsForHandover, type ListedHandover } from "@/modules/identity/ui";
 
 import { handoverRefusal, HANDOVER_COPY as COPY } from "./copy";
 import type { HandoverLabels, Recipient } from "./handover-screen";
@@ -36,6 +38,7 @@ function PersonSelect({
   hint,
   people,
   value,
+  readOnly,
   onChange,
 }: {
   id: string;
@@ -43,6 +46,8 @@ function PersonSelect({
   hint?: string;
   people: readonly Recipient[];
   value: string | null;
+  /** While the handover is sent: whom the screen names is who receives. */
+  readOnly: boolean;
   onChange: (id: string) => void;
 }) {
   return (
@@ -50,6 +55,7 @@ function PersonSelect({
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <Select
         value={value}
+        readOnly={readOnly}
         onValueChange={(v) => v && onChange(String(v))}
         items={people.map((p) => ({ value: p.userId, label: p.name }))}
       >
@@ -83,30 +89,56 @@ export function handoverBody(
   };
 }
 
+/** What the handover's dialog held when it was left. */
+export interface HandoverDraft {
+  row: ListedHandover;
+  listingsTo: string | null;
+  contactsTo: string | null;
+}
+
+/** The refusals about the member, not about whom was chosen: there is nothing left to hand over. */
+const OVER = new Set<string | undefined>(["not-locked", "not-member", "nothing-to-hand-over"]);
+
+/** Asks the server whether the member still waits for a handover; null when it does not answer. */
+const stillWaits = (userId: string) => async (): Promise<boolean | null> => {
+  const res = await fetch(HANDOVERS_BASE_PATH, { cache: "no-store" });
+  if (!res.ok) return null;
+  const { rows } = (await res.json()) as { rows: ListedHandover[] };
+  return rows.some((r) => r.userId === userId && waitsForHandover(r));
+};
+
 /**
  * Row 18a: the HandOverMember dialog of one locked member (the approved prototype's dialog). One receiver for the units, only a
  * working list agent; one for the contacts, any working member; a field whose kind is 0 is not shown. The preview says
- * what moves to whom; a refusal of the server shows its sentence, never the code.
+ * what moves to whom; a refusal of the server shows its sentence, never the code. Opened again on receivers that were
+ * not sent (`start`) it has no button of its own, and says when it is closed.
  */
 export function HandoverDialog({
   row,
   recipients,
   labels,
   onDone,
-}: {
+  start,
+  onLeft,
+  onClose,
+}: WayBackProps<HandoverDraft> & {
   row: ListedHandover;
   recipients: readonly Recipient[];
   labels: HandoverLabels;
   onDone: () => void;
+  onClose?: () => void;
 }) {
   const router = useRouter();
   const id = useId();
-  const [open, setOpen] = useState(false);
-  const [listingsTo, setListingsTo] = useState<string | null>(null);
-  const [contactsTo, setContactsTo] = useState<string | null>(null);
+  const [open, setOpen] = useState(start !== undefined);
+  const [listingsTo, setListingsTo] = useState<string | null>(start?.draft.listingsTo ?? null);
+  const [contactsTo, setContactsTo] = useState<string | null>(start?.draft.contactsTo ?? null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | undefined>();
+  const [error, setError] = useState<string | undefined>(start?.errors["form"]);
   const [refused, setRefused] = useState(false);
+  // Left while the rows are handed over: a box opened meanwhile takes nothing until the answer, which is about the very
+  // same rows; what was not done is told, not written in that box (row NQ-B).
+  const openings = useOpenings();
   const agents = recipients.filter((r) => r.listAgent);
   const name = (pid: string | null) => recipients.find((r) => r.userId === pid)?.name ?? "…";
   const listingsField = `${id}-listings`;
@@ -127,6 +159,23 @@ export function HandoverDialog({
 
   async function submit() {
     setBusy(true);
+    const still = openings.sent();
+    const fail = (why: string, again = true) => {
+      if (still()) {
+        setError(why);
+        return;
+      }
+      const message = `${row.name}: ${why === COPY.failed ? COPY.failedLater : why}`;
+      if (!onLeft || !again) notifyResult({ message });
+      else
+        onLeft({
+          name: row.name,
+          message,
+          draft: { row, listingsTo, contactsTo },
+          errors: { form: why },
+          there: stillWaits(row.userId),
+        });
+    };
     try {
       const res = await fetch(HANDOVERS_BASE_PATH, {
         method: "POST",
@@ -134,15 +183,21 @@ export function HandoverDialog({
         body: JSON.stringify(handoverBody(row, listingsTo, contactsTo)),
       });
       if (res.ok) {
-        setOpen(false);
+        if (still()) {
+          setOpen(false);
+          onClose?.();
+        }
         notifyResult({ message: COPY.done(row.name) });
         onDone();
       } else if (res.status === 403) {
-        setRefused(true);
-        setError(FRAME_COPY.refusedAction);
-      } else setError(handoverRefusal(await errorCode(res), labels));
+        if (still()) setRefused(true);
+        fail(FRAME_COPY.refusedAction, false);
+      } else {
+        const code = await errorCode(res);
+        fail(handoverRefusal(code, labels), canSendAgain(res.status) && !OVER.has(code));
+      }
     } catch {
-      setError(COPY.failed);
+      fail(COPY.failed);
     } finally {
       setBusy(false);
     }
@@ -151,13 +206,23 @@ export function HandoverDialog({
   const chosen = (!row.listings || listingsTo) && (!row.contacts || contactsTo);
   return (
     <FormDialog
+      box="typed"
       slot="handover-dialog"
-      trigger={{
-        render: (
-          <Button variant="outline" size="sm" aria-label={`${labels.handOver} · ${row.name}`} />
-        ),
-        label: labels.handOver,
-      }}
+      {...(start
+        ? {}
+        : {
+            trigger: {
+              render: (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  aria-label={`${labels.handOver} · ${row.name}`}
+                />
+              ),
+              label: labels.handOver,
+            },
+          })}
+      resumed={start !== undefined}
       title={`${labels.handOver} · ${row.name}`}
       description={COPY.dialogDescription(row.name)}
       submitLabel={labels.confirmHandOver}
@@ -165,6 +230,7 @@ export function HandoverDialog({
       busy={busy}
       open={open}
       onOpenChange={(next) => {
+        openings.turn();
         setOpen(next);
         setError(undefined);
         if (!next) {
@@ -174,6 +240,7 @@ export function HandoverDialog({
             setRefused(false);
             router.refresh();
           }
+          onClose?.();
         }
       }}
       missing={missing}
@@ -189,6 +256,7 @@ export function HandoverDialog({
             hint={COPY.listingsToHint(labels.listAgent)}
             people={agents}
             value={listingsTo}
+            readOnly={busy}
             onChange={setListingsTo}
           />
         ) : (
@@ -201,6 +269,7 @@ export function HandoverDialog({
           label={labels.contactsTo}
           people={recipients}
           value={contactsTo}
+          readOnly={busy}
           onChange={setContactsTo}
         />
       ) : null}
@@ -231,11 +300,19 @@ export function UndoHandoverDialog({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | undefined>();
   const [refused, setRefused] = useState(false);
+  // As the handover's own box: left while it is sent, what was not done is told, not written in a box nobody sees.
+  const openings = useOpenings();
   const last = row.last;
   if (!last || last.undone) return null;
 
   async function undo(handoverId: string) {
     setBusy(true);
+    const still = openings.sent();
+    const fail = (why: string) => {
+      if (still()) setError(why);
+      else
+        notifyResult({ message: `${row.name}: ${why === COPY.failed ? COPY.failedLater : why}` });
+    };
     try {
       const res = await fetch(`${HANDOVERS_BASE_PATH}/${handoverId}/undo`, { method: "POST" });
       if (res.ok) {
@@ -244,11 +321,11 @@ export function UndoHandoverDialog({
         notifyResult({ message: body.kept > 0 ? COPY.kept(body.kept) : COPY.undone(row.name) });
         onUndone();
       } else if (res.status === 403) {
-        setRefused(true);
-        setError(FRAME_COPY.refusedAction);
-      } else setError(handoverRefusal(await errorCode(res), labels));
+        if (still()) setRefused(true);
+        fail(FRAME_COPY.refusedAction);
+      } else fail(handoverRefusal(await errorCode(res), labels));
     } catch {
-      setError(COPY.failed);
+      fail(COPY.failed);
     } finally {
       setBusy(false);
     }
@@ -256,6 +333,7 @@ export function UndoHandoverDialog({
 
   return (
     <FormDialog
+      box="answer"
       slot="undo-handover-dialog"
       trigger={{
         render: (
@@ -271,10 +349,12 @@ export function UndoHandoverDialog({
       title={`${labels.undo} · ${row.name}`}
       description={COPY.undoLead(row.name)}
       submitLabel={labels.confirmUndo}
+      irreversible={last.id}
       busyLabel={COPY.undoing}
       busy={busy}
       open={open}
       onOpenChange={(next) => {
+        openings.turn();
         setOpen(next);
         setError(undefined);
         if (!next && refused) {

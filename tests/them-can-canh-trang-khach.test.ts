@@ -51,10 +51,16 @@ const PINNED: readonly string[] = [
   // Row 18b (sua-go-xoa-du-lieu): which listings the viewer can see were sent, for hiding «…» removal on the internal
   // unit record only. It answers listing ids, never customer-page data; «customer builders never read it» below holds it.
   "sentListingIds",
+  // Row ZL-7 (the-can-va-anh-chu-gui): the card of one unit in a chat with its owner. unitCard gives the text of
+  // customerCopies and nothing beside it, and refuses a unit that may not go, «Chưa đủ để rao» included; E1's point is
+  // measured in src/modules/sharing/unit-card.test.ts, «is refused with the reason of «Gửi cho khách» for every unit
+  // that may not go». withCard joins that text to the words a person typed and builds no unit data.
+  "unitCard",
+  "withCard",
 ];
 
-/** The files that build what a customer reads (customerCopies, publicUnit, publicUnitText): the customer page's data. */
-const CUSTOMER_BUILDERS: readonly string[] = ["customer-copy.ts", "public-unit.ts"];
+/** The files that build what a customer reads (customerCopies, publicUnit, publicUnitText, unitCard). */
+const CUSTOMER_BUILDERS: readonly string[] = ["customer-copy.ts", "public-unit.ts", "unit-card.ts"];
 
 /** The sharing file that reads which listings were sent (row 18b). */
 const SENT_READ = "sent-listings.ts";

@@ -38,6 +38,7 @@ class FakeConnection implements Connection {
   sendText = vi.fn(async () => ({ ref: "sent-1" }));
   findUser = vi.fn(async () => ({ found: false }) as const);
   readProfile = vi.fn(async () => ({}));
+  askFriend = vi.fn(async () => ({ now: "asked" }) as const);
   #gone: [CloseCause, number] | null = null;
   #tellClose: (cause: CloseCause, code: number) => void = () => undefined;
   #tellMessage: (message: Incoming) => void = () => undefined;

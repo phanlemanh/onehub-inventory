@@ -12,11 +12,10 @@ import { ZaloRefused, type Connection } from "./adapter.ts";
 import { ZaloFault } from "./fault.ts";
 import { log } from "./log.ts";
 
-type Kind = "send-text" | "find-user" | "read-profile";
 type Work<K extends TaskKind> = Extract<TaskWork, { kind: K }>;
 
 /** What each kind does. A kind that is not here is never claimed. */
-const DO: { [K in Kind]: (at: Connection, task: Work<K>) => Promise<TaskResult> } = {
+const DO: { [K in TaskKind]: (at: Connection, task: Work<K>) => Promise<TaskResult> } = {
   "send-text": async (at, { taskId, to, text }) => {
     const { ref } = await at.sendText(to, text);
     return { taskId, outcome: "done", kind: "send-text", messageRef: ref };
@@ -29,8 +28,12 @@ const DO: { [K in Kind]: (at: Connection, task: Work<K>) => Promise<TaskResult> 
     const { phone } = await at.readProfile(user);
     return { taskId, outcome: "done", kind: "read-profile", ...(phone && { phone }) };
   },
+  "ask-friend": async (at, { taskId, to, greeting }) => {
+    const { now } = await at.askFriend(to, greeting);
+    return { taskId, outcome: "done", kind: "ask-friend", now };
+  },
 };
-export const CAN = Object.keys(DO) as Kind[];
+export const CAN = Object.keys(DO) as TaskKind[];
 
 /** How long a task that is over is remembered, so that an offer still on its way is not taken again. */
 const REMEMBER_MS = 10 * LIMITS.taskMs;
@@ -166,10 +169,7 @@ export class TaskTable {
     let result: TaskResult;
     let code: number | undefined;
     try {
-      const act = DO[held.task.kind as Kind] as (
-        at: Connection,
-        t: TaskWork,
-      ) => Promise<TaskResult>;
+      const act = DO[held.task.kind] as (at: Connection, t: TaskWork) => Promise<TaskResult>;
       result = await act(at, held.task);
     } catch (error) {
       if (error instanceof ZaloRefused || error instanceof ZaloFault) code = error.code;

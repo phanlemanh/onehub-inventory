@@ -4,6 +4,7 @@
 import { CircleAlertIcon, LockIcon, RotateCcwIcon, StickyNoteIcon } from "lucide-react";
 import { useRef, useState } from "react";
 
+import type { OwnPress } from "@/components/candidate/own-press";
 import { Working } from "@/components/candidate/pane-state";
 import { TouchTarget } from "@/components/candidate/touch-target";
 import { Bubble, BubbleContent } from "@/components/ui/bubble";
@@ -12,8 +13,16 @@ import { Message, MessageContent, MessageFooter, MessageHeader } from "@/compone
 import { LABELS } from "@/generated/labels";
 import { formatTime } from "@/lib/format";
 
-import type { EntryView } from "../../conversation";
-import { bodySentence, INBOX_COPY, notSentSentence, seeOnPhone } from "./copy";
+import type { Words as WordsView } from "../../conversation";
+import { CARD_WORDS } from "./card-copy";
+import {
+  ASKED_ABOUT_GONE,
+  askedByHolder,
+  bodySentence,
+  INBOX_COPY,
+  notSentSentence,
+  seeOnPhone,
+} from "./copy";
 
 // A message that did not go keeps the look of the others: red words on the store's red bubble are too faint to read here, and the
 // sentence under it says what happened.
@@ -21,17 +30,25 @@ const LOOK = { in: "outline", out: "tinted", note: "outline" } as const;
 
 export function Entry({
   entry,
+  who,
   locked,
   resent,
+  own,
   onResend,
 }: {
-  entry: EntryView;
+  entry: WordsView;
+  /** Whoever writes, where a message has no words of its own; an owner when nothing is said. */
+  who?: string | undefined;
   /** Nothing can be sent in this conversation now. */
   locked: boolean;
   /** The same words were sent again after this message. */
   resent: boolean;
+  /** Of the whole list: what goes, or comes, moves the buttons of the others. */
+  own: OwnPress["guard"];
+  /** «card-moved»: the unit it carried is not what it was when this was written, so nothing went (row ZL-7). */
   onResend: (text: string) => Promise<unknown>;
 }) {
+  const [moved, setMoved] = useState(false);
   const side = entry.kind === "in" ? "start" : "end";
   const failed =
     entry.kind === "out" && (entry.delivery === "not-sent" || entry.delivery === "unclear");
@@ -55,7 +72,7 @@ export function Entry({
         )}
         <Bubble align={side} variant={LOOK[entry.kind]}>
           <BubbleContent>
-            <Words entry={entry} />
+            <Words entry={entry} who={who} />
           </BubbleContent>
         </Bubble>
         <MessageFooter>
@@ -75,7 +92,22 @@ export function Entry({
               <CircleAlertIcon className="mt-px size-3.5 shrink-0 text-destructive" aria-hidden />
               {entry.delivery === "unclear" ? INBOX_COPY.unclear : notSentSentence(entry.why)}
             </span>
-            {resent ? null : <Resend locked={locked} onPress={() => onResend(entry.text)} />}
+            {resent ? null : entry.ask && "gone" in entry.ask ? (
+              <NotNow>{ASKED_ABOUT_GONE}</NotNow>
+            ) : entry.ask && "holder" in entry.ask ? (
+              <NotNow>{askedByHolder(entry.ask.holder)}</NotNow>
+            ) : (
+              <Resend
+                locked={locked}
+                own={own}
+                onPress={async () => setMoved((await onResend(entry.text)) === "card-moved")}
+              />
+            )}
+            {moved && !resent ? (
+              <p role="status" className="w-full text-right">
+                {CARD_WORDS.stale}
+              </p>
+            ) : null}
           </div>
         ) : null}
       </MessageContent>
@@ -83,11 +115,11 @@ export function Entry({
   );
 }
 
-function Words({ entry }: { entry: EntryView }) {
+function Words({ entry, who }: { entry: WordsView; who: string | undefined }) {
   if (entry.kind === "in" && entry.body !== "text")
     return (
       <span className="text-muted-foreground">
-        {[bodySentence(entry.body), seeOnPhone(entry.body)].filter(Boolean).join(" ")}
+        {[bodySentence(entry.body, who), seeOnPhone(entry.body)].filter(Boolean).join(" ")}
       </span>
     );
   return (
@@ -100,16 +132,27 @@ function Words({ entry }: { entry: EntryView }) {
   );
 }
 
-function Resend({ locked, onPress }: { locked: boolean; onPress: () => Promise<unknown> }) {
+function NotNow({ children }: { children: string }) {
+  return (
+    <span className="flex items-start gap-1 text-muted-foreground">
+      <LockIcon className="mt-px size-3.5 shrink-0" aria-hidden />
+      {children}
+    </span>
+  );
+}
+
+function Resend({
+  locked,
+  own,
+  onPress,
+}: {
+  locked: boolean;
+  own: OwnPress["guard"];
+  onPress: () => Promise<unknown>;
+}) {
   const pressed = useRef(false);
   const [busy, setBusy] = useState(false);
-  if (locked)
-    return (
-      <span className="flex items-center gap-1 text-muted-foreground">
-        <LockIcon className="size-3.5 shrink-0" aria-hidden />
-        {INBOX_COPY.cannotResend}
-      </span>
-    );
+  if (locked) return <NotNow>{INBOX_COPY.cannotResend}</NotNow>;
   const press = async () => {
     if (pressed.current) return;
     pressed.current = true;
@@ -122,17 +165,19 @@ function Resend({ locked, onPress }: { locked: boolean; onPress: () => Promise<u
     }
   };
   return (
-    <TouchTarget phoneOnly>
-      <Button
-        size="xs"
-        variant="outline"
-        disabled={busy}
-        focusableWhenDisabled
-        onClick={() => void press()}
-      >
-        <RotateCcwIcon aria-hidden />
-        {INBOX_COPY.resend}
-      </Button>
-    </TouchTarget>
+    <span className="contents" {...own}>
+      <TouchTarget phoneOnly>
+        <Button
+          size="xs"
+          variant="outline"
+          disabled={busy}
+          focusableWhenDisabled
+          onClick={() => void press()}
+        >
+          <RotateCcwIcon aria-hidden />
+          {INBOX_COPY.resend}
+        </Button>
+      </TouchTarget>
+    </span>
   );
 }

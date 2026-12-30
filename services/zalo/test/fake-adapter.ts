@@ -1,5 +1,6 @@
 // The adapter of the tests: same interface as src/zalo-adapter.ts, but it talks to tests/support/fake-zalo-server.ts.
 import {
+  endOfInvitation,
   SessionEnded,
   SessionRefused,
   ZaloRefused,
@@ -9,6 +10,7 @@ import {
   type Incoming,
   type ZaloAdapter,
 } from "../src/adapter.ts";
+import type { InboundPicture } from "../../../src/modules/messaging/service-protocol.ts";
 import type { SessionKey } from "../src/key-file.ts";
 import type { FakeCall, FakePerson } from "../../../tests/support/fake-zalo-server.ts";
 
@@ -25,13 +27,18 @@ type Event = {
   from?: string;
   text?: string;
   kind?: "photo" | "file" | "voice" | "sticker" | "other";
+  picture?: InboundPicture;
 };
 
+const bodyOf = ({ kind, picture, text }: Event): Incoming["body"] => {
+  if (kind === "photo") return { kind, ...(picture && { picture }) };
+  return kind ? { kind } : { kind: "text", text: text! };
+};
 const incoming = (event: Event): Incoming => ({
   ref: event.ref!,
   from: event.from!,
   at: new Date(event.at!),
-  body: event.kind ? { kind: event.kind } : { kind: "text", text: event.text! },
+  body: bodyOf(event),
 });
 
 async function* lines(response: Response): AsyncGenerator<Event> {
@@ -104,6 +111,14 @@ export function createFakeAdapter(url: string): ZaloAdapter {
           for (const event of recent) if (!event.group) tell.message?.(incoming(event));
         })().catch(() => undefined), // the line fell: the next connection asks again
       sendText: (to, text) => call(session, { kind: "send-text", to, text }),
+      async askFriend(to, greeting) {
+        try {
+          return await call(session, { kind: "ask-friend", to, greeting });
+        } catch (error) {
+          if (error instanceof ZaloRefused) return endOfInvitation(error.code);
+          throw error;
+        }
+      },
       async findUser(phone, card): Promise<Found> {
         const person = await call<Partial<FakePerson>>(session, {
           kind: "find-user",
@@ -112,7 +127,7 @@ export function createFakeAdapter(url: string): ZaloAdapter {
         });
         if (!person.user) return { found: false };
         const { user, name, avatarUrl, relation = "none" } = person;
-        if (!card) return { found: true, user, relation: "unknown" };
+        if (!card) return { found: true, user, relation };
         return { found: true, user, relation, name, avatarUrl };
       },
       readProfile: (user) => call(session, { kind: "read-profile", user }),

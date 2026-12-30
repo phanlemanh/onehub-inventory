@@ -453,7 +453,7 @@ describe("chiều đỏ — bản chép đã phá bị gọi đúng tên (E4)", 
       ["public-unit.ts", TEXT_END, 'return [...lines, (unit as any).seed].join("\\n");'],
       // The page hands the rule five catalog values only; this leak needs that door open as well.
       [
-        "inventory-view.ts",
+        "catalog-attributes.ts",
         "propertySubType: u.propertySubType ?? null,",
         "propertySubType: u.propertySubType ?? null, streetNumber: (u as any).streetNumber,",
       ],
@@ -569,7 +569,7 @@ describe("chiều đỏ — bản chép đã phá bị gọi đúng tên (E4)", 
       ),
       ["public-unit.ts", TEXT_END, 'return [...lines, (unit as any).seed].join("\\n");'],
       [
-        "inventory-view.ts",
+        "catalog-attributes.ts",
         "propertySubType: u.propertySubType ?? null,",
         "propertySubType: u.propertySubType ?? null, raw: u,",
       ],
@@ -657,7 +657,7 @@ describe("chiều đỏ — bản chép đã phá bị gọi đúng tên (E4)", 
     );
     const catalog = await brokenDoors([
       [
-        "inventory-view.ts",
+        "catalog-attributes.ts",
         "propertySubType: u.propertySubType ?? null,",
         'propertySubType: u.streetNumber === "[Số khác]" ? null : (u.propertySubType ?? null),',
       ],
@@ -696,7 +696,7 @@ describe("chiều đỏ — bản chép đã phá bị gọi đúng tên (E4)", 
         `${hook("rule", "{ Listing: listing, Unit: catalogUnit }")};\n  ${BUILT}`,
       ],
       [
-        "inventory-view.ts",
+        "catalog-attributes.ts",
         "propertySubType: u.propertySubType ?? null,",
         `propertySubType: (${hook("catalog", "{ Listing: data.current[0], Unit: u, data }")}, u.propertySubType ?? null),`,
       ],
@@ -947,7 +947,7 @@ describe("chiều đỏ — bản chép đã phá bị gọi đúng tên (E4)", 
       "data.keepers",
       [
         [
-          "inventory-view.ts",
+          "catalog-attributes.ts",
           "directionFaces: u.directionFaces ?? null,",
           "directionFaces: (data.keepers[x.listingId] as any)?.name ?? null,",
         ],
@@ -958,7 +958,7 @@ describe("chiều đỏ — bản chép đã phá bị gọi đúng tên (E4)", 
       "data.earlier",
       [
         [
-          "inventory-view.ts",
+          "catalog-attributes.ts",
           "directionFaces: u.directionFaces ?? null,",
           "directionFaces: String(data.earlier[0]?.closePrice),",
         ],
@@ -969,9 +969,9 @@ describe("chiều đỏ — bản chép đã phá bị gọi đúng tên (E4)", 
       "goc",
       [
         [
-          "inventory-view.ts",
-          "  return out;\n}\n\n/** A listing's own values",
-          "  (out as any).goc = data.units;\n  return out;\n}\n\n/** A listing's own values",
+          "catalog-attributes.ts",
+          "  return out;\n}",
+          "  (out as any).goc = data.units;\n  return out;\n}",
         ],
       ],
     ],

@@ -12,6 +12,12 @@ properties:
   createdAt: { type: datetime, display: datetime }
   removedAt: { type: datetime, display: datetime }
   removedBy: { type: uuid, display: none }
+  side:
+    type: ref
+    target: Contact
+    display: none
+    description: >-
+      Whose unit it is, as the contact was before any merge; empty when nobody can tell, or when both sides of a merge owned it.
 
 rules:
   - id: same-company
@@ -27,7 +33,7 @@ rules:
     implemented_in: db/migrations/022_chu_nha_cua_can.sql
 
 not_set:
-  system: [id, companyId, createdBy, createdAt, removedAt, removedBy]
+  system: [id, companyId, createdBy, createdAt, removedAt, removedBy, side]
 
 code:
   model: src/modules/contacts/

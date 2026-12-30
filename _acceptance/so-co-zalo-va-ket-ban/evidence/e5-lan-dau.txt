@@ -1,0 +1,98 @@
+the inbox's three tests are those of 121be6504, with this row's names added
+
+ RUN  v5.1.0 /private/tmp/claude-501/s/206621007630/scratchpad/ghep3
+
+
+ Test Files  4 passed (4)
+      Tests  225 passed (225)
+   Start at  19:36:58
+   Duration  1.81s (tests 41%, import 32%, transform 14%, environment 13%)
+
+
+ RUN  v5.1.0 /private/tmp/claude-501/s/206621007630/scratchpad/ghep3
+
+(node:89259) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+
+ Test Files  6 passed (6)
+      Tests  187 passed (187)
+   Start at  19:37:01
+   Duration  1150.20s (tests 100%)
+
+
+Running 14 tests using 1 worker
+
+  ✓   1 [1440] › tests/e2e-db/ket-ban-cham.spec.ts:48:1 › saved fourteen minutes after the lookup: invited without another one, though the greeting takes over two minutes (29.1s)
+  ✓   2 [1440] › tests/e2e-db/ket-ban-cham.spec.ts:63:1 › found the day before: invited today from the contacts, without another lookup (19.2s)
+  ✓   3 [1440] › tests/e2e-db/ket-ban-cham.spec.ts:79:1 › saved sixteen minutes after it: no invitation is offered and nobody is looked up until one presses again (23.1s)
+  ✓   4 [1440] › tests/e2e-db/ket-ban-cham.spec.ts:96:1 › the same person under a colleague's contact: told to have the two merged, no invitation, nothing of the talk is read (11.5s)
+  ✓   5 [1440] › tests/e2e-db/ket-ban-hop-thu.spec.ts:60:1 › looked up from the inbox: whether they are friends is said, a friend is not invited, no name of Zalo is shown (10.3s)
+  ✓   6 [1440] › tests/e2e-db/ket-ban-hop-thu.spec.ts:84:1 › the greeting of the inbox: Enter and «Thôi» send nothing (7.5s)
+  ✓   7 [1440] › tests/e2e-db/ket-ban-hop-thu.spec.ts:99:1 › the greeting of the inbox: a double press on send sends one invitation with those words (9.2s)
+  ✓   8 [1440] › tests/e2e-db/ket-ban-hop-thu.spec.ts:113:1 › the three places: one sentence in the box, a double press on «Kết bạn» sends nothing, and the words arrive letter for letter (18.8s)
+  ✓   9 [1440] › tests/e2e-db/ket-ban-hop-thu.spec.ts:159:1 › a greeting begun and left for the list: «Kết bạn» goes back to the same words, and nothing was sent (6.8s)
+  ✓  10 [1440] › tests/e2e-db/ket-ban-hop-thu.spec.ts:172:1 › invited on a unit: the one who did and a colleague read the same mark in the inbox, and nobody looks up again (11.5s)
+  ✓  11 [1440] › tests/e2e-db/ket-ban-hop-thu.spec.ts:199:1 › the other ends: nobody found is said at once, an unclear one is looked up before it is sent again, a lost connection takes the button (38.3s)
+  ✓  12 [1440] › tests/e2e-db/ket-ban-hop-thu.spec.ts:236:1 › the owner writes while the greeting is written: the conversation is theirs, the words are there to copy, nothing was sent (11.3s)
+  ✓  13 [1440] › tests/e2e-db/ket-ban-ket-cuc.spec.ts:62:1 › Zalo's own numbers: 225 and 222 are friends already, 215 is a refusal that keeps the greeting, any other is unclear (20.6s)
+  ✓  14 [1440] › tests/e2e-db/ket-ban-ket-cuc.spec.ts:96:1 › no answer: unclear after a minute for everybody, invited again only after a colleague has looked (15.8s)
+[WebServer] [co-so-du-lieu] kết nối rảnh bị đóng: terminating connection due to administrator command
+[WebServer] [co-so-du-lieu] kết nối rảnh bị đóng: terminating connection due to administrator command
+[WebServer] [co-so-du-lieu] kết nối rảnh bị đóng: terminating connection due to administrator command
+[WebServer] [co-so-du-lieu] kết nối rảnh bị đóng: terminating connection due to administrator command
+[WebServer] [co-so-du-lieu] kết nối rảnh bị đóng: terminating connection due to administrator command
+[WebServer] [co-so-du-lieu] kết nối rảnh bị đóng: terminating connection due to administrator command
+[WebServer] [co-so-du-lieu] kết nối rảnh bị đóng: terminating connection due to administrator command
+[WebServer] [co-so-du-lieu] kết nối rảnh bị đóng: terminating connection due to administrator command
+
+  14 passed (4.1m)
+gac-hydration: 0 canh bao
+E5 an owner who has written is offered an invitation: red with «asked to invite who has written»
+    AssertionError: asked to invite who has written: expected { …(6) } to not have property "relation"
+    - Expected:
+    + Received:
+E5 «nobody knows» is said as «it did not go»: red with «unclear reported as not sent»
+    AssertionError: unclear reported as not sent: expected { conversationId: 'talk-x', …(3) } to be undefined
+    - Expected:
+    + Received:
+E5 a number nobody explains is a refusal: red with «unknown code reported as refused»
+    AssertionError: unknown code reported as refused: expected Error: refused { code: -201 } to not be an instance of ZaloRefused
+E5 a removed contact keeps the conversation: red with «stuck behind a removed contact»
+    AssertionError: stuck behind a removed contact: expected 'attached' to be 'linked' // Object.is equality
+    Expected: "linked"
+    Received: "attached"
+E5 a removed unit still holds the conversation back: red with «stuck behind a removed contact»
+    AssertionError: stuck behind a removed contact: expected 'attached' to be 'linked' // Object.is equality
+    Expected: "linked"
+    Received: "attached"
+E5 it moves because the other contact does not have the number: red with «conversation pulled from its holder»
+    AssertionError: conversation pulled from its holder: expected 'linked' to be 'attached' // Object.is equality
+    Expected: "attached"
+    Received: "linked"
+E5 it moves because it is locked: red with «conversation pulled from its holder»
+    AssertionError: conversation pulled from its holder: expected 'linked' to be 'attached' // Object.is equality
+    Expected: "attached"
+    Received: "linked"
+E5 it moves though the removed contact still owns a unit: red with «conversation pulled from its holder»
+    AssertionError: conversation pulled from its holder: expected 'linked' to be 'attached' // Object.is equality
+    Expected: "attached"
+    Received: "linked"
+E5 the conversation moves and its invitation does not: red with «invitation lost in the move»
+    AssertionError: invitation lost in the move: expected null to match object { state: 'done', now: 'asked' }
+    - Expected:
+    + Received:
+E5 a lookup that finds nobody erases what was known: red with «erased by a miss»
+    AssertionError: erased by a miss: expected { …(14) } to deeply equal { …(14) }
+    - Expected
+    + Received
+    -   "found_at": 2026-12-26T13:01:43.279Z,
+    +   "found_at": null,
+    -   "relation": "friend",
+E5 a person the inbox found counts as nobody looked: red with «seen but no way on»
+    AssertionError: seen but no way on: expected { known: 'never', …(3) } to match object { known: 'person', …(2) }
+    - Expected
+    + Received
+    -   "known": "person",
+    +   "known": "never",
+
+__EXIT=0

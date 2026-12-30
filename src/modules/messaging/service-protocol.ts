@@ -30,6 +30,9 @@ export const LIMITS = {
   sendChars: 2_000,
   /** A longer text that comes in is cut here and marked. */
   receiveChars: 10_000,
+  /** What a row holds of a photo; an address may be longer, then the photo comes without its picture. */
+  pictureAddressChars: 2_048,
+  captionChars: 2_000,
   messagesPerCall: 20,
   messageCallBytes: 200 * 1024,
   /** A granted task may start only this long after the service asked for it. */
@@ -41,6 +44,9 @@ export const LIMITS = {
   /** The service asks every second for this long after someone was at a screen that needs it. */
   busyMs: 60_000,
   lookupsPerDay: 100,
+  invitationsPerDay: 20,
+  /** The network's room for the greeting of an invitation, in UTF-16 units. */
+  greetingChars: 150,
 } as const;
 
 export type ExpiredReason = "refused" | "kicked" | "opened-elsewhere" | "key-missing";
@@ -67,6 +73,7 @@ export type AttemptReport = {
 
 export type TaskKind = "send-text" | "find-user" | "read-profile" | "ask-friend";
 
+/** What the network says of a person and us. `asked`: we invited them, no answer yet. `asked-us`: they invited us. */
 export type Relation = "friend" | "asked" | "asked-us" | "none" | "unknown";
 
 /** One thing for one person. `account` is the hash of the connected account the ids in it belong to. */
@@ -103,6 +110,15 @@ export type TaskResult = { taskId: string } & (
   | { outcome: "unclear" }
 );
 
+/** A photo a person sent: where its two sizes are kept, and the words that came inside the message (row ZL-7). */
+export type InboundPicture = {
+  small: string;
+  large: string;
+  caption?: string;
+  /** Photos sent together carry one id, and their place among them: they may arrive in another order. */
+  set?: { id: string; index: number };
+};
+
 export type InboundMessage = {
   channelId: string;
   generation: number;
@@ -112,7 +128,8 @@ export type InboundMessage = {
   agoMs: number;
   body:
     | { kind: "text"; text: string; cut?: true }
-    | { kind: "photo" | "file" | "voice" | "sticker" | "other" };
+    | { kind: "photo"; picture?: InboundPicture }
+    | { kind: "file" | "voice" | "sticker" | "other" };
 };
 
 export type ServiceRequest = {

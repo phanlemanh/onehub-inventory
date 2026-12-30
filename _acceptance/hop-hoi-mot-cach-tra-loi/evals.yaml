@@ -1,0 +1,183 @@
+schema_version: 1
+feature_slug: hop-hoi-mot-cach-tra-loi
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: test
+    cmd: bash _acceptance/hop-hoi-mot-cach-tra-loi/rang/chay.sh mo-lai
+    # Chạy riêng: ba phần của bài quét cạnh nhau và các bản phá, nặng máy.
+    chay_rieng: true
+    paths: ["src/components/candidate/form-dialog.tsx", "src/components/candidate/late-answer.ts", "src/components/candidate/way-back.ts", "src/components/candidate/record-panel.tsx", "src/components/candidate/data-region.tsx", "src/components/templates/notify.ts", "src/components/templates/notice-regions.tsx", "src/components/templates/screen-banner.tsx", "src/app/layout.tsx", "src/app/(app)/layout.tsx", "src/app/(app)/ways-back-end.tsx", "src/app/(app)/inventory/page.tsx", "src/app/(app)/contacts/page.tsx", "src/modules/listings/ui/grid-visit.tsx", "src/app/(app)/settings/members/**", "src/app/(app)/settings/handover/**", "src/modules/company-config/ui/**", "src/modules/listings/ui/ways-back.tsx", "src/modules/listings/ui/ways-back-context.ts", "src/modules/listings/ui/inventory-grid.tsx", "src/modules/listings/ui/save-view-buttons.tsx", "src/modules/listings/ui/saved-view-menu.tsx", "src/modules/listings/ui/saved-view-api.ts", "src/modules/listings/ui/view-name-dialog.tsx", "src/modules/listings/ui/record-parts/box-target.ts", "src/modules/listings/ui/record-parts/keeper-change.tsx", "src/modules/listings/ui/record-parts/draft-move.tsx", "src/modules/contacts/ui/contacts-grid.tsx", "src/modules/contacts/ui/contacts-door.ts", "src/modules/contacts/ui/erase-dialog.tsx", "tests/hop-hoi/**", "tests/e2e-db/hop-hoi.spec.ts", "tests/e2e-db/hop-hoi-san.ts"]
+    expected: "exit 0; 18 lối mở của 13 hộp (Nhãn, Trường, Cách viết: thêm và sửa; góc nhìn: lưu, lưu thành mới, đổi tên; tên mẫu; tám hộp một lối) × 4 cách rời × 3 kiểu hỏng (dữ liệu bị từ chối, máy chủ lỗi, mất mạng) = 216 ô, in số ô đã chạy: mỗi ô có một lời báo nêu tên, một nút «Mở lại»; bấm thì từng ô nhập bằng đúng giá trị lúc bấm lưu, có câu lỗi, lưu lại gửi thân yêu cầu bằng hệt lần đầu; mở lại rồi rời thì hỏi (trừ Gộp liên hệ). Riêng góc nhìn: đổi bộ lọc trước khi mở lại, thân vẫn là bộ lọc cũ. Riêng Gắn căn và Đổi người giữ: đóng hồ sơ, và sang căn khác, trước khi bấm. Mở lại hộp trước khi có câu trả lời, và lưu lần hai từ đó: 18 lối, chữ đã gửi không mất và không rơi vào hộp vừa mở. Sang góc nhìn hay loại liên hệ khác của cùng màn: lời báo và nút còn, bấm thì đủ chữ. Lời báo còn đó sau 60 giây của đồng hồ giả và mất khi rời màn. Chiều đỏ trên bản chép: bỏ phần giữ chữ ở từng lối → «words lost after a refused save: <lối>»; coi chữ trả lại là chưa gõ → «left without asking: <lối>»; giữ ở hồ sơ thay vì ở màn → «the way back leads nowhere»; để lời báo tự tắt → «the way back left by itself»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2
+    criterion: AC-1
+    executor: test
+    cmd: bash _acceptance/hop-hoi-mot-cach-tra-loi/rang/chay.sh that
+    # Chạy riêng: trình duyệt thật trên Postgres.
+    chay_rieng: true
+    long_running: 30
+    paths: ["src/components/candidate/form-dialog.tsx", "src/components/candidate/late-answer.ts", "src/components/candidate/way-back.ts", "src/components/candidate/record-panel.tsx", "src/components/candidate/data-region.tsx", "src/components/templates/notify.ts", "src/components/templates/notice-regions.tsx", "src/components/templates/screen-banner.tsx", "src/app/layout.tsx", "src/app/(app)/layout.tsx", "src/app/(app)/ways-back-end.tsx", "src/app/(app)/inventory/page.tsx", "src/app/(app)/contacts/page.tsx", "src/modules/listings/ui/grid-visit.tsx", "src/app/(app)/settings/members/**", "src/app/(app)/settings/handover/**", "src/modules/company-config/ui/**", "src/modules/listings/ui/ways-back.tsx", "src/modules/listings/ui/ways-back-context.ts", "src/modules/listings/ui/inventory-grid.tsx", "src/modules/listings/ui/save-view-buttons.tsx", "src/modules/listings/ui/saved-view-menu.tsx", "src/modules/listings/ui/saved-view-api.ts", "src/modules/listings/ui/view-name-dialog.tsx", "src/modules/listings/ui/record-parts/box-target.ts", "src/modules/listings/ui/record-parts/keeper-change.tsx", "src/modules/listings/ui/record-parts/draft-move.tsx", "src/modules/contacts/ui/contacts-grid.tsx", "src/modules/contacts/ui/contacts-door.ts", "src/modules/contacts/ui/erase-dialog.tsx", "tests/hop-hoi/**", "tests/e2e-db/hop-hoi.spec.ts", "tests/e2e-db/hop-hoi-san.ts"]
+    expected: "exit 0; trình duyệt thật trên Postgres, 360 và 1440, chuột và ngón tay: Nhãn riêng, Trường riêng, Đổi vai, Đổi người giữ căn, Gộp liên hệ. Rời lúc đang lưu, máy chủ từ chối, bấm «Mở lại»: hộp đủ chữ, lưu lại thì cơ sở dữ liệu có đúng một bản ghi. Đổi vai: đủ mọi dòng của bảng «sống tới lúc nào» trong hợp đồng, mỗi dòng một ca, gồm mạng rớt rồi có lại. Chiều đỏ: để nút trong dải mất mạng → «the way back left with the network notice»; bỏ nút ở dải → «no way back in the banner»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3
+    criterion: AC-2
+    executor: test
+    cmd: bash _acceptance/hop-hoi-mot-cach-tra-loi/rang/chay.sh khong-mo-lai
+    paths: ["src/components/candidate/form-dialog.tsx", "src/components/candidate/late-answer.ts", "src/components/candidate/way-back.ts", "src/components/candidate/record-panel.tsx", "src/components/candidate/data-region.tsx", "src/components/templates/notify.ts", "src/components/templates/notice-regions.tsx", "src/components/templates/screen-banner.tsx", "src/app/layout.tsx", "src/app/(app)/layout.tsx", "src/app/(app)/ways-back-end.tsx", "src/app/(app)/inventory/page.tsx", "src/app/(app)/contacts/page.tsx", "src/modules/listings/ui/grid-visit.tsx", "src/app/(app)/settings/members/**", "src/app/(app)/settings/handover/**", "src/modules/company-config/ui/**", "src/modules/listings/ui/ways-back.tsx", "src/modules/listings/ui/ways-back-context.ts", "src/modules/listings/ui/inventory-grid.tsx", "src/modules/listings/ui/save-view-buttons.tsx", "src/modules/listings/ui/saved-view-menu.tsx", "src/modules/listings/ui/saved-view-api.ts", "src/modules/listings/ui/view-name-dialog.tsx", "src/modules/listings/ui/record-parts/box-target.ts", "src/modules/listings/ui/record-parts/keeper-change.tsx", "src/modules/listings/ui/record-parts/draft-move.tsx", "src/modules/contacts/ui/contacts-grid.tsx", "src/modules/contacts/ui/contacts-door.ts", "src/modules/contacts/ui/erase-dialog.tsx", "tests/hop-hoi/**", "tests/e2e-db/hop-hoi.spec.ts", "tests/e2e-db/hop-hoi-san.ts"]
+    expected: "exit 0; thiếu quyền, hết phiên ở từng hộp, vai vừa bị người khác đổi, và hộp Xoá tên và số: đúng một lời báo, 0 nút «Mở lại»; câu chữ bằng câu hôm nay. Chiều đỏ: cho mọi lần hỏng một nút → «a way back that cannot work: <ca>»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E4
+    criterion: AC-3
+    executor: test
+    cmd: bash _acceptance/hop-hoi-mot-cach-tra-loi/rang/chay.sh luu-xong
+    paths: ["src/components/candidate/form-dialog.tsx", "src/components/candidate/late-answer.ts", "src/components/candidate/way-back.ts", "src/components/candidate/record-panel.tsx", "src/components/candidate/data-region.tsx", "src/components/templates/notify.ts", "src/components/templates/notice-regions.tsx", "src/components/templates/screen-banner.tsx", "src/app/layout.tsx", "src/app/(app)/layout.tsx", "src/app/(app)/ways-back-end.tsx", "src/app/(app)/inventory/page.tsx", "src/app/(app)/contacts/page.tsx", "src/modules/listings/ui/grid-visit.tsx", "src/app/(app)/settings/members/**", "src/app/(app)/settings/handover/**", "src/modules/company-config/ui/**", "src/modules/listings/ui/ways-back.tsx", "src/modules/listings/ui/ways-back-context.ts", "src/modules/listings/ui/inventory-grid.tsx", "src/modules/listings/ui/save-view-buttons.tsx", "src/modules/listings/ui/saved-view-menu.tsx", "src/modules/listings/ui/saved-view-api.ts", "src/modules/listings/ui/view-name-dialog.tsx", "src/modules/listings/ui/record-parts/box-target.ts", "src/modules/listings/ui/record-parts/keeper-change.tsx", "src/modules/listings/ui/record-parts/draft-move.tsx", "src/modules/contacts/ui/contacts-grid.tsx", "src/modules/contacts/ui/contacts-door.ts", "src/modules/contacts/ui/erase-dialog.tsx", "tests/hop-hoi/**", "tests/e2e-db/hop-hoi.spec.ts", "tests/e2e-db/hop-hoi-san.ts"]
+    expected: "exit 0; 13 hộp: rời lúc đang lưu, lưu xong, mở lại → ô ở giá trị ban đầu của hộp ấy, 0 nút «Mở lại»; sửa rồi lưu xong thì hiện giá trị vừa lưu. Gán 450 căn, rời sau lượt đầu xong: lời báo nói 200 và 250; đổi dấu tích, mở lại, lưu → đúng 250 căn còn lại, mỗi căn một lần. Chiều đỏ: cắt theo danh sách tích mới → «a unit was never sent»; quên dọn phần giữ → «old words in a new box: <hộp>»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E5
+    criterion: AC-4
+    executor: test
+    cmd: bash _acceptance/hop-hoi-mot-cach-tra-loi/rang/chay.sh dang-go
+    # Chạy riêng: trình duyệt thật trên Postgres.
+    chay_rieng: true
+    long_running: 30
+    paths: ["src/components/candidate/form-dialog.tsx", "src/components/candidate/late-answer.ts", "src/components/candidate/way-back.ts", "src/components/candidate/record-panel.tsx", "src/components/candidate/data-region.tsx", "src/components/templates/notify.ts", "src/components/templates/notice-regions.tsx", "src/components/templates/screen-banner.tsx", "src/app/layout.tsx", "src/app/(app)/layout.tsx", "src/app/(app)/ways-back-end.tsx", "src/app/(app)/inventory/page.tsx", "src/app/(app)/contacts/page.tsx", "src/modules/listings/ui/grid-visit.tsx", "src/app/(app)/settings/members/**", "src/app/(app)/settings/handover/**", "src/modules/company-config/ui/**", "src/modules/listings/ui/ways-back.tsx", "src/modules/listings/ui/ways-back-context.ts", "src/modules/listings/ui/inventory-grid.tsx", "src/modules/listings/ui/save-view-buttons.tsx", "src/modules/listings/ui/saved-view-menu.tsx", "src/modules/listings/ui/saved-view-api.ts", "src/modules/listings/ui/view-name-dialog.tsx", "src/modules/listings/ui/record-parts/box-target.ts", "src/modules/listings/ui/record-parts/keeper-change.tsx", "src/modules/listings/ui/record-parts/draft-move.tsx", "src/modules/contacts/ui/contacts-grid.tsx", "src/modules/contacts/ui/contacts-door.ts", "src/modules/contacts/ui/erase-dialog.tsx", "tests/hop-hoi/**", "tests/e2e-db/hop-hoi.spec.ts", "tests/e2e-db/hop-hoi-san.ts"]
+    expected: "exit 0; trình duyệt thật, 360 và 1440, chuột và ngón tay: đang gõ ở hồ sơ căn đang sửa và ở ngăn liên hệ. Bấm «Mở lại» → «Bỏ thay đổi?»; «Ở lại» giữ đủ chữ và nút còn trong lời báo; «Bỏ thay đổi» mở hộp cũ. Dải của Đổi vai lúc hộp khác đang mở: bấm vào là bấm ngoài, đóng hộp thì nút bấm được. Không bấm gì thì 0 hộp tự mở. Chiều đỏ: mở thẳng → «typed words dropped by the way back»; bỏ câu hỏi ở ngăn liên hệ → «typed words dropped by the way back»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E6
+    criterion: AC-5
+    executor: test
+    cmd: bash _acceptance/hop-hoi-mot-cach-tra-loi/rang/chay.sh ban-ghi-doi
+    # Chạy riêng: trình duyệt thật trên Postgres.
+    chay_rieng: true
+    long_running: 30
+    paths: ["src/components/candidate/form-dialog.tsx", "src/components/candidate/late-answer.ts", "src/components/candidate/way-back.ts", "src/components/candidate/record-panel.tsx", "src/components/candidate/data-region.tsx", "src/components/templates/notify.ts", "src/components/templates/notice-regions.tsx", "src/components/templates/screen-banner.tsx", "src/app/layout.tsx", "src/app/(app)/layout.tsx", "src/app/(app)/ways-back-end.tsx", "src/app/(app)/inventory/page.tsx", "src/app/(app)/contacts/page.tsx", "src/modules/listings/ui/grid-visit.tsx", "src/app/(app)/settings/members/**", "src/app/(app)/settings/handover/**", "src/modules/company-config/ui/**", "src/modules/listings/ui/ways-back.tsx", "src/modules/listings/ui/ways-back-context.ts", "src/modules/listings/ui/inventory-grid.tsx", "src/modules/listings/ui/save-view-buttons.tsx", "src/modules/listings/ui/saved-view-menu.tsx", "src/modules/listings/ui/saved-view-api.ts", "src/modules/listings/ui/view-name-dialog.tsx", "src/modules/listings/ui/record-parts/box-target.ts", "src/modules/listings/ui/record-parts/keeper-change.tsx", "src/modules/listings/ui/record-parts/draft-move.tsx", "src/modules/contacts/ui/contacts-grid.tsx", "src/modules/contacts/ui/contacts-door.ts", "src/modules/contacts/ui/erase-dialog.tsx", "tests/hop-hoi/**", "tests/e2e-db/hop-hoi.spec.ts", "tests/e2e-db/hop-hoi-san.ts"]
+    expected: "exit 0; trên Postgres: người khác sửa danh sách lựa chọn của trường riêng, người giữ căn, căn đã gắn, liên hệ sắp gộp trong lúc ấy → mở lại rồi lưu thì hiện lời xung đột sẵn có, giá trị của người kia còn nguyên; bản ghi bị gỡ (nhãn, liên hệ) → một câu nói không còn, 0 hộp mở. Chiều đỏ: gửi mốc cũ thành mốc mới → «overwrote another person»; mở hộp trống → «an empty box for a record that is gone»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E7
+    criterion: AC-6
+    executor: test
+    cmd: bash _acceptance/hop-hoi-mot-cach-tra-loi/rang/chay.sh bo-nho
+    # Chạy riêng: trình duyệt thật trên Postgres.
+    chay_rieng: true
+    long_running: 30
+    paths: ["src/components/candidate/form-dialog.tsx", "src/components/candidate/late-answer.ts", "src/components/candidate/way-back.ts", "src/components/candidate/record-panel.tsx", "src/components/candidate/data-region.tsx", "src/components/templates/notify.ts", "src/components/templates/notice-regions.tsx", "src/components/templates/screen-banner.tsx", "src/app/layout.tsx", "src/app/(app)/layout.tsx", "src/app/(app)/ways-back-end.tsx", "src/app/(app)/inventory/page.tsx", "src/app/(app)/contacts/page.tsx", "src/modules/listings/ui/grid-visit.tsx", "src/app/(app)/settings/members/**", "src/app/(app)/settings/handover/**", "src/modules/company-config/ui/**", "src/modules/listings/ui/ways-back.tsx", "src/modules/listings/ui/ways-back-context.ts", "src/modules/listings/ui/inventory-grid.tsx", "src/modules/listings/ui/save-view-buttons.tsx", "src/modules/listings/ui/saved-view-menu.tsx", "src/modules/listings/ui/saved-view-api.ts", "src/modules/listings/ui/view-name-dialog.tsx", "src/modules/listings/ui/record-parts/box-target.ts", "src/modules/listings/ui/record-parts/keeper-change.tsx", "src/modules/listings/ui/record-parts/draft-move.tsx", "src/modules/contacts/ui/contacts-grid.tsx", "src/modules/contacts/ui/contacts-door.ts", "src/modules/contacts/ui/erase-dialog.tsx", "tests/hop-hoi/**", "tests/e2e-db/hop-hoi.spec.ts", "tests/e2e-db/hop-hoi-san.ts"]
+    expected: "exit 0; gõ một chuỗi đánh dấu, rời, để lưu hỏng: đọc localStorage, sessionStorage, IndexedDB, cookie, bộ đệm và địa chỉ trang → 0 nơi có chuỗi, đối chứng ghi chuỗi vào từng nơi thì thấy đủ; rời màn, tải lại, đăng xuất, đổi sàn → 0 nút «Mở lại» và 0 chữ. Chiều đỏ: ghi vào sessionStorage → «unsaved words kept on the device»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E8
+    criterion: AC-7
+    executor: test
+    cmd: bash _acceptance/hop-hoi-mot-cach-tra-loi/rang/chay.sh cu-hai
+    # Chạy riêng: đo nhịp 0,6 giây, trình duyệt thật trên Postgres.
+    chay_rieng: true
+    long_running: 30
+    paths: ["src/components/candidate/use-change.tsx", "src/components/candidate/row-actions.tsx", "src/components/candidate/data-region.tsx", "src/components/candidate/own-press.ts", "src/components/candidate/second-press.ts", "src/components/candidate/form-dialog.tsx", "src/app/(app)/settings/**", "src/modules/*/ui/**", "tests/hop-hoi/**", "tests/e2e-db/hop-hoi.spec.ts"]
+    expected: "exit 0; mọi hộp xác nhận ở bảng của hợp đồng × 90, 157, 250, 400, 590 ms × lệch 0, 24, 40 px trong nút × chuột, ngón tay, Enter, dấu cách, giữ phím: 0 yêu cầu ghi, hộp còn mở. Ca phím đặt con trỏ thẳng vào nút làm, vì con trỏ lúc mở ở «Thôi» và bấm ở đó thì bài luôn xanh. Giờ ghi trong chính cú bấm. Trình duyệt thật ở 360 và 1440 cho bốn đại diện: xoá liên hệ từ menu, ngắt Zalo, hoàn tác bàn giao, bỏ nối dự án. Chiều đỏ: bỏ luật ở hộp chung → «answered by the press that opened it: <hộp>»; bỏ riêng khoá phím → ca phím đỏ; đổi 600 thành 500 → mức 590 đỏ"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E9
+    criterion: AC-8
+    covers: [AC-8, AC-7]
+    executor: test
+    cmd: bash _acceptance/hop-hoi-mot-cach-tra-loi/rang/chay.sh cu-that
+    # Chạy riêng: đo nhịp ngay trên ngưỡng 0,6 giây.
+    chay_rieng: true
+    long_running: 30
+    paths: ["src/components/candidate/use-change.tsx", "src/components/candidate/row-actions.tsx", "src/components/candidate/data-region.tsx", "src/components/candidate/own-press.ts", "src/components/candidate/second-press.ts", "src/components/candidate/form-dialog.tsx", "src/app/(app)/settings/**", "src/modules/*/ui/**", "tests/hop-hoi/**", "tests/e2e-db/hop-hoi.spec.ts"]
+    expected: "exit 0; cùng các hộp: bấm ở 610 và 900 ms → đúng một yêu cầu (ngay trên ngưỡng thì luật không được chặn); hai cú ở 610 và 700 ms → vẫn một; «Thôi» ở 90 ms đóng hộp; hộp nhập thường nhận «Lưu» ở 90 ms. Chiều đỏ: khoá cả «Thôi» → «the way out was held»; đổi 600 thành 700 → mức 610 đỏ"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E10
+    criterion: AC-9
+    executor: test
+    cmd: bash _acceptance/hop-hoi-mot-cach-tra-loi/rang/chay.sh canh
+    paths: ["src/**/*.tsx", "tests/hop-hoi/**"]
+    expected: "exit 0; đọc mọi chỗ dùng hộp chung trong src, in số đếm khác 0 và bằng số của lệnh quét. Chiều đỏ, bốn bản phá: hộp nhập không khai giữ chữ, hộp xác nhận không khai, miễn mà thiếu lý do, hộp dựng thẳng từ thư viện → mỗi bản đỏ và gọi tên tệp"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E12
+    criterion: AC-11
+    executor: test
+    cmd: bash _acceptance/hop-hoi-mot-cach-tra-loi/rang/chay.sh hai-lan-bam
+    # Chạy riêng: đo nhịp hai cú bấm, trình duyệt thật.
+    chay_rieng: true
+    long_running: 30
+    paths: ["tests/e2e/mot-khoi-mot-kieu.spec.ts", "tests/e2e/hai-cu.ts", "tests/e2e/nut-luu-dung-cho.spec.ts", "tests/e2e-db/xoa-bam-dup.spec.ts", "tests/e2e-db/cham-dup-muc-loc.spec.ts", "tests/hop-hoi/hai-cu.test.ts", "src/components/candidate/second-press.ts", "src/components/candidate/own-press.ts"]
+    expected: "exit 0; ba ca bấm hai lần xanh khi trang chậm 6 lần, gồm mức 590; ca đối chứng 610 thì luật không được chặn: «Lưu» bị bấm đúng một lần. Năm bản phá trên bản chép, mỗi bản đỏ đúng ca đã nêu: bỏ luật; 600 thành 500; 600 thành 700; bỏ giới hạn 24 px; coi mọi cú hai là vừa lộ ra. Mở rộng của bài kiểm, không đổi tiêu chí: ba tệp khác cùng kiểu bấm hai lần cũng xanh khi trang chậm 6 lần, và bài đọc mọi tệp trình duyệt không thấy hai cú bấm nào chỉ cách nhau bằng lệnh chờ"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E19
+    criterion: AC-12
+    executor: test
+    cmd: bash _acceptance/hop-hoi-mot-cach-tra-loi/rang/chay.sh cho-dung
+    # Chạy riêng: trình duyệt thật trên Postgres, đo giờ lời báo tắt.
+    chay_rieng: true
+    long_running: 20
+    paths: ["src/app/layout.tsx", "src/components/templates/notify.ts", "src/components/templates/notice-regions.tsx", "src/components/templates/screen-banner.tsx", "src/components/templates/app-shell/**", "src/components/candidate/record-footer.ts", "src/components/candidate/height-var.ts", "src/components/candidate/way-back.ts", "tests/hop-hoi/notice-regions.test.tsx", "tests/e2e-db/hop-hoi.spec.ts", "tests/e2e-db/hop-hoi-san.ts"]
+    expected: "exit 0; trình duyệt thật ở 360, 700 và 1440, sáng và tối. Một, hai và ba lời báo đứng lâu: 0% thanh dưới bị che, elementFromPoint ở giữa cả bốn mục ra đúng mục ấy, chạm «Bảng hàng» thì sang màn và lời báo mất; vùng chạm dấu × ít nhất 44 × 44, bấm thì chỉ lời báo ấy mất; ba cái thì thấy hai, gạt một thì cái thứ ba hiện. Mở hộp Nhãn riêng và Mời thành viên: 0 lời báo đứng lâu còn thấy, mọi nút của hộp bấm được, đóng hộp thì đủ lại. Lời báo thường: mép dưới và giờ tắt bằng số đo trên nhánh gốc, 0 px chồng lên lời báo đứng lâu, kể cả khi dài hai dòng. Dải đầu màn có «Mở lại» (360, 700, 1440): cuộn tới cuối và về đầu, bài không tự cuộn tới nút, nút vẫn thấy trọn; không che thanh đầu, thanh dưới; đi bằng Shift+Tab từ cuối danh sách lên, chỗ đang chọn không nằm dưới dải. Chiều đỏ trên bản chép: dải cuộn theo trang → «out of sight at the foot»; không chừa chỗ cho bàn phím → «the focus is under the banner»; đặt ở chỗ lời báo thường → «covers the bottom bar» (đo hôm nay: che 64%, 0 trên 4 mục bấm được ở giữa); không ẩn khi hộp mở → «covers a button of the open box»; bỏ dấu × → «no way to dismiss»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E18
+    criterion: AC-11
+    executor: test
+    cmd: bash _acceptance/hop-hoi-mot-cach-tra-loi/rang/chay.sh cho-qua-sat
+    # Chạy riêng: ép khung vẽ trễ rồi đo nhịp.
+    chay_rieng: true
+    paths: ["tests/don-mot-kieu/call-press.test.tsx", "tests/support/second-press.ts", "src/components/candidate/own-press.ts", "src/components/candidate/second-press.ts"]
+    expected: "exit 0; năm tệp (`call-press.test.tsx` và bốn tệp gọi `clockAhead`: press, owner, contacts, layer-press) xanh ở bốn mức khựng: 0, 80 và 300 ms trước khung vẽ, 350 ms sau khung vẽ; số ca bằng bản trước khi vá: 72, 17, 65, 111, 52. Chiều đỏ trên bản chép: bỏ khoá → call-press có ca đỏ; chặn mọi lần bấm → call-press đỏ; bản bài cũ khựng 80 ms trước khung vẽ → call-press đỏ, khựng 350 ms sau khung vẽ → press và layer-press đỏ, để biết phép ép khựng có tác dụng. Con số 600 không đo ở đây, vì bài lấy số ấy từ chính sản phẩm: E12 giữ nó bằng mức 590 và 610"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E13
+    criterion: AC-8
+    executor: test
+    cmd: bash _acceptance/hop-hoi-mot-cach-tra-loi/rang/chay.sh bai-cu
+    # Chạy riêng: trọn bộ bài đơn vị, rồi bốn trình duyệt cạnh nhau trên Postgres.
+    chay_rieng: true
+    long_running: 60
+    paths: ["src/components/candidate/**", "src/components/templates/**", "tests/**"]
+    expected: "exit 0; trọn bộ bài đơn vị, và các tệp bài trình duyệt có bấm hộp xác nhận: 0 ca đỏ, 0 ca bị bỏ hay nới; số ca bằng số ở đường nền cộng ca mới"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E14
+    criterion: AC-1
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/ho-so-can.md", "src/modules/listings/ui/listing-record.tsx", "src/modules/listings/ui/listing-record-full.tsx", "src/modules/listings/ui/record-parts/**/*.tsx"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm ho-so-can"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E15
+    criterion: AC-1
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/luoi.md", "src/app/(app)/inventory/**/*.tsx", "src/app/(app)/contacts/**/*.tsx", "src/modules/listings/ui/inventory-grid.tsx", "src/modules/contacts/ui/contacts-grid.tsx"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm luoi"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E16
+    criterion: AC-1
+    executor: script
+    cmd: config:executors.design.floor
+    paths: ["src/app/**", "src/components/candidate/**", "src/components/templates/**", "src/modules/*/ui/**"]
+    expected: "exit 0; không mã màu thô nào ở tệp giao diện mà hàng này chạm"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E17
+    criterion: AC-1
+    executor: ui-check
+    layer: ui-observed
+    paths: ["src/components/candidate/form-dialog.tsx", "src/components/candidate/late-answer.ts", "src/components/candidate/way-back.ts", "src/components/candidate/record-panel.tsx", "src/components/candidate/data-region.tsx", "src/components/templates/notify.ts", "src/components/templates/notice-regions.tsx", "src/components/templates/screen-banner.tsx", "src/app/layout.tsx", "src/app/(app)/layout.tsx", "src/app/(app)/ways-back-end.tsx", "src/app/(app)/inventory/page.tsx", "src/app/(app)/contacts/page.tsx", "src/modules/listings/ui/grid-visit.tsx", "src/app/(app)/settings/members/**", "src/app/(app)/settings/handover/**", "src/modules/company-config/ui/**", "src/modules/listings/ui/ways-back.tsx", "src/modules/listings/ui/ways-back-context.ts", "src/modules/listings/ui/inventory-grid.tsx", "src/modules/listings/ui/save-view-buttons.tsx", "src/modules/listings/ui/saved-view-menu.tsx", "src/modules/listings/ui/saved-view-api.ts", "src/modules/listings/ui/view-name-dialog.tsx", "src/modules/listings/ui/record-parts/box-target.ts", "src/modules/listings/ui/record-parts/keeper-change.tsx", "src/modules/listings/ui/record-parts/draft-move.tsx", "src/modules/contacts/ui/contacts-grid.tsx", "src/modules/contacts/ui/contacts-door.ts", "src/modules/contacts/ui/erase-dialog.tsx", "tests/hop-hoi/**", "tests/e2e-db/hop-hoi.spec.ts", "tests/e2e-db/hop-hoi-san.ts"]
+    steps:
+      - "Chạy bash _acceptance/hop-hoi-mot-cach-tra-loi/rang/chay.sh anh: đăng nhập, dựng từng tình huống dưới và chụp vào .acceptance-runs/hop-hoi-mot-cach-tra-loi/anh, rồi mở từng ảnh mà xem"
+      - "Quản trị sàn, 1440 sáng và 360 tối: Nhãn riêng, gõ, lưu, «Thôi», để máy chủ từ chối; chụp lời báo có «Mở lại»; bấm; chụp hộp mở lại"
+      - "Quản trị sàn, 1440 sáng và 360 tối: Đổi vai, cùng cách; chụp dải đầu màn"
+      - "Người giữ căn, 360 sáng: mở lại lúc đang sửa hồ sơ căn; chụp câu hỏi và lời báo"
+    expected: "lời báo nói rõ việc nào chưa lưu và nút «Mở lại» đọc được, không che nút nào của hộp đang mở; hộp mở lại đủ chữ, câu lỗi nằm trong hộp; ở 360 không chữ nào bị cắt hay chồng"
+    evidence_required: [run_id, screenshot, observed, verifier, verified_at]

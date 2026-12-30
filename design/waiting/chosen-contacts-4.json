@@ -1,0 +1,33 @@
+{
+  "id": "chosen-contacts-4",
+  "kind": "chosen",
+  "item": "chosen:contacts",
+  "choices": [
+    {
+      "kind": "states",
+      "what": "Không đọc được quan hệ Zalo thì ô của cột Zalo để trắng hẳn, không vẽ gạch ngang: gạch ngang có nghĩa là không được tìm người ấy.",
+      "where": "src/modules/messaging/ui/person/column.ts:23",
+      "basis": "Sổ quyết định của ZL-4, dòng 111"
+    },
+    {
+      "kind": "actions",
+      "what": "Hết lượt tìm hay hết phiên Zalo thì trong «…» của một liên hệ, dòng có ổ khoá nói lý do đứng đúng chỗ mục «Tìm trên Zalo», thay vì mục ấy biến mất.",
+      "where": "src/modules/messaging/ui/person/people.tsx:49",
+      "basis": "design/behaviors.md: không có nút mờ, việc bị chặn thì nói lý do; sổ quyết định của ZL-4, dòng 137"
+    },
+    {
+      "kind": "actions",
+      "what": "Đã sửa chữ trong ô lời chào mà bấm «Thôi» hay Esc thì hỏi «Bỏ thay đổi?» trước; sang người khác hay đóng hồ sơ thì không hỏi, vì chữ vẫn còn khi quay lại.",
+      "where": "src/modules/messaging/ui/person/greeting-box.tsx:63",
+      "basis": "Cách hỏi sẵn có của các ô sửa trong sản phẩm; sổ quyết định của ZL-4, dòng 104"
+    },
+    {
+      "kind": "rules",
+      "what": "ux-copy đã soát mọi câu mới của khối kết bạn dưới dạng chữ, đối chiếu design/language.md, sau khi màn dựng xong; không soát trên ảnh, không chạy lệnh review. Không câu nào sai và không câu nào đổi. Bốn câu chủ kho đã duyệt chưa nói làm gì tiếp: Zalo từ chối lời mời, các việc trước chưa xong, Zalo của sàn chưa làm được việc này, hết lượt mời trong ngày; để nguyên và ghi lên thẻ.",
+      "where": "src/modules/messaging/ui/person/copy.ts:20",
+      "basis": "decision:plug-content"
+    }
+  ],
+  "chosen_on": "2026-12-25",
+  "filed": "42ec521a4a93ee51"
+}

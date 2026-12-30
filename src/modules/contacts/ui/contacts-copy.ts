@@ -1,11 +1,13 @@
 // Every sentence of the Contacts screen (row 13a, design.md §5 and the state table), in one file for the reviewer
 // (design/language.md). Names of things come from the label table; the sentences around them live here.
 import { LABELS } from "@/generated/labels";
+import { formatDate } from "@/lib/format";
 
 import type { Unfinished } from "./erase-steps";
 
 const contact = LABELS.Contact.pref.toLocaleLowerCase("vi");
 const company = LABELS.Company.pref.toLocaleLowerCase("vi");
+const unit = LABELS.Unit.pref.toLocaleLowerCase("vi");
 
 export const CONTACTS_COPY = {
   emptyWhy: `${LABELS.Company.pref} chưa có ${contact} nào. ${LABELS.Contact.pref} là người ${company} làm việc cùng: chủ nhà, khách mua, khách thuê.`,
@@ -51,6 +53,9 @@ export const CONTACTS_COPY = {
      */
     sameNumber: (n: number, more = false) =>
       `Còn ${more ? "hơn " : ""}${n} ${contact} đã gỡ mang cùng số. Kiểm tên rồi xoá tiếp nếu cũng là người này.`,
+    /** Row ZL-4: the same person is behind a contact in use, whatever its number: named, because it is no removed row. */
+    stillAt: (name: string) =>
+      `Người này còn ở ${contact} ${name}. Xoá cả ${contact} ấy thì mới hết.`,
     /** One's own erase went through, and `unfinished` follows: never «done» (S4-r7 t7). */
     thisOne: `Đã xoá ${contact} này.`,
     /**
@@ -58,8 +63,15 @@ export const CONTACTS_COPY = {
      * server says are still due, drawn above the grid's list, and the earliest day of the requests they carry. Said once
      * after «Thôi», Esc, an answer that could not be read, and when the page opens with someone due.
      */
-    unfinished: ({ left, more, since }: Unfinished) => {
-      const day = since ? ` với yêu cầu xoá ngày ${since.slice(8, 10)}/${since.slice(5, 7)}` : "";
+    unfinished: ({ left, inUse = [], more, since }: Unfinished): string => {
+      if (inUse.length > 0)
+        return [
+          ...inUse.map((name) => CONTACTS_COPY.erase.stillAt(name)),
+          ...(left > 0 || more
+            ? [CONTACTS_COPY.erase.unfinished({ left, more, ...(since ? { since } : {}) })]
+            : []),
+        ].join(" ");
+      const day = since ? ` với yêu cầu xoá ngày ${formatDate(since)}` : "";
       if (left === 0) return more ? `Vẫn còn ${contact} đã gỡ mang cùng số${day}, chưa xoá.` : "";
       return [
         `Còn ${more ? "hơn " : ""}${left} ${contact} đã gỡ mang cùng số${day}, chưa xoá.`,
@@ -94,6 +106,24 @@ export const CONTACTS_COPY = {
     /** Hỏi-2: free text elsewhere is not swept, and a call note is never changed or removed (OwnerCall, migration 034). */
     notesReminder:
       "Ghi chú cuộc gọi không sửa hay xoá được, nên có thể còn tên hay số của người này.",
+    /**
+     * Row ZL-7 (the-can-va-anh-chu-gui, AC-8): what the erase does to the photos this person sent over the chat app. The first
+     * six are word for word the table the owner approved.
+     */
+    photos: {
+      title: `Ảnh người này gửi qua ${LABELS.LeadSourceSocialZalo.pref}`,
+      gone: (n: number) => `${n} ảnh ${LABELS.PhotoPrivate.pref}: xoá hẳn.`,
+      kept: (n: number) => `${n} ảnh ${LABELS.PhotoPublic.pref}: giữ lại, vì ${unit} đang dùng.`,
+      open: (code: string) => `Mở ảnh ở ${unit} ${code || "chưa có mã"}`,
+      failed: "Chưa đọc được ảnh người này gửi.",
+      retry: "Thử lại",
+      stays: `Ảnh ${LABELS.PhotoPublic.pref} sẽ ở lại`,
+      reading: "Đang đọc ảnh người này gửi…",
+      /** Pressed, and the list was not what was looked at any more: nothing was erased. */
+      changed: "Ảnh người này gửi vừa đổi nên chưa xoá gì. Xem lại rồi bấm lần nữa.",
+      /** The same, and the server could not say whether anything was erased: only what is known. */
+      changedOnly: "Ảnh người này gửi vừa đổi. Xem lại rồi bấm lần nữa.",
+    },
     dateMissing: `Cần ${LABELS.EraseRequestedOn.pref.toLocaleLowerCase("vi")}.`,
     dateAfterToday: `${LABELS.EraseRequestedOn.pref} không được sau hôm nay.`,
     busy: "Đang gửi…",
@@ -131,13 +161,17 @@ export const CONTACTS_COPY = {
   },
   conflict: {
     why: (who: string) => `${who} vừa sửa ${contact} này.`,
+    /** The person reading saved it, somewhere else on the same screen; the word of the history. */
+    me: "Bạn",
+    /** After the sentence above, once the form or the cell was left: nothing on the screen shows that it was not kept. */
+    unsaved: "Chữ bạn vừa gõ chưa được lưu.",
     keepMine: "Giữ bản của tôi",
     useTheirs: "Dùng bản mới",
   },
   editFailed: "Chưa lưu được. Phần bạn gõ vẫn còn; bấm «Lưu» lần nữa.",
   merge: {
     description: (name: string) =>
-      `Chọn ${contact} trùng với ${name}. Sau khi gộp còn một ${contact} giữ đủ số, loại và các căn của cả hai; việc gộp không hoàn tác được.`,
+      `Chọn ${contact} trùng với ${name}. Hai ${contact} này có phải là một người không? Chỉ gộp khi chắc chắn. Sau khi gộp còn một ${contact} giữ đủ số, loại và các căn của cả hai; việc gộp không hoàn tác được.`,
     search: "Gõ tên hoặc ba số cuối",
     none: `Không có ${contact} nào khớp.`,
     pick: `Chọn một ${contact} để gộp.`,

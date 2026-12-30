@@ -1,0 +1,21 @@
+{
+  "id": "chosen-contacts-3",
+  "kind": "chosen",
+  "item": "chosen:contacts",
+  "choices": [
+    {
+      "kind": "words",
+      "what": "Bị từ chối vì chưa chắc là chủ nhà thì ô mời đóng, khối đọc lại và nói về đúng chủ nhà, kèm câu «Chưa đi: chưa chắc người Zalo vừa rồi là chủ nhà. Gọi chủ nhà nếu chưa rõ.»; thay câu cũ nói liên hệ đã được gộp",
+      "where": "src/modules/messaging/ui/person/copy.ts:114",
+      "basis": "design/language.md mục 5; câu cũ sai với người bị một lần gọi gạt ra, và tìm lại không mở được"
+    },
+    {
+      "kind": "rules",
+      "what": "ux-copy đã soát câu mới trên văn bản, so với design/language.md và các câu «Chưa đi: …» cạnh nó; không chạy gói của lệnh soát thiết kế, và chưa xem trên ảnh của màn chạy thật; ảnh được xem trước vòng chấm. Kết quả: bỏ «người này» vì câu đứng cạnh chủ nhà mới đọc lại",
+      "where": "src/modules/messaging/ui/person/copy.ts:114",
+      "basis": "decision:plug-content"
+    }
+  ],
+  "chosen_on": "2026-12-26",
+  "filed": "20662a772798630b"
+}

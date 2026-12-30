@@ -31,7 +31,10 @@ export interface InviteInput {
 
 export type InviteResult =
   { status: "ok"; userId: string } | { status: "already-member" | "forbidden" };
-export type SetRolesResult = "ok" | "not-member" | "last-admin" | "forbidden";
+/** `conflict`: another person changed the roles after the caller saw them; `roles` are the ones held now. */
+export type SetRolesResult =
+  | { status: "ok" | "not-member" | "last-admin" | "forbidden" }
+  | { status: "conflict"; roles: Role[] };
 /** Row 18a, app.member_lock(): the caller may not lock themselves, nor the last company admin still working. */
 export type LockResult =
   "ok" | "self" | "last-admin" | "not-member" | "already-locked" | "forbidden";
@@ -121,18 +124,46 @@ export async function inviteMember(
   });
 }
 
+/** The company's lock of app.member_set_roles(): the same key, or two changes would not wait for each other. */
+const LOCK_MEMBERS_SQL =
+  "select pg_advisory_xact_lock(hashtext('thanh-vien:' || app.current_company_id()::text))";
+
+const sameRoles = (a: readonly Role[], b: readonly Role[]) =>
+  canonicalRoles(a).join() === canonicalRoles(b).join();
+
+/**
+ * Changes one member's roles from the set the caller saw (`seen`) to `roles`. A person whose roles changed meanwhile
+ * keeps them: the answer is `conflict` with the roles held now. Each step is its own statement after the lock, so it
+ * reads what the change before it committed. Someone who already holds exactly `roles` is a success without a write:
+ * the caller may be sending again after an answer the network lost.
+ */
 export async function setMemberRoles(
   deps: Pick<MembersDeps, "pool">,
   ctx: CompanyContext,
   userId: string,
-  newRoles: readonly Role[],
+  change: { seen: readonly Role[]; roles: readonly Role[] },
 ): Promise<SetRolesResult> {
-  return withCompany(deps.pool, ctx, async (client) => {
+  return withCompany(deps.pool, ctx, async (client): Promise<SetRolesResult> => {
+    await client.query(LOCK_MEMBERS_SQL);
+    // Asked again under the lock: the change just waited for may have taken this right away.
+    const may = await client.query("select app.allowed('changeMemberRoles') as scope");
+    if ((may.rows[0] as { scope: string | null }).scope !== "company")
+      return { status: "forbidden" };
+    const held = await client.query("select roles from app.member_list() where user_id = $1", [
+      userId,
+    ]);
+    const row = held.rows[0] as { roles: unknown } | undefined;
+    if (!row) return { status: "not-member" };
+    const now = roles(row.roles);
+    if (sameRoles(now, change.roles)) return { status: "ok" };
+    if (!sameRoles(now, change.seen)) return { status: "conflict", roles: now };
     const { rows } = await client.query("select app.member_set_roles($1, $2) as status", [
       userId,
-      canonicalRoles(newRoles),
+      canonicalRoles(change.roles),
     ]);
-    return (rows[0] as { status: SetRolesResult }).status;
+    return {
+      status: (rows[0] as { status: Exclude<SetRolesResult["status"], "conflict"> }).status,
+    };
   });
 }
 
@@ -186,4 +217,12 @@ export async function sessionMemberName(client: DbClient): Promise<string | null
   );
   const row = rows[0] as { name: string } | undefined;
   return row?.name ?? null;
+}
+
+/** The name of the session's own company, inside a transaction opened with withCompany. */
+export async function sessionCompanyName(client: DbClient): Promise<string | null> {
+  const { rows } = await client.query(
+    "select name from companies where id = app.current_company_id()",
+  );
+  return (rows[0] as { name: string } | undefined)?.name ?? null;
 }

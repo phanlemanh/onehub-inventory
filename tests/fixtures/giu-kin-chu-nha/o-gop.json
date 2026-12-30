@@ -1,0 +1,140 @@
+{
+  "cotChuan": [
+    ["Mã", "Mã căn", "Mã căn hộ", "Căn", "Căn số", "Block", "Toà", "Tòa", "Toà nhà"],
+    ["Tòa nhà", "Tầng", "Hướng", "Phân khu", "Loại căn", "Loại hình", "Pn", "Số pn", "Phòng ngủ"],
+    [
+      "Số phòng ngủ",
+      "Diện tích",
+      "Diện tích đất",
+      "Diện tích tim tường",
+      "Dt tim tường",
+      "Diện tích thông thuỷ",
+      "Diện tích thông thủy",
+      "Dt thông thuỷ",
+      "Dt thông thủy"
+    ],
+    [
+      "Giá",
+      "Giá bán",
+      "Giá chào",
+      "Giá chốt",
+      "Giá thuê",
+      "Tổng giá",
+      "Đơn giá",
+      "Giá/m2",
+      "Giá kbp"
+    ],
+    [
+      "Giá bp",
+      "Phí",
+      "Điều kiện phí",
+      "Tình trạng",
+      "Trạng thái",
+      "Hiện trạng",
+      "Nội thất",
+      "Pháp lý",
+      "Tài chính"
+    ],
+    [
+      "Lý do ngừng",
+      "Ngày bán",
+      "Ngày check",
+      "Cập nhật",
+      "Ngày cập nhật",
+      "Ngày xác nhận",
+      "Xác nhận lúc"
+    ]
+  ],
+  "donVi": [
+    ["Giá (tỷ)", "Giá bán (tỷ)", "GIÁ BÁN (TỶ)", "Giá (tỉ)", "Giá (triệu)"],
+    [
+      "Giá thuê (triệu/tháng)",
+      "Giá bán (ĐVT: tỷ)",
+      "Giá (đơn vị: tỷ)",
+      "Giá bán (tỷ đồng)",
+      "Giá/m2 (triệu)"
+    ],
+    ["Đơn giá (triệu/m²)", "Giá(tỷ)", "Phí (%)", "Diện tích (m2)", "Diện tích (m²)"],
+    ["DT (m2)", "DT(m²)", "DT thông thuỷ (m2)", "Giá (USD)", "Gia ban (ty)"],
+    ["Giá bán\n(tỷ)", "Giá bán\r\n(tỷ)", "Diện tích\n(m2)", "Giá bán\ntỷ", "Mã\ncăn"],
+    ["Diện\ntích", "Giá bán/m2", "Giá / m2", "Giá bán / căn", "Giá/tỷ"],
+    ["Diện tích/m2", "Giá thuê/tháng", "Giá tr/m²", "Giá bán/m2 (triệu)", "Giá bán (tỷ)/căn"],
+    ["Giá (tỷ/căn)", "Giá bán ( tỷ )", "Giá [tỷ]", "Giá bán - tỷ", "Giá bán: tỷ"],
+    ["Giá bán tỷ", "Diện tích m2", "DT m2", "DT/m2", "Giá (trđ)"],
+    [
+      "Giá (tr.đ)",
+      "Giá bán (Tr.đ/m2)",
+      "Giá (tỷ đ)",
+      "Giá bán (ngàn đồng)",
+      "Giá thuê (ngàn đồng/tháng)"
+    ]
+  ],
+  "khongDau": [
+    ["Ma can", "Gia ban", "Dien tich", "Phong ngu", "Loai hinh"],
+    ["Phap ly", "Gia thue", "Tong gia", "So phong ngu", "Phan khu"]
+  ],
+  "tenNguoi": [
+    ["Hường", "Hưởng", "Hương", "HƯƠNG", "Huong", "Má", "Ma"],
+    ["Mạ", "Cẩn", "Cần", "Can", "Phi", "Phỉ", "Gia"],
+    ["Già", "Tăng", "Tang", "Toa", "Hiền Trang", "Hien trang", "Tính Trang"],
+    ["Tinh trang", "Trang Thái", "Trang thai", "DT", "ĐT", "ĐT́", "dt"],
+    ["đt", "TT", "tt", "Đơn Gia", "Giá (anh Nam)", "Giá (0900 000 001)", "Căn (chủ)"],
+    ["Hường (tỷ)", "Hường\n(tỷ)", "Hường/m2", "Cẩn/m2", "Phi (%)", "Gia (tỷ)", "Gia/m2"],
+    ["Giá/Nam", "Giá/anh Nam", "Giá Nam", "Giá - Thắng", "Căn Đô", "Tầng: Đồng", "ĐT/m2"],
+    ["TT (tỷ)"]
+  ],
+  "cotNguoi": [
+    "Họ tên",
+    "Tên",
+    "SĐT",
+    "Số máy",
+    "Chủ nhà",
+    "Zalo",
+    "Địa chỉ",
+    "1",
+    "Nam",
+    "Ghi chú"
+  ],
+  "duAn": [
+    [
+      "5F Stella Binh Duong",
+      "Aparthotel Sunbay Park Hotel Resort Phan Rang",
+      "Aria Da Nang Hotel And Resort"
+    ],
+    ["Aria Vung Tau Hotel Resort", "Art Stella", "Best Western Plus Sail Ha Long Bay Hotel"],
+    [
+      "Cam Ranh Bay Hotel Resort",
+      "Estella City",
+      "Estella Heights",
+      "Felicia Oceanview Apart Hotel"
+    ],
+    [
+      "Furama Condotel Da Nang",
+      "Inter Stella",
+      "Sai Gon Intela",
+      "Stelia Beach Resort",
+      "Stella Icon Can Tho"
+    ],
+    [
+      "Stellar Garden",
+      "The 9 Stellars Thu Duc",
+      "The Estella",
+      "Viettel Complex",
+      "Vinpearl Empire Condotel"
+    ],
+    ["Waterfront Luxury Hotels", "Wyndham Thanh Thuy Hotels Resorts"]
+  ],
+  "tieuDeBang": [
+    [
+      "Montela",
+      "MONTELA",
+      "Zalora",
+      "HOMETEL",
+      "Mobiphone",
+      "Hotel Chu Thiên",
+      "OFFICETEL KHÁCH THUÊ"
+    ],
+    ["BẢNG HÀNG DỰ ÁN MONTELA", "BẢNG HÀNG VIETTEL COMPLEX", "BẢNG HÀNG CHÍNH CHỦ HOTEL ABC"],
+    ["Bảng hàng Hometel chủ đề nghị", "Hotel de nghi chu", "Bảng hàng khách ký gửi Hotel"]
+  ]
+}

@@ -43,6 +43,8 @@ export const HANDOVER_COPY = {
   },
   failed:
     "Chưa làm được. Máy chủ đang gặp lỗi, chưa có gì thay đổi. Bạn bấm «Thử lại» sau ít phút.",
+  /** The same, once the dialog was left; the words of the company layer (LAYER_COPY). */
+  failedLater: "Máy chủ chưa làm được. Thử lại sau.",
 } as const;
 
 /** The sentence a refused handover or undo shows, by the server's code; anything else is the general failure. */

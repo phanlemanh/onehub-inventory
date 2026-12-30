@@ -1,0 +1,132 @@
+// @vitest-environment jsdom
+// TẠM, không commit: thử phép giữ chỗ của «Trước», «Sau» trong bản mẫu ZL-4.
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { useState } from "react";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
+
+import { typedColumn } from "../src/components/candidate/column-kind";
+import { DataRegion, type GridRow, type RegionRecord } from "../src/components/candidate/data-region";
+import { recordOpenSelector } from "../src/components/candidate/record-panel";
+import { tallGridViewport } from "./virtual-viewport";
+
+beforeAll(() => {
+  tallGridViewport();
+  Element.prototype.getAnimations ??= () => [];
+  globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  } as unknown as typeof ResizeObserver;
+  window.matchMedia ??= ((query: string) => ({
+    matches: false,
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+    onchange: null,
+    dispatchEvent: () => false,
+  })) as unknown as typeof window.matchMedia;
+});
+afterEach(cleanup);
+
+const COLUMNS = [
+  typedColumn({ field: "Listing.unitNumber", header: "Căn" }),
+  typedColumn({ field: "Listing.buildingName", header: "Dấu" }),
+];
+const start = ["a", "b", "c", "d", "e"].map(
+  (id) => ({ id, "Listing.unitNumber": `S1.${id}`, "Listing.buildingName": "chua" }) as GridRow,
+);
+let change: (ids: string[], word: string) => void = () => {};
+function Grid({ calls }: { calls: (string | null)[] }) {
+  const [rows, setRows] = useState(start);
+  const [openId, setOpenId] = useState<string | null>(null);
+  change = (ids, word) =>
+    act(() =>
+      setRows((r) => r.map((x) => (ids.includes(x.id) ? { ...x, "Listing.buildingName": word } : x))),
+    );
+  const record: RegionRecord = {
+    render: (row) => ({ title: String(row["Listing.unitNumber"]), body: <p>{row.id}</p> }),
+    address: { openId, navigate: (id) => (calls.push(id), setOpenId(id)) },
+  };
+  return <DataRegion title="Vùng" columns={COLUMNS} rows={rows} record={record} />;
+}
+const shown = () =>
+  [...document.querySelectorAll("[data-record-open]")].map((e) => e.getAttribute("data-record-open"));
+const filter = (name: string, text: string) =>
+  fireEvent.change(screen.getByLabelText(`Lọc cột ${name}`), { target: { value: text } });
+const off = (name: string) =>
+  (screen.getByRole("button", { name }) as HTMLButtonElement).disabled;
+const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+async function open(id: string) {
+  fireEvent.click(document.querySelector<HTMLElement>(recordOpenSelector(id))!);
+  await waitFor(() => expect(document.querySelector('[data-slot="record-panel"]')).not.toBeNull());
+}
+
+describe("walk after the row left", () => {
+  it("the open row leaves by its own change: goes on from where it stood", async () => {
+    const calls: (string | null)[] = [];
+    render(<Grid calls={calls} />);
+    filter("Dấu", "chua");
+    await open("b");
+    change(["b"], "da");
+    expect(shown()).toEqual(["a", "c", "d", "e"]);
+    expect([off("Trước"), off("Sau")]).toEqual([false, false]);
+    press("Sau");
+    expect(calls.at(-1)).toBe("c");
+    press("Trước");
+    expect(calls.at(-1)).toBe("a");
+  });
+  it("two rows leave at once without a filter change", async () => {
+    const calls: (string | null)[] = [];
+    render(<Grid calls={calls} />);
+    filter("Dấu", "chua");
+    await open("c");
+    change(["b", "c"], "da");
+    expect(shown()).toEqual(["a", "d", "e"]);
+    press("Trước");
+    expect(calls.at(-1)).toBe("a");
+    press("Sau");
+    expect(calls.at(-1)).toBe("d");
+  });
+  it("five in a row, the last one has no next", async () => {
+    const calls: (string | null)[] = [];
+    render(<Grid calls={calls} />);
+    filter("Dấu", "chua");
+    await open("a");
+    for (const id of ["a", "b", "c", "d"]) {
+      change([id], "da");
+      press("Sau");
+    }
+    change(["e"], "da");
+    expect(calls).toEqual(["a", "b", "c", "d", "e"]);
+    expect([off("Trước"), off("Sau")]).toEqual([true, true]);
+  });
+  it("a filter change that hides only the open row: both off", async () => {
+    render(<Grid calls={[]} />);
+    change(["b"], "da");
+    await open("b");
+    filter("Dấu", "chua");
+    expect(shown()).toEqual(["a", "c", "d", "e"]);
+    expect([off("Trước"), off("Sau")]).toEqual([true, true]);
+  });
+  it("the row left by itself, then the filter changes: both off", async () => {
+    render(<Grid calls={[]} />);
+    filter("Dấu", "chua");
+    await open("b");
+    change(["b"], "da");
+    expect(off("Sau")).toBe(false);
+    filter("Căn", "S1");
+    expect([off("Trước"), off("Sau")]).toEqual([true, true]);
+  });
+  it("back in the table: walks from its own place", async () => {
+    const calls: (string | null)[] = [];
+    render(<Grid calls={calls} />);
+    filter("Dấu", "chua");
+    await open("b");
+    change(["b"], "da");
+    change(["b"], "chua");
+    press("Sau");
+    expect(calls.at(-1)).toBe("c");
+  });
+});

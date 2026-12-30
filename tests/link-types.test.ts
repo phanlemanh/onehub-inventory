@@ -122,6 +122,8 @@ function checkGenerated(text: string): string[] {
       "createdAt?: string;",
       "removedAt?: string;",
       "removedBy?: string;",
+      // Row ZL-3: whose unit it is, as the contact was before any merge.
+      "side?: string;",
     ],
     ListingUnit: ["id: string;", "companyId: string;", "listingId: string;", "upi: string;"],
   };
@@ -344,6 +346,9 @@ const APPROVED_DEPENDENCIES = new Set([
   // Row ZL-6 (tra-loi-thanh-ket-qua-goi, owner's plan approval 2026-12-25): an owner's reply is masked by the one
   // redaction rule, which imports owns (wiki/decisions/0107-tra-loi-thanh-ket-qua-goi.md).
   "messaging → imports",
+  // Row ZL-7 (the-can-va-anh-chu-gui, owner's plan approval 2026-12-25): the card of a unit in a message is built by the one
+  // redaction rule, sharing's; sharing does not know messaging (wiki/decisions/0106-the-can-va-anh-tu-hop-thu.md).
+  "messaging → sharing",
   "listings → contacts",
   "contacts → identity",
   "imports → identity",
@@ -368,6 +373,9 @@ const APPROVED_DEPENDENCIES = new Set([
   "workspace → company-config",
   "workspace → listings",
   "workspace → contacts",
+  // Row ZL-5 (nhan-chu-nha-tu-hom-nay): Today shows what became of a question to an owner; messaging does not know workspace
+  // (wiki/decisions/0104-nhan-tu-hom-nay.md).
+  "workspace → messaging",
   // Row 20a (cwv-nguoi-dung-that): the speed-sample write door opens the identity door for the session and the company
   // (wiki/decisions/0086-so-do-toc-do-nguoi-dung-that.md).
   "metrics → identity",

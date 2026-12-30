@@ -1,0 +1,9 @@
+ten: ListRecord
+tep: src/components/candidate/list-record.tsx
+nguon: tao-tay
+nhu_cau: danh-sach-mo-ho-so
+mo_ta: Nối một danh sách không phải lưới với khung hồ sơ chung (RecordPanel) — mở cạnh danh sách, hỏi lại khi còn chữ đang gõ, trả tiêu điểm về dòng; không vẽ khung nào của riêng nó
+ho_so: hom-nay-dung-khung-chung
+duyet: 2026-12-27
+searched: list detail panel; record panel beside list; master detail; details sheet list
+nearest: RecordPanel

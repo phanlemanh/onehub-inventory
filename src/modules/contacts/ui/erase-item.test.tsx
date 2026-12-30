@@ -26,6 +26,7 @@ import {
 import type { ContactListItem } from "../contacts";
 
 import { CONTACTS_COPY } from "./contacts-copy";
+import { firstStep, unfinishedAfter } from "./erase-steps";
 import { ContactsGrid, type ContactsWords } from "./contacts-grid";
 import { httpContactsDoor, sampleContactsDoor, type ContactsDoor } from "./contacts-door";
 
@@ -706,6 +707,201 @@ describe("còn liên hệ cùng số: the screen goes through every contact with
     ]);
     expect(document.querySelector('[data-slot="contact-erase"]')).toBeNull();
     expect(document.querySelectorAll("[data-row-muted]")).toHaveLength(0);
+  });
+
+  // Row ZL-4: the one erased is found behind a contact in use, with another number. It is named, never called
+  // «đã gỡ mang cùng số», and it keeps its own row with everything a contact in use can do.
+  it("a contact in use that the same person is behind: named, kept in its row, and «done» only after it", async () => {
+    const day = "2026-12-01";
+    const still = item("dang-dung", { version: 3, phoneTail: "022" });
+    const gone = new Set<string>();
+    const sent: Sent[] = [];
+    const fetchStub = (async (url: string, init?: RequestInit) => {
+      const what = `${init?.method ?? "GET"} ${String(url).replace("/api/v1/contacts", "")}`;
+      const body = init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : {};
+      sent.push({ what, body });
+      const id = /^POST \/([^/]+)\/erase$/.exec(what)?.[1];
+      if (id) gone.add(id);
+      const left = gone.has("a") && !gone.has("dang-dung");
+      const answer =
+        what === "POST /lookup"
+          ? { id: null, removed: gone.has("a") ? [] : [item("a")] }
+          : { version: 9, ...(left ? { left: [{ ...still, eraseDueOn: day, inUse: true }] } : {}) };
+      return new Response(JSON.stringify(answer), { status: 200 });
+    }) as unknown as typeof fetch;
+    draw(
+      "TeamLead",
+      httpContactsDoor([still], (id) => id, { fetch: fetchStub, online: () => true }),
+    );
+    await typeNumber();
+    await choose("[Tên] a");
+    fireEvent.change(await screen.findByLabelText(WORDS.requestedOn!), { target: { value: day } });
+    await pressIn("[Tên] a", WORDS.erase!);
+    const line = "Người này còn ở liên hệ [Tên] dang-dung. Xoá cả liên hệ ấy thì mới hết.";
+    const box = await boxOf("[Tên] dang-dung");
+    expect(box.textContent).toContain(line);
+    expect(box.textContent).not.toContain("đã gỡ");
+    await pressIn("[Tên] dang-dung", "Thôi");
+    await waitFor(() => expect(said()).toEqual([line]));
+    expect(document.querySelectorAll("[data-row-muted]")).toHaveLength(0);
+    // The filter still holds the first number, which this contact does not have.
+    const filter = await screen.findByRole("textbox", { name: `Lọc cột ${WORDS.phones}` });
+    await act(async () => {
+      fireEvent.change(filter, { target: { value: "" } });
+    });
+    const items = await itemsOf("[Tên] dang-dung");
+    expect(items).toEqual(expect.arrayContaining([WORDS.edit, WORDS.erase]));
+    await act(async () => {
+      fireEvent.click(screen.getAllByRole("menuitem").at(-1)!);
+    });
+    expect((await boxOf("[Tên] dang-dung")).textContent).toContain(line);
+    expect(((await screen.findByLabelText(WORDS.requestedOn!)) as HTMLInputElement).value).toBe(
+      day,
+    );
+    await pressIn("[Tên] dang-dung", WORDS.erase!);
+    await waitFor(() => expect(said().filter((l) => l === DONE)).toHaveLength(1));
+    expect(erases(sent)).toEqual([
+      { what: "POST /a/erase", body: { version: 1, requestedOn: day, phone: NUMBER } },
+      { what: "POST /dang-dung/erase", body: { version: 3, requestedOn: day, phone: NUMBER } },
+    ]);
+  });
+
+  /**
+   * Last week D was erased and marked E, in use, and R, removed; the team lead stopped. The page opens again, and Z,
+   * somebody else, asks to be erased. The server names everyone due and says who this erase did not mark.
+   */
+  function earlierRequest(marks: readonly string[] = [], lost = false) {
+    const week = "2026-12-10";
+    const E = item("e", { version: 3, phoneTail: "022", eraseDueOn: week, inUse: true });
+    const R = item("r", { eraseDueOn: week });
+    const Q = item("q", { eraseDueOn: "2026-12-17" });
+    const N = item("n", { version: 5, phoneTail: "044", eraseDueOn: TODAY, inUse: true });
+    const plain = ({ eraseDueOn: _day, inUse: _use, ...row }: typeof E) => row;
+    const gone = new Set<string>();
+    const sent: Sent[] = [];
+    const dueNow = () =>
+      [E, R, Q, ...(gone.has("z") && marks.includes("n") ? [N] : [])].filter(
+        (r) => !gone.has(r.id),
+      );
+    const listed = [item("z", { phoneTail: "033" }), plain(E), plain(N)];
+    const fetchStub = (async (url: string, init?: RequestInit) => {
+      const what = `${init?.method ?? "GET"} ${String(url).replace("/api/v1/contacts", "")}`;
+      sent.push({ what, body: init?.body ? JSON.parse(String(init.body)) : {} });
+      const id = /^POST \/([^/]+)\/erase$/.exec(what)?.[1];
+      if (id) gone.add(id);
+      const left = dueNow();
+      if (id && lost) return new Response("", { status: 200 });
+      const others = left.map((r) => r.id).filter((r) => !(id === "z" && marks.includes(r)));
+      const answer = id
+        ? { version: 9, left, ...(others.length > 0 ? { others } : {}) }
+        : {
+            contacts: listed.filter((c) => !gone.has(c.id)),
+            due: { rows: left, more: false, since: week },
+          };
+      return new Response(JSON.stringify(answer), { status: 200 });
+    }) as unknown as typeof fetch;
+    const door = httpContactsDoor(listed, (id) => id, { fetch: fetchStub, online: () => true });
+    render(
+      <SessionRoles roles={["TeamLead"]}>
+        <ContactsGrid
+          door={door}
+          words={WORDS}
+          state="ready"
+          title={label("Contact")}
+          pageTitle={label("Contact")}
+          due={{
+            rows: [E, R, Q].map(({ ownerListings: _o, canEdit: _c, ...r }) => ({
+              ...r,
+              ownerOf: [],
+            })),
+            more: false,
+            since: week,
+          }}
+        />
+      </SessionRoles>,
+    );
+    return { sent };
+  }
+  const TODAY = "2026-12-20";
+  const STILL = (id: string) => CONTACTS_COPY.erase.stillAt(`[Tên] ${id}`);
+  const sendZ = async () => {
+    await choose("[Tên] z");
+    fireEvent.change(await screen.findByLabelText(WORDS.requestedOn!), {
+      target: { value: TODAY },
+    });
+    await pressIn("[Tên] z", WORDS.erase!);
+  };
+  const dayIn = async (name: string) =>
+    (within(await boxOf(name)).getByLabelText(WORDS.requestedOn!) as HTMLInputElement).value;
+
+  it("one who waits from another request: no box opens on them, nothing says they are the one just erased", async () => {
+    const { sent } = earlierRequest();
+    // The page itself says who waits, as after any reload.
+    await waitFor(() => expect(said()[0]).toContain(STILL("e")));
+    await sendZ();
+    await waitFor(() => expect(said().at(-1)).toBe(CONTACTS_COPY.erase.thisOne));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(said().slice(1).join()).not.toContain("Người này còn ở");
+    expect(erases(sent)).toHaveLength(1);
+    // Each stays where row 18e left it, with its own day.
+    expect(document.querySelectorAll("[data-row-muted]")).toHaveLength(2);
+    await choose("[Tên] e");
+    expect((await boxOf("[Tên] e")).textContent).not.toContain("Người này còn ở");
+    expect(await dayIn("[Tên] e")).toBe("2026-12-10");
+    await pressIn("[Tên] e", "Thôi");
+    await choose("[Tên] r");
+    expect(await dayIn("[Tên] r")).toBe("2026-12-10");
+    // Q waits from a third request: R's box counts R alone, and Q's does not open after it.
+    expect((await boxOf("[Tên] r")).textContent).toContain(CONTACTS_COPY.erase.sameNumber(1));
+    await pressIn("[Tên] r", WORDS.erase!);
+    await waitFor(() => expect(erases(sent)).toHaveLength(2));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await choose("[Tên] q");
+    expect(await dayIn("[Tên] q")).toBe("2026-12-17");
+  });
+
+  it("this erase names one in use, others wait from before: only that one opens, with the day just sent", async () => {
+    const { sent } = earlierRequest(["n"]);
+    await sendZ();
+    expect((await boxOf("[Tên] n")).textContent).toContain(STILL("n"));
+    expect(await dayIn("[Tên] n")).toBe(TODAY);
+    await pressIn("[Tên] n", WORDS.erase!);
+    await waitFor(() => expect(erases(sent)).toHaveLength(2));
+    await waitFor(() => expect(said().at(-1)).toBe(CONTACTS_COPY.erase.thisOne));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(said().filter((l) => l === DONE)).toEqual([]);
+  });
+
+  it("past the server's limit, only others stay unnamed: nothing says more of this request are left", () => {
+    const row = (id: string) => ({ ...item(id), ownerOf: [] });
+    const step = firstStep(row("z"));
+    const left = [row("q")];
+    const rest = { requestedOn: TODAY, left, more: true };
+    expect(unfinishedAfter(step, { ...rest, others: ["q"] })).toBeNull();
+    // All fifty named are of this request: those left out may be too.
+    expect(unfinishedAfter(step, rest)).toMatchObject({ left: 1, more: true });
+  });
+
+  it("the answer was lost: who is due is read again, and the one in use from before is not called «người này»", async () => {
+    earlierRequest([], true);
+    await waitFor(() => expect(said()).toHaveLength(1));
+    await sendZ();
+    await waitFor(() => expect(said().length).toBeGreaterThan(1));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(said().at(-1)).toContain(CONTACTS_COPY.erase.thisOne);
+    expect(said().slice(1).join()).not.toContain("Người này còn ở");
+  });
+
+  it("one removed and one in use wait together: the removed is counted, the one in use is named", async () => {
+    const words = CONTACTS_COPY.erase.unfinished({
+      left: 1,
+      inUse: ["[Tên] dang-dung"],
+      more: false,
+      since: "2026-12-16",
+    });
+    expect(words).toBe(
+      `${CONTACTS_COPY.erase.stillAt("[Tên] dang-dung")} ${CONTACTS_COPY.erase.unfinished({ left: 1, more: false, since: "2026-12-16" })}`,
+    );
   });
 
   it("stopping half way says how many stay, and they are on the grid with their erase", async () => {

@@ -8,6 +8,10 @@ export function recordPath(id: string): string {
   return `/inventory?${QUERY_WORD.record}=${encodeURIComponent(id)}`;
 }
 
+/** The same record, opened at one of its photos (row ZL-7). */
+export const photoPath = (listingId: string, photoId: string): string =>
+  `${recordPath(listingId)}&${QUERY_WORD.photo}=${encodeURIComponent(photoId)}`;
+
 /** The same address, absolute so it can be pasted. */
 export function recordLink(id: string, origin: string): string {
   return new URL(recordPath(id), origin).toString();

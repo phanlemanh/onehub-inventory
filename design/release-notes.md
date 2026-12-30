@@ -2,6 +2,87 @@
 
 What changed in this repository's design system, newest first.
 
+## 2026-12-24: rule written: `structure:ConversationCard/create`, `structure:ConversationPhoto/create`
+
+<!-- design-assembly: rule -->
+
+- changed: `structure:ConversationCard/create` written: surface page, mode draft
+- changed: `structure:ConversationPhoto/create` written: surface page, mode draft
+- why: «/acceptance-gate:approve the-can-va-anh-chu-gui duyệt» — Cổng Phạm vi hàng ZL-7, trang có bản bấm được của thẻ căn và ảnh chủ nhà gửi trong Hộp thư
+- screens to bring over: inbox
+
+## 2026-12-28: rules changed: `decision:record-panel`, `decision:record-call-width`
+
+<!-- design-assembly: rule -->
+
+- changed: `decision:record-panel` says how a screen reaches the one record frame: `DataRegion` beside a grid, `ListRecord` beside a framed list; no screen or block builds a panel on the right of its own. `decision:record-call-width` no longer has a lower limit: from a window of 768 a call is recorded in the frame at every width of the work area
+- why: Today opened its own dimmed sheet on the right since row 14, against decision 0024: the same job, recording a call, had two looks, two lists of answers and two ways to save, and a call recorded on Today never reached the unit's history. Now both places save one call of the unit, «no answer» included, which is a choice followed by «Lưu» as in the record
+- answered by: Manh Phan, 2026-12-27: «Soát và sửa gốc dọn dẹp tránh tái phát bỏ các quyết định đã lỗi thời.», «Đưa Hôm nay về khung chung» and «các quyết định không có gì thay đổi, chỉ là điều chỉnh lại sai lệch về đúng»; the wording of the rows is a machine's and no person has confirmed it
+- screens to bring over: none; today and inventory are brought over in the same row, and tests/behavior-guard.test.ts turns red on a panel built another way
+- files: design/decisions.yaml, design/behaviors.md, design/patterns/trang-chu.md, design/patterns/danh-sach-khung.md, design/patterns/ho-so-can.md, design/screens/today.yaml, design/intake/danh-sach-mo-ho-so.yaml
+
+## 2026-12-24: rule written: `structure:Conversation/unlockConversation`
+
+<!-- design-assembly: rule -->
+
+- changed: `structure:Conversation/unlockConversation` written: surface dialog, mode edit
+- why: «ZL-3 và ZL-5: có làm, duyệt phạm vi, không đổi câu nào» — Cổng Phạm vi hàng ZL-3, bảng trạng thái của design.md: nút đứng ở chỗ nút gửi mở hộp gọi xác nhận
+- screens to bring over: inbox
+
+## 2026-12-24: rule written: `structure:Conversation/saveSenderAsContact`
+
+<!-- design-assembly: rule -->
+
+- changed: `structure:Conversation/saveSenderAsContact` written: surface dialog, mode edit
+- why: «ZL-3 và ZL-5: có làm, duyệt phạm vi, không đổi câu nào» — Cổng Phạm vi hàng ZL-3, bảng trạng thái của design.md: hộp hai ô tên và số ở cuộc của người lạ
+- screens to bring over: inbox
+
+## 2026-12-24: rule written: `structure:Conversation/assignConversation`
+
+<!-- design-assembly: rule -->
+
+- changed: `structure:Conversation/assignConversation` written: surface page, mode edit
+- why: «ZL-3 và ZL-5: có làm, duyệt phạm vi, không đổi câu nào» — Cổng Phạm vi hàng ZL-3, bảng trạng thái của design.md: ô người phụ trách ở đầu cuộc trò chuyện
+- screens to bring over: inbox
+
+## 2026-12-25: rule written: `decision:type-tabs-are-the-type-filter`
+
+<!-- design-assembly: rule -->
+
+- changed: `decision:type-tabs-are-the-type-filter` written: the type tabs of the inventory are the filter of its type column seen another way; a tab only takes columns away, a saved view keeps its own, and a narrow line turns the tabs into one button, then gives the room to the status button
+- why: row BHH2 (the-loai-hinh-bang-hang), after the owner's picture and words of 2026-12-25
+- answered by: Manh Phan approved the scope at the scope gate of BHH2 on 2026-12-25; the wording of the row is a machine's and no person has confirmed it
+- screens to bring over: none
+- files: design/decisions.yaml, design/behaviors.md, design/screens/inventory.yaml
+
+## 2026-12-24: rule written: `decision:one-answer-one-look`
+
+<!-- design-assembly: rule -->
+
+- changed: `decision:one-answer-one-look` written: the chosen answer of every «choose one» group has a soft fill and a ✓, never the look of the button that saves; one block draws it, src/components/candidate/choice-button.tsx
+- why: row NQ-C of docs/plan/lo-trinh.json, the scope gate of 2026-12-24
+- answered by: approved by Manh Phan at the scope gate of don-mot-khoi-mot-kieu on 2026-12-24
+- screens to bring over: none
+- files: design/decisions.yaml
+
+## 2026-12-24: rule written: `decision:one-block-one-look`
+
+<!-- design-assembly: rule -->
+
+- changed: `decision:one-block-one-look` written: a shared block looks and behaves the same on every screen; a screen that needs it otherwise is declared with its reason, or is a debt with the row that repays it; five tests read the whole product instead of a list of screens kept by hand
+- why: row NQ-B (canh-mot-khoi-mot-kieu), after the consistency report of 2026-12-19; the checks read a hand-written list of buttons, so a new screen that differed left them green
+- answered by: Manh Phan approved the scope at the scope gate of NQ-B on 2026-12-24; the wording of the row is a machine's and no person has confirmed it
+- screens to bring over: members, fee schedule, admin log, contacts, import and the unit record of the inventory, by row NQ-C
+- files: design/decisions.yaml, design/behaviors.md
+
+## 2026-12-24: rule written: `structure:MessagingRelation/sendFriendInvitation`
+
+<!-- design-assembly: rule -->
+
+- changed: `structure:MessagingRelation/sendFriendInvitation` written: surface panel, mode draft
+- why: «Kiểm lại chúng ta có 2 nơi có thể thực hiện invite đó là trên bảng liên hệ và Liên hệ ở bảng hàng hoặc nơi có liên hệ.»; «Duyệt bốn lối khuyên» — Cổng Phạm vi hàng ZL-4, thiết kế ghi ô lời chào mở ngay tại chỗ trong hồ sơ, không thêm màn, ngăn hay hộp thoại
+- screens to bring over: contacts
+
 ## 2026-12-24: rule written: `structure:Conversation/findOwnerOnZalo`
 
 <!-- design-assembly: rule -->

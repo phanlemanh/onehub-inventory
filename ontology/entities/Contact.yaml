@@ -41,12 +41,13 @@ properties:
   eraseRequestedOn:
     { type: date, display: none, description: "The day the company received the person's request" }
   # Row 18e (xoa-du-lieu-khong-sot, migration 049): a removed contact that still keeps a number of a person whose name and
-  # numbers were erased waits for its own erasure. A day only: no name, no number.
+  # numbers were erased waits for its own erasure. A day only: no name, no number. Row ZL-4 (migration 073): so does the
+  # contact, in use or removed, that holds a conversation the erased contact used to have.
   eraseDueOn:
     {
       type: date,
       display: none,
-      description: "The request day of an erasure this removed contact still keeps a number of; empty once it is erased",
+      description: "The request day of an erasure this contact still keeps something of: a number, or a conversation; empty once it is erased",
     }
 
 rules:

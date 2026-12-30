@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { type ComponentProps, useEffect, useState } from "react";
 
+import { FramedList } from "@/components/candidate/framed-list";
 import { RowActions, type RecordAction } from "@/components/candidate/row-actions";
 
+import { useWayBack } from "@/components/candidate/way-back";
 import { notifyResult } from "@/components/templates/notify";
 import { PageHeader } from "@/components/templates/page-header";
-import { PageSkeleton } from "@/components/templates/page-skeleton";
 import { PageState } from "@/components/templates/page-state";
 import type { Role } from "@/generated/ontology";
 import { formatDate } from "@/lib/format";
@@ -20,6 +21,8 @@ import {
   RemoveDialog,
   RolesDialog,
   UnlockAction,
+  type InviteDraft,
+  type RolesDraft,
 } from "./member-dialogs";
 
 export interface Member {
@@ -77,7 +80,19 @@ export interface LockLabels {
   handOver: string;
 }
 
+/** Grey rows while the list is on its way (row NQ-C, AC-10). */
+const WAITING_ROWS = 4;
+
 type Load = { kind: "loading" } | { kind: "error" } | { kind: "ready"; members: Member[] };
+
+/** The list with one person's roles replaced: a dialog opened before the list is read again starts from them. */
+function withRoles(load: Load, userId: string, roles: Role[]): Load {
+  if (load.kind !== "ready") return load;
+  return {
+    kind: "ready",
+    members: load.members.map((m) => (m.userId === userId ? { ...m, roles } : m)),
+  };
+}
 
 /** The people of the company in one framed list (ReUI solution-users-8, row 9c), with the invite button at the head. */
 export function MembersScreen({ labels }: { labels: MembersLabels }) {
@@ -102,28 +117,66 @@ export function MembersScreen({ labels }: { labels: MembersLabels }) {
     };
   }, [tick]);
 
+  const invite = useWayBack<InviteDraft>();
+  const onInvited = (name: string) => {
+    notifyResult({ message: COPY.invited(name) });
+    reload();
+  };
+  const roles = useWayBack<RolesDraft>();
+  /** What a save of one person's roles does to the list, from the row's box or from one opened again. */
+  const rolesOf = (m: Member) => ({
+    onLeft: roles.offer,
+    onRoles: (held: Role[]) => setLoad((now) => withRoles(now, m.userId, held)),
+    onSaved: () => {
+      notifyResult({ message: COPY.rolesChanged(m.name) });
+      reload();
+    },
+  });
   const header = (
-    <PageHeader
-      title={labels.screen}
-      action={
+    <>
+      <PageHeader
+        title={labels.screen}
+        action={
+          <PermittedAction action="inviteMember">
+            <InviteDialog labels={labels} onInvited={onInvited} onLeft={invite.offer} />
+          </PermittedAction>
+        }
+      />
+      {invite.back ? (
         <PermittedAction action="inviteMember">
           <InviteDialog
+            key={invite.back.n}
             labels={labels}
-            onInvited={(name) => {
-              notifyResult({ message: COPY.invited(name) });
-              reload();
-            }}
+            onInvited={onInvited}
+            start={invite.back}
+            onLeft={invite.offer}
+            onClose={invite.close}
           />
         </PermittedAction>
-      }
-    />
+      ) : null}
+      {roles.back ? (
+        <PermittedAction action="changeMemberRoles">
+          <RolesDialog
+            key={roles.back.n}
+            member={roles.back.draft.member}
+            labels={labels}
+            open
+            onOpenChange={(open) => (open ? undefined : roles.close())}
+            start={roles.back}
+            {...rolesOf(roles.back.draft.member)}
+          />
+        </PermittedAction>
+      ) : null}
+    </>
   );
 
   if (load.kind === "loading")
     return (
       <div className="flex flex-col gap-6" data-state="loading">
         {header}
-        <PageSkeleton />
+        <div className="onehub-reveal-after-1s" aria-hidden="true">
+          <FramedList title={labels.title} rows={[]} waiting={WAITING_ROWS} />
+        </div>
       </div>
     );
 
@@ -153,7 +206,16 @@ export function MembersScreen({ labels }: { labels: MembersLabels }) {
         }
         roleLabels={labels.roles}
         lockedLabel={labels.lock?.locked}
-        action={(m) => <MemberActions member={m} labels={labels} onDone={reload} />}
+        action={(m) => (
+          <MemberActions
+            member={m}
+            labels={labels}
+            roles={rolesOf(m)}
+            // Roles chosen for this person and not saved: their box opens on them, as from the banner.
+            onAgain={() => roles.resume((draft) => draft.member.userId === m.userId)}
+            onDone={reload}
+          />
+        )}
         controlBesideName
       />
     </div>
@@ -171,10 +233,14 @@ type Open = "roles" | "lock" | "remove" | null;
 function MemberActions({
   member,
   labels,
+  roles,
+  onAgain,
   onDone,
 }: {
   member: Member;
   labels: MembersLabels;
+  roles: Pick<ComponentProps<typeof RolesDialog>, "onRoles" | "onSaved" | "onLeft">;
+  onAgain: () => boolean;
   onDone: () => void;
 }) {
   const [open, setOpen] = useState<Open>(null);
@@ -183,7 +249,11 @@ function MemberActions({
   const show = (which: Exclude<Open, null>) => (next: boolean) => setOpen(next ? which : null);
 
   const actions: RecordAction[] = [
-    { action: "changeMemberRoles", label: labels.changeRoles, onSelect: () => setOpen("roles") },
+    {
+      action: "changeMemberRoles",
+      label: labels.changeRoles,
+      onSelect: () => (onAgain() ? undefined : setOpen("roles")),
+    },
     ...(lock && !member.locked
       ? [{ action: "lockMember", label: lock.lock, onSelect: () => setOpen("lock") } as const]
       : []),
@@ -217,10 +287,7 @@ function MemberActions({
           labels={labels}
           open={open === "roles"}
           onOpenChange={show("roles")}
-          onSaved={() => {
-            notifyResult({ message: COPY.rolesChanged(member.name) });
-            onDone();
-          }}
+          {...roles}
         />
       </PermittedAction>
       {lock && !member.locked ? (

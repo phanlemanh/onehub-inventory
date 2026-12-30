@@ -1,0 +1,1 @@
+Driver: project Playwright script (rang/anh.pw.ts via chay.sh anh); it records no network or console log. n-a (driver). Run log: E11U-anh.log (1 passed, exit 0).

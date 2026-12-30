@@ -37,8 +37,11 @@ import { readHeaders } from "./column-headers";
 import { ROLES, signInWithCode } from "./dang-nhap-vai";
 import { chupAnh } from "../e2e/sua-trang";
 import { laneVar } from "../support/lane";
+import { pressAnswer } from "../e2e/dung-yen";
 
 const RUN = process.env["E2E_DB_RUN"] ?? `${process.pid}`;
+/** A test that failed is tried again in a new worker, on the same database: that one makes people and companies of its own. */
+const TRY = `${RUN}-${process.env["TEST_WORKER_INDEX"] ?? 0}`;
 // Read when a test connects, not when the file loads: `playwright --list` loads this file with no lane set.
 const ownerUrl = () =>
   `postgres://postgres:local-only@127.0.0.1:${laneVar("DB_PORT")}/dang_nhap_e2e_${RUN}`;
@@ -48,12 +51,12 @@ const ownerUrl = () =>
  * written as the database owner. The shared role door's sample company (dang-nhap-vai.ts) belongs to the role × screen
  * suite; this file only uses its sign-in function.
  */
-const COMPANY = { a: "[Sàn A thử lớp riêng]", b: "[Sàn B thử lớp riêng]" } as const;
+const COMPANY = { a: `[Sàn A thử lớp riêng ${TRY}]`, b: `[Sàn B thử lớp riêng ${TRY}]` } as const;
 const personOf = (role: Role) => ({
   name: `[Tên] Lớp riêng ${role}`,
-  email: `lop-rieng-${role.toLowerCase()}-${RUN}@example.test`,
+  email: `lop-rieng-${role.toLowerCase()}-${TRY}@example.test`,
 });
-const OTHER = { name: "[Tên] Quản trị sàn B", email: `lop-rieng-b-${RUN}@example.test` };
+const OTHER = { name: "[Tên] Quản trị sàn B", email: `lop-rieng-b-${TRY}@example.test` };
 
 async function makeCompanies(): Promise<void> {
   const db = new pg.Client({ connectionString: ownerUrl() });
@@ -104,9 +107,9 @@ async function owner<T>(text: string, values: unknown[] = []): Promise<T[]> {
   }
 }
 
-const COMPANY_A = "select id from companies where name = '[Sàn A thử lớp riêng]'";
+const COMPANY_A = `select id from companies where name = '${COMPANY.a}'`;
 
-const stateOf = (who: string) => join(tmpdir(), `onehub-e2e-db-lop-rieng-${who}-${RUN}.json`);
+const stateOf = (who: string) => join(tmpdir(), `onehub-e2e-db-lop-rieng-${who}-${TRY}.json`);
 
 async function keepSession(browser: Browser, email: string, file: string) {
   const context = await browser.newContext();
@@ -321,7 +324,10 @@ test.describe("lop rieng tren bang hang", () => {
     expect(
       (
         await api.patch("/api/v1/company-layer/fields/huong_view", {
-          data: { options: ["Hồ", "Phố", "Công viên"] },
+          data: {
+            options: ["Hồ", "Phố", "Công viên"],
+            seenOptions: ["Hồ", "Phố", "Công viên", "Biển"],
+          },
         })
       ).status(),
     ).toBe(200);
@@ -356,6 +362,10 @@ test.describe("lop rieng tren bang hang", () => {
         await api.patch("/api/v1/company-layer/fields/huong_view", { data: { kind: "text" } })
       ).status(),
     ).toBe(400);
+    // The list read again after the save closes an open «…»: wait for its new name first.
+    await expect(page.locator('tr:has([data-row-actions-for="huong_view"])')).toContainText(
+      "Hướng nhìn",
+    );
     await edit();
     await field.getByLabel("Tên trường").fill("Hướng view");
     await field.getByRole("button", { name: label("SaveCustomField"), exact: true }).click();
@@ -366,10 +376,11 @@ test.describe("lop rieng tren bang hang", () => {
     await openPart(page, "fields");
     await page.locator(`[data-row-actions-for="${temp}"] [data-slot="row-actions"]`).click();
     await page.getByRole("menuitem", { name: label("RetireItem") }).click();
-    await page
-      .locator('[data-slot="confirm-change"]')
-      .getByRole("button", { name: new RegExp(`^${label("RetireItem")}`) })
-      .click();
+    await pressAnswer(
+      page
+        .locator('[data-slot="confirm-change"]')
+        .getByRole("button", { name: new RegExp(`^${label("RetireItem")}`) }),
+    );
     await expect(page.locator(`[data-row-actions-for="${temp}"]`)).toHaveCount(0);
     const kept = await owner<{ retired: boolean }>(
       "select retired_at is not null as retired from company_fields where company_id = $1 and code = $2",
@@ -615,10 +626,11 @@ test.describe("lop rieng tren bang hang", () => {
     await openPart(page, "fields");
     await page.locator('[data-row-actions-for="ghi_chu"] [data-slot="row-actions"]').click();
     await page.getByRole("menuitem", { name: label("RetireItem") }).click();
-    await page
-      .locator('[data-slot="confirm-change"]')
-      .getByRole("button", { name: new RegExp(`^${label("RetireItem")}`) })
-      .click();
+    await pressAnswer(
+      page
+        .locator('[data-slot="confirm-change"]')
+        .getByRole("button", { name: new RegExp(`^${label("RetireItem")}`) }),
+    );
     await expect(page.locator('[data-row-actions-for="ghi_chu"]')).toHaveCount(0);
     await page.goto("/inventory");
     expect(await headers(page)).not.toContain("Ghi chú");

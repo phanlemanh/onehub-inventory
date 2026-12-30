@@ -17,7 +17,7 @@ import {
 import { DIRECTION_VALUES, LOW_RISE_SUB_TYPES } from "@/modules/catalog";
 import type { GridRow, RegionStatus } from "@/components/candidate/data-region";
 import type { DisplayKind } from "@/generated/display";
-import type { Listing, ListingUnit, Unit } from "@/generated/ontology";
+import type { Listing, ListingPropertySubType, ListingUnit, Unit } from "@/generated/ontology";
 import { EMPTY } from "@/lib/format";
 
 import type { CustomKind } from "../custom-rules";
@@ -363,13 +363,17 @@ export function inventoryFiltersFrom(param: string | undefined): ColumnFilters {
 /**
  * Development only (row 2b, AC-8): `?sample=edge` adds nine rows the sample company does not have — a 14-character unit
  * code, a price in the hundreds of billions, a monthly rent, a unit without a price, and the six statuses — so the phone
- * cards can be measured at 360 px. Honoured only outside production, like `?state=`; anything else adds nothing.
+ * cards can be measured at 360 px. `?sample=types` adds the kinds of unit it does not have either (row BHH2): townhouses,
+ * villas, land and units of no known type, some in a project of the sample. Honoured only outside production, like
+ * `?state=`; anything else adds nothing.
  */
 export function inventoryEdgeRowsFrom(
   param: string | undefined,
   env: string | undefined,
 ): GridRow[] {
-  if (env === "production" || param !== "edge") return [];
+  if (env === "production") return [];
+  if (param === "types") return typeRows();
+  if (param !== "edge") return [];
   const base = {
     "Listing.buildingName": "[MAU] Biên",
     "Listing.subdivisionName": "[MAU] Một cái tên rất dài để thử cắt chữ ở thẻ",
@@ -401,6 +405,43 @@ export function inventoryEdgeRowsFrom(
     row(7, "BIEN-07", "Withdrawn", 3_830_000_000),
     row(8, "BIEN-08", "Pending", 999_990_000_000),
     row(9, "BIEN-09", "Incomplete", 0),
+  ];
+}
+
+/** Rows of the kinds the sample company lacks: four townhouses, two villas, one plot of land, two of no known type. */
+function typeRows(): GridRow[] {
+  const PROJECTS = ["Vinhomes Ocean Park 1", "Vinhomes Ocean Park 2 – The Empire"] as const;
+  const row = (
+    code: string,
+    type: ListingPropertySubType | null,
+    status: string,
+    price: number,
+    project: 0 | 1,
+  ): GridRow => ({
+    id: `loai-${code}`,
+    "Listing.unitNumber": code,
+    "Listing.buildingName": null,
+    "Listing.subdivisionName": PROJECTS[project],
+    "Listing.standardStatus": status,
+    "Listing.listPrice": price,
+    [KEEPER_FIELD]: NOBODY_KEY,
+    "Unit.livingArea": 82.5,
+    "Unit.bedroomsTotal": 4,
+    "Unit.floor": null,
+    "Unit.directionFaces": null,
+    "Unit.propertySubType": type,
+    "Listing.lastConfirmedAt": "2026-11-01T02:00:00.000Z",
+  });
+  return [
+    row("NP-01", "Townhouse", "Active", 9_800_000_000, 0),
+    row("NP-02", "Townhouse", "Pending", 11_400_000_000, 0),
+    row("NP-03", "Townhouse", "Active", 14_200_000_000, 1),
+    row("NP-04", "Townhouse", "Closed", 8_900_000_000, 1),
+    row("BT-01", "Single Family Residence", "Active", 32_000_000_000, 0),
+    row("BT-02", "Single Family Residence", "Hold", 28_500_000_000, 1),
+    row("DN-01", "Unimproved Land", "Active", 6_200_000_000, 0),
+    row("CR-01", null, "Active", 4_100_000_000, 0),
+    row("CR-02", null, "Incomplete", 3_700_000_000, 1),
   ];
 }
 

@@ -1,0 +1,151 @@
+name: MessagingRelation
+description: >-
+  What the brokerage last knew of one person on Zalo from its own number: whether they are friends, who looked them up,
+  who last invited them and when. One row for each person of a conversation, or for a contact whose lookup tied to nobody.
+  It never holds the name, the picture or the Zalo id of the person, nor the greeting. Our own (row ZL-4, decision 0102).
+reso: none (our own)
+
+properties:
+  id: { type: uuid, required: true, unique: true, display: none }
+  companyId: { type: ref, target: Company, required: true, display: none }
+  conversationId:
+    type: ref
+    target: Conversation
+    unique: true
+    display: none
+    description: The person Zalo showed. Exactly one of this and the contact is there.
+  contactId:
+    type: ref
+    target: Contact
+    display: none
+    description: The owner whose lookup tied to nobody; it speaks only while no usable conversation of the contact exists.
+  account:
+    type: string
+    display: none
+    description: A hash of the brokerage's Zalo account at that lookup; only on the row of a contact.
+  result:
+    type: enum
+    values: [not-found, attached]
+    display: none
+    description: >-
+      Why the lookup tied to nobody: nobody was found, or the person belongs to another contact; only on the row of a
+      contact.
+  relation:
+    type: enum
+    values: [friend, asked, asked-us, none, unknown]
+    display: none
+    description: >-
+      What Zalo last said. Asked: the brokerage invited them and they have not answered. Asked-us: they invited the
+      brokerage.
+  foundAt: { type: datetime, display: none, description: When Zalo last said the relation. }
+  lookedAt:
+    { type: datetime, display: none, description: "When somebody last looked, found or not." }
+  lookedBy: { type: uuid, display: none }
+  invitedAt: { type: datetime, display: none }
+  invitedBy: { type: uuid, display: none }
+  inviteTask:
+    type: ref
+    target: MessagingTask
+    display: none
+    description: The task of the last invitation; how it ended is read there and never copied.
+  confirmedAt:
+    type: datetime
+    display: none
+    description: When a later lookup showed that an invitation of unclear ending did go.
+
+rules:
+  - id: a-person-presses
+    description: >-
+      Each lookup and each invitation comes from one press of one list agent or team lead, for one person.
+      Nothing looks up or invites by itself, from a list or on a schedule (SP-3).
+    implemented_in: db/migrations/073_quan_he_zalo.sql
+  - id: who-keeps-a-unit
+    description: >-
+      A list agent reads, looks up and invites only an owner of a unit they keep. A team lead does all of it for everybody
+      of the brokerage who does not only buy (row ZL-3). Nobody else does any of it: not whoever was given the conversation,
+      nor a company admin.
+    implemented_in: db/migrations/077_noi_hop_thu_voi_quan_he.sql
+  - id: thirty-days
+    description: >-
+      After an invitation that went, the same owner is not invited again through day 30, whoever presses and whichever
+      number of the owner it was. From day 31 a new lookup comes first.
+    implemented_in: db/migrations/073_quan_he_zalo.sql
+  - id: unclear-looks-first
+    description: >-
+      An invitation nobody knows the ending of is not repeated before the person was looked up again; a lookup that says
+      the brokerage already invited them confirms it.
+    implemented_in: db/migrations/073_quan_he_zalo.sql
+  - id: twenty-a-day
+    description: A company sends at most 20 invitations a day, by the day of Viet Nam.
+    implemented_in: db/migrations/073_quan_he_zalo.sql
+  - id: known-stays-known
+    description: A lookup that finds nobody never erases what an earlier one found.
+    implemented_in: db/migrations/073_quan_he_zalo.sql
+  - id: follows-the-conversation
+    description: >-
+      The row of a person goes wherever their conversation goes: along when two contacts are merged, quiet when a number
+      is taken off or the brokerage changes its Zalo account, gone when the contact is erased. The row of a contact goes
+      when the contact is merged into another, removed or erased, or when a number of it is taken off.
+    implemented_in: db/migrations/073_quan_he_zalo.sql
+  - id: no-trace-of-a-number
+    description: No column keeps a number, or anything made from one, so a number taken off a contact leaves nothing here.
+    implemented_in: db/migrations/073_quan_he_zalo.sql
+  - id: one-rule-for-the-screens
+    description: One function turns what is known into the sentence, the button and the word of the column, everywhere.
+    implemented_in: src/modules/messaging/relation.ts
+
+not_set:
+  # The database writes them when a person looks an owner up or invites one; nobody types any of them.
+  system:
+    [
+      id,
+      companyId,
+      conversationId,
+      contactId,
+      account,
+      result,
+      relation,
+      foundAt,
+      lookedAt,
+      lookedBy,
+      invitedAt,
+      invitedBy,
+      inviteTask,
+      confirmedAt,
+    ]
+
+# The owner's answer of 25/12: in row ZL-4 only the agent who keeps the unit sees any of it.
+vong_doi:
+  them:
+    {
+      khong: "Dấu kết bạn chỉ có khi Đầu chủ tìm một chủ nhà trên Zalo hoặc gửi lời mời; không ai ghi tay.",
+      duyet: "so-co-zalo-va-ket-ban#d-20261225T063116Z-141",
+    }
+  xem:
+    co: viewConversations
+    chan:
+      BuyerAgent:
+        khong: "Chỉ Đầu chủ giữ căn thấy phần Zalo của chủ nhà."
+        duyet: "so-co-zalo-va-ket-ban#d-20261225T063116Z-141"
+      TeamLead: { hang: ZL-3, ly_do: "Trưởng nhóm tìm và mời chủ nhà trên Zalo ở hàng ZL-3." }
+      CompanyAdmin:
+        khong: "Chỉ Đầu chủ giữ căn thấy phần Zalo của chủ nhà."
+        duyet: "so-co-zalo-va-ket-ban#d-20261225T063116Z-141"
+  sua:
+    {
+      khong: "Dấu đổi theo lần tìm hay lời mời sau, không ai sửa tay.",
+      duyet: "so-co-zalo-va-ket-ban#d-20261225T063116Z-141",
+    }
+  go:
+    {
+      khong: "Dấu chỉ mất theo chủ nhà: khi liên hệ bị gộp, bị xoá, bỏ số, hay xoá dữ liệu cá nhân.",
+      duyet: "so-co-zalo-va-ket-ban#d-20261225T063116Z-141",
+    }
+  rieng:
+    tim_tren_zalo: { co: findOwnerOnZalo }
+    moi_ket_ban: { co: sendFriendInvitation }
+
+code:
+  model: src/modules/messaging/
+  tests: tests/db/ket-ban.db.test.ts
+wiki: wiki/entities/messaging-relation.md

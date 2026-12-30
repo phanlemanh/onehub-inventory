@@ -10,6 +10,7 @@ import {
   type AddRowContext,
   type GridRow,
   type RegionStatus,
+  type RegionDoor,
 } from "@/components/candidate/data-region";
 import type { RegionPhoneList } from "@/components/candidate/phone-list";
 import { useRowPick } from "@/components/candidate/row-pick";
@@ -17,7 +18,7 @@ import type { ColumnFilters, GridView } from "@/components/candidate/grid-view";
 import { usePlaceChange } from "@/components/templates/app-shell/place-change";
 import { notifyResult } from "@/components/templates/notify";
 import { Button } from "@/components/ui/button";
-import type { Listing } from "@/generated/ontology";
+import type { Listing, ListingPropertySubType } from "@/generated/ontology";
 import { allowedScope } from "@/modules/identity";
 import { PermittedAction, usePermitted, useSessionRoles } from "@/modules/identity/ui";
 
@@ -34,7 +35,7 @@ import { AttributeDiffersMark, MARK_ROOM_CH, MarkLookProvider } from "./attribut
 import { attributeText, type MarkLook, type UnitAttributeWords } from "./unit-attribute-copy";
 import { httpSaveDoor } from "./http-save-door";
 import { detailCells, type DetailColumnWords } from "./detail-cells";
-import { DetailsEditProvider, type DetailsEditApi } from "./listing-details-edit";
+import { DetailsEditProvider } from "./listing-details-edit";
 import { samplePhotoSource } from "./photos/sample-source";
 import { PhotoSourceProvider } from "./photos/source";
 import type { SavedView } from "../saved-view";
@@ -60,15 +61,29 @@ import { recordInputFor } from "./sample-record";
 import { listingDraftView, useDraftSaveFilled } from "./listing-record-draft";
 import { SaveViewButtons } from "./save-view-buttons";
 import { ViewsButton } from "./views-button";
+import { useViewHere } from "./missing-view";
 import { gridView, sameAsStored, savedViewHref } from "./saved-view-api";
 import { savedViewCopy, type SavedViewLabels } from "./saved-view-copy";
 import type { CellEditLabels } from "./cell-edit-copy";
-import { useListingCellEdit } from "./use-listing-cell-edit";
+import { useRecordEdit } from "./use-record-edit";
 import { AddRow, newAddRowMemory } from "./add-row";
 import { pasteColumnsOf, usePasteAdd } from "./add-row-paste";
 import { geoHref, type GeoNode } from "./geo-tree";
 import { litStatus } from "./status-strip";
 import { StatusMenu, countByStatus, focusStatusMenu } from "./status-menu";
+import {
+  TYPE_FIELD,
+  choicesAfter,
+  countByType,
+  freshChoices,
+  hiddenNow,
+  litType,
+  openingChoices,
+  tabOf,
+  tabOfType,
+  type ColumnChoices,
+} from "./type-scope";
+import { TypeScope, focusTypeScope } from "./type-tabs";
 import { useGeoPlace } from "./use-geo-place";
 import { openingFilters, readFilterAddress } from "./filter-address";
 import { useFilterAddress } from "./use-filter-address";
@@ -77,6 +92,7 @@ import { useFilterAddress } from "./use-filter-address";
 const PARTIAL_ROWS = 40;
 /** The fee inclusion column is in the columns ticks («Hiển thị» since row BH-4), off until turned on (row 19, Hỏi-3). */
 const HIDDEN_AT_FIRST = [FEE_INCLUSION_FIELD] as const;
+const NONE_HIDDEN: readonly FieldKey[] = [];
 
 /** The pencil's place in a column that edits in place (`pe-5` of TypedCell, 20 px), in ch: it stands before the mark. */
 const PENCIL_ROOM_CH = 2.5;
@@ -113,6 +129,7 @@ export function InventoryGrid({
   staleLinkNote,
   savedViews,
   openView,
+  askedView = null,
   viewLabels,
   askWords,
   fullRecord,
@@ -160,6 +177,8 @@ export function InventoryGrid({
   savedViews?: readonly SavedView[] | "unreadable" | null;
   /** The saved view the address opens; the grid opens with its arrangement. */
   openView?: SavedView | null;
+  /** The id of the view the address asks for, also when no view of the person has it any more. */
+  askedView?: string | null;
   /** Words of the saved views, from the label table (needed with `savedViews`). */
   viewLabels?: SavedViewLabels;
   /** Words of the AskListAgent and ReportUnitError buttons in the record (row 3e), from the label table. */
@@ -234,6 +253,7 @@ export function InventoryGrid({
   const [photoSource] = useState(() => (live ? null : samplePhotoSource()));
   const place = usePlaceChange();
   const [view, setView] = useState<GridView | null>(null);
+  const viewHere = useViewHere(openView?.id ?? null, askedView);
   const saved = useMemo(() => (openView ? gridView(openView.view) : undefined), [openView]);
   const copy = useMemo(() => (viewLabels ? savedViewCopy(viewLabels) : null), [viewLabels]);
   const changed =
@@ -298,8 +318,8 @@ export function InventoryGrid({
     rows,
     columns,
     view,
-    active: !openView,
-    openId: openView?.id ?? null,
+    active: viewHere === null,
+    openId: viewHere,
   });
   // BH-4 AC-9: a status pick reopens the region (its key holds `geo.picked`), and the button the keyboard was on goes
   // with the old one. The new button takes the keyboard once the new region stands, however late that is.
@@ -325,6 +345,33 @@ export function InventoryGrid({
   const [fromAddressFilters, setFromAddressFilters] = useState(() =>
     openingFilters(filters, fromAddress, { tree: geoTree, rows, columns }),
   );
+  // Row BHH2: whose choice hides a column, the person's or the type tab's. Kept here, outside the region, so it outlives
+  // a status pick, which draws the region anew; it starts again with what the region opens with.
+  const firstHidden: readonly FieldKey[] = feeHeaders ? HIDDEN_AT_FIRST : NONE_HIDDEN;
+  // Named as the region's own key is: a view removed while it was open leaves both as they are (row NQ-B).
+  const opensAs = `${viewHere ?? ""}:${place.reopened}`;
+  const opensWith = openView || place.reopened !== openedAt ? filters : fromAddressFilters;
+  const openingWith = (now: ColumnFilters | undefined): ColumnChoices =>
+    saved
+      ? openingChoices(saved.hidden, tabOf(saved.filters), columns)
+      : freshChoices(firstHidden, tabOf(now ?? {}));
+  const [choices, setChoices] = useState(() => openingWith(fromAddressFilters));
+  const [openedAs, setOpenedAs] = useState(opensAs);
+  if (openedAs !== opensAs) {
+    setOpenedAs(opensAs);
+    setChoices(openingWith(opensWith));
+  }
+  // «Tất cả hàng» pressed from a place (use-geo-place.ts) reopens the region with no filter but the arrangement it had:
+  // the columns start again too, as they do when the entry was lit already. The status button may leave no filter as
+  // well, and keeps them.
+  const [statusAsked, setStatusAsked] = useState(false);
+  const [pickSeen, setPickSeen] = useState({ picked: geo.picked, left: false });
+  if (pickSeen.picked !== geo.picked) {
+    const left = !statusAsked && Object.keys(geo.view?.filters ?? { none: "" }).length === 0;
+    setPickSeen({ picked: geo.picked, left });
+    setStatusAsked(false);
+    if (left) setChoices(freshChoices(firstHidden, null));
+  }
   // Row BH-6, AC-4: a page whose read failed knows no keeper, so a keeper filter cannot be judged yet. The first read
   // that works judges what the address asked for again, over the filters now on; until then the strip tells nothing.
   const [unread, setUnread] = useState(readFailed);
@@ -335,12 +382,17 @@ export function InventoryGrid({
       const again = readFilterAddress(asked, columns);
       setFromAddress(again);
       setUnapplied(again.dropped);
-      setFromAddressFilters(
-        openingFilters(view?.filters ?? filters, again, { tree: geoTree, rows, columns }),
-      );
+      const judgedFilters = openingFilters(view?.filters ?? filters, again, {
+        tree: geoTree,
+        rows,
+        columns,
+      });
+      setFromAddressFilters(judgedFilters);
+      if (!geo.view) setChoices(openingWith(judgedFilters));
       setJudged((n) => n + 1);
     }
   }
+  // Read again: the block above may have judged the address anew.
   const initialFilters = openView || place.reopened !== openedAt ? filters : fromAddressFilters;
   const writeAddress = useFilterAddress({
     columns,
@@ -349,7 +401,7 @@ export function InventoryGrid({
     place: geo.place,
     // Row BH-6, AC-4: a read that failed gives no keepers, no places and maybe no columns of the company, so the
     // address keeps what it has until a read works, the first or a later one.
-    active: !openView && !readFailed,
+    active: viewHere === null && !readFailed,
     held: geo.held,
   });
   // Below 768 px the region shows each row as the listing card's row layout (row 2b): the record head's own card.
@@ -404,16 +456,7 @@ export function InventoryGrid({
         : undefined,
     [unitAttributes, listings],
   );
-  // The record also writes the unit's other listings, which the grid shows no row for (row 18b, S4-r6 t7).
-  const versionOf = useCallback(
-    (id: string) =>
-      Object.values(fullRecord?.records ?? {})
-        .flatMap((r) => r.listings)
-        .find((l) => l.id === id)?.version,
-    [fullRecord],
-  );
-  const [detailsTick, setDetailsTick] = useState(0);
-  const edit = useListingCellEdit({
+  const { edit, tick, api } = useRecordEdit({
     rows: shownRows,
     listings,
     headers,
@@ -423,11 +466,9 @@ export function InventoryGrid({
     noActivate,
     feeEditable: feeHeaders !== undefined && live,
     onServerWork: live ? () => router.refresh() : undefined,
-    versionOf,
+    fullRecord,
     customFields,
     detailWords,
-    // Any saved write re-renders an open record, so a detail saved on a cell shows there too (row 3g).
-    onSaved: () => setDetailsTick((n) => n + 1),
     attributes: attributeEdit,
     canAdd,
   });
@@ -455,8 +496,7 @@ export function InventoryGrid({
         />
       )
     : undefined;
-  // The record edits the open listing's details through the same door (row 3g); a save re-renders the record.
-  const { writeListing, savedListing, shownListing, refusalOf, revertAttribute } = edit;
+  const { shownListing, revertAttribute } = edit;
   // Row 3h: the mark on a cell whose own value differs from the catalog's, with «Lấy lại» for a person who may edit.
   const listingOf = useMemo(() => new Map((listings ?? []).map((l) => [l.id, l])), [listings]);
   /** What a differing attribute cell's mark says (row 3h), or null when the row's value does not differ. */
@@ -478,7 +518,7 @@ export function InventoryGrid({
       };
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the tick moves on with every saved write, so the marks are drawn again when a save changes no value the row shows
-    [unitAttributes, shownListing, listingOf, detailsTick],
+    [unitAttributes, shownListing, listingOf, tick],
   );
   const cellMark = useCallback(
     (row: GridRow, field: FieldKey) => {
@@ -551,24 +591,16 @@ export function InventoryGrid({
     }),
     [headers, feeHeaders, inclusionOf, cardMark, pick, keeperColumn],
   );
-  const detailsApi = useMemo<DetailsEditApi | null>(
-    () =>
-      listings && editLabels
-        ? {
-            write: writeListing,
-            saved: savedListing,
-            refusal: refusalOf,
-            matched: edit.matchedBy,
-            changed: () => setDetailsTick((n) => n + 1),
-            tick: detailsTick,
-            editLabels,
-          }
-        : null,
-    [listings, editLabels, writeListing, savedListing, refusalOf, edit.matchedBy, detailsTick],
-  );
   const status: RegionStatus = current === "empty" ? "ready" : current;
-  const shown =
-    current === "empty" ? [] : current === "partial" ? edit.rows.slice(0, PARTIAL_ROWS) : edit.rows;
+  const shown = useMemo(
+    () =>
+      current === "empty"
+        ? []
+        : current === "partial"
+          ? edit.rows.slice(0, PARTIAL_ROWS)
+          : edit.rows,
+    [current, edit.rows],
+  );
   // Row BH-4, AC-2: how many units each status holds in the rows the grid draws, under every filter but the status one;
   // «Mọi trạng thái» is their whole. The footer then counts the same rows the picked entry promised.
   const nowFilters = view?.filters ?? initialFilters ?? {};
@@ -577,26 +609,61 @@ export function InventoryGrid({
   // Row DT-9: read over every row the grid holds, so a group keeps its name while the person filters.
   const emptyGroup = useMemo(() => placeGroupOf(edit.rows), [edit.rows]);
   const statusCounts = useMemo(
-    () =>
-      countByStatus(
-        current === "empty"
-          ? []
-          : current === "partial"
-            ? edit.rows.slice(0, PARTIAL_ROWS)
-            : edit.rows,
-        columns,
-        viewFilters ?? initialFilters ?? {},
-      ),
-    [current, edit.rows, columns, viewFilters, initialFilters],
+    () => countByStatus(shown, columns, viewFilters ?? initialFilters ?? {}),
+    [shown, columns, viewFilters, initialFilters],
+  );
+  // Row BHH2: the type tabs before the status button, on a grid that has the type column.
+  const typeColumn = columns.find((column) => column.field === TYPE_FIELD);
+  const typeLit = litType(nowFilters);
+  const typeCounts = useMemo(
+    () => countByType(shown, columns, viewFilters ?? initialFilters ?? {}),
+    [shown, columns, viewFilters, initialFilters],
+  );
+  const [typeFits, setTypeFits] = useState(true);
+  const gridDoor = useRef<RegionDoor>(null);
+  const pickType = (type: ListingPropertySubType | null) => {
+    const next = { ...choices, applied: tabOfType(type) };
+    gridDoor.current?.narrow({
+      field: TYPE_FIELD,
+      value: type === null ? undefined : [type],
+      hidden: hiddenNow(next, columns),
+      onDone: () => {
+        setChoices(next);
+        // A cell editor that closed to let this through gives the keyboard to the grid a frame later: take it back.
+        requestAnimationFrame(focusTypeScope);
+      },
+    });
+  };
+  // The region says how it is arranged after every change, whoever made it. A hidden set other than the expected one is
+  // the person's doing in «Hiển thị»; a type filter gone to none (a chip, «Xoá tất cả», the column's list) gives back the
+  // columns its tab had hidden.
+  const hearView = (next: GridView) => {
+    setView(next);
+    const heard = choicesAfter(choices, next.hidden, columns);
+    const back = heard.applied !== null && litType(next.filters) === null;
+    const settled = back ? { ...heard, applied: null } : heard;
+    if (settled !== choices) setChoices(settled);
+    if (back) gridDoor.current?.hide(hiddenNow(settled, columns));
+  };
+  const statusMenu = (
+    <StatusMenu
+      lit={lit}
+      counts={statusCounts}
+      onPick={(picked) => {
+        statusPicked.current = true;
+        setStatusAsked(true);
+        geo.pickStatus(picked);
+      }}
+    />
   );
   return (
     <MarkLookProvider value={look}>
       <PhotoSourceProvider source={photoSource}>
-        <DetailsEditProvider api={detailsApi}>
+        <DetailsEditProvider api={api}>
           {edit.dialogs}
           <DataRegion
             // Pressing the open entry of the second column again opens it afresh, its unsaved changes dropped.
-            key={`${openView?.id ?? ""}:${place.reopened}:${geo.picked}:${judged}`}
+            key={`${viewHere ?? ""}:${place.reopened}:${geo.picked}:${judged}`}
             title={title}
             // Hỏi-8 of row VP10-3 (AC-6): the unit code column stays pinned; its header only sorts.
             lockFirstColumn
@@ -610,25 +677,37 @@ export function InventoryGrid({
             emptyWhy={emptyWhy}
             headAction={headAction}
             initialFilters={initialFilters}
-            initialView={geo.view ?? saved}
+            initialView={
+              geo.view && pickSeen.left ? { ...geo.view, hidden: firstHidden } : (geo.view ?? saved)
+            }
             // Row IA-3: the status chips above the toolbar, read from and writing to the grid's one status filter.
             // Row BH-4: the status button heads the toolbar line, where row IA-3's chips stood above it. One status
             // lit is said by the button, so its chip leaves the «Đang lọc» strip; several keep their chip (AC-5).
             toolbarFilter={{
-              told: lit === "several" ? undefined : "Listing.standardStatus",
-              node: (
-                <StatusMenu
-                  lit={lit}
-                  counts={statusCounts}
-                  onPick={(picked) => {
-                    statusPicked.current = true;
-                    geo.pickStatus(picked);
-                  }}
-                />
+              // Row BHH2: so does the type a tab says, unless the tabs gave way for want of room.
+              told: [
+                ...(lit === "several" ? [] : (["Listing.standardStatus"] as const)),
+                ...(typeFits && tabOfType(typeLit) !== null ? [TYPE_FIELD] : []),
+              ],
+              door: gridDoor,
+              node: typeColumn ? (
+                <div className="flex min-w-0 items-center gap-2">
+                  <TypeScope
+                    column={typeColumn}
+                    lit={typeLit}
+                    counts={typeCounts}
+                    fits={typeFits}
+                    onPick={pickType}
+                    onFits={setTypeFits}
+                  />
+                  {statusMenu}
+                </div>
+              ) : (
+                statusMenu
               ),
             }}
-            hiddenAtFirst={feeHeaders ? HIDDEN_AT_FIRST : undefined}
-            onViewChange={setView}
+            hiddenAtFirst={hiddenNow(choices, columns)}
+            onViewChange={hearView}
             unappliedFromAddress={
               unapplied > 0 && !unread
                 ? {

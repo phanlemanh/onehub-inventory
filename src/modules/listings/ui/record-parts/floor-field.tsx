@@ -13,6 +13,7 @@ import {
 import type { ConceptCode } from "@/generated/labels";
 import { formatDate, formatMoney, formatMoneyPrecise } from "@/lib/format";
 
+import { floorUnread } from "./call-mode-copy";
 import { readFloor } from "./call-mode-rules";
 import { COMPARE_COPY as C } from "./compare-copy";
 import type { FloorPricesBody, Load } from "./compare-load";
@@ -27,6 +28,8 @@ export interface FloorFieldProps {
   onDraft: (text: string) => void;
   /** NoAnswer is chosen: nothing to record. */
   locked: boolean;
+  /** The call is on its way: a word typed now would go with its answer. */
+  saving?: boolean | undefined;
   subjectNet: number | null;
   w: (code: ConceptCode) => string;
 }
@@ -34,7 +37,15 @@ export interface FloorFieldProps {
 /** «05/12» of a stated day. */
 const shortDay = (day: string) => formatDate(day).slice(0, 5);
 
-export function FloorField({ floors, draft, onDraft, locked, subjectNet, w }: FloorFieldProps) {
+export function FloorField({
+  floors,
+  draft,
+  onDraft,
+  locked,
+  saving,
+  subjectNet,
+  w,
+}: FloorFieldProps) {
   if (floors.state === "forbidden") return null;
   const read = locked ? null : readFloor(draft);
   const previous = floors.state === "ready" ? floors.data.items.slice(1, 3) : [];
@@ -76,6 +87,7 @@ export function FloorField({ floors, draft, onDraft, locked, subjectNet, w }: Fl
               disabled={locked}
               placeholder={locked ? "" : C.field.placeholder}
               value={locked ? "" : draft}
+              readOnly={saving}
               onChange={(e) => onDraft(e.target.value)}
               aria-invalid={wrong || undefined}
               aria-describedby={READ_ID}
@@ -87,7 +99,7 @@ export function FloorField({ floors, draft, onDraft, locked, subjectNet, w }: Fl
         </div>
         {read !== null && !read.ok ? (
           <FieldError id={READ_ID}>
-            {read.problem === "floor-range" ? C.field.range : C.field.unreadable}
+            {read.problem === "floor-range" ? C.field.range : floorUnread(draft)}
           </FieldError>
         ) : (
           <FieldDescription id={READ_ID} role="status" data-slot="call-floor-read">

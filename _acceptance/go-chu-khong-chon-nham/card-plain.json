@@ -1,0 +1,127 @@
+{
+ "feature_plain": "Gõ chữ vào ô trạng thái hay một ô chọn khác trên bảng thì không giá trị nào tự ghi nữa. Hôm nay gõ «Tam ngung» là căn đang bán thành «Đang giao dịch».",
+ "will_do": [
+  {
+   "id": "AC-4",
+   "p": "Sẽ đi được trong danh sách bằng phím mũi tên lên, xuống; Enter chọn đúng dòng đang đứng, như bấm chuột vào nó. Phím cách cũng chọn dòng ấy, nhưng chỉ khi từ lúc mở bạn chưa gõ chữ nào."
+  },
+  {
+   "id": "AC-7",
+   "p": "Sẽ giữ nguyên ô giá, ô chữ, ô số và mọi phím khác của bảng."
+  }
+ ],
+ "wont_do": [
+  {
+   "id": "AC-1",
+   "p": "Sẽ KHÔNG ghi gì khi gõ hay dán chữ, kể cả có dấu cách, dù mở bằng cách nào, cả ở ngăn trạng thái trên điện thoại có bàn phím rời; danh sách không đóng và không mở lại."
+  },
+  {
+   "id": "AC-2",
+   "p": "Sẽ KHÔNG ghi gì khi gõ hay dán chữ rồi bấm Enter; muốn chọn thì đi tới một dòng, hoặc bấm chuột. Phần dán là mới thêm so với thẻ gửi lúc 04:49."
+  },
+  {
+   "id": "AC-3",
+   "p": "Sẽ KHÔNG ghi gì khi vừa mở mà bấm phím cách hay còn giữ phím Enter. Bấm Enter một lần nữa thì vẫn lấy dòng đầu như hôm nay."
+  },
+  {
+   "id": "AC-5",
+   "p": "Sẽ KHÔNG đổi cách dùng chuột và Esc: bấm dòng nào ghi dòng ấy, Esc đóng mà không ghi."
+  },
+  {
+   "id": "AC-6",
+   "p": "Sẽ KHÔNG để danh sách «Cách viết khác» trong Cấu hình ở lại khi bấm ra ngoài: nó đóng và không ghi gì. Hôm nay nó nhảy sang ô vừa bấm, rồi lần chọn kế ghi vào dòng cũ mà không báo."
+  },
+  {
+   "id": "OOS-1",
+   "p": "Chưa có gõ để tìm: gõ chữ thì danh sách đứng yên."
+  },
+  {
+   "id": "OOS-2",
+   "p": "Các ô chọn trong hộp thoại và hồ sơ cũng chọn nhầm khi gõ, nhưng phải bấm Lưu mới ghi; sẽ là hàng sau."
+  },
+  {
+   "id": "OOS-3",
+   "p": "Không tự sửa lại giá trị đã bị ghi nhầm trước đây. Ai từng gõ chữ vào ô «Cách viết khác» trong Cấu hình nên xem lại danh sách ấy: ghi nhầm ở đó làm mọi tệp nạp sau bị đọc sai."
+  },
+  {
+   "id": "OOS-4",
+   "p": "Chọn «Đã bán» bằng Enter rồi bấm thêm Enter vẫn gửi luôn với giá và ngày điền sẵn. Lỗi có sẵn, đã giao cho một hàng khác sửa."
+  },
+  {
+   "id": "OOS-5",
+   "p": "Không hiện câu nào khi bạn gõ chữ vào danh sách: kho chưa có câu cho cảnh này. Danh sách vẫn mở với đủ các dòng."
+  }
+ ],
+ "coverage_plain": [
+  {
+   "i": 0,
+   "p": "Đủ sáu loại danh sách ghi ngay khi bấm: trạng thái, điều kiện phí, chọn một, có hay không, cách viết khác trong Cấu hình, và ngăn trạng thái ở điện thoại. Đã đọc hết mã để đếm."
+  },
+  {
+   "i": 1,
+   "p": "Bốn cách mở ô: Enter, F2, bấm đúp, gõ thẳng lên ô. Trình duyệt thật đo đủ bốn cách ở trạng thái và hướng, hai cách ở phí và cách viết khác; loại còn lại đo bằng bài nhỏ hơn."
+  },
+  {
+   "i": 2,
+   "p": "Mọi phím có thể bấm trong danh sách, kể cả xoá lùi, phím tắt và phím còn giữ; chữ dán vào; và chuột, cả trong lẫn ngoài danh sách."
+  },
+  {
+   "i": 3,
+   "p": "Mọi thứ tự gõ và đi: chưa gõ, đã gõ, đã đi, đi rồi gõ, gõ rồi đi."
+  },
+  {
+   "i": 4,
+   "p": "Ba khổ màn: điện thoại 360, và máy tính 1024, 1440."
+  }
+ ],
+ "gap_probe_plain": [
+  {
+   "i": 0,
+   "p": "Bản nháp ghi sai cái giá của một câu hỏi. Đã sửa, và câu ấy không còn là câu hỏi."
+  },
+  {
+   "i": 1,
+   "p": "Bản nháp cho phím cách chọn lại sau khi đã gõ chữ, rộng hơn lời giao. Đã siết: đã gõ thì phím cách không chọn tới lần mở sau."
+  },
+  {
+   "i": 2,
+   "p": "Tên hàng nói khác tiêu chí về phím cách. Đã viết lại."
+  },
+  {
+   "i": 3,
+   "p": "Câu hỏi về mũi tên chưa nói đó là phím mới, và chọn «Không» thì đổi gì. Đã thêm."
+  },
+  {
+   "i": 4,
+   "p": "Chưa tiêu chí nào nói tới phím Tab. Đã thêm."
+  },
+  {
+   "i": 5,
+   "p": "Bài kiểm chưa kê từng ca, và chưa thử phá phần dùng chuột. Đã kê và thêm."
+  },
+  {
+   "i": 6,
+   "p": "Chưa nói loại nào đo trên trình duyệt thật. Đã nói rõ."
+  },
+  {
+   "i": 7,
+   "p": "Chưa ai thử tay với bộ gõ tiếng Việt; máy chỉ gõ không dấu và phím mô phỏng. Đã nói thẳng trong hợp đồng, việc thử tay vẫn còn thiếu."
+  },
+  {
+   "i": 8,
+   "p": "Chưa nói mở lại danh sách thì có tính lại từ đầu không. Đã chốt: có."
+  },
+  {
+   "i": 9,
+   "p": "Chưa định nghĩa thế nào là một chữ. Đã thêm; phím tắt không tính."
+  },
+  {
+   "i": 10,
+   "p": "Chưa so bài kiểm cũ với bản nền. Việc này để người soát đọc."
+  },
+  {
+   "i": 11,
+   "p": "Bảng quyền ghi hai kiểu cho cùng một cảnh. Đã sửa; hàng này không đổi quyền của ai."
+  }
+ ]
+}

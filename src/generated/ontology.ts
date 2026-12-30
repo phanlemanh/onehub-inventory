@@ -204,8 +204,25 @@ export interface Contact {
   erasedBy?: string;
   /** The day the company received the person's request; ISO date */
   eraseRequestedOn?: string;
-  /** The request day of an erasure this removed contact still keeps a number of; empty once it is erased; ISO date */
+  /** The request day of an erasure this contact still keeps something of: a number, or a conversation; empty once it is erased; ISO date */
   eraseDueOn?: string;
+}
+
+/** One phone number of a contact and what the product knows about its origin: the contact it was typed for, when, and when it was taken off. The contact's own list says which numbers are in use; this says whether one of them proves who somebody is. Never shown by itself. Our own (row ZL-3, decision 0103). */
+export interface ContactNumber {
+  id: string;
+  /** id of Company */
+  companyId: string;
+  /** Whose list it stands in now; a merge moves it to the contact that is kept.; id of Contact */
+  contactId: string;
+  /** Empty once the number is taken off; the row stays to say that one was. */
+  phone?: string;
+  /** The contact it was typed for, kept through every merge; empty when nobody can tell any more.; id of Contact */
+  side?: string;
+  /** ISO datetime */
+  enteredAt: string;
+  /** ISO datetime */
+  goneAt?: string;
 }
 
 /** A mark that one person revealed the full numbers of one contact on the Contacts screen, at one moment, inside one company. It never holds the number or the name: usage is logged, content is not (row 13a). Our own; the reveal from a listing's «Chủ nhà» part is OwnerPhoneReveal. */
@@ -222,6 +239,8 @@ export interface ContactPhoneReveal {
 
 export type ConversationStatus = "open" | "done";
 
+export type ConversationClaimedResult = "found" | "someone-else" | "nobody";
+
 /** Everything one person on Zalo and the brokerage's own Zalo number wrote to each other, from the day the number was connected. It belongs to the brokerage, not to an agent: who sees it follows from who keeps a unit of that owner. It has no contact until the person is recognised. Our own (row ZL-2, decision 0101). */
 export interface Conversation {
   id: string;
@@ -235,7 +254,7 @@ export interface Conversation {
   /** id of Contact */
   contactId?: string;
   status: ConversationStatus;
-  /** When the earliest message kept here was written, or when the person was found by a lookup. A missed message that comes later and is older moves it back.; ISO datetime */
+  /** When the earliest message kept here was written; until the person writes, when a lookup found them. A missed message that comes later and is older moves it back.; ISO datetime */
   startedAt: string;
   /** The place, in the order of arrival, of the last message the person wrote; empty when they never wrote. */
   lastInSeq?: number;
@@ -245,9 +264,45 @@ export interface Conversation {
   lastEntryAt?: string;
   /** When a number of the contact was removed; sending is closed until the person is looked up again.; ISO datetime */
   phoneChangedAt?: string;
+  /** Who a team lead or a company admin gave it to, beside whoever keeps a unit of the owner. It counts only while that person can do the work, and only if it was given after they last joined.; id of Member */
+  assignedTo?: string;
+  /** id of Member */
+  assignedBy?: string;
+  /** ISO datetime */
+  assignedAt?: string;
+  /** The entry of the last change of assignment, which is also its version; it stays when the conversation is taken back. */
+  assignment?: string;
+  /** ISO datetime */
+  assignmentSeenAt?: string;
+  /** The contact somebody saved this person as; it is what they say of themselves, not who they were found to be.; id of Contact */
+  savedContact?: string;
+  claimedPhone?: string;
+  claimedResult?: ConversationClaimedResult;
+  /** The contact it was linked to when migration 074 ran; it follows no merge.; id of Contact */
+  stoodBefore?: string;
+  /** When its contact was removed while a merge kept it locked; the lock goes with it to its next contact.; ISO datetime */
+  leftMergeAt?: string;
+  /** The contacts this conversation left, by id only: each one had been removed from the brokerage when it moved, or was merged into the contact that holds it. Read only when one of them is erased, to mark the contact that holds the conversation now. It goes with the conversation. */
+  earlierContactIds: Record<string, unknown> | unknown[];
 }
 
-export type ConversationEntryKind = "in" | "out" | "note";
+/** The unit a list agent attached to a message to its owner: which unit, the words about it that went with the message, and what the unit was at that press. The owner reads words only, built from the redaction rule. Our own (row ZL-7, decision 0106). */
+export interface ConversationCard {
+  /** id of Company */
+  companyId: string;
+  /** id of ConversationEntry */
+  entryId: string;
+  /** Which card of the message it is. A message to an owner has one. */
+  position: number;
+  /** id of Listing */
+  listingId: string;
+  /** The words that went, as they went. They are part of the text of the message, which is what the screen shows. */
+  text: string;
+  /** Two digests of the unit at the press, only to tell whether it is still the same. No door gives it out and no screen shows it. */
+  mark: string;
+}
+
+export type ConversationEntryKind = "in" | "out" | "note" | "assign" | "confirm";
 
 export type ConversationEntryBody = "text" | "photo" | "file" | "voice" | "sticker" | "other" | "unreadable";
 
@@ -279,6 +334,55 @@ export interface ConversationEntry {
   /** Why a message did not go, as a code of the service protocol. */
   why?: string;
   requestId?: string;
+  /** On a line of assigning, who it was given to; empty when it was taken back; with no author, the assignment to this person ended by itself because the conversation moved to another contact.; id of Member */
+  aboutUserId?: string;
+  aboutName?: string;
+  /** On a line of a call, which number was called.; id of ContactNumber */
+  numberId?: string;
+  /** id of Contact */
+  ownerContactId?: string;
+  /** On a message that goes out, the unit it asks about (row ZL-5); empty when it asks about none.; id of Listing */
+  listingId?: string;
+  /** On a line of a call, whether somebody else stood at that owner then. */
+  toldApart?: boolean;
+  /** Where Zalo keeps the small size of a photo an owner sent. Never leaves the server. */
+  pictureSmall?: string;
+  /** Where Zalo keeps the full size of that photo. Never leaves the server. */
+  pictureLarge?: string;
+  /** Ties a photo of a unit to the line it came from. It says nothing of who sent it, and never leaves the server. */
+  photoKey?: string;
+  /** The words an owner sent with a photo. */
+  caption?: string;
+  photoSet?: string;
+  photoIndex?: number;
+  /** When Zalo first answered that it no longer has the photo. A lost connection writes nothing.; ISO datetime */
+  pictureGoneAt?: string;
+}
+
+/** That a photo of a unit was taken from a message of its owner: which line of the conversation, which photo, who pressed and when. The photo itself is a ListingPhoto. Our own (row ZL-7, decision 0106). */
+export interface ConversationPhoto {
+  id: string;
+  /** id of Company */
+  companyId: string;
+  /** id of ConversationEntry */
+  entryId: string;
+  /** id of ListingPhoto */
+  photoId: string;
+  addedBy: string;
+  /** ISO datetime */
+  addedAt: string;
+}
+
+/** That a person of the brokerage has a conversation open, and when that was last seen, so that a colleague opening the same one is told before both answer. It is not a history: a row nobody renewed for a short while counts for nothing. Our own (row ZL-3, decision 0103). */
+export interface ConversationViewer {
+  /** id of Company */
+  companyId: string;
+  /** id of Conversation */
+  conversationId: string;
+  /** id of Member */
+  userId: string;
+  /** ISO datetime */
+  seenAt: string;
 }
 
 export type CustomFieldKind = "text" | "number" | "date" | "single_select" | "boolean";
@@ -367,7 +471,7 @@ export interface ImportRun {
   fileValuesReadAt?: string;
   /** The columns as the whole file was marked when the import was opened: every batch writes by them instead of guessing its columns again from its own 200 rows, so a custom field made at the end has the options and values of the whole file (row NT-B, S4-r1 t1/t3, migration 036). Each column carries its facts too: the unit of its bare prices, its middle price and the rows left out for a repeated unit code (row NT-C). Empty on an import opened before: its batches are refused as a changed table and the person opens the file again. */
   columns?: Record<string, unknown> | unknown[];
-  /** What the file is about, settled when the import was opened (row NT-D, migration 067): a list of import contexts (ImportContext of the glossary), each with how far it reaches, its group rows among them. Every batch reads its rows by them. Empty when nothing was settled. */
+  /** What the file is about, settled when the import was opened (row NT-D, migration 067): a list of import contexts (ImportContext of the glossary), each with how far it reaches, its group rows among them. Every batch reads its rows by them. Empty when nothing was settled. A context may also carry the price unit of the last import of the same project beside the file's own (priceBefore, row gia-chua-ro-don-vi): no price is read by it, it only tells a file that follows another from a first import, and it goes when the person leaves the unit empty. */
   contexts: Record<string, unknown> | unknown[];
 }
 
@@ -553,6 +657,8 @@ export interface ListingOwner {
   /** ISO datetime */
   removedAt?: string;
   removedBy?: string;
+  /** Whose unit it is, as the contact was before any merge; empty when nobody can tell, or when both sides of a merge owned it.; id of Contact */
+  side?: string;
 }
 
 /** The link between one listing and the company's pending unit it offers, when the shared catalog does not have the unit yet. A listing has exactly one unit link in use: a ListingUnit (catalog) or a ListingPendingUnit, never both. A listing moved off its pending unit to a catalog unit (row 12) keeps its pending link closed and marked moved. */
@@ -589,6 +695,10 @@ export interface ListingPhoto {
   removedBy?: string;
   /** ISO datetime */
   removedAt?: string;
+  sourceKey?: string;
+  /** ISO datetime */
+  erasedAt?: string;
+  senderErased: boolean;
 }
 
 /** The link between one listing and the shared-catalog unit it offers, inside one company. */
@@ -667,6 +777,43 @@ export interface MessagingChannel {
   lastMessageAt?: string;
   /** ISO datetime */
   serviceSeenAt?: string;
+  /** ISO datetime */
+  firstConnectedAt?: string;
+  /** When another Zalo number first took the place of the first one; infinity when none did, empty is read as changed.; ISO datetime */
+  accountChangedAt?: string;
+}
+
+export type MessagingRelationResult = "not-found" | "attached";
+
+export type MessagingRelationRelation = "friend" | "asked" | "asked-us" | "none" | "unknown";
+
+/** What the brokerage last knew of one person on Zalo from its own number: whether they are friends, who looked them up, who last invited them and when. One row for each person of a conversation, or for a contact whose lookup tied to nobody. It never holds the name, the picture or the Zalo id of the person, nor the greeting. Our own (row ZL-4, decision 0102). */
+export interface MessagingRelation {
+  id: string;
+  /** id of Company */
+  companyId: string;
+  /** The person Zalo showed. Exactly one of this and the contact is there.; id of Conversation */
+  conversationId?: string;
+  /** The owner whose lookup tied to nobody; it speaks only while no usable conversation of the contact exists.; id of Contact */
+  contactId?: string;
+  /** A hash of the brokerage's Zalo account at that lookup; only on the row of a contact. */
+  account?: string;
+  /** Why the lookup tied to nobody: nobody was found, or the person belongs to another contact; only on the row of a contact. */
+  result?: MessagingRelationResult;
+  /** What Zalo last said. Asked: the brokerage invited them and they have not answered. Asked-us: they invited the brokerage. */
+  relation?: MessagingRelationRelation;
+  /** When Zalo last said the relation.; ISO datetime */
+  foundAt?: string;
+  /** When somebody last looked, found or not.; ISO datetime */
+  lookedAt?: string;
+  lookedBy?: string;
+  /** ISO datetime */
+  invitedAt?: string;
+  invitedBy?: string;
+  /** The task of the last invitation; how it ended is read there and never copied.; id of MessagingTask */
+  inviteTask?: string;
+  /** When a later lookup showed that an invitation of unclear ending did go.; ISO datetime */
+  confirmedAt?: string;
 }
 
 export type MessagingTaskKind = "send-text" | "find-user" | "read-profile" | "ask-friend";
@@ -715,6 +862,22 @@ export interface MessagingTask {
   foundAvatar?: string;
   relation?: MessagingTaskRelation;
   nowState?: MessagingTaskNowState;
+}
+
+/** What Zalo answered about one number of a contact, asked from one Zalo account of the brokerage: which conversation it is, or that nobody has it. It holds neither the number nor a name. Never shown by itself. Our own (row ZL-3, decision 0103). */
+export interface NumberLookup {
+  /** id of Company */
+  companyId: string;
+  /** id of ContactNumber */
+  numberId: string;
+  /** A hash of the account that asked; the id of a person is good for that account only. */
+  account: string;
+  /** Empty when nobody has this number on Zalo.; id of Conversation */
+  conversationId?: string;
+  /** ISO datetime */
+  firstAt: string;
+  /** ISO datetime */
+  lastAt: string;
 }
 
 export type OwnerCallOutcome = "PriceLowered" | "PriceKept" | "Deposited" | "SoldHere" | "SoldElsewhere" | "NoAnswer" | "Talked" | "OwnerPaused" | "DetailsCompleted" | "DepositFell" | "OwnerResumed" | "StillPaused" | "OwnerChangedMind" | "WantsToRelist";
@@ -1179,6 +1342,12 @@ export interface ViewConversationsInput {
 export interface SendMessageInput {
 }
 
+export interface AttachUnitCardInput {
+}
+
+export interface AddPhotoFromConversationInput {
+}
+
 export interface AddInternalNoteInput {
 }
 
@@ -1186,6 +1355,18 @@ export interface ChangeConversationStatusInput {
 }
 
 export interface FindOwnerOnZaloInput {
+}
+
+export interface SendFriendInvitationInput {
+}
+
+export interface AssignConversationInput {
+}
+
+export interface SaveSenderAsContactInput {
+}
+
+export interface UnlockConversationInput {
 }
 
 /** Implement these in src/actions/ — one function per ontology action. */
@@ -1320,12 +1501,24 @@ export interface ActionHandlers {
   viewConversations(input: ViewConversationsInput, ctx: ActionContext): Promise<void>;
   /** Send one message to one owner from the brokerage's Zalo, by pressing send. */
   sendMessage(input: SendMessageInput, ctx: ActionContext): Promise<void>;
+  /** Attach one unit one keeps to a message to its owner, as words built from the redaction rule. */
+  attachUnitCard(input: AttachUnitCardInput, ctx: ActionContext): Promise<void>;
+  /** Put a photo an owner sent into the Private photos of a unit one keeps. */
+  addPhotoFromConversation(input: AddPhotoFromConversationInput, ctx: ActionContext): Promise<void>;
   /** Write a note in a conversation that only the brokerage reads. */
   addInternalNote(input: AddInternalNoteInput, ctx: ActionContext): Promise<void>;
   /** Mark a conversation done, or open it again; nothing is sent. */
   changeConversationStatus(input: ChangeConversationStatusInput, ctx: ActionContext): Promise<void>;
   /** Look one number of an owner of a unit one keeps up on Zalo, so that their messages are recognised. */
   findOwnerOnZalo(input: FindOwnerOnZaloInput, ctx: ActionContext): Promise<void>;
+  /** Ask one owner to be friends with the brokerage's Zalo, by pressing send. A list agent asks owners of the units they keep. */
+  sendFriendInvitation(input: SendFriendInvitationInput, ctx: ActionContext): Promise<void>;
+  /** Give a conversation to one person of the company, beside whoever keeps a unit of the owner, or take it back. */
+  assignConversation(input: AssignConversationInput, ctx: ActionContext): Promise<void>;
+  /** Save a person nobody recognised as a new contact, with the name and the number they gave. */
+  saveSenderAsContact(input: SaveSenderAsContactInput, ctx: ActionContext): Promise<void>;
+  /** Record that a call to the owner's own number confirmed that they wrote, so that messages can be sent again. */
+  unlockConversation(input: UnlockConversationInput, ctx: ActionContext): Promise<void>;
 }
 
 export interface ActionSpec {
@@ -2213,7 +2406,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     states: [],
     doors: {
       api: ["GET /api/v1/listings/[id]/events", "GET /api/v1/listings/[id]/comparables", "GET /api/v1/listings/[id]/photos", "GET /api/v1/listing-photos/[photoId]/[variant]"],
-      db: ["table listings select", "table listing_units select", "table listing_pending_units select", "table listing_events select", "table owner_calls select", "table listing_photos select", "table photo_bytes select", "function app.my_reveals_today(uuid[])"],
+      db: ["table listings select", "table listing_units select", "table listing_pending_units select", "table listing_events select", "table owner_calls select", "table listing_photos select", "table photo_bytes select", "function app.my_reveals_today(uuid[])", "function app.photos_by_source(uuid[])"],
     },
   },
   {
@@ -2586,7 +2779,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     states: [],
     doors: {
       api: ["GET /api/v1/listings/[id]/owners", "POST /api/v1/listings/[id]/owners/[ownerId]/reveal", "GET /api/v1/listings/[id]/floor-prices"],
-      db: ["table listing_owners select", "table owner_phone_reveals insert", "table owner_floor_prices select", "function app.messaging_read_task(uuid)"],
+      db: ["table listing_owners select", "table owner_phone_reveals insert", "table owner_floor_prices select"],
     },
   },
   {
@@ -2611,7 +2804,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     states: [],
     doors: {
       api: ["POST /api/v1/listings/[id]/owners"],
-      db: ["table listing_owners insert", "table contacts insert", "function app.contact_for_phone(text)"],
+      db: ["table listing_owners insert", "table contacts insert", "function app.contact_for_phone(text)", "function app.contact_number_side(uuid, text)"],
     },
   },
   {
@@ -2864,8 +3057,8 @@ export const ACTIONS: readonly ActionSpec[] = [
     status: "live",
     states: [],
     doors: {
-      api: ["POST /api/v1/contacts/[id]/erase", "GET /api/v1/contacts/[id]/erase"],
-      db: ["function app.erase_contact(uuid, integer, date)", "function app.removed_contacts_for_phone(text)", "function app.mark_same_number_for_erase(uuid, text, date)"],
+      api: ["POST /api/v1/contacts/[id]/erase", "GET /api/v1/contacts/[id]/erase", "GET /api/v1/messaging/contacts/[id]/photos"],
+      db: ["function app.erase_contact(uuid, integer, date)", "function app.removed_contacts_for_phone(text)", "function app.mark_same_number_for_erase(uuid, text, date)", "function app.photo_keys_of_removed_contact(uuid)"],
     },
   },
   {
@@ -2972,7 +3165,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     description: "Read the conversations with the owners of the units one keeps, and those units beside them.",
     entity: "Conversation",
     kind: "query",
-    roles: ["ListAgent"],
+    roles: ["ListAgent", "TeamLead", "CompanyAdmin"],
     agent: "forbidden",
     idempotent: false,
     output: null,
@@ -2983,12 +3176,14 @@ export const ACTIONS: readonly ActionSpec[] = [
     },
     scope: {
       ListAgent: "own",
+      TeamLead: "company",
+      CompanyAdmin: "company",
     },
     status: "live",
     states: [],
     doors: {
-      api: ["GET /api/v1/messaging/inbox", "GET /api/v1/messaging/inbox/[contactId]"],
-      db: ["table conversations select", "table conversation_entries select", "function app.messaging_state()"],
+      api: ["GET /api/v1/messaging/inbox", "GET /api/v1/messaging/inbox/[contactId]", "GET /api/v1/messaging/conversations/[id]", "POST /api/v1/messaging/conversations/[id]/here", "GET /api/v1/messaging/asks", "GET /api/v1/messaging/asks/[listing]", "GET /api/v1/messaging/next-tasks", "GET /api/v1/messaging/talks", "GET /api/v1/messaging/photos/[entry]/[size]"],
+      db: ["table conversations select", "table conversation_entries select", "table conversation_entries update (picture_gone_at)", "table conversation_photos select", "table conversation_cards select", "function app.messaging_state()", "function app.conversation_people()", "function app.conversation_units()", "function app.messaging_here(uuid, boolean)", "function app.conversation_lock(uuid)", "function app.messaging_may_send(uuid, uuid)", "function app.messaging_stored(uuid[])"],
     },
   },
   {
@@ -2996,6 +3191,32 @@ export const ACTIONS: readonly ActionSpec[] = [
     description: "Send one message to one owner from the brokerage's Zalo, by pressing send.",
     entity: "ConversationEntry",
     kind: "create",
+    roles: ["ListAgent", "TeamLead", "CompanyAdmin"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      ListAgent: "own",
+      TeamLead: "company",
+      CompanyAdmin: "company",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: ["POST /api/v1/messaging/conversations/[id]/messages", "POST /api/v1/messaging/asks/[listing]"],
+      db: ["function app.messaging_place_task(jsonb)"],
+    },
+  },
+  {
+    name: "attachUnitCard",
+    description: "Attach one unit one keeps to a message to its owner, as words built from the redaction rule.",
+    entity: "ConversationCard",
+    kind: "create",
     roles: ["ListAgent"],
     agent: "forbidden",
     idempotent: false,
@@ -3011,14 +3232,14 @@ export const ACTIONS: readonly ActionSpec[] = [
     status: "live",
     states: [],
     doors: {
-      api: ["POST /api/v1/messaging/conversations/[id]/messages"],
-      db: ["function app.messaging_place_task(jsonb)"],
+      api: ["GET /api/v1/messaging/conversations/[id]/cards/[listing]"],
+      db: ["table conversation_cards insert (company_id)", "table conversation_cards insert (entry_id)", "table conversation_cards insert (position)", "table conversation_cards insert (listing_id)", "table conversation_cards insert (text)", "table conversation_cards insert (mark)"],
     },
   },
   {
-    name: "addInternalNote",
-    description: "Write a note in a conversation that only the brokerage reads.",
-    entity: "ConversationEntry",
+    name: "addPhotoFromConversation",
+    description: "Put a photo an owner sent into the Private photos of a unit one keeps.",
+    entity: "ConversationPhoto",
     kind: "create",
     roles: ["ListAgent"],
     agent: "forbidden",
@@ -3031,6 +3252,32 @@ export const ACTIONS: readonly ActionSpec[] = [
     },
     scope: {
       ListAgent: "own",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: ["POST /api/v1/messaging/photos/[entry]/listings"],
+      db: ["table conversation_photos insert (company_id)", "table conversation_photos insert (entry_id)", "table conversation_photos insert (photo_id)", "table conversation_photos insert (added_by)"],
+    },
+  },
+  {
+    name: "addInternalNote",
+    description: "Write a note in a conversation that only the brokerage reads.",
+    entity: "ConversationEntry",
+    kind: "create",
+    roles: ["ListAgent", "TeamLead", "CompanyAdmin"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      ListAgent: "own",
+      TeamLead: "company",
+      CompanyAdmin: "company",
     },
     status: "live",
     states: [],
@@ -3044,7 +3291,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     description: "Mark a conversation done, or open it again; nothing is sent.",
     entity: "Conversation",
     kind: "update",
-    roles: ["ListAgent"],
+    roles: ["ListAgent", "TeamLead", "CompanyAdmin"],
     agent: "forbidden",
     idempotent: false,
     output: null,
@@ -3055,6 +3302,8 @@ export const ACTIONS: readonly ActionSpec[] = [
     },
     scope: {
       ListAgent: "own",
+      TeamLead: "company",
+      CompanyAdmin: "company",
     },
     status: "live",
     states: [],
@@ -3068,7 +3317,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     description: "Look one number of an owner of a unit one keeps up on Zalo, so that their messages are recognised.",
     entity: "Conversation",
     kind: "command",
-    roles: ["ListAgent"],
+    roles: ["ListAgent", "TeamLead"],
     agent: "forbidden",
     idempotent: false,
     output: null,
@@ -3079,12 +3328,112 @@ export const ACTIONS: readonly ActionSpec[] = [
     },
     scope: {
       ListAgent: "own",
+      TeamLead: "company",
     },
     status: "live",
     states: [],
     doors: {
-      api: ["POST /api/v1/messaging/find", "GET /api/v1/messaging/tasks/[id]"],
-      db: ["function app.messaging_place_task(jsonb)", "function app.messaging_read_task(uuid)", "function app.messaging_link_found(uuid, uuid)"],
+      api: ["POST /api/v1/messaging/find", "GET /api/v1/messaging/tasks/[id]", "POST /api/v1/messaging/lookups/contact", "POST /api/v1/messaging/lookups/number", "GET /api/v1/messaging/lookups/[task]", "POST /api/v1/messaging/lookups/[task]", "GET /api/v1/messaging/relations/[contact]"],
+      db: ["function app.messaging_place_task(jsonb)", "function app.messaging_read_task(uuid)", "function app.messaging_link_found(uuid, uuid)", "function app.messaging_member_names(uuid[])", "table messaging_relations select"],
+    },
+  },
+  {
+    name: "sendFriendInvitation",
+    description: "Ask one owner to be friends with the brokerage's Zalo, by pressing send. A list agent asks owners of the units they keep.",
+    entity: "MessagingRelation",
+    kind: "command",
+    roles: ["ListAgent", "TeamLead"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      ListAgent: "own",
+      TeamLead: "company",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: ["POST /api/v1/messaging/invitations"],
+      db: ["function app.messaging_place_task(jsonb)"],
+    },
+  },
+  {
+    name: "assignConversation",
+    description: "Give a conversation to one person of the company, beside whoever keeps a unit of the owner, or take it back.",
+    entity: "Conversation",
+    kind: "command",
+    roles: ["TeamLead", "CompanyAdmin"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      TeamLead: "company",
+      CompanyAdmin: "company",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: ["POST /api/v1/messaging/conversations/[id]/assignment", "GET /api/v1/messaging/conversations/assignees"],
+      db: ["function app.messaging_assign(uuid, uuid, uuid, uuid)", "function app.conversation_assignees()"],
+    },
+  },
+  {
+    name: "saveSenderAsContact",
+    description: "Save a person nobody recognised as a new contact, with the name and the number they gave.",
+    entity: "Conversation",
+    kind: "command",
+    roles: ["ListAgent", "TeamLead"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      ListAgent: "own",
+      TeamLead: "company",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: ["POST /api/v1/messaging/conversations/[id]/contact", "PATCH /api/v1/messaging/conversations/[id]/contact"],
+      db: ["function app.messaging_claim(uuid, text, uuid)", "function app.messaging_claimed_is(uuid)"],
+    },
+  },
+  {
+    name: "unlockConversation",
+    description: "Record that a call to the owner's own number confirmed that they wrote, so that messages can be sent again.",
+    entity: "Conversation",
+    kind: "command",
+    roles: ["TeamLead"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      TeamLead: "company",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: ["GET /api/v1/messaging/conversations/[id]/unlock", "POST /api/v1/messaging/conversations/[id]/unlock"],
+      db: ["function app.messaging_call_card(uuid)", "function app.messaging_confirm(uuid, uuid, uuid)"],
     },
   },
 ];
@@ -3171,8 +3520,18 @@ export const PERMISSION_EXEMPT: readonly ExemptDoor[] = [
     reads: ["table listings select"],
   },
   {
+    door: "function app.my_conversations()",
+    reason: "Reads the session context — which conversations the person looks after, for the row rules of the inbox.",
+    reads: [],
+  },
+  {
+    door: "function app.conversations_of_removed_contacts()",
+    reason: "Reads the session context — the ids of the company's own conversations whose contact was removed, which the row rules of the inbox close to every role. No argument, nothing but ids, no row without a session; no function the role already had answers it (its own row rules hide a removed contact from some roles, so asking the table would leave the conversation open).",
+    reads: [],
+  },
+  {
     door: "function app.my_owner_contacts()",
-    reason: "Reads the contacts who own a unit the person of the session keeps — the one «own» rule of the conversations (row ZL-2), run by their row rules as the caller, so the row rules of listings and owners still apply.",
+    reason: "Reads the contacts who own a unit the person of the session keeps — who may look an owner up on Zalo (row ZL-2), run by row rules as the caller, so the row rules of listings and owners still apply.",
     reads: ["table listings select", "table listing_owners select"],
   },
   {
@@ -3183,6 +3542,11 @@ export const PERMISSION_EXEMPT: readonly ExemptDoor[] = [
   {
     door: "function app.messaging_service_work(text, jsonb)",
     reason: "Gives the messaging service the channels it holds, the scans to run and the tasks people placed; the same tables and the same refusal (rows ZL-1 and ZL-2, decisions 0093 and 0101).",
+    reads: [],
+  },
+  {
+    door: "function app.messaging_days_since(timestamp with time zone)",
+    reason: "Counts the calendar days of Viet Nam since a moment it is given (row ZL-4); reads no table and no session.",
     reads: [],
   },
   {
@@ -3199,6 +3563,26 @@ export const PERMISSION_EXEMPT: readonly ExemptDoor[] = [
     door: "function app.pending_units_moved(uuid[])",
     reason: "Reads which of these waiting units have a listing that moved onto the catalog unit for good, so taking a link back leaves them (row DT-11); runs as the caller as well.",
     reads: ["table listing_pending_units select"],
+  },
+  {
+    door: "function app.unit_card_listing_mark(text, bigint, text, text, text, numeric, text, integer, text, text, text)",
+    reason: "Digests the row of a listing it is given, so that a changed unit is noticed (row ZL-7); reads no table and no session.",
+    reads: [],
+  },
+  {
+    door: "function app.unit_card_mark(uuid, uuid)",
+    reason: "Digests a unit with its catalog names, so that a changed unit is noticed before a message goes (row ZL-7); runs as the caller, so the row rules of the listings still apply.",
+    reads: ["table listings select", "table listing_units select", "table listing_pending_units select", "table company_pending_units select"],
+  },
+  {
+    door: "function app.unit_card_listing_refusal(uuid, uuid, uuid, uuid, text)",
+    reason: "Says why the card of a unit cannot go, from the listing, its owner and its keeper (row ZL-7); runs as the caller, so the row rules of all three still apply.",
+    reads: ["table listings select", "table company_members select", "table listing_owners select"],
+  },
+  {
+    door: "function app.unit_card_refusal(uuid, uuid, uuid, uuid, text)",
+    reason: "The same question at the press, with the unit's code and names (row ZL-7); runs as the caller as well.",
+    reads: ["table listing_units select", "table listing_pending_units select", "table company_pending_units select"],
   },
 ];
 
@@ -3220,8 +3604,9 @@ export function can(role: Role, action: ActionSpec): boolean {
 /** Personal-data properties per entity (`pii: true` in the ontology). */
 export const PII_FIELDS: Readonly<Record<string, readonly string[]>> = {
   Contact: ["fullName", "phones", "email", "notes"],
-  Conversation: ["zaloUser"],
-  ConversationEntry: ["authorName", "text"],
+  ContactNumber: ["phone"],
+  Conversation: ["zaloUser", "claimedPhone"],
+  ConversationEntry: ["authorName", "text", "aboutName", "pictureSmall", "pictureLarge", "caption"],
   FeeItem: ["changedByName"],
   FeeScheduleVersion: ["changedByName"],
   Listing: ["listAgentFullName"],

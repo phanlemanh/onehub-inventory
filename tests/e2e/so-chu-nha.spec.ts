@@ -14,7 +14,7 @@ import type { Role } from "../../src/generated/ontology";
 import { FRAME_COPY } from "../../src/components/templates/frame-copy";
 import { label } from "../../src/modules/company-config";
 import { OWNER_COPY as C } from "../../src/modules/contacts/ui/owner-copy";
-import { dungYen } from "./dung-yen";
+import { dungYen, pressAnswer } from "./dung-yen";
 import { regionReady } from "./phone-list";
 import { chupAnh, pageReady, themKieu } from "./sua-trang";
 
@@ -213,7 +213,7 @@ test.describe("so-chu-nha", () => {
     await expect(dialog).toBeHidden();
     expect(await writes(page)).toEqual([]);
     await ask();
-    await dialog.getByRole("button", { name: W.remove }).click();
+    await pressAnswer(dialog.getByRole("button", { name: W.remove }));
     await expect(lines(page)).toHaveCount(before - 1);
     expect(await writes(page)).toEqual([
       expect.stringMatching(new RegExp(`^DELETE /api/v1/listings/${MINE}/owners/`)),

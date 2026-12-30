@@ -128,6 +128,7 @@ describe("khoa-nguoi-ban-giao (row 18a, migration 038)", () => {
     const before = await doorsOfLA(s, true);
     expect(await lock(s.w, "CA", s.w.id.LA)).toBe("ok");
     const counts = await snapshot(s.w);
+    expect((await held(s.w, s.w.id.LA)).l, "the locked person keeps no unit any more").toBe(3);
     const during = await doorsOfLA(s, false);
     expect(
       await snapshot(s.w),
@@ -537,7 +538,9 @@ describe("khoa-nguoi-ban-giao (row 18a, migration 038)", () => {
     expect(await can("listings", "list_agent_full_name"), "vai-danh-tinh-chi-doc-cot-can").toBe(
       false,
     );
-    expect(await can("contacts", "full_name"), "vai-danh-tinh-chi-doc-cot-can").toBe(false);
+    // Opened by migration 075 on the owner's word of 2026-12-25 (hop-thu-giao-va-quyen#d-20261225T090354Z-208): the inbox names who a
+    // conversation is with, also to a role that opens no contact. The two columns beside it stay closed.
+    expect(await can("contacts", "full_name"), "contacts.full_name").toBe(true);
     expect(await can("contacts", "notes"), "vai-danh-tinh-chi-doc-cot-can").toBe(false);
   });
 

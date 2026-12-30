@@ -1,0 +1,11 @@
+import { createRequire } from "node:module";
+const { chromium } = createRequire(process.cwd()+"/package.json")("@playwright/test");
+const O=process.env.O; const b=await chromium.launch();
+const go=async(n,url,f,w=1440,h=900)=>{const c=await b.newContext({viewport:{width:w,height:h},deviceScaleFactor:2,reducedMotion:"reduce"}); const p=await c.newPage(); await p.goto("http://localhost:3484"+url); await p.locator("[data-record-open]").first().waitFor(); await p.addStyleTag({content:"nextjs-portal{display:none!important}"}); await p.waitForTimeout(700); if(f) await f(p); await p.waitForTimeout(700); await p.screenshot({path:`${O}/${n}.png`}); await c.close();};
+const mo=async p=>{const m=p.locator('[data-slot="row-actions"]').filter({visible:true}); await m.nth(0).click(); await p.getByRole("menuitem").first().waitFor(); console.log(await p.getByRole("menuitem").allInnerTexts());};
+await Promise.all([
+ go("lh2/loc-1440","/contacts?role=ListAgent&zalo=co&loc=chua-tim"),
+ go("lh2/menu-1440","/contacts?role=ListAgent&zalo=co&loc=chua-tim",mo),
+ go("lh2/menu-360","/contacts?role=ListAgent&zalo=co&loc=chua-tim",mo,360,780),
+]);
+await b.close(); console.log("xong");

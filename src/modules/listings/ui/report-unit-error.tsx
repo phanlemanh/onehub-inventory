@@ -104,6 +104,7 @@ export function ReportUnitError({
 
   return (
     <FormDialog
+      box={{ exempt: "nothing is sent to the server: the words are copied or handed on at once" }}
       trigger={{
         render: (
           // A section head's button is an outline one (design/patterns/ho-so-can.md); the button keeper of row VP12

@@ -648,7 +648,7 @@ describe("anh ma", () => {
 });
 
 describe("vai cua dich vu", () => {
-  it("the role behind the two functions reaches the two tables of the connection, the three of the inbox (072), and nothing else", async () => {
+  it("the role behind the two functions reaches the two tables of the connection, the three of the inbox (072), what is known of a person (073), the two of who looks after it (074), and nothing else", async () => {
     const w = await make("vai_dich_vu");
     const { rows } = await w.db.owner.query<{ door: string }>(`
       select c.relname || ' ' || lower(q) as door
@@ -662,6 +662,10 @@ describe("vai cua dich vu", () => {
       "conversation_entries delete",
       "conversation_entries insert",
       "conversation_entries select",
+      "conversation_viewers delete",
+      "conversation_viewers insert",
+      "conversation_viewers select",
+      "conversation_viewers update",
       "conversations delete",
       "conversations insert",
       "conversations select",
@@ -670,10 +674,18 @@ describe("vai cua dich vu", () => {
       "messaging_channel_codes update",
       "messaging_channels select",
       "messaging_channels update",
+      "messaging_relations delete",
+      "messaging_relations insert",
+      "messaging_relations select",
+      "messaging_relations update",
       "messaging_tasks delete",
       "messaging_tasks insert",
       "messaging_tasks select",
       "messaging_tasks update",
+      "number_lookups delete",
+      "number_lookups insert",
+      "number_lookups select",
+      "number_lookups update",
     ]);
     for (const table of ["companies", "contacts", "company_members", "app.permissions"]) {
       await w.db.owner.query("begin");
@@ -712,6 +724,7 @@ describe("vai cua dich vu", () => {
       ],
       messaging_channels: [
         "account",
+        "account_changed_at",
         "account_generation",
         "account_name",
         "account_since",
@@ -724,6 +737,7 @@ describe("vai cua dich vu", () => {
         "disconnected_by",
         "erased_at",
         "expired_reason",
+        "first_connected_at",
         "gap_from",
         "gap_to",
         "generation",
@@ -738,6 +752,23 @@ describe("vai cua dich vu", () => {
         "service_seen_at",
         "state",
         "state_at",
+      ],
+      // Row ZL-4: no name, no number, no Zalo id, no greeting.
+      messaging_relations: [
+        "account",
+        "company_id",
+        "confirmed_at",
+        "contact_id",
+        "conversation_id",
+        "found_at",
+        "id",
+        "invite_task",
+        "invited_at",
+        "invited_by",
+        "looked_at",
+        "looked_by",
+        "relation",
+        "result",
       ],
       // No key, no words: a task points at its message, and what it holds of a person is emptied within 15 minutes.
       messaging_tasks: [

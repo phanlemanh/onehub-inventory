@@ -28,6 +28,7 @@ import { ASK_COPY } from "../../src/modules/listings/ui/ask-copy";
 import { CALL_COPY } from "../../src/modules/listings/ui/record-parts/call-copy";
 import { HISTORY_COPY } from "../../src/modules/listings/ui/history-copy";
 import { companyListingId, seedSampleInventory } from "../db/can-mau";
+import { answerable } from "../e2e/dung-yen";
 import { regionReady } from "../e2e/phone-list";
 import { pageReady, suaTrang, themKieu } from "../e2e/sua-trang";
 import { signInWithCode } from "./dang-nhap-vai";
@@ -335,13 +336,15 @@ async function until(page: Page, ok: () => Promise<boolean>, timeout: number): P
   while (Date.now() < deadline && !(await ok())) await page.waitForTimeout(50);
 }
 
+type Pressed = Locator | { press: Locator; waits: Locator };
+
 interface BusyCase {
   /** The button, as the messages name it: its words, then where it is. */
   name: string;
   widths: readonly Width[];
   who: "agent" | "admin";
-  /** Opens the surface and makes the change; returns the button, ready to press. */
-  open: (page: Page, w: World, width: Width) => Promise<Locator>;
+  /** Opens the surface and makes the change; returns the button, ready to press, or that and the button that then waits. */
+  open: (page: Page, w: World, width: Width) => Promise<Pressed>;
   /** Starts holding the button's write. */
   hold: (page: Page) => Promise<Hold>;
   /** Whether the surface closes once the write went through (a dialog, a sheet, an edit state). */
@@ -355,14 +358,15 @@ interface Press {
 }
 
 /** Presses the button, reads it while its write is held, presses again, lets the write go and reads it again. */
-async function busyProblems(page: Page, c: BusyCase, button: Locator, how: Press = {}) {
-  await expect(button).toBeEnabled();
-  const h = (await button.elementHandle())!;
+async function busyProblems(page: Page, c: BusyCase, button: Pressed, how: Press = {}) {
+  const { press, waits } = "waits" in button ? button : { press: button, waits: button };
+  await expect(press).toBeEnabled();
+  const h = (await waits.elementHandle())!;
   const words = (await readButton(h)).name;
   const hold = await c.hold(page);
   const out: string[] = [];
   try {
-    await h.click();
+    await press.click();
     await until(page, async () => (await hold.sent()) >= 1, AFTER_WAIT_MS);
     if ((await hold.sent()) === 0) return [`«${c.name}» sent no write`];
     await until(
@@ -398,13 +402,14 @@ async function busyProblems(page: Page, c: BusyCase, button: Locator, how: Press
 }
 
 const listingWrites = (page: Page) => holdRoute(page, "**/api/v1/listings/*", ["PATCH"]);
+/** What holds the results of a call: the record's frame on a computer, a sheet of its own on a phone. */
 const panelOf = (page: Page) =>
   page
-    .getByRole("dialog")
+    .locator('[role="dialog"], [data-slot="record-panel"]')
     .filter({ has: page.locator('[data-slot="call-result"]') })
     .last();
 
-/** «Ghi cuộc gọi» opens the call result panel: from Today on a computer, from the record's foot on a phone. */
+/** «Ghi cuộc gọi» opens the call: from Today in the record's frame on a computer, from the record's foot in a sheet on a phone. */
 async function openCallResult(page: Page, w: World, width: Width, phoneListing: string) {
   if (width >= PHONE_BELOW) {
     await gotoReady(page, "/");
@@ -419,6 +424,12 @@ async function openCallResult(page: Page, w: World, width: Width, phoneListing: 
   await expect(panelOf(page)).toBeVisible();
   return phoneListing;
 }
+
+/** The button that saves the open call. */
+const callSave = (page: Page, width: Width) =>
+  width >= PHONE_BELOW
+    ? page.locator('[data-slot="call-save"]')
+    : panelOf(page).getByRole("button", { name: CALL_COPY.save, exact: true });
 
 async function priceOf(id: string): Promise<number> {
   return Number(
@@ -465,7 +476,7 @@ const CASES: readonly BusyCase[] = [
       await panelOf(page)
         .getByRole("button", { name: /Giữ giá/ })
         .click();
-      return panelOf(page).getByRole("button", { name: CALL_COPY.save, exact: true });
+      return callSave(page, width);
     },
   },
   {
@@ -480,8 +491,12 @@ const CASES: readonly BusyCase[] = [
       await panel.getByRole("button", { name: /Hạ giá/ }).click();
       // Half the price: more than 20 %, so the panel asks once more before it writes.
       await panel.getByLabel(CALL_COPY.newPrice).fill(String(Math.round((await priceOf(id)) / 2)));
-      await panel.getByRole("button", { name: CALL_COPY.save, exact: true }).click();
-      return panel.getByRole("button", { name: CALL_COPY.confirmPrice });
+      await callSave(page, width).click();
+      const confirm = panel.getByRole("button", { name: CALL_COPY.confirmPrice });
+      // A press right after the question came up is not its answer (row NQ-C): this one is made after reading it.
+      await answerable(confirm);
+      // In the frame the question goes as it is answered, and the save button beside it is the one that waits.
+      return width >= PHONE_BELOW ? { press: confirm, waits: callSave(page, width) } : confirm;
     },
   },
   {
@@ -539,6 +554,7 @@ const CASES: readonly BusyCase[] = [
       }
       const dialog = page.locator('[data-slot="status-dialog"]');
       await expect(dialog).toBeVisible();
+      await answerable(dialog.locator('button[type="submit"]'));
       return dialog.locator('button[type="submit"]');
     },
   },
@@ -803,6 +819,45 @@ test.describe("AC-5 · busy save", () => {
     expect(wordsKept).toContain(`«${details.name}» is disabled but reads «Lưu», wanted «${BUSY}»`);
     expect(enabled).toContain(`«${details.name}» stays enabled while saving`);
     expect(() => assertCount(13, 14, "save buttons")).toThrow("measured 13 of 14 save buttons");
+  });
+});
+
+// ─── the button that answered a question (row cham-hai-lan-khong-doi-gia, E7) ───────────────────────────────────────
+
+test.describe("busy answer", () => {
+  // Quick edit is a phone's, and its question is not one of the fourteen buttons above: measured on its own.
+  test("busy answer · the price sheet keeps the button that answered, off, until its write returns", async ({
+    page,
+  }, info) => {
+    test.setTimeout(300_000);
+    const w = await world(info, "tra-loi");
+    const id = w.mine[0]!;
+    const half = Math.round((await priceOf(id)) / 2);
+    await hideDevBadge(page);
+    await size(page, 1440);
+    await signInWithCode(page, w.agent.email);
+    await size(page, 360);
+    const answer: BusyCase = {
+      name: "Đổi giá · sửa nhanh",
+      widths: [360],
+      who: "agent",
+      closes: true,
+      hold: listingWrites,
+      open: async (on) => {
+        await openRecord(on, id);
+        await visible(on.locator('[data-slot="quick-edit-price-tap"]')).click();
+        const input = on.locator('[data-slot="quick-edit-price-input"]');
+        await expect(input).toBeFocused();
+        // Half the price: more than 20 %, so the sheet asks once more before it writes.
+        await input.fill(money(half));
+        await on.locator('[data-slot="quick-edit-save"]').click();
+        const confirm = on.locator('[data-slot="quick-edit-ask-confirm"]');
+        await answerable(confirm);
+        return confirm;
+      },
+    };
+    expect(await busyProblems(page, answer, await answer.open(page, w, 360))).toEqual([]);
+    await expect.poll(() => priceOf(id)).toBe(half);
   });
 });
 

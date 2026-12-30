@@ -11,11 +11,13 @@ import {
 } from "@tanstack/react-table";
 import { Maximize2Icon, Minimize2Icon } from "lucide-react";
 import {
+  Fragment,
   createContext,
   useCallback,
   useContext,
   useEffect,
   useId,
+  useImperativeHandle,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -26,6 +28,7 @@ import {
   type KeyboardEvent,
   type MutableRefObject,
   type ReactNode,
+  type Ref,
   type RefObject,
 } from "react";
 import { createPortal } from "react-dom";
@@ -146,6 +149,16 @@ export type GridRow = {
    */
   findBy?: { codes?: readonly string[]; bare?: string };
 } & Partial<Record<FieldKey, unknown>>;
+
+/** The cell whose editor is open; each opening is an object of its own. */
+type OpenCell = {
+  rowId: string;
+  field: FieldKey;
+  initialText?: string;
+  anchor: Element;
+  /** Closes this opening, and nothing once another one took its place. */
+  close: CellEditSession["close"];
+};
 
 /** One cell being edited: the screen draws the editor and calls `close` when it saved or gave up. */
 export type CellEditSession = {
@@ -405,6 +418,31 @@ const GRID_KEYS = new Set([
   "PageUp",
   "PageDown",
 ]);
+
+/**
+ * Row BHH2: how a control the screen puts at the left of the toolbar changes the grid in place, by the way of the chips
+ * and the column filters: the rows, the sort, the groups, the open record and what is typed in it all stay.
+ */
+export interface RegionDoor {
+  /**
+   * Sets or drops the filter of one column and sets the hidden columns, together. An open cell editor saves first, as on
+   * any press outside it; one that still asks (words not understood, a price to confirm) keeps the grid as it is, since
+   * its row could leave from under it. `onDone` runs only when the grid changed.
+   */
+  narrow: (change: {
+    field: FieldKey;
+    value: ColumnFilter | undefined;
+    hidden: readonly FieldKey[];
+    onDone?: () => void;
+  }) => void;
+  /** Sets the hidden columns alone. */
+  hide: (hidden: readonly FieldKey[]) => void;
+}
+
+/** The table's state for a set of hidden columns. */
+function hiddenState(hidden: readonly FieldKey[]): ColumnVisibilityState {
+  return Object.fromEntries(hidden.map((field) => [field, false]));
+}
 
 /** The region's working button and whether the viewer may use it; a button without permission never shows. */
 export interface RegionAction {
@@ -902,6 +940,31 @@ function useWidthInCh() {
 }
 
 /**
+ * The rows «Trước» and «Sau» walk (row ZL-4): the ones shown, in their order. A row that left the table by its own change
+ * while its record is open (the filter it was found by no longer holds) keeps its place, right after the nearest row
+ * before it that is still shown, until the record moves on. A person who changes the filters, the order or the grouping
+ * (`view` is another object then) asked for another list: nothing is kept, and both buttons are off as in row 3a.
+ */
+function useWalkIds(
+  ids: readonly string[],
+  openId: string | null,
+  view: unknown,
+): readonly string[] {
+  // The last list the open row stood in, and the arrangement it was read under.
+  const [seen, setSeen] = useState({ ids, view });
+  const sameView = seen.view === view;
+  const inside = openId === null || ids.includes(openId);
+  if ((inside || !sameView) && (seen.ids !== ids || !sameView)) setSeen({ ids, view });
+  return useMemo(() => {
+    const at = inside || !sameView ? -1 : seen.ids.indexOf(openId);
+    if (at < 0 || openId === null) return ids;
+    const before = seen.ids.slice(0, at).findLast((id) => ids.includes(id));
+    const place = before === undefined ? 0 : ids.indexOf(before) + 1;
+    return [...ids.slice(0, place), openId, ...ids.slice(place)];
+  }, [ids, inside, openId, sameView, seen.ids]);
+}
+
+/**
  * The values a value column holds, in the order a reader expects: statuses in STATUS_ORDER, a column that declares an
  * order in that one with the values outside it last (row 3i), others as they come.
  */
@@ -1064,10 +1127,15 @@ export function DataRegion({
   lead?: ReactNode;
   /**
    * Row BH-4: a filter control at the left of the toolbar's one line; without it the left stays empty and the line is the
-   * same (row BH-7). `told` names the column whose filter the control says, so its chip leaves the «Đang lọc» strip. On a
-   * phone `node` stands where `lead` would.
+   * same (row BH-7). `told` names the column whose filter the control says, so its chip leaves the «Đang lọc» strip;
+   * several controls, several columns (row BHH2). On a phone `node` stands where `lead` would. `door` changes the grid in
+   * place. The left of the line is the named container `lead`, all the room the tools at the right leave.
    */
-  toolbarFilter?: { node: ReactNode; told?: FieldKey };
+  toolbarFilter?: {
+    node: ReactNode;
+    told?: FieldKey | readonly FieldKey[];
+    door?: Ref<RegionDoor>;
+  };
   /** Each row's actions, shown as one «…» in a column pinned last; a row with nothing permitted shows none. */
   rowActions?: (row: GridRow) => RegionRowActions;
   /**
@@ -1155,7 +1223,7 @@ export function DataRegion({
       .map(([id, value]) => ({ id, value })),
   );
   const [columnVisibility, setColumnVisibility] = useState<ColumnVisibilityState>(() =>
-    Object.fromEntries((opening?.hidden ?? hiddenAtFirst ?? []).map((field) => [field, false])),
+    hiddenState(opening?.hidden ?? hiddenAtFirst ?? []),
   );
   const [grouped, setGrouped] = useState(opening?.grouped ?? false);
   const [expanded, setExpanded] = useState<ExpandedState>(true);
@@ -1163,12 +1231,39 @@ export function DataRegion({
   // Editing in place (row 4): a cell opens only when the permission table gives the session the edit action, the
   // field is one the screen opened, and the row does not lock it.
   const permitted = useActionPermission();
-  const [editing, setEditing] = useState<{
-    rowId: string;
-    field: FieldKey;
-    initialText?: string;
-    anchor: Element;
-  } | null>(null);
+  const [editing, setEditing] = useState<OpenCell | null>(null);
+  /** The same, read by an editor that closes itself once its save is answered: another cell may be open by then. */
+  const editingNow = useRef<OpenCell | null>(null);
+  const editCell = useCallback((cell: OpenCell | null) => {
+    editingNow.current = cell;
+    setEditing(cell);
+  }, []);
+  useImperativeHandle(
+    toolbarFilter?.door,
+    (): RegionDoor => ({
+      narrow: ({ field, value, hidden, onDone }) => {
+        const change = () => {
+          const open = editingNow.current;
+          if (open !== null) {
+            // An editor that still asks holds the table; one whose row the screen has taken away is not drawn, and holds nothing.
+            if (rows.some((row) => row.id === open.rowId)) return;
+            editCell(null);
+          }
+          setColumnFilters((state) => [
+            ...state.filter((entry) => entry.id !== field),
+            ...(value === undefined || filterIsEmpty(value) ? [] : [{ id: field, value }]),
+          ]);
+          setColumnVisibility(hiddenState(hidden));
+          onDone?.();
+        };
+        // The editor saves a beat after the pointer is up (cell-editor.tsx); this press is heard before that.
+        if (editingNow.current === null) change();
+        else setTimeout(change, 0);
+      },
+      hide: (hidden) => setColumnVisibility(hiddenState(hidden)),
+    }),
+    [rows, editCell],
+  );
   // Screens build `cellEdit` anew on each of their renders (its editor closes over their state), so the rule below keeps
   // the one it was made from until what it decides changes — the action and the fields. Changing with every new object
   // made the columns new, and new columns draw every cell's content again: right after the grid opened (the screen
@@ -1510,6 +1605,16 @@ export function DataRegion({
         ? DRAFT_OPEN
         : pageAddress.openId
       : null;
+  // Hiding a column changes no list, so it is not part of the arrangement.
+  const arrangement = useMemo(
+    () => ({ filters, field: sortBy?.field, direction: sortBy?.direction, isGrouped }),
+    [filters, sortBy?.field, sortBy?.direction, isGrouped],
+  );
+  const walkIds = useWalkIds(
+    readingIds,
+    openRow !== null && rows.some((row) => row.id === openRow) ? openRow : null,
+    arrangement,
+  );
   const openRowRef = useRef<string | null>(null);
   const followingRef = useRef<string | null>(null);
   // A layout effect, so the row is current before any effect of the same render reads a selection (VP11-2); a move of
@@ -1828,6 +1933,7 @@ export function DataRegion({
                 value={
                   column.valueLabels ? columnCellText(column, info.getValue()) : info.getValue()
                 }
+                tone={column.valueTones?.[String(info.getValue())]}
                 transaction={row.transaction}
                 lockedReason={row.locked?.[column.field]}
                 editMode={editable ? editModeFor(column.kind) : undefined}
@@ -2086,20 +2192,25 @@ export function DataRegion({
   };
 
   // Closing the editor gives the keyboard back to the grid: the edited cell is still the selected cell, so arrows carry
-  // on from it; `next` moves on as Tab does.
-  const closeEditor = useCallback((move?: "next") => {
-    setEditing(null);
-    requestAnimationFrame(() => {
-      const viewport = document.querySelector<HTMLElement>(
-        `[data-slot="data-region-scroll-content"] [tabindex="0"]`,
-      );
-      viewport?.focus();
-      if (move === "next")
-        viewport?.dispatchEvent(
-          new globalThis.KeyboardEvent("keydown", { key: "Tab", bubbles: true }),
+  // on from it; `next` moves on as Tab does. An editor closes itself only (row NQ-B): one whose save is answered after
+  // it was left moves neither the editor open now nor the focus.
+  const closeEditor = useCallback(
+    (cell: OpenCell, move?: "next") => {
+      if (editingNow.current !== cell) return;
+      editCell(null);
+      requestAnimationFrame(() => {
+        const viewport = document.querySelector<HTMLElement>(
+          `[data-slot="data-region-scroll-content"] [tabindex="0"]`,
         );
-    });
-  }, []);
+        viewport?.focus();
+        if (move === "next")
+          viewport?.dispatchEvent(
+            new globalThis.KeyboardEvent("keydown", { key: "Tab", bubbles: true }),
+          );
+      });
+    },
+    [editCell],
+  );
 
   // The open record follows the selected row (VP11-2, AC-4, AC-5): a cell of another row, chosen by a click, an arrow or
   // Tab, moves the record there, in place in the address (Hỏi-1), through the panel's question when something is typed.
@@ -2300,13 +2411,17 @@ export function DataRegion({
     requestAnimationFrame(() => {
       const region = regionRef.current;
       if (!region) return;
+      const own =
+        field === undefined
+          ? region.querySelectorAll<HTMLElement>('[data-slot="column-filter"] :is(input, button)')
+          : region.querySelectorAll<HTMLElement>(
+              `th[data-col-id="${CSS.escape(field)}"] [data-slot="column-filter"] :is(input, button)`,
+            );
       const box = [
-        ...region.querySelectorAll<HTMLElement>(
-          field === undefined
-            ? '[data-slot="column-filter"] :is(input, button)'
-            : `th[data-col-id="${CSS.escape(field)}"] [data-slot="column-filter"] :is(input, button)`,
-        ),
+        ...own,
         ...region.querySelectorAll<HTMLElement>('[data-slot="phone-filter-button"]'),
+        // The column of a removed chip may be hidden (row BHH2): the first filter box then, never nothing.
+        ...region.querySelectorAll<HTMLElement>('[data-slot="column-filter"] :is(input, button)'),
         // A test DOM without layout has no checkVisibility: there every control counts as seen.
       ].find((el) => typeof el.checkVisibility !== "function" || el.checkVisibility());
       box?.focus();
@@ -2334,9 +2449,8 @@ export function DataRegion({
         }
       : undefined;
   // With no row left the no-match block offers «Xoá lọc» itself: the strip keeps its chips only, one button, not two.
-  const untold = toolbarFilter?.told
-    ? chips.filter((chip) => chip.field !== toolbarFilter.told)
-    : chips;
+  const told = new Set<string>([toolbarFilter?.told ?? []].flat());
+  const untold = chips.filter((chip) => !told.has(chip.field));
   const strip =
     untold.length > 0 || note ? (
       <FilterStrip
@@ -2551,12 +2665,18 @@ export function DataRegion({
                   `[data-slot="data-region-scroll-content"] td[data-cell-focused]`,
                 );
                 if (!anchor) return;
-                setEditing({
+                const field = request.columnId as FieldKey;
+                // Asked for the cell that is open already: its editor stays as it is.
+                const now = editingNow.current;
+                if (now?.rowId === request.rowId && now.field === field) return;
+                const cell: OpenCell = {
                   rowId: request.rowId,
-                  field: request.columnId as FieldKey,
+                  field,
                   initialText: request.initialText,
                   anchor,
-                });
+                  close: (move) => closeEditor(cell, move),
+                };
+                editCell(cell);
               }
             : undefined
         }
@@ -2591,14 +2711,17 @@ export function DataRegion({
                     )
                   }
                   label={cellEdit.label(row, editing.field)}
-                  onClose={() => closeEditor()}
+                  onClose={() => editing.close()}
                 >
-                  {cellEdit.render({
-                    row,
-                    field: editing.field,
-                    initialText: editing.initialText,
-                    close: closeEditor,
-                  })}
+                  {/* Keyed: a press may open another cell straight from this one, and its editor starts afresh. */}
+                  <Fragment key={`${editing.rowId}:${editing.field}`}>
+                    {cellEdit.render({
+                      row,
+                      field: editing.field,
+                      initialText: editing.initialText,
+                      close: editing.close,
+                    })}
+                  </Fragment>
                 </CellEditor>
               );
             })()
@@ -2620,7 +2743,13 @@ export function DataRegion({
               data-slot="region-toolbar"
               className="flex flex-wrap items-center gap-2 in-data-record-beside:flex-nowrap in-data-record-float:mr-(--record-float-clear)"
             >
-              <div className="mr-auto min-w-0">{toolbarFilter?.node}</div>
+              {toolbarFilter ? (
+                <div data-slot="toolbar-lead" className="@container/lead mr-auto min-w-0 flex-1">
+                  {toolbarFilter.node}
+                </div>
+              ) : (
+                <div className="mr-auto min-w-0" />
+              )}
               {shownHeadAction}
               <TouchTarget spill>
                 <ButtonGroup aria-label={GRID_COPY.sheet.look}>
@@ -2715,7 +2844,7 @@ export function DataRegion({
         record.address ? (
           <PanelFor
             rows={rows}
-            ids={readingIds}
+            ids={walkIds}
             record={record}
             openId={record.address.openId}
             navigate={controlledNavigate}
@@ -2724,7 +2853,7 @@ export function DataRegion({
         ) : (
           <AddressedPanel
             rows={rows}
-            ids={readingIds}
+            ids={walkIds}
             record={record}
             address={pageAddress}
             onReady={onAddressReady}
@@ -2841,8 +2970,12 @@ export {
   draftHref,
   closeRecordAddress,
   openDraftAddress,
+  leaveOpenRecord,
   openRecordAddress,
+  openRecordAsked,
+  openSavedRecordAddress,
   openSeededDraftAddress,
+  recordIdIn,
   seededDraftHref,
   useDraftSeed,
   useLeaveAsk,

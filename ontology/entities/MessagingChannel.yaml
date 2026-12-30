@@ -26,6 +26,11 @@ properties:
   stateAt: { type: datetime, required: true, display: datetime }
   lastMessageAt: { type: datetime, display: datetime }
   serviceSeenAt: { type: datetime, display: none }
+  firstConnectedAt: { type: datetime, display: none }
+  accountChangedAt:
+    type: datetime
+    display: none
+    description: When another Zalo number first took the place of the first one; infinity when none did, empty is read as changed.
 
 rules:
   - id: one-channel-per-company
@@ -77,6 +82,8 @@ not_set:
       stateAt,
       lastMessageAt,
       serviceSeenAt,
+      firstConnectedAt,
+      accountChangedAt,
     ]
 
 # Lifecycle on the screens that show it (row 1t). There is no separate edit: scanning again renews the session or puts

@@ -1,0 +1,27 @@
+{
+  "id": "chosen-company-layer-5",
+  "kind": "chosen",
+  "item": "chosen:company-layer",
+  "choices": [
+    {
+      "kind": "actions",
+      "what": "Gán dự án cho căn chờ khớp xong chỉ bỏ dấu tích của các căn đã gửi; dấu tích đặt thêm trong lúc chờ ở lại.",
+      "where": "src/modules/company-config/ui/assign-project.tsx:110",
+      "basis": "AC-11 của NQ-B; sổ quyết định của NQ-B, dòng 101"
+    },
+    {
+      "kind": "actions",
+      "what": "Trường riêng: tên từng lưu một lần không còn được coi là đang có khi danh sách đã đọc lại sau lần lưu ấy, nên gõ lại đúng tên ấy vẫn được gửi.",
+      "where": "src/modules/company-config/ui/layer-dialogs.tsx:293",
+      "basis": "AC-11 của NQ-B, dòng 4; sổ quyết định của NQ-B, dòng 101"
+    },
+    {
+      "kind": "rules",
+      "what": "Không viết câu chữ mới nào ở lần đổi này: các câu báo và câu hỏi đều là câu có sẵn, chỉ hiện ở thêm một lúc. Vì vậy không dùng ux-copy; chưa ai soi ảnh, máy này không chạy máy chủ thử.",
+      "where": "src/modules/company-config/ui/assign-project.tsx:110",
+      "basis": "decision:plug-content"
+    }
+  ],
+  "chosen_on": "2026-12-26",
+  "filed": "17b133f2eb50ddc4"
+}

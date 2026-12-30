@@ -1,0 +1,52 @@
+schema_version: 1
+feature_slug: nang-goi-lo-hong
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: script
+    cmd: node _acceptance/nang-goi-lo-hong/rang/do.mjs canh-bao
+    paths: ["package.json", "package-lock.json", "services/zalo/package-lock.json", "_acceptance/nang-goi-lo-hong/rang/**"]
+    expected: "exit 0; 'E1: bản cũ có cảnh báo ở cả ba gói (<n> cảnh báo)', ít nhất một ở mỗi gói (đối chứng: vite 8.3.6, cross-spawn 7.0.6, minimatch 10.2.6; gói nào im thì exit 1), rồi 'E1: gốc kho không còn cảnh báo nào' và 'E1: services/zalo không còn cảnh báo nào'. npm không trả lời thì exit 2, không tính là sạch"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2
+    criterion: AC-2
+    executor: script
+    cmd: node _acceptance/nang-goi-lo-hong/rang/do.mjs goi
+    paths: ["package.json", "package-lock.json", "_acceptance/nang-goi-lo-hong/rang/**"]
+    expected: "exit 0; 'E2: <n> mục của bộ khoá khớp bản đã cài, ba gói ở bản đã vá, 4 lần đổi sai đều bị gọi tên' rồi 'E2: đúng 46 mục đổi như bảng, đều là gói phát triển, tệp kiểu dùng chung giữ nguyên'. Lần đổi sai viết sẵn: lên bản lớn ngoài bảng, không đổi, gói ngoài bảng, gói của sản phẩm chạy thật; lần nào lọt thì exit 1. Bản đã cài khác bộ khoá thì exit 1 với 'is installed at …, the lockfile says …'; không đọc được nhánh chính thì exit 2. Sau khi gộp, dòng cuối là 'E2: hàng đã vào nhánh chính'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3
+    criterion: AC-3
+    executor: script
+    cmd: node _acceptance/nang-goi-lo-hong/rang/do.mjs luat
+    paths: ["package-lock.json", "eslint.config.js", "_acceptance/nang-goi-lo-hong/rang/**"]
+    expected: "exit 0; 'E3: <n> tệp nhận đúng luật ở sáu nhóm (<sáu số>), eslint . mở đủ <m> tệp, <d> tệp bỏ qua đúng chỗ', mọi số lớn hơn 0. Mỗi tệp hỏi ESLint rồi so với bộ khớp mẫu của Node, là một bản khác của cùng phép khớp; lệch một tệp thì exit 1, nêu tệp và luật; tệp mà eslint . không mở thì exit 1 với 'eslint . never opens it'. Chiều đỏ: kiểu viết thẳng trong thẻ, cài sẵn ở một tệp màn hình, phải bị báo"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E4
+    criterion: AC-4
+    executor: script
+    cmd: node _acceptance/nang-goi-lo-hong/rang/do.mjs cai
+    paths: ["package-lock.json", "components.json", "_acceptance/nang-goi-lo-hong/rang/**"]
+    expected: "exit 0; 'E4: bộ cài thành phần ghi tệp, đổi đường nhập và thêm màu như trước, không hỏi ra mạng'. Kho thành phần là máy chủ giả tại chỗ; mọi địa chỉ khác bị chặn và nêu tên, có thì exit 1. Thiếu tệp, đường nhập còn viết kiểu kho gốc, hay trang kiểu không có màu thì exit 1, nêu đúng phần thiếu"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E5
+    criterion: AC-5
+    executor: script
+    cmd: config:executors.script.check
+    paths: ["package.json", "package-lock.json"]
+    expected: "exit 0; trọn make check xanh với gói mới"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E6
+    criterion: AC-5
+    executor: script
+    cmd: config:executors.script.build
+    paths: ["package.json", "package-lock.json"]
+    expected: "exit 0; dựng xong bản chạy thật"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E7
+    criterion: AC-6
+    executor: script
+    cmd: config:executors.script.e2e
+    paths: ["package.json", "package-lock.json"]
+    expected: "exit 0; trọn bộ bài trình duyệt ở bốn khổ màn hình, 0 failed, với gói mới đã cài (E2 của cùng lượt chứng bản đã cài)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]

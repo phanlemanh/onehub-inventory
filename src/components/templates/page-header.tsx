@@ -27,7 +27,7 @@ export function PageHeader({ title, action }: { title: string; action?: ReactNod
         {action ? (
           <div data-slot="page-header-action">
             {/* 44 px to touch on a phone (VP12 keeper, row VP13); the button keeps its look. */}
-            <TouchTarget phoneOnly>
+            <TouchTarget phoneOnly lead>
               <span className="inline-flex items-center gap-2">{action}</span>
             </TouchTarget>
           </div>

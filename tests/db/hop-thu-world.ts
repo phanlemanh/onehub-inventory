@@ -139,6 +139,7 @@ export async function pass(w: World, seconds: number): Promise<void> {
     conversations: "started_at last_entry_at phone_changed_at",
     conversation_entries: "wrote_at arrived_at",
     messaging_tasks: "placed_at granted_at ended_at",
+    messaging_relations: "found_at looked_at invited_at confirmed_at",
   };
   for (const [table, columns] of Object.entries(tables))
     await w.db.owner.query(
@@ -189,11 +190,11 @@ export const phones = (w: World, id: string, some: string[]) =>
   );
 
 /** The team lead merges one contact into another. */
-export const mergeContacts = (w: World, from: string, into: string) =>
-  as(w, "TL", (c) =>
+export const mergeContacts = (w: World, from: string, into: string, who: Person = "TL") =>
+  as(w, who, (c) =>
     c.query(
       "update contacts set merged_into = $2, removed_at = now(), removed_by = $3, updated_by = $3, version = version + 1 where id = $1",
-      [from, into, w.id.TL],
+      [from, into, w.id[who]],
     ),
   );
 
@@ -290,8 +291,13 @@ export const place = async (
     company,
   );
 };
-export const lookUp = (w: World, who: Person, phone: string, more: object = {}) =>
-  place(w, who, { kind: "find-user", phone, ...more });
+export const lookUp = (
+  w: World,
+  who: Person,
+  phone: string,
+  more: object = {},
+  company: Company = "A",
+) => place(w, who, { kind: "find-user", phone, ...more }, company);
 export const send = (w: World, who: Person, conversationId: string, text: string, more = {}) =>
   place(w, who, { kind: "send-text", conversationId, text, ...more });
 
@@ -388,4 +394,99 @@ export async function outcome(run: Promise<{ rowCount: number | null }>): Promis
   } catch (err) {
     return code(err);
   }
+}
+
+// Row ZL-4 (migration 073): what is known of an owner on Zalo, and who invited them.
+export const ABLE = { can: [...CAN, "ask-friend" as const] };
+export const GREETING = "Chào anh/chị, em bên [Sàn A].";
+export const invite = (
+  w: World,
+  who: Person,
+  conversationId: string,
+  more: object = {},
+  company: Company = "A",
+) => place(w, who, { kind: "ask-friend", conversationId, greeting: GREETING, ...more }, company);
+
+/** The service does a task, and still knows how to invite afterwards. */
+export async function settle(
+  w: World,
+  taskId: string,
+  result: Parameters<typeof carryOut>[2],
+): Promise<void> {
+  await carryOut(w, taskId, result);
+  await poll(w, ABLE);
+}
+export const nobody = { outcome: "done", kind: "find-user", found: false } as const;
+export const saw = (user: string, relation: "friend" | "asked" | "asked-us" | "none" | "unknown") =>
+  ({ outcome: "done", kind: "find-user", found: true, user, relation }) as const;
+
+/** Someone looks an owner up as the block of a person does, and reads how it ended unless said. */
+export async function look(
+  w: World,
+  who: Person,
+  contactId: string | undefined,
+  phone: string,
+  result: typeof nobody | ReturnType<typeof saw>,
+  { read = true } = {},
+): Promise<string> {
+  const { taskId } = await lookUp(w, who, phone, { contactId, card: true });
+  await settle(w, taskId, result);
+  if (read) await readTask(w, who, taskId);
+  return taskId;
+}
+
+export type Relation = Record<string, unknown> & { conversation_id: string | null };
+/** What is known of the person of a conversation, or of a contact nobody was tied to. */
+export const relationOf = (w: World, id: string) =>
+  one<Relation | undefined>(
+    w,
+    "select * from messaging_relations where conversation_id = $1 or contact_id = $1",
+    [id],
+  );
+
+const versionOf = async (w: World, id: string) =>
+  (await one<{ version: number }>(w, "select version from contacts where id = $1", [id])).version;
+/** The team lead empties a contact. */
+export async function eraseContact(w: World, id: string): Promise<void> {
+  const version = await versionOf(w, id);
+  const done = await as(w, "TL", async (c) => {
+    // As the door does: whoever holds a conversation of this person is marked first, in the same transaction.
+    await c.query("select app.mark_same_number_for_erase($1, null, current_date - 1)", [id]);
+    return c.query("select code from app.erase_contact($1, $2, current_date - 1)", [id, version]);
+  });
+  expect(done.rows).toEqual([{ code: "ok" }]);
+}
+/** The team lead removes a contact from the brokerage. That it owns no unit is a rule of the contacts door, not asked here. */
+export const removeContact = (w: World, id: string) =>
+  as(w, "TL", (c) =>
+    c.query(
+      "update contacts set removed_at = now(), removed_by = $2, updated_by = $2, version = version + 1 where id = $1",
+      [id, w.id.TL],
+    ),
+  );
+export const linkFound = (
+  w: World,
+  who: Person,
+  taskId: string,
+  contactId: string,
+  company: Company = "A",
+) =>
+  as(
+    w,
+    who,
+    async (c) =>
+      (
+        (await c.query("select app.messaging_link_found($1, $2) as r", [taskId, contactId]))
+          .rows[0] as { r: string }
+      ).r,
+    company,
+  );
+export const DAY = 86_400;
+
+/** Rewrites a function in this world's own database, to see a measure go red. The edit must change it. */
+export async function rewrite(w: World, name: string, edit: (body: string) => string) {
+  const { d } = await one<{ d: string }>(w, "select pg_get_functiondef($1::regproc) as d", [name]);
+  const after = edit(d);
+  expect(after, name).not.toBe(d);
+  await w.db.owner.query(after);
 }
