@@ -5,9 +5,11 @@ slug: khoi-an-giu-toi-het-ca
 owner: Manh Phan
 risk_tier: T2
 surfaces: [tests]
-status: draft
+status: implemented
 approved_by:
 approved_at:
+veto_state: mo
+veto_opened_at: 2026-12-31T14:15:00Z
 ---
 
 # Acceptance Contract: khoi-an-giu-toi-het-ca
