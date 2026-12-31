@@ -328,6 +328,8 @@ test("pictures for E8: writing, stopped half way, undoing", async ({ page }, inf
   // From the top of the page: scrolled, the bar with the search is drawn over the middle of a long picture.
   const shot = async (name: string) => {
     await page.evaluate(() => window.scrollTo(0, 0));
+    // Off the button that was pressed, or its colour under the mouse is in some of the pictures.
+    await page.mouse.move(0, 0);
     await chupAnh(page, { path: join(folder!, `e8-${name}-${width}.png`), fullPage: true });
   };
   /** The page is no wider than its window, and the main button stands where it stood. */

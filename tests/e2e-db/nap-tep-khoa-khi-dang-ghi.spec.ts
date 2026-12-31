@@ -165,6 +165,12 @@ test("a batch that fails is written again on the import that was opened", async 
   const { world, context, page } = await start(browser, info, "kd");
   const list = codes(world, "D", ROWS);
   await toPreview(page, "a.csv", list);
+  // Asked of the screen too: the server refuses a second opening once the numbers of the preview no longer hold.
+  let opened = 0;
+  page.on("request", (request) => {
+    if (request.method() === "POST" && new URL(request.url()).pathname === "/api/v1/imports")
+      opened += 1;
+  });
   let isBroken = true;
   await page.route(BATCHES, (route) => {
     const { batchNo } = route.request().postDataJSON() as { batchNo: number };
@@ -182,6 +188,7 @@ test("a batch that fails is written again on the import that was opened", async 
   await expect(page.locator('[data-state="xong"], [data-state^="banner-"]')).toBeVisible({
     timeout: 90_000,
   });
+  expect(opened, TWICE).toBe(1);
   expect(await runs(world, "a.csv"), TWICE).toHaveLength(1);
   await expect(page.getByText(C.done(ROWS))).toBeVisible();
   expect(await openOn(world, list)).toEqual({ listings: ROWS, units: ROWS });
