@@ -121,6 +121,16 @@ function clear(when: string, leave: Box, pressed: readonly Box[]) {
     .map((b) => b.text);
   expect(under, `${when}: «Thôi» stands where a save was pressed`).toEqual([]);
 }
+/**
+ * What becomes of each save, one after another, and whether its far-off price is asked about first. Row mot-lan-luu-mot-dong:
+ * pressed again after the network was lost it goes at once, the same call over the same price. A refusal keeps nothing, so the
+ * press after it is a new one and is asked about again.
+ */
+const SAVES = [
+  { kind: "lost", asks: true },
+  { kind: "refused", asks: false },
+  { kind: "refused", asks: true },
+] as const;
 
 test.describe("nut-luu-dung-cho", () => {
   test.beforeEach(({ page }, info) => slowed(page, info));
@@ -163,14 +173,13 @@ test.describe("nut-luu-dung-cho", () => {
       };
 
       await look("before the first press");
-      for (const [kind, isLost] of [
-        ["lost", true],
-        ["refused", false],
-      ] as const) {
-        lost = isLost;
+      for (const { kind, asks } of SAVES) {
+        lost = kind === "lost";
         await press();
-        expect(await look("asked about the price")).toBe(CALL_COPY.confirmPrice);
-        await press();
+        if (asks) {
+          expect(await look("asked about the price")).toBe(CALL_COPY.confirmPrice);
+          await press();
+        }
         expect(await look("being saved")).toBe(CALL_COPY.busy);
         answer();
         await expect(page.locator("[data-slot=call-problem]")).toBeVisible();
@@ -441,17 +450,16 @@ test.describe("nut-luu-dung-cho", () => {
       );
     };
     await look("before the first press");
-    for (const [kind, isLost] of [
-      ["lost", true],
-      ["refused", false],
-    ] as const) {
-      lost = isLost;
+    for (const { kind, asks } of SAVES) {
+      lost = kind === "lost";
       await readFirst(page);
       await save.click();
-      await expect(confirm).toBeVisible();
-      await look("asked about the price", "confirm");
-      await readFirst(page);
-      await confirm.click();
+      if (asks) {
+        await expect(confirm).toBeVisible();
+        await look("asked about the price", "confirm");
+        await readFirst(page);
+        await confirm.click();
+      }
       await expect(save).toHaveText(CALL_COPY.busy);
       await look("being saved");
       answer();

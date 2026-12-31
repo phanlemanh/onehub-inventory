@@ -21,13 +21,32 @@ export interface RecordedCall {
 export async function recordOwnerCall(
   c: Queryable,
   listingId: string,
-  call: { outcome: OwnerCallOutcome; note: string | null; source?: OwnerCallSource },
+  /**
+   * `source`: where it was heard, a phone call unless said (row ZL-6). `requestKey`: the key of the press that saves it
+   * (owner-call-once.ts); absent, the call names no press. `leftVersion`: the version the listing stands at with it;
+   * absent, the call is only noted, or was read in the owner's message.
+   */
+  call: {
+    outcome: OwnerCallOutcome;
+    note: string | null;
+    source?: OwnerCallSource;
+    requestKey?: string | undefined;
+    leftVersion?: number;
+  },
 ): Promise<RecordedCall> {
   const { rows } = await c.query(
-    `insert into owner_calls (company_id, listing_id, outcome, note, source, caller_user_id, caller_roles)
-     values (app.current_company_id(), $1, $2, $3, $4, current_setting('app.user_id')::uuid, app.member_roles())
+    `insert into owner_calls (company_id, listing_id, outcome, note, source, caller_user_id, caller_roles, request_key,
+                              left_version)
+     values (app.current_company_id(), $1, $2, $3, $4, current_setting('app.user_id')::uuid, app.member_roles(), $5, $6)
      returning id::text as id, called_at`,
-    [listingId, call.outcome, call.note, call.source ?? "Call"],
+    [
+      listingId,
+      call.outcome,
+      call.note,
+      call.source ?? "Call",
+      call.requestKey ?? null,
+      call.leftVersion ?? null,
+    ],
   );
   const row = rows[0] as { id: string; called_at: Date | string };
   return { id: row.id, calledAt: new Date(row.called_at).toISOString() };

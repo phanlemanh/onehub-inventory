@@ -933,6 +933,10 @@ export interface OwnerCall {
   callerRoles: Record<string, unknown> | unknown[];
   /** ISO datetime */
   calledAt: string;
+  /** The key of the press that saved the call: a hash of the press's own code with the person, the listing and all the call said. Unique in the company. Absent on a call saved before row mot-lan-luu-mot-dong, or by a request that named no press. Never shown and never returned. */
+  requestKey?: string;
+  /** The version of the listing the call left. Absent on a call that is only noted, and on one saved before row mot-lan-luu-mot-dong. Tells a change the person's own calls made from a change of somebody else. */
+  leftVersion?: number;
 }
 
 /** One time the owner of a listing named the lowest price they would sell at, taken as the net to the seller, with the day they said it, the person who recorded it and the call that recorded it (row 14b). Saved only with an owner call, in the same transaction. Not the listing's price and not a price the company proposes: it changes no value of the listing. A source-layer fact: read only by those who may see the owner's phone of the listing, never leaves the company, never kept on the device. */
