@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "slug": "gui-can-qua-zalo-cua-san",
-  "ghi_luc": "2026-12-30T22:22:59Z",
-  "vong_cham": 3,
+  "ghi_luc": "2026-12-31T15:17:17Z",
+  "vong_cham": 4,
   "luot": [
     {
       "vong": 1,
@@ -24,6 +24,11 @@
     {
       "vong": 3,
       "verdict": "PENDING-JUDGMENT",
+      "tang": []
+    },
+    {
+      "vong": 4,
+      "verdict": "PASS",
       "tang": []
     }
   ],
@@ -65,18 +70,18 @@
   "chua_phan": [],
   "thuoc_vat": {
     "vat": [
-      3452,
-      220
+      3527,
+      222
     ],
     "thuoc": [
-      577,
+      605,
       21
     ],
     "nhat": 0
   },
   "gio_may": {
-    "gio_may": 112.62,
-    "gio_cho": 15.82,
-    "phan_tram_tuan": 118.22
+    "gio_may": 125.54,
+    "gio_cho": 19.81,
+    "phan_tram_tuan": 163.31
   }
 }

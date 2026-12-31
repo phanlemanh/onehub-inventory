@@ -1,19 +1,17 @@
 ---
 schema_version: 2
 feature_slug: gui-can-qua-zalo-cua-san
-verdict: PENDING-JUDGMENT
+verdict: PASS
 failed_evals: []
 reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 56a87022554e37bc5fdd631d3c41df1c2d422aaf
+verified_commit: d5b13fb8b6e925c2f5f4861c9a3a12303d0fd1d5
 human_signoff:
 ---
 
 # Evidence Report: gui-can-qua-zalo-cua-san
-
-còn 2 mục trong hợp đồng chưa định đoạt — người quyết ở Cổng Bằng chứng
 
 | Eval | Criterion | Executor | Verdict |
 |---|---|---|---|
@@ -29,150 +27,138 @@ còn 2 mục trong hợp đồng chưa định đoạt — người quyết ở 
 | E10 | AC-10 | script | PASS |
 | E9U | AC-9 | ui-check | PASS |
 | E11 | AC-9 | script | PASS (mang từ vòng 2) |
-| E12 | AC-9 | script | PASS (mang từ vòng 2) |
+| E12 | AC-9 | script | PASS |
 
-Bảng này chỉ ghi kết quả của phép đo. Kết luận chung là PENDING-JUDGMENT, người quyết ở Cổng 2. Rà soát còn 2 mục trong hợp đồng (AC-9, cùng một gốc) mà phép đo không bắt được: sổ màn «Đã gửi» (`design/screens/sent.yaml`) chưa khai đủ trạng thái của bảng đã duyệt, và bài kiểm tương ứng chỉ đọc các dòng của màn Bảng hàng. Chi tiết ở review-findings.md.
+Rà soát vòng 4 không còn mục nào trong hợp đồng. E9U ghi vài chỗ dáng khác ảnh đã duyệt, người ký nên xem: «Đã gửi» ở khổ 360 là lưới cuộn ngang, ảnh duyệt vẽ dạng thẻ; hồ sơ một lần gửi và nhãn mã căn khác ở chi tiết.
 
 ## Evidence
 
 - eval: E1
-  run_id: r3-l1-1-20261230200505
+  run_id: br2ibm2p6
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/gui-can-qua-zalo-cua-san/rang/chay.sh
-  verified_at: 2026-12-30T20:05:05Z
+  verified_at: 2026-12-31T13:04:18Z
   output: |
     may-phu-xuat-xu: Mini M6-01 phu-2
     __EXIT=0
 
 - eval: E2
-  run_id: minted-gui-can-qua-zalo-cua-san-E2-r3
+  run_id: minted-gui-can-qua-zalo-cua-san-E2-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/gui-can-qua-zalo-cua-san/rang/chay.sh
-  verified_at: 2026-12-30T20:05:05Z
+  verified_at: 2026-12-31T13:04:18Z
   output: |
     may-phu-xuat-xu: Mini M6-01 phu-2
     __EXIT=0
 
 - eval: E3
-  run_id: minted-gui-can-qua-zalo-cua-san-E3-r3
+  run_id: r4-l3-1-20261231130418
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/gui-can-qua-zalo-cua-san/rang/chay.sh
-  verified_at: 2026-12-30T20:05:05Z
+  verified_at: 2026-12-31T13:04:18Z
   output: |
     may-phu-xuat-xu: Mini M6-01 phu-2
     __EXIT=0
 
 - eval: E4
-  run_id: r3-l4-1-20261230200505
+  run_id: minted-gui-can-qua-zalo-cua-san-E4-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/gui-can-qua-zalo-cua-san/rang/chay.sh
-  verified_at: 2026-12-30T20:05:05Z
+  verified_at: 2026-12-31T13:04:18Z
   output: |
     may-phu-xuat-xu: Mini M6-01 phu-2
     __EXIT=0
 
 - eval: E5
-  run_id: bmmd20n2i
+  run_id: minted-gui-can-qua-zalo-cua-san-E5-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/gui-can-qua-zalo-cua-san/rang/chay.sh
-  verified_at: 2026-12-30T20:05:05Z
+  verified_at: 2026-12-31T13:04:18Z
   output: |
-    Tests  35 passed (35)
-    Tests  10 passed (10)
-    2 passed (27.0s)
     may-phu-xuat-xu: Mini M6-01 phu-2
     __EXIT=0
-  note: các dòng «E5 ...: red with «...»» trong nhật ký là kết quả của các phép phá cố ý (chiều đỏ của phép đo), đã mở nhật ký r3-l5-1-20261230200505.log để đối chiếu.
 
 - eval: E6
-  run_id: minted-gui-can-qua-zalo-cua-san-E6-r3
+  run_id: minted-gui-can-qua-zalo-cua-san-E6-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/gui-can-qua-zalo-cua-san/rang/chay.sh
-  verified_at: 2026-12-30T20:05:05Z
+  verified_at: 2026-12-31T13:04:18Z
   output: |
     may-phu-xuat-xu: Mini M6-01 phu-2
     __EXIT=0
 
 - eval: E7
-  run_id: r3-l7-1-20261230200505
+  run_id: minted-gui-can-qua-zalo-cua-san-E7-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/gui-can-qua-zalo-cua-san/rang/chay.sh
-  verified_at: 2026-12-30T20:05:05Z
+  verified_at: 2026-12-31T13:04:18Z
   output: |
     may-phu-xuat-xu: Mini M6-01 phu-2
     __EXIT=0
 
 - eval: E8
-  run_id: r3-l8-1-20261230200505
+  run_id: minted-gui-can-qua-zalo-cua-san-E8-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/gui-can-qua-zalo-cua-san/rang/chay.sh
-  verified_at: 2026-12-30T20:05:05Z
+  verified_at: 2026-12-31T13:04:18Z
   output: |
-    Tests  248 passed (248)
-    Tests  313 passed (313)
-    3 passed (53.7s)
     may-phu-xuat-xu: Mini M6-01 phu-2
     __EXIT=0
-  note: các dòng AssertionError ở đuôi nhật ký thuộc những dòng «E8 ...: red with «...»», tức kết quả của các phép phá cố ý (chiều đỏ của phép đo), đã mở nhật ký r3-l8-1-20261230200505.log để đối chiếu.
 
 - eval: E9
-  run_id: r3-l9-1-20261230200505
+  run_id: r4-l9-1-20261231130418
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/gui-can-qua-zalo-cua-san/rang/chay.sh
-  verified_at: 2026-12-30T20:05:05Z
+  verified_at: 2026-12-31T13:04:18Z
   output: |
     may-phu-xuat-xu: Mini M6-01 phu-2
     __EXIT=0
 
 - eval: E10
-  run_id: minted-gui-can-qua-zalo-cua-san-E10-r3
+  run_id: minted-gui-can-qua-zalo-cua-san-E10-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/gui-can-qua-zalo-cua-san/rang/chay.sh
-  verified_at: 2026-12-30T20:05:05Z
+  verified_at: 2026-12-31T13:04:18Z
   output: |
     may-phu-xuat-xu: Mini M6-01 phu-2
     __EXIT=0
 
 - eval: E9U
-  run_id: 20261230200505
+  run_id: 20261231130418
   exit_code: 0
   baseline: n-a
   verifier: config:executors.ui-check
-  verified_at: 2026-12-30T20:05:05Z
+  verified_at: 2026-12-31T13:04:18Z
   screenshot: evidence/E9U-step1.png
   observed: |
-    Đã mở bằng Read cả 27 frame vừa chụp (commit 56a870225) và các ảnh duyệt để đối chiếu.
-
-    step1 và step2-1440 (sáng): ngăn «Gửi cho khách · 3 căn», thứ tự là Gửi qua (Zalo của sàn đang chọn | Chép hoặc chia sẻ), Gửi cho ai [Tên] M, nút «Lưu khách mới», thẻ người «Đã là bạn với Zalo của sàn.», Lời nhắn, «Khách sẽ nhận» (dòng «Một tin. Mã căn không gửi đi.», ba nhãn 1101, 0703, 0901, một khối tin đánh số 1, 2...). Chân ngăn có câu «Gửi từ Zalo của sàn, khách không thấy tên bạn. Tin này chưa có ảnh.» và nút xanh «Gửi 3 căn cho [Tên] M». Khớp ảnh ngan-san-sang-1440 về thứ tự và chỗ. Khác: có thêm nút «Lưu khách mới»; nhãn căn không kèm toà.
-    step2-1440-dark: cùng bố cục, nền tối, chữ đọc được, khớp ảnh -toi.
-    step2-360 và step2-360-dark: ngăn chiếm trọn màn, cùng thứ tự, «Gửi» ghim đáy trong khung nhìn; khối tin cuộn dưới chân ngăn, không chữ nào bị cắt ngang khung. Người xem thấy rõ đây là một tin.
-
-    step3-1440, -360 và hai bản tối: khối «Lưu khách mới» nằm ngay dưới ô «Gửi cho ai», trên «Lời nhắn», gồm tên, số, Người mua hay Người thuê, «Lưu», «Thôi»; chân ngăn «Chọn khách để gửi.». Cùng thứ tự với ảnh ngan-luu-khach. Khác: có nhãn trường «Tên liên hệ», «Số liên hệ», «Loại liên hệ»; ở 360 «Người thuê» xuống dòng dưới «Người mua» (không bị cắt).
-
-    step4-ready-1440 (sáng, tối): lưới đủ sáu cột Khách, Kết quả, Khách trả lời, Gửi lúc, Số căn, Người gửi, thêm cột «#»; thứ tự cột khớp ảnh da-gui-1440.
-    step4-ready-360 (sáng, tối): lưới cuộn ngang, chỉ thấy #, Khách, một phần Kết quả (nhãn «Đã chuyển» nằm ở mép cuộn); tên dài có dấu ba chấm. Ảnh da-gui-360 đã duyệt vẽ dạng thẻ; ảnh này không nằm trong inputs của eval.
-    step4-record-1440 và -360 (sáng, tối, Khách 05, 10 căn): ngăn hồ sơ có sáu trường, «Tin đã gửi» nguyên văn, nút «Mở cuộc trò chuyện» ở chân; phần căn nằm dưới nếp cuộn.
-    record một-căn-đổi (1440, 360): «Chưa đi: căn 1303 vừa đổi.» + «Soạn lại», «Tin chưa đi», rồi «Căn trong tin» với Căn 1: 1101, Căn 2: 1303, rồi nút ở chân.
-    record không-rõ (1440, 360): câu «Chưa rõ tin đã đi chưa...», tin, «Căn trong tin» (ở 1440 thấy đầu phần này, ở 360 nằm dưới nếp cuộn).
-    record Zalo-từ-chối (1440, 360): «Chưa đi: Zalo từ chối tin này.», tin, nút ở chân.
-    Thứ tự tin, căn, nút khớp ảnh da-gui-mo-1440; phần đầu hồ sơ là danh sách trường thay cho một dòng tóm tắt.
-
-    step5 (Đầu chủ, 1440 và 360, sáng và tối): ngăn «Gửi cho khách · 1 căn» chỉ có «Căn sẽ gửi (1)», thẻ căn, «Chép chữ», Lời nhắn, «Chép tất cả». Không có «Gửi qua», không có lối Zalo, không có «Gửi cho ai».
-  network_observed: n-a (driver)
+    Đã mở bằng Read từng frame và đối chiếu ảnh duyệt.
+    step1 (ngăn sẵn sàng 1440): thứ tự tiêu đề «Gửi cho khách · 3 căn», «Gửi qua» (Zalo của sàn | Chép hoặc chia sẻ), «Gửi cho ai», dòng «[Tên] M – Đã là bạn», «Lời nhắn», «Khách sẽ nhận» với «Một tin. Mã căn không gửi đi.», chip từng căn, một khối tin; chân ngăn là câu chú và nút «Gửi 3 căn cho [Tên] M». Thứ tự và chỗ khớp ảnh duyệt.
+    Khác ảnh duyệt ở step1: thẻ «Gửi qua» là dạng phân đoạn thay vì gạch chân; có thêm nút «Lưu khách mới» dưới ô chọn; chip ghi «1101/0703/0901», không có tiền tố toà như «S1.03-0703».
+    step2 (360): cùng thứ tự; «Gửi» ở đáy, trong tầm nhìn; phần tin cuộn dưới chân ngăn; không có chữ bị cắt ngang.
+    step3, step4 (tối, 1440 và 360): cùng bố cục, chữ đọc được.
+    step5 (Lưu khách mới 1440): khối nằm ngay dưới ô chọn: tên, số, Người mua/Người thuê, Lưu, Thôi; chân «Chọn khách để gửi.». Thứ tự khớp ảnh duyệt; khác là có nhãn «Tên liên hệ/Số liên hệ/Loại liên hệ» và nút chọn thay ô radio; trạng thái mẫu 1 căn.
+    step6 (360): như step5; «Người thuê» xuống dòng dưới «Người mua»; phần dưới cuộn.
+    step7 (Đã gửi 1440): sáu cột Khách, Kết quả, Khách trả lời, Gửi lúc, Số căn, Người gửi đúng thứ tự ảnh duyệt, thêm cột # và nút «Gửi căn». Tên dài ở dòng 3 rút bằng «...» (cách ô lưới thường làm).
+    step8 (Đã gửi 360): lưới cuộn ngang, không phải thẻ xếp dọc như ảnh da-gui-360; cột Kết quả nằm một phần ngoài mép. Ảnh 360 này không nằm trong inputs của eval.
+    step9, step10 (mở một dòng): sáu trường, «Tin đã gửi» nguyên văn, chân «Mở cuộc trò chuyện». Ảnh duyệt dùng một dòng tóm tắt và tiêu đề «Khách đã nhận».
+    step13, step14 (cuộn tới cuối, 1440 và 360): mục «Căn trong tin» đứng sau tin, trước nút, liệt kê «Căn 1: 1603» tới «Căn 10: 1606» dạng liên kết gạch chân (ảnh duyệt: hàng có viền, «Mở hồ sơ ›»). Huy hiệu «N» góc dưới phải là chỉ báo của dev server tôi tự chạy.
+    step11, step12 (Đầu chủ 1440, 360): ngăn «Căn sẽ gửi (1)», «Chép chữ», lời nhắn, «Chép tất cả»; không có «Gửi qua», không lối Zalo.
+    Kết luận: thứ tự và chỗ các phần đúng, người xem hiểu đây là một tin, Đầu chủ không thấy lối Zalo; các khác biệt nêu trên là về dáng chi tiết.
+  network_observed: no-app-traffic
   output: |
-    Dev server 127.0.0.1:3470: không start, vì steps dùng ảnh do chay.sh anh tạo (Playwright tự dựng server riêng); không có server nào ở 3470. Không đọc được network (driver chụp bằng Playwright script).
-    Đăng nhập: các bước «Đăng nhập Đầu khách/Đầu chủ» được thực hiện bằng ?role= trên sàn mẫu, đúng như step 1 chỉ định xem trên các ảnh ấy.
-    Frames đã lưu (thư mục .acceptance-runs/gui-can-qua-zalo-cua-san/s4-ui/20261230200505/): E9U-step1.png; E9U-step2-{1440,360}[-dark].png; E9U-step3-{1440,360}[-dark].png; E9U-step4-ready-{1440,360}[-dark].png; E9U-step4-record-{1440,360}[-dark].png; E9U-step4-record-{một-căn-đổi,không-rõ,Zalo-từ-chối}-{1440,360}.png; E9U-step5-{1440,360}[-dark].png; log E9U-anh-run.log. git status sạch sau lượt chạy.
+    8. Sau khi chạy git status sạch.
+    Evidence: E9U-step1.png (ready 1440), step2 (ready 360), step3 (ready 1440 tối), step4 (ready 360 tối), step5 (save 1440), step6 (save 360), step7 (sent 1440), step8 (sent 360), step9 (record 1440), step10 (record 360), step11 (list agent 1440), step12 (list agent 360), step13 (Căn trong tin 1440), step14 (Căn trong tin 360), E9U-network.txt. Tất cả trong .acceptance-runs/gui-can-qua-zalo-cua-san/s4-ui/20261231130418/.
+    Ghi chú cho người duyệt: (a) Đã gửi ở 360 là lưới cuộn ngang, ảnh duyệt da-gui-360 là thẻ; bề rộng cột đã ghi trong design-pass là việc chủ kho quyết ở thẻ ký. (b) Hồ sơ một lần gửi và chip mã căn khác ảnh duyệt ở chi tiết như mô tả. (c) Đăng nhập được thay bằng sàn mẫu với ?role=.
 
 - eval: E11
   run_id: minted-gui-can-qua-zalo-cua-san-E11-r2
@@ -184,36 +170,37 @@ Bảng này chỉ ghi kết quả của phép đo. Kết luận chung là PENDIN
   note: carry-forward tu round 2 — delta khong cham paths cua eval
 
 - eval: E12
-  run_id: minted-gui-can-qua-zalo-cua-san-E12-r2
+  run_id: minted-gui-can-qua-zalo-cua-san-E12-r4
   exit_code: 0
   baseline: n-a
   verifier: config:executors.design.khuon
-  verified_at: 2026-12-30T11:11:12Z
-  carried_from_round: 2
-  note: carry-forward tu round 2 — delta khong cham paths cua eval
+  verified_at: 2026-12-31T13:04:18Z
+  output: |
+    46 tệp giao diện ngoài bản đồ
+    __EXIT=0
 
 ### Lệnh suite (hồi quy)
 
 - cmd: make check
-  run_id: minted-gui-can-qua-zalo-cua-san-SUITE-make_check-r3
+  run_id: minted-gui-can-qua-zalo-cua-san-SUITE-make_check-r4
   exit_code: 0
-  verified_at: 2026-12-30T20:05:05Z
+  verified_at: 2026-12-31T13:04:18Z
 
 - cmd: npm run build
-  run_id: minted-gui-can-qua-zalo-cua-san-SUITE-build-r3
+  run_id: minted-gui-can-qua-zalo-cua-san-SUITE-build-r4
   exit_code: 0
-  verified_at: 2026-12-30T20:05:05Z
+  verified_at: 2026-12-31T13:04:18Z
 
 - cmd: DATABASE_URL= make e2e
-  run_id: minted-gui-can-qua-zalo-cua-san-SUITE-DATABASE_URL_make_e2e-r3
+  run_id: minted-gui-can-qua-zalo-cua-san-SUITE-DATABASE_URL_make_e2e-r4
   exit_code: 0
-  verified_at: 2026-12-30T20:05:05Z
+  verified_at: 2026-12-31T13:04:18Z
 
 ## Known limits
 
 ## Ngoài hợp đồng
 
-Có 18 mục ngoài hợp đồng chờ người quyết (6 mục của vòng này, 12 mục mang từ vòng trước), ghi ở review-findings.md.
+Có 21 mục ngoài hợp đồng chờ người quyết (3 mục của vòng này, 18 mục mang từ vòng trước), ghi ở review-findings.md.
 
 ## Analyst
 
@@ -225,8 +212,6 @@ Eval không phân biệt (xanh cả trên nhánh lẫn trên baseline, theo lầ
 
 Baseline khong do: mọi khối eval ghi n-a vì vòng này không đo lại (evals.yaml không đổi từ lần đo ở round 2). Ở round 2, E1 đến E10 không có baseline vì `rang/chay.sh` chưa có ở merge-base.
 
-Phép đo xanh nhưng không phủ hết lời hứa (chi tiết ở review-findings.md): bài «every state of the table is declared by its screen» bỏ các dòng của màn «Đã gửi» (AC-9).
-
 ## Variance
 
 none — không eval nào chạy nhiều lần.
@@ -237,6 +222,8 @@ Round 1: 13 eval và 3 lệnh suite đều xanh, nhưng kết luận REJECT vì 
 
 Round 2: 13 eval và 3 lệnh suite đều xanh, nhưng kết luận REJECT vì rà soát tìm 2 mục trong hợp đồng: một lần bị từ chối chặn nút «Gửi» suốt phiên kể cả khi khách đã nhắn được trở lại (AC-6); sổ màn không khai thao tác gửi căn và các trạng thái mới của ngăn (AC-9). Trả về bước làm.
 
-Round 3: 11 eval chạy lại và 3 lệnh suite đều xanh, E11 và E12 mang từ round 2. Rà soát còn 2 mục trong hợp đồng cùng một gốc (AC-9: trạng thái của màn «Đã gửi» chưa khai đủ, và bài kiểm không quét các dòng ấy). Đây là vòng thứ ba, kết luận PENDING-JUDGMENT, chờ người quyết.
+Round 3: 11 eval chạy lại và 3 lệnh suite đều xanh, E11 và E12 mang từ round 2. Rà soát còn 2 mục trong hợp đồng cùng một gốc (AC-9: trạng thái của màn «Đã gửi» chưa khai đủ, và bài kiểm không quét các dòng ấy). Kết luận PENDING-JUDGMENT, chờ người quyết.
+
+Round 4: 12 eval chạy lại và 3 lệnh suite đều xanh, E11 mang từ round 2. Rà soát không còn mục trong hợp đồng; 3 mục ngoài hợp đồng mới. Kết luận PASS. Đây là vòng vượt mức ba vòng, chạy theo lời chủ kho ghi ở decisions.jsonl (d-20261231T111823Z-127), và được ghi là vòng cuối của hàng này.
 
 Mốc `verified_at` lấy theo dấu giờ trong mã lượt chạy của từng vòng.
