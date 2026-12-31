@@ -5,6 +5,7 @@ slug: nap-tep-khoa-khi-dang-ghi
 owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
+screens: [nhap-tep]
 status: approved
 approved_by: Phan Le Manh
 approved_at: 2026-12-26
@@ -67,6 +68,14 @@ ghi hỏng, phần còn lại chưa ghi; **khoá** là thanh bước, «Bỏ dò
 Câu ghi dở không nhắc lại con số vì câu đứng ngay trước nó đã nói «200/450 dòng»; và khi mất mạng, máy chủ có thể đã ghi thêm một lượt mà màn chưa nghe, nên con số thứ hai có thể sai.
 
 Chữ «lần nạp tệp» lấy từ nhãn của khái niệm trong `ontology/labels.yaml`, không viết cứng.
+
+## Vai × Màn
+
+Hàng này không đổi vai nào vào màn nào.
+
+| Màn | Đầu chủ | Đầu khách | Trưởng nhóm | Quản trị sàn |
+| --- | --- | --- | --- | --- |
+| nhap-tep | được — nạp tệp, hoàn tác, màn khoá trong lúc ấy (AC-1…AC-9) | chặn — không có mục Nạp tệp | được — như Đầu chủ, thêm ô chọn Đầu chủ cũng khoá lúc ghi (AC-1…AC-9) | chặn — không có mục Nạp tệp |
 
 ## Coverage
 

@@ -161,6 +161,8 @@ test("each group of spellings is one question answered with one button by keyboa
   }
 
   await next(page).click();
+  await page.getByRole("button", { name: /^Áp \d+ dòng/ }).waitFor();
+  await page.waitForTimeout(700); // longer than OWN_PRESS_MS: a press on a button that came up just now is dropped
   await page.getByRole("button", { name: /^Áp \d+ dòng/ }).click();
   await expect(page.locator('[data-state="xong"]')).toBeVisible({ timeout: 180_000 });
 

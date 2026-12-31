@@ -1,0 +1,341 @@
+[
+  {
+    "eval": "E1",
+    "says": "the step moved while rows were being written",
+    "why": "neither go() nor the steps hold while rows are written",
+    "edits": [
+      {
+        "file": "src/modules/imports/ui/import-wizard.tsx",
+        "from": "    if (!table || held) return;\n",
+        "to": "    if (!table) return;\n"
+      },
+      {
+        "file": "src/modules/imports/ui/import-wizard.tsx",
+        "from": "disabled={step !== i + 1 && (held !== null || (step === 5 && i > 0))}",
+        "to": "disabled={step !== i + 1 && step === 5 && i > 0}"
+      }
+    ],
+    "only": "AC-1"
+  },
+  {
+    "eval": "E1",
+    "says": "the preview was read again while rows were being written",
+    "why": "choose() does not hold, nor do the buttons that leave a row out",
+    "edits": [
+      {
+        "file": "src/modules/imports/ui/import-wizard.tsx",
+        "from": "  const choose = (next: Choices) => {\n    if (held) return;\n",
+        "to": "  const choose = (next: Choices) => {\n"
+      },
+      {
+        "file": "src/modules/imports/ui/import-wizard.tsx",
+        "from": "                            disabled={held !== null}\n                            aria-pressed",
+        "to": "                            aria-pressed"
+      }
+    ],
+    "only": "AC-1"
+  },
+  {
+    "eval": "E1",
+    "says": "an import that was opened is forgotten",
+    "why": "an error thrown once the import is open lets the screen go",
+    "edits": [
+      {
+        "file": "src/modules/imports/ui/import-wizard.tsx",
+        "from": "      if (reached.current) {\n        setProgress(reached.current);\n        setFailed(\"server\");\n      }\n      props.onHeld?.(reached.current ? \"stopped\" : null);\n",
+        "to": "      props.onHeld?.(null);\n"
+      }
+    ],
+    "only": "AC-2"
+  },
+  {
+    "eval": "E1",
+    "says": "a half-written import was left without a word",
+    "why": "a write that stops half way lets the screen go",
+    "edits": [
+      {
+        "file": "src/modules/imports/ui/import-wizard.tsx",
+        "from": "      props.onHeld?.(reached.current ? \"stopped\" : null);\n    } catch (error) {",
+        "to": "      props.onHeld?.(null);\n    } catch (error) {"
+      }
+    ],
+    "only": "AC-2"
+  },
+  {
+    "eval": "E1",
+    "says": "the step moved while the import was being undone",
+    "why": "the undo does not hold the screen",
+    "edits": [
+      {
+        "file": "src/modules/imports/ui/import-wizard.tsx",
+        "from": "onUndoing={(undoing) => setHeld(undoing ? \"undoing\" : null)}",
+        "to": "onUndoing={() => undefined}"
+      }
+    ],
+    "only": "AC-3"
+  },
+  {
+    "eval": "E4",
+    "says": "the keyboard lost its place",
+    "why": "the button is turned off for good while it writes",
+    "edits": [
+      {
+        "file": "src/modules/imports/ui/import-wizard.tsx",
+        "from": "focusableWhenDisabled={holds && writing}",
+        "to": "focusableWhenDisabled={false}"
+      }
+    ]
+  },
+  {
+    "eval": "E4",
+    "says": "the keyboard lost its place",
+    "why": "nothing brings the keyboard to the button that came up",
+    "edits": [
+      {
+        "file": "src/modules/imports/ui/import-wizard.tsx",
+        "from": "      button.current?.focus();\n",
+        "to": "      void button;\n"
+      }
+    ]
+  },
+  {
+    "eval": "E4",
+    "says": "nothing says why the steps are held",
+    "why": "a screen reader is not told",
+    "edits": [
+      {
+        "file": "src/modules/imports/ui/import-wizard.tsx",
+        "from": "        <p role=\"status\" data-state=\"vi-sao-khoa\" className=\"sr-only\">\n          {heldWords}\n",
+        "to": "        <p role=\"status\" data-state=\"vi-sao-khoa\" className=\"sr-only\">\n"
+      }
+    ]
+  },
+  {
+    "eval": "E4",
+    "says": "the region a screen reader listens to was not there before its words",
+    "why": "the region comes with its words",
+    "edits": [
+      {
+        "file": "src/modules/imports/ui/import-wizard.tsx",
+        "from": "        <p role=\"status\" data-state=\"vi-sao-khoa\" className=\"sr-only\">\n          {heldWords}\n        </p>\n",
+        "to": "        {heldWords ? <p role=\"status\" data-state=\"vi-sao-khoa\">{heldWords}</p> : null}\n"
+      }
+    ]
+  },
+  {
+    "eval": "E4",
+    "says": "nothing beside the button shows why the steps are held",
+    "why": "the sentence beside the button is gone",
+    "edits": [
+      {
+        "file": "src/modules/imports/ui/import-wizard.tsx",
+        "from": "            {heldWords ? (\n",
+        "to": "            {heldWords === \"\" ? (\n"
+      }
+    ]
+  },
+  {
+    "eval": "E4",
+    "says": "the foot of the screen holds more than its buttons",
+    "why": "the sentence keeps its place in the foot at rest",
+    "edits": [
+      {
+        "file": "src/modules/imports/ui/import-wizard.tsx",
+        "from": "            {heldWords ? (\n",
+        "to": "            {heldWords !== undefined ? (\n"
+      }
+    ]
+  },
+  {
+    "eval": "E1",
+    "says": "the screen stayed held after nothing was written",
+    "why": "an import that was refused leaves the screen held",
+    "edits": [
+      {
+        "file": "src/modules/imports/ui/import-wizard.tsx",
+        "from": "      props.onHeld?.(reached.current ? \"stopped\" : null);\n    } catch (error) {",
+        "to": "      if (reached.current) props.onHeld?.(\"stopped\");\n    } catch (error) {"
+      }
+    ],
+    "only": "AC-5"
+  },
+  {
+    "eval": "E6",
+    "says": "another file could not be chosen while one was being read",
+    "why": "the screen holds by «busy» and not by the writing",
+    "edits": [
+      {
+        "file": "src/modules/imports/ui/import-wizard.tsx",
+        "from": "  async function onFile(file: File) {\n",
+        "to": "  async function onFile(file: File) {\n    if (busy) return;\n"
+      }
+    ],
+    "only": "AC-6"
+  },
+  {
+    "eval": "E1",
+    "says": "a file already written can be applied again",
+    "why": "the steps before «Xong» open again",
+    "edits": [
+      {
+        "file": "src/modules/imports/ui/import-wizard.tsx",
+        "from": "disabled={step !== i + 1 && (held !== null || (step === 5 && i > 0))}",
+        "to": "disabled={step !== i + 1 && held !== null}"
+      },
+      {
+        "file": "src/modules/imports/ui/import-wizard.tsx",
+        "from": "    if (step === 5) return to === 1 ? (forgetFile(), setResult(null), setStep(1)) : undefined;\n",
+        "to": ""
+      }
+    ],
+    "only": "AC-9"
+  },
+  {
+    "eval": "E1",
+    "says": "a file already written can be applied again",
+    "why": "the first step keeps the file that was written",
+    "edits": [
+      {
+        "file": "src/modules/imports/ui/import-wizard.tsx",
+        "from": "(forgetFile(), setResult(null), setStep(1))",
+        "to": "(setResult(null), setStep(1))"
+      }
+    ],
+    "only": "AC-9"
+  },
+  {
+    "eval": "E1",
+    "says": "a second press wrote the file",
+    "why": "«Áp» has neither lock",
+    "edits": [
+      {
+        "file": "src/modules/imports/ui/import-wizard.tsx",
+        "from": "      <span className=\"contents\" data-sends-out {...own.guard}>\n        {what}",
+        "to": "      <span className=\"contents\">\n        {what}"
+      }
+    ],
+    "only": "AC-8"
+  },
+  {
+    "eval": "E1",
+    "says": "a second press undid the import",
+    "why": "«Hoàn tác» has neither lock",
+    "edits": [
+      {
+        "file": "src/modules/imports/ui/import-wizard.tsx",
+        "from": "    <span className=\"contents\" data-sends-out {...own.guard}>\n      {button}",
+        "to": "    <span className=\"contents\">\n      {button}"
+      }
+    ],
+    "only": "AC-8"
+  },
+  {
+    "eval": "E1",
+    "says": "a second press undid the import",
+    "why": "«Hoàn tác» without own-press.ts: a press soon after it came up",
+    "edits": [
+      {
+        "file": "src/modules/imports/ui/import-wizard.tsx",
+        "from": "    <span className=\"contents\" data-sends-out {...own.guard}>\n      {button}",
+        "to": "    <span className=\"contents\" data-sends-out>\n      {button}"
+      }
+    ],
+    "only": "AC-8"
+  },
+  {
+    "eval": "E1",
+    "says": "a second press undid the import",
+    "why": "«Hoàn tác» without second-press.ts: a chain of presses",
+    "edits": [
+      {
+        "file": "src/modules/imports/ui/import-wizard.tsx",
+        "from": "    <span className=\"contents\" data-sends-out {...own.guard}>\n      {button}",
+        "to": "    <span className=\"contents\" {...own.guard}>\n      {button}"
+      }
+    ],
+    "only": "AC-8"
+  },
+  {
+    "eval": "E7",
+    "says": "the step moved while rows were being written",
+    "why": "neither go() nor the steps hold while rows are written",
+    "edits": [
+      {
+        "file": "src/modules/imports/ui/import-wizard.tsx",
+        "from": "    if (!table || held) return;\n",
+        "to": "    if (!table) return;\n"
+      },
+      {
+        "file": "src/modules/imports/ui/import-wizard.tsx",
+        "from": "disabled={step !== i + 1 && (held !== null || (step === 5 && i > 0))}",
+        "to": "disabled={step !== i + 1 && step === 5 && i > 0}"
+      }
+    ],
+    "only": "every step pressed"
+  },
+  {
+    "eval": "E7",
+    "says": "the import was opened twice",
+    "why": "a batch that fails forgets the import that was opened",
+    "edits": [
+      {
+        "file": "src/modules/imports/ui/import-wizard.tsx",
+        "from": "        setProgress({ ...at, next: b });\n",
+        "to": ""
+      }
+    ],
+    "only": "a batch that fails"
+  },
+  {
+    "eval": "E10",
+    "says": "a second press wrote the file",
+    "why": "«Áp» has neither lock",
+    "edits": [
+      {
+        "file": "src/modules/imports/ui/import-wizard.tsx",
+        "from": "      <span className=\"contents\" data-sends-out {...own.guard}>\n        {what}",
+        "to": "      <span className=\"contents\">\n        {what}"
+      }
+    ],
+    "only": "at 1440 two presses 80 ms apart on «Tiếp»"
+  },
+  {
+    "eval": "E10",
+    "says": "a second press undid the import",
+    "why": "«Hoàn tác» without own-press.ts",
+    "edits": [
+      {
+        "file": "src/modules/imports/ui/import-wizard.tsx",
+        "from": "    <span className=\"contents\" data-sends-out {...own.guard}>\n      {button}",
+        "to": "    <span className=\"contents\" data-sends-out>\n      {button}"
+      }
+    ],
+    "only": "at 1440 a press 300 ms after"
+  },
+  {
+    "eval": "E10",
+    "says": "a second press undid the import",
+    "why": "«Hoàn tác» without second-press.ts",
+    "edits": [
+      {
+        "file": "src/modules/imports/ui/import-wizard.tsx",
+        "from": "    <span className=\"contents\" data-sends-out {...own.guard}>\n      {button}",
+        "to": "    <span className=\"contents\" {...own.guard}>\n      {button}"
+      }
+    ],
+    "only": "at 1440 whoever presses on and on"
+  },
+  {
+    "eval": "E10",
+    "says": "the main button moved as the words came",
+    "why": "the words take a line of their own above the button",
+    "edits": [
+      {
+        "file": "src/modules/imports/ui/import-wizard.tsx",
+        "from": "text-muted-foreground min-w-0 flex-1 text-end text-sm",
+        "to": "text-muted-foreground basis-full text-end text-sm"
+      }
+    ],
+    "only": "at 768 the button stays where it was"
+  }
+]

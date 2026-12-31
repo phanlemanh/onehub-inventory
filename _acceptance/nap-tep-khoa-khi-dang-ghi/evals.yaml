@@ -43,7 +43,7 @@ evals:
     cmd: bash _acceptance/nap-tep-khoa-khi-dang-ghi/rang/chay.sh E6
     chay_rieng: true
     paths: ["src/modules/imports/**", "tests/nap-tep*", "tests/nhap-tep*", "tests/nhap-excel*", "tests/fixtures/nhap-excel/**", "_acceptance/nap-tep-khoa-khi-dang-ghi/rang/**"]
-    expected: "exit 0; trọn bài nạp tệp và hộp dán đang có xanh. Tệp bài cũ chỉ được thêm đúng một thứ: chờ quá 600 ms trước khi bấm «Áp», «Hoàn tác», «Thử lại»; một bài so diff với main canh rằng không câu expect nào bị bỏ, sửa hay nới; chọn tệp mới khi tệp cũ còn đang đọc vẫn được. Chiều đỏ: khoá theo busy thay vì theo lúc ghi → 'another file could not be chosen while one was being read'."
+    expected: "exit 0; trọn bài nạp tệp và hộp dán đang có xanh. Tệp bài cũ chỉ được thêm đúng một thứ: chờ quá 600 ms trước khi bấm «Áp», «Hoàn tác», «Thử lại» (câu chờ đứng ngay sau một cú bấm khác thì trước nó có thêm câu đợi chính nút ấy hiện ra); một bài so diff với main canh rằng không câu expect nào bị bỏ, sửa hay nới, trừ đúng một ca kê nguyên văn ở rang/ca-cu-doi.json (ca ấy bấm «Bỏ dòng» giữa lúc đang ghi, điều AC-1 cấm; tên ca và câu đo cuối giữ nguyên, câu chờ xem trước đọc lại với skipRows [0] bị bỏ, và điều ấy khi không ghi thì tests/nhap-excel-man.test.tsx canh); chọn tệp mới khi tệp cũ còn đang đọc vẫn được. Chiều đỏ: khoá theo busy thay vì theo lúc ghi → 'another file could not be chosen while one was being read'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E7
     criterion: AC-7
