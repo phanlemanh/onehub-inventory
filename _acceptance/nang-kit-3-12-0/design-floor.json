@@ -20,11 +20,11 @@
         "token": 1876
       },
       {
-        "id": "component-catalog",
-        "path": "knowledge/component-catalog.md",
-        "diem": 1,
-        "byte": 9231,
-        "token": 2308
+        "id": "content-design",
+        "path": "knowledge/content-design.md",
+        "diem": 2,
+        "byte": 5254,
+        "token": 1314
       }
     ]
   },
@@ -32,6 +32,6 @@
   "flow": null,
   "dong": [
     "Bậc kho: M1 — có giao diện (649 tệp khớp design.surface_globs), chưa khai nguồn — design_floor.registry trỏ tệp không có: design/component-registry.json",
-    "Tri thức thiết kế: chỉ mục (5310 token) + knowledge/verification-honesty.md (1876 token), knowledge/component-catalog.md (2308 token)"
+    "Tri thức thiết kế: chỉ mục (5310 token) + knowledge/verification-honesty.md (1876 token), knowledge/content-design.md (1314 token)"
   ]
 }

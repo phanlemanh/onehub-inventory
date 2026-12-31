@@ -1,10 +1,10 @@
 ---
 schema_version: 1
-feature: Nâng kit nghiệm thu từ delivery-loop v3.10.0 lên v3.12.0 ở chợ của phiên và ở việc gate của CI; không khai khoá nào
+feature: Nâng kit nghiệm thu từ delivery-loop v3.10.0 lên v3.12.0 và công cụ design-assembly từ 0.142.0 lên 0.145.0, chung một PR; không khai khoá hay thuộc tính mới nào
 slug: nang-kit-3-12-0
 owner: Manh Phan
 risk_tier: T3
-surfaces: [config]
+surfaces: [config, docs]
 status: draft
 approved_by:
 approved_at:
@@ -23,10 +23,16 @@ Thẻ `v3.12.0` phải trỏ commit `5d38d52f57874e8d8fc9f24f7539c14d1931a7bf`, 
 commit gộp PR phát hành của kit, đã đọc lúc soạn. Hợp đồng chỉ nói về nội dung ấy. Thẻ trỏ nội dung khác, hay quá 19:00 ngày 31/12/2026 mà
 chưa có thẻ (đích đổi sang `v3.11.0` theo lời chủ kho), thì hồ sơ được soạn lại và trình lại Cổng Phạm vi.
 
+Chủ kho chọn «Nâng chung» (31/12): cùng PR này nâng công cụ design-assembly trong kho từ 0.142.0 lên 0.145.0, ở một commit riêng. Nguồn là
+commit `8e23150313365cb6a6bc112d04a7c5f941023101` của `phanlemanh/design-assembly` (gộp PR #357; bản này không có thẻ), thư mục
+`plugins/design-assembly` có cây `0379cf8f2d1caad17f148f5ca8c8f0e32ea8b12c`. Lệnh nâng chạy từ một bản kéo riêng ở đúng commit ấy, không từ plugin
+trên máy. Nó ghi 13 tệp: chín tệp công cụ, `mk/design-assembly.mk`, `design/theme.json`, `design/tool-stamp.json`, `design/release-notes.md`;
+không chạm `.github/workflows/`.
+
 Khác lần nâng trước, cổng trước-gộp và thẻ có đổi mã, nên hồ sơ so lời phán của hai kit trên mọi hồ sơ cũ.
 
 Source input: lời giao «Làm gói này» của chủ kho (31/12); mục `## 3.11.0` và `## 3.12.0` của `CHANGELOG.md` kho kit; tiền lệ
-`_acceptance/nang-kit-3-10-0/` (PR #374).
+`_acceptance/nang-kit-3-10-0/` (PR #374) và `_acceptance/upgrade-design-assembly-0-142-0/` (PR #303).
 
 ## Criteria
 
@@ -65,6 +71,17 @@ Source input: lời giao «Làm gói này» của chủ kho (31/12); mục `## 3
   S5 bằng `gate-branch --signed`). (cross-layer)
 - AC-10: Given mỗi phép đo ở `_acceptance/nang-kit-3-12-0/rang/`, When chạy nó trên vật lành rồi trên một bản sao đã phá đúng điều nó
   canh, Then vật lành cho xanh và bản phá cho đỏ với thông điệp ghim trong `evals.yaml`.
+- AC-11: Given merge-base, HEAD và design-assembly ở commit `8e231503`, When so nội dung và kê tệp nhánh đổi, Then `tools/design-assembly/` có
+  80 tệp, cây `6c331bc3f37af6fce599cae8190c4ae968b8d701`, đúng bằng mẫu của bản ấy; tem ghi `0.145.0` và cùng cây; `mk/design-assembly.mk` đúng bằng
+  mẫu; `design/theme.json` chỉ thêm phép soát `template-use` dưới `ledger-shapes`; `design/release-notes.md` là bản của merge-base cộng đúng một
+  mục, ghi `0.142.0 -> 0.145.0` và `tool files: 9`; mọi tệp nhánh đổi thuộc 13 tệp ấy, hai dòng ghim kit, hồ sơ, thiết kế, kế hoạch hay
+  sổ wiki; không commit nào, trừ commit gộp nhánh chính
+  về, chạm cả tệp của phần kit lẫn tệp của phần design-assembly.
+- AC-12: Given merge-base và HEAD (mang cả hai phần), When chạy cổng, bảng trạng thái và lệnh kiểm tra (audit) của design-assembly, đọc dấu các câu
+  trong `design/waiting/`, chạy ba bộ đọc thiết kế của kit `v3.12.0` (`so-man.cjs --dien`, `design-floor-bac.mjs`, `design-floor-khuon.mjs --dem`) trên cả hai, và
+  chạy `make check` trên HEAD, Then cổng ở HEAD xanh, giữ cùng số quyết định và thêm đúng một phép soát (lúc soạn: 28 quyết định, 47 thành 48);
+  mọi quyết định giữ trạng thái, dòng độ tất định và dòng audit không đổi; mọi câu chờ giữ dấu và không câu nào có lỗi; ba bộ đọc in như
+  nhau; `make check` thoát 0.
 
 ## Coverage
 
@@ -82,11 +99,15 @@ Phủ theo tệp chạm và bên đọc của từng phần kit đổi; không q
 | Đầu vào của lượt chấm | AC-8 |
 | Việc `gate` trên chính nhánh này | AC-9 |
 | Phép đo của hồ sơ | AC-10 |
-| Bộ kiểm của kho (`make check`, build, e2e) | Bộ kiểm chung của lượt chấm (`feature_loop.suite_keys`), không lặp thành tiêu chí |
+| 13 tệp lệnh nâng design-assembly ghi; ranh giới hai phần | AC-11 |
+| Cổng design-assembly, sổ quyết định, câu chờ chủ kho, bộ đọc thiết kế của kit | AC-12 |
+| Bộ kiểm riêng của kho với bản mới, và cả hai phần chạy chung | AC-12 (`make check`), AC-7 và AC-9 (cổng kit trên HEAD) |
+| Plugin design-assembly trên máy (bên đọc: mọi phiên sửa màn) | Ngoài tiêu chí: điều kiện gộp ở Notes (Hỏi-3) |
+| `build`, `e2e` | Bộ kiểm chung của lượt chấm (`feature_loop.suite_keys`), không lặp thành tiêu chí |
 | Lượt chấm: chấm lại, mang kết quả sang, đối chứng trên code cũ, báo cáo | Ngoài tiêu chí: dòng sổ `descope`; Known limit (2) |
 | Đợt điều phối: gọi giám sát, đợt đứng, LUAT mẫu | Ngoài tiêu chí: dòng sổ `descope`; Known limit (3) |
 
-### Ma trận tệp đổi (`git diff --name-only v3.10.0 v3.12.0 -- plugins/`, 47 tệp)
+### Ma trận tệp kit đổi (`git diff --name-only v3.10.0 v3.12.0 -- plugins/`, 47 tệp)
 
 | Tệp | Bên đọc trong kho | Tiêu chí hoặc lý do |
 | --- | --- | --- |
@@ -140,22 +161,44 @@ Phủ theo tệp chạm và bên đọc của từng phần kit đổi; không q
 
 ## Out of scope
 
-- Cài, gỡ hay cập nhật plugin trên máy nào; sửa `~/.claude/`. Đợt mới chỉ được hưởng phần giám sát của 3.12.0 sau bước ấy.
+- Đo hay chấm bản cài trên máy. Bước nâng máy là điều kiện gộp ở Notes (Hỏi-3), không phải tiêu chí.
 - Khai khoá nào ở `_acceptance/config.yaml` hay gói đợt (`suite_paths`, `suites_from_ci`, `model_carry_cmd`, `dot_dung_phut`).
 - Sửa `governance/`, kho kit, gói đợt; ghim lại hay vẽ lại thẻ của hồ sơ đã ký.
-- Sửa lỗi của kit: thấy thì ghi vào hồ sơ.
+- Khai `khuon.props` cho trang bảng và trang danh sách: hàng NQ-D.
+- Sửa lỗi của kit hay của design-assembly: thấy thì ghi vào hồ sơ.
 - Gộp PR khi chưa có chữ ký kèm lời gộp của chủ kho.
 
 ## Notes
 
-- Hành vi đổi so với 3.10.0:
+- Hành vi đổi của kit so với 3.10.0:
   - Khoá `cung_luot_khi_vat_khong_doi` bật vì kho không khai: lượt bị từ chối mà lần sửa chỉ chạm thước, hồ sơ hay cấu hình thì chấm
     lại trong cùng lượt, một lần, không tính vào trần ba lượt.
   - Máy tự tính mốc mang kết quả sang, thôi phải khai `--carry-anchor`; mốc so ưu tiên `origin/main`.
   - Phép đo có tệp lệnh hay lệnh `config:` đổi thì chạy lại, không mang màu xanh sang.
   - Lỗi trong hợp đồng đã tìm ra được giữ khi chấm lại cùng lượt, nên lượt trước đây tự ra xanh nay có thể chờ người.
   - Giám sát của đợt chỉ được gọi khi có việc thật; đợt đứng quá 20 phút thì gọi một lần.
-- Cách lùi: một PR đảo hai dòng về `v3.10.0` (`ci.yml` do chủ kho áp). Không có gì khác phải trả lại. Chỉ bỏ hành vi «cùng lượt» thì khai
+- Hành vi đổi của design-assembly so với 0.142.0:
+  - Phép soát mới `template-use` đỏ khi một trang mẫu khai `khuon.props` mà có chỗ dùng lệch. Chưa trang nào của kho khai, nên hôm nay nó
+    không đòi gì.
+  - Thêm lệnh chỉ đọc `make design-template-uses`: kê mọi chỗ dùng một khuôn.
+  - Thêm một ngoại lệ vào trang đã khai `khuon.props`, hay bỏ điều trang ấy đã khai, thì phải hỏi chủ kho.
+- **Điều kiện gộp (Hỏi-3): nâng plugin design-assembly trên máy lên 0.145.0 rồi mới gộp**, ở mọi máy làm việc với kho, sát lúc gộp và lúc không
+  lượt chấm nào chạy; kit trên máy lên 3.12.0 trong cùng bước. Hai chiều đã thử lúc soạn:
+  - Plugin 0.143.1 trên kho 0.145.0: mọi lệnh từ chối, mà móc «đọc bản tóm màn trước khi sửa» vẫn đòi bản tóm ấy, nên không phiên nào sửa
+    được tệp màn.
+  - Plugin 0.145.0 trên cây còn 0.142.0: đọc bản tóm và sửa màn được, nhưng `decide --ask` và `decide --chosen` từ chối tới khi cây ấy nhận nhánh
+    chính mới. Nên mỗi dãy đang mở lấy nhánh chính về ngay sau khi gộp.
+  - Plugin cài riêng theo từng cây làm việc (lúc soạn: 13 cây còn sống và một mục chung của máy). Trước khi gộp, đọc danh sách bản cài của máy: mọi
+    mục thuộc kho này có thư mục còn tồn tại, và mục chung, phải ghi design-assembly 0.145.0 và kit 3.12.0; dán số mục đã xét vào PR,
+    không dán đường dẫn. Phiên mở từ trước giữ plugin cũ tới khi mở lại.
+- **Đường lùi của phần design-assembly (Hỏi-4):** phần này đỏ mà một lần sửa không xanh thì bỏ nó, đưa kit lên trước. Chữ «duyệt» ở Cổng
+  Phạm vi nhận Hỏi-4 là lời duyệt sẵn cho đúng một bản hợp đồng rút gọn: bỏ AC-11, AC-12, E12, E13, E14, hai tệp `da-content.mjs`,
+  `da-states.mjs` và 14 ca của chúng (E11 còn 50 bài); AC-1 tới AC-10 giữ nguyên chữ. Khi dùng, máy đảo commit của phần ấy, chứng
+  `git diff <merge-base> HEAD` rỗng trên 13 tệp, sửa hợp đồng, ghi một dòng sổ dẫn lời duyệt này và báo chủ kho. Bản rút gọn khác thế thì
+  trình lại. `make check` vẫn chạy trong bộ kiểm chung. Phần kit đỏ thì cả PR dừng.
+- Cách lùi phần design-assembly sau khi gộp: một PR đảo commit của nó, kèm hồ sơ T3 vì chạm `tools/**` và `mk/**`, giữ các mục sổ phát hành thêm
+  sau; rồi hạ plugin trên máy về 0.143.1 để `decide --ask` ghi được.
+- Cách lùi phần kit: một PR đảo hai dòng về `v3.10.0` (`ci.yml` do chủ kho áp). Không có gì khác phải trả lại. Chỉ bỏ hành vi «cùng lượt» thì khai
   `cung_luot_khi_vat_khong_doi: false` dưới `feature_loop`, không cần lùi bản.
 - Known limits (khai trước):
   - (1) Phần «sau chữ ký, 0 VIOLATION» của AC-9 chỉ đo được sau Cổng Bằng chứng.
@@ -164,7 +207,8 @@ Phủ theo tệp chạm và bên đọc của từng phần kit đổi; không q
     chạy bằng kit đang cài trên máy (bản cũ), nên phần này chạy thật lần đầu ở lượt chấm đầu tiên sau khi nâng máy. Kit đã chấm chúng.
   - (3) Phần đợt điều phối chỉ chạy trong đợt; đợt mới là phép thử thật.
   - (4) Hồ sơ đo kit theo thẻ trên bản kéo cô lập, không đo bản cài của máy.
-  - (5) Kit khai: lần sửa chỉ thêm một tệp mã mới chưa commit có thể bị coi là «vật không đổi».
+  - (5) Lượt chấm không đo plugin trên máy: thiếu bước nâng máy thì hồ sơ vẫn xanh mà phiên không sửa được màn. Vì vậy nó là điều kiện gộp.
+  - (6) Kit khai: lần sửa chỉ thêm một tệp mã mới chưa commit có thể bị coi là «vật không đổi».
 - Thứ tự: chủ kho áp bản vá, mở PR, CI chạy xong trên đúng đầu nhánh, rồi mới chấm, vì E10 đọc lượt CI ấy.
 - Nơi và giờ chạy: phiên ngoài đợt. Đường nền và lượt chấm chờ lượt đo dài của đợt xong và máy rảnh.
 - Phép đo ở `rang/` tự kéo kit theo thẻ vào thư mục tạm ngoài kho và đối chiếu commit và cây với hợp đồng.

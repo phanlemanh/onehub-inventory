@@ -2,6 +2,7 @@ schema_version: 1
 feature_slug: nang-kit-3-12-0
 #   Kit cũ: v3.10.0 — commit 526cad2b111ef9b4fa1ae62f639e7c15d25ee572, cây plugins/ d3aa1cb0f30835e12a8498feb34ca83bcf149c45.
 #   Kit mới: v3.12.0 — commit 5d38d52f57874e8d8fc9f24f7539c14d1931a7bf, cây plugins/ 462c6d1deaf4d166ed0a0fffddde47034bcc4c75; 47 tệp đổi, 14 của lõi.
+#   design-assembly: 0.142.0 (cây acc559253bd3, 77 tệp) -> 0.145.0, commit 8e23150313365cb6a6bc112d04a7c5f941023101 (không thẻ), cây công cụ 6c331bc3f37a, 80 tệp.
 #   Mọi phép đo kéo kit theo thẻ vào os.tmpdir(), ngoài kho. Cặp hai chiều: rang/two-way.mjs.
 #   Bản vá ci-kit-tag.patch do chủ kho áp (Hỏi-1): tới lúc ấy E3 và E9 đỏ với dòng ghim đầu của chúng; chiều xanh của chúng chứng trong
 #   two-way.mjs trên vật lành dựng từ merge-base + bản vá.
@@ -100,6 +101,34 @@ evals:
     cmd: node --test _acceptance/nang-kit-3-12-0/rang/two-way.mjs
     long_running: 45
     layer: backend-effect
-    paths: ["_acceptance/nang-kit-3-12-0/**", "_acceptance/config.yaml", ".claude/settings.json", ".github/workflows/ci.yml", "docs/plan/*/dieu-phoi.config.json"]
-    expected: "exit 0; node --test in 'fail 0' và 'pass <m>' với m = số bài kê trong two-way.mjs: mỗi chiều đỏ ở expected của E1–E10 có một bài «xanh trên vật lành, đỏ trên bản phá với đúng thông điệp ghim» (E1 ba, E2 bốn, E3 bốn, E4 ba, E5 bảy, E6 bảy, E7 sáu, E8 sáu, E9 năm, E10 bốn), cộng một bài đếm theo cặp (phép đo, tên ca) kê ở ma trận: mỗi cặp có đúng một bài (chiều đỏ: bỏ một bài: 'two-way: no case for <phép đo>/<tên ca>') — 50 bài. Mọi thư mục tạm bị dọn khi xong, kể cả khi đỏ"
+    paths: ["_acceptance/nang-kit-3-12-0/**", "_acceptance/config.yaml", ".claude/settings.json", ".github/workflows/ci.yml", "docs/plan/*/dieu-phoi.config.json", "tools/design-assembly/**", "design/**", "mk/design-assembly.mk"]
+    expected: "exit 0; node --test in 'fail 0' và 'pass <m>' với m = số bài kê trong two-way.mjs: mỗi chiều đỏ ở expected của E1–E10, E12, E13 có một bài «xanh trên vật lành, đỏ trên bản phá với đúng thông điệp ghim» (E1 ba, E2 bốn, E3 bốn, E4 ba, E5 bảy, E6 bảy, E7 sáu, E8 sáu, E9 năm, E10 bốn, E12 tám, E13 sáu), cộng một bài đếm theo cặp (phép đo, tên ca) kê ở ma trận: mỗi cặp có đúng một bài (chiều đỏ: bỏ một bài: 'two-way: no case for <phép đo>/<tên ca>') — 64 bài. Mọi thư mục tạm bị dọn khi xong, kể cả khi đỏ"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E12
+    criterion: AC-11
+    executor: script
+    cmd: node _acceptance/nang-kit-3-12-0/rang/da-content.mjs
+    long_running: 5
+    layer: backend-effect
+    paths: ["**"]
+    vung_toan_kho: "phép đo kê mọi tệp nhánh đổi so với nhánh chính để chứng không tệp nào ngoài ma trận: tệp nào đổi ở đâu cũng đổi kết quả"
+    expected: "exit 0; ba dòng: 'da-content: tools/design-assembly is design-assembly 0.145.0 (8e231503), 80 files, tree 6c331bc3f37a; the stamp says the same; mk/design-assembly.mk is its gate step' · 'da-content: design/theme.json gains only template-use; design/release-notes.md is the merge-base file plus one entry, 0.142.0 -> 0.145.0, 9 tool files' · 'da-content: the branch changes <n> files, all in the matrix, 13 of them the upgrade; no commit but a merge of origin/main changes both parts'. Mục mới của sổ phát hành nhận bằng dòng bước nâng, không bằng ngày hay vị trí, nên nhánh chính thêm mục khác vẫn xanh. Chiều đỏ (two-way): một tệp công cụ thêm một byte: 'da-content: tools/design-assembly is tree <cây>, want 6c331bc3f37af6fce599cae8190c4ae968b8d701'; tem ghi 0.142.0: 'da-content: the stamp says 0.142.0, want 0.145.0'; bước cổng thêm một dòng: 'da-content: mk/design-assembly.mk is not the gate step of 0.145.0'; sổ mất một mục cũ: 'da-content: design/release-notes.md is not the merge-base file plus one entry'; theme.json mất phép soát release-notes: 'da-content: design/theme.json changes more than template-use'; nhánh đổi README.md: 'da-content: the branch changes README.md, outside the matrix'; một commit chạm cả hai phần: 'da-content: commit <sha> changes both parts'; ma trận ghim cây plugin khác: 'da-content: plugins/design-assembly at 8e231503 is tree 0379cf8f2d1c, want <cây>'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E13
+    criterion: AC-12
+    executor: script
+    cmd: node _acceptance/nang-kit-3-12-0/rang/da-states.mjs
+    long_running: 10
+    layer: backend-effect
+    paths: ["tools/**", "design/**", "mk/**", "src/**", "tests/**", "eslint.config.js", "_acceptance/config.yaml", "_acceptance/nang-kit-3-12-0/rang/**"]
+    expected: "exit 0; bốn dòng: 'da-states: the gate holds <d> decisions by <c> checks at the merge-base and <d> by <c+1> at HEAD, both green' (lúc soạn 28, 47, 48) · 'da-states: each of the <n> decisions has the same state on both sides; <dòng determinism rate>; <dòng coverage của audit>' · 'da-states: each of the <q> questions of design/waiting keeps its mark and has no problem at HEAD' · 'da-states: so-man.cjs --dien, design-floor-bac.mjs and design-floor-khuon.mjs --dem of kit v3.12.0 print the same on both sides'; d, c, n, q đều > 0 và ba bộ đọc đều in ít nhất một dòng. Hai bản sao vẽ tệp dẫn xuất trước khi đo; nhánh chính của mỗi bản sao là origin/main lúc chạy; audit là của commit 8e231503. Phép đo chạy hết bốn phần rồi mới thoát, in mọi dòng đỏ; ca phá tìm đúng dòng ghim của nó trong các dòng ấy. Chiều đỏ (two-way): HEAD bỏ phép soát template-use: 'da-states: the gate holds <c> checks at HEAD, want <c+1>'; HEAD mất phép soát của raw-table: 'da-states: raw-table is held at the merge-base and claimed at HEAD'; sổ quyết định mất dòng error-copy: 'da-states: the audit coverage differs'; công cụ thêm một khoá vào mọi dấu: 'da-states: the mark of design/waiting/<tệp> changes'; một câu chờ mất ô khuyến nghị: 'da-states: design/waiting/<tệp> has a problem at HEAD'; lệnh screen-facts.mjs ở HEAD in thêm một màn: 'da-states: so-man.cjs of kit v3.12.0 prints differently at HEAD'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E14
+    criterion: AC-12
+    executor: script
+    cmd: config:executors.script.check
+    long_running: 30
+    layer: backend-effect
+    paths: ["tools/**", "design/**", "tests/**", "mk/**", "src/**", "ontology/**", "architecture/**", "governance/**", "Makefile", "package.json", "package-lock.json", "eslint.config.js", ".claude/settings.json", ".github/workflows/ci.yml"]
+    expected: "exit 0 trên HEAD mang cả hai phần; đầu ra có dòng 'design-assembly: 28 decisions held by 48 checks, each seen failing on a changed copy' (số theo dòng đầu của E13). Lệnh trùng bộ kiểm chung nên lượt chấm chỉ chạy một lần. Chiều đỏ của dòng cổng: ca đầu của E13"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]

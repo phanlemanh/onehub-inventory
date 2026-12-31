@@ -1,31 +1,139 @@
 {
-  "feature_plain": "Kho nhận bộ nghiệm thu bản 3.12.0 trước khi đợt mới mở: bớt lượt chấm thừa và bớt lần gọi giám sát thừa.",
+  "feature_plain": "Kho nhận bộ nghiệm thu 3.12.0 và công cụ thiết kế design-assembly 0.145.0 trong một PR, trước khi đợt mới mở: bớt lượt chấm thừa, bớt lần gọi giám sát thừa, và giữ được các màn chung khuôn khỏi lệch nhau.",
   "will_do": [
-    { "id": "AC-1", "p": "Sẽ cho kho khai bộ nghiệm thu bản 3.12.0 cho mọi phiên, đổi đúng một dòng cài đặt." },
-    { "id": "AC-2", "p": "Sẽ chứng bản 3.12.0 trên GitHub đúng là nội dung đã đọc khi soạn hồ sơ này." },
-    { "id": "AC-3", "p": "Sẽ cho lượt kiểm trên GitHub dùng cùng bản 3.12.0, bằng bản vá một dòng anh tự áp (Hỏi-1)." },
-    { "id": "AC-4", "p": "Sẽ cài thử bản 3.12.0 ở một chỗ cô lập và chứng mọi mục tự kiểm của bộ đều đạt." },
-    { "id": "AC-5", "p": "Sẽ kê đủ 47 tệp đã đổi của bộ nghiệm thu, mỗi tệp nói rõ ai trong kho dùng và đo ở đâu." },
-    { "id": "AC-6", "p": "Sẽ chứng chỉ một cách làm tự đổi khi nâng (Hỏi-2), và ba gói đợt của kho vẫn hợp lệ." },
-    { "id": "AC-7", "p": "Sẽ chạy cổng cũ và cổng mới trên mọi hồ sơ đã có, và chứng hai cổng nói như nhau." },
-    { "id": "AC-9", "p": "Sẽ chạy thật lượt kiểm trước khi gộp trên nhánh này bằng bản mới: chặn khi chưa ký, thả khi đã ký." },
-    { "id": "AC-10", "p": "Sẽ chứng mỗi phép đo ở trên biết đỏ khi có lỗi thật." }
+    {
+      "id": "AC-1",
+      "p": "Sẽ cho kho khai bộ nghiệm thu bản 3.12.0 cho mọi phiên, đổi đúng một dòng cài đặt."
+    },
+    {
+      "id": "AC-2",
+      "p": "Sẽ chứng bản 3.12.0 trên GitHub đúng là nội dung đã đọc khi soạn hồ sơ này."
+    },
+    {
+      "id": "AC-3",
+      "p": "Sẽ cho lượt kiểm trên GitHub dùng cùng bản 3.12.0, bằng bản vá một dòng anh tự áp (Hỏi-1)."
+    },
+    {
+      "id": "AC-4",
+      "p": "Sẽ cài thử bản 3.12.0 ở một chỗ cô lập và chứng mọi mục tự kiểm của bộ đều đạt."
+    },
+    {
+      "id": "AC-5",
+      "p": "Sẽ kê đủ 47 tệp đã đổi của bộ nghiệm thu, mỗi tệp nói rõ ai trong kho dùng và đo ở đâu."
+    },
+    {
+      "id": "AC-6",
+      "p": "Sẽ chứng chỉ một cách làm tự đổi khi nâng (Hỏi-2), và ba gói đợt của kho vẫn hợp lệ."
+    },
+    {
+      "id": "AC-7",
+      "p": "Sẽ chạy cổng cũ và cổng mới trên mọi hồ sơ đã có, kể cả trên bản mang cả hai phần, và chứng hai cổng nói như nhau."
+    },
+    {
+      "id": "AC-9",
+      "p": "Sẽ chạy thật lượt kiểm trước khi gộp trên nhánh này bằng bản mới: chặn khi chưa ký, thả khi đã ký."
+    },
+    {
+      "id": "AC-10",
+      "p": "Sẽ chứng mỗi phép đo ở trên biết đỏ khi có lỗi thật."
+    },
+    {
+      "id": "AC-11",
+      "p": "Sẽ chứng công cụ thiết kế trong kho đúng từng byte bản 0.145.0, và phần này tách khỏi phần kit để bỏ riêng được."
+    },
+    {
+      "id": "AC-12",
+      "p": "Sẽ chứng mọi quyết định thiết kế và câu đang chờ anh giữ nguyên, rồi chạy trọn bộ kiểm của kho với cả hai phần."
+    }
   ],
   "wont_do": [
-    { "id": "AC-8", "p": "Sẽ KHÔNG đổi những gì một lượt chấm đem đi chấm; chỉ đổi cách tìm nhánh chính, nay lấy bản trên GitHub trước." },
-    { "id": "OOS-1", "p": "Không nâng bộ nghiệm thu trên máy. Đó là bước riêng, và đợt mới chỉ hưởng phần giám sát sau bước ấy." },
-    { "id": "OOS-2", "p": "Không bật thêm tuỳ chọn nào của bản mới." },
-    { "id": "OOS-3", "p": "Không sửa luật quản trị, gói đợt hay hồ sơ đã ký." },
-    { "id": "OOS-4", "p": "Không sửa lỗi của bộ nghiệm thu; thấy thì ghi lại." },
-    { "id": "OOS-5", "p": "Không gộp khi chưa có chữ ký kèm lời gộp của anh." }
+    {
+      "id": "AC-8",
+      "p": "Sẽ KHÔNG đổi những gì một lượt chấm đem đi chấm; chỉ đổi cách tìm nhánh chính, nay lấy bản trên GitHub trước."
+    },
+    {
+      "id": "OOS-1",
+      "p": "Không chấm bản cài trên máy. Bước nâng máy là điều kiện để gộp (Hỏi-3)."
+    },
+    {
+      "id": "OOS-2",
+      "p": "Không bật thêm tuỳ chọn nào của bản mới."
+    },
+    {
+      "id": "OOS-3",
+      "p": "Không sửa luật quản trị, gói đợt hay hồ sơ đã ký."
+    },
+    {
+      "id": "OOS-4",
+      "p": "Không khai luật giữ khuôn cho trang bảng và trang danh sách; đó là hàng NQ-D."
+    },
+    {
+      "id": "OOS-5",
+      "p": "Không sửa lỗi của hai bộ công cụ; thấy thì ghi lại."
+    },
+    {
+      "id": "OOS-6",
+      "p": "Không gộp khi chưa có chữ ký kèm lời gộp của anh."
+    }
   ],
-  "scope_plain": "Năm việc để ngoài lần nâng này:",
+  "scope_plain": "Sáu việc để ngoài lần nâng này:",
   "gap_probe_plain": [
-    { "i": 0, "p": "Bản nháp xin duyệt một lần cho cả 3.12.0 lẫn 3.11.0, mà 3.11.0 có thể đánh rơi lỗi đã tìm ra. Đã sửa: chỉ xin duyệt 3.12.0; lỡ hạn thì trình lại." },
-    { "i": 1, "p": "Phép so lượt chấm đòi hai bản tìm nhánh chính như nhau, trong khi bản mới cố ý đổi. Đã sửa: đo cả lúc hai nhánh trùng và lúc nhánh trên máy bị chậm." },
-    { "i": 2, "p": "Hai câu hỏi chưa nói chọn lối khác thì phải sửa tiêu chí nào. Đã ghi vào giá của từng lối." },
-    { "i": 3, "p": "Hồ sơ nói phần chưa đo chỉ chạy từ lượt chấm thứ hai, trong khi một nửa chạy từ lượt đầu. Đã tách và nói rõ." },
-    { "i": 4, "p": "Cách đếm bài kiểm có thể đỏ oan và sót một ca. Đã đổi cách đếm và thêm bài." }
+    {
+      "i": 0,
+      "p": "Bản nháp xin duyệt một lần cho cả 3.12.0 lẫn 3.11.0, mà 3.11.0 có thể đánh rơi lỗi đã tìm ra. Đã sửa: chỉ xin duyệt 3.12.0; lỡ hạn thì trình lại."
+    },
+    {
+      "i": 1,
+      "p": "Phép so lượt chấm đòi hai bản tìm nhánh chính như nhau, trong khi bản mới cố ý đổi. Đã sửa: đo cả lúc hai nhánh trùng và lúc nhánh trên máy bị chậm."
+    },
+    {
+      "i": 2,
+      "p": "Hai câu hỏi chưa nói chọn lối khác thì phải sửa tiêu chí nào. Đã ghi vào giá của từng lối."
+    },
+    {
+      "i": 3,
+      "p": "Hồ sơ nói phần chưa đo chỉ chạy từ lượt chấm thứ hai, trong khi một nửa chạy từ lượt đầu. Đã tách và nói rõ."
+    },
+    {
+      "i": 4,
+      "p": "Cách đếm bài kiểm có thể đỏ oan và sót một ca. Đã đổi cách đếm và thêm bài."
+    },
+    {
+      "i": 5,
+      "p": "Bản nháp nói công cụ mới trên máy chạy tốt với kho cũ. Thử thật thì lệnh ghi câu hỏi cho anh từ chối tới khi dãy lấy nhánh chính mới. Đã nói rõ ở Hỏi-3."
+    },
+    {
+      "i": 6,
+      "p": "Đường lùi bỏ hai tiêu chí mà không xin duyệt lại, trái luật của bộ nghiệm thu. Đã sửa: Hỏi-4 xin duyệt sẵn đúng bản rút gọn."
+    },
+    {
+      "i": 7,
+      "p": "Bước nâng máy không có cách kiểm, trong khi công cụ cài riêng cho từng cây làm việc. Đã thêm phép kiểm đủ mọi cây trước khi gộp."
+    },
+    {
+      "i": 8,
+      "p": "Phép so ba bộ đọc thiết kế chưa nói chạy ở chế độ nào, có thể đỏ oan. Đã ghim."
+    },
+    {
+      "i": 9,
+      "p": "Một bài kiểm có thể đỏ vì lý do khác với điều nó canh. Đã đổi cách in để mỗi bài tìm đúng lý do của nó."
+    },
+    {
+      "i": 10,
+      "p": "Lần lấy nhánh chính về có thể bị tính nhầm là trộn hai phần. Đã loại ra."
+    },
+    {
+      "i": 11,
+      "p": "Hồ sơ nói ngược lúc nào phải hỏi anh về ngoại lệ của khuôn. Đã sửa theo mã."
+    },
+    {
+      "i": 12,
+      "p": "Hai phép đo chưa kê đủ tệp chúng đọc, nên có thể không chạy lại khi cần. Đã thêm."
+    },
+    {
+      "i": 13,
+      "p": "Lùi lại sau khi gộp cần thêm hồ sơ và hạ công cụ trên máy, không chỉ đảo một thay đổi. Đã ghi rõ."
+    }
   ],
   "coverage_plain": []
 }
