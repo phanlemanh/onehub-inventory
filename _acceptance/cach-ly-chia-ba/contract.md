@@ -5,7 +5,7 @@ slug: cach-ly-chia-ba
 owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [tests]
-status: implemented
+status: verified
 approved_by:
 approved_at:
 veto_state: mo
@@ -67,3 +67,11 @@ Kê tay (dòng `descope` trong sổ): một ca cũ thành ba ca. Câu kiểm và
 - Giờ đo ở vòng là của máy trong nhà; bằng chứng cho máy GitHub là lượt CI của PR, chỉ có sau khi đẩy.
 - Ba ca nối nhau thì tổng giờ của tệp không giảm. Cái giảm là phần giờ dồn dưới một hạn.
 - Khi hàng `bai-kiem-chia-deu-va-dong-cua-so` ghép `main`, phần này đã có sẵn ở đó.
+- Ngoài-1 (máy định tuyến 2026-12-31, đề xuất S4 known-limits): Về sau, nếu phần nền mà bài kiểm cách ly dựa vào bị đổi, kết quả đạt cũ vẫn có thể được coi là còn đúng mà không ai bị đòi chạy lại. Người dùng sản phẩm không thấy gì ngay. — `_acceptance/cach-ly-chia-ba/evals.yaml`
+- Ngoài-2 (máy định tuyến 2026-12-31, đề xuất S4 known-limits): Nếu sau này cách viết ngày hoặc múi giờ của sản phẩm đổi, kết quả đạt cũ về chữ «đã mời kết bạn» không tự bị coi là hết hiệu lực. — `_acceptance/cach-ly-chia-ba/evals.yaml`
+- Ngoài-3 (máy định tuyến 2026-12-31, đề xuất S4 known-limits): Một đề nghị gộp mã chứa hai việc khác nhau, nên người ký phải quyết cả hai cùng lúc, trong đó phần chữ ngày sang năm mới chưa được chủ kho duyệt. Người dùng sản phẩm không thấy gì đổi. — `tests/e2e/khach-trang-thai.ts`
+- Ngoài-4 (máy định tuyến 2026-12-31, đề xuất S4 known-limits): Phép kiểm «không đổi thêm gì ngoài hồ sơ» có thể báo đạt dù trên nhánh còn thay đổi khác vào sản phẩm hay bài kiểm, nên người ký không nên dựa riêng vào nó mà cần xem danh sách thay đổi của cả nhánh. — `_acceptance/cach-ly-chia-ba/rang/khong-bot.mjs`
+- Ngoài-5 (máy định tuyến 2026-12-31, đề xuất S4 known-limits): Trên máy chậm, bài kiểm cách ly vẫn có thể đỏ oan sớm hơn hồ sơ nói: dư địa thật khoảng gần ba lần, không phải năm lần. — `_acceptance/cach-ly-chia-ba/rang/ca.mjs`
+- Ngoài-6 (máy định tuyến 2026-12-31, đề xuất S4 known-limits): Bản tách hiện nay đúng, nhưng phép kiểm không phát hiện nếu hai lượt chạy lại bị dồn vào một ca, khi đó bài kiểm có thể đỏ oan trở lại. — `_acceptance/cach-ly-chia-ba/rang/khong-bot.mjs`
+- Ngoài-7 (máy định tuyến 2026-12-31, đề xuất S4 known-limits): Phép kiểm có thể vẫn báo đạt dù ai đó làm một câu kiểm cách ly không còn chạy trên máy chung, hoặc cho các ca chạy song song. — `_acceptance/cach-ly-chia-ba/rang/khong-bot.mjs`
+- Ngoài-8 (máy định tuyến 2026-12-31, đề xuất S4 known-limits): Với trạng thái «người khác đã mời kết bạn», chưa có lần nào cho thấy bài kiểm thật sự bắt được chữ ngày sai; mới chứng minh cho trạng thái kia. — `_acceptance/cach-ly-chia-ba/rang/nam-moi.mjs`
