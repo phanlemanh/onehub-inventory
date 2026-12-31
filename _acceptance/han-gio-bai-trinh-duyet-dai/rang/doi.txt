@@ -1,0 +1,46 @@
+--- a/playwright.config.ts
++++ b/playwright.config.ts
++  // GitHub's machines take up to 1.6 times as long from one day to the next, and the slowest day cut whole tests at the
++  // default 30 s with nothing wrong in them. Only the budget of a whole test: the 5 s of an expect stay as they are.
++  timeout: process.env["CI"] ? 90_000 : 30_000,
+--- a/tests/e2e/anh-can.spec.ts
++++ b/tests/e2e/anh-can.spec.ts
+-import { chupAnh, suaTrang } from "./sua-trang";
++import { chupAnh, pageReady, suaTrang } from "./sua-trang";
++  // The panel is drawn once the page is hydrated: on a busy machine that alone took more than the 5 s below (CI, 31/12/2026).
++  await pageReady(page);
+--- a/tests/e2e/chuan-hoa-mau.spec.ts
++++ b/tests/e2e/chuan-hoa-mau.spec.ts
+-  test.describe.configure({ timeout: 60_000 });
++  // 120 s instead since 12-31: 50 and 54 s on a runner 1.5 times as slow as the day before.
++  test.describe.configure({ timeout: 120_000 });
+--- a/tests/e2e/gia-chua-ro-don-vi.spec.ts
++++ b/tests/e2e/gia-chua-ro-don-vi.spec.ts
+-import { pacedMouse } from "./hai-cu";
++import { comesUp, pacedKey, pacedMouse } from "./hai-cu";
++      const cameUp = await comesUp(page, '[data-slot="record-price-ask"]');
+-      await page.keyboard.press("Enter");
++      if (gap < OWN_PRESS_MS) {
++        // The page hears of it `gap` after the question came up, however late a busy machine sends it: a wait of 400 ms
++        // alone came to more than 600 on GitHub (30/12/2026), and the press was rightly taken for one of its own.
++        const again = await pacedKey(page, "Enter", await cameUp());
++        await again(gap);
++      } else await page.keyboard.press("Enter");
+--- a/tests/e2e/hai-cu.ts
++++ b/tests/e2e/hai-cu.ts
+-export async function pacedKey(page: Page, name: keyof typeof KEYS) {
++export async function pacedKey(page: Page, name: keyof typeof KEYS, from?: number) {
+-  const at = clock();
++  const at = clock(from);
+--- a/tests/e2e/hop-thu.spec.ts
++++ b/tests/e2e/hop-thu.spec.ts
+-  test.setTimeout(240_000);
++  test.setTimeout(480_000);
+-    test.setTimeout(300_000);
++    test.setTimeout(600_000);
+--- a/tests/e2e/ket-ban.spec.ts
++++ b/tests/e2e/ket-ban.spec.ts
+-    test.setTimeout(180_000);
++    test.setTimeout(360_000);
+-      test.setTimeout(180_000);
++      test.setTimeout(360_000);

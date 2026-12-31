@@ -1,0 +1,28 @@
+schema_version: 1
+feature_slug: han-gio-bai-trinh-duyet-dai
+# E1 compares two fixed commits (rang/moc.txt), so rows merged later cannot turn it. E3 needs no database: it copies the
+# tree into the system's temporary folder, plants six faults in the copy's product code and removes the copy at the end.
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: script
+    cmd: bash _acceptance/han-gio-bai-trinh-duyet-dai/rang/chay.sh E1
+    paths: ["playwright.config.ts", "tests/e2e/hop-thu.spec.ts", "tests/e2e/ket-ban.spec.ts", "tests/e2e/chuan-hoa-mau.spec.ts", "tests/e2e/gia-chua-ro-don-vi.spec.ts", "tests/e2e/hai-cu.ts", "tests/e2e/anh-can.spec.ts", "_acceptance/han-gio-bai-trinh-duyet-dai/rang/**"]
+    expected: "exit 0; 'E1: 7 files, every line as written down, none looser at HEAD; seven looser changes are each named'. Every removed and added line between the two pinned commits is in rang/doi.txt and the other way round; the same files at HEAD have lost no line of the change and gained none that gives a test more room. Red direction in the same run: a retry, a longer expect, a skip and a product file added to the reading, and a retry, a longer expect and a budget put back after the pinned commit, must each be named, else 'E1: blind to …' and exit 1"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2
+    criterion: AC-2
+    executor: script
+    cmd: bash _acceptance/han-gio-bai-trinh-duyet-dai/rang/chay.sh E2
+    paths: ["playwright.config.ts", "tests/e2e/**", "_acceptance/han-gio-bai-trinh-duyet-dai/rang/**"]
+    expected: "exit 0; 'E2: N tests; the config or a group gives M of them 30 s here and 90 s on CI, and K the same in both; 8 of the colours have 120 s; none of the B budgets set in tests/e2e asks for CI' with M and B above 0; N, M and K from playwright --list with CI set and unset, B from the source, since the list does not know a budget set inside a test. Red direction in the same run: a CI list left at 30 s, a list with a lost test and a budget that asks for CI must each be found wrong, else 'E2: blind to …' and exit 1"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3
+    criterion: AC-3
+    executor: test
+    cmd: bash _acceptance/han-gio-bai-trinh-duyet-dai/rang/chay.sh E3
+    chay_rieng: true
+    long_running: 25
+    paths: ["playwright.config.ts", "tests/e2e/hop-thu.spec.ts", "tests/e2e/ket-ban.spec.ts", "tests/e2e/chuan-hoa-mau.spec.ts", "tests/e2e/gia-chua-ro-don-vi.spec.ts", "tests/e2e/hai-cu.ts", "_acceptance/han-gio-bai-trinh-duyet-dai/rang/**"]
+    expected: "exit 0; with CI=1, 1440, no retry, one worker: six lines 'E3: green on the tree as it is: …'; 'E3: a second Enter 700 ms late, the case as it was: red' and '…, the case as it is now: green'; six lines 'E3: red as it should be: …' each with its pinned words (the state's own sentence for the two word tests, the state's name and color-contrast for the two axe tests, 'differs between grid and record head, light' for the colours, 'the second Enter took the question: 400 ms' for the price), then 'E3: 6 of 6 green on the tree as it is, 6 of 6 red on the broken copy, none by its time'. A red run that ended by its time, or without its pinned words, exits 1; so does a break that no longer fits the code"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]

@@ -123,7 +123,7 @@ test("three regions, folded by the width", async ({ page }) => {
 /** The states whose newest message must be read above the box. */
 const READ_LAST = ["ready", "lost", "number-changed", "number-changed-found", "unclear"];
 test("every state says its words, stands still and keeps the box whole", async ({ page }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(480_000);
   for (const [name, state] of Object.entries(STATES))
     await test.step(name, async () => {
       await reach(page, name, state);
@@ -281,7 +281,7 @@ const axe = async (page: Page) => {
 };
 for (const colorScheme of ["light", "dark"] as const)
   test(`axe, ${colorScheme}`, async ({ page }) => {
-    test.setTimeout(300_000);
+    test.setTimeout(600_000);
     await page.emulateMedia({ colorScheme });
     for (const [name, state] of Object.entries(STATES)) {
       if (state.sameLook) continue;
