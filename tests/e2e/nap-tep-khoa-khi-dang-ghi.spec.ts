@@ -29,6 +29,9 @@ const ROWS = 3;
 const GAPS = [80, 157];
 const MEANT = OWN_PRESS_MS + 100;
 const MOVED = "the main button moved as the words came";
+/** The case itself went wrong: its press came after the time a new button is held, and says nothing of the screen. */
+const LATE = "the press of the test came too late to measure anything";
+const UNHEARD = "the test did not hear each of its own presses";
 
 interface Server {
   opened: number;
@@ -120,6 +123,29 @@ const covers = (page: Page, { x, y }: Spot) =>
     ([px, py]) => document.elementFromPoint(px!, py!)?.closest("button")?.textContent ?? "",
     [x, y],
   );
+/** Keeps when each press went down, by the clock of the page. */
+const watchPresses = (page: Page) =>
+  page.evaluate(() => {
+    const seen: number[] = [];
+    Object.assign(window, { pressesSeen: seen });
+    window.addEventListener("pointerdown", (e) => seen.push(e.timeStamp), true);
+  });
+const pressesSeen = (page: Page) =>
+  page.evaluate(() => (window as unknown as { pressesSeen: number[] }).pressesSeen);
+/**
+ * When «Hoàn tác» came up, by the clock of the page, looked for at every frame. `toBeVisible` looks less and less often: after
+ * a server that took 2 s it saw the button 350 ms late, and the press meant for 300 ms went down at 690 (31/12).
+ */
+const undoCameUp = async (page: Page) =>
+  (
+    await page.waitForFunction(
+      (words) =>
+        [...document.querySelectorAll("button")].some((b) => b.textContent === words) &&
+        performance.now(),
+      C.undo,
+      { polling: "raf" },
+    )
+  ).jsonValue() as Promise<number>;
 /**
  * Every step as tall as the others, so the main buttons come up at one place, under the finger that pressed the one before.
  * A short file moves the foot of the screen from step to step and a second press falls beside it; a low window or a long step
@@ -263,13 +289,21 @@ for (const { width, project } of WIDTHS)
       await lineUp(page);
       await toPreview(page);
       server.delay = 2000;
-      await click(page, await spotOf(apply(page)));
-      await expect(undo(page)).toBeVisible();
-      const spot = await spotOf(undo(page));
+      await watchPresses(page);
+      // Lined up, «Hoàn tác» comes up at the very place: nothing is left to look for once it is there.
+      const spot = await spotOf(apply(page));
+      await click(page, spot);
+      const cameUp = await undoCameUp(page);
       await page.waitForTimeout(250);
       await click(page, spot);
+      const downs = await pressesSeen(page);
+      expect(downs, UNHEARD).toHaveLength(2);
+      const after = Math.round(downs[1]! - cameUp);
+      console.log(`${width}: «Hoàn tác» up at ${Math.round(cameUp)} ms, pressed ${after} ms later`);
+      expect(after, LATE).toBeLessThan(OWN_PRESS_MS - 100);
       await page.waitForTimeout(MEANT);
       expect(server.undone, UNDID).toBe(0);
+      expect(await covers(page, spot), "«Hoàn tác» is not under the finger").toBe(C.undo);
     });
 
     test("whoever presses on and on at one place does not undo in the end", async ({ page }) => {
@@ -279,17 +313,23 @@ for (const { width, project } of WIDTHS)
       let letGo = () => {};
       server.gate = new Promise((done) => (letGo = done));
       const spot = await spotOf(apply(page));
+      await watchPresses(page);
       for (let i = 0; i < 4; i += 1) {
         await click(page, spot);
         await page.waitForTimeout(300);
       }
       letGo();
-      await expect(undo(page)).toBeVisible();
+      await undoCameUp(page);
       // The last ones come later than a button that came up is held: what holds them is the chain of presses.
       for (let i = 0; i < 4; i += 1) {
         await click(page, spot);
         await page.waitForTimeout(300);
       }
+      const downs = await pressesSeen(page);
+      expect(downs, UNHEARD).toHaveLength(8);
+      const longest = Math.max(...downs.slice(1).map((down, i) => down - downs[i]!));
+      console.log(`${width}: eight presses, at most ${Math.round(longest)} ms apart`);
+      expect(longest, LATE).toBeLessThan(OWN_PRESS_MS);
       expect(server.undone, UNDID).toBe(0);
       await at(page, 5);
     });
