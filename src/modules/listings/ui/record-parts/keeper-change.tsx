@@ -37,6 +37,14 @@ export const openChangeKeeper = dialog.open;
 /** Puts it away without a word: the screen it was opened on is gone, and the next one with such a box would show it. */
 export const closeChangeKeeper = (): void => dialog.open(null);
 
+type Tell = typeof notifyResult;
+/**
+ * The ways to tell of the screens that stand around the record, the last one last. Beside a conversation the record draws the box,
+ * and the page may be another company's by the time the answer comes: the conversation knows that, the record does not.
+ */
+const around = new Set<Tell>();
+const lastAround = (): Tell | undefined => [...around].at(-1);
+
 export interface Person {
   userId: string;
   name: string;
@@ -250,13 +258,13 @@ function ChangeBody({
   onClose,
   read,
   change,
-  tell,
+  tell: own,
 }: {
   at: KeeperTarget;
   onClose: () => void;
   read: (id: string) => Promise<KeeperChoices | null>;
   change: (id: string, from: string | null, to: string | null) => Promise<ChangeOutcome>;
-  tell: typeof notifyResult;
+  tell: Tell | undefined;
 }) {
   const readAgain = useReadAgain();
   const ways = useInventoryWaysBack();
@@ -305,6 +313,8 @@ function ChangeBody({
     if (!ready) return;
     setBusy(true);
     const still = openings.sent();
+    // Asked as it is sent: whoever sends hears of it, wherever they are by then.
+    const tell = own ?? lastAround() ?? notifyResult;
     const record = recordIdIn(window.location.search) ?? at.listingId;
     const outcome = await change(at.listingId, from, to);
     setBusy(false);
@@ -401,14 +411,22 @@ function ChangeBody({
 export function ChangeKeeperDialog({
   read = readChoices,
   change = (id, from, to) => changeOverHttp(id, from, to),
-  tell = notifyResult,
+  tell,
 }: {
   read?: (id: string) => Promise<KeeperChoices | null>;
   change?: (id: string, from: string | null, to: string | null) => Promise<ChangeOutcome>;
-  /** Says what came of it once the box is closed. A screen that may be another company's by then says it its own way. */
-  tell?: typeof notifyResult;
+  /**
+   * Says what came of it once the box is closed. A screen that may be another company's by then says it its own way, also when
+   * the record beside it draws the box.
+   */
+  tell?: Tell;
 }) {
   const at = dialog.useTarget();
+  useEffect(() => {
+    if (!tell) return;
+    around.add(tell);
+    return () => void around.delete(tell);
+  }, [tell]);
   if (!at) return null;
   // The box writes, so it stands inside the one door of action buttons (row 9e): only a session the permission table
   // gives changeListAgent sees it.

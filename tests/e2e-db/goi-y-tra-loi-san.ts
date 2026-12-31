@@ -242,6 +242,35 @@ export async function cutPresses(page: Page, heard: boolean): Promise<{ back(): 
   await page.route(RECORDS, cut);
   return { back: () => page.unroute(RECORDS, cut) };
 }
+/** Where a page reads its conversation again by itself, every few seconds: the inbox, and the drawer of Today. */
+const TALKS = /\/api\/v1\/messaging\/(inbox|conversations|asks)\/[^/?]+(\?.*)?$/;
+/**
+ * From here the page asks for its conversation again and hears nothing, until `tells` is called, which is done once it has heard.
+ * `asked`: resolves when it has asked at least once, so what stands there by then is what it knew before.
+ */
+export async function untold(page: Page) {
+  let letThrough = () => {};
+  let heard = () => {};
+  const open = new Promise<void>((go) => (letThrough = go));
+  const asked = new Promise<void>((go) => (heard = go));
+  const hold = async (route: Route) => {
+    if (route.request().method() === "GET") {
+      heard();
+      await open;
+    }
+    await route.continue();
+  };
+  await page.route(TALKS, hold);
+  return {
+    asked: () => asked,
+    tells: async () => {
+      const read = page.waitForResponse(TALKS, { timeout: LOOKED_MS });
+      letThrough();
+      await read;
+      await page.unroute(TALKS, hold);
+    },
+  };
+}
 /** The next answer of this door comes three seconds late; done once the page has it. */
 export const late = (page: Page, doors: RegExp) =>
   new Promise<void>((arrived, broken) => {

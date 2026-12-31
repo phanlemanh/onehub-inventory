@@ -39,6 +39,8 @@ import { RECORD_CALL_MODE } from "@/modules/listings/ui/record-parts/order";
 import type { RecordPartProps } from "@/modules/listings/ui/record-parts/types";
 import { useListingCellEdit } from "@/modules/listings/ui/use-listing-cell-edit";
 
+import { PressBook } from "../mot-lan-luu/press-book";
+
 const page = vi.hoisted(() => ({ refresh: () => {} }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => page.refresh() }) }));
 vi.mock("@/components/templates/notify", () => ({ notify: vi.fn(), notifyResult: vi.fn() }));
@@ -582,9 +584,12 @@ describe("leaving while the call is being saved (AC-6, the late answer)", () => 
   );
 
   const look = (why: "fault" | "offline") => FAILED[why]!.says.replace(` của ${UNIT}`, "");
+  /** Row mot-lan-luu-mot-dong: the same words saved again keep one call, so the lost answer says to press save again. */
+  const again = (why: "fault" | "offline", sheet: boolean) =>
+    C.pressAgain(why, sheet ? C.save : M.save);
 
   it.each(Object.entries(UNSURE))(
-    "%s, a call only noted, the call mode still open: says look first, and its history tab shows the call beside the note",
+    "%s, a call only noted, the call mode still open: says press save again, and its history tab shows the call beside the note",
     async (_, { answer: lost, why }) => {
       const server = keepingServer(lost);
       enterCallMode(HERE);
@@ -594,7 +599,7 @@ describe("leaving while the call is being saved (AC-6, the late answer)", () => 
       await click(q("[data-slot=call-save]"));
       await act(async () => server.reply());
       await waitFor(() => expect(q("[data-slot=call-failed]")).not.toBeNull());
-      expect(q("[data-slot=call-failed]").textContent).toBe(look(why));
+      expect(q("[data-slot=call-failed]").textContent).toBe(again(why, false));
       await tab(w("ListingHistory"));
       await historyShowsTheCall("OwnerCallNoAnswer", '[role="tabpanel"]:not([hidden])');
       expect(field("note").value, "looking at the history dropped the note").toBe("[Ghi chú]");
@@ -604,7 +609,7 @@ describe("leaving while the call is being saved (AC-6, the late answer)", () => 
   );
 
   it.each(Object.entries(UNSURE))(
-    "%s, a call only noted, in the result sheet: says look first, and leaving shows the call at once",
+    "%s, a call only noted, in the result sheet: says press save again, and leaving shows the call at once",
     async (_, { answer: lost, why }) => {
       const server = keepingServer(lost);
       await lent(true);
@@ -613,7 +618,7 @@ describe("leaving while the call is being saved (AC-6, the late answer)", () => 
       await click(screen.getByRole("button", { name: C.save }));
       expect(server.patches).toBe(1);
       await act(async () => server.reply());
-      expect(await screen.findByText(look(why))).toBeTruthy();
+      expect(await screen.findByText(again(why, true))).toBeTruthy();
       await click(screen.getByRole("button", { name: C.cancel }));
       await waitFor(() => expect(screen.queryByRole("button", { name: C.save })).toBeNull());
       await historyShowsTheCall("OwnerCallNoAnswer");
@@ -636,15 +641,15 @@ describe("leaving while the call is being saved (AC-6, the late answer)", () => 
       );
       const before = server.reads;
       await act(async () => server.reply());
-      expect(await screen.findByText(C.failed(why, w))).toBeTruthy();
+      expect(await screen.findByText(again(why, sheet))).toBeTruthy();
       await waitFor(() => expect(server.reads).toBe(before + 1));
       // The second press carries the version of the first: the server refuses it when it kept the first.
       await click(
         sheet ? screen.getByRole("button", { name: C.save }) : q("[data-slot=call-save]"),
       );
       expect(server.patches).toBe(2);
-      const again = vi.mocked(fetch).mock.calls.filter(([, init]) => init?.method === "PATCH")[1]!;
-      expect((JSON.parse(String(again[1]!.body)) as { version: number }).version).toBe(
+      const second = vi.mocked(fetch).mock.calls.filter(([, init]) => init?.method === "PATCH")[1]!;
+      expect((JSON.parse(String(second[1]!.body)) as { version: number }).version).toBe(
         LISTING.version,
       );
     },
@@ -696,7 +701,7 @@ describe("leaving while the call is being saved (AC-6, the late answer)", () => 
         [false, true].map((sheet) => ({ name, sheet, ...u })),
       ),
     )(
-      "$name, then refused (sheet: $sheet): says look first, reads the history again, and locks nothing",
+      "$name, then refused (sheet: $sheet): says the unit changed elsewhere, reads the history again, and locks nothing",
       async ({ answer: lost, why, sheet }) => {
         const answers = [lost, refusal, refusal];
         const server = keepingServer(() => answers.shift()!());
@@ -708,12 +713,12 @@ describe("leaving while the call is being saved (AC-6, the late answer)", () => 
         };
         await click(choice("keep"));
         await press();
-        expect(await screen.findByText(C.failed(why, w))).toBeTruthy();
+        expect(await screen.findByText(again(why, sheet))).toBeTruthy();
         const before = server.reads;
         await press();
-        expect(await screen.findByText(look(why)), "invited to record it again").toBeTruthy();
+        // The server looked for this very press and never kept it: nothing is unsure any more.
+        expect(await screen.findByText(C.failed("conflict", w))).toBeTruthy();
         await waitFor(() => expect(server.reads).toBe(before + 1));
-        // Whoever has looked may still save; that answer speaks for itself.
         await press();
         expect(server.patches).toBe(3);
         expect(await screen.findByText(C.failed("conflict", w))).toBeTruthy();
@@ -738,7 +743,7 @@ describe("leaving while the call is being saved (AC-6, the late answer)", () => 
           await click(saveButton(sheet));
           expect(server.patches).toBe(1);
           expect(
-            await screen.findByText(look("offline")),
+            await screen.findByText(again("offline", sheet)),
             "the first save was forgotten once the network went",
           ).toBeTruthy();
           expect(screen.queryByText(C.failed("offline", w))).toBeNull();
@@ -776,20 +781,20 @@ describe("leaving while the call is being saved (AC-6, the late answer)", () => 
       await act(async () => server.reply());
     }
 
-    it("the record's call closed and opened again on the same unit still says look first", async () => {
+    it("the record's call closed and opened again on the same unit: a refusal says the unit changed elsewhere", async () => {
       const answers = [UNSURE["the connection lost"]!.answer, refusal];
       const server = keepingServer(() => answers.shift()!());
       await lent();
       await callInRecord(server);
-      expect(await screen.findByText(C.failed("offline", w))).toBeTruthy();
+      expect(await screen.findByText(again("offline", false))).toBeTruthy();
       await click(q("[data-slot=call-cancel]"));
       expect(q("[data-slot=call-save]"), "the call is still open").toBeNull();
       await callInRecord(server);
       expect(server.patches).toBe(2);
       expect(
         await screen.findByText(/^Chưa/),
-        "the record forgot the lost answer when its call was closed",
-      ).toHaveProperty("textContent", look("offline"));
+        "the server never kept the first, and the page still says it may have",
+      ).toHaveProperty("textContent", C.failed("conflict", w));
     });
 
     it("the record's call saved after a lost answer: a later refusal says the unit changed elsewhere", async () => {
@@ -814,10 +819,10 @@ describe("leaving while the call is being saved (AC-6, the late answer)", () => 
      * pressed with no network, which is there again when its turn comes, and its answer is lost.
      */
     it.each([
-      ["no-answer", look("offline")],
-      ["keep", C.failed("offline", w)],
+      ["no-answer", again("offline", false)],
+      ["keep", again("offline", false)],
     ] as const)(
-      "the record's call pressed with no network, there again when it leaves (%s): it was sent, so look first",
+      "the record's call pressed with no network, there again when it leaves (%s): it was sent, so it may be saved",
       async (pick, says) => {
         const saved = () => Response.json({ listing: MOVED });
         const answers = [saved, UNSURE["the connection lost"]!.answer, refusal];
@@ -849,8 +854,8 @@ describe("leaving while the call is being saved (AC-6, the late answer)", () => 
         await waitFor(() =>
           expect(
             q("[data-slot=call-failed]")?.textContent,
-            "the network was asked at the press, not as the call left",
-          ).toContain(look("offline")),
+            "the server never kept it, and the page still says it may have",
+          ).toContain(C.failed("conflict", w)),
         );
       },
     );
@@ -892,11 +897,16 @@ describe("leaving while the call is being saved (AC-6, the late answer)", () => 
       await click(saveButton(false));
       await click(q("[data-slot=call-cancel]"));
       await act(async () => server.reply());
-      await waitFor(() => expect(told.mock.calls).toEqual([[{ message: FAILED.offline!.says }]]));
+      await waitFor(() => expect(told.mock.calls).toEqual([[{ message: FAILED.conflict!.says }]]));
     });
 
+    /** The saves that left the sheets of a case: a press told to look first sends nothing. */
+    let sent = 0;
     /** One sheet after another on the same screen, as Today opens them: what each save is told. */
-    async function sheets(...steps: { id: string; out: Answer; network?: boolean }[]) {
+    async function sheets(
+      ...steps: { id: string; out: Answer; network?: boolean; pick?: "keep" | "no-answer" }[]
+    ) {
+      sent = 0;
       const said: (string | undefined)[] = [];
       const at = (step: number | null) => (
         <LostCallMemory>
@@ -905,7 +915,7 @@ describe("leaving while the call is being saved (AC-6, the late answer)", () => 
               listing={{ id: steps[step]!.id, version: 4, listPrice: 3_000_000_000 }}
               unitName={UNIT}
               words={w}
-              door={{ save: async () => steps[step]!.out }}
+              door={{ save: async () => (sent++, steps[step]!.out) }}
               open
               onClose={() => {}}
               onDone={() => {}}
@@ -916,7 +926,7 @@ describe("leaving while the call is being saved (AC-6, the late answer)", () => 
       const view = render(at(null));
       for (const [i, step] of steps.entries()) {
         await act(async () => view.rerender(at(i)));
-        await click(choice("keep"));
+        await click(choice(step.pick ?? "keep"));
         const network = vi.spyOn(navigator, "onLine", "get").mockReturnValue(step.network ?? true);
         await click(saveButton(true));
         network.mockRestore();
@@ -927,27 +937,33 @@ describe("leaving while the call is being saved (AC-6, the late answer)", () => 
     }
     const LOST: Answer = { kind: "offline" };
     const REFUSED: Answer = { kind: "conflict" };
+    /** Another result than the lost one: the same words go under the press they had (row mot-lan-luu-mot-dong). */
+    const SENT_ANYWAY = "told to look first, and the call was sent all the same";
+    const OTHER = { id: HERE, out: REFUSED, pick: "no-answer" } as const;
 
-    it("closed and opened again on the same unit: still says look first", async () => {
+    it("closed and opened again on the same unit, with another result: still says look first", async () => {
+      expect(await sheets({ id: HERE, out: LOST }, OTHER)).toBe(look("offline"));
+      expect(sent, SENT_ANYWAY).toBe(1);
+    });
+    it("closed and opened again on the same unit, the same words refused: says the unit changed elsewhere", async () => {
       expect(await sheets({ id: HERE, out: LOST }, { id: HERE, out: REFUSED })).toBe(
-        look("offline"),
+        C.failed("conflict", w),
       );
     });
-    it("lost twice: the second time says look first too", async () => {
-      expect(await sheets({ id: HERE, out: LOST }, { id: HERE, out: LOST })).toBe(look("offline"));
+    it("lost twice: the second time says that saving again keeps one", async () => {
+      expect(await sheets({ id: HERE, out: LOST }, { id: HERE, out: LOST })).toBe(
+        again("offline", true),
+      );
     });
     it.each<[string, Answer]>([
       ["the session ended", { kind: "expired" }],
       ["the role may not save", { kind: "refused" }],
     ])("%s in between: nothing is known of the lost save, so look first", async (_, between) => {
       expect(
-        await sheets(
-          { id: HERE, out: LOST },
-          { id: HERE, out: between },
-          { id: HERE, out: REFUSED },
-        ),
+        await sheets({ id: HERE, out: LOST }, { id: HERE, out: between }, OTHER),
         "an answer about something else took the mark",
       ).toBe(look("offline"));
+      expect(sent, SENT_ANYWAY).toBe(2);
     });
     it.each<[string, Answer]>([
       ["refused", REFUSED],
@@ -957,13 +973,10 @@ describe("leaving while the call is being saved (AC-6, the late answer)", () => 
       "another unit's call in between, %s: the first unit still says look first",
       async (_, between) => {
         expect(
-          await sheets(
-            { id: HERE, out: LOST },
-            { id: NEXT, out: between },
-            { id: HERE, out: REFUSED },
-          ),
+          await sheets({ id: HERE, out: LOST }, { id: NEXT, out: between }, OTHER),
           "one unit's lost answer was forgotten for another's",
         ).toBe(look("offline"));
+        expect(sent, SENT_ANYWAY).toBe(2);
       },
     );
 
@@ -971,10 +984,11 @@ describe("leaving while the call is being saved (AC-6, the late answer)", () => 
       let give: (a: Answer) => void = () => {};
       const late = new Promise<Answer>((done) => (give = done));
       const doors: Record<string, () => Promise<Answer>> = {
-        [HERE]: () => late,
-        [NEXT]: async () => (lostOnce ? REFUSED : ((lostOnce = true), LOST)),
+        [HERE]: () => (sent++, late),
+        [NEXT]: async () => (sent++, lostOnce ? REFUSED : ((lostOnce = true), LOST)),
       };
       let lostOnce = false;
+      sent = 0;
       const at = (id: string | null) => (
         <LostCallMemory>
           {id === null ? null : (
@@ -998,11 +1012,13 @@ describe("leaving while the call is being saved (AC-6, the late answer)", () => 
       await click(choice("keep"));
       await click(saveButton(true));
       await act(async () => give(SAVED));
+      await click(choice("no-answer"));
       await click(saveButton(true));
       expect(
         document.querySelector("[data-slot=call-problem]")?.textContent,
         "another unit's answer took this unit's mark",
       ).toBe(look("offline"));
+      expect(sent, SENT_ANYWAY).toBe(2);
     });
 
     /**
@@ -1052,9 +1068,16 @@ describe("leaving while the call is being saved (AC-6, the late answer)", () => 
       };
     }
 
-    it("sent behind a first save that is then lost: the refusal of the second says look first", async () => {
+    it("sent behind a first save that is then lost: the second, refused, says the unit changed elsewhere", async () => {
       const sheet = await behind(LOST, REFUSED);
-      expect(sheet.said(), "the second did not hear that the first was lost").toBe(look("offline"));
+      expect(sheet.said()).toBe(C.failed("conflict", w));
+    });
+
+    it("sent behind a first save that is then lost, and lost too: saving again keeps one", async () => {
+      const sheet = await behind(LOST, LOST);
+      expect(sheet.said(), "the second did not hear that the first was lost").toBe(
+        again("offline", true),
+      );
     });
 
     it("control: sent behind a first save that is refused: says the unit changed elsewhere", async () => {
@@ -1062,12 +1085,13 @@ describe("leaving while the call is being saved (AC-6, the late answer)", () => 
       expect(sheet.said()).toBe(C.failed("conflict", w));
     });
 
-    it("no network at the press, there again when it leaves: it was sent, so a later refusal says look first", async () => {
+    it("no network at the press, there again when it leaves: lost, saving again keeps one; then refused, says the unit changed elsewhere", async () => {
       const sheet = await behind({ kind: "expired" }, LOST, true);
-      await sheet.again();
       expect(sheet.said(), "the network was asked at the press, not as the save left").toBe(
-        look("offline"),
+        again("offline", true),
       );
+      await sheet.again();
+      expect(sheet.said()).toBe(C.failed("conflict", w));
     });
 
     it.each<[string, Parameters<typeof sheets>]>([
@@ -1109,13 +1133,18 @@ describe("leaving while the call is being saved (AC-6, the late answer)", () => 
     ] as const;
     let sheet = false;
     let show: (id: string) => Promise<void>;
-    let server: { sent: string[]; kept: Record<string, number>; lose: boolean };
+    let server: {
+      sent: string[];
+      kept: Record<string, number>;
+      lose: boolean;
+      book: PressBook | null;
+    };
     let versions: Record<string, number>;
 
     async function units(inSheet: boolean) {
       sheet = inSheet;
       versions = { [HERE]: 4, [NEXT]: 4 };
-      server = { sent: [], kept: { [HERE]: 0, [NEXT]: 0 }, lose: false };
+      server = { sent: [], kept: { [HERE]: 0, [NEXT]: 0 }, lose: false, book: null };
       vi.stubGlobal(
         "fetch",
         vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -1130,9 +1159,12 @@ describe("leaving while the call is being saved (AC-6, the late answer)", () => 
           const sent = JSON.parse(String(init.body)) as { version: number; change: CallChange };
           server.sent.push(id);
           const listing = () => ({ ...LISTING, id, version: versions[id]! });
+          const kept = server.book?.again(url, init, listing());
+          if (kept) return kept;
           if (sent.version !== versions[id])
             return Response.json({ error: "conflict", current: listing() }, { status: 409 });
           server.kept[id]! += 1;
+          server.book?.keep(url, init);
           if (sent.change.outcome !== "NoAnswer") versions[id]! += 1;
           if (server.lose) {
             server.lose = false;
@@ -1255,20 +1287,17 @@ describe("leaving while the call is being saved (AC-6, the late answer)", () => 
       },
     );
 
-    it("the call mode, the unit never left: look first is on screen before the press that keeps a second call", async () => {
+    it("the call mode, the unit never left: the same call pressed again is kept once", async () => {
       await units(false);
+      server.book = new PressBook();
       await call(HERE, "keep");
       server.lose = true;
       await save();
       expect(server.kept[HERE]).toBe(1);
       await save();
-      // The refusal itself told the grid the new version, so nothing refuses the next press.
-      expect(says(), "the next press keeps a second call and nothing said so").toContain(
-        look("offline"),
-      );
-      expect(server.kept[HERE]).toBe(1);
-      await save();
-      expect(server.kept[HERE]).toBe(2);
+      expect(here(), "the second press never left").toBe(2);
+      expect(server.kept[HERE], "one call pressed twice is kept twice").toBe(1);
+      await waitFor(() => expect(q("[data-slot=call-save]"), "saved, and still open").toBeNull());
     });
 
     it.each(PLACES)(
@@ -1299,11 +1328,12 @@ describe("leaving while the call is being saved (AC-6, the late answer)", () => 
       async (_, inSheet) => {
         await units(inSheet);
         await lostThenAnother();
-        await call(HERE, "keep");
+        // Another result than the lost one: the same one goes under its press.
+        await call(HERE, "no-answer");
         await save();
         expect(here()).toBe(1);
         await leave();
-        await call(HERE, "keep");
+        await call(HERE, "no-answer");
         await save();
         expect(here(), "asked to look a second time").toBe(2);
       },

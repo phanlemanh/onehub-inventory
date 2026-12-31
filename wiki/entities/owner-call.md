@@ -10,6 +10,7 @@ sources:
     "_acceptance/ghi-cuoc-goi-moi-trang-thai/contract.md",
     "docs/superpowers/specs/2026-12-18-ghi-cuoc-goi-moi-trang-thai-design.md",
     "_acceptance/hom-nay-dung-khung-chung/contract.md",
+    "_acceptance/mot-lan-luu-mot-dong/contract.md",
   ]
 ---
 
@@ -28,6 +29,11 @@ ghi chú cuộc gọi là chữ tự do có thể nêu thế thương lượng c
 
 - Một lần lưu, một giao dịch: thay đổi của căn, việc trong sổ việc và đúng một dòng cuộc gọi; phần nào bị từ chối thì
   không bảng nào được ghi.
+- Một lần bấm «Lưu», một cuộc (`one-press-one-call`): gửi lại đúng lần bấm ấy vì mất câu trả lời thì máy chủ trả «đã lưu», không
+  ghi thêm. Người khác, căn khác hay nội dung khác thì là cuộc khác, kiểm như mới. Hai lần bấm là hai cuộc, kể cả cùng nội dung;
+  trang không biết là lần bấm lại hay cuộc mới thì hỏi trước, kèm giờ của cuộc đã ghi (trong 10 phút sau khi tải lại trang).
+- Cuộc gọi làm căn đổi thì giữ phiên bản nó để lại (`left_version`). Căn chỉ đổi do các cuộc của chính người đang lưu mà trang chưa
+  nhận câu trả lời thì cuộc sau được ghi tiếp; có thay đổi nào khác thì vẫn báo «vừa đổi từ chỗ khác».
 - «Không nghe máy» chỉ thêm dòng cuộc gọi: không đổi giá trị nào của căn, không đổi lúc xác nhận, không tăng phiên bản,
   không mang mục thông tin.
 - Chỉ Đầu chủ đang giữ căn lưu được cuộc gọi, ở mọi trạng thái của căn (hàng DT-2); cơ sở dữ liệu kiểm lại vai và người
@@ -57,6 +63,8 @@ sao. Giá chào máy tính từ ô ấy thì bỏ, giá chào đứng trước �
 
 - Bảng, luật hàng theo sàn, quyền: `db/migrations/034_cuoc_goi_chu_nha.sql`.
 - Ghi và đọc: `src/modules/listings/owner-calls.ts`; lần lưu: `src/modules/listings/listings-http.ts`.
+- Khoá của lần bấm: `src/modules/listings/owner-call-once.ts`, cột `request_key` ở `db/migrations/089_mot_lan_bam_mot_cuoc_goi.sql`;
+  trang nhớ lần chưa có câu trả lời ở `src/modules/listings/ui/record-parts/call-lost.ts`.
 - Trạng thái Gọi: `src/modules/listings/ui/record-parts/call-mode.tsx` (kèm `call-calc.tsx`, `call-missing.tsx`); khuôn:
   `design/patterns/ho-so-can.md` (mục «Gọi»). Ngăn trên điện thoại: `call-result.tsx` cùng thư mục.
 - Mở từ Hôm nay: `src/modules/listings/ui/listing-list-record.tsx`, nối danh sách với khung hồ sơ chung (`ListRecord`).
@@ -83,5 +91,4 @@ sao. Giá chào máy tính từ ô ấy thì bỏ, giá chào đứng trước �
   thôi cho giá.
 - 2026-12-28 — hàng `hom-nay-dung-khung-chung`: cuộc gọi ghi ở Hôm nay cũng thành một dòng cuộc gọi của căn, «Không nghe máy» cũng vậy.
   Trước đó Hôm nay chỉ ghi thay đổi của căn, và «Không nghe máy» không để lại gì (quyết định 0110).
-- 2026-12-27 — hàng `gia-chua-ro-don-vi`: cuộc gọi chờ ô «thực nhận» gõ sau cùng cho ra giá; giá chào gõ tay trở lại khi ô ấy
-  thôi cho giá.
+- 2026-12-29 — hàng `mot-lan-luu-mot-dong`: bấm «Lưu» lại sau khi mất câu trả lời vẫn chỉ có một cuộc (migration 089).

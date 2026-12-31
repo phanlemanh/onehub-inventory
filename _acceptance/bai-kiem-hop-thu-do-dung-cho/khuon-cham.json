@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "den": "48297077489bbeb0997cd2824845b2d051ca4416",
+  "base": "460a56fd9c8c84f1cc6541440a67f15165e74594",
+  "ghim": null,
+  "theo_khuon": [
+    "src/app/(app)/layout.tsx",
+    "src/modules/contacts/ui/contacts-grid.tsx"
+  ],
+  "lech_moi": [],
+  "no_cu": [],
+  "khong_do": [],
+  "ngoai_ban_do": 47,
+  "nhom": [
+    "app-frame",
+    "dang-nhap",
+    "danh-sach-khung",
+    "ho-so-can",
+    "hop-thu",
+    "luoi",
+    "luong-nhieu-buoc",
+    "trang-cai-dat",
+    "trang-chu"
+  ]
+}

@@ -441,6 +441,22 @@ async function priceOf(id: string): Promise<number> {
   );
 }
 
+/**
+ * One of P's units on offer that P has not told of this outcome yet: the same call on the same unit within minutes is asked
+ * about, and its save would not close.
+ */
+async function notCalled(w: World, outcome: "PriceKept" | "PriceLowered"): Promise<string> {
+  const { rows } = await owner.query<{ id: string }>(
+    `select l.id from listings l
+      where l.id = any($1::uuid[]) and l.standard_status = 'Active'
+        and not exists (select 1 from owner_calls c where c.listing_id = l.id and c.outcome = $2)
+      order by l.id limit 1`,
+    [w.mine, outcome],
+  );
+  if (!rows[0]) throw new Error(`every unit of P has a call «${outcome}» already`);
+  return rows[0].id;
+}
+
 const money = (value: number) => new Intl.NumberFormat("vi-VN").format(value);
 
 /**
@@ -472,7 +488,7 @@ const CASES: readonly BusyCase[] = [
     closes: true,
     hold: listingWrites,
     open: async (page, w, width) => {
-      await openCallResult(page, w, width, w.mine[0]!);
+      await openCallResult(page, w, width, await notCalled(w, "PriceKept"));
       await panelOf(page)
         .getByRole("button", { name: /Giữ giá/ })
         .click();
@@ -486,7 +502,7 @@ const CASES: readonly BusyCase[] = [
     closes: true,
     hold: listingWrites,
     open: async (page, w, width) => {
-      const id = await openCallResult(page, w, width, w.mine[1]!);
+      const id = await openCallResult(page, w, width, await notCalled(w, "PriceLowered"));
       const panel = panelOf(page);
       await panel.getByRole("button", { name: /Hạ giá/ }).click();
       // Half the price: more than 20 %, so the panel asks once more before it writes.
@@ -698,7 +714,7 @@ const CASES: readonly BusyCase[] = [
     closes: true,
     hold: listingWrites,
     open: async (page, w) => {
-      await openRecord(page, w.mine[0]!);
+      await openRecord(page, await notCalled(w, "PriceKept"));
       await visible(page.locator('[data-slot="record-call-open"]')).click();
       await expect(page.locator('[data-record-mode="call"]')).toBeVisible();
       await expect(page.locator('[data-slot="call-result"]')).toBeFocused();

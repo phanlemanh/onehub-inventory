@@ -3,11 +3,12 @@
 // unit's own record in its call mode, filled in with what the machine understood. The records come with the page, so nothing
 // is fetched at the press; a unit the page read no record of opens in the same frame, on what the message says of it. In
 // every case the message half written in the conversation stays, and nothing is recorded before «Lưu».
-import { use, useEffect, useState, useSyncExternalStore } from "react";
+import { use, useEffect, useState, useSyncExternalStore, type ComponentProps } from "react";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Listing } from "@/generated/ontology";
+import { notifyResult } from "@/components/templates/notify";
 import { SessionRoles } from "@/modules/identity/ui";
 import type { ListRecordUnits } from "@/modules/listings/ui";
 import type { ConversationView } from "@/modules/messaging/conversation";
@@ -210,13 +211,17 @@ function Page({ first }: { first: Read }) {
   return <InboxScreen me="la" units={units ?? undefined} />;
 }
 /** The conversation with `a`, a message half written in it. */
-async function open(query = "", units: Read = unitsFor(ONE, TWO)) {
+async function open(
+  query = "",
+  units: Read = unitsFor(ONE, TWO),
+  roles: ComponentProps<typeof SessionRoles>["roles"] = ["ListAgent"],
+) {
   readings = [];
   read = 0;
   window.history.replaceState(null, "", `/inbox/a${query}`);
   render(
     <InboxDrafts owner="u co-a">
-      <SessionRoles roles={["ListAgent"]}>
+      <SessionRoles roles={roles}>
         <main>
           <Page first={units} />
         </main>
@@ -647,6 +652,86 @@ describe("the owner's last message is a photo", () => {
     const said = [...slots("reply-block")].filter((one) => one.textContent!.includes("Đã ghi"));
     expect(said, "not once").toHaveLength(1);
     expect(below(said[0]!), "not under the photos").toBe(true);
+  });
+});
+
+// Two places can draw the keeper's box beside a conversation: the unit's record, and what stands under the owner's words.
+describe("«Đổi người giữ» under a message while a call is open beside it", () => {
+  it.each([
+    ["its record stands there", () => unitsFor(ONE, TWO), 0],
+    ["the page has no record of it, so the frame has no box of its own", () => unitsFor(TWO), 1],
+  ])("%s: one box comes up", async (_why, units, unread) => {
+    const pageServer = globalThis.fetch;
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+      const path = String(input);
+      if (path.endsWith("/list-agent")) return Response.json({ keeper: null });
+      if (path.endsWith("/imports/list-agents")) return Response.json([]);
+      return pageServer(input, init);
+    });
+    const unkept = [{ listingId: TWO, unitCode: CODE_TWO, way: "change" }];
+    answers["GET /inbox/a"] = [{ ...talk("a"), unkept }];
+    await open("", units(), ["ListAgent", "TeamLead"]);
+    await press("Sửa");
+    expect(slots("record-unread"), "the frame is not the one this is about").toHaveLength(unread);
+    await press("Đổi người giữ", conversation());
+    expect(slots("keeper-change"), "not one box").toHaveLength(1);
+    expect(slots("keeper-change")[0]!.textContent).toContain(CODE_TWO);
+  });
+});
+
+/** Another tab of this browser moved the session to another company, or ended it. */
+async function sessionLeaves(): Promise<void> {
+  const other = new BroadcastChannel("session-changed");
+  const ear = new BroadcastChannel("session-changed");
+  const told = new Promise((done) => ear.addEventListener("message", done));
+  other.postMessage(null);
+  await act(async () => void (await told));
+  other.close();
+  ear.close();
+}
+
+describe("what became of a change of keeper, while the record beside the conversation draws the box", () => {
+  it.each([
+    ["the button under the message", "still there", 1],
+    ["the button under the message", "in another company by then", 0],
+    ["«…» of the record", "still there", 1],
+    ["«…» of the record", "in another company by then", 0],
+  ] as const)("opened from %s: told to whoever sent it, %s", async (from, who, times) => {
+    let come = (_: Response) => {};
+    const pageServer = globalThis.fetch;
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+      const path = String(input);
+      if (path.endsWith("/imports/list-agents")) return Response.json([]);
+      if (!path.endsWith("/list-agent")) return pageServer(input, init);
+      if (init?.method === "PATCH") return new Promise<Response>((done) => (come = done));
+      return Response.json({ keeper: { userId: "p", name: "[Tên] P" } });
+    });
+    vi.mocked(notifyResult).mockClear();
+    const unkept = [{ listingId: TWO, unitCode: CODE_TWO, way: "change" }];
+    answers["GET /inbox/a"] = [{ ...talk("a"), unkept }];
+    await open("", unitsFor(ONE, TWO), ["ListAgent", "TeamLead"]);
+    await press("Sửa");
+    if (from === "«…» of the record") {
+      await press(/./, slots("record-more")[0]!);
+      await pass(400);
+      fireEvent.click(screen.getByRole("menuitem", { name: /^Đổi người giữ/ }));
+      await pass(400);
+    } else await press("Đổi người giữ", conversation());
+    expect(slots("keeper-change"), "not one box").toHaveLength(1);
+    const box = within(slots("keeper-change")[0]!);
+    // Nobody is the one other choice there is.
+    fireEvent.click(box.getByRole("combobox"));
+    await pass(1_000);
+    fireEvent.keyDown(document.activeElement!, { key: "End" });
+    await pass(100);
+    fireEvent.keyDown(document.activeElement!, { key: "Enter" });
+    await pass(1_000);
+    fireEvent.click(box.getByRole("button", { name: "Đổi người giữ" }));
+    await pass();
+    if (who === "in another company by then") await sessionLeaves();
+    await act(async () => come(Response.json({})));
+    await pass();
+    expect(notifyResult, "a unit of the company before is named").toHaveBeenCalledTimes(times);
   });
 });
 
