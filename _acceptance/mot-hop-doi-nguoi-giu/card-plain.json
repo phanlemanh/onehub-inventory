@@ -1,0 +1,77 @@
+{
+  "feature_plain": "Ở Hộp thư, hộp «Đổi người giữ» chỉ còn mở một lần, nên người dùng trình đọc màn hình tìm được nó. Dòng «Đã ghi» của một căn đã xoá nói rõ là căn đã xoá.",
+  "will_do": [
+    {
+      "id": "AC-1",
+      "p": "Người vừa là Đầu chủ vừa là Trưởng nhóm sẽ gặp đúng một hộp khi mở «Đổi người giữ» từ hồ sơ căn mình giữ, đứng cạnh cuộc trò chuyện, ở máy tính và máy tính bảng. Trình duyệt tìm thấy hộp, ô chọn người và nút «Thôi». Bấm đúp nút lưu vẫn chỉ đổi một lần."
+    },
+    {
+      "id": "AC-2",
+      "p": "Sẽ vẫn mở được hộp từ nút nằm dưới tin của chủ nhà, khi không có hồ sơ nào mở bên cạnh."
+    },
+    {
+      "id": "AC-3",
+      "p": "Sẽ giữ Bảng hàng và Hôm nay như hôm nay."
+    },
+    {
+      "id": "AC-4",
+      "p": "Sẽ đọc «Đã ghi cho một căn đã xoá: …» khi căn không còn, và bỏ đường dẫn chết. Căn còn đó thì dòng vẫn như cũ."
+    },
+    {
+      "id": "AC-5",
+      "p": "Sẽ không hiện câu «Đã đổi người giữ…» của công ty trước khi người dùng sang công ty khác ở một thẻ trình duyệt khác, đúng lúc đang lưu ở Hộp thư."
+    }
+  ],
+  "wont_do": [
+    {
+      "id": "OOS-1",
+      "p": "KHÔNG nghe thử bằng VoiceOver: máy chỉ kiểm được rằng trình duyệt cho trình đọc thấy hộp."
+    },
+    {
+      "id": "OOS-2",
+      "p": "KHÔNG đo thêm Hộp thư trên điện thoại: ở đó hồ sơ căn không đứng cạnh cuộc trò chuyện, nên không có hai hộp. Bảng hàng trên điện thoại và Hôm nay ở khổ nhỏ cũng không đo thêm."
+    },
+    {
+      "id": "OOS-3",
+      "p": "KHÔNG đổi hộp «Gắn sang căn khác»."
+    },
+    {
+      "id": "OOS-4",
+      "p": "KHÔNG đo riêng ngăn nhắn của Hôm nay: ở đó hồ sơ căn không có lối mở hộp này."
+    },
+    {
+      "id": "OOS-5",
+      "p": "KHÔNG cập nhật ngay dòng vừa ghi khi trang còn để mở mà người khác xoá căn: mở lại trang thì dòng mới đổi."
+    },
+    {
+      "id": "OOS-6",
+      "p": "KHÔNG đổi các câu báo khác sau khi sang công ty khác: «Đổi người giữ» ở Bảng hàng, Hôm nay và những nút khác của hồ sơ căn vẫn báo như hôm nay. Máy đọc mã thấy chúng không có lớp chặn, chưa chạy thử."
+    }
+  ],
+  "coverage_plain": [
+    {
+      "i": 0,
+      "p": "Hai nơi có thể vẽ hộp, đứng cùng nhau hay đứng một mình (AC-1, AC-2, AC-3)."
+    },
+    {
+      "i": 1,
+      "p": "Nút dưới tin và hồ sơ đang mở không cùng có ở một người, vì hai thứ dành cho hai vai khác nhau."
+    },
+    {
+      "i": 2,
+      "p": "Ngăn nhắn của Hôm nay: đã đọc mã và chạy thử, không có lối mở hộp từ hồ sơ căn."
+    },
+    {
+      "i": 3,
+      "p": "Ba khổ ở Hộp thư và Bảng hàng, hai khổ ở Hôm nay; điện thoại nằm ngoài (OOS-2)."
+    },
+    {
+      "i": 4,
+      "p": "Lúc có trả lời: còn ở công ty cũ hay đã sang công ty khác (AC-5); Bảng hàng và Hôm nay nằm ngoài (OOS-6)."
+    },
+    {
+      "i": 5,
+      "p": "Căn còn đó và căn đã xoá (AC-4)."
+    }
+  ]
+}

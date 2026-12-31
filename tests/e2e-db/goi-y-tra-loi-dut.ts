@@ -31,12 +31,15 @@ import {
   seller,
   ty,
   unitOf,
+  untold,
   wordsIn,
 } from "./goi-y-tra-loi-san";
 
 export const SCENES: Scenes = {};
 const scene = desk(SCENES);
 const UNSURE = "Chưa rõ đã ghi chưa vì mất mạng. Bấm lại không ghi thành hai lần.";
+const RECORDED = (code: string) =>
+  new RegExp(`Đã ghi cho ${code.replace(".", "\\.")}: Hạ giá còn 4,1 tỷ`);
 
 /** One owner with one unit, who lowers the price to 4,1 tỷ and names the unit. */
 async function lowering(w: Desk, n: number, code: string) {
@@ -70,20 +73,33 @@ scene("E5 · mất mạng sau khi đã ghi rồi «Ghi lại»", 600_000, async 
       ["S1.01-0906", "the owner wrote again", (a) => writes(w, a.user, "Em xem giúp chị nhé")],
       ["S1.01-0907", "the price moved", (a) => priceTo(page, a.listing, 2, ty(4))],
     ];
+  // Each of them twice: «Ghi lại» pressed while the page knows nothing yet of what was recorded, which is when a second line
+  // would come easiest, and pressed once the page has read that by itself.
+  const cases = between.flatMap(([code, what, meanwhile], n) => [
+    { code, what: `${what}, not read again yet`, meanwhile, isRead: false },
+    { code: `S1.01-091${n}`, what: `${what}, read again`, meanwhile, isRead: true },
+  ]);
   const owners = [];
-  for (const [n, [code]] of between.entries()) owners.push(await lowering(w, n + 1, code));
+  for (const [n, { code }] of cases.entries()) owners.push(await lowering(w, n + 1, code));
   await enter(page, w.D.email);
-  for (const [n, [code, what, meanwhile]] of between.entries()) {
+  for (const [n, { code, what, meanwhile, isRead }] of cases.entries()) {
     const a = owners[n]!;
     await offered(page, a, LOWERED, "nothing was suggested");
     const line = await cutPresses(page, true);
+    const held = isRead ? null : await untold(page);
     await pressAnswer(press(page, RECORD));
     await says(page, UNSURE);
     expect(await callsOf(w, a.listing), `the server never heard of it: ${what}`).toHaveLength(1);
     await meanwhile(a);
     const calls = (await callsOf(w, a.listing)).length;
     await line.back();
-    // What this very press is answered: the line «Đã ghi» may stand there before it, read with the conversation.
+    // The line «Đã ghi» comes by itself, read with the conversation, and a press within the pause after it is dropped, as any press
+    // on what has just moved (src/components/candidate/own-press.ts). So it is there first, or cannot come before the press; then
+    // what this very press is answered.
+    if (held) {
+      await held.asked();
+      await expect(page.getByRole("log").getByText(RECORDED(code)), what).toHaveCount(0);
+    } else await says(page, RECORDED(code), `what was recorded is not read back: ${what}`);
     const [answer] = await Promise.all([
       page.waitForResponse(RECORDS, { timeout: LOOKED_MS }),
       pressAnswer(press(page, "Ghi lại")),
@@ -92,15 +108,17 @@ scene("E5 · mất mạng sau khi đã ghi rồi «Ghi lại»", 600_000, async 
       "recorded",
     );
     await expect(press(page, "Ghi lại"), what).toHaveCount(0);
-    await says(
-      page,
-      new RegExp(`Đã ghi cho ${code.replace(".", "\\.")}: Hạ giá còn 4,1 tỷ`),
-      `said not recorded after recording: ${what}`,
-    );
+    await says(page, RECORDED(code), `said not recorded after recording: ${what}`);
     await expect(
       page.getByRole("log").getByText("Chưa ghi:"),
       `said not recorded after recording: ${what}`,
     ).toHaveCount(0);
+    // Said by the answer to the press alone; read again, it is still one line.
+    await held?.tells();
+    await expect(
+      page.getByRole("log").getByText(RECORDED(code)),
+      `said twice: ${what}`,
+    ).toHaveCount(1);
     expect(await callsOf(w, a.listing), `recorded twice: ${what}`).toHaveLength(calls);
   }
 });

@@ -397,12 +397,14 @@ function Recorded({ line, now, fresh }: { line: RecordedLine; now: Date; fresh: 
     <Answered fresh={fresh}>
       <Line icon={CheckIcon} tone="text-success-foreground">
         {before}
-        <Link
-          href={recordPath(line.listingId)}
-          className="tabular-nums underline underline-offset-4"
-        >
-          {unit}
-        </Link>
+        {unit ? (
+          <Link
+            href={recordPath(line.listingId)}
+            className="tabular-nums underline underline-offset-4"
+          >
+            {unit}
+          </Link>
+        ) : null}
         {after}
       </Line>
     </Answered>

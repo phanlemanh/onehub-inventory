@@ -43,6 +43,7 @@ import {
   type Told,
   ty,
   unitOf,
+  untold,
   workOf,
 } from "./goi-y-tra-loi-san";
 import { button, until } from "./zalo-san";
@@ -255,37 +256,54 @@ scene("E4 · khung điền sẵn trên ngăn, và bỏ qua", 600_000, async (pag
 });
 
 scene("E5 · đứt mạng, hai nơi cùng bấm, căn sang người khác", 600_000, async (page, w) => {
-  const [a, b, c, d] = [
+  const [unread, b, c, d, read] = [
     await seller(w, 1, "S1.01-0905"),
     await seller(w, 2, "S1.01-0906"),
     await seller(w, 3, "S1.01-0907"),
     await seller(w, 4, "S1.01-0908"),
+    await seller(w, 5, "S1.01-0909"),
   ];
   // Another unit of this owner stays with D, so that the conversation stays theirs to read.
   await w.unit(w.D, "S9.03-0101", [c.contactId], { price: ty(9) });
   await due(w);
   lowers(w);
-  for (const who of [a, b, c]) await said(w, who, `Căn ${who.code} để 4 tỷ 1 nhé em`);
+  for (const who of [unread, read, b, c]) await said(w, who, `Căn ${who.code} để 4 tỷ 1 nhé em`);
   await enter(page, w.D.email);
   await openToday(page);
 
-  // Recorded, and the answer lost; then the owner writes again. «Ghi lại» says what is so.
-  await offeredToday(page, a, LOWERED, "nothing was suggested");
-  const line = await cutPresses(page, true);
-  await pressAnswer(press(page, RECORD));
-  await says(page, "Chưa rõ đã ghi chưa vì mất mạng. Bấm lại không ghi thành hai lần.");
-  expect(await callsOf(w, a.listing), "the server never heard of it").toHaveLength(1);
-  await writes(w, a.user, "Em xem giúp chị nhé");
-  await line.back();
-  const [answer] = await Promise.all([
-    page.waitForResponse(RECORDS, { timeout: LOOKED_MS }),
-    pressAnswer(press(page, "Ghi lại")),
-  ]);
-  expect(await answer.json(), "said not recorded after recording").toHaveProperty("recorded");
-  await says(page, done(a.code, "Hạ giá còn 4,1 tỷ"), "said not recorded after recording");
-  await expect(page.getByRole("log").getByText("Chưa ghi:")).toHaveCount(0);
-  expect(await callsOf(w, a.listing), "recorded twice").toHaveLength(1);
-  await leftToday(page, a, d);
+  // Recorded, and the answer lost; then the owner writes again. «Ghi lại» says what is so, pressed before the drawer has read that
+  // by itself and after it.
+  for (const a of [unread, read]) {
+    await offeredToday(page, a, LOWERED, "nothing was suggested");
+    const line = await cutPresses(page, true);
+    const held = a === read ? null : await untold(page);
+    await pressAnswer(press(page, RECORD));
+    await says(page, "Chưa rõ đã ghi chưa vì mất mạng. Bấm lại không ghi thành hai lần.");
+    expect(await callsOf(w, a.listing), "the server never heard of it").toHaveLength(1);
+    await writes(w, a.user, "Em xem giúp chị nhé");
+    await line.back();
+    // The line comes by itself, and a press within the pause after it is dropped (src/components/candidate/own-press.ts).
+    if (held) {
+      await held.asked();
+      await expect(page.getByRole("log").getByText(`Đã ghi cho ${a.code}`)).toHaveCount(0);
+    } else
+      await says(page, done(a.code, "Hạ giá còn 4,1 tỷ"), "what was recorded is not read back");
+    const [answer] = await Promise.all([
+      page.waitForResponse(RECORDS, { timeout: LOOKED_MS }),
+      pressAnswer(press(page, "Ghi lại")),
+    ]);
+    expect(await answer.json(), "said not recorded after recording").toHaveProperty("recorded");
+    await says(page, done(a.code, "Hạ giá còn 4,1 tỷ"), "said not recorded after recording");
+    await expect(page.getByRole("log").getByText("Chưa ghi:")).toHaveCount(0);
+    // Said by the answer to the press alone; read again, it is still one line.
+    await held?.tells();
+    await expect(
+      page.getByRole("log").getByText(done(a.code, "Hạ giá còn 4,1 tỷ")),
+      "said twice",
+    ).toHaveCount(1);
+    expect(await callsOf(w, a.listing), "recorded twice").toHaveLength(1);
+    await leftToday(page, a, d);
+  }
 
   // Pressed twice in the drawer and once in the inbox, at one moment.
   const inbox = await page.context().newPage();
