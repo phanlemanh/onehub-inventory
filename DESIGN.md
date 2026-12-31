@@ -1,7 +1,7 @@
 ---
 version: alpha
 name: "onehub-inventory"
-description: "The design system of onehub-inventory, written from the design ledgers at 46a0798b6da1. Do not change it here: change a ledger, then write it again with make design-exports."
+description: "The design system of onehub-inventory, written from the design ledgers at ea245f3b1c4d. Do not change it here: change a ledger, then write it again with make design-exports."
 colors:
   accent: "#ebf2ff"
   accent-foreground: "#0d0f13"
@@ -129,7 +129,7 @@ spacing:
 
 ## Overview
 
-The design system of onehub-inventory, as its design ledgers hold it at 46a0798b6da1. Product type: not decided; conformance level: not decided.
+The design system of onehub-inventory, as its design ledgers hold it at ea245f3b1c4d. Product type: not decided; conformance level: not decided.
 
 ## Colors
 
