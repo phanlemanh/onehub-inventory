@@ -4395,7 +4395,7 @@
     },
     {
       "ma": "NQ-D",
-      "cau_giao": "Máy tự báo khi một màn đặt khối chung khác các màn còn lại, và khi một hàng sửa khối chung mà không kê các màn dùng cùng khối, để người dùng không gặp hai kiểu cho một việc",
+      "cau_giao": "Máy tự báo khi một màn đặt khối dùng chung khác các màn còn lại, hay mở một thiết lập mới cho riêng mình, để người dùng không gặp hai kiểu cho một việc",
       "vai": "nen",
       "tieu_chi": 6,
       "vi_sao": "Phạm vi NQ-B duyệt 24/12/2026: chủ kho «Bỏ, chờ công cụ», không tự dựng ở kho này hai phép canh mà công cụ chung đã nhận làm cho mọi kho",
@@ -4404,16 +4404,14 @@
         "NQ-B"
       ],
       "slug": "nhan-hai-phep-canh-khoi-chung",
-      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: nhận phép so thiết lập khối chung giữa các màn khi design assembly có phần báo đỏ của đặc tả 0038, và phép kê «Màn cùng khối» ở Cổng Phạm vi khi kit nhận đề nghị D1; nâng bản hai công cụ, khai trang loại màn, thử trên kho này: làm lệch một thiết lập thì đỏ, bỏ mục «Màn cùng khối» thì đỏ; dòng one-block-one-look của sổ thiết kế thôi ghi hai phép này là chưa có máy giữ",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: phép so thiết lập khối chung giữa các màn chạy trên kho này cho hai khối, bảng (DataRegion) và khung danh sách (FramedList): khai khuon.props ở design/patterns/luoi.md và design/patterns/danh-sach-khung.md. Thử ở cả hai khối: làm lệch một thiết lập ở một chỗ thì đỏ; mở một thiết lập mới cho riêng một màn thì đỏ, kể cả khi xếp nó vào nhóm màn tự điền (content). Dòng one-block-one-look của sổ thiết kế thôi ghi phép so này là chưa có máy giữ. Ngoài phạm vi: kê «Màn cùng khối» ở Cổng Phạm vi, chờ Kit ở mục NQH1",
       "nhom": "nen",
       "dot": "phat-sinh-1612",
       "vung": [
-        "tools/design-assembly/**",
-        "tools/proof_gate/**",
         "design/**",
         "tests/mot-khoi-mot-kieu/**"
       ],
-      "ghi_chu": "Chưa gắn mốc: chờ hai công cụ chung ra bản có hai phép này, ngày 24/12/2026 cả hai chưa có ngày. Đầu vào: hai mươi thiết lập lệch đếm ngày 24/12, ở design.md của canh-mot-khoi-mot-kieu"
+      "ghi_chu": "Chưa gắn mốc: chủ kho xếp khi cắt mốc kế. Bắt đầu được khi kho này đã lên Design Assembly 0.145.0, bản có phép so báo đỏ, ra ngày 31/12/2026 (phanlemanh/design-assembly#357); việc nâng bản do phiên khác làm, không thuộc hàng này. Thôi chờ phần của Kit: chủ kho ngày 2026-12-31 gõ «Duyệt thứ tự», đáp câu «Duyệt thứ tự: bản đang dựng, khối chung tự giữ luật, luật kê chỗ, rồi so các màn?»; lời ấy duyệt thứ tự, chưa duyệt phạm vi hàng này. Thẻ phạm vi phải kê một lượt: (1) năm chỗ được miễn ở bảng, thành năm câu cho chủ kho, đếm khi chạy thử trên bản sao của kho ngày 31/12, đếm lại lúc làm; (2) hai mươi thiết lập đang lệch đếm ngày 24/12, ở design.md của canh-mot-khoi-mot-kieu, vì lần khai đầu máy không hỏi về thiết lập xếp vào content. Trong hai mươi, mười sáu ở hai khối này (bảng 15, khung danh sách 1); bốn ở ngăn đáy, hộp thoại và ô theo kiểu, chưa trang kiểu nào khai nên phép so chưa tới. Cách hỏi, chủ kho ngày 31/12: «Chốt luồng này», tức mở thiết lập cho riêng một màn thì nhánh đỏ tới khi có lời chủ kho, câu hỏi là một dòng trên thẻ vốn phải ký. Không phải thu hẹp cách nhận màn hồ sơ căn và nạp tệp, theo lời «Chỉ trang đã khai» cùng ngày; chỉ phải làm việc ấy trước khi khai design/patterns/ho-so-can.md (phiếu #370) hay design/patterns/luong-nhieu-buoc.md. Lúc sửa sổ thì sửa cả câu «Chưa có máy giữ» ở design/behaviors.md và bài tests/mot-khoi-mot-kieu/debt.test.ts, nơi còn đòi hai phép nằm chung một hàng. Hạng và số tiêu chí là dự kiến"
     },
     {
       "ma": "NQ-E",
@@ -4526,6 +4524,43 @@
         "tests/mot-lan-luu/**"
       ],
       "ghi_chu": "Phạm vi đã duyệt ngày 29/12, đang làm (PR #468). Để ngoài mốc 31/12: làm trước khi phát hành nếu kịp, không kịp thì không chặn bản chính thức. Căn cứ: ngày 2026-12-29 chủ kho gõ «Đồng ý, làm theo tất cả khuyến nghị đã điền sẵn», trong đó có dòng «PR 459 và hàng chống ghi trùng, không kịp 12:00 ngày 31/12 thì bản thật vẫn lên: đồng ý». Lát này chỉ có cuộc gọi; ảnh căn và lần nạp tệp để lát sau"
+    },
+    {
+      "ma": "NQ-K",
+      "cau_giao": "Người dùng mở màn nào, kể cả màn làm sau này, cũng gặp một kiểu trang Cài đặt, danh sách nhãn và giá trị, trang báo lỗi, nút «…» và ô chọn tệp",
+      "vai": "Đầu chủ",
+      "tieu_chi": 8,
+      "vi_sao": "Phân tích gốc 41 lỗi giao diện của tháng 12, ngày 2026-12-31: các màn dùng chung một khối mà vẫn khác nhau vì màn còn tự làm phần khối đáng ra phải giữ. Chủ kho cùng ngày gõ «Duyệt thứ tự», đáp câu «Duyệt thứ tự: bản đang dựng, khối chung tự giữ luật, luật kê chỗ, rồi so các màn?»; hàng này là «khối chung tự giữ luật». Lời ấy duyệt việc thêm hàng và thứ tự, chưa duyệt phạm vi, hạng hay chữ ký của hàng",
+      "hang": "T3",
+      "dung_tren": [
+        "NQ-C"
+      ],
+      "slug": "khoi-chung-tu-giu-luat",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Dự kiến, nhóm chắc: khung trang Cài đặt quyết bề rộng (B7); một khối danh sách nhãn và giá trị (B10); trang báo lỗi mời bấm «Thử lại» thì có nút (B13); một nút «…» (B18); một ô chọn tệp, trình duyệt không tự viết chữ (C6). Nhóm có thể, Cổng Phạm vi chọn: tên căn đi qua một kiểu dữ liệu (B8); chữ chờ là một thuộc tính của nút (B16); cột khai là trạng thái thì vẽ nhãn màu (B17); màn trống nhận lý do trống và tự quyết có nút hay không (C3). Kèm một dòng sổ thiết kế: hộp thoại về một người thì mang tên người ấy (B15), và sửa ba hộp còn thiếu: gộp liên hệ, xoá theo yêu cầu, lưu người gửi. Xong khi mỗi mã của nhóm chắc có một phép kiểm đã từng đỏ trên mã cũ, và không còn chỗ tự làm nào ngoài danh sách khai lý do",
+      "nhom": "bang-hang",
+      "dot": "phat-sinh-1612",
+      "vung": [
+        "src/components/candidate/**",
+        "src/components/templates/**",
+        "src/app/(app)/settings/**",
+        "src/app/(app)/sent/page.tsx",
+        "src/modules/contacts/ui/contacts-grid.tsx",
+        "src/modules/contacts/ui/erase-dialog.tsx",
+        "src/modules/listings/ui/listing-record-full.tsx",
+        "src/modules/listings/ui/listing-record.tsx",
+        "src/modules/listings/ui/record-parts/call-mode.tsx",
+        "src/modules/listings/ui/record-parts/compare-compact.tsx",
+        "src/modules/listings/ui/record-parts/compare-tab.tsx",
+        "src/modules/listings/ui/record-parts/compare-parts.tsx",
+        "src/modules/listings/ui/photos/**",
+        "src/modules/messaging/ui/inbox/units.tsx",
+        "src/modules/messaging/ui/inbox/side-tag.tsx",
+        "src/modules/messaging/ui/inbox/save-sender.tsx",
+        "src/modules/imports/ui/file-pick.tsx",
+        "design/**",
+        "tests/**"
+      ],
+      "ghi_chu": "Phạm vi, hạng và số tiêu chí là dự kiến, chưa duyệt. Chưa gắn mốc: dự kiến cùng mốc với NQ-F, chủ kho xếp khi cắt mốc kế; hai hàng cùng sửa contacts-grid.tsx nên không chạy cùng lúc. Chỗ còn tự làm, dò trên nhánh chính b1417f4db ngày 31/12/2026, dò lại lúc soạn phạm vi. B7: không trang nào còn tự thu hẹp, nhưng chưa gì cấm trang mới. B10: tám chỗ trong bảy tệp: contacts-grid.tsx, listing-record-full.tsx, listing-record.tsx (hai chỗ), call-mode.tsx, compare-compact.tsx, compare-tab.tsx, inbox/units.tsx. B13: hai chỗ: settings/zalo/page.tsx:63, người dùng gặp khi đọc kênh lỗi; sent/page.tsx:79, chỉ hiện khi bản chạy thật thiếu cơ sở dữ liệu; trang mẫu nội bộ bang-quyen-va-nhat-ky.tsx có hai chỗ cùng cách viết, không ra bản chạy thật. B18: photos/photo-grid.tsx, inbox/side-tag.tsx. C6: imports/ui/file-pick.tsx, photos/photo-upload.tsx, mỗi tệp tự giấu ô của trình duyệt một cách. B8: còn hai thứ tự, đầu hồ sơ là mã trước toà, tên ở phần Gọi và ở Hôm nay là toà trước mã. B16: không thấy nút nào còn thiếu dấu «…». B17 và C3 chưa đếm. Bẫy: không dò chữ «Thử lại», vì sổ cho phép không có nút khi không tải lại được; không dò chữ «Đang…», vì phần lớn chỗ không có dấu «…» là tên trạng thái"
     },
     {
       "ma": "BL-1",
@@ -5042,6 +5077,14 @@
         "CM6"
       ],
       "mo_lai_khi": "Kit phát hành phần tách lượt chấm, và CM-2 đã giao"
+    },
+    {
+      "ma": "NQH1",
+      "dot": "phat-sinh-1612",
+      "cau_giao": "Khi một hàng sửa khối dùng chung, thẻ ở Cổng Phạm vi kê sẵn các màn khác đang dùng khối ấy, thiếu mục «Màn cùng khối» thì đỏ",
+      "ly_do": "Tách từ NQ-D ngày 2026-12-31 để nửa kia không phải chờ. Đây là đề nghị D1 gửi Kit; Kit 3.12.0 chưa có. Vẫn không tự dựng ở kho này, theo lời chủ kho ngày 24/12 «Bỏ, chờ công cụ». Không lỗi nào trong 41 lỗi giao diện của tháng 12 cần riêng phép này",
+      "phu": [],
+      "mo_lai_khi": "Kit phát hành bản có đề nghị D1, và kho này đã lên bản ấy"
     }
   ],
   "da_bac": [
