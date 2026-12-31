@@ -1,0 +1,92 @@
+schema_version: 1
+feature_slug: bai-kiem-chia-deu-va-dong-cua-so
+# rang/vitest.sh runs the named blocks and is red on a name that matches no test.
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: script
+    cmd: bash _acceptance/bai-kiem-chia-deu-va-dong-cua-so/rang/vitest.sh E1
+    paths: ["db/scripts/ci-db.sh", "db/scripts/e2e-db-phut.tsv", "tests/ci-db.test.ts", "tests/e2e-db/**"]
+    expected: "exit 0; năm phần, và bốn phần, cộng lại bằng đúng các tệp *.spec.ts, mỗi tệp một lần; đúng cả khi không có bảng giờ, bảng rỗng, giờ không phải số, một tệp ghi hai lần, dòng của tệp đã xoá, hay dấu xuống dòng kiểu Windows; tệp mới tự có chỗ. Chiều đỏ: bản sao bỏ tệp cuối đỏ với 'CP-4 HONG: missing' kèm tên; bản sao vẫn chia bốn thì phần năm rỗng và bước bài dừng với 'ci-db: phần 5/5 của khổ 1440 không có tệp bài nào'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2
+    criterion: AC-2
+    executor: script
+    cmd: bash _acceptance/bai-kiem-chia-deu-va-dong-cua-so/rang/vitest.sh E2
+    paths: ["db/scripts/ci-db.sh", "db/scripts/e2e-db-phut.tsv", "tests/ci-db.test.ts", "tests/e2e-db/**"]
+    expected: "exit 0; phần nặng nhất hơn mức chia đều chưa tới 5 phần trăm (tiêu chí: 1,1 lần), theo bảng giờ của kho; tệp nặng đi trước, tệp chưa có giờ tính 180 giây. Chiều đỏ: bản sao chia theo tên thì lệch quá 5 phần trăm"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3
+    criterion: AC-3
+    executor: script
+    cmd: bash _acceptance/bai-kiem-chia-deu-va-dong-cua-so/rang/vitest.sh E3
+    paths: ["db/scripts/ci-db.sh", "tests/ci-db.test.ts", "tests/ci-yml-patch.test.ts", "tests/e2e-db/**", "playwright.db.config.ts", ".github/workflows/ci.yml"]
+    expected: "exit 0; 1440 1/2 bằng 1/4 cộng 3/4, 2/2 bằng 2/4 cộng 4/4; 360, 414, 1024 vẫn hai nửa như cũ, 360 1/4 thoát 2; mỗi tệp Playwright tự liệt kê chạy ở đúng một phần của ci.yml. Chiều đỏ: bản sao bỏ một tệp đỏ với 'ML-2 HONG: missing', bản sao cho một tệp vào hai phần đỏ với 'ML-2 HONG: twice'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E4
+    criterion: AC-4
+    executor: script
+    cmd: bash _acceptance/bai-kiem-chia-deu-va-dong-cua-so/rang/vitest.sh E4
+    paths: ["tests/e2e-db/giao-san.ts", "tests/giao-san-dong-cua-so.test.ts"]
+    expected: "exit 0; cảnh xanh thì chỉ còn cửa sổ có từ trước; cảnh đỏ thì cửa sổ còn nguyên và lỗi trả về đúng lỗi của cảnh; cửa sổ không đóng được là lỗi của cảnh, các cửa sổ khác vẫn đóng và vẫn dọn được. Chiều đỏ: trên giao-san.ts trước hàng này, ca cảnh xanh đỏ với 'to deeply equal' và nêu cửa sổ còn mở"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E5
+    criterion: AC-5
+    executor: script
+    cmd: node _acceptance/bai-kiem-chia-deu-va-dong-cua-so/rang/bo-nho.mjs
+    paths: ["tests/e2e-db/giao-san.ts", "tests/e2e-db/hop-hoi.spec.ts", "tools/e2e_templates/runner.ts", "playwright.db.config.ts"]
+    expected: "exit 0; đọc hai lượt đã lưu ở do/, cùng máy, cùng dãy bài, có mã commit: đỉnh bộ nhớ trình duyệt và số tiến trình node máy chủ mở của bản này thấp hơn bản trước, in cả hai cặp số; mã đóng cửa sổ, phép chờ và bài hop-hoi ở HEAD phải đúng như lúc đo. Chiều đỏ: đổi chỗ hai lượt thì đỏ với 'E5 HONG: not lower'; một trong hai bản đếm được 0 tiến trình thì đỏ với 'E5 HONG: the count of processes read nothing'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E6
+    criterion: AC-6
+    executor: script
+    cmd: bash _acceptance/bai-kiem-chia-deu-va-dong-cua-so/rang/cach-ly.sh
+    paths: ["tests/db/cach-ly-ban-mau.db.test.ts", "tests/db/rieng-cum.ts", "db/scripts/cach-ly.sh", "db/scripts/migrate.sh", "db/scripts/psql.sh", "db/migrations/**", "db/tests/**"]
+    chay_rieng: true
+    long_running: 45
+    expected: "exit 0; ba ca của nhóm 'a break file that leaves a role changed' đều đạt: tệp phá nguyên bản không đổi vai nào, tệp phá đổi vai thì nêu tên quy_hang_app, bộ chạy bỏ lần nhìn thứ hai thì không nói gì; bai.sh E6 của hồ sơ cũ chạy cả ba; CASE_TIMEOUT vẫn 480_000, RUN_DEADLINE vẫn 280_000. Chiều đỏ: thiếu một ca thì đỏ với 'no passed case', đổi hạn thì đỏ với 'a limit changed'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E7
+    criterion: AC-7
+    executor: script
+    cmd: bash _acceptance/bai-kiem-chia-deu-va-dong-cua-so/rang/khung-cho.sh
+    paths: ["tools/e2e_templates/runner.ts", "tests/e2e/cho-khung-cho-bien-mat.spec.ts", "tests/e2e/sua-trang.ts", "tools/e2e_templates/recipes.ts"]
+    chay_rieng: true
+    long_running: 20
+    expected: "exit 0; năm bài đạt ở khổ 1440: phép chờ cũ trên trang còn khung chờ cho đúng câu đỏ 'inventory: tieu-de — mong \"Bảng hàng\", thay []'; phép chờ mới chờ tới khi có tiêu đề, chờ cả vùng dữ liệu tới sau; chờ qua trang vẽ lần đầu rồi mới tới khung chờ; khung chờ không mất thì đỏ với 'the page's loading frame still stands'. Chiều đỏ: trả runner.ts về trước hàng này thì bốn bài sau đỏ"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E8
+    criterion: AC-8
+    executor: script
+    cmd: bash _acceptance/bai-kiem-chia-deu-va-dong-cua-so/rang/vitest.sh E8
+    paths: ["tests/e2e-db/dem-giao-nhan.ts", "tests/dem-giao-nhan.test.ts", "tests/support/read-late.ts"]
+    expected: "exit 0; bên đọc bắt đầu sau 3 giây vẫn nhận đủ 2.000 dòng tệp, dòng tổng và mã thoát 1. Chiều đỏ: bản sao kết thúc bằng process.exit mất dòng tổng, mã thoát vẫn 1"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E9
+    criterion: AC-9
+    executor: script
+    cmd: bash _acceptance/bai-kiem-chia-deu-va-dong-cua-so/rang/vitest.sh E9
+    paths: ["tools/rerun_red/red_list.mjs", "tests/rerun-red.test.ts", "tests/support/read-late.ts"]
+    expected: "exit 0; bên đọc bắt đầu sau 3 giây vẫn nhận đủ 10.000 bài đỏ. Chiều đỏ: bản sao kết thúc bằng process.exit thiếu bài đỏ mà mã thoát vẫn 0"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E10
+    criterion: AC-10
+    executor: script
+    cmd: bash _acceptance/bai-kiem-chia-deu-va-dong-cua-so/rang/vitest.sh E10
+    paths: [".github/workflows/ci.yml", "tests/ci-yml-patch.test.ts", "tests/ci-db-chia-phan.test.ts", "db/scripts/ci-db-chia-phan.sh", "mk/db.mk"]
+    expected: "exit 0 sau khi chủ kho áp rang/ci-yml.patch; ma trận đúng mười sáu phần viết trước trong bài, trần 150, fail-fast false, postgres:16, tải báo cáo ở always(); --in của máy dãy khớp mười sáu phần ấy. Chiều đỏ: khi chưa áp bản vá thì tám ca đỏ; bản sao để phần thứ ba chạy lại phần đầu đỏ với 'parts are not the sixteen agreed'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E11
+    criterion: AC-11
+    executor: script
+    cmd: node _acceptance/bai-kiem-chia-deu-va-dong-cua-so/rang/luot-ci.mjs
+    paths: ["db/**", "src/**", "tests/**", "tools/e2e_templates/**", "vitest.db.config.ts", "playwright.db.config.ts", ".github/workflows/ci.yml", "package-lock.json"]
+    expected: "exit 0; đọc hai lượt CI đã lưu ở do/, lượt của PR và một lượt main: đủ mười sáu phần theo tên, không phần nào bị huỷ hay quá 120 phút, dem-giao-nhan.ts trên các báo cáo ấy thoát 0, bài đỏ hay bỏ qua có đúng khoá và cùng kết cục ở lượt main; so cả phần không đăng nhập; bài trùng tên không che được bài đỏ; in thêm mức chậm từ hop-hoi trở đi so với trước đó. Chiều đỏ, mỗi ca thoát 1 với lời riêng: lượt chạy lại lần hai, bớt một phần, bớt một báo cáo, một phần bị huỷ, một phần 121 phút, thêm một bài đỏ lạ"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E12
+    criterion: AC-12
+    executor: script
+    cmd: node _acceptance/bai-kiem-chia-deu-va-dong-cua-so/rang/khong-noi.mjs
+    paths: ["tests/**", "db/scripts/**", "mk/db.mk", "vitest.db.config.ts", "playwright.db.config.ts", "playwright.config.ts", ".github/workflows/ci.yml"]
+    expected: "exit 0 sau khi chủ kho áp bản vá; so HEAD với main: không mất ca, không bớt phép so, không thêm bỏ qua hay chạy lại, không nới hạn, ci.yml đúng bằng bản vá. Chiều đỏ, mỗi bản sao hỏng một chỗ và đỏ đúng lời: thêm retry, thêm skip, thêm dòng lạ vào ci.yml, sửa một tệp khác của tests/db, bỏ một expect, bỏ một ca, tăng CASE_TIMEOUT lên 960_000"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]

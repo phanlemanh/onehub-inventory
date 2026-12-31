@@ -16,6 +16,7 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
+import { readLate } from "./support/read-late";
 import { tempDir } from "./support/temp-dir";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -128,6 +129,45 @@ describe("red_list (1W-9)", () => {
     const r = run("red_list.mjs", [d], d);
     expect(r.status).toBe(2);
     expect(r.stderr).toContain("red_list: no Playwright or Vitest report in");
+  });
+
+  describe("a slow reader gets every red test", () => {
+    const MANY = 10_000;
+    /** A folder with one report of MANY red tests. */
+    function manyRed() {
+      const d = tempDir("rerun-red-");
+      const report = vitest(d);
+      const one = report.testResults[0]!.assertionResults[1]!;
+      report.testResults[0]!.assertionResults = Array.from({ length: MANY }, (_, i) => ({
+        ...one,
+        title: `bad ${i}`,
+      }));
+      writeFileSync(join(d, "vt.json"), JSON.stringify(report));
+      return d;
+    }
+    const lines = (text: string) => text.split("\n").filter((l) => l !== "").length;
+
+    it("the command: one line per red test and exit 0", async () => {
+      const d = manyRed();
+      const r = await readLate([join(TOOLS, "red_list.mjs"), d], d, 3_000);
+      expect(lines(r.text)).toBe(MANY);
+      expect(r.status).toBe(0);
+    }, 30_000);
+
+    it("break: ended with process.exit, red tests go missing and the exit code still says 0", async () => {
+      const d = manyRed();
+      const source = readFileSync(join(TOOLS, "red_list.mjs"), "utf8");
+      const broken = source.replace(
+        "process.exitCode = main(process.argv.slice(2));",
+        "process.exit(main(process.argv.slice(2)));",
+      );
+      expect(broken).not.toBe(source);
+      const copy = tempDir("rerun-red-");
+      writeFileSync(join(copy, "red_list.mjs"), broken);
+      const r = await readLate([join(copy, "red_list.mjs"), d], d);
+      expect(lines(r.text)).toBeLessThan(MANY);
+      expect(r.status).toBe(0);
+    }, 30_000);
   });
 });
 
