@@ -71,6 +71,7 @@ Core: AC-1 tới AC-6. Later: phím lưu của Căn mới. Never: đưa chỗ l�
 
 - Phím lưu cho Căn mới.
 - Chỗ lưu của sửa căn và ghi cuộc gọi: vẫn ở đáy hồ sơ.
+- Chỗ của ô sửa khi căn có nhiều chủ nhà: vẫn nằm dưới cả danh sách, không ngay dưới dòng của người đang sửa, như trước hàng này.
 - Giữ chữ khi hồ sơ bị dựng lại (NQ-E) và khi danh sách đọc lại (NQ-I).
 - Đổi quyền, dữ liệu lưu, cửa API: không có.
 
