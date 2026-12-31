@@ -1,0 +1,41 @@
+schema_version: 1
+feature_slug: cach-ly-chia-ba
+# E2 to E4 need a Postgres: the lane's (DB_LANE, DB_PORT) when it answers, else one of their own that goes when the run ends.
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: script
+    cmd: bash _acceptance/cach-ly-chia-ba/rang/chay.sh E1
+    paths: ["tests/db/cach-ly-ban-mau.db.test.ts", "_acceptance/cach-ly-chia-ba/rang/**"]
+    expected: "exit 0; 'E1: 5 expect calls before, the same after; three runs in three cases; limits as they were; 9 controls named'. Chiều đỏ trong cùng lượt: bản chép bỏ hay làm yếu một câu kiểm, bỏ một ca, bỏ một lượt chạy, tăng một trong hai hạn, thêm chạy lại, bỏ qua, hay sửa chỗ khác của tệp đều bị gọi tên; không gọi được thì 'E1 HONG: blind to it' và thoát 1"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2
+    criterion: AC-2
+    executor: script
+    layer: backend-effect
+    chay_rieng: true
+    long_running: 40
+    cmd: bash _acceptance/cach-ly-chia-ba/rang/chay.sh E2
+    paths: ["tests/db/cach-ly-ban-mau.db.test.ts", "tests/db/rieng-cum.ts", "db/scripts/cach-ly.sh", "db/scripts/migrate.sh", "db/scripts/psql.sh", "db/migrations/**", "db/tests/**", "_acceptance/cach-ly-chia-ba/rang/**"]
+    expected: "exit 0; 'E2: 20 of 20 cases passed', mỗi ca một dòng có giờ, ba ca mới có dòng riêng. Chiều đỏ: thiếu một tên trong ca.txt thì 'case missing', một ca đỏ hay chạm 480 giây thì dòng HONG và thoát 1"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3
+    criterion: AC-3
+    executor: script
+    layer: backend-effect
+    chay_rieng: true
+    long_running: 25
+    cmd: bash _acceptance/cach-ly-chia-ba/rang/chay.sh E3
+    paths: ["tests/db/cach-ly-ban-mau.db.test.ts", "tests/db/rieng-cum.ts", "db/scripts/cach-ly.sh", "db/migrations/**", "db/tests/**", "_acceptance/cach-ly-chia-ba/rang/**"]
+    expected: "exit 0; 'E3: 3 of 3 faults red with their own words': mỗi lỗi cài vào bản chép làm đúng ca của nó đỏ, lời lỗi chứa câu ghim; một ca vẫn xanh hay đỏ sai lời thì HONG và thoát 1"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E4
+    criterion: AC-4
+    executor: script
+    layer: backend-effect
+    chay_rieng: true
+    long_running: 25
+    cmd: bash _acceptance/cach-ly-chia-ba/rang/chay.sh E4
+    paths: ["_acceptance/cach-ly-khong-do-oan/bai.sh", "tests/db/cach-ly-ban-mau.db.test.ts", "db/scripts/cach-ly.sh", "db/migrations/**", "db/tests/**", "_acceptance/cach-ly-chia-ba/rang/**"]
+    expected: "exit 0; 'E4: bai.sh E6 green, the three cases among its cases'. Chiều đỏ: thiếu một ca trong lượt ấy thì 'E4 HONG: no passed case' và thoát 1"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]

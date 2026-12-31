@@ -1,0 +1,56 @@
+---
+schema_version: 1
+feature: Một ca kiểm cách ly hay quá giờ được tách làm ba; đủ câu kiểm cũ, không nới hạn nào
+slug: cach-ly-chia-ba
+owner: phanlemanh@gmail.com
+risk_tier: T2
+surfaces: [tests]
+status: implemented
+approved_by:
+approved_at:
+veto_state: mo
+veto_opened_at: 2026-12-31T16:41:54Z
+---
+
+# Acceptance Contract: cach-ly-chia-ba
+
+## Context
+
+Trong `tests/db/cach-ly-ban-mau.db.test.ts`, một ca chạy trọn bộ kiểm cách ly ba lần nối nhau dưới một hạn 480 giây. Trên máy GitHub chậm, ca
+ấy quá hạn. Ngày 31/12/2026 nó làm đỏ `main` một lần (lượt 52959686228, lần 1) và
+PR 459 hai lần (lượt 52964767515, lần 1 và 2): cả ba đều «Test timed out in 480000ms», không phải lỗi sản phẩm. Để nguyên thì PR nào cũng có thể đỏ oan.
+
+Hàng này là một mảnh của hàng `bai-kiem-chia-deu-va-dong-cua-so`, tách ra đi trước vì hàng ấy còn chờ sửa `ci.yml`. Chủ kho đã nhận hàng lớn lúc
+17:55:33 ngày 31/12/2026, ở phiên giám sát: câu hỏi ghi «Hai thẻ trang hai (bài kiểm, sao lưu): nhận», chủ kho đáp «Đồng ý cả ba». Hồ sơ này
+không phải một lời duyệt mới. Tiêu chí lấy từ AC-6 và phần của AC-12 nói về tệp này. Đoạn mã lấy nguyên từ commit `a50faa942` của hàng lớn.
+
+Người dùng sản phẩm không thấy gì đổi. Không chạm luật sản phẩm nào: bộ kiểm cách ly các sàn vẫn chạy thật, đủ ba lần.
+
+## Criteria
+
+- AC-1: Given ca «một tệp phá làm đổi vai» của bản trước, When so với bản này, Then nó thành ba ca, mỗi ca một lượt chạy bộ cách ly, có đúng năm
+  câu kiểm cũ, không thêm không bớt. Hai hạn 480 và 280 giây giữ nguyên; không ca nào bị bỏ qua, chạy lại hay chạy song song. Phần còn lại của tệp
+  chỉ đổi một dòng chú thích. Ngoài tệp ấy, nhánh chỉ thêm hồ sơ và nhật ký.
+- AC-2: Given một Postgres thật, When chạy trọn tệp, Then đủ mọi ca cũ theo tên và ba ca mới đều đạt, kể cả các ca tự phá bộ chạy; in giờ của từng ca,
+  không ca nào tới 480 giây.
+- AC-3: Given ba bản chép của kho, mỗi bản một lỗi: tệp phá để lại vai bị đổi, bộ chạy không nhìn vai lần hai, bộ chạy im về các tệp phá; When chạy
+  ca canh lỗi ấy, Then ca đỏ bằng đúng câu của nó, không đỏ vì hết giờ.
+- AC-4: Given phép đo E6 của hồ sơ đã ký `cach-ly-khong-do-oan`, When gọi đúng lệnh cũ, Then nó xanh và chạy cả ba ca.
+
+## Coverage
+
+Kê tay (dòng `descope` trong sổ): một ca cũ thành ba ca. Câu kiểm và hạn giờ → AC-1; chạy thật → AC-2; từng ca còn bắt được lỗi → AC-3; nơi đã ký
+đang gọi nó → AC-4.
+
+## Out of scope
+
+- OOS-1 — Các phần khác của `bai-kiem-chia-deu-va-dong-cua-so`: chia năm phần, đóng cửa sổ, phép chờ, `ci.yml`. Chúng ở lại hàng ấy.
+- OOS-2 — Nới 480 giây, cho chạy lại, hay làm bộ cách ly chạy nhanh hơn.
+
+## Notes
+
+- Hồ sơ đã ký gọi thẳng tệp này: `cach-ly-khong-do-oan` (E4 tới E7). `du-an-cho-khop` (E11) và `tra-loi-thanh-ket-qua-goi` (E8) khai nó trong tệp
+  liên quan. Nhiều hồ sơ khác khai cả thư mục `tests/`. Không sửa chữ trong hồ sơ nào.
+- Giờ đo ở đây là của máy trong nhà. Máy GitHub chậm hơn; bằng chứng cho máy ấy là lượt CI của PR, chỉ có sau khi đẩy.
+- Ba ca nối nhau thì tổng giờ của tệp không giảm. Cái giảm là phần giờ dồn dưới một hạn.
+- Khi hàng `bai-kiem-chia-deu-va-dong-cua-so` ghép `main`, phần này đã có sẵn ở đó.
