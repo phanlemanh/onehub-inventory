@@ -1,0 +1,89 @@
+// The columns that wait for a person (row nap-tep-cot-la-cho-bam-giu): no custom field of the company is made before
+// somebody presses «Giữ», so a column no standard field takes is held, blocked, with the field it would go into beside
+// it. What a column looks like only sorts it on the screen, alone or with the rest: a wrong guess never lets one in.
+// Pure and safe in the browser.
+import { fold } from "@/modules/company-config";
+
+import type { ColumnMatch } from "./mark";
+import { isPersonHeader, REDACT_MARKS, redactCell } from "./redact";
+import { cleanHeader } from "./targets";
+
+/**
+ * Why a held column is asked by itself: a phone or an email on its way into a field of the company that says no such
+ * thing · its cells hold a person's data · its name speaks of a person · «DT», a phone or an area.
+ */
+export type HeldSign = "stray" | "cells" | "name" | "phone-or-area";
+
+/** Whether a column waits for «Giữ» or «Bỏ cột». */
+export const isHeld = (c: ColumnMatch): boolean => c.proposed !== undefined;
+
+/** The held columns of a table: the ones asked one by one, and the ones a single press answers together. */
+export function heldGroups(columns: readonly ColumnMatch[]): {
+  alone: ColumnMatch[];
+  together: ColumnMatch[];
+} {
+  const held = columns.filter(isHeld);
+  return { alone: held.filter((c) => c.sign), together: held.filter((c) => !c.sign) };
+}
+
+/** How many questions the held columns ask: one for each asked alone, one for all the others. */
+export function heldQuestions(columns: readonly ColumnMatch[]): number {
+  const { alone, together } = heldGroups(columns);
+  return alone.length + (together.length > 0 ? 1 : 0);
+}
+
+const PERSON_WORDS =
+  /(?:^|[^a-z0-9])(?:chu|owner|seller|vendor|landlord|vo|chong|ben a|ben b|moi gioi|broker|agent|sales?|kh|co|bac|chi|anh|ong|ba|em|cccd|cmnd|cmt|ho chieu|passport|hotline|telegram|viber|dai dien|so huu)(?:$|[^a-z0-9])/;
+const PHONE_OR_AREA = /(?:^|[^a-z0-9])dt(?:$|[^a-z0-9])/;
+/** A number under five digits, with its decimals: a column of these alone holds no phone. */
+const MEASURE = /^\d{1,4}(?:[.,]\d{1,2})?$/;
+const MARKS: readonly string[] = Object.values(REDACT_MARKS);
+
+/** Each text once: a file repeats its texts, and the redaction rule costs most on the long ones. */
+const distinct = (cells: readonly string[]): string[] => [
+  ...new Set(cells.map((c) => c.trim()).filter(Boolean)),
+];
+
+/** Why a held column looks like a person's; undefined when neither its cells nor its name say so. */
+export function personSign(header: string, cells: readonly string[]): HeldSign | undefined {
+  const said = distinct(cells);
+  const isMarked = (read: string) => MARKS.some((m) => read.includes(m));
+  if (said.some((v) => isMarked(redactCell(v)))) return "cells";
+  // Read as a person reads it: a mark typed apart, or a character nobody sees, must not hide a word.
+  const name = cleanHeader(header);
+  if (isPersonHeader(name) || PERSON_WORDS.test(fold(name))) return "name";
+  const isMeasures = said.length > 0 && said.every((v) => MEASURE.test(v));
+  return !isMeasures && PHONE_OR_AREA.test(fold(name)) ? "phone-or-area" : undefined;
+}
+
+const SAYS_CONTACT = /lien he|lien lac|contact/;
+const SAYS_PHONE = /s ?[dđ]t|so dt|dien thoai|phone|mobile|hotline|zalo/;
+
+/**
+ * Whether a cell carries a phone or an email into a field the company has whose name says no such thing. A custom field
+ * has no kind for either, so its name decides.
+ */
+export function isStray(fieldName: string, cells: readonly string[]): boolean {
+  const name = fold(fieldName);
+  if (SAYS_CONTACT.test(name)) return false;
+  const phones = !SAYS_PHONE.test(name);
+  const emails = !name.includes("mail");
+  if (!phones && !emails) return false;
+  return distinct(cells).some((v) => {
+    const read = redactCell(v);
+    return (
+      (phones && read.includes(REDACT_MARKS.phone)) || (emails && read.includes(REDACT_MARKS.email))
+    );
+  });
+}
+
+/**
+ * Whether an import was opened by the rules before this row: a new field on it with no sign of a press, or a column
+ * kept as written past the limit of fields, which nobody was asked about. Its batches are refused, and the person opens
+ * the file again.
+ */
+export const isOpenedUnasked = (columns: readonly ColumnMatch[]): boolean =>
+  columns.some(
+    (c) =>
+      (c.target && "newField" in c.target && !c.pressed) || (c.why as string) === "field-overflow",
+  );

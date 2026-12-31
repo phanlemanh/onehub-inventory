@@ -143,6 +143,8 @@ const ChoicesSchema = z
           .strict(),
       )
       .optional(),
+    // Row nap-tep-cot-la-cho-bam-giu: columns taken out of a standard field, or asked about again; no word to keep them.
+    returned: z.array(z.number().int().min(0).max(500)).max(500).optional(),
   })
   .strict();
 /**
@@ -290,6 +292,7 @@ const choicesOf = (c: z.infer<typeof ChoicesSchema>): Choices => ({
   ...(c.skipRows ? { skipRows: c.skipRows } : {}),
   ...(c.proposals ? { proposals: c.proposals } : {}),
   ...(c.cells ? { cells: c.cells } : {}),
+  ...(c.returned ? { returned: c.returned } : {}),
 });
 
 export function createImportsHandlers(deps: ImportsDeps): ImportsHandlers {

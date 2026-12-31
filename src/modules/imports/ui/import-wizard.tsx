@@ -46,7 +46,8 @@ import { composedRows } from "../compose";
 import type { FileAbout } from "../group-rows";
 import type { LearnedItem } from "../learned";
 import type { BatchAnswer, LeftOutRow } from "../left-out";
-import { NO_CHOICES, stuckInField, type Choices, type Mark } from "../mark";
+import { heldGroups, heldQuestions, isHeld } from "../held-columns";
+import { NO_CHOICES, ownFieldName, stuckInField, type Choices, type Mark } from "../mark";
 import { readShape, readTable } from "../read-file";
 import { sentAtEnd } from "../split-write";
 import { hasColumnsToAsk, type Suggestion } from "../suggestion";
@@ -54,7 +55,14 @@ import type { BookSheet, Shape } from "../shape";
 import { formulaErrorsOf, isAskedReason, type MarkedTable } from "../table";
 import { FILE_VALUE_OF as ATTRIBUTE_OF } from "../targets";
 import { AskedReasons } from "./asked-reasons";
-import { IMPORT_COPY as C, MARK_WORDS, problemWords, STEP_WORDS, type LeftOutOf } from "./copy";
+import {
+  HELD_COPY,
+  IMPORT_COPY as C,
+  MARK_WORDS,
+  problemWords,
+  STEP_WORDS,
+  type LeftOutOf,
+} from "./copy";
 import { ColumnMapping } from "./column-mapping";
 import { bodyOf, FileContextBlock, openAgain, sayAbout, settle, type About } from "./file-context";
 import { FilePick, type PickedFile } from "./file-pick";
@@ -372,18 +380,34 @@ export function ImportWizard({
 
   const settledAbout = about?.contexts ? bodyOf(about) : undefined;
   const supplied = marked ? suppliedColumns(marked) : [];
-  const asks = marked?.questions.length ?? 0;
+  const asks = (marked?.questions.length ?? 0) + heldQuestions(marked?.columns ?? []);
   const skipped = choices.skipRows ?? [];
-  const blocks = marked?.counts.block ?? 0;
+  // A column that waits blocks every cell of it: it is one thing to answer, not one for each row.
+  const waiting = heldGroups(marked?.columns ?? []);
+  // «Áp» names the columns asked alone, and the last one of the others when it is by itself.
+  const named =
+    waiting.together.length === 1 ? [...waiting.alone, ...waiting.together] : waiting.alone;
+  const heldAt = new Set((marked?.columns ?? []).flatMap((c) => (isHeld(c) ? [c.index] : [])));
+  const heldCells =
+    marked?.cells.reduce(
+      (n, row) => n + row.filter((c, j) => heldAt.has(j) && c.mark === "block").length,
+      0,
+    ) ?? 0;
+  const blocks = (marked?.counts.block ?? 0) - heldCells + heldAt.size;
   const agentMissing = forOthers && !agent;
   const stuck = marked?.columns.filter(stuckInField) ?? [];
   const applyBlocked =
     marked && !marked.canApply
-      ? stuck.length > 0
-        ? C.columnsFirst(stuck.map((c) => c.header.trim() || `Cột ${c.index + 1}`))
-        : blocks > 0
-          ? C.fixBlocksFirst(blocks)
-          : C.nothingToApply
+      ? heldAt.size > 0
+        ? HELD_COPY.first(
+            named.map((c) => c.header.trim() || ownFieldName(c)),
+            heldAt.size - named.length,
+          )
+        : stuck.length > 0
+          ? C.columnsFirst(stuck.map((c) => c.header.trim() || `Cột ${c.index + 1}`))
+          : blocks > 0
+            ? C.fixBlocksFirst(blocks)
+            : C.nothingToApply
       : null;
   return (
     <>
@@ -526,6 +550,7 @@ export function ImportWizard({
                   {...(table.borrowed ? { borrowed: table.borrowed } : {})}
                   suggestions={suggestions}
                   dismissed={dismissed}
+                  customFields={marked.customFields}
                   onDismiss={(i) => setDismissed((d) => new Set([...d, i]))}
                 />
                 {about && marked.about ? (
@@ -645,6 +670,11 @@ export function ImportWizard({
                     {marked.columns.map((c) => (
                       <span key={c.index} className="w-40 shrink-0 truncate px-3 py-2">
                         {c.header}
+                        {c.target && "custom" in c.target ? (
+                          <span className="block truncate text-xs">
+                            {HELD_COPY.into(marked.customFields.names[c.target.custom] ?? "", true)}
+                          </span>
+                        ) : null}
                       </span>
                     ))}
                     {supplied.map((c) => (

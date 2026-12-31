@@ -15,6 +15,8 @@ import { NOTE_HEADER } from "@/modules/imports/known-words";
 import { ImportWizard } from "@/modules/imports/ui";
 import { IMPORT_COPY as C } from "@/modules/imports/ui/copy";
 
+import { keepOnTheWay } from "./cot-cho-man";
+
 const OWNER = "Chính chủ";
 const FINISH = "Bàn giao";
 const TITLE = "Chữ của ô đi vào đâu";
@@ -90,6 +92,7 @@ async function openFile(file: File) {
     fireEvent.change(screen.getByLabelText(C.drop), { target: { files: [file] } });
   });
   await waitFor(() => expect(previews).toBe(1));
+  await keepOnTheWay();
   await act(async () => {
     fireEvent.click(screen.getAllByRole("tab")[2]!);
   });

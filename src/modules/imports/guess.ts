@@ -9,6 +9,7 @@ import {
   dealWordsAt,
   fieldReadsOf,
   hasAccents,
+  holdsPersonalData,
   isAndWord,
   isWord,
   noDataHeadOf,
@@ -258,6 +259,10 @@ export function choicesOf(cells: readonly string[]): string[] {
     : options;
 }
 
+/** None of the cells may hold a person's data: the whole company reads the choices of a field. */
+const mayBeChoices = (cells: readonly string[]): boolean =>
+  ![...new Set(cells)].some(holdsPersonalData);
+
 /** Whether a column reads as a list: no more choices than a field holds, and each used twice on average at least. */
 export const isList = (options: readonly string[], cells: readonly string[]): boolean =>
   options.length <= OPTION_LIMIT && cells.length >= options.length * 2;
@@ -383,8 +388,8 @@ export interface GuessContext {
   taken: ReadonlySet<StandardTarget>;
   /**
    * The column has cells with a formula's error, given here as empty (row NT-H). A dropped column keeps nothing, so a
-   * column of errors alone is a field of text, not an empty one, and numbers that count up are dropped only when the
-   * column's name says they number the rows: an area can count up too.
+   * column of errors alone is a field of text, not an empty one. Numbers that count up are dropped only when the
+   * column's name says they number the rows, or when it has neither a name nor an error: an area can count up too.
    */
   hasErrors?: boolean;
 }
@@ -409,7 +414,7 @@ export function guessColumn(cells: readonly string[], ctx: GuessContext): Guess 
 
   const numbers = sample.map(numberOf);
   if (
-    (!ctx.hasErrors || saysRowNumber(ctx.header ?? "")) &&
+    (saysRowNumber(ctx.header ?? "") || (!ctx.hasErrors && (ctx.header ?? "").trim() === "")) &&
     sample.length >= 3 &&
     numbers.every((n) => n !== null && Number.isInteger(n)) &&
     numbers.filter((n, i) => i === 0 || n === numbers[i - 1]! + 1).length / sample.length >= 0.9
@@ -431,7 +436,10 @@ export function guessColumn(cells: readonly string[], ctx: GuessContext): Guess 
   ) {
     // More than 30 parts (rows of townhouses) is still a part of the code: kept as text, not as a choice.
     const options = distinctOf(all);
-    return { kind: "code-part", options: options.length <= OPTION_LIMIT ? options : [] };
+    return {
+      kind: "code-part",
+      options: options.length <= OPTION_LIMIT && mayBeChoices(options) ? options : [],
+    };
   }
 
   // Each cell of the sample is folded once, not once for each closed field it is held against (NT-C3, CI quick suite).
@@ -491,7 +499,7 @@ export function guessColumn(cells: readonly string[], ctx: GuessContext): Guess 
 
   // A choice is the text a cell reads once its sale part is out: «thô, đã bán» gives «thô» (d-20261220T094128Z-16).
   const options = choicesOf(fieldReadsOf(all));
-  if (options.length >= 2 && isList(options, all))
+  if (options.length >= 2 && isList(options, all) && mayBeChoices(all))
     return { kind: "field", fieldKind: "single_select", options };
 
   if (numeric.length / sample.length >= MOST)

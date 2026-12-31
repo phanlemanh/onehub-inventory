@@ -13,7 +13,6 @@ export const ASK_WHYS: ReadonlySet<ColumnWhy> = new Set<ColumnWhy>([
   "target-retired",
   "new-field",
   "code-part",
-  "field-overflow",
 ]);
 
 export type SuggestedMeaning =

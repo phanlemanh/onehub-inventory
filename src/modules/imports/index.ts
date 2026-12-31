@@ -4,6 +4,7 @@ export * from "./csv";
 export * from "./read-file";
 export * from "./targets";
 export * from "./mark";
+export { heldGroups, heldQuestions, isHeld, type HeldSign } from "./held-columns";
 export * from "./table";
 export * from "./learned";
 export * from "./shape";

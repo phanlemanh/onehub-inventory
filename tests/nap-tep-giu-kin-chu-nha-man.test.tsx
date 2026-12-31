@@ -56,7 +56,7 @@ describe("E8 · the mapping step", () => {
   it("E8 · a glued owner column is counted in the folded owner line and asks nothing", () => {
     const columns = step(["Mã căn", GLUED, BANK], layerOf());
     expect([columns[1]!.why, columns[1]!.mark]).toEqual(["owner-column", "keep"]);
-    expect(document.body.textContent).toContain(M.ownerHead(1, 0));
+    expect(document.body.textContent).toContain(M.ownerHead(1, 0, 0));
     expect(waiting()).toEqual([]);
     // The control: a column of anything else is not in that line.
     expect(columns[2]!.why).not.toBe("owner-column");

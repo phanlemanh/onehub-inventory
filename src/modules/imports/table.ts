@@ -2,7 +2,7 @@
 // the cells kept as written, the counts, and the questions grouped by spelling — one question for every cell of one
 // column written the same way, one for each code that names several units, one for the codes the catalog lacks.
 import { readUnitCode } from "@/modules/catalog";
-import { fold, groupKey, label, valueSetOf } from "@/modules/company-config";
+import { FIELD_LIMIT, fold, groupKey, label, valueSetOf } from "@/modules/company-config";
 
 import { isExcelDate } from "./cell-readers";
 import {
@@ -243,6 +243,11 @@ export interface MarkedTable {
   notCreatedCount: number;
   canApply: boolean;
   questions: Question[];
+  /**
+   * Row nap-tep-cot-la-cho-bam-giu: how many more custom fields the company can hold after the ones kept here, and the
+   * names of its own fields the file's columns go into, or would once kept, by code.
+   */
+  customFields: { room: number; names: Record<string, string> };
   /** Row NT-D: what the file is about, the rows of words, and what the machine supplies; absent when nothing was sent. */
   about?: {
     contexts: readonly ImportContext[];
@@ -566,9 +571,7 @@ export function markTable(input: TableInput, given: TableContext, choices: Choic
       if (isFormulaError(text)) return { ...FORMULA_ERROR_MARK };
       if (!c.target) {
         if (text.trim() === "") return { mark: "keep", value: null, why: "empty" };
-        return c.why === "field-overflow"
-          ? { mark: "keep", value: null, why: "field-overflow" }
-          : asksAs(c.why);
+        return asksAs(c.why);
       }
       const read = { layer: ctx.layer, today: ctx.today, facts: c.facts, row: r };
       // A split cell is answered by the text its column read, never by the whole cell (Review Focus 1).
@@ -695,6 +698,7 @@ export function markTable(input: TableInput, given: TableContext, choices: Choic
       (r, i) => r.fate === "blocked" && cells[i]![unitAt]?.why === "many-units",
     ).length,
     canApply: counts.block === 0 && rows.some((r) => r.fate === "create"),
+    customFields: customFieldsOf(columns, ctx.layer),
     questions: [
       ...questionsOf(table, columns, cells, unitAt, ctx, repeated),
       ...(sold.rows.length > 0
@@ -717,6 +721,24 @@ export function markTable(input: TableInput, given: TableContext, choices: Choic
           },
         }
       : {}),
+  };
+}
+
+function customFieldsOf(
+  columns: readonly ColumnMatch[],
+  layer: LayerView,
+): MarkedTable["customFields"] {
+  const made = columns.filter(
+    (c) => c.target && "newField" in c.target && c.why !== "field-refused",
+  ).length;
+  const names = columns.flatMap((c) => {
+    const to = c.proposed ?? c.target;
+    const own = to && "custom" in to && layer.fields.find((f) => f.code === to.custom);
+    return own ? [[own.code, own.name] as const] : [];
+  });
+  return {
+    room: Math.max(0, FIELD_LIMIT - layer.fields.length - made),
+    names: Object.fromEntries(names),
   };
 }
 
@@ -782,8 +804,6 @@ export function keptCellsOf(
       // refused for an error in its tower or floor column holds no error itself: it is one more cell of a row left out.
       if (cell.why === "formula-error")
         return why(isFormulaError(text) ? "formula-error" : "row-not-created");
-      // A column past the company's 20 custom fields is kept as written on every row (row NT-B, AC-4).
-      if (cell.why === "field-overflow") return why("field-overflow");
       // A row of words is kept whole (row NT-D): it says what the rows under it are about, and makes no unit.
       if (cell.why === "context-row") return why("context-row");
       if (left) return why(cell.mark === "ask" ? cell.why : "row-not-created");

@@ -52,6 +52,7 @@ import {
 } from "@/modules/listings/server";
 
 import { markCatalogDiffers } from "./catalog-differs";
+import { cellOut } from "./cell-out";
 import { composedRows } from "./compose";
 import { saysDealt } from "./deal-words";
 import {
@@ -64,6 +65,7 @@ import {
   type ImportContext,
 } from "./file-context";
 import { aboutOf, type FileAbout, type TableAbout } from "./group-rows";
+import { isOpenedUnasked } from "./held-columns";
 import type { LearnedConcept, LearnedItem } from "./learned";
 import type { Supplied } from "./supplement";
 import {
@@ -131,12 +133,26 @@ export interface Kept {
   value?: string | number | boolean;
 }
 
-/** A kept cell, with the preview's value when the cell has one. */
-function keptCell(row: number, header: string, raw: string, why: string, cell: CellMark): Kept {
-  return cell.value === null
-    ? { row, header, raw, why }
-    : { row, header, raw, why, value: cell.value };
+/** A kept cell, with the preview's value when the cell has one; none when nothing of it may be written (cell-out.ts). */
+function keptCell(row: number, header: string, raw: string, why: string, cell: CellMark): Kept[] {
+  const out = cellOut({ place: "kept", row, header, raw, value: cell.value });
+  if (!out) return [];
+  const base = { row, header, raw: out.raw, why };
+  return [out.value === null ? base : { ...base, value: out.value }];
 }
+
+/** The value a cell gives a custom field, as it is written; undefined writes nothing. */
+const fieldOut = (
+  row: number,
+  header: string,
+  raw: string,
+  value: NonNullable<CellMark["value"]>,
+): NonNullable<CellMark["value"]> | undefined =>
+  cellOut({ place: "field", row, header, raw, value })?.value ?? undefined;
+
+/** The note of a row, as it is written after the company's own note; undefined writes nothing. */
+const noteOut = (row: number, note: string): string | undefined =>
+  cellOut({ place: "note", row, raw: note, value: null })?.raw;
 
 interface AwaitedUnits {
   catalog: string[];
@@ -794,6 +810,9 @@ export async function writeBatch(
     };
   }
   if (run.status !== "open") return { ok: false, problem: "closed" };
+  // An import opened by the rules before «cột chờ» made new fields nobody pressed for (row nap-tep-cot-la-cho-bam-giu,
+  // AC-1): it writes no more. A batch it wrote already still answers above, so a finished file is not sent twice.
+  if (isOpenedUnasked(run.columns)) return { ok: false, problem: "table-changed" };
   // The last batch closes the import and runs what it teaches, so it waits for every earlier batch (AC-8, S4-r11 t5):
   // sent before them, it is refused and writes nothing; the import stays open and has learned nothing.
   if (
@@ -847,7 +866,7 @@ export async function writeBatch(
   const keptHere = keptCellsOf(marked, input.rows);
   for (const k of keptHere)
     kept.push(
-      keptCell(
+      ...keptCell(
         input.rowOffset + k.row,
         marked.columns[k.col]!.header,
         input.rows[k.row]![k.col] ?? "",
@@ -867,7 +886,7 @@ export async function writeBatch(
         !keptHere.some((k) => k.row === r && k.col === buildingAt)
       )
         kept.push(
-          keptCell(
+          ...keptCell(
             input.rowOffset + r,
             marked.columns[buildingAt]!.header,
             buildingRaw,
@@ -968,8 +987,10 @@ export async function writeBatch(
       // A cell that asked writes nothing; a contested status cell writes the status the file wrote (Q11).
       const value = writtenValueOf(cell);
       if (!col.target || value === null) return;
-      if ("custom" in col.target) l.customFields[col.target.custom] = value;
-      else if ("standard" in col.target) {
+      if ("custom" in col.target) {
+        const out = fieldOut(input.rowOffset + r, col.header, input.rows[r]![j] ?? "", value);
+        if (out !== undefined) l.customFields[col.target.custom] = out;
+      } else if ("standard" in col.target) {
         // Row 3h (AC-7): a unit attribute read from the file is the listing's own value from a file; the cell is also
         // kept as written above, as before. A cell that asked (an unread «2PN») is not a value.
         const own = FILE_VALUE_OF[col.target.standard];
@@ -981,12 +1002,13 @@ export async function writeBatch(
     });
     // Row NT-C3: the note goes to the company's own field after what the file wrote in it; a status only when a person
     // said yes to the row's proposal (AC-3).
-    if (home.kind === "field" && outcome.note) {
+    const note =
+      home.kind === "field" && outcome.note
+        ? noteOut(input.rowOffset + r, outcome.note)
+        : undefined;
+    if (home.kind === "field" && note !== undefined) {
       const written = l.customFields[home.code];
-      l.customFields[home.code] = withFileNote(
-        typeof written === "string" ? written : "",
-        outcome.note,
-      );
+      l.customFields[home.code] = withFileNote(typeof written === "string" ? written : "", note);
     }
     if (outcome.statusTaken) {
       l.standardStatus = outcome.statusTaken.standardStatus;
@@ -1448,8 +1470,10 @@ async function learnAtEnd(
         })
       : markWhole(t as Target, raw, { ...read, choice: input.choices.values[key] });
     if (m.value === null) continue;
+    const out = fieldOut(row!, column.header, raw, m.value);
+    if (out === undefined) continue;
     const id = listingIdOf(runId, row!);
-    newValues.set(id, { ...newValues.get(id), [code]: m.value });
+    newValues.set(id, { ...newValues.get(id), [code]: out });
   }
   writeFileNotes(runId, input, file, { newCodes, newValues });
   if (newValues.size)
@@ -1531,7 +1555,12 @@ function writeFileNotes(
     layer: file.layer,
     today: today(),
   });
-  const ids = new Map([...notes].map(([row, note]) => [listingIdOf(runId, row), note]));
+  const ids = new Map(
+    [...notes].flatMap(([row, note]) => {
+      const out = noteOut(row, note);
+      return out === undefined ? [] : [[listingIdOf(runId, row), out] as const];
+    }),
+  );
   if (ids.size === 0) return;
   const t = file.columns.find((x) => x.index === at)?.target;
   const code = t && "newField" in t ? out.newCodes.get(fold(t.newField.name)) : undefined;

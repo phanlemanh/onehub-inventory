@@ -10,15 +10,20 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { label } from "@/modules/company-config";
 import { SessionRoles } from "@/modules/identity/ui";
 import {
+  isHeld,
   markTable,
+  matchColumns,
+  NO_CHOICES,
   TARGET_CONCEPT,
   type Choices,
   type LayerView,
   type Suggestion,
 } from "@/modules/imports";
 import { ImportWizard } from "@/modules/imports/ui";
-import { IMPORT_COPY as C, MAPPING_COPY as M } from "@/modules/imports/ui/copy";
+import { HELD_COPY as H, IMPORT_COPY as C, MAPPING_COPY as M } from "@/modules/imports/ui/copy";
 
+import { keepHeld } from "./cot-cho";
+import { keepEveryColumn } from "./cot-cho-man";
 import { xlsxOf } from "./fixtures/nhap-excel/xlsx-sinh";
 
 const LAYER: LayerView = { labels: [], fields: [], aliases: [], templates: [] };
@@ -485,7 +490,7 @@ describe("nap-tep-ai-man (E3)", () => {
     );
   });
 
-  it("(9) the custom fold opens by itself when it holds a guess; the other folds stay closed", async () => {
+  it("(9) the custom fold opens by itself when a pressed guess goes into it; the other folds stay closed", async () => {
     const s = server(async () => Response.json({ suggestions: [FEE] }));
     mount();
     // A seventh column with a header and no value, so the fold of the empty columns is on the step too.
@@ -493,10 +498,15 @@ describe("nap-tep-ai-man (E3)", () => {
       .map((line, i) => `${line},${i === 0 ? "Cột dự phòng" : ""}`)
       .join("\n");
     await openStep(s, withEmpty);
+    // The column waits outside the folds (row nap-tep-cot-la-cho-bam-giu), so its guess is seen with every fold closed.
     await waitFor(() => expect(markOf(3)).not.toBeNull());
+    expect(folds().map((b) => b.getAttribute("aria-expanded"))).not.toContain("true");
+    await act(async () =>
+      fireEvent.click(within(markOf(3)!).getByRole("button", { name: M.guessYes })),
+    );
+    await waitFor(() => expect(fold(M.customHint).getAttribute("aria-expanded")).toBe("true"));
     const custom = fold(M.customHint);
-    expect(custom.getAttribute("aria-expanded")).toBe("true");
-    expect(fold(M.ownerHead(0, 1))).toBeTruthy();
+    expect(fold(M.ownerHead(0, 0, 1))).toBeTruthy();
     for (const other of folds().filter((b) => b !== custom))
       expect(other.getAttribute("aria-expanded")).toBe("false");
     // It opened by itself, and the person can still shut it.
@@ -520,7 +530,7 @@ describe("nap-tep-ai-man (E3)", () => {
     expect(fold(M.customHint).getAttribute("aria-expanded")).toBe("false");
   });
 
-  it("(10) the person reaches Áp without a press, and the import carries no guess, whether the guess came or the door failed", async () => {
+  it("(10) the person reaches Áp without a press on a guess, and the import carries no guess, whether the guess came or the door failed", async () => {
     const replies: [Reply, number][] = [
       [async () => Response.json({ suggestions: ALL }), ALL.length],
       [async () => Response.json({ error: "server-error" }, { status: 500 }), 0],
@@ -531,11 +541,16 @@ describe("nap-tep-ai-man (E3)", () => {
       await openStep(s);
       await waitFor(() => expect(s.asks).toHaveLength(1));
       await waitFor(() => expect(marks()).toHaveLength(shown));
+      // The waiting columns are answered as they stand (row nap-tep-cot-la-cho-bam-giu): the guesses stay unpressed.
+      await keepEveryColumn();
       for (let i = 0; i < 2; i += 1) fireEvent.click(nextButton());
       const apply = screen.getByRole("button", { name: /^Áp/ });
       await act(async () => fireEvent.click(apply));
       await waitFor(() => expect(s.opens).toHaveLength(1));
-      expect(s.opens[0]!.choices.columns).toEqual({});
+      const { headers, rows, choices } = s.opens[0]!;
+      const untouched = matchColumns(headers, LAYER, NO_CHOICES, rows);
+      expect(untouched.some(isHeld)).toBe(true);
+      expect(choices.columns).toEqual(keepHeld(untouched).columns);
       cleanup();
       vi.unstubAllGlobals();
     }
@@ -710,7 +725,7 @@ describe("nap-tep-ai-man (E3)", () => {
   });
 
   it("a part of the code and a column nothing reads carry the mark and its two presses too", async () => {
-    // Column 1 holds the head of every unit code; 2-4 share one name, so the last has no free name and waits.
+    // Column 1 holds the head of every unit code; 2-4 share one name, so each waits under a name of its own.
     const csv = [
       "Mã căn,Nhóm,Lạ,Lạ,Lạ",
       "A1-01,A1,x y,x y,x y",
@@ -725,8 +740,8 @@ describe("nap-tep-ai-man (E3)", () => {
     mount();
     await openStep(s, csv);
     await waitFor(() => expect(marks()).toHaveLength(guesses.length));
-    expect(rowOf(1).textContent).toContain(M.why["code-part"]);
-    expect(rowOf(4).textContent).toContain(M.unsure);
+    expect(rowOf(1).textContent).toContain(H.codePart);
+    expect(rowOf(4).textContent).toContain(H.into("Lạ (tệp 2)", false));
     for (const g of guesses) {
       expect(markOf(g.index)!.textContent).toContain(g.reason);
       expect(
