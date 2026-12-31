@@ -1,19 +1,21 @@
 #!/usr/bin/env bash
-# Commands of the record cach-ly-chia-ba, one per eval, run from anywhere: bash _acceptance/cach-ly-chia-ba/rang/chay.sh <E1|E2|E3|E4>
+# Commands of the record cach-ly-chia-ba, one per eval, run from anywhere: bash _acceptance/cach-ly-chia-ba/rang/chay.sh <E1|E2|E3|E4|E5>
 #   E1 what the split changed, read from git: every expect of the old case is in the three new ones, no limit raised; no Postgres
 #   E2 the whole test file on the lane's Postgres (DB_LANE, DB_PORT): every case by name, and how long each took
 #   E3 the three cases on broken copies: each red with its pinned words; the same Postgres
 #   E4 the measure E6 of the signed record cach-ly-khong-do-oan, unchanged: it still reaches all three
+#   E5 the buyer states on both sides of New Year, in a browser, then three faults on a copy; no Postgres
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
 export NO_COLOR=1
 unset FORCE_COLOR DATABASE_URL MIGRATE_DATABASE_URL
 mkdir -p .acceptance-runs
-# E1 and E3 read HEAD, E2 and E4 run the files on disk: they have to be the same.
-[ -z "$(git status --porcelain -- tests db)" ] || { echo "HONG: tests/ or db/ has changes that are not committed" >&2; exit 1; }
+# E1, E3 and E5 read HEAD, E2 and E4 run the files on disk: they have to be the same.
+[ -z "$(git status --porcelain -- tests db src)" ] || { echo "HONG: tests/, db/ or src/ has changes that are not committed" >&2; exit 1; }
 name="${1:-}"
 case "$name" in
   E1) exec node _acceptance/cach-ly-chia-ba/rang/khong-bot.mjs ;;
+  E5) exec node _acceptance/cach-ly-chia-ba/rang/nam-moi.mjs ;;
   E2 | E3 | E4) ;;
   *)
     echo "unknown command: $name" >&2

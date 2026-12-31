@@ -39,3 +39,12 @@ evals:
     paths: ["_acceptance/cach-ly-khong-do-oan/bai.sh", "tests/db/cach-ly-ban-mau.db.test.ts", "db/scripts/cach-ly.sh", "db/migrations/**", "db/tests/**", "_acceptance/cach-ly-chia-ba/rang/**"]
     expected: "exit 0; 'E4: bai.sh E6 green, the three cases among its cases'. Chiều đỏ: thiếu một ca trong lượt ấy thì 'E4 HONG: no passed case' và thoát 1"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E5
+    criterion: AC-5
+    executor: script
+    chay_rieng: true
+    long_running: 30
+    cmd: bash _acceptance/cach-ly-chia-ba/rang/chay.sh E5
+    paths: ["tests/e2e/khach-trang-thai.ts", "tests/e2e/khach.spec.ts", "src/modules/messaging/ui/person/copy.ts", "src/modules/messaging/ui/inbox/**", "_acceptance/cach-ly-chia-ba/rang/**"]
+    expected: "exit 0; 'E5: 3 cases green on both sides of New Year; 3 of 3 faults red with their own words'. Chiều đỏ trong cùng lượt, trên bản chép: bài ghi cứng chữ của năm 2026, màn không bao giờ nói năm, màn luôn nói năm; mỗi lỗi làm đúng ca của nó đỏ bằng câu ghim, ca khác vẫn xanh; sai thì HONG và thoát 1"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]

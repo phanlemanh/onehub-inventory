@@ -1,6 +1,6 @@
 ---
 schema_version: 1
-feature: Một ca kiểm cách ly hay quá giờ được tách làm ba; đủ câu kiểm cũ, không nới hạn nào
+feature: Hai chỗ bài kiểm đỏ oan được chữa — ca cách ly hay quá giờ tách làm ba, bài hộp thư ghi cứng chữ của năm 2026
 slug: cach-ly-chia-ba
 owner: phanlemanh@gmail.com
 risk_tier: T2
@@ -24,23 +24,30 @@ Hàng này là một mảnh của hàng `bai-kiem-chia-deu-va-dong-cua-so`, tác
 17:55:33 ngày 31/12/2026, ở phiên giám sát: câu hỏi ghi «Hai thẻ trang hai (bài kiểm, sao lưu): nhận», chủ kho đáp «Đồng ý cả ba». Hồ sơ này
 không phải một lời duyệt mới. Tiêu chí lấy từ AC-6 và phần của AC-12 nói về tệp này. Đoạn mã lấy nguyên từ commit `a50faa942` của hàng lớn.
 
+**Phần thêm ngoài mảnh ấy (AC-5).** Từ 0:00 ngày 01/01/2027, bài trình duyệt của hộp thư khách đỏ ở mọi lượt chạy trọn bộ. Màn thêm năm vào ngày
+đã sang năm khác, đúng thiết kế; bài thì ghi cứng chữ của năm 2026. Phiên giám sát giao chữa ngay trong hàng này đêm 01/01 vì nó chặn mọi hàng
+đang chấm. Chủ kho chưa duyệt phần này; anh đọc và quyết trên thẻ ký.
+
 Người dùng sản phẩm không thấy gì đổi. Không chạm luật sản phẩm nào: bộ kiểm cách ly các sàn vẫn chạy thật, đủ ba lần.
 
 ## Criteria
 
 - AC-1: Given ca «một tệp phá làm đổi vai» của bản trước, When so với bản này, Then nó thành ba ca, mỗi ca một lượt chạy bộ cách ly, có đúng năm
   câu kiểm cũ, không thêm không bớt. Hai hạn 480 và 280 giây giữ nguyên; không ca nào bị bỏ qua, chạy lại hay chạy song song. Phần còn lại của tệp
-  chỉ đổi một dòng chú thích. Ngoài tệp ấy, nhánh chỉ thêm hồ sơ và nhật ký.
+  chỉ đổi một dòng chú thích. Các commit của hồ sơ này không đổi tệp nào khác ngoài hồ sơ và nhật ký; phần của AC-5 nằm ở một commit riêng.
 - AC-2: Given một Postgres thật, When chạy trọn tệp, Then đủ mọi ca cũ theo tên và ba ca mới đều đạt, kể cả các ca tự phá bộ chạy; in giờ của từng ca,
   không ca nào tới 480 giây.
 - AC-3: Given ba bản chép của kho, mỗi bản một lỗi: tệp phá để lại vai bị đổi, bộ chạy không nhìn vai lần hai, bộ chạy im về các tệp phá; When chạy
   ca canh lỗi ấy, Then ca đỏ bằng đúng câu của nó, không đỏ vì hết giờ.
 - AC-4: Given phép đo E6 của hồ sơ đã ký `cach-ly-khong-do-oan`, When gọi đúng lệnh cũ, Then nó xanh và chạy cả ba ca.
+- AC-5: Given hai trạng thái «đã mời kết bạn» của hộp thư khách, When đọc màn lúc 23:59 ngày 31/12/2026, lúc 0:01 ngày 01/01/2027 và theo giờ thật
+  của máy, Then bài đạt cả ba lần: năm 2026 màn nói «24/12», từ 2027 nói «24/12/2026». Chữ mong đợi do bài tự tính, không gọi luật của màn. Bài đỏ
+  khi chữ bị ghi cứng như cũ, khi màn không bao giờ nói năm, và khi màn luôn nói năm.
 
 ## Coverage
 
 Kê tay (dòng `descope` trong sổ): một ca cũ thành ba ca. Câu kiểm và hạn giờ → AC-1; chạy thật → AC-2; từng ca còn bắt được lỗi → AC-3; nơi đã ký
-đang gọi nó → AC-4.
+đang gọi nó → AC-4. Bài đỏ vì sang năm → AC-5; đã rà mọi bài có ngày không kèm năm, kết quả ở Notes.
 
 ## Out of scope
 
@@ -53,6 +60,10 @@ Kê tay (dòng `descope` trong sổ): một ca cũ thành ba ca. Câu kiểm và
   liên quan. Nhiều hồ sơ khác khai cả thư mục `tests/`. Không sửa chữ trong hồ sơ nào.
 - Giờ của ca cũ trên GitHub, đọc từ nhật ký ngày 31/12: một lượt xanh 288 giây, tức khoảng 96 giây mỗi lượt cách ly; ba lượt đỏ bị cắt ở 480 giây,
   tức ít nhất 160 giây mỗi lượt. Chưa biết lượt chậm nhất mất bao lâu vì nó bị cắt. Một ca mới quá hạn thì máy phải chậm gấp năm lần lượt xanh ấy.
+- Hàng này không hứa là CI hết đỏ hẳn. Nếu một ca đứng riêng mà vẫn quá 480 giây thì phải tìm nguyên nhân khác.
+- Rà ngày không kèm năm (01/01/2027, đọc mã): sản phẩm chỉ có hai luật bỏ năm tuỳ theo hôm nay, `rowTime` (`ui/inbox/copy.ts`) và `dayOf`
+  (`ui/person/copy.ts`). Bài thành phần gọi chúng đều đặt đồng hồ cố định. `ket-ban-trang-thai.ts` và `nhan-chu-nha-trang-thai.ts` nhận cả hai
+  dạng. Câu «Gộp từ hai liên hệ ngày 24/12» luôn cắt năm, nên giữ nguyên.
 - Giờ đo ở vòng là của máy trong nhà; bằng chứng cho máy GitHub là lượt CI của PR, chỉ có sau khi đẩy.
 - Ba ca nối nhau thì tổng giờ của tệp không giảm. Cái giảm là phần giờ dồn dưới một hạn.
 - Khi hàng `bai-kiem-chia-deu-va-dong-cua-so` ghép `main`, phần này đã có sẵn ở đó.
