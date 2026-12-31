@@ -40,6 +40,11 @@ Chủ kho chọn: hộp tự đứng tránh chỗ vừa chạm.
   vẫn điền sẵn; đã đọc rồi bấm «Đổi trạng thái» một lần thì ghi đúng một lần.
 - AC-6: Given căn cho thuê, When chọn «Đã cho thuê», Then hộp cũng tránh chỗ vừa chạm như «Đã bán».
 
+## Vai × Màn
+
+Hợp đồng không khai màn sản phẩm (`screens: []`): không ai có thêm hay mất một màn, một nút hay một quyền. Vai nào đổi được trạng thái căn hôm nay thì vẫn đổi được
+như vậy.
+
 ## Coverage
 
 Kê tay, đọc từ mã: nơi mở hộp × cỡ màn × cách bấm × lúc hộp đang mở.
