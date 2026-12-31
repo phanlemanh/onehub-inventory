@@ -161,5 +161,5 @@
    "p": "Hai chỗ mô tả cách vẽ chưa rõ. Đã chọn một."
   }
  ],
- "analyst_plain": "Phép so khuôn màn (E11) xanh cả trên mã cũ, nên không chứng minh gì cho hàng này. Phép trên cơ sở dữ liệu thật (E7) là phép mới, không có lượt đối chứng trên mã cũ; nó qua ba lần: không đo được vì máy chấm chưa bật cơ sở dữ liệu, chạy riêng ngoài vòng 6/6, chạy lại qua bộ chấm 6/6. Chín tệp bài cũ chạy trên cơ sở dữ liệu chưa chạy lại ở bản này; CI chạy trước khi gộp. Ba ca đo AC-6 được thêm sau khi duyệt phạm vi, không đổi chữ tiêu chí. Khi nạp xong mà có nhiều mục vừa học, chạm lại sau hơn một giây vẫn gỡ được lần nạp, như trước."
+ "analyst_plain": "Phép so khuôn màn (E11) xanh cả trên mã cũ, nên không chứng minh gì cho hàng này. Phép trên cơ sở dữ liệu thật (E7) là phép mới, không có lượt đối chứng trên mã cũ; nó qua ba lần: không đo được vì máy chấm chưa bật cơ sở dữ liệu, chạy riêng ngoài vòng 6/6, chạy lại qua bộ chấm 6/6. Chín tệp bài cũ trên cơ sở dữ liệu chạy ngoài bộ chấm, ở đúng bản này: 51 ca đạt, 0 đỏ. Ba ca đo AC-6 được thêm sau khi duyệt phạm vi, không đổi chữ tiêu chí. Khi nạp xong mà có nhiều mục vừa học, chạm lại sau hơn một giây vẫn gỡ được lần nạp, như trước."
 }

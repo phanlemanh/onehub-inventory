@@ -181,7 +181,7 @@ Chỗ bằng chứng còn yếu:
 
 - **Phép so khuôn màn (E11) báo đạt nhưng không xem được tệp chính của màn này,** vì nó đọc nhầm một chữ trong chú thích. Phần «mọi việc khác vẫn như cũ» (AC-6) vì thế dựa vào các bài chạy thử màn, không dựa vào phép ấy.
 - **Phép trên cơ sở dữ liệu thật (E7) qua ba lần mới có bằng chứng:** trong vòng hai thì không đo được vì máy chấm chưa bật cơ sở dữ liệu; chạy riêng ngoài vòng thì 6/6; chạy lại qua bộ chấm thì 6/6. Giám sát quyết lần cuối là chạy lại của vòng hai, không phải vòng ba. Vòng một cũng mất phép này vì cùng lý do.
-- **Chín tệp bài cũ chạy trên cơ sở dữ liệu chưa chạy lại ở bản được chấm.** Chúng đạt cả 51 ca tối 31/12, trước lần sửa cuối của màn. CI chạy chúng trước khi gộp.
+- **Chín tệp bài cũ trên cơ sở dữ liệu chạy ngoài bộ chấm.** Chạy lại ở bản được chấm lúc 5:01 ngày 01/01: 51 ca đạt, 0 đỏ, 35 ca bỏ qua (`evidence/chin-tep-bai-cu.md`).
 - **Ba ca đo AC-6 được thêm sau khi duyệt phạm vi,** để đo trọn tiêu chí ấy; không đổi chữ nào của tiêu chí.
 - Bài bấm đúp dựng bốn bước cao bằng nhau để hai nút trùng chỗ. Với tệp ba dòng ở chiều cao thật thì hai nút không trùng chỗ.
 
