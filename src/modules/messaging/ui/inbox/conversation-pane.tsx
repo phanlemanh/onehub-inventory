@@ -145,7 +145,7 @@ export function ConversationPane({
         {/* «Xong» is of the lines this person reads (row ZL-8a): without one there is nothing to be done with. */}
         {view.entries.length > 0 ? <MarkButton view={view} actions={actions} /> : null}
         {view.sender || isOnlyBuyer(view) ? null : (
-          <span className="hidden xl:block">
+          <span className="hidden xl:block xl:in-data-record-beside:hidden">
             <Button
               variant="ghost"
               size="icon-sm"
@@ -158,7 +158,8 @@ export function ConversationPane({
           </span>
         )}
       </header>
-      <div className={unitsOpen ? "xl:hidden" : undefined}>
+      {/* The column these two open is away while a record stands beside the conversation (inbox-screen.tsx). */}
+      <div className={unitsOpen ? "xl:hidden" : "xl:in-data-record-beside:hidden"}>
         <UnitStrip view={view} onOpen={() => onUnits(true)} />
       </div>
       <SenderStrip me={me} view={view} inbox={inbox} actions={actions} lookups={lookups} />

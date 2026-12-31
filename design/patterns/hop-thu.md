@@ -45,6 +45,9 @@ Màn chỉ có một chỗ nên không có cột trái (C-2). Không mục nào 
 Từ 1280 trở lên có đủ ba vùng, vùng phải đóng mở được. Hẹp hơn 1280 thì vùng phải thành một dải trên cuộc, bấm vào mở ngăn. Hẹp hơn
 768 thì danh sách và cuộc trò chuyện là hai bước; cuộc trò chuyện che thanh đáy, nút quay lại trả về đúng dòng.
 
+Từ 768 trở lên, khi hồ sơ căn đứng cạnh để ghi cuộc gọi thì danh sách và vùng phải tạm cất, để tin đang trả lời đọc trọn được. Đóng
+hồ sơ thì hai vùng trở lại đúng chỗ đang cuộn (`_acceptance/hop-thu-canh-ho-so`).
+
 ## Màn mẫu
 
 Màn: inbox
