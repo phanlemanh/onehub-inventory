@@ -5,9 +5,9 @@ slug: nang-kit-3-12-0
 owner: Manh Phan
 risk_tier: T3
 surfaces: [config, docs]
-status: draft
-approved_by:
-approved_at:
+status: approved
+approved_by: Manh Phan
+approved_at: 2026-12-31
 design_doc: docs/superpowers/specs/2026-12-31-nang-kit-3-12-0-design.md
 ---
 
