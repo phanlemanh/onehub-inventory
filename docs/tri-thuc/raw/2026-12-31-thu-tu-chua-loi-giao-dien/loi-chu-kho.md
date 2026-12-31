@@ -1,7 +1,7 @@
 # Thứ tự chữa 41 lỗi giao diện của tháng 12: lời chủ kho đã gõ
 
 Lời chủ kho ngày 31/12/2026, chép nguyên văn từ bản bàn giao của phiên phân tích. Ba hàng liên quan ở `docs/plan/lo-trinh.json`:
-`NQ-D`, `NQ-K` và mục chờ `NQH1`.
+`NQ-D`, `NQ-L` và mục chờ `NQH1`.
 
 | Lúc | Câu hỏi hay bối cảnh | Lời chủ kho (nguyên văn) |
 | --- | --- | --- |

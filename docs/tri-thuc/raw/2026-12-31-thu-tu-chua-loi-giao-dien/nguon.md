@@ -5,4 +5,4 @@ luc: 2026-12-31
 ai: Phan Le Manh
 ---
 
-- `loi-chu-kho.md` 7b06cc53725f47df8aeded5f187c43ebe2aa5360
+- `loi-chu-kho.md` 11eb9c1a3333ff9310e21c7ca614a99fee31dd76

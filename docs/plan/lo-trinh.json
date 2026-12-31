@@ -4526,7 +4526,7 @@
       "ghi_chu": "Phạm vi đã duyệt ngày 29/12, đang làm (PR #468). Để ngoài mốc 31/12: làm trước khi phát hành nếu kịp, không kịp thì không chặn bản chính thức. Căn cứ: ngày 2026-12-29 chủ kho gõ «Đồng ý, làm theo tất cả khuyến nghị đã điền sẵn», trong đó có dòng «PR 459 và hàng chống ghi trùng, không kịp 12:00 ngày 31/12 thì bản thật vẫn lên: đồng ý». Lát này chỉ có cuộc gọi; ảnh căn và lần nạp tệp để lát sau"
     },
     {
-      "ma": "NQ-K",
+      "ma": "NQ-L",
       "cau_giao": "Người dùng mở màn nào, kể cả màn làm sau này, cũng gặp một kiểu trang Cài đặt, danh sách nhãn và giá trị, trang báo lỗi, nút «…» và ô chọn tệp",
       "vai": "Đầu chủ",
       "tieu_chi": 8,
