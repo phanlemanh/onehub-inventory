@@ -11,6 +11,7 @@ import { label } from "../../src/modules/company-config";
 import { markTable, type Choices } from "../../src/modules/imports";
 import { IMPORT_COPY as C, STEP_WORDS } from "../../src/modules/imports/ui/copy";
 
+import { pacedMouse } from "./hai-cu";
 import { chupAnh, themKieu } from "./sua-trang";
 
 /** What the eye reads there; the same words stand once more for a screen reader, outside the foot. */
@@ -32,6 +33,7 @@ const MOVED = "the main button moved as the words came";
 /** The case itself went wrong: its press came after the time a new button is held, and says nothing of the screen. */
 const LATE = "the press of the test came too late to measure anything";
 const UNHEARD = "the test did not hear each of its own presses";
+const ELSEWHERE = "the press of the test did not fall on the button it was meant for";
 
 interface Server {
   opened: number;
@@ -123,15 +125,26 @@ const covers = (page: Page, { x, y }: Spot) =>
     ([px, py]) => document.elementFromPoint(px!, py!)?.closest("button")?.textContent ?? "",
     [x, y],
   );
-/** Keeps when each press went down, by the clock of the page. */
+type Heard = { type: string; at: number; on: string };
+/** Keeps when each press went down, and each click the browser made, by the clock of the page, and on which button. */
 const watchPresses = (page: Page) =>
   page.evaluate(() => {
-    const seen: number[] = [];
+    const seen: Heard[] = [];
     Object.assign(window, { pressesSeen: seen });
-    window.addEventListener("pointerdown", (e) => seen.push(e.timeStamp), true);
+    for (const type of ["pointerdown", "click"])
+      window.addEventListener(
+        type,
+        (e) => {
+          const on = (e.target as Element).closest("button")?.textContent ?? "";
+          seen.push({ type, at: e.timeStamp, on });
+        },
+        true,
+      );
   });
-const pressesSeen = (page: Page) =>
-  page.evaluate(() => (window as unknown as { pressesSeen: number[] }).pressesSeen);
+const heard = async (page: Page, type: "pointerdown" | "click") =>
+  (await page.evaluate(() => (window as unknown as { pressesSeen: Heard[] }).pressesSeen)).filter(
+    (e) => e.type === type,
+  );
 /**
  * When «Hoàn tác» came up, by the clock of the page, looked for at every frame. `toBeVisible` looks less and less often: after
  * a server that took 2 s it saw the button 350 ms late, and the press meant for 300 ms went down at 690 (31/12).
@@ -250,10 +263,17 @@ for (const { width, project } of WIDTHS)
           await toPreview(page);
           server.delay = delay;
           const spot = await spotOf(apply(page));
+          await watchPresses(page);
           await click(page, spot);
           await page.waitForTimeout(gap);
           await click(page, spot);
           await at(page, 5);
+          const downs = await heard(page, "pointerdown");
+          expect(downs, UNHEARD).toHaveLength(2);
+          // A slow server leaves the button that is turned off there: this one says that it takes no press. The locks of
+          // «Hoàn tác» are measured below, where the second press waits for it.
+          if (delay === 2000) expect(downs[1]!.on, ELSEWHERE).toContain(C.writing);
+          else console.log(`${width}: the second press fell on «${downs[1]!.on}»`);
           await page.waitForTimeout(MEANT);
           expect(server.undone, UNDID).toBe(0);
           expect(server.opened).toBe(1);
@@ -263,7 +283,30 @@ for (const { width, project } of WIDTHS)
         });
     }
 
-    test("a press that goes down before «Hoàn tác» is there and up after it", async ({ page }) => {
+    test("two presses on «Áp», the second as soon as «Hoàn tác» stands there, leave the import", async ({
+      page,
+    }) => {
+      const server = await open(page, width);
+      await lineUp(page);
+      await toPreview(page);
+      const spot = await spotOf(apply(page));
+      await watchPresses(page);
+      const press = await pacedMouse(page);
+      await press(spot);
+      await undoCameUp(page);
+      await press(spot, 157);
+      const downs = await heard(page, "pointerdown");
+      expect(downs, UNHEARD).toHaveLength(2);
+      expect(downs[1]!.on, ELSEWHERE).toBe(C.undo);
+      await page.waitForTimeout(MEANT);
+      expect(server.undone, UNDID).toBe(0);
+      await at(page, 5);
+    });
+
+    // Tried on Chromium, 31/12/2026: a finger that goes down on one button and up on the one that took its place presses
+    // the new one, and a mouse presses nothing. With a mouse alone this case stayed green whatever the screen did, so the
+    // finger is what measures the lock; the mouse below shows only that the browser still tells the two apart.
+    test("a finger that goes down before «Hoàn tác» is there and up after it", async ({ page }) => {
       const server = await open(page, width);
       await lineUp(page);
       await toPreview(page);
@@ -273,12 +316,48 @@ for (const { width, project } of WIDTHS)
       await click(page, spot);
       await expect(writing(page)).toBeVisible();
       await page.waitForTimeout(2000);
+      await watchPresses(page);
+      const cdp = await page.context().newCDPSession(page);
+      const touch = "Input.dispatchTouchEvent";
+      await cdp.send(touch, { type: "touchStart", touchPoints: [spot] });
+      letGo();
+      const cameUp = await undoCameUp(page);
+      await page.waitForTimeout(100);
+      await cdp.send(touch, { type: "touchEnd", touchPoints: [] });
+      await page.waitForTimeout(MEANT);
+      const downs = await heard(page, "pointerdown");
+      const clicks = await heard(page, "click");
+      expect(downs, UNHEARD).toHaveLength(1);
+      expect(downs[0]!.on, ELSEWHERE).toContain(C.writing);
+      expect(clicks, "the browser made no click of this tap").toHaveLength(1);
+      expect(clicks[0]!.on, ELSEWHERE).toBe(C.undo);
+      const after = Math.round(clicks[0]!.at - cameUp);
+      console.log(`${width}: the finger was let go ${after} ms after «Hoàn tác» came up`);
+      expect(after, LATE).toBeLessThan(OWN_PRESS_MS - 100);
+      expect(server.undone, UNDID).toBe(0);
+    });
+
+    test("a mouse that goes down before «Hoàn tác» is there and up after it presses nothing", async ({
+      page,
+    }) => {
+      const server = await open(page, width);
+      await lineUp(page);
+      await toPreview(page);
+      let letGo = () => {};
+      server.gate = new Promise((done) => (letGo = done));
+      const spot = await spotOf(apply(page));
+      await click(page, spot);
+      await expect(writing(page)).toBeVisible();
+      await page.waitForTimeout(OWN_PRESS_MS + 100);
+      await watchPresses(page);
       await page.mouse.move(spot.x, spot.y);
       await page.mouse.down();
       letGo();
-      await expect(undo(page)).toBeVisible();
+      await undoCameUp(page);
       await page.mouse.up();
       await page.waitForTimeout(MEANT);
+      expect(await heard(page, "pointerdown"), UNHEARD).toHaveLength(1);
+      expect(await heard(page, "click"), "the browser made a click of this press").toHaveLength(0);
       expect(server.undone, UNDID).toBe(0);
     });
 
@@ -296,9 +375,9 @@ for (const { width, project } of WIDTHS)
       const cameUp = await undoCameUp(page);
       await page.waitForTimeout(250);
       await click(page, spot);
-      const downs = await pressesSeen(page);
+      const downs = await heard(page, "pointerdown");
       expect(downs, UNHEARD).toHaveLength(2);
-      const after = Math.round(downs[1]! - cameUp);
+      const after = Math.round(downs[1]!.at - cameUp);
       console.log(`${width}: «Hoàn tác» up at ${Math.round(cameUp)} ms, pressed ${after} ms later`);
       expect(after, LATE).toBeLessThan(OWN_PRESS_MS - 100);
       await page.waitForTimeout(MEANT);
@@ -325,7 +404,7 @@ for (const { width, project } of WIDTHS)
         await click(page, spot);
         await page.waitForTimeout(300);
       }
-      const downs = await pressesSeen(page);
+      const downs = (await heard(page, "pointerdown")).map((e) => e.at);
       expect(downs, UNHEARD).toHaveLength(8);
       const longest = Math.max(...downs.slice(1).map((down, i) => down - downs[i]!));
       console.log(`${width}: eight presses, at most ${Math.round(longest)} ms apart`);

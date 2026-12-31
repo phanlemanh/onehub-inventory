@@ -75,6 +75,19 @@
     "only": "AC-3"
   },
   {
+    "eval": "E1",
+    "says": "the file that was undone is still on the first step",
+    "why": "the undo leaves the file on the screen",
+    "edits": [
+      {
+        "file": "src/modules/imports/ui/import-wizard.tsx",
+        "from": "                      forgetFile(),\n                      setResult(null),\n                      setStep(1),\n",
+        "to": "                      setTable(null),\n                      setMarked(null),\n                      setAbout(null),\n                      setResult(null),\n                      setStep(1),\n"
+      }
+    ],
+    "only": "AC-3"
+  },
+  {
     "eval": "E4",
     "says": "the keyboard lost its place",
     "why": "the button is turned off for good while it writes",
@@ -93,8 +106,8 @@
     "edits": [
       {
         "file": "src/modules/imports/ui/import-wizard.tsx",
-        "from": "      button.current?.focus();\n",
-        "to": "      void button;\n"
+        "from": "    if (isFocusFree()) button.current?.focus();\n",
+        "to": "    void button;\n"
       }
     ]
   },
@@ -143,6 +156,18 @@
         "file": "src/modules/imports/ui/import-wizard.tsx",
         "from": "            {heldWords ? (\n",
         "to": "            {heldWords !== undefined ? (\n"
+      }
+    ]
+  },
+  {
+    "eval": "E4",
+    "says": "the keyboard was taken from what the person went on to",
+    "why": "the words of the end take the keyboard from whoever went on to something else",
+    "edits": [
+      {
+        "file": "src/modules/imports/ui/import-wizard.tsx",
+        "from": "    if (step === 5 && isFocusFree()) doneWords",
+        "to": "    if (step === 5) doneWords"
       }
     ]
   },
@@ -256,6 +281,19 @@
     "only": "AC-8"
   },
   {
+    "eval": "E1",
+    "says": "a second press undid the import",
+    "why": "«Hoàn tác» has neither lock: «Thử lại» pressed twice",
+    "edits": [
+      {
+        "file": "src/modules/imports/ui/import-wizard.tsx",
+        "from": "    <span className=\"contents\" data-sends-out {...own.guard}>\n      {button}",
+        "to": "    <span className=\"contents\">\n      {button}"
+      }
+    ],
+    "only": "«Thử lại» pressed twice"
+  },
+  {
     "eval": "E7",
     "says": "the step moved while rows were being written",
     "why": "neither go() nor the steps hold while rows are written",
@@ -311,6 +349,32 @@
       }
     ],
     "only": "at 1440 a press 300 ms after"
+  },
+  {
+    "eval": "E10",
+    "says": "a second press undid the import",
+    "why": "«Hoàn tác» has neither lock: a double click on «Áp»",
+    "edits": [
+      {
+        "file": "src/modules/imports/ui/import-wizard.tsx",
+        "from": "    <span className=\"contents\" data-sends-out {...own.guard}>\n      {button}",
+        "to": "    <span className=\"contents\">\n      {button}"
+      }
+    ],
+    "only": "at 1440 two presses on «Áp», the second"
+  },
+  {
+    "eval": "E10",
+    "says": "a second press undid the import",
+    "why": "«Hoàn tác» without own-press.ts: a finger let go after it came up",
+    "edits": [
+      {
+        "file": "src/modules/imports/ui/import-wizard.tsx",
+        "from": "    <span className=\"contents\" data-sends-out {...own.guard}>\n      {button}",
+        "to": "    <span className=\"contents\" data-sends-out>\n      {button}"
+      }
+    ],
+    "only": "at 1440 a finger that goes down before"
   },
   {
     "eval": "E10",

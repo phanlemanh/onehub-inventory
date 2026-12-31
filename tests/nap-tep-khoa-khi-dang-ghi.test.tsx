@@ -207,7 +207,9 @@ const HALF = "a half-written import was left without a word";
 const UNDOING = "the step moved while the import was being undone";
 const FORGOTTEN = "an import that was opened is forgotten";
 const HELD = "the screen stayed held after nothing was written";
+const STAYS = "the file that was undone is still on the first step";
 const LOST = "the keyboard lost its place";
+const TAKEN = "the keyboard was taken from what the person went on to";
 const MUTE = "nothing says why the steps are held";
 const LATE = "the region a screen reader listens to was not there before its words";
 const UNSEEN = "nothing beside the button shows why the steps are held";
@@ -316,6 +318,15 @@ describe("AC-3: while an import is undone", () => {
     expect(at()).toBe(1);
     expect(document.body.textContent).toContain(C.undone);
     expect(document.body.textContent).not.toContain("3 dòng");
+    // No file is left, by its name neither: the step asks for one, and the next one goes all the way.
+    expect(document.body.textContent, STAYS).not.toContain("a.csv");
+    await press(next());
+    expect(at()).toBe(1);
+    expect(document.body.textContent).toContain(C.chooseFileFirst);
+    await choose(csv("b.csv", 5, "MX9"));
+    expect(document.body.textContent).not.toContain(C.chooseFileFirst);
+    await toStep(4);
+    expect(apply()?.textContent).toBe(C.apply(5, 0));
   });
 });
 
@@ -385,6 +396,23 @@ describe("AC-4: what is said, and where the keyboard is", () => {
     await waitFor(() => expect(at()).toBe(5));
     expect(document.activeElement, LOST).toBe(screen.getByText(C.done(LONG)));
     expect(why().textContent).toBe("");
+  });
+
+  it("whoever went on to something else while the rows were written is left there", async () => {
+    // The search of the page opens over the screen, which holds only the import: any box outside it stands for one.
+    const search = document.body.appendChild(document.createElement("input"));
+    try {
+      await toApply({ rows: 3 });
+      const kept = keep(isBatch(0));
+      await press(apply()!);
+      await waitFor(() => expect(kept.isAsked()).toBe(true));
+      act(() => search.focus());
+      await kept.release();
+      await waitFor(() => expect(at()).toBe(5));
+      expect(document.activeElement, TAKEN).toBe(search);
+    } finally {
+      search.remove();
+    }
   });
 
   // What tests/e2e-db/nhap-excel.spec.ts asks of the foot for the ledger row form-field-layout, read here without a server.
@@ -596,6 +624,23 @@ describe("AC-8: a second press writes nothing and undoes nothing", () => {
     await wait(OWN_PRESS_MS + 100);
     await mouse(retry());
     await waitFor(() => expect(at()).toBe(5));
+  });
+
+  it("«Thử lại» pressed twice leaves the import; a press meant for «Hoàn tác» undoes it", async () => {
+    await toApply();
+    await wait(OWN_PRESS_MS + 100);
+    instead = (c) => (isBatch(1)(c) ? json({}, 500) : undefined);
+    await mouse(apply()!);
+    await waitFor(() => expect(stopped()).not.toBeNull());
+    instead = () => undefined;
+    await wait(OWN_PRESS_MS + 100);
+    await mouse(retry());
+    await waitFor(() => expect(at()).toBe(5));
+    await mouse(undo()!);
+    noUndo();
+    await wait(OWN_PRESS_MS + 100);
+    await mouse(undo()!);
+    expect(sent("/undo").length).toBe(1);
   });
 });
 

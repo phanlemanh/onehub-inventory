@@ -26,6 +26,11 @@ case "$name" in
       vt tests/$OWN.test.tsx -t "AC-6" ;;
   # This lane's Postgres unless told otherwise.
   E7) export DB_LANE="${DB_LANE:-l3}" DB_PORT="${DB_PORT:-5589}"
+      # Round 1 lost this eval to a Postgres nobody had started, and the refusal came last, after the web server's lines.
+      if ! (exec 3<>"/dev/tcp/127.0.0.1/$DB_PORT") 2>/dev/null; then
+        echo "E7: NOT MEASURED, the database is not started: nothing answers on port $DB_PORT (make db-up DB_LANE=$DB_LANE DB_PORT=$DB_PORT)" >&2
+        exit 3
+      fi
       npx playwright test -c playwright.db.config.ts tests/e2e-db/$OWN.spec.ts --project=1024 --project=1440 --reporter=list "$@" ;;
   E10) env -u KHOA_ANH npx playwright test tests/e2e/$OWN.spec.ts --project=1024 --project=1440 --reporter=list "$@" ;;
   # The pictures E8 reads, taken at the graded commit.
