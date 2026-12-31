@@ -19,14 +19,14 @@ import type { CellMark } from "./cell-value";
 import type { ColumnFacts } from "./column-facts";
 import { isFormulaError } from "./cell-readers";
 import { composeUnitCode, stackLike, type ComposeAt, type Joiner } from "./compose";
-import { guessColumn, hintOf, sureMeasure, type Guess } from "./guess";
-import { isStray, personSign, type HeldSign } from "./held-columns";
+import { guessColumn, hintOf, mayBeChoices, sureMeasure, type Guess } from "./guess";
+import { bareCodeOf, isHeld, isStray, personSign, type HeldSign } from "./held-columns";
 import type { ContextProject } from "./file-context";
-import { holdsPersonalData } from "./split-cell";
 
 import {
   HEADER_DICTIONARY,
   isOwnerHeader,
+  isUnitCode,
   STANDARD_HEADER_CONCEPTS,
   STANDARD_TARGETS,
   TARGET_CONCEPT,
@@ -494,7 +494,8 @@ function composeCode(out: ColumnMatch[], read: Reading): void {
       : unit
         ? undefined
         : out.find((c) => STACK_HEADERS.has(fold(c.header)) && c.why !== "owner-column");
-  if (!stack) return;
+  // Kept or dropped by a person: it is no part of a code any more, until they ask for the question again.
+  if (!stack || stack.why === "chosen" || stack.pressed) return;
   const at = { tower: tower.index, floor: floor.index, stack: stack.index };
   const found = composeUnitCode(rows, at);
   if (found) {
@@ -505,6 +506,9 @@ function composeCode(out: ColumnMatch[], read: Reading): void {
       learnLabel: null,
       composed: { ...at, joiner: found.joiner },
     });
+    // It is the unit code now, so there is nothing left to ask about it.
+    delete stack.proposed;
+    delete stack.sign;
     return;
   }
   // A stack column that waits already, or that a person or the company's memory has answered, stays as it is.
@@ -536,7 +540,7 @@ function withoutPeople(
   draft: { name: string; kind: FieldKind; options: string[] },
   cells: readonly string[] | undefined,
 ): typeof draft {
-  return draft.kind === "single_select" && cells && [...new Set(cells)].some(holdsPersonalData)
+  return draft.kind === "single_select" && cells && !mayBeChoices(cells)
     ? { ...draft, kind: "text", options: [] }
     : draft;
 }
@@ -612,7 +616,10 @@ export function matchColumns(
       // A press stands over the company's memory: of a column remembered for no standard field always, of one remembered
       // for a standard field once the person took it out of there. A choice sent without that leaves the memory standing.
       const isTakenOut = choices.returned?.includes(index) ?? false;
-      if (t && (!chosen || ("standard" in t && !isTakenOut)))
+      // Choosing the remembered unit code column by hand says what the memory says, taken out or not: its cells still have
+      // to make a whole code (composeCode), or «01» of floor 14 would go into the unit «01» made from floor 12.
+      const isSameCode = !!t && !!chosen && isUnitCode(t) && isUnitCode(chosen.target);
+      if (t && (!chosen || isSameCode || ("standard" in t && !isTakenOut)))
         return { index, header, target: t, mark: "keep", why: "template", learnLabel: null };
       // «Giữ» sent before another import made that very field goes into it, not to a second one. It is still a press.
       if (t && chosen && asksForField(chosen.target, t, layer))
@@ -716,6 +723,31 @@ export function matchColumns(
     const read: Reading = { rows, layer, drafts };
     guessUnknown(out, read);
     composeCode(out, read);
+    // A column with an answer never waits. The company's memory stood over the answer, and then did not fit this file:
+    // the table is read again with that column taken out of the memory, and the answer stands. The unit code is the one
+    // answer that may not (isSameCode above): that column waits on, and the screen goes on asking (column-mapping.tsx).
+    const unheard = out.filter((c) => isHeld(c) && choices.columns[c.index]).map((c) => c.index);
+    if (unheard.some((index) => !choices.returned?.includes(index)))
+      return matchColumns(
+        headers,
+        layer,
+        { ...choices, returned: [...(choices.returned ?? []), ...unheard] },
+        rows,
+      );
+    const isRemembered = (index: number) => templateColumn(index) !== undefined;
+    const isAnswered = (index: number) =>
+      !!choices.columns[index] || !!choices.returned?.includes(index);
+    if (headers.some((_, index) => isRemembered(index) && isAnswered(index))) {
+      const kept: Choices = {
+        ...choices,
+        columns: Object.fromEntries(
+          Object.entries(choices.columns).filter(([index]) => !isRemembered(Number(index))),
+        ),
+        returned: (choices.returned ?? []).filter((index) => !isRemembered(index)),
+      };
+      const bare = bareCodeOf(out, matchColumns(headers, layer, kept, rows), rows);
+      if (bare) hold(bare, { why: "new-field", field: { kind: "text", options: [] } }, read);
+    }
   }
   // Two columns into one target: both blocked until the person changes one (Quỹ hàng let the second slip by). A column
   // refused as a new field is blocked by its own reason: it takes no target, so it does not block the column that has it.

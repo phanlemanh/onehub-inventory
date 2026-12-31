@@ -7,8 +7,8 @@ evals:
     criterion: AC-1
     executor: script
     cmd: bash _acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh luat
-    paths: ["src/modules/imports/**", "src/modules/company-config/**", "tests/nap-tep-cot-la.test.ts", "_acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh"]
-    expected: "exit 0; ma trận 252 ca: 21 tên cột của vòng bốn NT-U, mỗi tên ba kiểu gõ (thường, dấu tách rời, ký tự ẩn), ô là số máy, họ tên, tên trơ hoặc giá. Không trường nào có đích, không ô nào được giữ, còn cột chờ thì không Áp được. Cả cột vượt trần, cột thứ ba cùng tên, cột vừa lấy khỏi trường chuẩn. Chiều đỏ: xem E13"
+    paths: ["src/modules/imports/**", "src/modules/company-config/**", "tests/nap-tep-cot-la.test.ts", "tests/nap-tep-cot-la-so-main.test.ts", "_acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh", "tests/cot-mau-87.ts", "tests/fixtures/nhap-excel/**"]
+    expected: "exit 0; ma trận 252 ca: 21 tên cột của vòng bốn NT-U, mỗi tên ba kiểu gõ (thường, dấu tách rời, ký tự ẩn), ô là số máy, họ tên, tên trơ hoặc giá. Không trường nào có đích, không ô nào được giữ, còn cột chờ thì không Áp được. Cả cột vượt trần, cột thứ ba cùng tên, cột vừa lấy khỏi trường chuẩn. So với main 514cce87d trên tám bảng dựng và mọi cách bấm: tệp main chặn chỉ được vào theo hai lối có tên, mã ghi đủ toà và tầng, hoặc tệp không có cột Toà, Tầng. Chiều đỏ: xem E13"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E2
@@ -18,7 +18,7 @@ evals:
     layer: backend-effect
     chay_rieng: true
     long_running: 15
-    paths: ["src/modules/imports/**", "src/modules/company-config/**", "src/app/api/v1/imports/**", "tests/db/nap-tep-cot-la.db.test.ts", "tests/db/nap-tep-cot-la-loi-cu.db.test.ts", "tests/db/cot-la-cua.ts", "tests/db/helpers.ts", "tests/cot-cho.ts", "vitest.db.config.ts", "_acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh"]
+    paths: ["src/modules/imports/**", "src/modules/company-config/**", "src/app/api/v1/imports/**", "tests/db/nap-tep-cot-la.db.test.ts", "tests/db/nap-tep-cot-la-loi-cu.db.test.ts", "tests/db/cot-la-cua.ts", "tests/db/helpers.ts", "tests/cot-cho.ts", "vitest.db.config.ts", "_acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh", "tests/db/bang-quyen-world.ts"]
     expected: "exit 0; gọi đủ ba cửa thật trên Postgres: còn cột chờ thì mở lần nạp bị từ chối 400 blocked-cells, 0 trường, 0 lần nạp, không ô nào của cột nằm ở bảng nào; cột của trường riêng đã ngừng dùng cũng vậy; lần nạp mở ở mã cũ có trường chưa ai bấm thì đợt sau 409 table-changed, 0 trường. Đối chứng: cùng lần nạp có dấu đã bấm thì ghi được 200"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -29,7 +29,7 @@ evals:
     layer: backend-effect
     chay_rieng: true
     long_running: 15
-    paths: ["src/modules/imports/**", "src/modules/company-config/**", "src/app/api/v1/imports/**", "tests/db/nap-tep-cot-la.db.test.ts", "tests/db/nap-tep-cot-la-loi-cu.db.test.ts", "tests/db/cot-la-cua.ts", "tests/db/helpers.ts", "tests/cot-cho.ts", "vitest.db.config.ts", "_acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh"]
+    paths: ["src/modules/imports/**", "src/modules/company-config/**", "src/app/api/v1/imports/**", "tests/db/nap-tep-cot-la.db.test.ts", "tests/db/nap-tep-cot-la-loi-cu.db.test.ts", "tests/db/cot-la-cua.ts", "tests/db/helpers.ts", "tests/cot-cho.ts", "vitest.db.config.ts", "_acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh", "tests/db/bang-quyen-world.ts"]
     expected: "exit 0; bấm giữ thì cột vào đúng trường ghi trên dòng, đủ mọi ô, đọc bằng SQL; cột giá sàn đã biết mà người nạp lấy ra rồi bỏ hay giữ thì không giá nào được ghi, để yên thì giá vào như trước; sàn còn một chỗ mà hai cột chờ thì gửi cả hai bị 400, gửi một thì sàn có đúng 20 trường và không ô nào của cột kia được ghi"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -37,7 +37,7 @@ evals:
     criterion: AC-3
     executor: script
     cmd: bash _acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh man
-    paths: ["src/modules/imports/**", "src/modules/company-config/**", "tests/nap-tep-cot-la-man.test.tsx", "tests/nap-tep-ai-man.test.tsx", "tests/ghep-cot-noi-ro-ly-do-chan-man.test.tsx", "tests/cot-cho-man.ts", "tests/cot-cho.ts", "_acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh"]
+    paths: ["src/modules/imports/**", "src/modules/company-config/**", "tests/nap-tep-cot-la-man.test.tsx", "tests/nap-tep-ai-man.test.tsx", "tests/ghep-cot-noi-ro-ly-do-chan-man.test.tsx", "tests/cot-cho-man.ts", "tests/cot-cho.ts", "_acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh", "tests/fixtures/nhap-excel/xlsx-sinh.ts"]
     expected: "exit 0; màn thật với máy chủ giả trả bảng do markTable tính: «Người bán» và cột có số máy đứng riêng, mỗi cột có lý do và hai nút; nút giữ cả nhóm chỉ trả lời các cột còn lại; bàn phím đi tiếp sang câu kế. Cột «DT» toàn số dưới năm chữ số nằm trong nhóm (đo ở E1)"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -48,7 +48,7 @@ evals:
     layer: backend-effect
     chay_rieng: true
     long_running: 15
-    paths: ["src/modules/imports/**", "src/modules/company-config/**", "src/app/api/v1/imports/**", "tests/db/nap-tep-cot-la.db.test.ts", "tests/db/nap-tep-cot-la-loi-cu.db.test.ts", "tests/db/cot-la-cua.ts", "tests/db/helpers.ts", "tests/cot-cho.ts", "vitest.db.config.ts", "_acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh"]
+    paths: ["src/modules/imports/**", "src/modules/company-config/**", "src/app/api/v1/imports/**", "tests/db/nap-tep-cot-la.db.test.ts", "tests/db/nap-tep-cot-la-loi-cu.db.test.ts", "tests/db/cot-la-cua.ts", "tests/db/helpers.ts", "tests/cot-cho.ts", "vitest.db.config.ts", "_acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh", "tests/db/bang-quyen-world.ts"]
     expected: "exit 0; cửa mở lần nạp trả 400 blocked-cells khi còn một cột chờ và bảng import_runs không có dòng nào"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -59,7 +59,7 @@ evals:
     layer: backend-effect
     chay_rieng: true
     long_running: 20
-    paths: ["src/**", "tests/e2e-db/nap-tep-cot-la.spec.ts", "tests/e2e-db/giu-cot.ts", "tests/e2e-db/dang-nhap-vai.ts", "tests/e2e/sua-trang.ts", "playwright.db.config.ts", "_acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh"]
+    paths: ["src/**", "tests/e2e-db/nap-tep-cot-la.spec.ts", "tests/e2e-db/giu-cot.ts", "tests/e2e-db/dang-nhap-vai.ts", "tests/e2e/sua-trang.ts", "playwright.db.config.ts", "_acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh", "tests/e2e/dung-yen.ts", "tools/e2e_templates/runner.ts"]
     expected: "exit 0; app thật, khổ 1024 và 1440: bấm Áp khi còn bốn cột chờ thì màn nêu tên cả bốn cột, nút ghi «Còn 4 chỗ chặn» chứ không đếm theo ô, sàn không có tin hay trường nào; trả lời bằng bàn phím rồi Áp được; đọc SQL thấy đủ ô của ba cột đã giữ, cột đã bỏ không còn chữ nào; nạp lại tệp ấy không hỏi gì. Tệp thứ hai cùng dòng tiêu đề: lấy cột giá ra rồi bỏ trên màn thì Áp xong không tin nào có giá. Không chữ tràn, không cuộn ngang, nút cao từ 24px, axe không lỗi nặng ở nền sáng và tối"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -67,7 +67,7 @@ evals:
     criterion: AC-5
     executor: script
     cmd: bash _acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh luat
-    paths: ["src/modules/imports/**", "src/modules/company-config/**", "tests/nap-tep-cot-la.test.ts", "_acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh"]
+    paths: ["src/modules/imports/**", "src/modules/company-config/**", "tests/nap-tep-cot-la.test.ts", "tests/nap-tep-cot-la-so-main.test.ts", "_acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh", "tests/cot-mau-87.ts", "tests/fixtures/nhap-excel/**"]
     expected: "exit 0; «SĐT chủ», «Tên chủ nhà» không vào khối chờ, và gửi thẳng lựa chọn giữ thì bị chặn owner-column"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -78,7 +78,7 @@ evals:
     layer: backend-effect
     chay_rieng: true
     long_running: 15
-    paths: ["src/modules/imports/**", "src/modules/company-config/**", "src/app/api/v1/imports/**", "tests/db/nap-tep-cot-la.db.test.ts", "tests/db/nap-tep-cot-la-loi-cu.db.test.ts", "tests/db/cot-la-cua.ts", "tests/db/helpers.ts", "tests/cot-cho.ts", "vitest.db.config.ts", "_acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh"]
+    paths: ["src/modules/imports/**", "src/modules/company-config/**", "src/app/api/v1/imports/**", "tests/db/nap-tep-cot-la.db.test.ts", "tests/db/nap-tep-cot-la-loi-cu.db.test.ts", "tests/db/cot-la-cua.ts", "tests/db/helpers.ts", "tests/cot-cho.ts", "vitest.db.config.ts", "_acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh", "tests/db/bang-quyen-world.ts"]
     expected: "exit 0; nạp lại cùng tệp: cột đã giữ vào đúng trường đã chọn, cột đã bỏ tự bỏ, không cột nào chờ, sàn vẫn một trường; cột trùng tên trường của sàn mà có số máy thì lần nào cũng hỏi, giữ thì vào đúng trường ấy"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -94,7 +94,7 @@ evals:
     criterion: AC-8
     executor: script
     cmd: bash _acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh man
-    paths: ["src/modules/imports/**", "src/modules/company-config/**", "tests/nap-tep-cot-la-man.test.tsx", "tests/nap-tep-ai-man.test.tsx", "tests/ghep-cot-noi-ro-ly-do-chan-man.test.tsx", "tests/cot-cho-man.ts", "tests/cot-cho.ts", "_acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh"]
+    paths: ["src/modules/imports/**", "src/modules/company-config/**", "tests/nap-tep-cot-la-man.test.tsx", "tests/nap-tep-ai-man.test.tsx", "tests/ghep-cot-noi-ro-ly-do-chan-man.test.tsx", "tests/cot-cho-man.ts", "tests/cot-cho.ts", "_acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh", "tests/fixtures/nhap-excel/xlsx-sinh.ts"]
     expected: "exit 0; gợi ý của AI hiện ra mà không bấm thì không lựa chọn nào được gửi, cột vẫn chờ; lần nạp mang đúng trường của khối chờ, không mang gợi ý. Dán khối vào lưới: đo ở E1, không trường mới, không cột chờ"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -102,7 +102,7 @@ evals:
     criterion: AC-9
     executor: script
     cmd: bash _acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh luat
-    paths: ["src/modules/imports/**", "src/modules/company-config/**", "tests/nap-tep-cot-la.test.ts", "_acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh"]
+    paths: ["src/modules/imports/**", "src/modules/company-config/**", "tests/nap-tep-cot-la.test.ts", "tests/nap-tep-cot-la-so-main.test.ts", "_acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh", "tests/cot-mau-87.ts", "tests/fixtures/nhap-excel/**"]
     expected: "exit 0; «Giá thuê», «Tháng 10», «Nợ», «Cột 2» số tăng đều không bị coi là số thứ tự; cột không tên, «STT», «Thứ tự», «No.», «#» vẫn tự bỏ"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -110,7 +110,7 @@ evals:
     criterion: AC-10
     executor: script
     cmd: bash _acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh man
-    paths: ["src/modules/imports/**", "src/modules/company-config/**", "tests/nap-tep-cot-la-man.test.tsx", "tests/nap-tep-ai-man.test.tsx", "tests/ghep-cot-noi-ro-ly-do-chan-man.test.tsx", "tests/cot-cho-man.ts", "tests/cot-cho.ts", "_acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh"]
+    paths: ["src/modules/imports/**", "src/modules/company-config/**", "tests/nap-tep-cot-la-man.test.tsx", "tests/nap-tep-ai-man.test.tsx", "tests/ghep-cot-noi-ro-ly-do-chan-man.test.tsx", "tests/cot-cho-man.ts", "tests/cot-cho.ts", "_acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh", "tests/fixtures/nhap-excel/xlsx-sinh.ts"]
     expected: "exit 0; cột trùng tên trường riêng của sàn vào trường ấy, không hỏi, không chiếm chỗ, bước Ghép cột và bước Xem trước đều nói cột nào vào trường nào; có số máy hay email thì hỏi riêng"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -118,8 +118,8 @@ evals:
     criterion: AC-1
     executor: script
     cmd: bash _acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh pha-don-vi
-    paths: ["_acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh", "ontology/entities/ImportRun.yaml", "src/modules/company-config/**", "src/modules/imports/**", "src/modules/imports/mark.ts", "src/modules/imports/targets.ts", "tests/cot-cho-man.ts", "tests/cot-cho.ts", "tests/cot-mau-87.ts", "tests/fixtures/nhap-excel/**", "tests/ghep-cot-noi-ro-ly-do-chan-man.test.tsx", "tests/nap-tep-ai-man.test.tsx", "tests/nap-tep-cot-la-loi-luat.test.ts", "tests/nap-tep-cot-la-man.test.tsx", "tests/nap-tep-cot-la-tep-mau.test.ts", "tests/nap-tep-cot-la.test.ts", "wiki/entities/import-run.md", "_acceptance/nap-tep-cot-la-cho-bam-giu/rang/pha.mjs"]
-    expected: "exit 0; 24 bản phá, bản nào cũng làm bài đỏ đúng câu đã ghim: cột chưa trả lời tự thành trường; cột chờ chỉ hỏi mà vẫn Áp được; cột lấy khỏi trường chuẩn tính như đã giữ; không cột nào trông như của người; số máy tự vào trường cũ; cột số tăng đều bị bỏ; ô người thành lựa chọn; mẫu nhập thắng lời người; gửi lại cùng lời giữ thì xin thêm trường thứ hai; mẫu nhập kéo cột đã lấy ra về lại trường chuẩn; màn không báo cột đã lấy ra; câu báo chỉ gọi tên cột hỏi riêng; lời giữ gửi lại bị coi là chưa bấm; cột của trường đã ngừng chỉ hỏi mà không chờ; hai phép đếm sai; Áp không nêu cột; nút chung giữ cả cột của người; bàn phím mất chỗ; khối máy bổ sung, câu «đã bán» và các ô tách biến mất khi còn cột chờ; dòng bị chặn vì lý do khác cũng được hứa; ontology nói sai luật"
+    paths: ["_acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh", "ontology/entities/ImportRun.yaml", "src/modules/company-config/**", "src/modules/imports/**", "src/modules/imports/mark.ts", "src/modules/imports/targets.ts", "tests/cot-cho-man.ts", "tests/cot-cho.ts", "tests/cot-mau-87.ts", "tests/fixtures/nhap-excel/**", "tests/ghep-cot-noi-ro-ly-do-chan-man.test.tsx", "tests/nap-tep-ai-man.test.tsx", "tests/nap-tep-cot-la-loi-luat.test.ts", "tests/nap-tep-cot-la-man.test.tsx", "tests/nap-tep-cot-la-tep-mau.test.ts", "tests/nap-tep-cot-la.test.ts", "tests/nap-tep-cot-la-so-main.test.ts", "wiki/entities/import-run.md", "_acceptance/nap-tep-cot-la-cho-bam-giu/rang/pha.mjs"]
+    expected: "exit 0; 31 bản phá, bản nào cũng làm bài đỏ đúng câu đã ghim: mã trần chọn trái mẫu nhớ được nhận; chính cột Toà thành mã căn; chọn lại cột đã nhớ mà không ghép ra mã đủ; cột đang chặn biến khỏi màn khi chọn nó làm mã căn; cột đã ghép thành mã căn vẫn bị hỏi; cột người bỏ vẫn vào làm mã căn; lời người bị mẫu nhập nuốt mất mà cột vẫn chặn; cột chưa trả lời tự thành trường; cột chờ chỉ hỏi mà vẫn Áp được; cột lấy khỏi trường chuẩn tính như đã giữ; không cột nào trông như của người; số máy tự vào trường cũ; cột số tăng đều bị bỏ; ô người thành lựa chọn; mẫu nhập thắng lời người; gửi lại cùng lời giữ thì xin thêm trường thứ hai; mẫu nhập kéo cột đã lấy ra về lại trường chuẩn; màn không báo cột đã lấy ra; câu báo chỉ gọi tên cột hỏi riêng; lời giữ gửi lại bị coi là chưa bấm; cột của trường đã ngừng chỉ hỏi mà không chờ; hai phép đếm sai; Áp không nêu cột; nút chung giữ cả cột của người; bàn phím mất chỗ; khối máy bổ sung, câu «đã bán» và các ô tách biến mất khi còn cột chờ; dòng bị chặn vì lý do khác cũng được hứa; ontology nói sai luật"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E14
@@ -129,8 +129,8 @@ evals:
     layer: backend-effect
     chay_rieng: true
     long_running: 30
-    paths: ["src/modules/imports/**", "src/modules/company-config/**", "src/app/api/v1/imports/**", "tests/db/nap-tep-cot-la.db.test.ts", "tests/db/nap-tep-cot-la-loi-cu.db.test.ts", "tests/db/cot-la-cua.ts", "tests/db/helpers.ts", "tests/cot-cho.ts", "vitest.db.config.ts", "_acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh", "_acceptance/nap-tep-cot-la-cho-bam-giu/rang/pha.mjs"]
-    expected: "exit 0; 5 bản phá trên Postgres, bản nào cũng đỏ đúng câu đã ghim: lần nạp của mã cũ vẫn ghi tiếp; cột chưa trả lời tự thành trường; ô giữ nguyên văn, ô vào trường riêng và ghi chú đi vòng qua chỗ ghi chung"
+    paths: ["src/modules/imports/**", "src/modules/company-config/**", "src/app/api/v1/imports/**", "tests/db/nap-tep-cot-la.db.test.ts", "tests/db/nap-tep-cot-la-loi-cu.db.test.ts", "tests/db/cot-la-cua.ts", "tests/db/helpers.ts", "tests/cot-cho.ts", "vitest.db.config.ts", "_acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh", "_acceptance/nap-tep-cot-la-cho-bam-giu/rang/pha.mjs", "tests/db/bang-quyen-world.ts"]
+    expected: "exit 0; 7 bản phá trên Postgres, bản nào cũng đỏ đúng câu đã ghim: tầng khác, toà khác rơi vào căn của tệp trước; cửa ghi nhận cả cột còn chờ; lần nạp của mã cũ vẫn ghi tiếp; cột chưa trả lời tự thành trường; ô giữ nguyên văn, ô vào trường riêng và ghi chú đi vòng qua chỗ ghi chung"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E15
@@ -140,7 +140,7 @@ evals:
     layer: backend-effect
     chay_rieng: true
     long_running: 15
-    paths: ["src/modules/imports/**", "src/modules/company-config/**", "src/app/api/v1/imports/**", "tests/db/nap-tep-cot-la.db.test.ts", "tests/db/nap-tep-cot-la-loi-cu.db.test.ts", "tests/db/cot-la-cua.ts", "tests/db/helpers.ts", "tests/cot-cho.ts", "vitest.db.config.ts", "_acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh"]
+    paths: ["src/modules/imports/**", "src/modules/company-config/**", "src/app/api/v1/imports/**", "tests/db/nap-tep-cot-la.db.test.ts", "tests/db/nap-tep-cot-la-loi-cu.db.test.ts", "tests/db/cot-la-cua.ts", "tests/db/helpers.ts", "tests/cot-cho.ts", "vitest.db.config.ts", "_acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh", "tests/db/bang-quyen-world.ts"]
     expected: "exit 0; cột có họ tên được giữ thì là trường chữ, danh sách lựa chọn rỗng; cột đã bỏ không để lại ô nào trong import_runs.columns và import_runs.kept"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 

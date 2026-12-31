@@ -40,9 +40,9 @@ nhiêu căn, sàn học được gì từ lựa chọn của người, ô nào g
   ghi `#VALUE!` vào ô rồi để lỗi thật ở phần khác của tệp; máy đọc phần ấy và hiện đúng chữ Excel hiện
   (`src/modules/imports/rich-errors.ts`), thiếu hay lạ thì giữ `#VALUE!`. Một trong các cột ghép thành
   mã căn có ô lỗi thì dòng ấy không thành tin.
-- Khi đoán cột, ô lỗi tính như ô trống, trừ một chỗ: cột chạy liền số mà có ô lỗi thì máy xét tên cột. Tên là STT, Số TT,
-  Số thứ tự, Thứ tự, No. hoặc # thì cột tự bỏ, chữ lỗi trong cột ấy không giữ; tên khác thì giữ đủ giá trị và chữ lỗi
-  (chủ kho chốt 23/12, hàng NT-H).
+- Khi đoán cột, ô lỗi tính như ô trống, trừ ở cột chạy liền số. Cột ấy tự bỏ khi tên là STT, Số TT, Số thứ tự, Thứ tự,
+  No. hoặc #, chữ lỗi trong cột không giữ (chủ kho chốt 23/12, hàng NT-H); hoặc khi cột không tên và không có ô lỗi. Tên
+  khác thì cột chờ người giữ hay bỏ, dù có ô lỗi hay không (hàng nap-tep-cot-la-cho-bam-giu).
 - Năm chỗ ghép: cột, tên cột, giá trị, căn, dạng tệp; mỗi ô đúng một dấu (giữ nguyên · máy sửa · cần người · chặn) và
   một đích; còn ô chặn thì không áp được.
 - Áp theo gói 200 dòng; gửi lại một gói không ghi trùng; sàn học một lần sau gói cuối.
@@ -79,7 +79,9 @@ nhiêu căn, sàn học được gì từ lựa chọn của người, ô nào g
 - Tên cột hỏng (trống hay là một con số, như «11.5») mượn tên cùng vị trí của trang khác cùng dạng trong tệp; màn ghi
   «tên lấy từ trang …». Trang khác số cột thì không mượn.
 - Mã căn ghép từ ba cột Toà · Tầng · Căn khi tệp không có cột mã căn: chỉ nhận khi đúng một dạng mã của danh mục chung
-  đọc lại được cả ba phần trên mười dòng đầu; không thì hỏi người chọn cột mã căn.
+  đọc lại được cả ba phần trên mười dòng đầu; không thì hỏi người chọn cột mã căn. Lần nạp có mẫu nhập nhớ
+  sẵn thì câu trả lời trái mẫu không được đưa mã trần vào: tệp có cột Toà hay Tầng mà mã căn không ghi đủ toà, tầng ấy
+  thì bị chặn, để «01» của tầng 14 không vào căn «01» của tầng 12 (`bareCodeOf`, `src/modules/imports/held-columns.ts`).
 - Cột không vào trường chuẩn nào thì chờ, chưa thành trường riêng (hàng `nap-tep-cot-la-cho-bam-giu`,
   `src/modules/imports/held-columns.ts`): người nạp bấm giữ hay bỏ từng cột hoặc cả nhóm, còn cột chờ thì cửa mở lần nhập
   từ chối. Cột trông như của người (theo tên hoặc theo ô) được hỏi riêng. Cột trùng tên trường sàn đã có vào thẳng trường

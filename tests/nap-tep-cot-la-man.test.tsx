@@ -92,18 +92,14 @@ const pick = (option: HTMLElement) =>
   });
 const lastColumns = (s: Server) => s.previews.at(-1)!.choices.columns;
 
-async function open(columns: Record<string, string[]>, layer: LayerView = EMPTY) {
+async function openFile(headers: string[], rows: string[][], layer: LayerView = EMPTY) {
   const s = server(layer);
   render(
     <SessionRoles roles={["ListAgent"]}>
       <ImportWizard />
     </SessionRoles>,
   );
-  const headers = Object.keys(columns);
-  const lines = ["S1.02-01", "S1.02-02", "S1.02-03"].map((code, i) =>
-    [code, ...headers.map((h) => columns[h]![i]!)].join(","),
-  );
-  const csv = [["Mã căn", ...headers].join(","), ...lines].join("\n");
+  const csv = [headers, ...rows].map((r) => r.join(",")).join("\n");
   await act(async () => {
     fireEvent.change(screen.getByLabelText(C.drop), {
       target: { files: [new File([csv], "tep-thu.csv", { type: "text/csv" })] },
@@ -114,10 +110,76 @@ async function open(columns: Record<string, string[]>, layer: LayerView = EMPTY)
   await waitFor(() => expect(step()).not.toBeNull());
   return s;
 }
+/** A file of three units with these columns after the unit code. */
+const open = (columns: Record<string, string[]>, layer: LayerView = EMPTY) => {
+  const headers = Object.keys(columns);
+  const rows = ["S1.02-01", "S1.02-02", "S1.02-03"].map((code, i) => [
+    code,
+    ...headers.map((h) => columns[h]![i]!),
+  ]);
+  return openFile(["Mã căn", ...headers], rows, layer);
+};
 
 const NOTES = ["dặn một", "dặn hai", "dặn ba"];
 const MORE = ["ý một", "ý hai", "ý ba"];
 const PHONES = ["0900 000 001", "0900 000 002", "0900 000 003"];
+
+describe("a column remembered as the unit code whose three columns make none this time (AC-1, AC-4)", () => {
+  const headers = ["Tòa", "Tầng", "Trục", "Giá bán"];
+  const rows = Array.from({ length: 12 }, (_, k) => [`Block ${k}`, String(k + 2), "05", "3 tỷ"]);
+  const layer: LayerView = {
+    ...EMPTY,
+    templates: [
+      {
+        id: "m",
+        signature: templateSignature(headers),
+        columns: ["Unit.buildingName", "Unit.floor", "Unit.unitNumber", "Listing.listPrice"].map(
+          (standard) => ({ standard }),
+        ),
+      },
+    ],
+  };
+  /** Why the file cannot go in, on the row of the unit code itself. */
+  const codeRow = () =>
+    within(step())
+      .getAllByText(M.why["no-unit-column"])
+      .find((e) =>
+        e.closest('[role="row"]')?.textContent.startsWith(label(TARGET_CONCEPT.unitCode)),
+      );
+
+  it("dropped, the step says the file has no unit code and offers the answer back; kept, it goes to its field", async () => {
+    const s = await openFile(headers, rows, layer);
+    expect(heldRow("Trục"), "asked about").toBeTruthy();
+    // One column waits, so the presses are the ones of the group.
+    await pressTogether("bo-ca");
+    await waitFor(() => expect(s.marks.at(-1)!.columns[2]!.target).toEqual({ skip: true }));
+    expect(heldRows()).toEqual([]);
+    expect(codeRow(), "why the file cannot go in").toBeTruthy();
+    // Not a dead end: the one press takes the answer back, and the column is asked about again.
+    await pressNamed(H.askAgain("Trục"));
+    await waitFor(() => expect(heldRow("Trục")).toBeTruthy());
+    await pressTogether("giu-ca");
+    await waitFor(() =>
+      expect(s.marks.at(-1)!.columns[2]!.target).toMatchObject({ newField: { name: "Trục" } }),
+    );
+    expect(heldRows(), "answered, and still asked").toEqual([]);
+    expect(codeRow()).toBeTruthy();
+  });
+  it("chosen as the unit code again, it makes none, so it goes on waiting where it can be answered", async () => {
+    const s = await openFile(headers, rows, layer);
+    const before = s.previews.length;
+    fireEvent.click(
+      screen.getByRole("combobox", { name: `${M.heads[1]}: ${label(TARGET_CONCEPT.unitCode)}` }),
+    );
+    await pick(await screen.findByRole("option", { name: "Trục" }));
+    await waitFor(() => expect(s.previews.length).toBeGreaterThan(before));
+    expect(lastColumns(s)[2]!.target).toEqual({ standard: "unitCode" });
+    expect(heldRow("Trục"), "the column that blocks is not on the step").toBeTruthy();
+    expect(codeRow()).toBeTruthy();
+    await pressTogether("giu-ca");
+    await waitFor(() => expect(heldRows()).toEqual([]));
+  });
+});
 
 describe("the block «N cột chưa vào sàn» (AC-2, AC-3)", () => {
   it("asks the columns that look like a person's one by one, each with why, and the others with one press", async () => {

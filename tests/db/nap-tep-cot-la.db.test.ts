@@ -42,11 +42,22 @@ beforeEach(() => {
   gate.isShut = false;
 });
 
-/** Every table of the import that holds a text of a file, as one string. */
+/** Every table that belongs to a company, asked of the database so a new one is read too, as one string. */
 async function everythingWritten(e: Env): Promise<string> {
+  const { rows } = await e.w.db.owner.query<{ name: string }>(
+    `select c.table_name as name from information_schema.columns c
+       join information_schema.tables t using (table_schema, table_name)
+      where c.table_schema = 'public' and c.column_name = 'company_id' and t.table_type = 'BASE TABLE'`,
+  );
+  const tables = rows.map((r) => r.name);
+  // The ones an import writes a text of a file into: the file's own record, and what the company learns of it.
+  for (const table of ["listings", "import_runs", "company_fields", "company_import_templates"])
+    expect(tables).toContain(table);
+  for (const table of ["company_value_aliases", "company_pending_units", "company_labels"])
+    expect(tables).toContain(table);
   const parts = await Promise.all(
-    ["listings", "import_runs", "company_fields", "company_import_templates"].map((table) =>
-      e.w.db.owner.query(`select to_jsonb(t) as row from ${table} t where company_id = $1`, [
+    tables.map((table) =>
+      e.w.db.owner.query(`select to_jsonb(t) as row from "${table}" t where company_id = $1`, [
         e.w.A,
       ]),
     ),
@@ -70,10 +81,14 @@ describe("no answer, no field and no cell, at each of the three doors (AC-1, AC-
       expect([o.m.canApply, o.status, o.error]).toEqual([false, 400, "blocked-cells"]);
       expect([await fieldsOf(e), await runsOf(e)]).toEqual([[], []]);
       for (const cell of cells) expect(await everythingWritten(e)).not.toContain(cell);
-      // Control: the same file, kept, makes the field and writes the cells.
+      // Control: the same file, kept, makes the field and writes each cell into it.
       const kept = await apply(e, "LA", t, keepHeld(o.m.columns));
-      expect((await fieldsOf(e)).map((f) => f.name)).toEqual(["Người bán"]);
-      expect(await customOf(e, kept.id)).toHaveLength(3);
+      const [field] = await fieldsOf(e);
+      expect(field!.name).toBe("Người bán");
+      const asRead = (cell: string) =>
+        field!.kind === "number" ? Number(cell.replaceAll(".", "")) : cell;
+      const written = (await customOf(e, kept.id)).map((c) => c[field!.code]);
+      expect(written.toSorted()).toEqual(cells.map(asRead).toSorted());
     },
   );
 
@@ -100,6 +115,29 @@ describe("no answer, no field and no cell, at each of the three doors (AC-1, AC-
     expect(await everythingWritten(e)).not.toContain("dặn B số");
   });
 
+  it("the writing door refuses a column that waits too, and writes nothing", async () => {
+    const e = await importWorld("cua_ghi");
+    const t = file(await catalogCodes(e, 3), "Lời dặn", ["dặn một", "dặn hai", "dặn ba"]);
+    const waits = await preview(e, "LA", t, NO_CHOICES);
+    const choices = keepHeld(waits.m.columns);
+    const o = await open(e, "LA", t, choices);
+    const pinned = (await runsOf(e))[0]!.columns;
+    const pin = (columns: unknown) =>
+      e.w.db.owner.query("update import_runs set columns = $2::jsonb where id::text = $1", [
+        o.id,
+        JSON.stringify(columns),
+      ]);
+    // The door before this one opens no such import, so the waiting column is put on an open one by hand.
+    await pin([pinned[0], waits.m.columns[1]]);
+    const said = await write(e, "LA", o.id, t, choices, o.m);
+    expect([said.status, said.error]).toEqual([400, "blocked-cells"]);
+    expect([await fieldsOf(e), await customOf(e, o.id)]).toEqual([[], []]);
+    expect(await everythingWritten(e)).not.toContain("dặn một");
+    // Control: the column as it was answered, and the same batch is written.
+    await pin(pinned);
+    expect(await write(e, "LA", o.id, t, choices, o.m)).toMatchObject({ status: 200, created: 3 });
+  });
+
   it("an import opened by the code before this row writes no more: 409 table-changed, and no field", async () => {
     const e = await importWorld("mo_o_ma_cu");
     const t = file(await catalogCodes(e, 3), "Lời dặn", ["dặn một", "dặn hai", "dặn ba"]);
@@ -115,7 +153,9 @@ describe("no answer, no field and no cell, at each of the three doors (AC-1, AC-
       ]);
     const { pressed: _, ...unpressed } = pinned[1]!;
     const overflow = { ...unpressed, target: null, mark: "keep", why: "field-overflow" };
-    for (const old of [unpressed, overflow]) {
+    // As that code wrote a field it made by itself: these two reasons, and no sign of a press.
+    const byItself = ["new-field", "code-part"].map((why) => ({ ...unpressed, why }));
+    for (const old of [unpressed, ...byItself, overflow]) {
       await pin([pinned[0], old]);
       const said = await write(e, "LA", o.id, t, choices, o.m);
       expect([said.status, said.error], "a batch of an import opened before the row").toEqual([
@@ -139,7 +179,9 @@ describe("what a person answered is remembered with the file (AC-6, AC-10)", () 
     const codes = await catalogCodes(e, 6);
     const table = (from: number): Table => ({
       headers: ["Mã căn", "Người bán", "Lời dặn"],
-      rows: codes.slice(from, from + 3).map((c, i) => [c, `[Tên] ${from + i}`, `dặn ${from + i}`]),
+      rows: codes
+        .slice(from, from + 3)
+        .map((c, i) => [c, `[Tên] bán ${from + i}`, `dặn ${from + i}`]),
     });
     const waits = await preview(e, "LA", table(0), NO_CHOICES);
     await apply(e, "LA", table(0), answer(keepHeld(waits.m.columns), 1, DROP));
@@ -154,7 +196,7 @@ describe("what a person answered is remembered with the file (AC-6, AC-10)", () 
     expect(await fieldsOf(e)).toHaveLength(1);
     const written = await customOf(e, again.id);
     expect(written.map((c) => c[field!.code]).sort()).toEqual(["dặn 3", "dặn 4", "dặn 5"]);
-    expect(await everythingWritten(e)).not.toContain("[Tên] ");
+    expect(await everythingWritten(e)).not.toContain("[Tên] bán");
   });
 
   it("a phone on its way into a field whose name says no such thing is asked every time, and kept there", async () => {
@@ -174,6 +216,68 @@ describe("what a person answered is remembered with the file (AC-6, AC-10)", () 
       expect(written.map((c) => c["loi_dan"]).sort()).toEqual(phones);
     }
     expect(await fieldsOf(e)).toHaveLength(1);
+  });
+});
+
+describe("the unit code column remembered from a file where it was chosen by hand (AC-1)", () => {
+  const code = { target: { standard: "unitCode" as const } };
+  const HEADERS = ["Tòa", "Tầng", "Căn", "Giá chào"];
+  /** Three units of one tower on one floor; the first floor cell reads as none, so no whole code can be made. */
+  const units = (tower: string, floor: string, price: string, first = "x9y"): Table => ({
+    headers: HEADERS,
+    rows: ["01", "02", "03"].map((stack, i) => [tower, i === 0 ? first : floor, stack, price]),
+  });
+  const withArea = (t: Table): Table => ({
+    headers: [...t.headers, "Diện tích"],
+    rows: t.rows.map((r) => [...r, "70"]),
+  });
+  const unitsOf = async (e: Env) =>
+    (
+      await e.w.db.owner.query<{ code: string }>(
+        "select raw_code as code from company_pending_units where company_id = $1 order by raw_code",
+        [e.w.A],
+      )
+    ).rows.map((r) => r.code);
+  const again = { ...NO_CHOICES, columns: { 2: code } };
+  const noTower = { ...NO_CHOICES, columns: { 0: { target: DROP } }, returned: [0] };
+
+  it.each([
+    ["another floor, chosen again", units("S1", "14", "9 tỷ"), again],
+    [
+      "another floor, taken out and chosen again",
+      units("S1", "14", "9 tỷ"),
+      { ...again, returned: [2] },
+    ],
+    ["another floor and one more column", withArea(units("S1", "14", "9 tỷ")), again],
+    ["another floor, the tower taken out", units("S1", "14", "9 tỷ"), noTower],
+    ["another tower, chosen again", units("S2", "12", "9 tỷ"), again],
+    [
+      "another tower, taken out and chosen again",
+      units("S2", "12", "9 tỷ"),
+      { ...again, returned: [2] },
+    ],
+  ])("%s: the file is blocked, not put into the units of the first", async (name, t, choices) => {
+    const e = await importWorld(`ma_tran_${name.replace(/[^a-z]+/g, "_").slice(0, 30)}`);
+    await apply(e, "LA", units("S1", "12", "3 tỷ"), again);
+    expect(await unitsOf(e)).toEqual(["01", "02", "03"]);
+    // Their listings are over: an open one would keep the second file out by itself.
+    await e.w.db.owner.query(
+      "update listings set standard_status = 'Withdrawn', withdrawn_reason = 'unreachable'",
+    );
+    await e.w.db.owner.query("update listing_pending_units set open = false");
+    const { m } = await preview(e, "LA", t, choices);
+    expect(
+      m.rows.map((r) => r.unit),
+      "a unit of the first file taken for one of the second",
+    ).toEqual([null, null, null]);
+    expect(m.canApply).toBe(false);
+    expect((await open(e, "LA", t, choices)).status).toBe(400);
+  });
+  it("control: with every floor read, the whole code is made, and three units more stand beside the first", async () => {
+    const e = await importWorld("ma_tran_du");
+    await apply(e, "LA", units("S1", "12", "3 tỷ"), again);
+    await apply(e, "LA", units("S1", "14", "9 tỷ", "14"), { ...again, returned: [2] });
+    expect(await unitsOf(e)).toEqual(["01", "02", "03", "S1.14.01", "S1.14.02", "S1.14.03"]);
   });
 });
 

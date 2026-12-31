@@ -2,11 +2,12 @@
 // somebody presses «Giữ», so a column no standard field takes is held, blocked, with the field it would go into beside
 // it. What a column looks like only sorts it on the screen, alone or with the rest: a wrong guess never lets one in.
 // Pure and safe in the browser.
+import { readUnitCode } from "@/modules/catalog";
 import { fold } from "@/modules/company-config";
 
 import type { ColumnMatch } from "./mark";
 import { isPersonHeader, REDACT_MARKS, redactCell } from "./redact";
-import { cleanHeader } from "./targets";
+import { cleanHeader, HEADER_DICTIONARY, isUnitCode, type StandardTarget } from "./targets";
 
 /**
  * Why a held column is asked by itself: a phone or an email on its way into a field of the company that says no such
@@ -94,3 +95,49 @@ export const isOpenedUnasked = (columns: readonly ColumnMatch[]): boolean =>
     (c) =>
       (c.target && "newField" in c.target && !c.pressed) || (c.why as string) === "field-overflow",
   );
+
+const squash = (cell: string | undefined): string => fold(cell ?? "").replace(/[^a-z0-9]/g, "");
+/** A floor as it stands inside a code: a bare digit is written there with a zero before it, or without. */
+const floorForms = (floor: string): string[] =>
+  /^\d$/.test(floor) ? [`0${floor}`, floor] : [floor];
+/** The share of a column's cells that must be whole codes, as stackLike asks of stacks: a stray cell does not decide. */
+const WHOLE_SHARE = 0.8;
+
+/**
+ * The unit code column that a person's answers made against the company's memory, in a file with a tower or a floor
+ * column whose words its codes leave out: «01» of floor 14 would go into the unit «01» made from floor 12, and nobody
+ * would be asked. `kept` is the same file read with the memory standing over those answers; the unit code column it has
+ * too is not judged here.
+ */
+export function bareCodeOf(
+  out: readonly ColumnMatch[],
+  kept: readonly ColumnMatch[],
+  rows: readonly (readonly string[])[],
+): ColumnMatch | undefined {
+  const codesOf = (of: readonly ColumnMatch[]) =>
+    of.filter((c) => c.target && isUnitCode(c.target));
+  const [code] = codesOf(out);
+  if (!code || code.composed) return undefined;
+  const before = codesOf(kept);
+  if (before.length === 1 && before[0]!.index === code.index && !before[0]!.composed)
+    return undefined;
+  const placeOf = (t: StandardTarget) =>
+    (
+      [...kept, ...out].find(
+        (c) => c.target && "standard" in c.target && c.target.standard === t,
+      ) ?? out.find((c) => HEADER_DICTIONARY[fold(c.header)]?.target === t)
+    )?.index;
+  const tower = placeOf("Unit.buildingName");
+  const floor = placeOf("Unit.floor");
+  if (tower === undefined && floor === undefined) return undefined;
+  // The tower column itself names its tower, and is no unit code for that.
+  if (tower === code.index || floor === code.index) return code;
+  const isWhole = (row: readonly string[]) => {
+    const cell = row[code.index] ?? "";
+    if ("form" in readUnitCode(cell)) return true;
+    const at = (index: number | undefined) => (index === undefined ? "" : squash(row[index]));
+    return floorForms(at(floor)).some((f) => squash(cell).includes(`${at(tower)}${f}`));
+  };
+  const filled = rows.filter((r) => (r[code.index] ?? "").trim() !== "").slice(0, 200);
+  return filled.filter(isWhole).length < filled.length * WHOLE_SHARE ? code : undefined;
+}

@@ -3,7 +3,7 @@
 // tests/db/nap-tep-cot-la.db.test.ts and the presses on the screen in tests/nap-tep-cot-la-man.test.tsx.
 import { describe, expect, it } from "vitest";
 
-import { FIELD_LIMIT } from "@/modules/company-config";
+import { FIELD_LIMIT, templateSignature } from "@/modules/company-config";
 import {
   aboutOf,
   heldQuestions,
@@ -49,6 +49,11 @@ const keep = (c: ColumnMatch): Choices => chosen(c.index, c.proposed!);
 
 /** The unit code, as a template of the company writes it down. */
 const CODE = { standard: "Unit.unitNumber" };
+/** What a template of the company writes down for a column: its standard field, else that it was left out. */
+const templateColumnOf = ({ target }: ColumnMatch) => {
+  if (!target || !("standard" in target)) return { skip: true as const };
+  return target.standard === "unitCode" ? CODE : { standard: target.standard };
+};
 const PHONES = ["0900 000 001", "0900 000 002", "0900 000 003"];
 const NAMES = ["Nguyễn Văn Mẫu", "Trần Thị Thử", "Lê Văn Mẫu"];
 const BARE = ["Mẫu", "Thử", "Lan"];
@@ -78,17 +83,24 @@ const ROUND_FOUR = [
   "Hotel khach san sang mua",
   "Hotel ba Lan",
 ];
-const spelled = ROUND_FOUR.flatMap((h) => [h, h.normalize("NFD"), h.replace(/ /, " \u200b")]);
+/** The four of them that name the owner: the machine leaves these out by itself and asks nothing. */
+const OWNERS = ["Hotel khách", "Hotel người bán", "Hotel đại diện", "Chủ nhân"];
+const spellings = (h: string) => [...new Set([h, h.normalize("NFD"), h.replace(/ /, " \u200b")])];
+const spelled = ROUND_FOUR.flatMap((h) =>
+  spellings(h).map((s) => [s, OWNERS.includes(h)] as const),
+);
 
 describe("a column nobody answered makes no field and keeps no cell (AC-1)", () => {
   for (const [what, cells] of Object.entries({ PHONES, NAMES, BARE, PRICES }))
-    it.each(spelled)(`«%s», cells of ${what}`, (header) => {
+    it.each(spelled)(`«%s», cells of ${what} (the owner's: %s)`, (header, isOwners) => {
       const t = table(header, cells);
       const m = marked(t);
       const c = m.columns[1]!;
       expect(c.target && "newField" in c.target, "a new field nobody pressed").toBeFalsy();
       expect(keptCellsOf(m, t.rows).filter((k) => k.col === 1 && c.mark === "block")).toEqual([]);
-      if (isHeld(c)) expect(m.canApply, "a waiting column went through").toBe(false);
+      expect(isHeld(c), "waits for a person").toBe(!isOwners);
+      if (isOwners) expect(c).toMatchObject({ target: { skip: true }, why: "owner-column" });
+      else expect(m.canApply, "a waiting column went through").toBe(false);
     });
 
   it("waits as a blocked column that carries the field it would go into, apart from its header", () => {
@@ -140,6 +152,252 @@ describe("a column nobody answered makes no field and keeps no cell (AC-1)", () 
     expect(at(keep(c)).target).toEqual(c.proposed);
     expect(at(chosen(2, { skip: true })).target).toEqual({ skip: true });
   });
+});
+
+describe("a column waits or has its answer, never both (AC-1, AC-2, AC-4)", () => {
+  const headers = ["Tòa", "Tầng", "Trục", "Giá bán"];
+  const rowsOf = (tower: (k: number) => string) =>
+    Array.from({ length: 20 }, (_, k) => [
+      tower(k),
+      String((k % 20) + 2).padStart(2, "0"),
+      String((k % 9) + 1).padStart(2, "0"),
+      "3 tỷ",
+    ]);
+  const composes = { headers, rows: rowsOf((k) => `A0${(k % 3) + 1}`) };
+  const stands = { headers, rows: rowsOf((k) => `Block ${k}`) };
+  /** The company once composed its codes of these columns: it remembers the third one as the unit code. */
+  const REMEMBERED: LayerView = {
+    ...EMPTY,
+    templates: [
+      {
+        id: "m",
+        signature: ["toa", "tang", "truc", "gia ban"],
+        columns: [
+          { standard: "Unit.buildingName" },
+          { standard: "Unit.floor" },
+          CODE,
+          { standard: "Listing.listPrice" },
+        ],
+      },
+    ],
+  };
+
+  it("a stack column that made the unit code is asked nothing", () => {
+    const m = marked(composes);
+    expect(m.columns[2]).toMatchObject({ target: { standard: "unitCode" }, why: "composed" });
+    expect(m.columns[2]!.sign).toBeUndefined();
+    expect(heldQuestions(m.columns), "the unit code is asked about").toBe(0);
+  });
+  it("one a person dropped stays dropped, and is no unit code behind their back", () => {
+    const m = marked(composes, EMPTY, chosen(2, { skip: true }));
+    expect(m.columns[2]!.target, "the dropped column went in as the code").toEqual({ skip: true });
+  });
+  it("one a person kept goes into its own field", () => {
+    const own: Target = { newField: { name: "Trục", kind: "text", options: [] } };
+    expect(marked(composes, EMPTY, chosen(2, own)).columns[2]!.target).toEqual(own);
+  });
+
+  it("control: a remembered unit code that no longer composes waits", () => {
+    expect(marked(composes, REMEMBERED).columns[2]!.why).toBe("composed");
+    expect(isHeld(marked(stands, REMEMBERED).columns[2]!)).toBe(true);
+  });
+  it("one cell that is no stack among the first ten is enough, and the answer holds there too", () => {
+    const rows = composes.rows.map((r, k) => (k === 2 ? [r[0]!, r[1]!, "x9y", r[3]!] : r));
+    const c = marked({ headers, rows }, REMEMBERED).columns[2]!;
+    expect(isHeld(c)).toBe(true);
+    const kept = marked({ headers, rows }, REMEMBERED, chosen(2, c.proposed!)).columns[2]!;
+    expect(kept.target, "the answer was lost and the column still blocks").toEqual(c.proposed);
+  });
+  it("the answers to the other columns, and every other choice, stand as they were", () => {
+    const wide = {
+      headers: [...headers, "Lời dặn", "Ý kiến"],
+      rows: stands.rows.map((r, k) => [...r, `dặn ${k}`, `góp ${k}`]),
+    };
+    const before = marked(wide, REMEMBERED);
+    const others: Choices = {
+      ...NO_CHOICES,
+      columns: { 4: { target: before.columns[4]!.proposed! }, 5: { target: { skip: true } } },
+      skipRows: [3],
+    };
+    const own = before.columns[2]!.proposed!;
+    const sent: Choices = { ...others, columns: { ...others.columns, 2: { target: own } } };
+    const [was, now] = [marked(wide, REMEMBERED, others), marked(wide, REMEMBERED, sent)];
+    expect(now.columns[2]!.target).toEqual(own);
+    const rest = (m: MarkedTable) => m.columns.filter((c) => c.index !== 2).map((c) => c.target);
+    expect(rest(now), "another answer was lost").toEqual(rest(was));
+    expect(rest(now).slice(-2)).toEqual([before.columns[4]!.proposed, { skip: true }]);
+    expect(now.rows[3]!.fate).toBe(was.rows[3]!.fate);
+    expect(now.rows[3]!.fate, "the row left out").not.toBe(now.rows[4]!.fate);
+  });
+  it.each([
+    ["kept", (c: ColumnMatch): Target => c.proposed!],
+    ["dropped", (): Target => ({ skip: true })],
+    ["sent to another field", (): Target => ({ standard: "Unit.livingArea" })],
+  ])("and once %s it has that answer", (_, answer) => {
+    const target = answer(marked(stands, REMEMBERED).columns[2]!);
+    const c = marked(stands, REMEMBERED, chosen(2, target)).columns[2]!;
+    expect(isHeld(c), "the answer was lost and the column still blocks").toBe(false);
+    expect(c.target).toEqual(target);
+  });
+
+  it("one asked again makes the code again, and then asks nothing", () => {
+    const m = marked(composes, EMPTY, { ...NO_CHOICES, returned: [2] });
+    expect(m.columns[2]!.why).toBe("composed");
+    expect(heldQuestions(m.columns), "the unit code is asked about").toBe(0);
+  });
+  it("nor does one remembered for a field of the company, with a phone below the rows that are tried", () => {
+    const layer: LayerView = {
+      ...EMPTY,
+      fields: [field("rieng", "Ghi chú riêng")],
+      templates: REMEMBERED.templates.map((t) => ({
+        ...t,
+        columns: t.columns.map((c, i) => (i === 2 ? { custom: "rieng" } : c)),
+      })),
+    };
+    const rows = composes.rows.map((r, k) =>
+      k === 15 ? [r[0]!, r[1]!, "0 900 000 001", r[3]!] : r,
+    );
+    const m = marked({ headers, rows }, layer);
+    expect(m.columns[2]!.why).toBe("composed");
+    expect(heldQuestions(m.columns), "the unit code is asked about").toBe(0);
+    // Control: where the three make no code, the phone has the column asked about.
+    const apart = rows.map((r, k) => [`Block ${k}`, ...r.slice(1)]);
+    expect(isHeld(marked({ headers, rows: apart }, layer).columns[2]!)).toBe(true);
+  });
+  describe("the remembered unit code column chosen by hand again, one cell of the three no stack", () => {
+    const code: Target = { standard: "unitCode" };
+    const odd = composes.rows.map((r, k) => (k === 2 ? [r[0]!, "x9y", r[2]!, r[3]!] : r));
+    it.each([
+      ["chosen", []],
+      ["taken out and chosen", [2]],
+    ])("%s, it still waits, and no row goes in under the bare stack", (_, returned) => {
+      const m = marked({ headers, rows: odd }, REMEMBERED, { ...chosen(2, code), returned });
+      expect(isHeld(m.columns[2]!), "a bare stack is taken for a unit code").toBe(true);
+      expect(m.canApply).toBe(false);
+      expect(m.rows.every((r) => r.fate === "blocked" && !r.unit)).toBe(true);
+    });
+    it.each([
+      ["chosen", []],
+      ["taken out and chosen", [2]],
+    ])("control: %s where the three make a code, the whole code goes in", (_, returned) => {
+      const m = marked(composes, REMEMBERED, { ...chosen(2, code), returned });
+      expect(m.columns[2]!.why).toBe("composed");
+    });
+  });
+  it("another column chosen for the code while the remembered one is kept", () => {
+    const wide = {
+      headers: [...headers, "Ký hiệu"],
+      rows: stands.rows.map((r) => [...r, `${r[0]}-${r[1]}-${r[2]}`]),
+    };
+    const layer = {
+      ...EMPTY,
+      templates: [
+        {
+          ...REMEMBERED.templates[0]!,
+          signature: [...REMEMBERED.templates[0]!.signature, "ky hieu"],
+          columns: [...REMEMBERED.templates[0]!.columns, { skip: true as const }],
+        },
+      ],
+    };
+    const kept = marked(wide, layer).columns[2]!.proposed!;
+    const both: Choices = {
+      ...NO_CHOICES,
+      columns: { 2: { target: kept }, 4: { target: { standard: "unitCode" } } },
+    };
+    const { columns } = marked(wide, layer, both);
+    expect(columns[2]!.target, "the answer was lost and the column still blocks").toEqual(kept);
+    expect(columns[4]!.target).toEqual({ standard: "unitCode" });
+  });
+
+  /** Why a column may block a file without waiting: each has a line of its own on the step. */
+  const SEEN = ["no-unit-column", "same-target", "field-refused", "owner-column"];
+  /** The two rules that hold on every path; the words name the one a column breaks. */
+  function broken(columns: readonly ColumnMatch[], choices: Choices): string[] {
+    return columns.flatMap((c) => {
+      const answer = choices.columns[c.index]?.target;
+      const isDropped = !!c.target && "skip" in c.target;
+      return [
+        isHeld(c) && c.target ? "used by the machine and still asked about" : "",
+        isHeld(c) && c.mark !== "block" ? "waits and does not block" : "",
+        isHeld(c) && answer ? "answered and still waits" : "",
+        answer && "skip" in answer && !isDropped ? "said to be dropped and used" : "",
+        c.mark === "block" && !isHeld(c) && !SEEN.includes(c.why) ? `blocks unseen: ${c.why}` : "",
+      ].flatMap((x) => (x ? [`${c.header}: ${x}`] : []));
+    });
+  }
+  /** A press as the screen sends it: a column moved off a standard field is said to be taken out of it. */
+  const press = (choices: Choices, c: ColumnMatch, target: Target | null): Choices => ({
+    ...choices,
+    columns: target ? { ...choices.columns, [c.index]: { target } } : choices.columns,
+    ...(c.target && "standard" in c.target
+      ? { returned: [...(choices.returned ?? []), c.index] }
+      : {}),
+  });
+
+  it("holds on every path through every sample file and the tables of three columns", async () => {
+    const parts = ["Căn", "Số căn", "Trục", "Trục căn"].flatMap((stack) =>
+      [composes, stands].map((t, k) => ({
+        file: `${stack} ${k === 0 ? "composes" : "does not"}`,
+        headers: ["Tòa", "Tầng", stack, "Giá bán", "Lời dặn"],
+        // A phone below the rows that are tried: the columns still compose, and this one looks like a person's.
+        rows: t.rows.map((r, i) => [...r.with(2, i === 15 ? PHONES[0]! : r[2]!), `dặn ${i}`]),
+      })),
+    );
+    const tables = [...parts, ...(await sampleTables())];
+    expect(tables.length).toBeGreaterThanOrEqual(8 + 87);
+    const wrong: string[] = [];
+    const seen = { waits: 0, composed: 0, moved: 0, remembered: 0 };
+    for (const f of tables) {
+      const rows = f.rows.slice(0, 40);
+      const read = (layer: LayerView, choices: Choices) =>
+        matchColumns(f.headers, layer, choices, rows);
+      const first = read(EMPTY, NO_CHOICES);
+      const signature = templateSignature(f.headers);
+      type Memory = ReturnType<typeof templateColumnOf> | { custom: string };
+      const remembering = (columns: Memory[]): LayerView => ({
+        ...EMPTY,
+        fields: [field("rieng", "Ghi chú riêng")],
+        templates: [{ id: "m", signature, columns }],
+      });
+      const layers = [
+        EMPTY,
+        remembering(first.map(templateColumnOf)),
+        // The company remembers another column as the code, as after a file whose three columns composed, or as a field.
+        ...[CODE, { custom: "rieng" }].flatMap((as) =>
+          first.map((c) => remembering(first.map((o) => (o === c ? as : templateColumnOf(o))))),
+        ),
+      ];
+      for (const layer of layers) {
+        const say = (columns: readonly ColumnMatch[], choices: Choices, path: string) => {
+          for (const b of broken(columns, choices)) wrong.push(`${f.file} · ${path} · ${b}`);
+        };
+        const start = read(layer, NO_CHOICES);
+        say(start, NO_CHOICES, "untouched");
+        seen.composed += start.filter((c) => c.why === "composed").length;
+        seen.remembered += start.filter((c) => isHeld(c) && layer !== EMPTY).length;
+        // Each column that waits, or that makes the code, kept, dropped or taken out of its field by itself.
+        for (const c of start.filter((x) => isHeld(x) || x.composed)) {
+          seen.waits += 1;
+          for (const target of [{ skip: true } as const, ...(c.proposed ? [c.proposed] : [null])]) {
+            const choices = press(NO_CHOICES, c, target);
+            const after = read(layer, choices);
+            say(after, choices, `${c.header} answered`);
+            seen.moved += choices.returned ? 1 : 0;
+          }
+        }
+        // And all of them together: nothing waits, and nothing blocks that has no line of its own.
+        const all = start.filter(isHeld).reduce((x, c) => press(x, c, c.proposed!), NO_CHOICES);
+        const done = read(layer, all);
+        say(done, all, "all kept");
+        if (done.some(isHeld)) wrong.push(`${f.file} · all kept · something still waits`);
+        for (const c of start.filter(isHeld))
+          if (JSON.stringify(done[c.index]!.target) !== JSON.stringify(c.proposed))
+            wrong.push(`${f.file} · all kept · ${c.header}: not the answer that was sent`);
+      }
+    }
+    expect([...new Set(wrong)].slice(0, 20), "a column that breaks a rule").toEqual([]);
+    expect(Object.entries(seen).filter(([, n]) => n < 8)).toEqual([]);
+  }, 240_000);
 });
 
 /** A company with a field for notes: without one a cell with a note in it is never cut. */

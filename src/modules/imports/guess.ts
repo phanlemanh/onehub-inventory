@@ -260,7 +260,7 @@ export function choicesOf(cells: readonly string[]): string[] {
 }
 
 /** None of the cells may hold a person's data: the whole company reads the choices of a field. */
-const mayBeChoices = (cells: readonly string[]): boolean =>
+export const mayBeChoices = (cells: readonly string[]): boolean =>
   ![...new Set(cells)].some(holdsPersonalData);
 
 /** Whether a column reads as a list: no more choices than a field holds, and each used twice on average at least. */

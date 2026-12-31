@@ -23,6 +23,7 @@ const WAITS = '    target: null,\n    mark: "block",\n    why: as.why,\n';
 
 const unit = (file) => ["npx", "vitest", "run", "--coverage.enabled=false", `tests/${file}`];
 const rules = unit("nap-tep-cot-la.test.ts");
+const asMain = unit("nap-tep-cot-la-so-main.test.ts");
 const samples = unit("nap-tep-cot-la-tep-mau.test.ts");
 const texts = unit("nap-tep-cot-la-loi-luat.test.ts");
 const screen = unit("nap-tep-cot-la-man.test.tsx");
@@ -37,8 +38,8 @@ const BREAKS = [
   ["don-vi", "a phone goes into the company's field unasked", ["AssertionError: a cell of a person went into the field unasked: expected"], [[HELD, "  if (SAYS_CONTACT.test(name)) return false;\n", "  if (name) return false;\n"]], rules],
   ["don-vi", "a named column that counts up is dropped", ["AssertionError: expected 'sequence' not to be 'sequence'"], [[GUESS, '(ctx.header ?? "").trim() === ""))', "true))"]], rules],
   ["don-vi", "a person's cells become choices", ["AssertionError: names offered as choices: expected"], [[GUESS, "  ![...new Set(cells)].some(holdsPersonalData);", "  cells.length > 0;"]], rules],
-  ["don-vi", "a list sent for a person's cells stands", ["AssertionError: names sent as choices: expected"], [[MARK, '  return draft.kind === "single_select" && cells && [...new Set(cells)].some(holdsPersonalData)', '  return draft.kind === "single_select" && cells && cells.length < 0']], rules],
-  ["don-vi", "the template speaks over the person", ["AssertionError: the template over the person: expected"], [[MARK, 'if (t && (!chosen || ("standard" in t && !isTakenOut)))', "if (t)"]], rules],
+  ["don-vi", "a list sent for a person's cells stands", ["AssertionError: names sent as choices: expected"], [[MARK, '  return draft.kind === "single_select" && cells && !mayBeChoices(cells)', '  return draft.kind === "single_select" && cells && cells.length < 0']], rules],
+  ["don-vi", "the template speaks over the person", ["AssertionError: the template over the person: expected"], [[MARK, 'if (t && (!chosen || isSameCode || ("standard" in t && !isTakenOut)))', "if (t)"]], rules],
   ["don-vi", "the same press sent again asks for a second field", ["AssertionError: the field made by the first import: expected"], [[MARK, "if (t && chosen && asksForField(chosen.target, t, layer))", "if (t && chosen && !index)"]], rules],
   ["don-vi", "the company's memory takes back a column taken out", ["AssertionError: the column went back to the price: expected"], [[MARK, '("standard" in t && !isTakenOut)', '"standard" in t']], rules],
   ["don-vi", "the screen does not say the column was taken out", ["AssertionError: a column moved to another field is not said to be taken out: expected"], [[MAPPING, "const out = [...returned, ...moved.map((c) => c.index)];", "const out = [...returned];"]], screen],
@@ -53,9 +54,18 @@ const BREAKS = [
   ["don-vi", "what the machine will do is hidden while a column waits", ["AssertionError: supplied while the column waits: expected [] to deeply equal [", "AssertionError: chon-tep/nhieu-cot.csv: expected { supplied: []"], [[HELD, '  row.fate === "create" || row.waits === true;\n', '  row.fate === "create";\n']], rules],
   ["don-vi", "a row stopped for another reason too is promised", ["AssertionError: supplied to rows that make no listing: expected ["], [[TABLE, "stops.every(isHeld)", "stops.some(isHeld)"]], rules],
   ["don-vi", "the values step shows no cut cell while a column waits", ["AssertionError: the sale words and the cut cells while a column waits: expected [ 1, +0 ] to deeply equal [ 1, 2 ]"], [[VALUES, "    if (!willCreate(marked.rows[r]!)) return;\n", '    if (marked.rows[r]!.fate !== "create") return;\n']], screen],
+  ["don-vi", "the unit code is still asked about", ["AssertionError: the unit code is asked about: expected 1 to be +0"], [[MARK, "    delete stack.proposed;\n", ""]], rules],
+  ["don-vi", "a dropped column goes in as the unit code", ["AssertionError: the dropped column went in as the code: expected"], [[MARK, ' || stack.why === "chosen" || stack.pressed', ""]], rules],
+  ["don-vi", "a bare stack chosen by hand is a unit code against the company's memory", ["AssertionError: a way in that main had shut: expected ["], [[MARK, "      if (bare) hold(bare,", "      if (bare && rows.length < 0) hold(bare,"]], asMain],
+  ["don-vi", "the tower column itself is a whole code", ["AssertionError: a way in that main had shut: expected ["], [[HELD, "  if (tower === code.index || floor === code.index) return code;\n", ""]], asMain],
+  ["don-vi", "the remembered code column chosen again makes no whole code", ["AssertionError: expected 'no-unit-column' to be 'composed'"], [[MARK, "      if (t && (!chosen || isSameCode || (", "      if (t && (!chosen || ("]], rules],
+  ["don-vi", "the column that blocks leaves the step once it is chosen as the unit code", ["AssertionError: the column that blocks is not on the step: expected undefined to be truthy"], [[MAPPING, "(!answer || isUnitCode(answer))", "!answer"]], screen],
+  ["don-vi", "an answer the company's memory stood over is lost", ["AssertionError: the answer was lost and the column still blocks: expected true to be false"], [[MARK, "    if (unheard.some((index) => !choices.returned?.includes(index)))", "    if (unheard.length > 999)"]], rules],
   ["don-vi", "the ontology says the owner rule sees every column", ["AssertionError: what the rule does not see: expected"], [["ontology/entities/ImportRun.yaml", "This rule reads the name of a column and never its cells, so it does not see every column about an owner: a column", "This rule sees every column about an owner: a column"]], texts],
   ["may-chu", "an import of the older code writes on", ["AssertionError: a batch of an import opened before the row: expected [ 200, undefined ]"], [[STORE, '  if (isOpenedUnasked(run.columns)) return { ok: false, problem: "table-changed" };\n', ""]], doors],
   ["may-chu", "a column nobody answered becomes a field", ["AssertionError: expected [ 201, undefined ] to deeply equal [ 400, 'blocked-cells' ]"], [[MARK, WAITS, '    target: proposed,\n    mark: "fixed",\n    why: as.why,\n']], doors],
+  ["may-chu", "another floor and another tower go into the units of the first", ["AssertionError: a unit of the first file taken for one of the second: expected ["], [[MARK, "      if (bare) hold(bare,", "      if (bare && rows.length < 0) hold(bare,"]], doors],
+  ["may-chu", "the writing door lets a waiting column by", ["AssertionError: expected [ 200, undefined ] to deeply equal [ 400, 'blocked-cells' ]"], [[STORE, '  if (marked.counts.block > 0) return { ok: false, problem: "blocked-cells" };\n  const agentFullName', "  const agentFullName"]], doors],
   ["may-chu", "a kept cell goes round the gate", ["AssertionError: cells past the gate: expected [ 'dấu-ba', 'dấu-bốn' ]"], [[STORE, 'const out = cellOut({ place: "kept", row, header, raw, value: cell.value });', "const out = { raw, value: cell.value };"]], doors],
   ["may-chu", "a field goes round the gate", ["AssertionError: cells past the gate: expected [ 'dấu-một', 'dấu-hai' ]"], [[STORE, 'cellOut({ place: "field", row, header, raw, value })?.value ?? undefined;', "(void row, void header, void raw, value);"]], doors],
   ["may-chu", "the note goes round the gate", ["AssertionError: cells past the gate: expected [ 'dấu-ba' ] to deeply equal []"], [[STORE, 'cellOut({ place: "note", row, raw: note, value: null })?.raw;', "(void row, note);"]], doors],

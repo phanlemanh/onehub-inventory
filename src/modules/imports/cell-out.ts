@@ -1,7 +1,9 @@
 // The one door the words of a file's cells leave the file by (row nap-tep-cot-la-cho-bam-giu, step 1): whatever the
 // import writes of a cell — on its own record, or in a custom field of a listing — goes through `cellOut`, so a rule on
-// what may be written is one change here. The store writes no cell's words any other way; the units, the standard fields
-// and the choices of a new field are not words kept as typed, and have their own rules.
+// what may be written is one change here. Three things the store writes of a cell do not pass here, and have their own
+// rules: the units, the standard fields and the choices of a new field · the words of a status in the listing's history
+// (`statusForHistory`) · the spellings the company learns at the end of a file (`rememberable`). A rule on a person's data
+// has to be held against those two as well.
 import type { CellMark } from "./cell-value";
 
 export interface CellOut {

@@ -31,7 +31,13 @@ import {
 import { targetOf, type SuggestedMeaning, type Suggestion } from "../suggestion";
 import type { MarkedTable } from "../table";
 import { composedRows } from "../compose";
-import { STANDARD_TARGETS, TARGET_CONCEPT, type StandardTarget, type Target } from "../targets";
+import {
+  isUnitCode,
+  STANDARD_TARGETS,
+  TARGET_CONCEPT,
+  type StandardTarget,
+  type Target,
+} from "../targets";
 import { HELD_COPY as H, IMPORT_COPY as C, MAPPING_COPY as M } from "./copy";
 import { HeldColumnsBlock } from "./held-columns-block";
 
@@ -244,8 +250,12 @@ export function ColumnMapping({
   );
   const owners = bundled.filter((c) => c.why === "owner-column");
   const sequences = bundled.filter((c) => c.why !== "owner-column");
-  // An answer leaves the block at once; the preview it starts confirms it.
-  const held = columns.filter((c) => isHeld(c) && !choices.columns[c.index]);
+  // An answer leaves the block at once; the preview it starts confirms it. Not the unit code: its cells may make none, and
+  // then the column goes on waiting here, or the file would be blocked by a column no line asks about.
+  const held = columns.filter((c) => {
+    const answer = choices.columns[c.index]?.target;
+    return isHeld(c) && (!answer || isUnitCode(answer));
+  });
   // «hỏi lại» goes with its answer, and the column comes back with the next preview: the keyboard goes to it then.
   const askedAgain = useRef<number | null>(null);
   useEffect(() => {
