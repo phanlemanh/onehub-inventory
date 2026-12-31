@@ -394,7 +394,6 @@ export const WHY_WORDS: Record<string, string> = {
   chosen: "Người chọn",
 };
 
-/** Row NT-B: the column step asks by what the product needs to know (option C the owner chose on 09/12). */
 /** The columns that wait for a person (row nap-tep-cot-la-cho-bam-giu). */
 export const HELD_COPY = {
   head: (n: number) =>
@@ -432,6 +431,7 @@ export const HELD_COPY = {
     ].join(", ")} — bạn về giữ hay bỏ rồi áp.`,
 };
 
+/** Row NT-B: the column step asks by what the product needs to know (option C the owner chose on 09/12). */
 export const MAPPING_COPY = {
   title: "Sản phẩm cần biết gì, lấy từ cột nào",
   intro:

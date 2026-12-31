@@ -380,7 +380,6 @@ export function ImportWizard({
 
   const settledAbout = about?.contexts ? bodyOf(about) : undefined;
   const supplied = marked ? suppliedColumns(marked) : [];
-  const asks = (marked?.questions.length ?? 0) + heldQuestions(marked?.columns ?? []);
   const skipped = choices.skipRows ?? [];
   // A column that waits blocks every cell of it: it is one thing to answer, not one for each row.
   const waiting = heldGroups(marked?.columns ?? []);
@@ -388,6 +387,10 @@ export function ImportWizard({
   const named =
     waiting.together.length === 1 ? [...waiting.alone, ...waiting.together] : waiting.alone;
   const heldAt = new Set((marked?.columns ?? []).flatMap((c) => (isHeld(c) ? [c.index] : [])));
+  // The columns that wait are counted by their presses, not once each: one press answers every column of the last group.
+  const asks =
+    (marked?.questions.filter((q) => q.kind !== "column" || !heldAt.has(q.column)).length ?? 0) +
+    heldQuestions(marked?.columns ?? []);
   const heldCells =
     marked?.cells.reduce(
       (n, row) => n + row.filter((c, j) => heldAt.has(j) && c.mark === "block").length,
