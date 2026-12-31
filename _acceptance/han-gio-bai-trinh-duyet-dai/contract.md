@@ -5,7 +5,7 @@ slug: han-gio-bai-trinh-duyet-dai
 owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [tests]
-status: implemented
+status: machine-cleared
 approved_by:
 approved_at:
 veto_state: mo
@@ -73,3 +73,10 @@ Các bài xanh ở cả bốn khổ: `make e2e` của kho chạy trong lượt c
   nào «Test timeout of». Hồ sơ này không chứng được điều đó trước khi gộp.
 - `anh-can.spec.ts:104`: dãy U thử với CPU chậm 7 và 10 lần thì xanh, chậm 13 lần vẫn đỏ. Hồ sơ này không đo lại điều ấy.
 - Hàng này không làm máy CI nhanh hơn. Bài chậm quá các hạn mới vẫn đỏ.
+- Ngoài-1 (máy định tuyến 2026-12-31, đề xuất S4 known-limits): Trên máy GitHub, vài bài kiểm vốn được cho thêm giờ nay lại có ít giờ hơn bài thường, nên có thể vẫn đỏ chỉ vì máy chậm. — `playwright.config.ts`
+- Ngoài-2 (máy định tuyến 2026-12-31, đề xuất S4 known-limits): Nếu sau này ai đổi phần sản phẩm mà phép thử lỗi dựa vào, kết quả đạt cũ vẫn có thể được coi là còn đúng. — `_acceptance/han-gio-bai-trinh-duyet-dai/evals.yaml`
+- Ngoài-5 (máy định tuyến 2026-12-31, đề xuất S4 known-limits): Một thay đổi sau này ở màn hộp thư, trang người liên hệ hay phần giá có thể không làm phép thử lỗi chạy lại, nên kết quả đạt cũ vẫn được giữ. — `_acceptance/han-gio-bai-trinh-duyet-dai/evals.yaml`
+- Ngoài-6 (máy định tuyến 2026-12-31, đề xuất S4 known-limits): Một việc sau này thêm bài kiểm bình thường vào Hộp thư hay Kết bạn có thể làm phép kiểm của hồ sơ này báo đỏ dù không nới gì. — `_acceptance/han-gio-bai-trinh-duyet-dai/rang/doi.mjs`
+- Ngoài-7 (máy định tuyến 2026-12-31, đề xuất S4 known-limits): Nếu sau này ai bỏ qua một bài kiểm hoặc xoá một câu kiểm theo cách ít gặp, phép canh này có thể không báo, và một lỗi của sản phẩm có thể lọt tới người dùng. — `_acceptance/han-gio-bai-trinh-duyet-dai/rang/doi.mjs`
+- Ngoài-9 (máy định tuyến 2026-12-31, đề xuất S4 known-limits): Nếu một bài so màu bị chuyển khỏi nhóm và mất phần giờ thêm, không có cảnh báo nào, và bài đó có thể đỏ trên máy chậm. — `_acceptance/han-gio-bai-trinh-duyet-dai/rang/han.mjs`
+- Ngoài-10 (máy định tuyến 2026-12-31, đề xuất S4 known-limits): Phép kiểm có thể bỏ sót một hạn giờ viết khác kiểu làm máy GitHub và máy mình chạy khác nhau, và con số hạn giờ nó báo đã xét còn thiếu. — `_acceptance/han-gio-bai-trinh-duyet-dai/rang/han.mjs`
