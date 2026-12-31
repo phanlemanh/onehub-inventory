@@ -61,9 +61,17 @@ export async function inBatch(kitDir, root) {
   return r.stdout.trim().startsWith("{");
 }
 
+// The commit of main one behind `sha`: of its parents, the one closest in content. The other parent of a merge is a whole
+// pull request behind, and the screens that one changed would make the old kit ask this record for a pattern eval.
+export function oneBehind(root, sha) {
+  const [, ...parents] = git(root, "rev-list", "--parents", "-n", "1", sha).split(" ");
+  const changed = (p) => git(root, "diff", "--name-only", p, sha).split("\n").filter(Boolean).length;
+  return parents.map((p) => [changed(p), p]).sort((x, y) => x[0] - y[0])[0][1];
+}
+
 export async function readInput(root, oldDir, newDir) {
   const mainSha = mergeBase(root);
-  const staleSha = git(root, "rev-parse", `${mainSha}^1`);
+  const staleSha = oneBehind(root, mainSha);
   const [fresh, stale] = await Promise.all([workClone("HEAD", { root, main: mainSha }), workClone("HEAD", { root, main: mainSha })]);
   try {
     git(stale, "update-ref", "refs/heads/main", staleSha);
