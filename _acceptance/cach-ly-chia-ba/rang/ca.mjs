@@ -56,11 +56,13 @@ const swap = (from, to) => (text) => {
 };
 const FAULTS = [
   { name: "a break file of the repository leaves a role changed", file: "db/tests/pha-thu/bang-moi-luat-mo.sql", edit: (t) => `${t}\nalter role quy_hang_app connection limit 7;\n`, aim: "the break files as they are leave every role as it was", says: "HỎNG vai-cum-doi: quy_hang_app" },
-  { name: "the runner does not look at the roles a second time", file: RUNNER, edit: swap(`vai_sau=$(chup_vai) || vai_sau=$'(không đọc được)\\t'`, 'vai_sau="$vai_truoc"'), aim: "the role is named", says: "expected +0 to be 1" },
-  { name: "the runner says nothing of the break files", file: RUNNER, edit: swap('sed "s/^/  [pha-thu $tep] /"', "cat >/dev/null"), aim: "red direction: without the second look nothing says so", says: "[pha-thu bang-moi-luat-mo] " },
+  { name: "the runner does not look at the roles a second time", file: RUNNER, edit: swap(`vai_sau=$(chup_vai) || vai_sau=$'(không đọc được)\\t'`, 'vai_sau="$vai_truoc"'), aim: "the role is named", says: "expected [] to deeply equal [ 'HỎNG vai-cum-doi: quy_hang_app' ]" },
+  { name: "the runner says nothing of the break files", file: RUNNER, edit: swap(`    rc=$?\n    printf '%s\\n' "$do_ra" | sed "s/^/  [pha-thu $tep] /"\n    thieu=""\n`, `    rc=$?\n    thieu=""\n`), aim: "red direction: without the second look nothing says so", says: "[pha-thu bang-moi-luat-mo] " },
 ];
 
 function faults() {
+  // Every fault has to find its place before the first long run.
+  for (const f of FAULTS) f.edit(readFileSync(join(ROOT, f.file), "utf8"));
   const tree = join(home, "cay");
   const git = (...a) => execFileSync("git", a, { cwd: ROOT, stdio: ["ignore", "ignore", "inherit"] });
   git("worktree", "add", "--quiet", "--detach", tree, "HEAD");

@@ -7,7 +7,7 @@ evals:
     executor: script
     cmd: bash _acceptance/cach-ly-chia-ba/rang/chay.sh E1
     paths: ["tests/db/cach-ly-ban-mau.db.test.ts", "_acceptance/cach-ly-chia-ba/rang/**"]
-    expected: "exit 0; 'E1: 5 expect calls before, the same after; three runs in three cases; limits as they were; 9 controls named'. Chiều đỏ trong cùng lượt: bản chép bỏ hay làm yếu một câu kiểm, bỏ một ca, bỏ một lượt chạy, tăng một trong hai hạn, thêm chạy lại, bỏ qua, hay sửa chỗ khác của tệp đều bị gọi tên; không gọi được thì 'E1 HONG: blind to it' và thoát 1"
+    expected: "exit 0; 'E1: 5 expect calls before, the same after; three runs in three cases; limits as they were; 11 controls named'. Chiều đỏ trong cùng lượt: bản chép bỏ, giấu vào chú thích hay làm yếu một câu kiểm, thoát sớm, bỏ một ca, bỏ một lượt chạy, tăng một trong hai hạn, thêm chạy lại, bỏ qua, hay sửa chỗ khác của tệp đều bị gọi tên; không gọi được thì 'E1 HONG: blind to it' và thoát 1"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E2
     criterion: AC-2
