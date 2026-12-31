@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: e940b08692f0ebb4b1a20855d5f76956c2be43b6
+verified_commit: b029a38cf8f577924e0c3ae68438dedf599446c7
 human_signoff: Manh Phan 2026-12-30
 ---
 
@@ -245,3 +245,18 @@ E9 do người chấm xem ảnh, không phải lượt ghim máy chứng.
 - **Chỗ không đọc trọn:** ở hai ảnh lúc rời khổ 360 của Bảng hàng (`bang-hang-360`, `bang-hang-goc-nhin-360`), bong bóng «Nhóm theo Toà» che một phần chữ trên nút lọc, chỉ đọc được «Chưa đủ». Người chấm dựa vào địa chỉ, phần chữ đọc được, bề rộng nút, nhãn trên các căn, số «8 / 60 dòng» và bảy căn thấy được. Căn thứ tám nằm dưới mép màn ở cả bốn ảnh khổ này.
 - **Khác nhỏ, không ảnh hưởng:** nền của mục «Hôm nay», của ô «Chọn» và của dòng đầu đổi nhẹ, nhiều khả năng vì con trỏ nằm ở đó.
 - **E8 đỏ lần đầu trong lượt ghim:** 03:35 macOS dọn thư mục tạm của người dùng và xoá thư viện trình duyệt trong bản chép của phép phá; 110 ca đầu đỏ đúng lời, 14 ca sau không chạy được. Lần chạy lại có sẵn của làn ghim đạt đủ 124 ca. Trong lần ấy, phiên BL-1 làm mới giờ truy cập của tệp trong bản chép tạm để macOS bỏ qua, không đổi nội dung tệp nào.
+
+### Re-pin lần 2 — 2026-12-31, do ghép main sau phát hành, có #480, #482, #483 và #484; chủ kho cho đo lại sau phát hành, tới 180 phút (31/12)
+run_id: repin-20261231T101647Z-70350
+sha: b029a38cf8f577924e0c3ae68438dedf599446c7 · suites: 3 lệnh exit 0 · evals: 12/12 eval máy đạt kỳ vọng · ngoài làn máy: E9 · diff chạm vật đo ngoài làn máy: E9 — chưa chứng lại, đi vòng S4 delta · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
+
+### Ảnh E9 sau lượt ghim lần 2 — 2026-12-31 (máy ghi, sau chữ ký; không phải lời chủ kho)
+E9 do người chấm xem ảnh, không phải lượt ghim máy chứng.
+
+- **Kết quả:** PASS, trên commit `b029a38cf8f577924e0c3ae68438dedf599446c7`, ngay sau lượt `repin-20261231T101647Z-70350`. Người chấm là một tác tử `feature-loop:cham-ui` riêng, không được cho biết kết quả các vòng trước.
+- **Lệnh chụp:** `chay.sh shots`, chạy một lần, mã thoát 0; 12 ảnh chụp từ 19:20:41 tới 19:21:00. Ảnh và địa chỉ: `evidence/E9-ghim2-*`. Các bộ ảnh trước giữ nguyên.
+- **Lời người chấm về sáu cặp:** cả sáu cặp cùng địa chỉ, cùng số dòng, cùng các căn thấy được; «Không ảnh nào có khung trống bất thường».
+- **Chỗ không đọc trọn:** như lần trước, ở hai ảnh lúc rời khổ 360 của Bảng hàng, chú thích «Nhóm theo Toà» che nửa sau chữ trên nút lọc, chỉ đọc được «Chưa đủ». Lời người chấm: «Nếu luật chấm đòi đọc trọn chữ nút trên cả hai ảnh thì hai cặp ấy là UNCERTAIN.» Người chấm kết luận cùng bộ lọc nhờ địa chỉ, số «8 / 60 dòng», bảy căn và nhãn của chúng, phần nút không bị che trùng từng điểm ảnh, và chỉ một nhãn trạng thái mở đầu bằng «Chưa đủ». Căn thứ tám nằm dưới mép màn ở cả bốn ảnh khổ này.
+- **Khác nhỏ, không ảnh hưởng:** nền của mục «Hôm nay», của ô lọc cột Trạng thái và của dòng đầu đổi nhẹ. Người chấm đoán là vì con trỏ còn ở đó, chưa thử lại để xác nhận.
+- **Ảnh không cho thấy** bước mở góc nhìn đã lưu ở hai cặp `bang-hang-goc-nhin`; bước ấy do mã bài thử chờ địa chỉ có `view=`.
+- **Máy không yên trọn lượt:** trong khoảng 17:20 tới 17:24, một phiên của kho khác chạy bài trình duyệt bốn tiến trình, chừng 1,7 phút, cạnh lượt đo, lúc bước `make check` đang chạy. Không bài nào đỏ trong cả lượt.
