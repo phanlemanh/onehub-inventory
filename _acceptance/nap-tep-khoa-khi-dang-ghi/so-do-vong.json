@@ -1,11 +1,18 @@
 {
   "schema": 1,
   "slug": "nap-tep-khoa-khi-dang-ghi",
-  "ghi_luc": "2026-12-31T16:37:57Z",
-  "vong_cham": 1,
+  "ghi_luc": "2026-12-31T20:07:12Z",
+  "vong_cham": 2,
   "luot": [
     {
       "vong": 1,
+      "verdict": "REJECT",
+      "tang": [
+        "bai-kiem-ha-tang"
+      ]
+    },
+    {
+      "vong": 2,
       "verdict": "REJECT",
       "tang": [
         "bai-kiem-ha-tang"
@@ -16,10 +23,14 @@
     {
       "nguon": "r1",
       "tang": "bai-kiem-ha-tang"
+    },
+    {
+      "nguon": "r2",
+      "tang": "bai-kiem-ha-tang"
     }
   ],
   "theo_tang": {
-    "bai-kiem-ha-tang": 1,
+    "bai-kiem-ha-tang": 2,
     "trang-thai-hanh-vi": 0,
     "du-lieu-api": 0,
     "nghiep-vu": 0,
