@@ -1011,6 +1011,13 @@ const BREAKS = [
   ],
   [
     "E9",
+    "a state of the table is not declared by the Sent screen",
+    ["states the screen does not declare"],
+    ["design/screens/sent.yaml", "  - record\n", ""],
+    unit(`tests/${G}-bang.test.ts`, "declared by its screen"),
+  ],
+  [
+    "E9",
     "one job of the contract is left out of the walk by keys",
     ["a job the contract names is done by no test"],
     [`tests/e2e/${G}-ngan.ts`, '  "bỏ căn",\n  "sửa lời nhắn",\n', '  "sửa lời nhắn",\n'],
@@ -1137,6 +1144,13 @@ const BREAKS = [
   ],
   [
     "E6",
+    "a message nobody knows the end of is forgotten once nobody knows the end of the next one",
+    ["a unit may come twice, and nobody says so"],
+    [`${SEND}/told.ts`, " && next.press === told.press", ""],
+    unit(`tests/${G}-ngan.test.tsx`, "two presses with other words nobody answered"),
+  ],
+  [
+    "E6",
     "a message that went is forgotten once the drawer opened for other units",
     ["a unit comes twice, and nobody says so"],
     [`${SEND}/told.ts`, "reached(told) || saidOver(told, opening, listingIds)", "mayHaveGone(told) || saidOver(told, opening, listingIds)"],
@@ -1155,7 +1169,7 @@ const BREAKS = [
     ["a unit comes twice, and nobody says so"],
     [
       `${SEND}/told.ts`,
-      '(next.end.is === "sent" || (mayHaveGone(next) && mayHaveGone(told)))',
+      '(next.end.is === "sent" ||\n        (mayHaveGone(next) && mayHaveGone(told) && next.press === told.press))',
       "reached(next)",
     ],
     unit(`tests/${G}-ngan.test.tsx`, "the next one with the same units"),
@@ -1251,6 +1265,20 @@ const BREAKS = [
     ["a unit comes twice, and nobody says so"],
     [`${SEND}/told.ts`, "const stays = (told: Told) => reached(told) || saidOver", "const stays = (told: Told) => saidOver"],
     unit(`tests/${G}-quet.test.tsx`, "walks"),
+  ],
+  [
+    "E6",
+    "in a walk, nobody says that a message may have gone",
+    ["a unit may come twice, and nobody says so"],
+    [`${SEND}/lane.tsx`, "unknown={about.findLast(mayHaveGone)}", "unknown={undefined}"],
+    unit(`tests/${G}-quet.test.tsx`, "walks"),
+  ],
+  [
+    "E6",
+    "that a unit changed is said again though they have read it",
+    ["an answer they have read is said again"],
+    [`${SEND}/lane.tsx`, "  useRead(moved, onRead);\n", ""],
+    unit(`tests/${G}-ngan.test.tsx`, "about a unit that changed"),
   ],
   [
     "E6",

@@ -105,13 +105,16 @@ const resultOf = ({ price, ...of }: Pick<RecordedLine, "price"> & Result): strin
   return name;
 };
 
-/** «Đã ghi cho S1.01-0905: …», in the three parts the screen draws: the unit in the middle opens its record. */
+/**
+ * «Đã ghi cho S1.01-0905: …», in the three parts the screen draws: the unit in the middle opens its record. A unit that was removed
+ * has neither: the line says so in its place, for it is the last that is left to read of the call.
+ */
 export function recordedParts(
   line: RecordedLine,
   now: Date,
 ): [before: string, unit: string, after: string] {
   return [
-    "Đã ghi cho ",
+    line.unitCode ? "Đã ghi cho " : `Đã ghi cho một ${NOUN} đã xoá`,
     line.unitCode,
     `: ${resultOf(line)} · ${line.by}, ${moment(line.at, now)}`,
   ];

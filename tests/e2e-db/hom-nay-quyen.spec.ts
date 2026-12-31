@@ -171,9 +171,36 @@ const drawn = (page: Page) =>
     ),
   );
 
-/** The record once its own reads have come: the same twice in a row. */
-async function settled(page: Page): Promise<string[]> {
+/** The record is drawn with its photos, which every unit here has. Alike is not enough: two records without theirs are alike too. */
+const hasPhotos = (page: Page, at: Screen) =>
+  expect(
+    frame(page).locator('[data-slot="photo-tile"]').first(),
+    `the measure: no photo drawn on ${at}`,
+  ).toBeVisible();
+
+/** Every answer has come and is read. Twice: an answer may ask for more. */
+async function atRest({ page, heard }: Visit): Promise<void> {
+  await heard();
   await quiet(page);
+  await heard();
+}
+
+/** What a part of the record shows while its own read is on the way. */
+const WAITING = [
+  '[data-slot="photo-loading"]',
+  '[data-slot="owner-loading"]',
+  '[data-slot="compare-waiting"]',
+  '[data-call-calc="loading"]',
+].join(", ");
+
+/**
+ * The record once its own reads have come, the same twice in a row. The answers are waited for, and not only the parts that say
+ * they wait: to a role that sees the owners of its own units alone, an owner still on the way looks like one that is refused.
+ */
+async function settled(visit: Visit): Promise<string[]> {
+  const { page } = visit;
+  await atRest(visit);
+  await expect(frame(page).locator(WAITING), "a part of the record still waits").toHaveCount(0);
   await dungYen(page);
   let last = await drawn(page);
   await expect
@@ -272,8 +299,9 @@ async function wordsOf(answer: Response): Promise<string> {
 }
 
 /** What the server sends for one page alone, on the way from the other: the frame around both is not sent again. */
-async function sentFor(page: Page, screen: Screen, id: string | null): Promise<string> {
-  await (screen === "/" ? openInventory(page) : openToday(page));
+async function sentFor(visit: Visit, screen: Screen, id: string | null): Promise<string> {
+  const { page } = visit;
+  await visit.leave(() => (screen === "/" ? openInventory(page) : openToday(page)));
   const answer = page.waitForResponse((r) => {
     const headers = r.request().headers();
     return (
@@ -315,8 +343,14 @@ const found = (body: string, unit: Unit) => [
 interface Visit {
   page: Page;
   close: () => Promise<void>;
+  /** Goes to another page by its address: what the page before had not read yet by then is cut. */
+  leave: (open: () => Promise<void>) => Promise<void>;
+  /** The addresses asked for on this visit whose end was never told: neither come, nor cut, nor given up. */
+  open: () => string[];
+  /** The words of every answer that was cut, or given up by its page: each asked for again by the same person at the same address. */
+  again: () => Promise<string>;
   /** Every answer with words in it: the pages, their readings and the calls to /api/v1, once each that was asked for has come. */
-  heard: () => Promise<string>;
+  heard: (which?: (r: Request) => boolean) => Promise<string>;
   /** The reads of /api/v1 so far, each address with its answer. */
   reads: () => Promise<Record<string, string>>;
 }
@@ -342,10 +376,16 @@ async function readBody(r: Request): Promise<{ status: number | undefined; text:
   return { status, text: answer && isText && hasBody ? await wordsOf(answer) : "" };
 }
 
+/** The requests whose answers have words in them: a page, its readings and the calls to /api/v1. */
+const hasWords = (r: Request) => ["document", "fetch", "xhr"].includes(r.resourceType());
+
 async function visitor(browser: Browser, info: TestInfo, person: Person): Promise<Visit> {
   const { context, page } = await as(browser, info, person);
-  const heard: Promise<string>[] = [];
-  let isClosing = false;
+  const heard: { request: Request; words: Promise<string> }[] = [];
+  // The requests in the order they began, and the first one whose answer has to be read: those of a page that was left do not.
+  const begun = new Map<Request, number>();
+  let kept = 0;
+  const cut: Request[] = [];
   const asked = new Set<string>();
   const reads: Promise<[string, string]>[] = [];
   const answered = new Set<string>();
@@ -357,21 +397,25 @@ async function visitor(browser: Browser, info: TestInfo, person: Person): Promis
   const last = new Map<string, Request>();
   const ended = new Set<Request>();
   page.on("request", (r) => {
+    begun.set(r, begun.size);
     const address = readOf(r);
     if (address) asked.add(address);
-    if (["document", "fetch", "xhr"].includes(r.resourceType()))
-      last.set(`${r.method()} ${r.url()}`, r);
+    if (hasWords(r)) last.set(`${r.method()} ${r.url()}`, r);
   });
-  page.on("requestfailed", (r) => ended.add(r));
+  page.on("requestfailed", (r) => {
+    ended.add(r);
+    if (hasWords(r)) cut.push(r);
+  });
   // Finished ones: the first of two mounts of a development build drops its answers unread, and asks the same again.
   page.on("requestfinished", (r) => {
     ended.add(r);
     const body = readBody(r).catch((error: unknown) => {
-      // What ends while the window is being closed is read no more; at any other time a read that fails is a failure.
-      if (!isClosing) throw error;
+      // What ends as its page is left or closed is cut, and asked for again; at any other time a read that fails is a failure.
+      if (begun.get(r)! >= kept) throw error;
+      cut.push(r);
       return { status: undefined, text: "" };
     });
-    heard.push(body.then(({ text }) => text));
+    heard.push({ request: r, words: body.then(({ text }) => text) });
     const address = readOf(r);
     if (!address) return;
     answered.add(address);
@@ -380,16 +424,51 @@ async function visitor(browser: Browser, info: TestInfo, person: Person): Promis
   return {
     page,
     close: () => {
-      isClosing = true;
+      kept = Infinity;
       return context.close();
     },
-    heard: async () => {
+    leave: async (open) => {
+      kept = Infinity;
+      last.clear();
+      await open();
+      kept = begun.size;
+    },
+    open: () => [...begun.keys()].filter((r) => hasWords(r) && !ended.has(r)).map((r) => r.url()),
+    again: async () => {
+      await Promise.all(heard.map(({ words }) => words));
+      const told: string[] = [];
+      for (const request of cut) {
+        const address = `${request.method()} ${request.url()}`;
+        expect(request.method(), `cut, and not to be asked twice: ${address}`).toBe("GET");
+        const headers = Object.fromEntries(
+          Object.entries(request.headers()).filter(([name]) => /^(accept|rsc|next-.*)$/.test(name)),
+        );
+        const answer = await page.evaluate(
+          ([to, sent]) =>
+            fetch(to, { headers: sent, cache: "no-store" }).then(
+              async (r) => ({ status: r.status, text: await r.text() }),
+              (error: unknown) => ({ status: 0, text: String(error) }),
+            ),
+          [request.url(), headers] as const,
+        );
+        const first = (await request.response().catch(() => null))?.status() ?? answer.status;
+        expect(answer.status, `cut, and not answered again: ${address}`).toBeGreaterThan(0);
+        expect(answer.status, `cut, and answered otherwise: ${address}`).toBe(first);
+        told.push(answer.text);
+      }
+      return told.join("\n");
+    },
+    heard: async (which = () => true) => {
       await expect
         .poll(() => [...last].filter(([, r]) => !ended.has(r)).map(([address]) => address), {
           message: "asked for, and not come yet",
         })
         .toEqual([]);
-      return (await Promise.all(heard)).join("\n");
+      const all = await Promise.all(heard.map(async (h) => ({ ...h, words: await h.words })));
+      return all
+        .filter(({ request }) => which(request))
+        .map(({ words }) => words)
+        .join("\n");
     },
     reads: async () => {
       await expect
@@ -401,7 +480,14 @@ async function visitor(browser: Browser, info: TestInfo, person: Person): Promis
 }
 
 /** One unit on one screen, as this person gets it. */
-async function seenAt(browser: Browser, info: TestInfo, person: Person, at: Screen, unit: Unit) {
+async function seenAt(
+  browser: Browser,
+  info: TestInfo,
+  person: Person,
+  at: Screen,
+  unit: Unit,
+  units: readonly Unit[],
+) {
   const open = (page: Page, query = "") =>
     at === "/" ? openToday(page, query) : openInventory(page, query);
   // What the page asks for without a record is not the record's.
@@ -415,7 +501,8 @@ async function seenAt(browser: Browser, info: TestInfo, person: Person, at: Scre
   const { page } = visit;
   await open(page, `?record=${unit.id}`);
   await expect(frame(page)).toHaveAttribute("data-record-id", unit.id);
-  const reading = await settled(page);
+  await hasPhotos(page, at);
+  const reading = await settled(visit);
   const modes: Record<string, string[]> = { reading };
   let beside = 0;
   let width = 0;
@@ -423,7 +510,7 @@ async function seenAt(browser: Browser, info: TestInfo, person: Person, at: Scre
   if (await edit.isVisible()) {
     await edit.click();
     await expect(frame(page).locator('[data-slot="record-edit-save"]')).toBeVisible();
-    modes["editing"] = await settled(page);
+    modes["editing"] = await settled(visit);
     await frame(page).locator('[data-slot="record-edit-cancel"]').click();
     await expect(frame(page).locator('[data-slot="record-edit-save"]')).toHaveCount(0);
   }
@@ -431,7 +518,7 @@ async function seenAt(browser: Browser, info: TestInfo, person: Person, at: Scre
   if (await call.isVisible()) {
     await call.click();
     await expect(results(page)).toBeVisible();
-    const parts = await settled(page);
+    const parts = await settled(visit);
     modes["calling"] = parts.filter((part) => !BESIDE.includes(part));
     beside = parts.filter((part) => BESIDE.includes(part)).length;
     width = (await frame(page).boundingBox())!.width;
@@ -439,7 +526,8 @@ async function seenAt(browser: Browser, info: TestInfo, person: Person, at: Scre
   const reads = Object.fromEntries(
     Object.entries(await visit.reads()).filter(([address]) => !own.includes(address)),
   );
-  const phones = times(await visit.heard(), unit.phone);
+  const words = [await visit.again(), await visit.heard()].join("\n");
+  const phones = units.reduce((sum, { phone }) => sum + times(words, phone), 0);
   await visit.close();
   return { modes, reads, phones, beside, width };
 }
@@ -453,15 +541,43 @@ const revealsOf = (listing: string) =>
   );
 
 /** Asks for the owner's whole number in the open record; false where this person sees no owner. */
-async function reveal(page: Page, unit: Unit): Promise<boolean> {
-  await settled(page);
+async function reveal(visit: Visit, at: Screen, unit: Unit): Promise<boolean> {
+  const { page } = visit;
+  await hasPhotos(page, at);
+  await settled(visit);
   const line = page.locator('[data-slot="record-owner"] [data-slot="owner-line"]').first();
   if ((await line.count()) === 0) return false;
   await expect(line).toContainText(unit.owner);
   await line.getByRole("button", { name: OWNER_COPY.moreOn(unit.owner) }).click();
   await page.getByRole("menuitem", { name: label("RevealOwnerPhone") }).click();
   await expect(line.locator('a[href^="tel:"]')).toHaveAttribute("href", `tel:${unit.phone}`);
+  // Asking is written down each time: its answer is read here, for it can not be asked for again.
+  await visit.heard();
   return true;
+}
+
+/** The question for an owner's whole number: the one request whose answer may tell it. */
+const isAsking = (r: Request) =>
+  r.method() === "POST" && new URL(r.url()).pathname.endsWith("/reveal");
+
+/** Whatever was sent on this visit, read or cut, tells no owner's whole number but that of `asked`, and only to the question for it. */
+async function nothingTold(visit: Visit, units: readonly Unit[], asked?: Unit): Promise<void> {
+  const toldIn = (words: string, of = units) =>
+    of.map(({ phone }) => phone).filter((phone) => times(words, phone) > 0);
+  await atRest(visit);
+  await expect.poll(visit.open, "asked for, and its end never told").toEqual([]);
+  expect(toldIn(await visit.again()), "the whole number, in an answer that was cut").toEqual([]);
+  expect(
+    toldIn(await visit.heard((r) => !isAsking(r))),
+    "the whole number, where nobody asked for it",
+  ).toEqual([]);
+  expect(
+    toldIn(
+      await visit.heard(isAsking),
+      units.filter((unit) => unit !== asked),
+    ),
+    "the whole number of another owner than the one asked about",
+  ).toEqual([]);
 }
 
 for (const name of AGENTS)
@@ -473,11 +589,12 @@ for (const name of AGENTS)
       const s = await scene(browser, info);
       const person = s.agents[name];
       const mine = s.units[name];
+      const units = Object.values(s.units);
       const isOwn = whose === "their own unit";
       const unit = isOwn ? mine : s.units[AGENTS.find((other) => other !== name)!];
 
-      const there = await seenAt(browser, info, person, "/inventory", unit);
-      const here = await seenAt(browser, info, person, "/", unit);
+      const there = await seenAt(browser, info, person, "/inventory", unit, units);
+      const here = await seenAt(browser, info, person, "/", unit, units);
       // The measure: a whole record, with the reads of its photos and, to whom sees one, its owner.
       expect(there.modes["reading"]!.length).toBeGreaterThan(20);
       expect(Object.keys(there.modes)).toContain("reading");
@@ -503,8 +620,8 @@ for (const name of AGENTS)
 
       const visit = await visitor(browser, info, person);
       const { page } = visit;
-      const pageThere = await sentFor(page, "/inventory", unit.id);
-      const pageHere = await sentFor(page, "/", unit.id);
+      const pageThere = await sentFor(visit, "/inventory", unit.id);
+      const pageHere = await sentFor(visit, "/", unit.id);
       const sentThere = sentOf(pageThere, unit.id);
       expect(sentThere.record, "the measure: no record in what the inventory sends").toHaveLength(
         1,
@@ -517,7 +634,7 @@ for (const name of AGENTS)
         (await idsIn(withoutAddress(pageHere, unit.id), s.w.companyId)).toSorted(),
         "sent with Today: a unit neither on the list nor in the address",
       ).toEqual([...new Set([mine.id, unit.id])].toSorted());
-      const alone = await sentFor(page, "/", null);
+      const alone = await sentFor(visit, "/", null);
       expect(await idsIn(alone, s.w.companyId)).toEqual([mine.id]);
 
       const before = await revealsOf(unit.id);
@@ -528,12 +645,12 @@ for (const name of AGENTS)
         user_id: person.userId,
         just_now: true,
       };
-      await openInventory(page, `?record=${unit.id}`);
-      const isShown = await reveal(page, unit);
+      await visit.leave(() => openInventory(page, `?record=${unit.id}`));
+      const isShown = await reveal(visit, "/inventory", unit);
       const once = await revealsOf(unit.id);
       expect(once.length - before.length, "asked for on the inventory").toBe(isShown ? 1 : 0);
-      await openToday(page, `?record=${unit.id}`);
-      expect(await reveal(page, unit), "the owner on one screen only").toBe(isShown);
+      await visit.leave(() => openToday(page, `?record=${unit.id}`));
+      expect(await reveal(visit, "/", unit), "the owner on one screen only").toBe(isShown);
       const twice = await revealsOf(unit.id);
       expect(twice.length - once.length, "asked for on Today").toBe(isShown ? 1 : 0);
       expect(twice.slice(before.length)).toEqual(isShown ? [mark, mark] : []);
@@ -544,6 +661,7 @@ for (const name of AGENTS)
           found(await visit.heard(), unit),
           "the measure: a number that is sent is not seen",
         ).toContain(unit.phone);
+      await nothingTold(visit, units, unit);
       await visit.close();
     });
 
@@ -562,16 +680,20 @@ for (const role of WITHOUT_TODAY)
     // The search of the frame around every page knows each unit by its code; nothing more of it is in any answer.
     expect(found(await visit.heard(), unit), "sent with the page").toEqual([]);
     expect(Object.keys(await visit.reads()).filter((a) => a.includes("/listings/"))).toEqual([]);
-    const sent = await sentFor(page, "/", unit.id);
+    const sent = await sentFor(visit, "/", unit.id);
     expect(await idsIn(withoutAddress(sent, unit.id), s.w.companyId), "sent: a unit").toEqual([]);
     expect(sentOf(sent, unit.id)).toEqual({ record: [], row: [], keeper: [] });
     expect(found(sent, unit)).toEqual([]);
     await expect(frame(page)).toHaveCount(0);
     // The measure: the same count finds the price where this same person does see it.
-    const there = await sentFor(page, "/inventory", unit.id);
+    const there = await sentFor(visit, "/inventory", unit.id);
     expect(found(there, unit)).toEqual(
       expect.arrayContaining([String(unit.price), unit.legalStatus]),
     );
+    // The record begins its own reads only once it is drawn, more than half a second after the page's answer.
+    await expect(frame(page)).toHaveAttribute("data-record-id", unit.id);
+    await hasPhotos(page, "/inventory");
+    await nothingTold(visit, Object.values(s.units));
     await visit.close();
   });
 

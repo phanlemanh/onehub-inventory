@@ -117,8 +117,19 @@ export function serverPool(): DbPool | null {
   return liveDeps()?.pool ?? null;
 }
 
-/** The shared action door (row 2c) for an API request of another module: who calls, and may they run `action`. */
+/**
+ * The shared action door (row 2c) for an API request of another module: who calls, and may they run `action`. A write from a
+ * tab drawn for somebody else is refused here.
+ */
 export function actionDoor(req: Request, action: ActionName): Promise<OpenedDoor | DoorError> {
+  return openDoor(serverPool, tokenFrom(req), action, req);
+}
+
+/** The same door for a module that compares the tab's owner itself and answers in its own words: the inbox. */
+export function actionDoorForAnyTab(
+  req: Request,
+  action: ActionName,
+): Promise<OpenedDoor | DoorError> {
   return openDoor(serverPool, tokenFrom(req), action);
 }
 

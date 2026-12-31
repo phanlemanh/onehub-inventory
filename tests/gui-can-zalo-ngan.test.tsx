@@ -659,6 +659,16 @@ describe("a customer never gets a unit twice without the person knowing (E6)", (
       null,
       "Bạn không còn gửi được cho khách này.",
     ],
+    [
+      "about a unit that changed",
+      {
+        httpStatus: 409,
+        why: "units-moved",
+        units: [{ listingId: "u1", copyText: "Căn hộ giá mới" }],
+      },
+      null,
+      "Căn 0703 vừa đổi.",
+    ],
   ];
   it.each(NOTHING_WENT)(
     "%s: it stands there until the drawer closes, and the next opening offers the same message",
@@ -678,6 +688,60 @@ describe("a customer never gets a unit twice without the person knowing (E6)", (
       const before = ids();
       await again();
       expect(ids(), "the scene: nothing was sent again").toBe(before + 1);
+    },
+  );
+
+  it.each(
+    NOTHING_WENT.flatMap(([name, ...rest]) =>
+      ([[], ["1304"]] as const).map((left) => [name, left.length, left, ...rest] as const),
+    ),
+  )(
+    "two presses with other words nobody answered, then the second is %s; %i unit left out: the first is not forgotten",
+    async (_, fewer, left, answer, end) => {
+      answers[SEND] = "broken";
+      await page("BuyerAgent", CONNECTED, ["0703", "1304"]);
+      await choose("[Tên] M");
+      write("Lời một");
+      await click(button(TWO), 60_000);
+      write("Lời hai");
+      await pass();
+      await click(button(TWO), 60_000);
+      expect(ids(), "the scene: they are not two messages").toBe(2);
+      if (end) answers["GET /tasks/t"] = end as Answers[string];
+      answers[SEND] = answer;
+      await click(button(TWO), 4_000);
+      if (fewer > 0) await reopen(2 - fewer, ...left);
+      else {
+        write("Lời ba");
+        await pass();
+      }
+      expect(offers(/^Gửi \d+ căn cho/), "the scene: nothing is offered").toBe(true);
+      expect(foot(), "a unit may come twice, and nobody says so").toContain(MAYBE);
+    },
+  );
+
+  it.each(NOTHING_WENT)(
+    "nobody can tell of the first, nobody answered the second, which is then %s: the first is not forgotten",
+    async (_, answer, end) => {
+      answers["GET /tasks/t"] = { state: "unclear" };
+      answers[SEND] = SENT;
+      await page("BuyerAgent", CONNECTED, ["0703", "1304"]);
+      await choose("[Tên] M");
+      write("Lời một");
+      await click(button(TWO), 4_000);
+      expect(foot(), "the scene: somebody can tell").toContain(MAYBE);
+      answers[SEND] = "broken";
+      write("Lời hai");
+      await pass(1_000);
+      await click(button(TWO), 60_000);
+      expect(ids(), "the scene: they are not two messages").toBe(2);
+      if (end) answers["GET /tasks/t"] = end as Answers[string];
+      answers[SEND] = answer;
+      await click(button(TWO), 4_000);
+      write("Lời ba");
+      await pass();
+      expect(offers(/^Gửi \d+ căn cho/), "the scene: nothing is offered").toBe(true);
+      expect(foot(), "a unit may come twice, and nobody says so").toContain(MAYBE);
     },
   );
 

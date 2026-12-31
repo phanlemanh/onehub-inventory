@@ -162,6 +162,8 @@ const TABLES = {
       // Where the answer was heard (row ZL-6).
       source: { set: "ZaloMessage" },
       ...{ callerUserId: kept, callerRoles: kept, calledAt: { set: "1987-09-20T04:05:06Z" } },
+      // The press that saved the call, 64 signs of a hash as the table asks, and the version it left (pull request 468).
+      ...{ requestKey: { set: "da89".repeat(16) }, leftVersion: { set: 732_100_019 } },
     },
     more: {},
   },

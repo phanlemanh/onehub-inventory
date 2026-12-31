@@ -71,6 +71,12 @@ export const FRAME_COPY = {
     why: "Bạn đã rời ứng dụng quá lâu nên phiên đăng nhập kết thúc để giữ an toàn dữ liệu.",
     next: "Bạn đăng nhập lại, ứng dụng sẽ đưa bạn về đúng màn này.",
   },
+  /** A write was refused because the browser now works as somebody else, or in another company; the one way on is a reload. */
+  tabOver: {
+    title: "Việc vừa bấm chưa được làm",
+    why: "Trình duyệt này đã đổi sàn hoặc đổi người đăng nhập sau khi bạn mở trang. Bạn tải lại trang rồi làm lại; chữ đang gõ ở đây sẽ mất.",
+    reload: "Tải lại trang",
+  },
   offline: {
     title: "Mất kết nối mạng",
     detail:

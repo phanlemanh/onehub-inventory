@@ -59,9 +59,9 @@ const KEYS = {
   Space: { key: " ", code: "Space", windowsVirtualKeyCode: 32, text: " " },
 };
 /** A key; `held`: how long it stays down, by the machine and by the time written into it. */
-export async function pacedKey(page: Page, name: keyof typeof KEYS) {
+export async function pacedKey(page: Page, name: keyof typeof KEYS, from?: number) {
   const cdp = await page.context().newCDPSession(page);
-  const at = clock();
+  const at = clock(from);
   const { text, ...key } = KEYS[name];
   return async (after = 0, held = 0) => {
     const send = "Input.dispatchKeyEvent";

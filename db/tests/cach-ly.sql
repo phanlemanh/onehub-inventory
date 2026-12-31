@@ -2937,10 +2937,20 @@ begin
     'permission denied for table owner_calls');
   perform pg_temp.phai_loi('cuoc-goi-theo-san', 'delete from owner_calls',
     'permission denied for table owner_calls');
+  -- The key of a press (migration 089) is one inside the company: a second call under it is refused, and no key is changed.
+  insert into owner_calls (company_id, listing_id, outcome, caller_user_id, caller_roles, request_key) values
+    ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000a0001', 'NoAnswer',
+     '00000000-0000-4000-8000-0000000000a2', '{ListAgent}', repeat('a', 64));
+  perform pg_temp.phai_loi('cuoc-goi-theo-san',
+    'insert into owner_calls (company_id, listing_id, outcome, caller_user_id, caller_roles, request_key) values '
+    '(''00000000-0000-4000-8000-00000000000a'', ''00000000-0000-4000-8000-0000000a0001'', ''NoAnswer'', '
+    '''00000000-0000-4000-8000-0000000000a2'', ''{ListAgent}'', repeat(''a'', 64))', 'owner_calls_one_press');
+  perform pg_temp.phai_loi('cuoc-goi-theo-san', 'update owner_calls set request_key = repeat(''b'', 64)',
+    'permission denied for table owner_calls');
   -- Another list agent of A who does not keep the listing: reads the call, adds none.
   perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a3', true);
   select count(*) into n from owner_calls;
-  if n <> 1 then raise exception 'HỎNG cuoc-goi-theo-san: đầu chủ khác của sàn A thấy % cuộc gọi', n; end if;
+  if n <> 2 then raise exception 'HỎNG cuoc-goi-theo-san: đầu chủ khác của sàn A thấy % cuộc gọi', n; end if;
   perform pg_temp.phai_loi('cuoc-goi-theo-san',
     'insert into owner_calls (company_id, listing_id, outcome, caller_user_id, caller_roles) values '
     '(''00000000-0000-4000-8000-00000000000a'', ''00000000-0000-4000-8000-0000000a0001'', ''NoAnswer'', '
@@ -2958,6 +2968,16 @@ begin
   if n <> 0 then raise exception 'HỎNG cuoc-goi-theo-san: sàn B thấy % cuộc gọi của A', n; end if;
   select count(*) into n from owner_calls;
   if n <> 1 then raise exception 'HỎNG cuoc-goi-theo-san: đối chứng — sàn B không thấy cuộc gọi của chính mình'; end if;
+  -- B under the very key A used: B's own call goes in, and A's is not seen through it.
+  begin
+    insert into owner_calls (company_id, listing_id, outcome, caller_user_id, caller_roles, request_key) values
+      ('00000000-0000-4000-8000-00000000000b', '00000000-0000-4000-8000-0000000b0001', 'NoAnswer',
+       '00000000-0000-4000-8000-0000000000b2', '{ListAgent}', repeat('a', 64));
+  exception when unique_violation then
+    raise exception 'HỎNG cuoc-goi-theo-san: khoá lần bấm của sàn A chặn sàn B ghi vào owner_calls';
+  end;
+  select count(*) into n from owner_calls where request_key = repeat('a', 64);
+  if n <> 1 then raise exception 'HỎNG cuoc-goi-theo-san: sàn B thấy % dòng owner_calls dưới khoá của sàn A', n; end if;
   perform set_config('app.company_id', '', true);
   select count(*) into n from owner_calls;
   if n <> 0 then raise exception 'HỎNG cuoc-goi-theo-san: phiên chưa chọn sàn thấy % cuộc gọi', n; end if;
@@ -2971,7 +2991,7 @@ begin
   select count(*) into n from owner_calls where listing_id = '00000000-0000-4000-8000-0000000a0001';
   if n <> 0 then raise exception 'HỎNG cuoc-goi-theo-san: còn % cuộc gọi sau khi lần chào bị gỡ', n; end if;
   select count(*) into n from owner_calls;
-  if n <> 1 then raise exception 'HỎNG cuoc-goi-theo-san: xoá dây chuyền kéo theo % cuộc gọi của sàn B', 1 - n; end if;
+  if n <> 2 then raise exception 'HỎNG cuoc-goi-theo-san: xoá dây chuyền kéo theo % cuộc gọi của sàn B', 2 - n; end if;
   raise notice 'ok cuoc-goi-theo-san — đọc theo sàn, chỉ người giữ căn thêm, ghi chú 500, không sửa không xoá, dây chuyền';
 end $$;
 rollback;

@@ -75,14 +75,16 @@ it("every screen with a button that sends units declares it (decision 0030)", ()
 
 it("every state of the table is declared by its screen", () => {
   const table = readFileSync("_acceptance/gui-can-qua-zalo-cua-san/design.md", "utf8");
-  const rows = [...table.matchAll(/^\| ST-inventory-zalo-([a-z-]+) \| inventory \|/gm)].map(
-    (m) => m[1]!,
+  const rows = [...table.matchAll(/^\| ST-(inventory-zalo|sent)-([a-z-]+) \| ([a-z-]+) \|/gm)];
+  expect(rows.length, "the table was not read").toBe(29);
+  expect(rows.length, "a row of a screen this test does not know").toBe(
+    [...table.matchAll(/^\| ST-/gm)].length,
   );
-  expect(rows.length, "the table was not read").toBe(22);
-  const states = declared("inventory", "states");
-  expect(states, "the declaration was not read").toContain("zalo-friend");
+  expect(declared("inventory", "states"), "the declaration was not read").toContain("zalo-friend");
   expect(
-    rows.filter((row) => !states.includes(`gui-zalo-${row}`)),
+    rows
+      .map(([, of, state, screen]) => [screen!, of === "sent" ? state! : `gui-zalo-${state}`])
+      .filter(([screen, state]) => !declared(screen!, "states").includes(state!)),
     "states the screen does not declare",
   ).toEqual([]);
 });

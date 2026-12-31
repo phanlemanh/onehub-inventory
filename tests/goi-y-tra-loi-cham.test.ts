@@ -419,16 +419,18 @@ describe("the ceiling", () => {
     });
 
     it("judges no round before every message of it is answered", async () => {
-      let n = 0;
-      server.answer(() => {
-        n += 1;
-        return n === 5 || n === 6 || n === 7 || n === 8
-          ? { as: "status", status: 503 }
-          : { as: "json", value: { outcome: "none", priceWords: null } };
+      // One message of the first round, whichever is asked first: every try of it fails.
+      let lost: string | undefined;
+      const none = { as: "json", value: { outcome: "none", priceWords: null } } as const;
+      server.answer(({ raw }) => {
+        lost ??= raw;
+        return raw === lost ? { as: "status", status: 503 } : none;
       });
       const { results, stopped } = await on(at()).run();
-      const none = results.filter((r) => r.call === "error");
-      expect(stopped).toBe(none.length > 0 ? "no answers" : false);
+      expect(stopped, "a round that is not whole was judged").toBe("no answers");
+      expect(new Set(results.map((r) => r.round)), "the next round began").toEqual(new Set([1]));
+      expect(results.filter((r) => r.call === "error")).toHaveLength(1);
+      server.answer(none);
       const all = await on(at()).run();
       expect(all.stopped).toBe(false);
       expect(all.results.every((r) => r.call !== "error")).toBe(true);

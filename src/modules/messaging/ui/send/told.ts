@@ -4,8 +4,9 @@ import type { MovedUnit, SendEnd } from "./send";
 
 export type Gone = NonNullable<MovedUnit["gone"]>;
 /**
- * What became of the last message to a buyer. While the drawer shows the same units and words it takes the place of the button; once
- * they changed, on the way or since, it stands above the button of the next message, until that one is pressed.
+ * What became of one message to a buyer; several are kept (`ToldEnds.tell`), and `saidOver` says over which units each is told. In the
+ * opening it was told in it takes the place of the button, as long as the drawer shows the same units and words. Everywhere else it
+ * stands above the button: one that may have reached the customer in every later opening too, one that did not until it was read.
  */
 export type Told = {
   contactId: string;
@@ -72,9 +73,11 @@ export class ToldEnds {
   }
 
   tell = (next: Told) => {
-    // Said by the next one as well: the same units went with it. That it may have gone does not say that one before it did.
+    // Said by the next one as well: the same units went with it. That it may have gone does not say that one before it did, and
+    // that nobody knows of either does not make them one message: the end of the next one may still come, and be that nothing went.
     const covers = (told: Told) =>
-      (next.end.is === "sent" || (mayHaveGone(next) && mayHaveGone(told))) &&
+      (next.end.is === "sent" ||
+        (mayHaveGone(next) && mayHaveGone(told) && next.press === told.press)) &&
       told.listingIds.every((id) => next.listingIds.includes(id));
     const kept = (this.all.get(next.contactId) ?? []).filter(
       (told) => reached(told) && !covers(told),

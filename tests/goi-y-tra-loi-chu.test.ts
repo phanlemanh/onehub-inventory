@@ -178,6 +178,7 @@ describe("what was recorded", () => {
     ],
     // The price of the unit is no part of what was said here.
     [{ outcome: "Deposited" }, "Đã ghi cho S1.01-0905: Đã cọc · [Tên] D, 10:14"],
+    [{ unitCode: "" }, "Đã ghi cho một căn đã xoá: Giữ giá 4,2 tỷ · [Tên] D, 10:14"],
   ] as [Partial<RecordedLine>, string][])("%o", (more, sentence) => {
     expect(said(more), "state sentence differs").toBe(sentence);
   });

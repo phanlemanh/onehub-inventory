@@ -35,6 +35,7 @@ import { useListingCellEdit } from "@/modules/listings/ui/use-listing-cell-edit"
 import { TodayScreen } from "@/modules/workspace/ui/today-screen";
 
 import { setWidth } from "../hom-nay-kho";
+import { CALLED_AT, PressBook } from "../mot-lan-luu/press-book";
 import { emptyRecord, leaveRecord, unitsFor } from "../support/today-units";
 
 const news = vi.hoisted(() => ({ hear: new Set<() => void>() }));
@@ -94,6 +95,8 @@ let server: {
   kept: number;
   sent: number;
   answer: (lost: boolean) => void;
+  /** Set: it knows a press it kept, as the server does since row mot-lan-luu-mot-dong. */
+  book: PressBook | null;
 };
 const listing = (): Listing => ({
   id: HERE,
@@ -112,7 +115,7 @@ beforeEach(() => {
   setWidth(false);
   sessionStorage.clear();
   vi.mocked(notifyResult).mockClear();
-  server = { status: "Active", version: 4, kept: 0, sent: 0, answer: () => {} };
+  server = { status: "Active", version: 4, kept: 0, sent: 0, answer: () => {}, book: null };
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -121,10 +124,13 @@ beforeEach(() => {
           ? Response.json({ items: defaultFeeSchedule() })
           : emptyRecord();
       server.sent += 1;
+      const again = server.book?.again(String(input), init, listing());
+      if (again) return again;
       const { version } = JSON.parse(String(init.body)) as { version: number };
       if (version !== server.version)
         return Response.json({ error: "conflict", current: listing() }, { status: 409 });
       server.kept += 1;
+      server.book?.keep(String(input), init);
       server.version += 1;
       const kept = listing();
       // Kept at once; the answer comes, or is lost, when the test says so.
@@ -292,6 +298,13 @@ const cells = Object.entries(TURNS).flatMap(([turn, { places }]) =>
   places.map((from) => ({ from, turn })),
 );
 
+/** The very call saved again after it was left (row mot-lan-luu-mot-dong): the server is asked, and says when it kept it. */
+const ONCE_MORE = (from: Place) =>
+  C.onceMore(C.outcome(from.startsWith("Today's reminders") ? "Talked" : "PriceKept"), CALLED_AT);
+const question = () =>
+  document.querySelector("[data-slot=call-ask], [data-slot=call-problem]")?.textContent ?? "";
+const onceMore = () => click(screen.getByRole("button", { name: C.confirmOnceMore }));
+
 async function lose(from: Place) {
   if (from.startsWith("Today's reminders")) server.status = "Hold";
   const view = render(page({ place: from }));
@@ -308,30 +321,32 @@ async function go(view: ReturnType<typeof render>, steps: At[]) {
 }
 
 describe("a lost answer is remembered when the screen is drawn again", () => {
-  it.each(cells)("$from · the person $turn: look first, nothing sent", async ({ from, turn }) => {
+  it.each(cells)("$from · the person $turn: asked first, nothing kept", async ({ from, turn }) => {
+    server.book = new PressBook();
     const view = await lose(from);
     await act(async () => server.answer(true));
     const to = await go(view, TURNS[turn]!.steps(from));
     await open(to);
     await save(to);
     expect(server.kept, "the call was kept twice and nothing said so").toBe(1);
-    expect(says()).toContain(LOOK);
-    await save(to);
-    expect(server.sent, "whoever has looked may still save").toBe(2);
+    expect(question()).toContain(ONCE_MORE(from));
+    await onceMore();
+    expect(server.sent, "whoever has looked may still save").toBe(3);
   });
 
   it.each(cells)(
-    "$from · the person $turn while the call is being saved, then its answer is lost: look first",
+    "$from · the person $turn while the call is being saved, then its answer is lost: asked first",
     async ({ from, turn }) => {
+      server.book = new PressBook();
       const view = await lose(from);
       const to = await go(view, TURNS[turn]!.steps(from));
       await open(to);
       await save(to);
       await act(async () => server.answer(true));
       expect(server.kept, "sent beside a call nobody knows of").toBe(1);
-      expect(says()).toContain(LOOK);
-      await save(to);
-      expect(server.sent).toBe(2);
+      expect(question()).toContain(ONCE_MORE(from));
+      await onceMore();
+      expect(server.sent).toBe(3);
     },
   );
 

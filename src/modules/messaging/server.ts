@@ -4,6 +4,7 @@ import "server-only";
 // the door of the messaging service; the inbox of a list agent and the tasks it places (row ZL-2, decision 0101).
 import {
   actionDoor,
+  actionDoorForAnyTab,
   serverPool,
   sessionDoor,
   withCompany,
@@ -62,7 +63,7 @@ export function channelHandlers(): ChannelHandlers {
 
 /** For every door that opens a conversation: one that forgets it would never tell of a unit nobody keeps (row ZL-6). */
 const conversationDeps = (): ConversationDeps => ({
-  door: actionDoor,
+  door: actionDoorForAnyTab,
   withCompany,
   replies: () => ({ limits: readingLimits(), now: () => new Date() }),
 });
@@ -100,7 +101,7 @@ let replies: ReplyHandlers | undefined;
 
 /** The handlers behind /api/v1/messaging/conversations/[id]/reply and /reading (row ZL-6). */
 export function replyHandlers(): ReplyHandlers {
-  replies ??= createReplyHandlers({ door: actionDoor, withCompany, ...replyDefaults() });
+  replies ??= createReplyHandlers({ door: actionDoorForAnyTab, withCompany, ...replyDefaults() });
   return replies;
 }
 
@@ -112,7 +113,7 @@ let people: PeopleHandlers | undefined;
 
 /** The handlers behind /api/v1/messaging/lookups, invitations and relations (row ZL-4). */
 export function peopleHandlers(): PeopleHandlers {
-  people ??= createPeopleHandlers({ door: actionDoor, withCompany });
+  people ??= createPeopleHandlers({ door: actionDoorForAnyTab, withCompany });
   return people;
 }
 
@@ -120,7 +121,7 @@ let photos: PhotosHandlers | undefined;
 
 /** The handlers behind /api/v1/messaging/photos (row ZL-7). */
 export function photosHandlers(): PhotosHandlers {
-  photos ??= createPhotosHandlers({ door: actionDoor, withCompany, store: photoStore });
+  photos ??= createPhotosHandlers({ door: actionDoorForAnyTab, withCompany, store: photoStore });
   return photos;
 }
 
@@ -128,7 +129,7 @@ let assigning: AssignHandlers | undefined;
 
 /** The handlers behind /api/v1/messaging/conversations/assignees and conversations/[id]/{assignment,here} (row ZL-3). */
 export function assignHandlers(): AssignHandlers {
-  assigning ??= createAssignHandlers({ door: actionDoor, withCompany });
+  assigning ??= createAssignHandlers({ door: actionDoorForAnyTab, withCompany });
   return assigning;
 }
 
@@ -136,7 +137,7 @@ let unlocking: UnlockHandlers | undefined;
 
 /** The handlers behind /api/v1/messaging/conversations/[id]/unlock (row ZL-3). */
 export function unlockHandlers(): UnlockHandlers {
-  unlocking ??= createUnlockHandlers({ door: actionDoor, withCompany });
+  unlocking ??= createUnlockHandlers({ door: actionDoorForAnyTab, withCompany });
   return unlocking;
 }
 
@@ -144,7 +145,7 @@ let senders: SenderHandlers | undefined;
 
 /** The handlers behind /api/v1/messaging/conversations/[id]/contact (row ZL-3). */
 export function senderHandlers(): SenderHandlers {
-  senders ??= createSenderHandlers({ door: actionDoor, withCompany });
+  senders ??= createSenderHandlers({ door: actionDoorForAnyTab, withCompany });
   return senders;
 }
 
@@ -167,7 +168,7 @@ let units: SendUnitsHandlers | undefined;
 
 /** The handlers behind /api/v1/messaging/conversations/[id]/listings, buyers and sent (row ZL-8). */
 export function sendUnitsHandlers(): SendUnitsHandlers {
-  units ??= createSendUnitsHandlers({ door: actionDoor, withCompany });
+  units ??= createSendUnitsHandlers({ door: actionDoorForAnyTab, withCompany });
   return units;
 }
 

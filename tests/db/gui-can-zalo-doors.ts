@@ -13,8 +13,7 @@ import type { SentRecord, SentRow } from "@/modules/messaging/sent";
 import type { MovedUnit } from "@/modules/messaging/ui/send/send";
 import { customerCopies, messageDigest, unitsMessage } from "@/modules/sharing";
 
-import type { Person } from "./bang-quyen-world";
-import type { SendWorld } from "./gui-can-zalo-world";
+import type { Person, World } from "./bang-quyen-world";
 import { as } from "./hop-thu-world";
 import type { Reader } from "./khach-bang";
 import { PERSON } from "./khach-world";
@@ -35,7 +34,7 @@ export type Meanwhile = { before: RegExp; run: () => Promise<unknown> };
 
 export const WORDS = "Em gửi anh/chị mấy căn phù hợp:";
 
-export function sendDoors(w: SendWorld) {
+export function sendDoors(w: World) {
   let meanwhile: Meanwhile | null = null;
   const interrupted = (client: DbClient): DbClient => ({
     release: () => client.release(),

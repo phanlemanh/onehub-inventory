@@ -13,6 +13,7 @@ export default defineConfig({
     exclude: [
       "tests/e2e/**",
       "tests/e2e-db/**",
+      "tests/e2e-ban-dung/**",
       "tests/db/**",
       "**/node_modules/**",
       ".next/**",

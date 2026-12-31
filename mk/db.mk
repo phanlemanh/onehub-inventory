@@ -2,7 +2,7 @@
 DB_LANE ?= main
 DB_PORT ?= 5560
 DB_NAME := onehub-inventory-db-$(DB_LANE)
-.PHONY: db-up db-down db-login db-sample ci-db ci-db-chia-phan bai-do tin-rao-doc-lai nap-danh-muc nap-du-an-vnre
+.PHONY: db-up db-down db-login db-sample ci-db ci-db-chia-phan bai-do tin-rao-doc-lai nap-danh-muc nap-du-an-vnre e2e-ban-dung
 
 db-up: ## Start this lane's Postgres (DB_LANE, DB_PORT)
 	docker run -d --rm --name $(DB_NAME) -e POSTGRES_PASSWORD=local-only -p 127.0.0.1:$(DB_PORT):5432 postgres:16
@@ -43,3 +43,6 @@ ci-db-chia-phan: ## What ci-db runs, split into CI's fifteen parts on this machi
 
 bai-do: ## Run again on this lane only the red tests of one e2e-db run (row 1w): RUN=<run id|folder>, IN=1 prints them; DB_PORT, CI_DB_CONTAINER
 	bash db/scripts/bai-do.sh "$(RUN)" $(if $(IN),--in)
+
+e2e-ban-dung: ## Browser tests that need a production build, on this lane's Postgres (DB_LANE, DB_PORT; make db-up first); THEM passes arguments to Playwright
+	DB_LANE=$(DB_LANE) DB_PORT=$(DB_PORT) bash tests/e2e-ban-dung/chay.sh $(THEM)

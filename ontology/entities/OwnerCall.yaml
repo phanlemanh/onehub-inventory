@@ -63,6 +63,19 @@ properties:
     display: none
     description: The roles the person held in the company when the call was saved; a later role change leaves it.
   calledAt: { type: datetime, required: true, display: datetime }
+  requestKey:
+    type: string
+    display: none
+    description: >-
+      The key of the press that saved the call: a hash of the press's own code with the person, the listing and all the call
+      said. Unique in the company. Absent on a call saved before row mot-lan-luu-mot-dong, or by a request that named no
+      press. Never shown and never returned.
+  leftVersion:
+    type: integer
+    display: none
+    description: >-
+      The version of the listing the call left. Absent on a call that is only noted, and on one saved before row
+      mot-lan-luu-mot-dong. Tells a change the person's own calls made from a change of somebody else.
 
 rules:
   - id: one-save
@@ -71,6 +84,14 @@ rules:
       call. Any part refused, nothing is written in the three tables. «No answer» changes no value of the listing, not
       its confirmation nor its version, and carries no details; neither does any other record-only outcome.
     implemented_in: src/modules/listings/listings-http.ts
+  - id: one-press-one-call
+    description: >-
+      The same press sent again, because its answer never came, keeps one call: the server answers that it is saved and
+      writes nothing. Another person, another listing or other words under the same code are another call, checked as any new
+      one. Two presses are two calls, even with the same words; a page that cannot tell which of the two it is asks the
+      person first, naming when the earlier call was saved. A listing moved since by the person's own calls alone, one of
+      which the page never heard the answer of, is not changed elsewhere: the next call goes over them.
+    implemented_in: src/modules/listings/owner-call-once.ts
   - id: keeper-only
     description: >-
       Only a list agent who keeps the listing saves a call on it, whatever its status; the database checks the role and

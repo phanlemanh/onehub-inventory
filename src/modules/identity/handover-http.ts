@@ -14,6 +14,7 @@ import { tokenFrom } from "./http";
 import { readSession, sessionContext } from "./login";
 import type { ActionName } from "./permissions";
 import { requireAction } from "./require-action";
+import { writesForAnother } from "./tab-owner";
 
 export type HandoverErrorCode =
   | "unauthenticated"
@@ -84,6 +85,7 @@ export function createHandoverHandlers(getDeps: () => HandoverDeps | null): Hand
       const session = await readSession(deps, tokenFrom(req));
       if (!session?.company) return error("unauthenticated");
       const ctx = { userId: sessionContext(session).userId, companyId: session.company.id };
+      if (writesForAnother(req, ctx)) return error("unauthenticated");
       if ((await requireAction(deps, ctx, action)) === null) return error("forbidden");
       return await fn(deps, ctx);
     } catch (err) {
