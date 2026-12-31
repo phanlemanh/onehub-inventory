@@ -654,6 +654,21 @@ describe("a press", () => {
     expect(text()).toContain("Đã ghi cho S1.01-0901");
   });
 
+  it("a unit that was removed has no name and no record to open: the line says so and leads nowhere", async () => {
+    await open(
+      talk({ keptUnits: [], recorded: [line({ unitCode: "" }), line({ listingId: "l2" })] }),
+    );
+    expect(text(), "the removed unit is not said").toContain(
+      "Đã ghi cho một căn đã xoá: Giữ giá 4,2 tỷ · [Tên] D, 10:14",
+    );
+    const ways = screen
+      .getAllByRole("link")
+      .map((way) => [way.textContent, way.getAttribute("href")]);
+    expect(ways, "a way to a record nobody can open").toEqual([
+      [CODE, expect.stringContaining("l2")],
+    ]);
+  });
+
   it("shows what was recorded once, though the conversation says it too", async () => {
     await open();
     opens = { suggestion: null };

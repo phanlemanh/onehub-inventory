@@ -1,0 +1,46 @@
+schema_version: 1
+feature_slug: mot-hop-doi-nguoi-giu
+# Own commands: bash _acceptance/mot-hop-doi-nguoi-giu/rang/chay.sh <E1|E2>. Each runs the tests as they are, asks for the number of cases it
+# names, then breaks a copy of the code and asks for the pinned message (rang/pha.mjs). The commands name no lane: they pick their own.
+evals:
+  - id: E1
+    criterion: AC-1
+    covers: [AC-1, AC-2, AC-3, AC-4, AC-5]
+    executor: test
+    cmd: bash _acceptance/mot-hop-doi-nguoi-giu/rang/chay.sh E1
+    paths: [src/modules/listings/ui/record-parts/box-target.ts, tests/mot-hop-doi-nguoi-giu.test.tsx, src/modules/listings/ui/record-parts/keeper-change.tsx, src/modules/listings/ui/record-parts/keeper-copy.ts, src/modules/listings/ui/record-parts/keeper-change.test.tsx, src/modules/messaging/ui/reply/copy.ts, src/modules/messaging/ui/reply/reply-block.tsx, tests/goi-y-tra-loi-hop-thu.test.tsx, tests/goi-y-tra-loi-khoi.test.tsx]
+    expected: "exit 0; 27 ca. Hai nơi cùng đứng thì nơi tới sau vẽ hộp, nơi kia không; hộp không nhảy khi có nơi khác tới; đi theo nơi giữ nó; mở trước khi hồ sơ tới thì hồ sơ vẽ. Ở Hộp thư, nút dưới tin ra đúng một hộp, cả khi khung bên cạnh có hồ sơ của căn đang gọi lẫn khi không đọc được hồ sơ ấy. Tám ca của hộp và ca so chữ của các câu báo như hôm nay. Dòng «Đã ghi» của căn đã xoá nói đúng câu và không có đường dẫn. Sang công ty khác khi đang lưu thì không câu báo nào, ở lại thì đúng một câu, ở cả hai lối mở hộp. Chiều đỏ trên bản chép, sáu phép phá: mọi nơi cùng vẽ thì đỏ «the box is drawn more than once, or not at all» và «not one box»; nơi tới trước vẽ thì đỏ; không nơi nào vẽ thì đỏ «no box came up»; giữ câu cũ thì đỏ «the removed unit is not said»; giữ đường dẫn thì đỏ «a way to a record nobody can open»; câu báo của hồ sơ không qua lớp chặn thì đỏ «a unit of the company before is named»."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2
+    criterion: AC-1
+    covers: [AC-1, AC-2, AC-3, AC-4, AC-5]
+    executor: script
+    chay_rieng: true
+    cmd: bash _acceptance/mot-hop-doi-nguoi-giu/rang/chay.sh E2
+    long_running: 60
+    paths: [src/modules/listings/ui/record-parts/box-target.ts, src/modules/listings/ui/record-parts/keeper-change.tsx, src/modules/listings/ui/record-parts/keeper-copy.ts, src/modules/messaging/ui/reply/copy.ts, src/modules/messaging/ui/reply/reply-block.tsx, tests/e2e-db/mot-hop-doi-nguoi-giu.spec.ts, playwright.db.config.ts, tests/e2e-db/dang-nhap-vai.ts, tests/e2e-db/giao-san.ts, tests/e2e-db/goi-y-tra-loi-san.ts, tests/e2e-db/hop-thu-san.ts, tests/e2e-db/zalo-san.ts, tests/e2e/dung-yen.ts, tests/e2e/goi-y-tra-loi-cuoc-goi.ts, tests/e2e/sua-trang.ts, tests/support/fake-claude-server.ts, tests/support/fake-zalo-server.ts]
+    expected: "exit 0; trình duyệt thật trên Postgres, 11 cảnh, người đo kiêm Đầu chủ và Trưởng nhóm trừ cảnh nút dưới tin là Trưởng nhóm thuần: Hộp thư 1440, 1024, 768 mở từ hồ sơ căn; nút dưới tin khi không có hồ sơ nào mở; sang công ty khác ở thẻ thứ hai khi đang lưu; Bảng hàng 1440, 1024, 768; Hôm nay 1440, 1024; dòng «Đã ghi» trước và sau khi căn bị xoá qua cửa máy chủ. Mỗi cảnh có hộp: đúng một hộp, tìm theo vai thấy hộp, ô chọn người và «Thôi»; bấm đúp nút lưu thì đúng một lượt ghi và căn sang đúng người. Chiều đỏ trên bản chép, bốn phép phá: câu báo của hồ sơ không qua lớp chặn thì cảnh sang công ty khác đỏ «a unit of the company before is named»; mọi nơi cùng vẽ thì ba cảnh Hộp thư mở từ hồ sơ đỏ «the box stands more than once», Bảng hàng và Hôm nay vẫn xanh; không nơi nào vẽ thì đỏ «no box came up»; giữ đường dẫn của căn đã xoá thì đỏ «a way to a record nobody can open». Hai vế «không tự mở lại sau Thôi» và «bấm đúp đổi một lần» có đo nhưng không có phép phá riêng."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3
+    criterion: AC-1
+    covers: [AC-1, AC-4]
+    executor: ui-check
+    ref: config:executors.design.ui_check
+    cmd: config:executors.design.ui_check
+    layer: ui-observed
+    paths: [src/modules/listings/ui/record-parts/box-target.ts, src/modules/listings/ui/record-parts/keeper-change.tsx, src/modules/listings/ui/record-parts/keeper-copy.ts, src/modules/messaging/ui/reply/copy.ts, src/modules/messaging/ui/reply/reply-block.tsx]
+    steps:
+      - "Mở các ảnh evidence/hop-thu-1440-*.png, hop-thu-1024-*.png, hop-thu-768-*.png và can-da-xoa-1440-*.png, sáng và tối, chụp trên đúng bản được chấm bằng chay.sh anh."
+      - "Ở ảnh Hộp thư, tìm hộp «Đổi người giữ»; ở ảnh căn đã xoá, tìm dòng «Đã ghi»."
+    expected: "Một hộp, không viền hay bóng thứ hai lệch ra sau nó, chữ không bị cắt; dòng đọc «Đã ghi cho một căn đã xoá: Hạ giá còn 4,1 tỷ · …», không chữ nào gạch chân như đường dẫn, không khoảng trống trước dấu hai chấm."
+    evidence_required: [run_id, exit_code, verifier, verified_at, screenshot]
+
+  - id: E4
+    criterion: AC-3
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/ho-so-can.md", "src/modules/listings/ui/listing-record.tsx", "src/modules/listings/ui/listing-record-full.tsx", "src/modules/listings/ui/record-parts/**/*.tsx"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm ho-so-can. Phép này chỉ canh bố cục của hồ sơ căn, không phải bằng chứng cho hành vi"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
