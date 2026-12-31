@@ -1,6 +1,8 @@
 // Public, browser-safe API of the identity module. Server code goes in ./server.ts.
 export { AUTH_BASE_PATH, CODE_LENGTH, SESSION_COOKIE } from "./constants";
 export { safeNext } from "./next-path";
+export { TAB_OWNER, tabOwner } from "./tab-owner";
+export { drawTabFor, hearRefusal, isTabOver, markFor, markWrites, onTabOver } from "./tab-calls";
 export { onSessionChanged, tellSessionChanged } from "./session-news";
 export {
   canonicalRoles,
