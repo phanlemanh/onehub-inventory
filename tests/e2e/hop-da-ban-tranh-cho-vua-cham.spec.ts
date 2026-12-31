@@ -291,36 +291,36 @@ test.describe("hop-da-ban-tranh-cho-vua-cham", () => {
     expect(await saves(page), "ghi hơn một lần").toBe(1);
   });
 
-  // The pictures of the record, only with HDB_ANH naming the folder: <where>-<light or dark>.png.
+  // The pictures of the record, only with HDB_ANH naming the folder: <where>-<light or dark>.png for the box opened by a press,
+  // <where>-phim-<light or dark>.png for the one opened by the keys: a browser draws the focus ring for the keys alone.
   test("pictures", async ({ page }) => {
     const to = process.env["HDB_ANH"];
     test.skip(!to || !["360", "1440"].includes(width()), "taken for the record alone");
-    if (isPhone()) {
-      await openPhone(page);
-      await page.setViewportSize({ width: 360, height: 616 });
-      const at = middle(await phoneSteps(page));
-      await page.mouse.click(at.x, at.y);
-    } else {
-      await page.setViewportSize({ width: 1700, height: 642 });
-      await openGrid(page);
-      const at = middle(
-        (await gridSteps(
-          page,
-          page.locator(
-            '[data-slot="data-region-body"] tbody tr[data-row-id="4d415500-0001-4000-8000-000000000005"]',
-          ),
-        ))!,
-      );
-      await page.mouse.click(at.x, at.y);
-    }
-    await expect(statusBox(page)).toBeVisible();
-    for (const [colorScheme, word] of [
-      ["light", "sang"],
-      ["dark", "toi"],
+    for (const [by, open] of [
+      ["", (at: Spot) => page.mouse.click(at.x, at.y)],
+      ["phim-", () => sold(page).press("Enter")],
     ] as const) {
-      await page.emulateMedia({ colorScheme });
-      await dungYen(page);
-      await chupAnh(page, { path: `${to}/hop-${width()}-${word}.png` });
+      await page.emulateMedia({ colorScheme: "light" });
+      if (isPhone()) {
+        await openPhone(page);
+        await page.setViewportSize({ width: 360, height: 616 });
+        await open(middle(await phoneSteps(page)));
+      } else {
+        await page.setViewportSize({ width: 1700, height: 642 });
+        await openGrid(page);
+        const row =
+          '[data-slot="data-region-body"] tbody tr[data-row-id="4d415500-0001-4000-8000-000000000005"]';
+        await open(middle((await gridSteps(page, page.locator(row)))!));
+      }
+      await expect(statusBox(page)).toBeVisible();
+      for (const [colorScheme, word] of [
+        ["light", "sang"],
+        ["dark", "toi"],
+      ] as const) {
+        await page.emulateMedia({ colorScheme });
+        await dungYen(page);
+        await chupAnh(page, { path: `${to}/hop-${width()}-${by}${word}.png` });
+      }
     }
   });
 });

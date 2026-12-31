@@ -52,9 +52,9 @@ evals:
     layer: ui-observed
     paths: [src/components/candidate/away-from-press.ts, src/components/candidate/form-dialog.tsx, src/modules/listings/ui/listing-cell-edit.tsx, src/modules/listings/ui/record-parts/quick-edit.tsx]
     steps:
-      - "Mở bốn ảnh evidence/hop-360-*.png và evidence/hop-1440-*.png, sáng và tối, chụp trên đúng bản được chấm bằng chay.sh anh."
+      - "Mở tám ảnh evidence/hop-360-*.png và evidence/hop-1440-*.png, sáng và tối, chụp trên đúng bản được chấm bằng chay.sh anh: bốn ảnh mở hộp bằng chạm hay chuột, bốn ảnh có chữ phim trong tên mở bằng phím."
       - "Tìm hộp «Đổi sang Đã bán» và hai nút của nó."
-    expected: "Hộp nằm trọn trong màn, đủ tiêu đề, giá chốt, ngày bán đã điền sẵn và cả hai nút, không chữ nào bị cắt; viền tiêu điểm ở «Thôi»; nền sau hộp mờ như mọi hộp khác."
+    expected: "Hộp nằm trọn trong màn, đủ tiêu đề, giá chốt, ngày bán đã điền sẵn và cả hai nút, không chữ nào bị cắt; viền tiêu điểm ở «Thôi» trong bốn ảnh mở bằng phím (mở bằng chạm hay chuột thì trình duyệt không vẽ viền, như mọi nút khác); nền sau hộp mờ như mọi hộp khác."
     evidence_required: [run_id, exit_code, verifier, verified_at, screenshot]
 
   - id: E6
