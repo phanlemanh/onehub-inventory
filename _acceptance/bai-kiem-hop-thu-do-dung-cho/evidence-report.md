@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 48297077489bbeb0997cd2824845b2d051ca4416
+verified_commit: 2c1f78a470619b5fec39e0f4d4108605aac5c5d0
 human_signoff: Manh Phan 2026-12-31
 ---
 
@@ -113,3 +113,7 @@ none — không eval nào chạy nhiều lần.
 Round 1: E2, E3 failed — `make db-up` báo trùng tên container `onehub-inventory-db-dohien`, hai bài chưa chạy. Trả về bước thực thi.
 
 Round 2: E1, E2, E3, E4 và ba lệnh suite đều đạt tại 48297077489bbeb0997cd2824845b2d051ca4416.
+
+### Re-pin lần 1 — 2026-12-31, do đo lại trên bản đã ghép #468 (e6e668c0e), chạy trọn bốn phép
+run_id: repin-20261230T222219Z-40633
+sha: 2c1f78a470619b5fec39e0f4d4108605aac5c5d0 · suites: 3 lệnh exit 0 · evals: 4/4 eval máy đạt kỳ vọng · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
