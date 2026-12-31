@@ -29,8 +29,9 @@ const slot = (page: Page | Locator, name: string) => page.locator(`[data-slot="$
 const record = (page: Page) => slot(page, "record-panel");
 const part = (page: Page) => slot(page, "record-owner");
 const head = (page: Page) => slot(part(page), "record-section-header");
-const cancel = (page: Page) => head(page).getByRole("button", { name: C.cancel, exact: true });
-const save = (page: Page) => head(page).getByRole("button", { name: C.save, exact: true });
+// Looked for in the whole part, so a button that moves out of the head is measured where it went.
+const cancel = (page: Page) => part(page).getByRole("button", { name: C.cancel, exact: true });
+const save = (page: Page) => part(page).getByRole("button", { name: C.save, exact: true });
 const nameField = (page: Page) => part(page).getByLabel(label("OwnerName"), { exact: true });
 const question = (page: Page) => page.getByRole("alertdialog", { name: FRAME_COPY.discard.title });
 
