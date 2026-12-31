@@ -422,13 +422,14 @@ export const HELD_COPY = {
     `${label("Company")} giữ được tối đa ${FIELD_LIMIT} ${word("CustomField")} và đã đủ. Bỏ cột ở đây, hoặc ${hasKept ? "bỏ bớt cột đã giữ ở dưới" : `ngừng dùng bớt ${word("CustomField")} cũ ở phần cài đặt`}.`,
   dropped: (n: number) => `${n} cột bạn đã bỏ:`,
   askAgain: (name: string) => `${name} · hỏi lại`,
-  askAgainOf: (name: string) => `Hỏi lại cột ${name}`,
-  /** «Áp» pressed while a column waits: the columns asked alone by name, the others by number. */
-  first: (names: string[], rest: number) =>
-    `Còn cột chưa trả lời ở bước Ghép cột: ${[
-      ...names.map((n) => `«${n}»`),
-      ...(rest > 0 ? [names.length > 0 ? `${rest} cột khác` : `${rest} cột`] : []),
-    ].join(", ")} — bạn về giữ hay bỏ rồi áp.`,
+  /** «Áp» pressed while a column waits: every one of them by name, columns of one name together. */
+  first: (names: string[]) =>
+    `Còn cột chưa trả lời ở bước Ghép cột: ${[...new Set(names)]
+      .map((n) => {
+        const times = names.filter((x) => x === n).length;
+        return times > 1 ? `${times} cột «${n}»` : `«${n}»`;
+      })
+      .join(", ")} — bạn về giữ hay bỏ rồi áp.`,
 };
 
 /** Row NT-B: the column step asks by what the product needs to know (option C the owner chose on 09/12). */
@@ -477,11 +478,10 @@ export const MAPPING_COPY = {
   othersHint: "chọn cột nếu tệp có",
   customHead: (n: number) => `${n} cột giữ làm ${word("CustomField")} của ${word("Company")}`,
   customHint: "tên lấy theo cột, kiểu máy đoán",
-  ownerHead: (owner: number, seq: number, empty: number) =>
+  ownerHead: (owner: number, seq: number) =>
     [
       owner > 0 ? `${owner} cột hồ sơ ${word("OwnersOfListing")}` : "",
       seq > 0 ? `${seq} cột số thứ tự` : "",
-      empty > 0 ? `${empty} cột trống` : "",
     ]
       .filter(Boolean)
       .join(" · "),

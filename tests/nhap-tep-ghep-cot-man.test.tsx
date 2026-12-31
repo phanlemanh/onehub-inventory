@@ -185,10 +185,8 @@ describe("ghep-cot-chuan (E2)", () => {
     const [others, custom, owner] = folded(step);
     expect(others!.textContent).toContain(M.othersHead(f.missing));
     expect(custom!.textContent).toContain(M.customHead(f.custom));
-    expect(owner!.textContent).toContain(M.ownerHead(f.owner, f.sequence, 0));
-    expect(M.ownerHead(f.owner, f.sequence, 0)).toBe(
-      "4 cột hồ sơ chủ nhà của căn · 1 cột số thứ tự",
-    );
+    expect(owner!.textContent).toContain(M.ownerHead(f.owner, f.sequence));
+    expect(M.ownerHead(f.owner, f.sequence)).toBe("4 cột hồ sơ chủ nhà của căn · 1 cột số thứ tự");
     owner!.focus();
     fireEvent.keyDown(owner!, { key: "Enter" });
     fireEvent.click(owner!);

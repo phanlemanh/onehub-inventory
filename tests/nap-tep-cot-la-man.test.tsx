@@ -6,9 +6,10 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
-import { FIELD_LIMIT, templateSignature } from "@/modules/company-config";
+import { FIELD_LIMIT, label, templateSignature } from "@/modules/company-config";
 import { SessionRoles } from "@/modules/identity/ui";
 import { markTable, type Choices, type LayerView, type MarkedTable } from "@/modules/imports";
+import { TARGET_CONCEPT } from "@/modules/imports/targets";
 import { ImportWizard } from "@/modules/imports/ui";
 import { HELD_COPY as H, IMPORT_COPY as C, MAPPING_COPY as M } from "@/modules/imports/ui/copy";
 
@@ -80,6 +81,15 @@ const goTo = (n: number) =>
   act(async () => void fireEvent.click(screen.getAllByRole("tab")[n - 1]!));
 const pressNamed = (name: string) =>
   act(async () => void fireEvent.click(screen.getByRole("button", { name })));
+/** A press and release as a mouse makes them: here a bare click on an option picks nothing. */
+const pick = (option: HTMLElement) =>
+  act(async () => {
+    fireEvent.pointerDown(option, { pointerType: "mouse", button: 0 });
+    fireEvent.mouseDown(option, { button: 0 });
+    fireEvent.pointerUp(option, { pointerType: "mouse", button: 0 });
+    fireEvent.mouseUp(option, { button: 0 });
+    fireEvent.click(option);
+  });
 const lastColumns = (s: Server) => s.previews.at(-1)!.choices.columns;
 
 async function open(columns: Record<string, string[]>, layer: LayerView = EMPTY) {
@@ -176,7 +186,7 @@ describe("the block «N cột chưa vào sàn» (AC-2, AC-3)", () => {
 });
 
 describe("«Áp» while a column waits (AC-4)", () => {
-  it("names the ones asked alone, counts the rest, writes nothing; answered, it opens the import", async () => {
+  it("names every one of them, writes nothing; answered, it opens the import", async () => {
     const s = await open({
       "Người bán": ["Mẫu", "Thử", "Lan"],
       "Lời dặn": NOTES,
@@ -184,8 +194,14 @@ describe("«Áp» while a column waits (AC-4)", () => {
     });
     await goTo(4);
     await act(async () => void fireEvent.click(screen.getByRole("button", { name: /^Áp/ })));
-    expect(screen.getByRole("alert").textContent).toBe(H.first(["Người bán"], 2));
-    expect(H.first(["Người bán"], 2)).toContain("«Người bán», 2 cột khác");
+    expect(screen.getByRole("alert").textContent, "every waiting column by name").toBe(
+      H.first(["Người bán", "Lời dặn", "Ý kiến"]),
+    );
+    expect(H.first(["Người bán", "Lời dặn", "Ý kiến"])).toContain(
+      "«Người bán», «Lời dặn», «Ý kiến»",
+    );
+    // Columns of one name are said once, with how many they are.
+    expect(H.first(["Lưu ý", "Ý kiến", "Lưu ý"])).toContain("2 cột «Lưu ý», «Ý kiến»");
     // One thing to answer for each column that waits, not one for each of its cells.
     expect(document.body.textContent, "blocks counted").toContain(C.blocked(3));
     expect(s.opened).toHaveLength(0);
@@ -206,8 +222,17 @@ describe("a dropped column can be asked again (AC-8)", () => {
     expect(dropped()).toBeNull();
     await pressTogether("bo-ca");
     await waitFor(() => expect(dropped()?.textContent).toContain(H.dropped(1)));
-    await pressNamed(H.askAgainOf("Lời dặn"));
+    // A press puts the keyboard on the button, as a browser does.
+    screen.getByRole("button", { name: H.askAgain("Lời dặn") }).focus();
+    await pressNamed(H.askAgain("Lời dặn"));
     await waitFor(() => expect(heldRow("Lời dặn")).toBeDefined());
+    // The button is gone with the answer: the keyboard goes to the column it asked about, once the server sent it back.
+    await waitFor(() =>
+      expect(
+        heldRow("Lời dặn")!.contains(document.activeElement),
+        "the keyboard is on the column asked again",
+      ).toBe(true),
+    );
     expect(lastColumns(s)).toEqual({});
     expect(dropped()).toBeNull();
   });
@@ -226,13 +251,99 @@ describe("a dropped column can be asked again (AC-8)", () => {
     const s = await open({ "Lời dặn": NOTES }, layer);
     expect(heldRows()).toHaveLength(0);
     expect(dropped()!.textContent).toContain(H.dropped(1));
-    await pressNamed(H.askAgainOf("Lời dặn"));
+    await pressNamed(H.askAgain("Lời dặn"));
     await waitFor(() => expect(heldRow("Lời dặn")).toBeDefined());
     await keepEveryColumn();
     await waitFor(() =>
       expect(s.marks.at(-1)!.columns[1]!.target).toMatchObject({ newField: { name: "Lời dặn" } }),
     );
     expect(dropped()).toBeNull();
+  });
+});
+
+describe("no room left for a field: the block says so before a press (AC-2)", () => {
+  const notice = () => document.querySelector<HTMLElement>('[data-slot="vuot-tran"]');
+  const FULL = Array.from({ length: FIELD_LIMIT }, (_, i) => `Trường cũ ${i}`);
+
+  it("a column asked by itself: the reason stands there from the start, and a press turns it into an alert", async () => {
+    await open({ "Người bán": NOTES }, withFields(FULL));
+    expect(notice()?.textContent, "nothing says there is no room").toBe(H.full(false));
+    expect(notice()!.getAttribute("role")).toBeNull();
+    await pressNamed(H.keepOf("Người bán"));
+    expect(screen.getByRole("alert").textContent).toBe(H.full(false));
+    expect(heldRow("Người bán")).toBeDefined();
+  });
+
+  it("beside a column that goes into a field the company has, the reason still stands", async () => {
+    // «Ghi nhanh» holds phones, so it is asked, and takes no new place; «Người bán» would take one.
+    const fields = [...FULL.slice(1), "Ghi nhanh"];
+    await open({ "Ghi nhanh": PHONES, "Người bán": NOTES }, withFields(fields));
+    expect(notice()?.textContent, "nothing says there is no room").toBe(H.full(false));
+  });
+
+  it("control: a column that takes no new place is told nothing", async () => {
+    await open({ "Ghi nhanh": PHONES }, withFields([...FULL.slice(1), "Ghi nhanh"]));
+    expect(heldRow("Ghi nhanh")).toBeDefined();
+    expect(notice()).toBeNull();
+  });
+});
+
+describe("a press stands over what the company remembers (AC-1, AC-2)", () => {
+  const remembering = (header: string, column: { standard: string } | { custom: string }) => ({
+    ...EMPTY,
+    templates: [
+      {
+        id: "t1",
+        signature: templateSignature(["Mã căn", header]),
+        columns: [{ standard: "Unit.unitNumber" }, column],
+      },
+    ],
+  });
+
+  it("a remembered price column taken out and dropped stays out, all the way to the import opened", async () => {
+    const s = await open(
+      { Giá: ["3 tỷ", "4 tỷ", "5 tỷ"] },
+      remembering("Giá", { standard: "Listing.listPrice" }),
+    );
+    expect(heldRows()).toHaveLength(0);
+    const price = [...step().querySelectorAll<HTMLElement>("[data-col='1']")][0]!;
+    await act(async () => void fireEvent.click(within(price).getByRole("combobox")));
+    const none = await screen.findByRole("option", { name: M.noColumn });
+    await pick(none);
+    await waitFor(() => expect(heldRow("Giá")).toBeDefined());
+    await pressTogether("bo-ca");
+    await waitFor(() => expect(lastColumns(s)).toEqual({ "1": { target: { skip: true } } }));
+    await waitFor(() =>
+      expect(s.marks.at(-1)!.columns[1]!.target, "the column went back to the price").toEqual({
+        skip: true,
+      }),
+    );
+  });
+
+  it("a remembered price column chosen for another field is said to be taken out, and goes there", async () => {
+    const s = await open(
+      { Giá: ["70", "71", "72"] },
+      remembering("Giá", { standard: "Listing.listPrice" }),
+    );
+    // The unit code is a field the step always shows: the person says the code stands in this column.
+    const code = `${M.heads[1]}: ${label(TARGET_CONCEPT.unitCode)}`;
+    await act(async () => void fireEvent.click(screen.getByRole("combobox", { name: code })));
+    await pick(await screen.findByRole("option", { name: "Giá" }));
+    await waitFor(() =>
+      expect(
+        s.previews.at(-1)!.choices.returned,
+        "a column moved to another field is not said to be taken out",
+      ).toContain(1),
+    );
+    await waitFor(() =>
+      expect(s.marks.at(-1)!.columns[1]!.target).toEqual({ standard: "unitCode" }),
+    );
+  });
+
+  it("a column of a field no longer in use waits in the block, and says why", async () => {
+    await open({ "Lời dặn": NOTES }, remembering("Lời dặn", { custom: "da-ngung" }));
+    expect(heldRow("Lời dặn")!.textContent).toContain(M.retired);
+    expect(step().textContent).toContain(M.open(1));
   });
 });
 

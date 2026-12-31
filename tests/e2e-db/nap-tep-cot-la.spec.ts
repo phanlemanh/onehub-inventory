@@ -4,6 +4,7 @@
 //                kept with one press, by keyboard; every kept cell read back by SQL, the dropped one nowhere; the same
 //                file again asks nothing (AC-1, AC-2, AC-3, AC-4, AC-6).
 //   cot la (2) — a company with room for two of three: the press for all is refused until one is dropped (AC-2).
+//   cot la (3) — a file of headers the company imported before: the price column taken out and dropped writes no price.
 //   anh cot la — the pictures of the ui-check, only when COT_LA_ANH is set (rang/chay.sh anh); a grading run takes none.
 //   DB_LANE=cotla DB_PORT=5797 npx playwright test -c playwright.db.config.ts tests/e2e-db/nap-tep-cot-la.spec.ts
 import { mkdirSync } from "node:fs";
@@ -15,13 +16,15 @@ import pg from "pg";
 
 import { sampleCatalog } from "../../src/modules/catalog";
 import { catalogLoadStatements } from "../../src/modules/catalog/load-sql";
-import { FIELD_LIMIT } from "../../src/modules/company-config";
+import { FIELD_LIMIT, label } from "../../src/modules/company-config";
 import {
   HELD_COPY as H,
   IMPORT_COPY as C,
   MAPPING_COPY as M,
 } from "../../src/modules/imports/ui/copy";
+import { TARGET_CONCEPT } from "../../src/modules/imports/targets";
 import { waitReady } from "../../tools/e2e_templates/runner";
+import { dungYen } from "../e2e/dung-yen";
 import { chupAnh } from "../e2e/sua-trang";
 
 import { signInWithCode } from "./dang-nhap-vai";
@@ -32,7 +35,8 @@ const DB_PORT = process.env["DB_PORT"] ?? "5563";
 const OWNER_URL = `postgres://postgres:local-only@127.0.0.1:${DB_PORT}/dang_nhap_e2e_${RUN}`;
 const COMPANY = "[Sàn thử cột lạ]";
 const PERSON = { name: "[Tên] Cột lạ", email: `cot-la-${RUN}@example.test` };
-const SHOTS = join(process.cwd(), "_acceptance/nap-tep-cot-la-cho-bam-giu/evidence");
+const SHOTS =
+  process.env["COT_LA_ANH"] === "1" ? "_acceptance/nap-tep-cot-la-cho-bam-giu/evidence" : null;
 
 async function sql<T extends pg.QueryResultRow>(
   text: string,
@@ -174,11 +178,7 @@ async function toScheme(page: Page, scheme: "light" | "dark") {
     (dark) => document.documentElement.classList.contains("dark") === dark,
     scheme === "dark",
   );
-  await page.waitForFunction(() =>
-    document
-      .getAnimations()
-      .every((a) => a.playState !== "running" || a.effect?.getTiming().iterations === Infinity),
-  );
+  await dungYen(page);
 }
 
 /** No text runs out of its place, the page never scrolls sideways, axe finds nothing serious, light and dark. */
@@ -241,7 +241,7 @@ test("cot la (1): nothing is written while a column waits; kept, dropped and kep
 
   await toPreview(page);
   await apply(page);
-  await expect(alert(page)).toHaveText(H.first(["Người bán", "Lời nhắn"], 2));
+  await expect(alert(page)).toHaveText(H.first(UNKNOWN));
   expect(await counts(), "something was written while a column waits").toEqual([0, 0]);
   await page.getByRole("button", { name: C.blocked(4) }).click();
   await expect(step(page)).toBeVisible();
@@ -311,15 +311,58 @@ test("cot la (2): room for two of three — the press for all is refused until o
   expect(await counts()).toEqual([ROWS, FIELD_LIMIT]);
 });
 
+test("cot la (3): a price column the company knows, taken out and dropped by the person, writes no price", async ({
+  page,
+}) => {
+  computer();
+  await makeWorld();
+  await freshCompany();
+  const codes = await catalogCodes(2 * ROWS);
+  const prices = async () =>
+    (
+      await sql<{ p: string | null }>(
+        `select l.list_price::text as p from listings l join import_runs r on r.id = l.import_run_id
+          where l.company_id = ${COMPANY_ID}
+            and r.id = (select id from import_runs where company_id = ${COMPANY_ID} order by created_at desc limit 1)`,
+        [COMPANY],
+      )
+    ).map((r) => r.p);
+  await toColumnStep(page, codes.slice(0, ROWS), ["Giá chào"]);
+  await toPreview(page);
+  await apply(page);
+  await expect(page.locator('[data-state="xong"]')).toBeVisible({ timeout: 180_000 });
+  expect((await prices()).filter(Boolean), "the first file writes its prices").toHaveLength(ROWS);
+
+  await toColumnStep(page, codes.slice(ROWS), ["Giá chào"]);
+  const price = page.getByRole("combobox", {
+    name: `${M.heads[1]}: ${label(TARGET_CONCEPT["Listing.listPrice"])}`,
+  });
+  await expect(price).toContainText("Giá chào");
+  await price.click();
+  await page.getByRole("option", { name: M.noColumn }).click();
+  await expect(waitingLine(page, "Giá chào"), "the column taken out does not wait").toBeVisible();
+  await togetherButton(page, "bo-ca").click();
+  await expect(waitingLines(page)).toHaveCount(0);
+  // The keyboard and the mouse both find it again: dropped is not forgotten.
+  await expect(page.locator('[data-slot="cot-da-bo"]')).toContainText(H.askAgain("Giá chào"));
+  await expect(price, "the column went back to the price").toContainText(M.noColumn);
+  await toPreview(page);
+  await apply(page);
+  await expect(page.locator('[data-state="xong"]')).toBeVisible({ timeout: 180_000 });
+  expect(await prices(), "prices of a column the person dropped").toEqual(
+    Array.from({ length: ROWS }, () => null),
+  );
+});
+
 test("anh cot la: the pictures of the ui-check", async ({ page }) => {
-  test.skip(!process.env["COT_LA_ANH"], "pictures are taken once, by rang/chay.sh anh");
+  test.skip(!SHOTS, "pictures are taken once, by rang/chay.sh anh");
   const width = computer();
   const scheme = width === "1440" ? "light" : "dark";
   const snap = async (name: string) => {
     await toScheme(page, scheme);
-    mkdirSync(SHOTS, { recursive: true });
+    mkdirSync(SHOTS!, { recursive: true });
     const said = scheme === "light" ? "sang" : "toi";
-    await chupAnh(page, { path: join(SHOTS, `${name}-${width}-${said}.png`), fullPage: true });
+    await chupAnh(page, { path: join(SHOTS!, `${name}-${width}-${said}.png`), fullPage: true });
   };
   await makeWorld();
   await freshCompany();
@@ -347,4 +390,9 @@ test("anh cot la: the pictures of the ui-check", async ({ page }) => {
   await togetherButton(page, "giu-ca").click();
   await expect(alert(page)).toBeVisible();
   await snap("vuot-tran");
+  await freshCompany(FIELD_LIMIT);
+  await toColumnStep(page, codes, ["Giá chào", "Lời dặn", "Ý kiến"]);
+  await togetherButton(page, "giu-ca").click();
+  await expect(alert(page)).toHaveText(H.full(false));
+  await snap("du-20-truong");
 });

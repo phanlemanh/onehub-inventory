@@ -52,6 +52,10 @@ Mỗi ca của vòng 4 NT-U chạy với ô là số máy, họ tên, một tên
 
 Không đổi quyền hay đường vào của vai nào, không màn mới.
 
+| Màn | Đầu chủ | Đầu khách | Trưởng nhóm | Quản trị sàn |
+| --- | --- | --- | --- | --- |
+| nhap-tep | được — giữ hay bỏ cột lạ | chặn — không có mục Nạp tệp | được — giữ hay bỏ cột lạ | chặn — không có mục Nạp tệp |
+
 ## Out of scope
 
 - Dọn trường riêng đã có từ trước hàng này.

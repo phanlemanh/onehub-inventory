@@ -72,7 +72,7 @@ nhiêu căn, sàn học được gì từ lựa chọn của người, ô nào g
 - Mỗi ô giữ chữ gốc (`kept`) mang `row`, `header`, `raw` (chữ như trong tệp), `why` (lý do giữ) và, khi màn xem trước
   đã hiện một giá trị cho ô ấy, `value` (giá trị máy đọc ra hay đáp án người gõ), để không mất điều màn đã hứa.
 - Giá trị người chọn cho một ô của trường chọn-một mới tạo khi nhập được ghi lên căn dù người không bấm «nhớ».
-- Bước Ghép cột đi theo trường chuẩn (hàng NT-B): mỗi trường sản phẩm cần biết một dòng, cột lạ gom về trường riêng.
+- Bước Ghép cột đi theo trường chuẩn (hàng NT-B): mỗi trường sản phẩm cần biết một dòng, cột lạ chờ người giữ hay bỏ.
   Máy tự quyết khi tên cột gợi ý và giá trị ô cùng chỉ một trường; chỉ hỏi người khi hai nguồn lệch.
 - Mẫu nhập khớp một phần: tệp có ít nhất một nửa tên cột trùng mẫu cũ thì các cột trùng lấy theo mẫu, cột đổi tên đi
   qua luật thường; lần áp sau ghi mẫu mới cho dòng tiêu đề mới.
@@ -80,7 +80,14 @@ nhiêu căn, sàn học được gì từ lựa chọn của người, ô nào g
   «tên lấy từ trang …». Trang khác số cột thì không mượn.
 - Mã căn ghép từ ba cột Toà · Tầng · Căn khi tệp không có cột mã căn: chỉ nhận khi đúng một dạng mã của danh mục chung
   đọc lại được cả ba phần trên mười dòng đầu; không thì hỏi người chọn cột mã căn.
-- Quá 20 trường riêng (ADR-0018): cột vượt trần giữ chữ gốc ở mọi dòng (`kept`, lý do `field-overflow`).
+- Cột không vào trường chuẩn nào thì chờ, chưa thành trường riêng (hàng `nap-tep-cot-la-cho-bam-giu`,
+  `src/modules/imports/held-columns.ts`): người nạp bấm giữ hay bỏ từng cột hoặc cả nhóm, còn cột chờ thì cửa mở lần nhập
+  từ chối. Cột trông như của người (theo tên hoặc theo ô) được hỏi riêng. Cột trùng tên trường sàn đã có vào thẳng trường
+  ấy, trừ khi trong ô có số máy hay email mà tên trường không nói tới. Lần nhập mở ở mã cũ, chưa có dấu bấm giữ
+  (`pressed`), thì gói sau bị trả 409 như bảng đã đổi.
+- Quá 20 trường riêng (ADR-0018): cột vượt trần cũng chờ; màn nói còn chỗ cho mấy trường và phải bỏ ít nhất mấy cột. Lần
+  nhập trước hàng này giữ chữ gốc của cột vượt trần ở `kept`, lý do `field-overflow`; lý do ấy nay chỉ còn ở bản ghi cũ.
+- Mọi chữ của ô ghi vào trường riêng, ghi chú hay `kept` đi qua một cửa, `cellOut` (`src/modules/imports/cell-out.ts`).
 - Cửa nhập từ chối (422 `owner-column`) mọi lời gửi đưa cột chủ nhà vào bất kỳ trường nào, chuẩn hay riêng.
 - Giá viết số trần (hàng NT-C): trên nửa số ô của cột giá là số từ 1 tới 100 thì các số ấy đọc là tỷ; số trần khác dưới
   một triệu thì hỏi người. Máy xét trên cả tệp và ghim vào cột lúc mở, nên lô sau đọc giống lô đầu
@@ -138,6 +145,9 @@ nhiêu căn, sàn học được gì từ lựa chọn của người, ô nào g
   chứa chữ của số máy («Officetel», «Stella», «USDT», «HSĐT»), trừ khi tên cột có chữ chỉ chủ ở bất cứ đâu hoặc có chữ chỉ
   người khác đứng sát từ ấy (`src/modules/imports/targets.ts`); và 52 tên cột thường viết đúng dấu dưới một ô gộp, có
   hay không kèm đơn vị đo («Montela · Giá bán (tỷ)», `src/modules/imports/standard-columns.ts`).
+  Luật này chỉ đọc tên cột, không đọc ô, nên không nhận ra hết cột về chủ nhà: «Người bán», «Email chủ», «CCCD chủ» hay
+  «Chủ Trung» không bị nó chặn. Các cột ấy chờ người theo `unknown-column-waits`, và vào sàn khi người nạp bấm giữ.
+- `unknown-column-waits` (hàng nap-tep-cot-la-cho-bam-giu): không trường riêng nào sinh ra từ tệp khi chưa có người bấm giữ.
 - Tên cột gửi đi qua luật che tên; riêng một từ thường của tiêu đề đứng sau kính ngữ thì giữ nguyên chữ, như «Ghi chú /
   Note» (`HEADER_PLAIN_WORDS` trong `src/modules/imports/known-words.ts`). Ngoại lệ chỉ ở tên cột, không bao giờ ở ô:
   `redactCell` che như trước (Hỏi-3 của hàng NT-K2).
@@ -214,3 +224,5 @@ qua cửa server của `src/modules/listings/`; phần học qua `src/modules/co
 - 2026-12-26 — Hàng `gia-chua-ro-don-vi` (`_acceptance/gia-chua-ro-don-vi/`): ô có cả dấu chấm lẫn dấu phẩy luôn được hỏi; số
   viết một nhóm ba chữ số sau dấu phẩy mà chưa ai nói đơn vị thì hỏi như viết chấm; các số nhỏ của một cột giá hỏi một câu
   chung, trả lời một lần cho cả cột.
+- 2026-12-31 — Hàng `nap-tep-cot-la-cho-bam-giu` (`_acceptance/nap-tep-cot-la-cho-bam-giu/`): cột lạ chờ người bấm giữ hay
+  bỏ, thay cho tự thành trường riêng; cột có tên mà số tăng đều thôi tự bỏ, trừ tên nói là số thứ tự.

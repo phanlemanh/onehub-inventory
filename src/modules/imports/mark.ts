@@ -414,11 +414,14 @@ function guessUnknown(out: ColumnMatch[], read: Reading): void {
     Object.assign(c, { target: { standard: measure }, mark: "fixed", why: "value-guess" });
   }
   for (const c of out) {
-    if (c.why === "returned") {
-      // The person said it is no standard field: a field the company has under its name, else the kind of its values.
+    if (c.why === "returned" || c.why === "target-retired") {
+      // The person said it is no standard field, or the field it went into is no longer in use: a field the company has
+      // under its name, else the kind of its values.
       const own = layer.fields.find((f) => fold(f.name) === fold(c.header));
       const g = guessColumn(cellsOf(c), { ...contextOf(c), taken: new Set(STANDARD_TARGETS) });
-      hold(c, { why: "returned", field: own ? { custom: own.code } : fieldOf(g) }, read);
+      if (c.why === "target-retired" && (g.kind === "empty" || g.kind === "sequence"))
+        Object.assign(c, { target: { skip: true }, mark: "keep", why: DROPPED_WHY[g.kind] });
+      else hold(c, { why: c.why, field: own ? { custom: own.code } : fieldOf(g) }, read);
       continue;
     }
     if (c.target && "custom" in c.target && c.why !== "chosen") {
@@ -510,6 +513,13 @@ function composeCode(out: ColumnMatch[], read: Reading): void {
 /** Headers of a stack column when no unit code column is found by name. */
 const STACK_HEADERS = new Set(["can", "so can", "truc", "truc can"]);
 
+/** Whether a new field asked for has the name of the company's own field a column is remembered for. */
+function asksForField(asked: Target, remembered: Target, layer: LayerView): boolean {
+  if (!("newField" in asked) || !("custom" in remembered)) return false;
+  const own = layer.fields.find((f) => f.code === remembered.custom);
+  return own !== undefined && fold(own.name) === fold(asked.newField.name);
+}
+
 /** The label a header would need to be read as a standard target: the company's own one, else the preferred one. */
 function labelFor(target: StandardTarget, layer: LayerView): string {
   const concept = TARGET_CONCEPT[target];
@@ -597,9 +607,14 @@ export function matchColumns(
     const fromT = templateColumn(index);
     if (fromT) {
       const t = fromTemplate(fromT, layer);
-      // A person's «Giữ» or «Bỏ cột» stands over what the company remembers of a column that is no standard field.
-      if (t && ("standard" in t || !chosen))
+      // A press stands over the company's memory: of a column remembered for no standard field always, of one remembered
+      // for a standard field once the person took it out of there. A choice sent without that leaves the memory standing.
+      const isTakenOut = choices.returned?.includes(index) ?? false;
+      if (t && (!chosen || ("standard" in t && !isTakenOut)))
         return { index, header, target: t, mark: "keep", why: "template", learnLabel: null };
+      // «Giữ» sent before another import made that very field goes into it, not to a second one. It is still a press.
+      if (t && chosen && asksForField(chosen.target, t, layer))
+        return { index, header, target: t, mark: "fixed", why: "chosen", learnLabel: null };
       if (!chosen)
         return {
           index,

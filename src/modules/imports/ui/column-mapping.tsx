@@ -4,7 +4,7 @@
 // Columns no standard field takes wait in a block of their own (held-columns-block.tsx) and are bundled below as the
 // company's custom fields once a person kept them; owner and running-number columns are bundled apart and never
 // imported. Every row reads the server's marks: the screen decides nothing itself, and never answers for the person.
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Badge } from "@/components/reui/badge";
 import { Button } from "@/components/ui/button";
@@ -80,7 +80,6 @@ function howOf(c: ColumnMatch): { tag: Tag; source: string; why: string } {
 /** Why a column waits for the person in a row of its own: what happened and what is left to do (design/language.md §5). */
 function whyStuck(c: ColumnMatch): string {
   if (c.why === "owner-column") return M.ownerBlocked;
-  if (c.why === "target-retired") return M.retired;
   if (c.why === "same-target")
     return c.problems?.includes("field-limit") ? M.sharedFieldFull : M.sharedField;
   if (c.why !== "field-refused") return M.unsure;
@@ -223,12 +222,16 @@ export function ColumnMapping({
     const left = Object.entries({ ...choices.columns, ...patch }).filter(
       ([index]) => !returned.includes(Number(index)),
     );
+    // One answered with something else is taken out too, or the company's memory would put it back.
+    const moved = columns.filter((c) => {
+      const next = patch[c.index]?.target;
+      return !!next && !!c.target && "standard" in c.target && !sameTarget(next, c.target);
+    });
+    const out = [...returned, ...moved.map((c) => c.index)];
     choose({
       ...choices,
       columns: Object.fromEntries(left),
-      ...(returned.length > 0
-        ? { returned: [...new Set([...(choices.returned ?? []), ...returned])] }
-        : {}),
+      ...(out.length > 0 ? { returned: [...new Set([...(choices.returned ?? []), ...out])] } : {}),
     });
   };
   const asCustom = (c: ColumnMatch): Target => ({
@@ -239,10 +242,17 @@ export function ColumnMapping({
     (c) => c.why === "owner-column" || c.why === "sequence" || c.why === "empty-column",
   );
   const owners = bundled.filter((c) => c.why === "owner-column");
-  const sequences = bundled.filter((c) => c.why === "sequence");
-  const empties = bundled.filter((c) => c.why === "empty-column");
+  const sequences = bundled.filter((c) => c.why !== "owner-column");
   // An answer leaves the block at once; the preview it starts confirms it.
   const held = columns.filter((c) => isHeld(c) && !choices.columns[c.index]);
+  // «hỏi lại» goes with its answer, and the column comes back with the next preview: the keyboard goes to it then.
+  const askedAgain = useRef<number | null>(null);
+  useEffect(() => {
+    const index = askedAgain.current;
+    if (index === null || !held.some((c) => c.index === index)) return;
+    askedAgain.current = null;
+    if (document.activeElement === document.body) refocus(index);
+  });
   const isNew = (t: Target | null | undefined) => !!t && "newField" in t;
   const keptNew = columns.filter((c) => isNew(c.target) && !stuckInField(c));
   const answering = columns.filter((c) => isHeld(c) && isNew(choices.columns[c.index]?.target));
@@ -294,9 +304,7 @@ export function ColumnMapping({
   };
 
   // Row NT-B, S4-r1 t5: columns no row above takes, which would otherwise wait with no control to answer them.
-  const unsure = columns.filter(
-    (c) => !c.target && c.mark !== "block" && (c.why === "unknown" || c.why === "target-retired"),
-  );
+  const unsure = columns.filter((c) => !c.target && c.mark !== "block" && c.why === "unknown");
   const ownerBlocked = columns.filter((c) => c.why === "owner-column" && c.mark === "block");
 
   const unitBlocked = !columns.some((c) => isStandard(c, "unitCode"));
@@ -641,8 +649,10 @@ export function ColumnMapping({
               key={c.index}
               size="sm"
               variant="outline"
-              aria-label={H.askAgainOf(c.header.trim() || ownFieldName(c))}
-              onClick={() => setColumns({}, [c.index])}
+              onClick={() => {
+                askedAgain.current = c.index;
+                setColumns({}, [c.index]);
+              }}
             >
               {H.askAgain(c.header.trim() || ownFieldName(c))}
             </Button>
@@ -717,7 +727,7 @@ export function ColumnMapping({
         <Folded
           open={open.owner}
           onToggle={() => setOpen({ ...open, owner: !open.owner })}
-          head={M.ownerHead(owners.length, sequences.length, empties.length)}
+          head={M.ownerHead(owners.length, sequences.length)}
           hint={M.ownerHint}
         >
           {owners.length > 0 ? (
@@ -725,7 +735,7 @@ export function ColumnMapping({
               {owners.map((c) => c.header).join(" · ")} — {M.ownerLine}
             </p>
           ) : null}
-          {[...sequences, ...empties].map((c) => (
+          {sequences.map((c) => (
             <p key={c.index}>
               {c.header || `Cột ${c.index + 1}`} ({examples(c.index)}) —{" "}
               {c.why === "sequence" ? M.seqLine : M.emptyLine}

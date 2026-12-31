@@ -383,9 +383,8 @@ export function ImportWizard({
   const skipped = choices.skipRows ?? [];
   // A column that waits blocks every cell of it: it is one thing to answer, not one for each row.
   const waiting = heldGroups(marked?.columns ?? []);
-  // «Áp» names the columns asked alone, and the last one of the others when it is by itself.
-  const named =
-    waiting.together.length === 1 ? [...waiting.alone, ...waiting.together] : waiting.alone;
+  // «Áp» names every one of them, in the order the step asks about them.
+  const named = [...waiting.alone, ...waiting.together];
   const heldAt = new Set((marked?.columns ?? []).flatMap((c) => (isHeld(c) ? [c.index] : [])));
   // The columns that wait are counted by their presses, not once each: one press answers every column of the last group.
   const asks =
@@ -402,10 +401,7 @@ export function ImportWizard({
   const applyBlocked =
     marked && !marked.canApply
       ? heldAt.size > 0
-        ? HELD_COPY.first(
-            named.map((c) => c.header.trim() || ownFieldName(c)),
-            heldAt.size - named.length,
-          )
+        ? HELD_COPY.first(named.map((c) => c.header.trim() || ownFieldName(c)))
         : stuck.length > 0
           ? C.columnsFirst(stuck.map((c) => c.header.trim() || `Cột ${c.index + 1}`))
           : blocks > 0

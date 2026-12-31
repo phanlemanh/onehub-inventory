@@ -47,6 +47,8 @@ export function HeldColumnsBlock({
   const { alone, together } = heldGroups(held);
   const makesField = (c: ColumnMatch) => !!c.proposed && "newField" in c.proposed;
   const over = together.filter(makesField).length - room;
+  // No button is greyed (design/behaviors.md): what would refuse the press is said beside it, before it.
+  const isFullForAlone = over <= 0 && room <= 0 && alone.some(makesField);
   const nameOf = (c: ColumnMatch) => c.header.trim() || ownFieldName(c);
   // The answered row leaves the block: the keyboard goes on to the next question, or stays on the block.
   const answer = (
@@ -76,6 +78,7 @@ export function HeldColumnsBlock({
         {H.into(heldFieldName(c.proposed!, names), "custom" in c.proposed!)}
         {"newField" in c.proposed! ? ` · ${M.kinds[c.proposed.newField.kind]}` : null}
         {c.why === "code-part" ? <span className="block">{H.codePart}</span> : null}
+        {c.why === "target-retired" ? <span className="block">{M.retired}</span> : null}
       </span>
       <span className="min-w-0 font-mono text-xs text-muted-foreground wrap-break-word">
         {examples(c.index)}
@@ -144,8 +147,12 @@ export function HeldColumnsBlock({
           </span>,
         ),
       )}
-      {refused && room <= 0 && together.length === 0 && alone.length > 0 ? (
-        <p role="alert" data-slot="vuot-tran" className="border-t px-3 py-2.5 text-destructive">
+      {isFullForAlone ? (
+        <p
+          role={refused ? "alert" : undefined}
+          data-slot="vuot-tran"
+          className={`border-t px-3 py-2.5 ${refused ? "text-destructive" : "bg-warning/10"}`}
+        >
           {H.full(kept > 0)}
         </p>
       ) : null}

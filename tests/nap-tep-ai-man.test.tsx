@@ -506,7 +506,7 @@ describe("nap-tep-ai-man (E3)", () => {
     );
     await waitFor(() => expect(fold(M.customHint).getAttribute("aria-expanded")).toBe("true"));
     const custom = fold(M.customHint);
-    expect(fold(M.ownerHead(0, 0, 1))).toBeTruthy();
+    expect(fold(M.ownerHead(0, 1))).toBeTruthy();
     for (const other of folds().filter((b) => b !== custom))
       expect(other.getAttribute("aria-expanded")).toBe("false");
     // It opened by itself, and the person can still shut it.

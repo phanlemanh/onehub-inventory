@@ -28,6 +28,7 @@ Không màn mới, không đổi lối đi. Khối «N cột chưa vào sàn» n
 | Còn cột chờ | Tên cột, trường sẽ vào, ví dụ; cột của người có lý do và hai nút riêng; nhóm còn lại một nút giữ, một nút bỏ |
 | Vượt trần 20 | Còn chỗ cho mấy, phải bỏ ít nhất mấy; nút giữ cả nhóm chưa nhận; mỗi cột có nút giữ riêng |
 | Đã trả lời hết | «Cột nào cũng đã có câu trả lời»; cột đã bỏ nằm ở một dòng, bấm để hỏi lại |
-| Bấm Áp khi còn chờ | Câu báo gọi tên cột hỏi riêng và đếm cột khác |
+| Cột từng vào một trường riêng đã ngừng dùng | Nằm trong khối chờ, nói cột từng vào trường đã bỏ |
+| Bấm Áp khi còn chờ | Câu báo gọi tên mọi cột còn chờ; cột trùng tên gọi một lần kèm số |
 
-Trả lời xong một câu thì tiêu điểm bàn phím sang câu kế; hết câu thì ở lại khối.
+Trả lời xong một câu thì tiêu điểm bàn phím sang câu kế; hết câu thì ở lại khối. Bấm «hỏi lại» thì tiêu điểm tới dòng của cột vừa trở lại khối.

@@ -16,6 +16,7 @@ import {
   type LayerView,
   type Target,
 } from "@/modules/imports";
+import { pasteTable } from "@/modules/imports/ui/paste-add-plan";
 
 const EMPTY: LayerView = { labels: [], fields: [], aliases: [], templates: [] };
 const field = (code: string, name: string) => ({ code, name, kind: "text" as const, options: [] });
@@ -41,6 +42,8 @@ const second = (t: { headers: string[]; rows: string[][] }, layer?: LayerView, c
   marked(t, layer, choices).columns[1]!;
 const keep = (c: ColumnMatch): Choices => chosen(c.index, c.proposed!);
 
+/** The unit code, as a template of the company writes it down. */
+const CODE = { standard: "Unit.unitNumber" };
 const PHONES = ["0900 000 001", "0900 000 002", "0900 000 003"];
 const NAMES = ["Nguyễn Văn Mẫu", "Trần Thị Thử", "Lê Văn Mẫu"];
 const BARE = ["Mẫu", "Thử", "Lan"];
@@ -93,7 +96,7 @@ describe("a column nobody answered makes no field and keeps no cell (AC-1)", () 
     const m = marked(table("Ghi chép", BARE), withFields(FIELD_LIMIT));
     expect(isHeld(m.columns[1]!)).toBe(true);
     expect(m.customFields.room).toBe(0);
-    expect(m.keptCount).toBe(0);
+    expect(m.keptCount, "cells kept while the column waits").toBe(0);
     expect(marked(table("Ghi chép", BARE), withFields(18)).customFields.room).toBe(2);
   });
 
@@ -139,7 +142,7 @@ describe("a column taken out of a standard field waits again (AC-1)", () => {
   it("no field comes of it before the press", () => {
     expect(isHeld(second(t))).toBe(false);
     const c = second(t, EMPTY, { ...NO_CHOICES, returned: [1] });
-    expect(isHeld(c)).toBe(true);
+    expect(isHeld(c), "the column taken out waits").toBe(true);
     expect(c.proposed && "newField" in c.proposed).toBe(true);
   });
   it("the person's answer stands over the return", () => {
@@ -227,22 +230,118 @@ describe("the answers are remembered (AC-6)", () => {
     ...EMPTY,
     // Another name than the header: what is remembered is the pair, not the name.
     fields: [field("nh", "Nơi vay")],
-    templates: [
-      { id: "m", signature: ["ma can", "ngan hang"], columns: [{ standard: "unitCode" }, column] },
-    ],
+    templates: [{ id: "m", signature: ["ma can", "ngan hang"], columns: [CODE, column] }],
   });
   it("a kept column goes to the field chosen for it, a dropped one stays out", () => {
     expect(second(t, remembered({ custom: "nh" }))).toMatchObject({ target: { custom: "nh" } });
     expect(second(t, remembered({ skip: true })).target).toEqual({ skip: true });
     expect(marked(t, remembered({ custom: "nh" })).customFields.names).toEqual({ nh: "Nơi vay" });
   });
+  it("the same «Giữ» sent again after the import made its field goes to that field, not to a second one", () => {
+    // Two tabs with one file: the second one applies after the first has made the field.
+    const asked: Target = { newField: { name: "Nơi vay", kind: "text", options: [] } };
+    const c = second(t, remembered({ custom: "nh" }), chosen(1, asked));
+    expect(c, "the field made by the first import").toMatchObject({ target: { custom: "nh" } });
+    // Control: another name is another field, as the person asked.
+    const other: Target = { newField: { name: "Bên cho vay", kind: "text", options: [] } };
+    expect(second(t, remembered({ custom: "nh" }), chosen(1, other)).target).toEqual(other);
+  });
   it("a remembered answer can be asked again and changed", () => {
     const layer = remembered({ skip: true });
     const again = second(t, layer, { ...NO_CHOICES, returned: [1] });
     expect(isHeld(again)).toBe(true);
-    expect(second(t, layer, keep(again)).target).toEqual(again.proposed);
+    const kept = second(t, layer, keep(again)).target;
+    expect(kept, "the template over the person").toEqual(again.proposed);
     expect(second(t, remembered({ custom: "nh" }), chosen(1, { skip: true })).target).toEqual({
       skip: true,
+    });
+  });
+});
+
+describe("a press stands over what the company remembers (AC-1, AC-2)", () => {
+  const t = table("Giá", ["3 tỷ", "4 tỷ", "5 tỷ"]);
+  const layer: LayerView = {
+    ...EMPTY,
+    templates: [
+      {
+        id: "m",
+        signature: ["ma can", "gia"],
+        columns: [CODE, { standard: "Listing.listPrice" }],
+      },
+    ],
+  };
+  const out: Choices = { ...NO_CHOICES, returned: [1] };
+
+  it("control: nobody answered, and the column goes where it went before", () => {
+    expect(second(t, layer)).toMatchObject({
+      target: { standard: "Listing.listPrice" },
+      why: "template",
+    });
+  });
+  it("a remembered column taken out of its standard field is dropped by «Bỏ cột»", () => {
+    expect(isHeld(second(t, layer, out)), "the column taken out waits").toBe(true);
+    const dropped = second(t, layer, { ...out, columns: { 1: { target: { skip: true } } } });
+    expect(dropped.target, "the column went back to the price").toEqual({ skip: true });
+  });
+  it("and is kept by «Giữ» in the field its row named", () => {
+    const { proposed } = second(t, layer, out);
+    const kept = second(t, layer, { ...out, columns: { 1: { target: proposed! } } });
+    expect(kept.target, "the column went back to the price").toEqual(proposed);
+  });
+  it("another standard field chosen for it is the one it goes into", () => {
+    const area: Target = { standard: "Unit.livingArea" };
+    expect(second(t, layer, { ...chosen(1, area), returned: [1] }).target).toEqual(area);
+  });
+});
+
+describe("two tabs with one file: the second «Giữ» answers the column too (AC-2, AC-10)", () => {
+  it("a column of phones kept in both tabs does not wait again after the first import", () => {
+    const t = table("Ghi nhanh", PHONES);
+    const asked = second(t);
+    expect(asked.sign).toBe("cells");
+    const after: LayerView = {
+      ...EMPTY,
+      fields: [field("gn", "Ghi nhanh")],
+      templates: [
+        {
+          id: "m",
+          signature: ["ma can", "ghi nhanh"],
+          columns: [CODE, { custom: "gn" }],
+        },
+      ],
+    };
+    // Control: without the press it is asked, for a phone goes into a field whose name says no such thing.
+    expect(isHeld(second(t, after))).toBe(true);
+    const again = second(t, after, keep(asked));
+    expect(isHeld(again), "a column already answered waits again").toBe(false);
+    expect(again).toMatchObject({ target: { custom: "gn" }, mark: "fixed" });
+  });
+});
+
+describe("a column remembered for a field no longer in use waits (AC-1, AC-4)", () => {
+  const retired = (header: string): LayerView => ({
+    ...EMPTY,
+    templates: [
+      {
+        id: "m",
+        signature: ["ma can", header],
+        columns: [CODE, { custom: "da-ngung" }],
+      },
+    ],
+  });
+  it("nothing of it is kept, and it still says why it is asked", () => {
+    const t = table("Người bán", PHONES);
+    const m = marked(t, retired("nguoi ban"));
+    expect(keptCellsOf(m, t.rows), "cells kept while the column waits").toHaveLength(0);
+    expect(m.columns[1]).toMatchObject({ mark: "block", target: null, why: "target-retired" });
+    expect(isHeld(m.columns[1]!)).toBe(true);
+    const kept = second(t, retired("nguoi ban"), keep(m.columns[1]!));
+    expect(kept.target).toEqual(m.columns[1]!.proposed);
+  });
+  it("an empty one is left out without a question", () => {
+    expect(second(table("Người bán", ["", "", ""]), retired("nguoi ban"))).toMatchObject({
+      target: { skip: true },
+      why: "empty-column",
     });
   });
 });
@@ -269,19 +368,42 @@ describe("a column named as a field the company has (AC-10)", () => {
   it.each([["gọi 0900 000 001"], ["mau@example.com"]])("waits when a cell holds «%s»", (cell) => {
     const t = table("Ghi chú", [cell, "x", "y"]);
     const c = second(t, layer);
-    expect(c).toMatchObject({ mark: "block", sign: "stray", proposed: { custom: "gc" } });
+    expect(c, "a cell of a person went into the field unasked").toMatchObject({
+      mark: "block",
+      sign: "stray",
+      proposed: { custom: "gc" },
+    });
     expect(marked(t, layer, keep(c)).columns[1]).toMatchObject({ target: { custom: "gc" } });
-    expect(marked(t, layer, keep(c)).canApply || true).toBe(true);
+    expect(marked(t, layer, keep(c)).canApply).toBe(true);
   });
   it("does not wait when the field's name says such a thing", () => {
     expect(second(table("Hotline", PHONES), layer)).toMatchObject({ target: { custom: "lh" } });
   });
 });
 
+describe("a block pasted into the grid (AC-8)", () => {
+  it("makes no field and leaves nothing waiting: a grid column goes to its own field or is dropped", () => {
+    const plan = pasteTable(
+      [
+        { field: "Listing.unitNumber", header: "Mã căn" },
+        { field: "custom:gc", header: "Ghi chú", custom: "gc" },
+        { field: "Listing.unknown", header: "Người bán" },
+      ],
+      BARE.map((b, i) => [`S1.02-0${i + 1}`, `dặn ${i}`, b]),
+    );
+    const m = marked(plan, { ...EMPTY, fields: [field("gc", "Ghi chú")] }, plan.choices);
+    expect(m.columns.slice(1).map((c) => c.target)).toEqual([{ custom: "gc" }, { skip: true }]);
+    expect(m.columns.some(isHeld)).toBe(false);
+    expect(keptCellsOf(m, plan.rows)).toEqual([]);
+    // Control: the same three columns in a file, with no choice sent, do wait.
+    expect(marked(plan, EMPTY).columns.slice(1).every(isHeld)).toBe(true);
+  });
+});
+
 describe("no cell of a person becomes a choice (AC-11)", () => {
   const cells = ["Nguyễn Văn Mẫu", "Trần Thị Thử", "Nguyễn Văn Mẫu", "Trần Thị Thử"];
   it("the field offered is a text field", () => {
-    expect(second(table("Phụ trách", cells)).proposed).toEqual({
+    expect(second(table("Phụ trách", cells)).proposed, "names offered as choices").toEqual({
       newField: { name: "Phụ trách", kind: "text", options: [] },
     });
   });
@@ -289,7 +411,8 @@ describe("no cell of a person becomes a choice (AC-11)", () => {
     const sent: Target = {
       newField: { name: "Phụ trách", kind: "single_select", options: [cells[0]!, cells[1]!] },
     };
-    expect(second(table("Phụ trách", cells), EMPTY, chosen(1, sent)).target).toEqual({
+    const c = second(table("Phụ trách", cells), EMPTY, chosen(1, sent));
+    expect(c.target, "names sent as choices").toEqual({
       newField: { name: "Phụ trách", kind: "text", options: [] },
     });
   });

@@ -15,6 +15,7 @@ const HELD = `${I}/held-columns.ts`;
 const GUESS = `${I}/guess.ts`;
 const STORE = `${I}/store.ts`;
 const WIZARD = `${I}/ui/import-wizard.tsx`;
+const MAPPING = `${I}/ui/column-mapping.tsx`;
 const BLOCK = `${I}/ui/held-columns-block.tsx`;
 const WAITS = '    target: null,\n    mark: "block",\n    why: as.why,\n';
 
@@ -29,16 +30,22 @@ const doors = ["npx", "vitest", "run", "-c", "vitest.db.config.ts", "tests/db/na
 const BREAKS = [
   ["don-vi", "a column nobody answered becomes a field", ["AssertionError: fields nobody pressed for: expected ["], [[MARK, WAITS, '    target: proposed,\n    mark: "fixed",\n    why: as.why,\n']], samples],
   ["don-vi", "a waiting column only asks, and the file may be applied", ["AssertionError: cells kept while the column waits: expected 3 to be +0"], [[MARK, WAITS, '    target: null,\n    mark: "ask",\n    why: as.why,\n']], rules],
-  ["don-vi", "a column taken out of a standard field counts as kept", ["AssertionError: the column taken out waits: expected false to be true"], [[MARK, '      hold(c, { why: "returned", field: own ? { custom: own.code } : fieldOf(g) }, read);\n', '      Object.assign(c, { target: own ? { custom: own.code } : { newField: { name: ownFieldName(c), ...fieldOf(g) } }, mark: "fixed" });\n']], rules],
+  ["don-vi", "a column taken out of a standard field counts as kept", ["AssertionError: the column taken out waits: expected false to be true"], [[MARK, '      else hold(c, { why: c.why, field: own ? { custom: own.code } : fieldOf(g) }, read);\n', '      else Object.assign(c, { target: own ? { custom: own.code } : { newField: { name: ownFieldName(c), ...fieldOf(g) } }, mark: "fixed" });\n']], rules],
   ["don-vi", "no column looks like a person's", ["AssertionError: expected undefined to be 'name'", "AssertionError: expected undefined to be 'cells'"], [[HELD, "export function personSign(header: string, cells: readonly string[]): HeldSign | undefined {\n", "export function personSign(header: string, cells: readonly string[]): HeldSign | undefined {\n  if (header || cells) return undefined;\n"]], rules],
   ["don-vi", "a phone goes into the company's field unasked", ["AssertionError: a cell of a person went into the field unasked: expected"], [[HELD, "  if (SAYS_CONTACT.test(name)) return false;\n", "  if (name) return false;\n"]], rules],
   ["don-vi", "a named column that counts up is dropped", ["AssertionError: expected 'sequence' not to be 'sequence'"], [[GUESS, '(ctx.header ?? "").trim() === ""))', "true))"]], rules],
   ["don-vi", "a person's cells become choices", ["AssertionError: names offered as choices: expected"], [[GUESS, "  ![...new Set(cells)].some(holdsPersonalData);", "  cells.length > 0;"]], rules],
   ["don-vi", "a list sent for a person's cells stands", ["AssertionError: names sent as choices: expected"], [[MARK, '  return draft.kind === "single_select" && cells && [...new Set(cells)].some(holdsPersonalData)', '  return draft.kind === "single_select" && cells && cells.length < 0']], rules],
-  ["don-vi", "the template speaks over the person", ["AssertionError: the template over the person: expected"], [[MARK, 'if (t && ("standard" in t || !chosen))', "if (t)"]], rules],
+  ["don-vi", "the template speaks over the person", ["AssertionError: the template over the person: expected"], [[MARK, 'if (t && (!chosen || ("standard" in t && !isTakenOut)))', "if (t)"]], rules],
+  ["don-vi", "the same press sent again asks for a second field", ["AssertionError: the field made by the first import: expected"], [[MARK, "if (t && chosen && asksForField(chosen.target, t, layer))", "if (t && chosen && !index)"]], rules],
+  ["don-vi", "the company's memory takes back a column taken out", ["AssertionError: the column went back to the price: expected"], [[MARK, '("standard" in t && !isTakenOut)', '"standard" in t']], rules],
+  ["don-vi", "the screen does not say the column was taken out", ["AssertionError: a column moved to another field is not said to be taken out: expected"], [[MAPPING, "const out = [...returned, ...moved.map((c) => c.index)];", "const out = [...returned];"]], screen],
+  ["don-vi", "a press sent again is no press", ["AssertionError: a column already answered waits again: expected true to be false"], [[MARK, 'target: t, mark: "fixed", why: "chosen", learnLabel: null };\n', 'target: t, mark: "keep", why: "template", learnLabel: null };\n']], rules],
+  ["don-vi", "a column of a field no longer in use only asks", ["AssertionError: cells kept while the column waits: expected ["], [[MARK, 'if (c.why === "returned" || c.why === "target-retired") {', 'if (c.why === "returned") {']], rules],
   ["don-vi", "the button counts a waiting column twice", ["TestingLibraryElementError: Unable to find an accessible element with the role \"button\" and name \"Tiếp (4)\""], [[WIZARD, 'marked?.questions.filter((q) => q.kind !== "column" || !heldAt.has(q.column)).length ?? 0', "marked?.questions.length ?? 0"]], screen],
   ["don-vi", "the blocks are counted by the cell", ["AssertionError: blocks counted: expected"], [[WIZARD, "(marked?.counts.block ?? 0) - heldCells + heldAt.size", "marked?.counts.block ?? 0"]], screen],
-  ["don-vi", "«Áp» does not name the columns that wait", ["AssertionError: expected 'Còn 3 chỗ chặn"], [[WIZARD, "      ? heldAt.size > 0\n", "      ? heldAt.size < 0\n"]], screen],
+  ["don-vi", "«Áp» does not name the columns that wait", ["AssertionError: every waiting column by name: expected 'Còn 3 chỗ chặn"], [[WIZARD, "      ? heldAt.size > 0\n", "      ? heldAt.size < 0\n"]], screen],
+  ["don-vi", "«Áp» names only the columns asked alone", ["AssertionError: every waiting column by name: expected"], [[WIZARD, "const named = [...waiting.alone, ...waiting.together];", "const named = [...waiting.alone];"]], screen],
   ["don-vi", "the one press keeps the person's columns too", ["AssertionError: expected [ '1', '2', '3', '4' ] to deeply equal [ '3', '4' ]"], [[BLOCK, "onClick={() => keep(together)}", "onClick={() => keep([...alone, ...together])}"]], screen],
   ["don-vi", "the keyboard is left on nothing", ["AssertionError: the keyboard moved on: expected false to be true"], [[BLOCK, '    setTimeout(() => (root.current?.querySelector<HTMLElement>("button") ?? root.current)?.focus());\n', ""]], screen],
   ["don-vi", "the ontology says the owner rule sees every column", ["AssertionError: what the rule does not see: expected"], [["ontology/entities/ImportRun.yaml", "This rule reads the name of a column and never its cells, so it does not see every column about an owner: a column", "This rule sees every column about an owner: a column"]], texts],
