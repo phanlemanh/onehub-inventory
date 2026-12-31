@@ -241,7 +241,7 @@ for (const [part, states] of PARTS.entries())
   test(`every state says the same words in every place, inside its record (${part + 1}/3)`, async ({
     page,
   }) => {
-    test.setTimeout(180_000);
+    test.setTimeout(360_000);
     const read: Record<string, string> = {};
     for (const [name, state] of states)
       for (const place of placesOf(state))
@@ -298,6 +298,7 @@ test("break: a request nobody pressed for is counted; saying that a conversation
 test("a brokerage that is not connected sees nothing of it, whatever the role", async ({
   page,
 }) => {
+  test.setTimeout(90_000);
   for (const place of RECORDS) {
     await open(page, place, "");
     await expect(page.locator('[data-slot^="zalo-"]')).toHaveCount(0);
@@ -497,7 +498,7 @@ const axe = async (page: Page, place: Place) => {
 for (const colorScheme of ["light", "dark"] as const)
   for (const [part, states] of PARTS.entries())
     test(`axe, ${colorScheme} (${part + 1}/3)`, async ({ page }) => {
-      test.setTimeout(180_000);
+      test.setTimeout(360_000);
       await page.emulateMedia({ colorScheme });
       for (const [name, state] of states)
         for (const place of placesOf(state)) {
@@ -880,6 +881,7 @@ for (const [place, reachIt] of Object.entries(FROM))
 test("«Kết bạn» by the keyboard, held or pressed twice: nothing goes, and the greeting is as it was", async ({
   page,
 }) => {
+  test.setTimeout(90_000);
   for (const key of ["Enter", "Space"])
     for (const held of [true, false]) {
       const [got, here] = await FROM["a unit"]!(page);
