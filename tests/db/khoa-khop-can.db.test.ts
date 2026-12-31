@@ -23,6 +23,7 @@ import { createAddListingHandlers } from "@/modules/listings/add-listing";
 import { createListingsHandlers } from "@/modules/listings/listings-http";
 
 import { dropWorld, world, type Person } from "./bang-quyen-world";
+import { keepingAll } from "./cot-cho-cua";
 
 const ORIGIN = "http://127.0.0.1:3486";
 const HEADERS = [label("Unit"), label("ListPrice")];
@@ -56,7 +57,7 @@ async function office(suffix: string) {
   const deps: LoginDeps = { pool: w.pool, secret: "test-secret-khoa-khop", sender: sent.sender };
   const auth = createAuthHandlers(() => deps);
   const door = (r: Request, action: ActionName) => openDoor(() => w.pool, tokenFrom(r), action);
-  const h = createImportsHandlers({ door, withCompany });
+  const h = keepingAll(createImportsHandlers({ door, withCompany }));
   const listings = createListingsHandlers({ door, withCompany });
   const request = (path: string, method: string, body?: unknown, cookie?: string) =>
     new Request(`${ORIGIN}/api/v1/${path}`, {

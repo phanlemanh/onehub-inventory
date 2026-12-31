@@ -210,7 +210,7 @@ describe("no answer, no field and no cell, at each of the three doors (AC-1, AC-
       const e = await importWorld(`khong_tra_loi_${cells[0]!.length}`);
       const t = file(await catalogCodes(e, 3), "Người bán", cells);
       const o = await open(e, "LA", t, NO_CHOICES);
-      expect(isHeld(o.m.columns[1]!)).toBe(true);
+      expect(isHeld(o.m.columns[1]!), "the column nobody answered waits").toBe(true);
       expect([o.m.canApply, o.status, o.error]).toEqual([false, 400, "blocked-cells"]);
       expect([await fieldsOf(e), await runsOf(e)]).toEqual([[], []]);
       for (const cell of cells) expect(await everythingWritten(e)).not.toContain(cell);
@@ -261,10 +261,11 @@ describe("no answer, no field and no cell, at each of the three doors (AC-1, AC-
     const overflow = { ...unpressed, target: null, mark: "keep", why: "field-overflow" };
     for (const old of [unpressed, overflow]) {
       await pin([pinned[0], old]);
-      expect(await write(e, "LA", o.id, t, choices, o.m)).toMatchObject({
-        status: 409,
-        error: "table-changed",
-      });
+      const said = await write(e, "LA", o.id, t, choices, o.m);
+      expect([said.status, said.error], "a batch of an import opened before the row").toEqual([
+        409,
+        "table-changed",
+      ]);
       expect([await fieldsOf(e), await customOf(e, o.id)]).toEqual([[], []]);
     }
     // Control: pinned as this code pins it, the same batch is written, and sent twice it answers what it wrote.
@@ -345,8 +346,8 @@ describe("what stands on the record of an import (AC-11)", () => {
     await addField(e, "ghi_chu", "Ghi chú");
     const codes = await catalogCodes(e, 3);
     const t: Table = {
-      headers: ["Mã căn", "Lời dặn", "Ghi chú", "Pháp lý"],
-      rows: codes.map((c, i) => [c, `dấu-một ${i}`, `dấu-hai ${i}`, "Sổ hồng, dấu-ba"]),
+      headers: ["Mã căn", "Lời dặn", "Ghi chú", "Hướng", "Toà"],
+      rows: codes.map((c, i) => [c, `dấu-một ${i}`, `dấu-hai ${i}`, "Đông, dấu-ba", "dấu-bốn"]),
     };
     const waits = await preview(e, "LA", t, NO_CHOICES);
     const choices = keepHeld(waits.m.columns);
@@ -355,8 +356,12 @@ describe("what stands on the record of an import (AC-11)", () => {
     gate.isShut = true;
     expect(await write(e, "LA", o.id, t, choices, o.m)).toMatchObject({ status: 200, created: 3 });
     const shut = JSON.stringify([await customOf(e, o.id), (await runsOf(e)).map((r) => r.kept)]);
-    expect(shut).not.toMatch(/dấu-(một|hai|ba)/);
-    // Control: with the gate open the same file writes all three.
+    const marks = ["dấu-một", "dấu-hai", "dấu-ba", "dấu-bốn"];
+    expect(
+      marks.filter((mark) => shut.includes(mark)),
+      "cells past the gate",
+    ).toEqual([]);
+    // Control: with the gate open the same file writes all four.
     const e2 = await importWorld("cua_ghi_mo");
     await addField(e2, "ghi_chu", "Ghi chú");
     gate.isShut = false;
@@ -365,7 +370,7 @@ describe("what stands on the record of an import (AC-11)", () => {
       await customOf(e2, kept.id),
       (await runsOf(e2)).map((r) => r.kept),
     ]);
-    for (const mark of ["dấu-một", "dấu-hai", "dấu-ba"]) expect(openGate).toContain(mark);
+    for (const mark of marks) expect(openGate).toContain(mark);
   });
 });
 

@@ -20,6 +20,7 @@ import { regionReady } from "../e2e/phone-list";
 import { chupAnh } from "../e2e/sua-trang";
 import { laneVar } from "../support/lane";
 import { signInWithCode } from "./dang-nhap-vai";
+import { keepWaiting } from "./giu-cot";
 
 const RUN = process.env["E2E_DB_RUN"] ?? `${process.pid}`;
 // Read when a test connects, not when the file loads: `playwright --list` loads this file with no lane set.
@@ -131,6 +132,7 @@ test("doubtful values: each question says why, the picked row of a repeated unit
   await page.getByLabel(C.drop).setInputFiles(FILE);
   await expect(page.locator('[data-tep="da-doc"]')).toBeVisible({ timeout: 30_000 });
   await next(page).click();
+  await keepWaiting(page);
   await next(page).click();
 
   // Step 3: a far price with its reason, the repeated unit.

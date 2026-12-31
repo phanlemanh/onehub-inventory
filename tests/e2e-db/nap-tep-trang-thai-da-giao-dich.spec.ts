@@ -17,6 +17,7 @@ import { regionReady } from "../e2e/phone-list";
 import { chupAnh, pageReady } from "../e2e/sua-trang";
 import { laneVar } from "../support/lane";
 import { signInWithCode } from "./dang-nhap-vai";
+import { keepWaiting } from "./giu-cot";
 
 const RUN = process.env["E2E_DB_RUN"] ?? `${process.pid}`;
 const ownerUrl = () =>
@@ -83,6 +84,7 @@ async function openAt3(page: Page, w: World) {
   });
   await expect(page.locator('[data-tep="da-doc"]')).toBeVisible({ timeout: 30_000 });
   await next(page).click();
+  await keepWaiting(page);
   await next(page).click();
 }
 const next = (page: Page) => page.getByRole("button", { name: new RegExp(`^${C.next}`) });

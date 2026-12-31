@@ -21,6 +21,7 @@ import { listingIdOf } from "@/modules/imports/server";
 import { readInventory } from "@/modules/listings/inventory-read";
 
 import { asPerson, dropWorld, world, type World } from "./bang-quyen-world";
+import { keepingAll } from "./cot-cho-cua";
 
 // The catalog's server door is imported by the read; outside Next.js its "server-only" guard has nothing to guard.
 vi.mock("server-only", () => ({}));
@@ -63,7 +64,7 @@ async function pendingWorld(suffix: string, tower = PENDING_TOWER) {
   expect(signed.ok).toBe(true);
   const cookie = (signed.headers.get("set-cookie") ?? "").split(";")[0]!;
 
-  const imports = createImportsHandlers({ door, withCompany });
+  const imports = keepingAll(createImportsHandlers({ door, withCompany }));
   const rows = [[PENDING_CODE, tower, "80"]];
   const choices = {
     ...NO_CHOICES,

@@ -67,6 +67,7 @@ import {
   type World,
 } from "./bang-quyen-world";
 import { count } from "./helpers";
+import { keepingAll } from "./cot-cho-cua";
 
 // The fee store (row 19) reads the editor's name through identity's server door; outside Next.js its "server-only"
 // guard has nothing to guard.
@@ -191,10 +192,12 @@ async function apiWorld(suffix: string) {
   });
   // Row 11: the import doors. Each handler opens its door before it reads the body, so an empty body answers 403 when
   // refused and 400 (or 404 for an import that does not exist) when allowed — nothing is written either way.
-  const imports = createImportsHandlers({
-    door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
-    withCompany,
-  });
+  const imports = keepingAll(
+    createImportsHandlers({
+      door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
+      withCompany,
+    }),
+  );
   const NO_IMPORT = "00000000-0000-4000-8000-0000000000fd";
   // Row 13: the owners of a listing that does not exist. Each handler opens its door first, so refused answers 403 and
   // allowed answers 404 (or 400 for an empty body) — nothing is written either way.

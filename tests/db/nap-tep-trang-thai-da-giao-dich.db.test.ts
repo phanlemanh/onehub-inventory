@@ -37,6 +37,7 @@ import { copyAllText } from "@/modules/sharing/ui/copy-text";
 
 import { approved, COPY_LAYERS, DATA_LAYERS, outputs } from "../support/customer-output";
 import { asPerson, dropWorld, world, type Person, type World } from "./bang-quyen-world";
+import { keepingAll } from "./cot-cho-cua";
 
 const worlds: World[] = [];
 afterEach(async () => {
@@ -105,7 +106,7 @@ async function setUp(suffix: string, codeCount = 24) {
     C,
     codes,
     signIn,
-    imports: createImportsHandlers({ door, withCompany }),
+    imports: keepingAll(createImportsHandlers({ door, withCompany })),
     events: createEventsHandlers({ door, withCompany }),
     layer: createCompanyLayerHandlers({ door, withCompany }),
     links: createShareLinksHandlers({

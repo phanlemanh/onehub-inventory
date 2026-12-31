@@ -39,6 +39,7 @@ import { TAKE_CALL_SQL, takeCall } from "@/modules/imports/call-days";
 
 import { EMPTY_LAYER } from "../../evals/nap-tep-ai/ban-lam";
 import { dropWorld, world, type Person, type World } from "./bang-quyen-world";
+import { keepingAll } from "./cot-cho-cua";
 import { tempDir } from "../support/temp-dir";
 
 const worlds: World[] = [];
@@ -112,14 +113,16 @@ async function suggestWorld(
     timeoutMs: 50,
     ...over,
   };
-  const h = createImportsHandlers({ door, withCompany, ask });
+  const h = keepingAll(createImportsHandlers({ door, withCompany, ask }));
   /** The same handlers over another pool, as a second server of the product runs them. */
   const handlersOn = (pool: DbPool) =>
-    createImportsHandlers({
-      door: (r, action) => openDoor(() => pool, tokenFrom(r), action),
-      withCompany,
-      ask,
-    });
+    keepingAll(
+      createImportsHandlers({
+        door: (r, action) => openDoor(() => pool, tokenFrom(r), action),
+        withCompany,
+        ask,
+      }),
+    );
   const cookies = new Map<string, string>();
   const cookie = async (who: Person, company = w.A): Promise<string> => {
     const key = `${who} ${company}`;

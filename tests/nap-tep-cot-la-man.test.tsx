@@ -158,7 +158,7 @@ describe("the block «N cột chưa vào sàn» (AC-2, AC-3)", () => {
   it("the keyboard goes on to the next question, and stays on the block after the last", async () => {
     await open({ "Người bán": ["Mẫu", "Thử", "Lan"], "Đại diện": MORE, "Lời dặn": NOTES });
     const focusSoon = (what: () => Element | null) =>
-      waitFor(() => expect(document.activeElement).toBe(what()));
+      waitFor(() => expect(document.activeElement === what(), "the keyboard moved on").toBe(true));
     await pressNamed(H.keepOf("Người bán"));
     await focusSoon(() => screen.getByRole("button", { name: H.keepOf("Đại diện") }));
     await pressNamed(H.dropOf("Đại diện"));
@@ -187,7 +187,7 @@ describe("«Áp» while a column waits (AC-4)", () => {
     expect(screen.getByRole("alert").textContent).toBe(H.first(["Người bán"], 2));
     expect(H.first(["Người bán"], 2)).toContain("«Người bán», 2 cột khác");
     // One thing to answer for each column that waits, not one for each of its cells.
-    expect(document.body.textContent).toContain(C.blocked(3));
+    expect(document.body.textContent, "blocks counted").toContain(C.blocked(3));
     expect(s.opened).toHaveLength(0);
     await goTo(2);
     await keepEveryColumn();

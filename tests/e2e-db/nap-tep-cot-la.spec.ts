@@ -1,0 +1,350 @@
+// Row nap-tep-cot-la-cho-bam-giu on the real app, on this lane's Postgres, at 1024 and 1440 (below 768 the screen only says it
+// is for a computer):
+//   cot la (1) — a file with columns nobody knows: «Áp» names them and writes nothing; one kept, one dropped, the rest
+//                kept with one press, by keyboard; every kept cell read back by SQL, the dropped one nowhere; the same
+//                file again asks nothing (AC-1, AC-2, AC-3, AC-4, AC-6).
+//   cot la (2) — a company with room for two of three: the press for all is refused until one is dropped (AC-2).
+//   anh cot la — the pictures of the ui-check, only when COT_LA_ANH is set (rang/chay.sh anh); a grading run takes none.
+//   DB_LANE=cotla DB_PORT=5797 npx playwright test -c playwright.db.config.ts tests/e2e-db/nap-tep-cot-la.spec.ts
+import { mkdirSync } from "node:fs";
+import { join } from "node:path";
+
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Cookie, type Page } from "@playwright/test";
+import pg from "pg";
+
+import { sampleCatalog } from "../../src/modules/catalog";
+import { catalogLoadStatements } from "../../src/modules/catalog/load-sql";
+import { FIELD_LIMIT } from "../../src/modules/company-config";
+import {
+  HELD_COPY as H,
+  IMPORT_COPY as C,
+  MAPPING_COPY as M,
+} from "../../src/modules/imports/ui/copy";
+import { waitReady } from "../../tools/e2e_templates/runner";
+import { chupAnh } from "../e2e/sua-trang";
+
+import { signInWithCode } from "./dang-nhap-vai";
+import { togetherButton, waitingBlock, waitingLine, waitingLines } from "./giu-cot";
+
+const RUN = process.env["E2E_DB_RUN"] ?? `${process.pid}`;
+const DB_PORT = process.env["DB_PORT"] ?? "5563";
+const OWNER_URL = `postgres://postgres:local-only@127.0.0.1:${DB_PORT}/dang_nhap_e2e_${RUN}`;
+const COMPANY = "[Sàn thử cột lạ]";
+const PERSON = { name: "[Tên] Cột lạ", email: `cot-la-${RUN}@example.test` };
+const SHOTS = join(process.cwd(), "_acceptance/nap-tep-cot-la-cho-bam-giu/evidence");
+
+async function sql<T extends pg.QueryResultRow>(
+  text: string,
+  values: unknown[] = [],
+): Promise<T[]> {
+  const db = new pg.Client({ connectionString: OWNER_URL });
+  await db.connect();
+  try {
+    return (await db.query<T>(text, values)).rows;
+  } finally {
+    await db.end();
+  }
+}
+const COMPANY_ID = "(select id from companies where name = $1)";
+
+async function makeWorld() {
+  if ((await sql("select 1 from companies where name = $1", [COMPANY])).length) return;
+  const [company] = await sql<{ id: string }>(
+    "insert into companies (name) values ($1) returning id",
+    [COMPANY],
+  );
+  const [user] = await sql<{ id: string }>(
+    "insert into identity.users (email, name) values ($1, $2) returning id",
+    [PERSON.email, PERSON.name],
+  );
+  await sql(
+    "insert into company_members (company_id, user_id, name, roles) values ($1, $2, $3, $4)",
+    [company!.id, user!.id, PERSON.name, ["ListAgent"]],
+  );
+  if (!(await sql("select 1 from catalog_aliases limit 1")).length)
+    for (const st of catalogLoadStatements(sampleCatalog())) await sql(st.text, st.values);
+}
+
+/** No listing and no live custom field: every case starts from the same company. */
+async function freshCompany(fields = 0) {
+  await sql(`delete from listing_units where company_id = ${COMPANY_ID}`, [COMPANY]);
+  await sql(`delete from listing_pending_units where company_id = ${COMPANY_ID}`, [COMPANY]);
+  await sql(`delete from listings where company_id = ${COMPANY_ID}`, [COMPANY]);
+  for (const table of [
+    "company_import_templates",
+    "company_fields",
+    "company_labels",
+    "company_value_aliases",
+  ])
+    await sql(
+      `update ${table} set retired_at = now() where company_id = ${COMPANY_ID} and retired_at is null`,
+      [COMPANY],
+    );
+  for (let i = 0; i < fields; i += 1)
+    await sql(
+      `insert into company_fields (company_id, code, name, kind, position)
+         values (${COMPANY_ID}, $2, $3, 'text', $4)`,
+      [COMPANY, `co_san_${RUN}_${Date.now()}_${i}`, `Có sẵn ${i + 1}`, i],
+    );
+}
+const counts = async () => {
+  const [r] = await sql<{ l: string; f: string }>(
+    `select (select count(*) from listings where company_id = ${COMPANY_ID}) as l,
+            (select count(*) from company_fields where company_id = ${COMPANY_ID} and retired_at is null) as f`,
+    [COMPANY],
+  );
+  return [Number(r!.l), Number(r!.f)];
+};
+const liveFields = () =>
+  sql<{ code: string; name: string }>(
+    `select code, name from company_fields where company_id = ${COMPANY_ID} and retired_at is null order by position`,
+    [COMPANY],
+  );
+const catalogCodes = async (n: number) =>
+  (
+    await sql<{ value: string }>(
+      `select value from catalog_aliases where kind = 'ma_goc' and left(object_key, 4) = 'unt_' order by value limit $1`,
+      [n],
+    )
+  ).map((r) => r.value);
+
+let signedIn: Cookie[] | null = null;
+async function openScreen(page: Page) {
+  if (signedIn) await page.context().addCookies(signedIn);
+  else {
+    await signInWithCode(page, PERSON.email);
+    signedIn = await page.context().cookies();
+  }
+  await page.goto("/nhap-tep");
+  await waitReady(page);
+}
+
+const PHONE = "0900 000 0";
+const CELLS: Record<string, (k: number) => string> = {
+  "Giá chào": (k) => String(3_000_000_000 + k * 10_000_000),
+  "Người bán": (k) => `[Tên] ${k}`,
+  "Lời nhắn": (k) => `${PHONE}${10 + k}`,
+  "Lời dặn": (k) => `dặn ${k}`,
+  "Ý kiến": (k) => `ý số ${k}`,
+  "Việc cần làm": (k) => `việc ${k}`,
+};
+const ROWS = 6;
+const step = (page: Page) => page.locator('[data-slot="ghep-cot-chuan"]');
+const next = (page: Page) => page.getByRole("button", { name: new RegExp(`^${C.next}`) });
+
+/** The column step of a file with these columns after the unit code. */
+async function toColumnStep(page: Page, codes: string[], headers: string[]) {
+  await openScreen(page);
+  const lines = [
+    ["Mã căn", ...headers],
+    ...codes.map((c, k) => [c, ...headers.map((h) => CELLS[h]!(k))]),
+  ];
+  await page.getByLabel(C.drop).setInputFiles({
+    name: "cot-la.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(lines.map((l) => l.join(",")).join("\n"), "utf8"),
+  });
+  await expect(page.locator('[data-tep="da-doc"]')).toBeVisible({ timeout: 10_000 });
+  await next(page).click();
+  await expect(step(page)).toBeVisible({ timeout: 10_000 });
+}
+
+async function toPreview(page: Page) {
+  await next(page).click();
+  await next(page).click();
+  await expect(page.locator('[data-state="dem-dau"]')).toBeVisible({ timeout: 60_000 });
+}
+const apply = (page: Page) => page.getByRole("button", { name: /^Áp / }).click();
+// Next.js keeps an empty route announcer with the same role: the screen's own alert is the one with words.
+const alert = (page: Page) => page.getByRole("alert").filter({ hasText: /\S/ });
+
+/** Focus a button by Tab from the step's first control, then Enter. */
+async function pressByKeyboard(page: Page, button: ReturnType<Page["locator"]>) {
+  await step(page).getByRole("combobox").first().focus();
+  for (let i = 0; i < 120 && !(await button.evaluate((b) => b === document.activeElement)); i += 1)
+    await page.keyboard.press("Tab");
+  await expect(button).toBeFocused();
+  await page.keyboard.press("Enter");
+}
+
+async function toScheme(page: Page, scheme: "light" | "dark") {
+  await page.emulateMedia({ colorScheme: scheme });
+  await page.waitForFunction(
+    (dark) => document.documentElement.classList.contains("dark") === dark,
+    scheme === "dark",
+  );
+  await page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .every((a) => a.playState !== "running" || a.effect?.getTiming().iterations === Infinity),
+  );
+}
+
+/** No text runs out of its place, the page never scrolls sideways, axe finds nothing serious, light and dark. */
+async function fitsAndReads(page: Page, what: string) {
+  const over = await waitingBlock(page)
+    .locator("h3, p, span, button")
+    .evaluateAll((els) =>
+      els
+        .filter((e) => e.scrollWidth > e.clientWidth + 1 && e.clientWidth > 0)
+        .map((e) => e.textContent),
+    );
+  expect(over, `${what}: text runs out of its place`).toEqual([]);
+  const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(wide, `${what}: the page scrolls sideways`).toBeLessThanOrEqual(0);
+  const small = await waitingBlock(page)
+    .getByRole("button")
+    .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height).filter((h) => h < 24));
+  expect(small, `${what}: a button under 24px`).toEqual([]);
+  for (const scheme of ["light", "dark"] as const) {
+    await toScheme(page, scheme);
+    const { violations } = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+      .exclude("nextjs-portal")
+      .analyze();
+    const serious = violations
+      .filter((v) => v.impact === "serious" || v.impact === "critical")
+      .map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`);
+    expect(serious, `${what}: axe ${scheme}`).toEqual([]);
+  }
+  await page.emulateMedia({ colorScheme: "light" });
+}
+
+const computer = () => {
+  const width = test.info().project.name;
+  test.skip(
+    !["1024", "1440"].includes(width),
+    "the screen is for a computer (below 768 it says so)",
+  );
+  test.setTimeout(300_000);
+  return width;
+};
+
+test.describe.configure({ mode: "serial" });
+
+const UNKNOWN = ["Người bán", "Lời nhắn", "Lời dặn", "Ý kiến"];
+
+test("cot la (1): nothing is written while a column waits; kept, dropped and kept together, by keyboard; the same file again asks nothing", async ({
+  page,
+}) => {
+  computer();
+  await makeWorld();
+  await freshCompany();
+  const codes = await catalogCodes(ROWS);
+  await toColumnStep(page, codes, ["Giá chào", ...UNKNOWN]);
+  await expect(waitingBlock(page).getByRole("heading")).toHaveText(H.head(4));
+  await expect(waitingLine(page, "Người bán")).toContainText(H.signs.name);
+  await expect(waitingLine(page, "Lời nhắn")).toContainText(H.signs.cells);
+  await expect(togetherButton(page, "giu-ca")).toHaveText(H.keepAll(2));
+  await fitsAndReads(page, "cot-cho");
+
+  await toPreview(page);
+  await apply(page);
+  await expect(alert(page)).toHaveText(H.first(["Người bán", "Lời nhắn"], 2));
+  expect(await counts(), "something was written while a column waits").toEqual([0, 0]);
+  await page.getByRole("button", { name: C.blocked(4) }).click();
+  await expect(step(page)).toBeVisible();
+
+  await pressByKeyboard(
+    page,
+    waitingBlock(page).getByRole("button", { name: H.keepOf("Người bán") }),
+  );
+  await expect(waitingLines(page)).toHaveCount(3);
+  await pressByKeyboard(
+    page,
+    waitingBlock(page).getByRole("button", { name: H.dropOf("Lời nhắn") }),
+  );
+  await expect(waitingLines(page)).toHaveCount(2);
+  await pressByKeyboard(page, togetherButton(page, "giu-ca"));
+  await expect(waitingLines(page)).toHaveCount(0);
+  await expect(step(page).locator('[data-slot="con-cau"]')).toHaveText(M.open(0));
+  await toPreview(page);
+  await apply(page);
+  await expect(page.locator('[data-state="xong"]')).toBeVisible({ timeout: 180_000 });
+
+  const fields = await liveFields();
+  expect(fields.map((f) => f.name).sort()).toEqual(["Lời dặn", "Người bán", "Ý kiến"]);
+  const written = await sql<{ custom_fields: Record<string, unknown> }>(
+    `select custom_fields from listings where company_id = ${COMPANY_ID}`,
+    [COMPANY],
+  );
+  for (const f of fields)
+    expect(written.map((r) => r.custom_fields[f.code]).sort(), `cells of «${f.name}»`).toEqual(
+      codes.map((_, k) => CELLS[f.name]!(k)).sort(),
+    );
+  const [run] = await sql<{ said: string }>(
+    `select coalesce(string_agg(r::text, ' '), '') || coalesce(
+              (select string_agg(l::text, ' ') from listings l where l.company_id = ${COMPANY_ID}), '') as said
+       from import_runs r where r.company_id = ${COMPANY_ID}`,
+    [COMPANY],
+  );
+  expect(run!.said, "the dropped column left a cell").not.toContain(PHONE);
+
+  await toColumnStep(page, codes, ["Giá chào", ...UNKNOWN]);
+  await expect(page.locator('[data-slot="cot-da-bo"]')).toContainText(H.askAgain("Lời nhắn"));
+  await expect(waitingLines(page), "the same file asks again").toHaveCount(0);
+});
+
+test("cot la (2): room for two of three — the press for all is refused until one is dropped", async ({
+  page,
+}) => {
+  computer();
+  await makeWorld();
+  await freshCompany(FIELD_LIMIT - 2);
+  const codes = await catalogCodes(ROWS);
+  await toColumnStep(page, codes, ["Giá chào", "Lời dặn", "Ý kiến", "Việc cần làm"]);
+  await expect(waitingBlock(page)).toContainText(H.over(2, 1));
+  await fitsAndReads(page, "vuot-tran");
+  await togetherButton(page, "giu-ca").click();
+  await expect(alert(page)).toHaveText(H.over(2, 1));
+  await expect(waitingLines(page), "a press past the limit was taken").toHaveCount(3);
+  await waitingBlock(page)
+    .getByRole("button", { name: H.dropOf("Ý kiến") })
+    .click();
+  await expect(waitingLines(page)).toHaveCount(2);
+  await togetherButton(page, "giu-ca").click();
+  await expect(waitingLines(page)).toHaveCount(0);
+  await toPreview(page);
+  await apply(page);
+  await expect(page.locator('[data-state="xong"]')).toBeVisible({ timeout: 180_000 });
+  expect(await counts()).toEqual([ROWS, FIELD_LIMIT]);
+});
+
+test("anh cot la: the pictures of the ui-check", async ({ page }) => {
+  test.skip(!process.env["COT_LA_ANH"], "pictures are taken once, by rang/chay.sh anh");
+  const width = computer();
+  const scheme = width === "1440" ? "light" : "dark";
+  const snap = async (name: string) => {
+    await toScheme(page, scheme);
+    mkdirSync(SHOTS, { recursive: true });
+    const said = scheme === "light" ? "sang" : "toi";
+    await chupAnh(page, { path: join(SHOTS, `${name}-${width}-${said}.png`), fullPage: true });
+  };
+  await makeWorld();
+  await freshCompany();
+  const codes = await catalogCodes(ROWS);
+  await toColumnStep(page, codes, ["Giá chào", ...UNKNOWN]);
+  await expect(waitingLines(page)).toHaveCount(4);
+  await snap("cot-cho");
+  await toPreview(page);
+  await apply(page);
+  await expect(alert(page)).toBeVisible();
+  await snap("ap-con-cho");
+  await page.getByRole("button", { name: C.blocked(4) }).click();
+  await waitingBlock(page)
+    .getByRole("button", { name: H.dropOf("Lời nhắn") })
+    .click();
+  await waitingBlock(page)
+    .getByRole("button", { name: H.keepOf("Người bán") })
+    .click();
+  await expect(waitingLines(page)).toHaveCount(2);
+  await togetherButton(page, "giu-ca").click();
+  await expect(waitingLines(page)).toHaveCount(0);
+  await snap("da-tra-loi");
+  await freshCompany(FIELD_LIMIT - 2);
+  await toColumnStep(page, codes, ["Giá chào", "Lời dặn", "Ý kiến", "Việc cần làm"]);
+  await togetherButton(page, "giu-ca").click();
+  await expect(alert(page)).toBeVisible();
+  await snap("vuot-tran");
+});

@@ -23,6 +23,7 @@ import { dungYen } from "../e2e/dung-yen";
 import { chupAnh, pageReady, themKieu } from "../e2e/sua-trang";
 import { xlsxOf } from "../fixtures/nhap-excel/xlsx-sinh";
 import { closeOwner, openInventory, owner, rows, signedIn, type World } from "./them-can-san";
+import { keepWaiting } from "./giu-cot";
 
 test.afterAll(closeOwner);
 
@@ -187,6 +188,7 @@ async function openRecord(page: Page, listing: string): Promise<void> {
 
 /** The whole import by keyboard, from the chosen file to «Xong». */
 async function apply(page: Page): Promise<void> {
+  await keepWaiting(page);
   await enter(page, next(page));
   await enter(page, next(page));
   await enter(page, page.getByRole("button", { name: /^Áp/ }));
@@ -230,6 +232,7 @@ test("AC-2 · the browser: a file settled by keyboard is applied, read back, and
   await enter(page, supply(page).getByRole("button", { name: S.take, exact: true }));
   await enter(page, supply(page).getByRole("button", { name: S.change(KEY.can.kind) }));
   await asks(supply(page), 0);
+  await keepWaiting(page);
 
   await enter(page, next(page));
   await enter(page, next(page));

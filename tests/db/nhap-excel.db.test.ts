@@ -44,6 +44,7 @@ import { createListingsHandlers } from "@/modules/listings/listings-http";
 import { readInventory } from "@/modules/listings/inventory-read";
 
 import { asPerson, dropWorld, ROLE_OF, world, type Person, type World } from "./bang-quyen-world";
+import { keepingAll } from "./cot-cho-cua";
 
 const worlds: World[] = [];
 afterEach(async () => {
@@ -72,7 +73,7 @@ async function importWorld(suffix: string) {
   const deps: LoginDeps = { pool: w.pool, secret: "test-secret-nhap-excel", sender: sent.sender };
   const auth = createAuthHandlers(() => deps);
   const door = (r: Request, action: ActionName) => openDoor(() => w.pool, tokenFrom(r), action);
-  const h = createImportsHandlers({ door, withCompany });
+  const h = keepingAll(createImportsHandlers({ door, withCompany }));
   const cookies = new Map<Person, string>();
   const cookie = async (who: Person, company = w.A): Promise<string> => {
     const key = `${who}:${company}` as Person;

@@ -542,6 +542,8 @@ describe("nap-tep-ai-man (E3)", () => {
       await waitFor(() => expect(s.asks).toHaveLength(1));
       await waitFor(() => expect(marks()).toHaveLength(shown));
       // The waiting columns are answered as they stand (row nap-tep-cot-la-cho-bam-giu): the guesses stay unpressed.
+      // Until then a guess shown and not pressed is no answer: the column still waits and nothing is chosen (AC-8).
+      expect(s.previews.at(-1)!.choices.columns).toEqual({});
       await keepEveryColumn();
       for (let i = 0; i < 2; i += 1) fireEvent.click(nextButton());
       const apply = screen.getByRole("button", { name: /^Áp/ });

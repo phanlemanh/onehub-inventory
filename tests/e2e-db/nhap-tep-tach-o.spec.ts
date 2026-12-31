@@ -24,6 +24,7 @@ import { chupAnh, suaTrang } from "../e2e/sua-trang";
 import { laneVar } from "../support/lane";
 import { handGroups, type HandCell } from "../support/nhom-tay-tach-o";
 import { signInWithCode } from "./dang-nhap-vai";
+import { keepWaiting } from "./giu-cot";
 
 const RUN = process.env["E2E_DB_RUN"] ?? `${process.pid}`;
 const ownerUrl = () =>
@@ -197,6 +198,7 @@ async function openAt3(page: Page) {
   await page.getByLabel(C.drop).setInputFiles(FILE);
   await expect(page.locator('[data-tep="da-doc"]')).toBeVisible({ timeout: 30_000 });
   await next(page).click();
+  await keepWaiting(page);
   await next(page).click();
 }
 

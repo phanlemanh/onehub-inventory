@@ -29,6 +29,7 @@ import { captureSender } from "@/modules/identity/sender";
 import { withCompany } from "@/modules/identity/with-company";
 
 import { dropWorld, world, type Person, type World } from "./bang-quyen-world";
+import { keepingAll } from "./cot-cho-cua";
 
 const MAU = join(process.cwd(), "tests/fixtures/nhap-excel/ap-giong-truoc.json");
 
@@ -54,7 +55,7 @@ async function setUp(suffix: string) {
   const deps: LoginDeps = { pool: w.pool, secret: "test-secret-ap-giong", sender: sent.sender };
   const auth = createAuthHandlers(() => deps);
   const door = (r: Request, action: ActionName) => openDoor(() => w.pool, tokenFrom(r), action);
-  const h = createImportsHandlers({ door, withCompany });
+  const h = keepingAll(createImportsHandlers({ door, withCompany }));
   const cookieOf = async (who: Person, company: string) => {
     const email = w.email[who];
     await auth.requestCode(req(`${ORIGIN}/api/v1/auth/code`, "POST", { email }));
