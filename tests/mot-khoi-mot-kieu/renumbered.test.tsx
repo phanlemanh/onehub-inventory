@@ -153,9 +153,8 @@ describe("the answer of a save was lost and the number is another one", () => {
       const box = document.querySelector<HTMLElement>('[data-slot="owner-edit"]')!;
       const phone = [...box.querySelectorAll("input")].find((i) => /0900/.test(i.value))!;
       await P.typeIn(phone, "0900 000 014");
-      await P.press(
-        [...box.querySelectorAll("button")].find((b) => b.textContent === OWNER_COPY.save),
-      );
+      // Row NQ-F: «Lưu» of the edit stands at the part's head.
+      await P.press(screen.getByRole("button", { name: OWNER_COPY.save }));
       await P.settle();
       if (!landed) {
         expect(lines(), "nothing changed: the number shown stays").toContain(OLD);

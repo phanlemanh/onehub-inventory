@@ -194,12 +194,6 @@ export const REASONS: readonly {
   },
   {
     check: "openers",
-    file: "src/modules/contacts/ui/contacts-grid.tsx",
-    what: "window.history.back()",
-    why: "Cancel of a new contact: the button puts the question first, then goes back",
-  },
-  {
-    check: "openers",
     file: LEAVE_PAGE,
     what: "window.history.go(by)",
     why: "the browser's own move, made again once the person agreed to the panel's question",

@@ -1,0 +1,1 @@
+Owners and contacts are saved in one place (row NQ-F, record mot-cho-luu-lien-he-va-chu-nha): one job at a time with its two buttons at the part's head, Enter and Esc for the owner, Ctrl or Cmd+Enter for a contact, one button for a new contact

@@ -215,6 +215,9 @@ async function errorUnderDate(page: Page): Promise<void> {
 const ownerPart = (page: Page) => page.locator('[data-slot="record-owner"]');
 const ownerLines = (page: Page) => ownerPart(page).locator('[data-slot="owner-line"]');
 const ownerEdit = (page: Page) => ownerPart(page).locator('[data-slot="owner-edit"]');
+/** The part's head, where «Thôi» and «Lưu» of either job stand (row NQ-F). */
+const OWNER_HEAD = '[data-slot="record-owner"] [data-slot="record-section-header"]';
+const ownerHead = (page: Page) => page.locator(OWNER_HEAD);
 
 /** ST-inventory-chu-nha-da-xoa on WITH_ERASED: the named line as before, then the erased line with nothing to do. */
 async function openErasedOwner(page: Page): Promise<void> {
@@ -448,7 +451,7 @@ test.describe("sua-go-xoa-du-lieu (sàn mẫu)", () => {
     const nameInput = ownerEdit(page).getByLabel(W.ownerName, { exact: true });
     await expect(nameInput).toHaveValue(name);
     await nameInput.fill("[Tên] Bỏ dở");
-    await ownerEdit(page).getByRole("button", { name: SAID.cancel }).click();
+    await ownerHead(page).getByRole("button", { name: SAID.cancel }).click();
     // Row NQ-B: a typed name is asked about first, then dropped (decision:leave-unsaved-asks).
     const asked = page.getByRole("alertdialog", { name: "Bỏ thay đổi?" });
     await expect(asked).toBeVisible();
@@ -463,7 +466,7 @@ test.describe("sua-go-xoa-du-lieu (sàn mẫu)", () => {
     await ownerEdit(page).getByRole("button", { name: "Thêm số" }).click();
     await ownerEdit(page).getByPlaceholder(PHONE_PLACEHOLDER).last().fill(NEW_PHONE);
     const before = (await ownerWrites(page)).length;
-    await ownerEdit(page).getByRole("button", { name: SAID.save }).click();
+    await ownerHead(page).getByRole("button", { name: SAID.save }).click();
     await expect(ownerEdit(page)).toHaveCount(0);
     const after = (await ownerWrites(page)).slice(before);
     expect(after.filter((c) => c.startsWith("PATCH "))).toHaveLength(1);
@@ -591,10 +594,12 @@ test.describe("sua-go-xoa-du-lieu (sàn mẫu)", () => {
       // ST-inventory-sua-chu-nha.
       await openRecord(page, WITH_OWNERS.id);
       await openOwnerEdit(page);
-      await expect(ownerEdit(page).getByRole("button", { name: SAID.cancel })).toBeVisible();
-      await expect(ownerEdit(page).getByRole("button", { name: SAID.save })).toBeVisible();
+      await expect(ownerHead(page).getByRole("button", { name: SAID.cancel })).toBeVisible();
+      await expect(ownerHead(page).getByRole("button", { name: SAID.save })).toBeVisible();
       expect(await spills(page, '[data-slot="record-owner"]'), `sua-chu-nha ${scheme}`).toEqual([]);
-      if (phone) await targetsHold(page, '[data-slot="owner-edit"]', "sua-chu-nha", scheme);
+      if (phone)
+        for (const at of ['[data-slot="owner-edit"]', OWNER_HEAD])
+          await targetsHold(page, at, "sua-chu-nha", scheme);
 
       // ST-inventory-chu-nha-da-xoa.
       await openErasedOwner(page);
@@ -647,13 +652,13 @@ test.describe("sua-go-xoa-du-lieu (sàn mẫu)", () => {
       await chupAnh(page, { path: join(dir!, `E10U-${state}-${info.project.name}.png`) });
     };
     // S4-r2 E10U point 9: the edit stands at the foot of the record's owner part; it is brought into view with its
-    // «Thôi» and «Lưu», so the frame shows the whole edit and not the panel cut above its buttons.
+    // «Thôi» and «Lưu», at the part's head since row NQ-F.
     const ownerEditInView = async () => {
       await openRecord(page, WITH_OWNERS.id);
       await openOwnerEdit(page);
-      const editSave = ownerEdit(page).getByRole("button", { name: OWNER_COPY.save });
+      const editSave = ownerHead(page).getByRole("button", { name: OWNER_COPY.save });
       await editSave.scrollIntoViewIfNeeded();
-      await expect(ownerEdit(page).getByRole("button", { name: SAID.cancel })).toBeInViewport();
+      await expect(ownerHead(page).getByRole("button", { name: SAID.cancel })).toBeInViewport();
       await expect(editSave).toBeInViewport();
     };
     await answerRemovals(page);
