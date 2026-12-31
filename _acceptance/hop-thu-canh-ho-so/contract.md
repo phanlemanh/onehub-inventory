@@ -7,7 +7,7 @@ risk_tier: T2
 surfaces: [ui]
 screens: [inbox]
 design_doc: _acceptance/hop-thu-canh-ho-so/design.md
-status: implemented
+status: verified
 approved_by: Manh Phan
 approved_at: 2026-12-31
 ---
@@ -76,3 +76,7 @@ Kê tay, đọc từ mã: phần nào đứng cạnh cuộc trò chuyện × c�
   nhóm cuộc: 768 là 127 và không thấy tin, 900 là 259 và thấy tin. Trưởng nhóm đóng cột: bằng Đầu chủ.
 - «×» làm rơi con trỏ là lỗi có từ trước hàng này, đo trên `514cce87d`; AC-2 đòi con trỏ về «Sửa» nên chữa ở đây.
 - Không có đường nền: hàng viết ngay trên `514cce87d`, commit đã qua đủ CI.
+- Ngoài-1 (máy định tuyến 2026-12-31, đề xuất S4 known-limits): Người dùng chưa gặp gì trên màn hình. Nếu sau này cách đo bị sửa, kết quả đạt cũ vẫn có thể được giữ lại mà không đo lại. — `_acceptance/hop-thu-canh-ho-so/evals.yaml`
+- Ngoài-2 (máy định tuyến 2026-12-31, đề xuất S4 known-limits): Tài liệu thiết kế nói từ màn cỡ máy tính bảng cầm dọc đã đọc trọn được tin, trong khi có trường hợp ở cỡ ấy không thấy tin. Người làm các màn sau có thể tin vào một lời hứa rộng hơn thực tế. — `design/patterns/hop-thu.md`
+- Ngoài-3 (máy định tuyến 2026-12-31, đề xuất S4 known-limits): Một bước kiểm tra khuôn màn hình báo đạt nhưng thật ra không xem tệp giao diện nào của Hộp thư. Vì vậy không nên coi nó là bằng chứng rằng những chỗ khác vẫn như cũ. — `_acceptance/hop-thu-canh-ho-so/evals.yaml`
+- Ngoài-4 (máy định tuyến 2026-12-31, đề xuất S4 known-limits): Bài kiểm tra phím Tab có thể vẫn báo đạt dù con trỏ dừng vào một nút của danh sách đã cất. Người dùng bàn phím chỉ bị ảnh hưởng nếu lỗi ấy thật sự xảy ra, và phát hiện này chưa cho thấy điều đó. — `tests/e2e-db/hop-thu-canh-ho-so.spec.ts`
