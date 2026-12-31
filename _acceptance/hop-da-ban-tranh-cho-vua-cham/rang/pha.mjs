@@ -54,12 +54,12 @@ const BREAKS = [
   { for: "E1", name: "không đo lại khi cửa sổ đổi cỡ", file: PLACE, edit: measuredOnce, projects: ["360", "414"],
     only: `stays on the screen|${CONTROL}`, red: [[/stays on the screen/, "hộp tràn khỏi màn"]] },
   { for: "E2", name: "không chừa một đầu ngón tay", file: PLACE, edit: noRoomForAFinger, red: [[/clears the press by a finger/, "còn sát chỗ vừa chạm"]], spills: true },
-  { for: "E2", name: "không có giới hạn mép màn", file: PLACE, edit: noEdge, red: [[/clears the press by a finger/, "hộp tràn khỏi màn"]], spills: true },
+  { for: "E2", name: "không có giới hạn mép màn", file: PLACE, edit: noEdge, red: [[/comes up whole over a phone/, "hộp tràn khỏi màn"]], spills: true },
   { for: "E2", name: "coi phím như lần chạm", file: PLACE, edit: keysCount, red: [[/a key leaves it in the middle/, "mở bằng phím mà hộp dời chỗ"]] },
   { for: "E2", name: "lưới không đưa chỗ bấm sang hộp", file: BOX, edit: gridTellsNothing, red: [[/^told · by the list in a cell .* a key leaves/, NOT_TOLD]] },
-  { for: "E2", name: "điện thoại không đưa chỗ chạm sang hộp", file: SHEET, edit: phoneTellsNothing, red: [[/^told · by the sheet on a phone/, NOT_TOLD], [/a phone's keyboard/, NOT_TOLD]] },
-  { for: "E2", name: "không đọc vùng bàn phím chừa lại", file: PLACE, edit: keyboardUnseen, red: [[/a phone's keyboard/, "bàn phím che mất hộp"]] },
-  { for: "E2", name: "không theo khi vùng nhìn thấy trôi", file: PLACE, edit: panUnseen, red: [[/a phone's keyboard/, "vùng nhìn thấy trôi mà hộp đứng lại"]] },
+  { for: "E2", name: "điện thoại không đưa chỗ chạm sang hộp", file: SHEET, edit: phoneTellsNothing, red: [[/^told · by the sheet on a phone/, NOT_TOLD], [/^seen · /, NOT_TOLD]] },
+  { for: "E2", name: "không đọc vùng bàn phím chừa lại", file: PLACE, edit: keyboardUnseen, red: [[/^seen · /, "bàn phím che mất hộp"]] },
+  { for: "E2", name: "không theo khi vùng nhìn thấy trôi", file: PLACE, edit: panUnseen, red: [[/^seen · /, "vùng nhìn thấy trôi mà hộp đứng lại"]] },
   { for: "E2", name: "hộp nào cũng nhận luật dời chỗ", file: DIALOG, edit: everyBox, red: [[/by nobody/, "hộp không khai mà đổi chỗ đứng"]], spills: true },
 ];
 

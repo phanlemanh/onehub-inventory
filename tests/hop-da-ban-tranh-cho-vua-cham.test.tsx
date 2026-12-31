@@ -91,7 +91,7 @@ describe("place · how far the box goes", () => {
   it("comes up whole over a phone's keyboard, and stays in the middle when it cannot be whole", () => {
     const at = standing(800);
     const by = shiftClearOf({ x: 180, y: 780 }, at, { top: 0, bottom: 420 });
-    expect(at.box.bottom + by).toBe(420 - EDGE);
+    expect(at.box.bottom + by, "hộp tràn khỏi màn").toBe(420 - EDGE);
     expect(shiftClearOf({ x: 180, y: 400 }, at, { top: 0, bottom: 200 })).toBe(0);
   });
 });
