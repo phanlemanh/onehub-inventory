@@ -14,7 +14,7 @@ import { CELL_EDIT_COPY } from "../../src/modules/listings/ui/cell-edit-copy";
 import { CALL_COPY } from "../../src/modules/listings/ui/record-parts/call-copy";
 
 import { dungYen, readFirst } from "./dung-yen";
-import { pacedFinger, pacedMouse } from "./hai-cu";
+import { pacedFinger, pacedMouse, type PacedPress, type Spot } from "./hai-cu";
 import { regionHydrated } from "./phone-list";
 import { chupAnh, pageReady, themKieu } from "./sua-trang";
 
@@ -35,11 +35,11 @@ const KEY_GAPS = [80, 200, 700] as const;
 const SPACE_GAPS = [80, 700] as const;
 /** A double tap, and one past the 600 ms of `useOwnPress`. */
 const FINGER_GAPS = [100, 700] as const;
-/** A double click and a double tap, where the button of the box lies under the pointer: within the 600 ms. */
+/** A double click and a double tap, where the button of the box used to come up under the pointer: within the 600 ms. */
 const DOUBLE_GAPS = [100, 300] as const;
-/** Priced and on offer, and as high as the window must be for the button of its box to come up over its «sold». */
+/** Priced and on offer, and as high as the window must be for a box in its middle to bring the button up over its «sold». */
 const UNDER_POINTER = { id: "4d415500-0001-4000-8000-000000000005", width: 1700, height: 642 };
-/** Heights at which the same happens on a phone. */
+/** Heights at which the same happened on a phone. */
 const LOW = [580, 616] as const;
 /** As low as a phone is with its keyboard up. */
 const KEYBOARD_UP = 500;
@@ -157,13 +157,23 @@ async function onSold(page: Page, step: "Closed" | "Withdrawn" = "Closed"): Prom
   expect(await shownStatus(page), "the unit starts on offer").toBe("Active");
   await sold.focus();
 }
-/** The box is still up, and pressing again where the step was picked would press its button: else the case says nothing. */
-async function underPointer(page: Page, at: { x: number; y: number }): Promise<void> {
+/** After the second press, before the one on the button: both within the 600 ms of the longest gap. */
+const THEN = 150;
+/**
+ * Presses again where the step was picked, `gap` ms after, then goes after the button of the box to where it stands, both within its
+ * 600 ms. The box keeps that button away from the first press (record hop-da-ban-tranh-cho-vua-cham), so only a press that follows it
+ * still measures the pause.
+ */
+async function pressAgain(page: Page, press: PacedPress, at: Spot, gap: number): Promise<void> {
+  await expect(statusBox(page), "lần bấm đầu không mở hộp hỏi").toBeVisible();
   const b = await boxOf(
     statusBox(page).getByRole("button", { name: CELL_EDIT_COPY.changeStatus, exact: true }),
   );
   const over = b.x < at.x && at.x < b.right && b.y < at.y && at.y < b.bottom;
-  expect(over, "nút của hộp không ở dưới con trỏ, ca này không đo gì").toBe(true);
+  expect(over, "nút của hộp nằm dưới chỗ vừa bấm").toBe(false);
+  await press(at, gap);
+  await press(middle(b), gap + THEN);
+  await page.waitForTimeout(SETTLE);
 }
 const closePrice = (page: Page) => statusBox(page).getByLabel(label("ClosePrice"));
 const leaveSale = (page: Page) =>
@@ -221,7 +231,7 @@ test.describe("cham-hai-lan-khong-doi-gia", () => {
     });
 
   for (const gap of DOUBLE_GAPS)
-    test(`sold · clicked twice on the grid, ${gap} ms apart, the button under the pointer`, async ({
+    test(`sold · clicked twice on the grid, ${gap} ms apart, then on the button where it stands`, async ({
       page,
     }) => {
       test.skip(width() !== "1440", "a window of its own");
@@ -235,16 +245,11 @@ test.describe("cham-hai-lan-khong-doi-gia", () => {
       await cell.click({ position: { x: 3, y: 3 } });
       await page.keyboard.press("F2");
       const at = middle(await boxOf(page.locator('[data-status-option="Closed"]')));
-      await watchFor(page, STATUS_BOX);
       const press = await pacedMouse(page);
       await press(at);
-      await page.waitForTimeout(gap);
-      await press(at, gap);
-      await page.waitForTimeout(SETTLE);
-      expect(await cameUp(page, STATUS_BOX), "lần bấm đầu không mở hộp hỏi").toBe(true);
+      await pressAgain(page, press, at, gap);
       expect(await saves(page), "bấm hai lần đã đổi trạng thái").toBe(0);
       await expect(closePrice(page), "hộp mở ra không có giá").not.toHaveValue("");
-      await underPointer(page, at);
     });
 
   test("sold · Enter held for a second", async ({ page }) => {
@@ -701,13 +706,12 @@ test.describe("cham-hai-lan-khong-doi-gia", () => {
           test.skip(!isPhone(), "a phone's finger");
           await page.setViewportSize({ width: Number(width()), height });
           await onSold(page);
-          const step = page.locator('[data-status-option="Closed"]');
-          const at = middle(await boxOf(step));
-          await watchFor(page, STATUS_BOX);
-          await tapTwice(page, step, gap);
-          expect(await cameUp(page, STATUS_BOX), "lần chạm đầu không mở hộp hỏi").toBe(true);
+          const at = middle(await boxOf(page.locator('[data-status-option="Closed"]')));
+          const press = await pacedFinger(page);
+          await press(at);
+          await pressAgain(page, press, at, gap);
           expect(await saves(page), "chạm hai lần ở màn thấp đã đổi trạng thái").toBe(0);
-          await underPointer(page, at);
+          await expect(closePrice(page), "hộp mở ra không có giá").not.toHaveValue("");
         });
     for (const gap of FINGER_GAPS) {
       test(`sold · tapped twice, ${gap} ms apart`, async ({ page }) => {
