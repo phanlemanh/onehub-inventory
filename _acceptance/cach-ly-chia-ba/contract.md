@@ -51,6 +51,8 @@ Kê tay (dòng `descope` trong sổ): một ca cũ thành ba ca. Câu kiểm và
 
 - Hồ sơ đã ký gọi thẳng tệp này: `cach-ly-khong-do-oan` (E4 tới E7). `du-an-cho-khop` (E11) và `tra-loi-thanh-ket-qua-goi` (E8) khai nó trong tệp
   liên quan. Nhiều hồ sơ khác khai cả thư mục `tests/`. Không sửa chữ trong hồ sơ nào.
-- Giờ đo ở đây là của máy trong nhà. Máy GitHub chậm hơn; bằng chứng cho máy ấy là lượt CI của PR, chỉ có sau khi đẩy.
+- Giờ của ca cũ trên GitHub, đọc từ nhật ký ngày 31/12: một lượt xanh 288 giây, tức khoảng 96 giây mỗi lượt cách ly; ba lượt đỏ bị cắt ở 480 giây,
+  tức ít nhất 160 giây mỗi lượt. Chưa biết lượt chậm nhất mất bao lâu vì nó bị cắt. Một ca mới quá hạn thì máy phải chậm gấp năm lần lượt xanh ấy.
+- Giờ đo ở vòng là của máy trong nhà; bằng chứng cho máy GitHub là lượt CI của PR, chỉ có sau khi đẩy.
 - Ba ca nối nhau thì tổng giờ của tệp không giảm. Cái giảm là phần giờ dồn dưới một hạn.
 - Khi hàng `bai-kiem-chia-deu-va-dong-cua-so` ghép `main`, phần này đã có sẵn ở đó.
