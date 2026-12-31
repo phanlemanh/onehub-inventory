@@ -27,6 +27,7 @@ import type { ActionName } from "@/modules/identity/permissions";
 import { captureSender } from "@/modules/identity/sender";
 import { withCompany } from "@/modules/identity/with-company";
 
+import { asBeforeTheWait } from "../cot-cho";
 import { dropWorld, world, type World } from "./bang-quyen-world";
 import { keepingAll } from "./cot-cho-cua";
 
@@ -416,9 +417,10 @@ describe("answer key through the door", () => {
       reasonsAgainstKey(file, r.m);
       await writtenAsPreviewed(e, t, r.m, r.id);
       if (file === "sach.csv")
-        expect(JSON.stringify(r.m), "the clean file reads as before the change").toBe(
-          JSON.stringify(JSON.parse(readFileSync(join(DIR, "sach-truoc.json"), "utf8"))),
-        );
+        expect(
+          JSON.stringify(asBeforeTheWait(r.m)),
+          "the clean file reads as before the change",
+        ).toBe(JSON.stringify(JSON.parse(readFileSync(join(DIR, "sach-truoc.json"), "utf8"))));
     },
     300_000,
   );

@@ -28,6 +28,7 @@ import type { ActionName } from "@/modules/identity/permissions";
 import { captureSender } from "@/modules/identity/sender";
 import { withCompany } from "@/modules/identity/with-company";
 
+import { asBeforeTheWait } from "../cot-cho";
 import { dropWorld, world, type Person, type World } from "./bang-quyen-world";
 import { keepingAll } from "./cot-cho-cua";
 
@@ -288,7 +289,15 @@ describe("Áp gives the same outcome when it looks codes up a batch at a time", 
       ).rows.map((x) => [x.unit_key, x.value]),
     );
     const outcome = normal(
-      { marked, preview: m, open: opened, batches, listings, pending, run },
+      {
+        marked: asBeforeTheWait(marked),
+        preview: asBeforeTheWait(m),
+        open: opened,
+        batches,
+        listings,
+        pending,
+        run,
+      },
       codeOfUnit,
     );
 

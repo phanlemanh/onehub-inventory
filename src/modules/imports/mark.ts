@@ -114,6 +114,8 @@ export interface ColumnMatch {
   sign?: HeldSign;
   /** A person pressed «Giữ» for the new field of this column. An import opened before that rule has none (store.ts). */
   pressed?: true;
+  /** On a column the company's template leaves out: there is nothing in it to ask about, and the screen says which. */
+  nothingToAsk?: "empty-column" | "sequence";
 }
 
 /** Where a kept column goes: a new custom field, or one the company has. */
@@ -438,7 +440,7 @@ function guessUnknown(out: ColumnMatch[], read: Reading): void {
     if (c.why === "template" && c.target && "skip" in c.target) {
       // A template remembers every column left out alike: a running number is told from one the person dropped.
       const g = guessColumn(cellsOf(c), contextOf(c));
-      if (g.kind === "empty" || g.kind === "sequence") c.why = DROPPED_WHY[g.kind];
+      if (g.kind === "empty" || g.kind === "sequence") c.nothingToAsk = DROPPED_WHY[g.kind];
       continue;
     }
     if (c.why !== "unknown") continue;

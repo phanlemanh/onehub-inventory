@@ -46,6 +46,8 @@ export const matchKept: typeof matchColumns = (headers, layer, choices, ...rest)
 export function asBeforeTheWait({ customFields: _, ...table }: MarkedTable): unknown {
   return {
     ...table,
-    columns: table.columns.map(({ pressed, ...c }) => (pressed ? { ...c, why: "new-field" } : c)),
+    columns: table.columns.map(({ pressed, ...c }) =>
+      pressed && c.why === "chosen" ? { ...c, why: "new-field" } : c,
+    ),
   };
 }

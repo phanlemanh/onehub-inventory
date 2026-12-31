@@ -346,6 +346,23 @@ describe("a column remembered for a field no longer in use waits (AC-1, AC-4)", 
   });
 });
 
+describe("a column the company's template leaves out", () => {
+  const remembered: LayerView = {
+    ...EMPTY,
+    templates: [{ id: "m", signature: ["ma can", "x"], columns: [CODE, { skip: true }] }],
+  };
+  it.each([
+    ["empty", ["", "", ""], "empty-column"],
+    ["one a person dropped", ["ý 1", "ý 2", "ý 3"], undefined],
+  ])(
+    "%s: its answer stays the template's, and it says whether there is anything to ask",
+    (_, cells, nothing) => {
+      const c = second(table("x", cells), remembered);
+      expect([c.why, c.target, c.nothingToAsk]).toEqual(["template", { skip: true }, nothing]);
+    },
+  );
+});
+
 describe("a named column of numbers that count up is not dropped (AC-9)", () => {
   it.each(["Giá thuê", "Tháng 10", "Nợ", "Cột 2"])("«%s» is not taken for the row number", (h) => {
     expect(second(table(h, ["10", "11", "12", "13"])).why).not.toBe("sequence");

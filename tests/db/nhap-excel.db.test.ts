@@ -73,7 +73,8 @@ async function importWorld(suffix: string) {
   const deps: LoginDeps = { pool: w.pool, secret: "test-secret-nhap-excel", sender: sent.sender };
   const auth = createAuthHandlers(() => deps);
   const door = (r: Request, action: ActionName) => openDoor(() => w.pool, tokenFrom(r), action);
-  const h = keepingAll(createImportsHandlers({ door, withCompany }));
+  const doors = createImportsHandlers({ door, withCompany });
+  const h = keepingAll(doors);
   const cookies = new Map<Person, string>();
   const cookie = async (who: Person, company = w.A): Promise<string> => {
     const key = `${who}:${company}` as Person;
@@ -97,7 +98,7 @@ async function importWorld(suffix: string) {
     cookies.set(key, c);
     return c;
   };
-  return { w, h, cookie, codes };
+  return { w, h, doors, cookie, codes };
 }
 
 type Env = Awaited<ReturnType<typeof importWorld>>;
@@ -1310,8 +1311,18 @@ describe("lan hai (E13)", () => {
       "update company_fields set retired_at = now() where company_id = $1 and name = 'View'",
       [e.w.A],
     );
-    const retired = await asked("LA", ban2);
-    const onView = (retired.p.body.questions as Question[]).filter(
+    // Read as it stands, before anyone presses «Giữ» (row nap-tep-cot-la-cho-bam-giu): the question is what is measured.
+    const retired = (await (
+      await e.doors.preview(
+        req(
+          `${URL_}/preview`,
+          "POST",
+          { headers: ban2.headers, rows: ban2.rows, choices: NO_CHOICES },
+          await e.cookie("LA"),
+        ),
+      )
+    ).json()) as { questions: Question[] };
+    const onView = retired.questions.filter(
       (q) => "column" in q && ban2.headers[q.column] === "View",
     );
     expect(onView).toEqual([{ kind: "column", column: 7, header: "View", why: "target-retired" }]);

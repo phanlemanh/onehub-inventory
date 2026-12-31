@@ -238,8 +238,9 @@ export function ColumnMapping({
     newField: { name: c.freeName ?? ownFieldName(c), kind: "text", options: [] },
   });
 
-  const bundled = columns.filter(
-    (c) => c.why === "owner-column" || c.why === "sequence" || c.why === "empty-column",
+  const leftOutAs = (c: ColumnMatch) => c.nothingToAsk ?? c.why;
+  const bundled = columns.filter((c) =>
+    ["owner-column", "sequence", "empty-column"].includes(leftOutAs(c)),
   );
   const owners = bundled.filter((c) => c.why === "owner-column");
   const sequences = bundled.filter((c) => c.why !== "owner-column");
@@ -260,7 +261,7 @@ export function ColumnMapping({
     const answer = choices.columns[c.index]?.target;
     const isSkipped = answer
       ? "skip" in answer
-      : c.why === "template" && !!c.target && "skip" in c.target;
+      : c.why === "template" && !c.nothingToAsk && !!c.target && "skip" in c.target;
     return isSkipped && !isOwnerHeader(c.header);
   });
   // Once a person answered here the block stays, so the keyboard keeps its place after the last answer.
@@ -738,7 +739,7 @@ export function ColumnMapping({
           {sequences.map((c) => (
             <p key={c.index}>
               {c.header || `Cột ${c.index + 1}`} ({examples(c.index)}) —{" "}
-              {c.why === "sequence" ? M.seqLine : M.emptyLine}
+              {leftOutAs(c) === "sequence" ? M.seqLine : M.emptyLine}
             </p>
           ))}
         </Folded>
