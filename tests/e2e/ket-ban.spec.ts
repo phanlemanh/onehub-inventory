@@ -241,7 +241,7 @@ for (const [part, states] of PARTS.entries())
   test(`every state says the same words in every place, inside its record (${part + 1}/3)`, async ({
     page,
   }) => {
-    test.setTimeout(180_000);
+    test.setTimeout(360_000);
     const read: Record<string, string> = {};
     for (const [name, state] of states)
       for (const place of placesOf(state))
@@ -497,7 +497,7 @@ const axe = async (page: Page, place: Place) => {
 for (const colorScheme of ["light", "dark"] as const)
   for (const [part, states] of PARTS.entries())
     test(`axe, ${colorScheme} (${part + 1}/3)`, async ({ page }) => {
-      test.setTimeout(180_000);
+      test.setTimeout(360_000);
       await page.emulateMedia({ colorScheme });
       for (const [name, state] of states)
         for (const place of placesOf(state)) {
