@@ -126,6 +126,10 @@ const WAIT_COLUMNS: readonly TypedColumn[] = [C.columnHead, C.targetHead, C.mark
   }),
 );
 
+/** The keyboard stands nowhere, as when the button it was on is gone: nobody has gone on to something else. */
+const isFocusFree = (): boolean =>
+  document.activeElement === null || document.activeElement === document.body;
+
 /** The one panel every step tab controls: the body shows the active step. */
 const STEP_PANEL = "nhap-tep-buoc";
 
@@ -263,10 +267,11 @@ export function ImportWizard({
     document.documentElement.scrollTop = 0;
   }, [step]);
 
-  // The button that wrote the rows is gone, and «Hoàn tác» stands there: the keyboard goes to what was written instead.
+  // The button that wrote the rows is gone, and «Hoàn tác» stands there: the keyboard goes to what was written instead. A
+  // person who went on to something else meanwhile, the search of the page for one, is left there.
   const doneWords = useRef<HTMLParagraphElement>(null);
   useLayoutEffect(() => {
-    if (step === 5) doneWords.current?.focus({ preventScroll: true });
+    if (step === 5 && isFocusFree()) doneWords.current?.focus({ preventScroll: true });
   }, [step]);
 
   /** What ApplyBatches says of itself. A write that starts leaves nothing behind of the press before it. */
@@ -928,10 +933,8 @@ export function ImportWizard({
                     id={result.id}
                     onUndoing={(undoing) => setHeld(undoing ? "undoing" : null)}
                     onDone={(keptCodes) => (
+                      forgetFile(),
                       setResult(null),
-                      setTable(null),
-                      setMarked(null),
-                      setAbout(null),
                       setStep(1),
                       setProblem(keptCodes.length ? C.undoneKept(keptCodes) : C.undone)
                     )}
@@ -1112,8 +1115,7 @@ export function ApplyBatches(props: {
   const hasRun = useRef(false);
   useLayoutEffect(() => {
     if (!holds || !hasRun.current) return;
-    if (document.activeElement === null || document.activeElement === document.body)
-      button.current?.focus();
+    if (isFocusFree()) button.current?.focus();
   }, [holds, writing, failed]);
   /** How far the import is as it runs: what an error thrown in the middle must not lose. */
   const reached = useRef<typeof progress>(null);
