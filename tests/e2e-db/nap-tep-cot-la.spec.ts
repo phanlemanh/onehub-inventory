@@ -365,6 +365,9 @@ test("anh cot la: the pictures of the ui-check", async ({ page }) => {
   const scheme = width === "1440" ? "light" : "dark";
   const snap = async (name: string) => {
     await toScheme(page, scheme);
+    // From the top: on a scrolled page the sticky bars are drawn over the middle of a full-page picture.
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
     mkdirSync(SHOTS!, { recursive: true });
     const said = scheme === "light" ? "sang" : "toi";
     await chupAnh(page, { path: join(SHOTS!, `${name}-${width}-${said}.png`), fullPage: true });
@@ -389,6 +392,9 @@ test("anh cot la: the pictures of the ui-check", async ({ page }) => {
   await expect(waitingLines(page)).toHaveCount(2);
   await togetherButton(page, "giu-ca").click();
   await expect(waitingLines(page)).toHaveCount(0);
+  // The lines go at once; the counts follow when the server has answered.
+  await expect(next(page)).toHaveText(`${C.next} (0)`);
+  await expect(next(page)).toBeEnabled();
   await snap("da-tra-loi");
   await freshCompany(FIELD_LIMIT - 2);
   await toColumnStep(page, codes, ["Giá chào", "Lời dặn", "Ý kiến", "Việc cần làm"]);
