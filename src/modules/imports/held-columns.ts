@@ -17,6 +17,13 @@ export type HeldSign = "stray" | "cells" | "name" | "phone-or-area";
 /** Whether a column waits for «Giữ» or «Bỏ cột». */
 export const isHeld = (c: ColumnMatch): boolean => c.proposed !== undefined;
 
+/**
+ * Whether a row makes a listing now, or as soon as every waiting column is answered. What the machine will do with a row
+ * is said while a column waits too: it stands on the same steps, and does not depend on that answer.
+ */
+export const willCreate = (row: { fate: string; waits?: true }): boolean =>
+  row.fate === "create" || row.waits === true;
+
 /** The held columns of a table: the ones asked one by one, and the ones a single press answers together. */
 export function heldGroups(columns: readonly ColumnMatch[]): {
   alone: ColumnMatch[];

@@ -5,18 +5,23 @@ import { describe, expect, it } from "vitest";
 
 import { FIELD_LIMIT } from "@/modules/company-config";
 import {
+  aboutOf,
   heldQuestions,
   isHeld,
   keptCellsOf,
   markTable,
   matchColumns,
   NO_CHOICES,
+  willCreate,
   type Choices,
   type ColumnMatch,
   type LayerView,
+  type MarkedTable,
   type Target,
 } from "@/modules/imports";
 import { pasteTable } from "@/modules/imports/ui/paste-add-plan";
+
+import { sampleTables } from "./cot-mau-87";
 
 const EMPTY: LayerView = { labels: [], fields: [], aliases: [], templates: [] };
 const field = (code: string, name: string) => ({ code, name, kind: "text" as const, options: [] });
@@ -135,6 +140,136 @@ describe("a column nobody answered makes no field and keeps no cell (AC-1)", () 
     expect(at(keep(c)).target).toEqual(c.proposed);
     expect(at(chosen(2, { skip: true })).target).toEqual({ skip: true });
   });
+});
+
+/** A company with a field for notes: without one a cell with a note in it is never cut. */
+const NOTED: LayerView = { ...EMPTY, fields: [field("ghi-chu", "Ghi chú")] };
+/** A table read with a project and a kind said for the whole file, as the first step sends them. */
+function withContext(
+  t: { headers: string[]; rows: string[][] },
+  choices: Choices = NO_CHOICES,
+  layer: LayerView = NOTED,
+): MarkedTable {
+  const units = new Map();
+  const project = { choice: { subdivisionKey: "song-mau" }, name: "Khu đô thị Sông Mẫu" };
+  const about = aboutOf(
+    {
+      origin: {
+        fileName: "bang.xlsx",
+        sheets: [{ name: "Trang tính1", from: 0, to: t.rows.length, titleRows: [] }],
+      },
+      contexts: [
+        { scope: "file", source: "person", project },
+        { scope: "file", source: "person", propertySubType: "Townhouse" },
+      ],
+    },
+    {
+      columns: matchColumns(t.headers, layer, choices, t.rows),
+      rows: t.rows,
+      units,
+      names: { projects: [], complexes: [], areas: [] },
+    },
+  );
+  return markTable(t, { layer, today: "2026-12-31", units, listed: new Set(), about }, choices);
+}
+
+/**
+ * Everything the steps say of what the machine will do, but that nothing is written yet and what is asked about the
+ * columns that wait in `waiting`.
+ */
+function saidOf(m: MarkedTable, waiting: MarkedTable) {
+  const heldAt = new Set(waiting.columns.flatMap((c) => (isHeld(c) ? [c.index] : [])));
+  return {
+    supplied: m.about?.fills,
+    questions: m.questions.filter((q) => q.kind !== "column" || !heldAt.has(q.column)),
+    rows: m.rows.map((r) => {
+      const { fate: _, waits: __, ...said } = r;
+      return { ...said, willCreate: willCreate(r) };
+    }),
+  };
+}
+const dropHeld = (m: MarkedTable, choices: Choices): Choices => ({
+  ...choices,
+  columns: {
+    ...choices.columns,
+    ...Object.fromEntries(
+      m.columns.filter(isHeld).map((c) => [c.index, { target: { skip: true } }]),
+    ),
+  },
+});
+
+describe("what the machine will do is said while a column waits (AC-7 of nap-tep-boi-canh-va-bo-sung, AC-3 and AC-7 of nap-tep-tach-o-nhieu-nghia)", () => {
+  const t = {
+    headers: ["Mã căn", "Pháp lý", "Loại hình", "Hoàn thiện"],
+    rows: [
+      ["LK01-01", "Sổ hồng - đã bán", "", "Thô 5 tầng"],
+      ["LK01-02", "Sổ hồng - chủ k nghe máy", "Biệt thự", "Thô 5 tầng"],
+      ["LK01-03", "Sổ hồng", "", "Thô 4 tầng"],
+    ],
+  };
+
+  it("only a waiting column stops the rows: the same is said before the press as after it", () => {
+    const waiting = withContext(t);
+    expect(waiting.columns.filter(isHeld).map((c) => c.header)).toEqual(["Hoàn thiện"]);
+    const pressed = withContext(t, keep(waiting.columns[3]!));
+    expect(pressed.about!.fills.map((f) => f.field)).toEqual(
+      expect.arrayContaining(["project", "kind", "stories"]),
+    );
+    expect(waiting.about!.fills, "supplied while the column waits").toEqual(pressed.about!.fills);
+    expect(
+      waiting.questions.filter((q) => q.kind === "status-proposal"),
+      "the sale words while the column waits",
+    ).toEqual([expect.objectContaining({ signal: "sold", rows: [0] })]);
+    expect(waiting.rows[1]!.note).toBe("chủ k nghe máy");
+    expect(saidOf(waiting, waiting)).toEqual(saidOf(pressed, waiting));
+    expect(waiting.rows.map((r) => r.fate)).toEqual(["blocked", "blocked", "blocked"]);
+    expect([waiting.canApply, waiting.createCount]).toEqual([false, 0]);
+  });
+
+  it("another reason stops them too: nothing is promised, as for any row that makes no listing", () => {
+    const more = {
+      headers: [...t.headers, "Một", "Hai"],
+      rows: t.rows.map((r, k) => [...r, `một ${k}`, `hai ${k}`]),
+    };
+    const own = { target: { custom: "cu-0" } };
+    const both: Choices = { ...NO_CHOICES, columns: { 4: own, 5: own } };
+    const m = withContext(more, both, withFields(1));
+    expect(m.columns.map((c) => c.mark === "block")).toEqual([
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+    ]);
+    expect(m.columns.filter(isHeld).map((c) => c.header)).toEqual(["Hoàn thiện"]);
+    expect(m.about!.fills, "supplied to rows that make no listing").toEqual([]);
+    expect(m.questions.filter((q) => q.kind === "status-proposal")).toEqual([]);
+    expect(m.rows.some(willCreate)).toBe(false);
+  });
+
+  it("every sample file with one more unknown column says what it says once its columns are dropped", async () => {
+    const files = await sampleTables();
+    expect(files.length).toBeGreaterThanOrEqual(87);
+    const said = { supplied: 0, sold: 0, notes: 0 };
+    for (const f of files) {
+      const wide = {
+        headers: [...f.headers, "Lời dặn thử"],
+        rows: f.rows.map((r, k) => [...f.headers.map((_, j) => r[j] ?? ""), `dặn thử ${k}`]),
+      };
+      for (const choices of [NO_CHOICES, { ...NO_CHOICES, proposals: { sold: true } }]) {
+        const waiting = withContext(wide, choices);
+        if (wide.rows.length > 0) expect(waiting.columns.at(-1)!.mark, f.file).toBe("block");
+        const answered = withContext(wide, dropHeld(waiting, choices));
+        expect(saidOf(waiting, waiting), f.file).toEqual(saidOf(answered, waiting));
+        said.supplied += waiting.about!.fills.length;
+        said.sold += waiting.questions.filter((q) => q.kind === "status-proposal").length;
+        said.notes += waiting.rows.filter((r) => r.note).length;
+      }
+    }
+    // The files do have each of the three: an empty side would compare nothing.
+    expect(Object.entries(said).filter(([, n]) => n === 0)).toEqual([]);
+  }, 120_000);
 });
 
 describe("a column taken out of a standard field waits again (AC-1)", () => {

@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { label } from "@/modules/company-config";
 
 import { isColumnAnswer } from "../cell-value";
+import { willCreate } from "../held-columns";
 import {
   answerSpelling,
   cellKey,
@@ -297,13 +298,13 @@ interface SplitGroup {
 }
 
 /**
- * The split cells of the rows the import creates, grouped by column and by how they were cut, word for word, columns in
- * file order. A row left out writes nothing, so it shows nothing.
+ * The split cells of the rows the import creates, or will once the waiting columns are answered, grouped by column and by
+ * how they were cut, word for word, columns in file order. A row left out writes nothing, so it shows nothing.
  */
 function splitGroupsOf(marked: MarkedTable, rows: readonly (readonly string[])[]): SplitGroup[] {
   const groups = new Map<string, SplitGroup>();
   marked.cells.forEach((row, r) => {
-    if (marked.rows[r]?.fate !== "create") return;
+    if (!willCreate(marked.rows[r]!)) return;
     row.forEach((cell, j) => {
       if (!cell.split) return;
       const raw = rows[r]?.[j] ?? "";

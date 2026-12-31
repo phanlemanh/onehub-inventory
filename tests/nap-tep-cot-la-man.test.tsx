@@ -214,6 +214,34 @@ describe("«Áp» while a column waits (AC-4)", () => {
   });
 });
 
+describe("the values step while a column waits (AC-3 and AC-7 of nap-tep-tach-o-nhieu-nghia)", () => {
+  it("shows how the cells are cut and asks about the sale words, the same as after the press", async () => {
+    await open(
+      {
+        "Pháp lý": ["Sổ hồng - đã bán", "Sổ hồng - chủ k nghe máy", "Sổ hồng"],
+        "Lời dặn": NOTES,
+      },
+      withFields(["Ghi chú"]),
+    );
+    expect(heldRows()).toHaveLength(1);
+    const shown = () =>
+      ["de-xuat", "nhom-tach"].map((slot) =>
+        [...document.querySelectorAll(`[data-slot="${slot}"]`)].map((e) => e.textContent),
+      );
+    await goTo(3);
+    const waiting = shown();
+    expect(
+      waiting.map((x) => x.length),
+      "the sale words and the cut cells while a column waits",
+    ).toEqual([1, 2]);
+    await goTo(2);
+    await keepEveryColumn();
+    await waitFor(() => expect(heldRows()).toHaveLength(0));
+    await goTo(3);
+    expect(shown()).toEqual(waiting);
+  });
+});
+
 describe("a dropped column can be asked again (AC-8)", () => {
   const dropped = () => document.querySelector<HTMLElement>('[data-slot="cot-da-bo"]');
 

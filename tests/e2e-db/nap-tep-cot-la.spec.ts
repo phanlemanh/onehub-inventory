@@ -125,12 +125,14 @@ async function openScreen(page: Page) {
 }
 
 const PHONE = "0900 000 0";
+// Two columns that look like a person's, one per reason: «Người bán» by its name alone (made-up words, no mark of the
+// redaction rule), «Lời nhắn» by its cells («[Tên]» is such a mark, and there is a phone).
 const CELLS: Record<string, (k: number) => string> = {
   "Giá chào": (k) => String(3_000_000_000 + k * 10_000_000),
-  "Người bán": (k) => `[Tên] ${k}`,
-  "Lời nhắn": (k) => `${PHONE}${10 + k}`,
+  "Người bán": (k) => `mẫu thử ${k}`,
+  "Lời nhắn": (k) => `[Tên] ${PHONE}${10 + k}`,
   "Lời dặn": (k) => `dặn ${k}`,
-  "Ý kiến": (k) => `ý số ${k}`,
+  "Ý kiến": (k) => `góp ${k}`,
   "Việc cần làm": (k) => `việc ${k}`,
 };
 const ROWS = 6;
@@ -341,7 +343,10 @@ test("cot la (3): a price column the company knows, taken out and dropped by the
   await price.click();
   await page.getByRole("option", { name: M.noColumn }).click();
   await expect(waitingLine(page, "Giá chào"), "the column taken out does not wait").toBeVisible();
-  await togetherButton(page, "bo-ca").click();
+  // By its own button: a price of ten digits reads as a phone, so the column is asked by itself.
+  await waitingBlock(page)
+    .getByRole("button", { name: H.dropOf("Giá chào") })
+    .click();
   await expect(waitingLines(page)).toHaveCount(0);
   // The keyboard and the mouse both find it again: dropped is not forgotten.
   await expect(page.locator('[data-slot="cot-da-bo"]')).toContainText(H.askAgain("Giá chào"));

@@ -22,6 +22,7 @@ import {
   type RowContext,
 } from "./file-context";
 import type { TableAbout, TextRowsRead } from "./group-rows";
+import { isHeld, willCreate } from "./held-columns";
 import {
   FORMULA_ERROR_MARK,
   importableStatus,
@@ -210,6 +211,8 @@ export interface RowOutcome {
   /** create: becomes a listing · listed: the unit already has an open listing (Hỏi-6) · skipped · blocked */
   fate: "create" | "listed" | "skipped" | "blocked";
   unit: { unitKey: string } | { pendingUnitId: string } | { newPending: string } | null;
+  /** Row nap-tep-cot-la-cho-bam-giu: blocked by nothing but the columns that wait for a person (willCreate). */
+  waits?: true;
   /** Row NT-C3: the parts of the row's split cells no column read, in column order, joined by «, ». */
   note?: string;
   /** Row NT-C3: a split cell of the row says the unit is sold; a person still decides (Task 4). */
@@ -631,12 +634,15 @@ export function markTable(input: TableInput, given: TableContext, choices: Choic
         row[unitAt] = asksAs("already-listed", mark!.value);
       } else seen.add(id);
     }
-    if (row.some((c) => c.mark === "block")) fate = fate === "skipped" ? "skipped" : "blocked";
+    const stops = row.flatMap((c, i) => (c.mark === "block" ? [columns[i]!] : []));
+    const waits = fate === "create" && !!unit && stops.length > 0 && stops.every(isHeld);
+    if (stops.length > 0) fate = fate === "skipped" ? "skipped" : "blocked";
     if (fate === "create" && !unit) fate = "blocked";
+    const outcome = { fate, unit, ...(waits ? { waits } : {}) };
     // Row NT-C3 (Q10): only a row the import creates carries a note and a proposal.
-    const said = fate === "create" ? splitOutcome(row) : {};
+    const said = willCreate(outcome) ? splitOutcome(row) : {};
     let taken: Pick<RowOutcome, "statusTaken"> =
-      fate === "create" && personReason
+      willCreate(outcome) && personReason
         ? { statusTaken: { standardStatus: "Withdrawn", withdrawnReason: personReason } }
         : {};
     if (said.proposal === "sold") {
@@ -668,7 +674,7 @@ export function markTable(input: TableInput, given: TableContext, choices: Choic
     }
     asRead.push([...row]);
     let supplied = {};
-    if (about && fate === "create") {
+    if (about && willCreate(outcome)) {
       const context = contextOf(r);
       const own = settledRow(
         context,
@@ -682,7 +688,7 @@ export function markTable(input: TableInput, given: TableContext, choices: Choic
       supplied = { context, settled: own.settled };
     }
     cells.push(row);
-    rows.push({ fate, unit, ...said, ...taken, ...supplied });
+    rows.push({ ...outcome, ...said, ...taken, ...supplied });
   });
   const counts: Record<Mark, number> = { keep: 0, fixed: 0, ask: 0, block: 0 };
   for (const r of cells) for (const c of r) counts[c.mark] += 1;

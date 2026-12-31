@@ -12,6 +12,8 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const I = "src/modules/imports";
 const MARK = `${I}/mark.ts`;
 const HELD = `${I}/held-columns.ts`;
+const TABLE = `${I}/table.ts`;
+const VALUES = `${I}/ui/value-questions.tsx`;
 const GUESS = `${I}/guess.ts`;
 const STORE = `${I}/store.ts`;
 const WIZARD = `${I}/ui/import-wizard.tsx`;
@@ -48,6 +50,9 @@ const BREAKS = [
   ["don-vi", "«Áp» names only the columns asked alone", ["AssertionError: every waiting column by name: expected"], [[WIZARD, "const named = [...waiting.alone, ...waiting.together];", "const named = [...waiting.alone];"]], screen],
   ["don-vi", "the one press keeps the person's columns too", ["AssertionError: expected [ '1', '2', '3', '4' ] to deeply equal [ '3', '4' ]"], [[BLOCK, "onClick={() => keep(together)}", "onClick={() => keep([...alone, ...together])}"]], screen],
   ["don-vi", "the keyboard is left on nothing", ["AssertionError: the keyboard moved on: expected false to be true"], [[BLOCK, '    setTimeout(() => (root.current?.querySelector<HTMLElement>("button") ?? root.current)?.focus());\n', ""]], screen],
+  ["don-vi", "what the machine will do is hidden while a column waits", ["AssertionError: supplied while the column waits: expected [] to deeply equal [", "AssertionError: chon-tep/nhieu-cot.csv: expected { supplied: []"], [[HELD, '  row.fate === "create" || row.waits === true;\n', '  row.fate === "create";\n']], rules],
+  ["don-vi", "a row stopped for another reason too is promised", ["AssertionError: supplied to rows that make no listing: expected ["], [[TABLE, "stops.every(isHeld)", "stops.some(isHeld)"]], rules],
+  ["don-vi", "the values step shows no cut cell while a column waits", ["AssertionError: the sale words and the cut cells while a column waits: expected [ 1, +0 ] to deeply equal [ 1, 2 ]"], [[VALUES, "    if (!willCreate(marked.rows[r]!)) return;\n", '    if (marked.rows[r]!.fate !== "create") return;\n']], screen],
   ["don-vi", "the ontology says the owner rule sees every column", ["AssertionError: what the rule does not see: expected"], [["ontology/entities/ImportRun.yaml", "This rule reads the name of a column and never its cells, so it does not see every column about an owner: a column", "This rule sees every column about an owner: a column"]], texts],
   ["may-chu", "an import of the older code writes on", ["AssertionError: a batch of an import opened before the row: expected [ 200, undefined ]"], [[STORE, '  if (isOpenedUnasked(run.columns)) return { ok: false, problem: "table-changed" };\n', ""]], doors],
   ["may-chu", "a column nobody answered becomes a field", ["AssertionError: expected [ 201, undefined ] to deeply equal [ 400, 'blocked-cells' ]"], [[MARK, WAITS, '    target: proposed,\n    mark: "fixed",\n    why: as.why,\n']], doors],
