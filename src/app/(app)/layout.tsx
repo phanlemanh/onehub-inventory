@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { Fragment } from "react";
 
 import { SecondPress } from "@/components/candidate/second-press";
 import { AppShell } from "@/components/templates/app-shell";
@@ -23,6 +24,7 @@ import { inventorySource } from "./inventory-source";
 import { placesOf, rowsOf, searchRowsOf } from "./inventory-view";
 import { entryRefused, NAV, navFor, searchShownFor } from "./nav";
 import { PROFILE_HREF, ZALO_HREF } from "./settings/routes";
+import { TabOwnerCalls } from "./tab-owner-calls";
 import { WaysBackEnd } from "./ways-back-end";
 
 /** Every internal screen stands in the frame; its error, loading and not-found states too. */
@@ -66,6 +68,7 @@ export default async function FrameLayout({ children }: { children: React.ReactN
     <SessionRoles roles={roles}>
       <SecondPress />
       <WaysBackEnd owner={owner} />
+      <TabOwnerCalls owner={owner} />
       <PlaceChangeProvider>
         <AppShell
           nav={nav}
@@ -112,7 +115,11 @@ export default async function FrameLayout({ children }: { children: React.ReactN
           {/* What was written to an owner waits here while the person looks at another screen (row ZL-2). */}
           <InboxDrafts owner={owner}>
             {/* And a call to an owner whose answer was lost: the grid is drawn anew at every filter (row NQ-C). */}
-            <LostCallMemory owner={owner}>{children}</LostCallMemory>
+            <LostCallMemory owner={owner}>
+              {/* Whoever changes company on the page itself gets every screen anew, together with the mark of its writes: a settings
+                  screen kept as it was would show the company before and write into the one now (trang-cu-khong-ghi-nham). */}
+              <Fragment key={owner}>{children}</Fragment>
+            </LostCallMemory>
           </InboxDrafts>
         </AppShell>
       </PlaceChangeProvider>

@@ -1,6 +1,6 @@
 # Components
 
-Written from the design ledgers at 68f7d23c46be. Do not change it here: change a ledger, then write it again with make design-exports.
+Written from the design ledgers at 049d6d1b74fa. Do not change it here: change a ledger, then write it again with make design-exports.
 
 - **ActionPermissionProvider** (atom), `src/components/candidate/action-permission.tsx`: permitted
 - **BottomSheet** (organism), `src/components/candidate/bottom-sheet.tsx`: open, onClose, title, returnFocus
@@ -24,6 +24,7 @@ Written from the design ledgers at 68f7d23c46be. Do not change it here: change a
 - **FramedList** (template), `src/components/candidate/framed-list.tsx`: title, count, headAction, rows, footer, slot, controlWidth, controlBesideName, waiting, empty
 - **HistoryTimeline** (molecule), `src/components/candidate/history-timeline.tsx`: items
 - **ListRecord** (organism), `src/components/candidate/list-record.tsx`: ids, render, returnFocus, instead, front, fill, door, onOpen, onDraft
+- **OneWayDialog** (organism), `src/components/candidate/one-way-dialog.tsx`: open, title, why, button, onPress, slot
 - **PaneSheet** (organism), `src/components/candidate/pane-sheet.tsx`: open, onOpenChange, title, about
 - **PaneState** (molecule), `src/components/candidate/pane-state.tsx`: icon, title, action
 - **PaneWaiting** (molecule), `src/components/candidate/pane-state.tsx`: rows
