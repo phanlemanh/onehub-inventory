@@ -1,0 +1,72 @@
+schema_version: 1
+feature_slug: mot-cho-luu-lien-he-va-chu-nha
+evals:
+  - id: E1
+    criterion: AC-2
+    covers: [AC-1, AC-2, AC-3]
+    executor: test
+    cmd: bash _acceptance/mot-cho-luu-lien-he-va-chu-nha/rang/chay.sh owner
+    long_running: 15
+    paths: [src/modules/contacts/ui/owner-part.tsx, src/modules/contacts/ui/owner-keys.ts, "tests/mot-cho-luu/**", tests/mot-khoi-mot-kieu/owner.test.tsx, src/modules/contacts/ui/owner-part.test.tsx, src/components/candidate/record-panel.tsx, src/modules/messaging/ui/person/greeting-box.tsx]
+    expected: "exit 0; phần Chủ nhà trong ngăn hồ sơ thật của ứng dụng, đếm yêu cầu gửi tới cửa lưu. Hai việc (ghi mới, sửa) × ô Tên, ô Số: Enter, Ctrl+Enter, Cmd+Enter → đúng một yêu cầu, đúng việc; đang ghép dấu (cả hai cách trình duyệt báo), phím giữ lâu, đang lưu, hết quyền → 0 yêu cầu. Esc: chưa gõ thì ô đóng, đã gõ thì hỏi, «Ở lại» còn chữ và con trỏ; mọi ca hồ sơ còn mở, có đối chứng Esc ở chỗ khác của hồ sơ vẫn đóng hồ sơ. Esc đang ghép dấu, Esc giữ lâu, Esc khi đang lưu: ô còn mở, 0 hộp hỏi, chữ còn; Esc ở ô lời chào Zalo không đụng ô chủ nhà. Hai lúc «lần lưu trước lỗi» và «người khác vừa sửa» × Enter, Ctrl+Enter, Esc, hai nút: đọc phiên bản gửi đi, vẫn là bản cũ tới khi chọn «Giữ bản của tôi»; chữ còn nguyên. Ghi mới đã gõ rồi «Sửa» ở chủ nhà khác → hỏi, «Ở lại» còn chữ và 0 ô sửa, «Bỏ thay đổi» → chỉ ô sửa; chưa gõ → chuyển thẳng, một ô. Enter ở «Vai», ở «Thêm số», ở ô lời chào Zalo → 0 yêu cầu. Đang sửa thì 0 nút «Ghi chủ nhà»; số về muộn sau khi bấm «Ghi chủ nhà» → không mở ô sửa, chữ và phần tử giữ tiêu điểm y như trước lúc số về. Tiêu điểm sau lưu và sau thôi đúng nút, cho cả hai việc. Chiều đỏ, mỗi dòng làm hỏng rồi chạy lại: bỏ chặn nổi phím → «the record closed on Esc in an owner's box»; bỏ kiểm ghép dấu → «saved while a word was being composed» và «Esc while composing left the owner's box»; bỏ câu hỏi trước khi «Sửa» → «typed owner lost when an edit began»; bỏ kiểm phím giữ → «a held key saved again»; vẽ «Ghi chủ nhà» khi đang sửa → «two jobs open at once»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2
+    criterion: AC-4
+    covers: [AC-4, AC-5, AC-6]
+    executor: test
+    cmd: bash _acceptance/mot-cho-luu-lien-he-va-chu-nha/rang/chay.sh contacts
+    long_running: 15
+    paths: [src/modules/contacts/ui/contacts-grid.tsx, "tests/mot-cho-luu/**", tests/mot-khoi-mot-kieu/contacts.test.tsx, tests/mot-khoi-mot-kieu/declared.ts, tests/contacts-screen-ui.test.tsx, src/components/candidate/record-panel.tsx]
+    expected: "exit 0; màn Liên hệ thật. Bản nháp: đáy có đúng một nút, tên «Lưu liên hệ»; ×, Esc, Lùi: đã gõ thì hỏi, chưa gõ thì đóng ngay; mất mạng → «Thử lại», chữ còn, bấm lại gửi đúng chữ ấy. Đang sửa: đáy hai nút. Ctrl+Enter và Cmd+Enter ở từng ô (tên, số, thư, ghi chú) của bản nháp và của lúc sửa → đúng một yêu cầu; Enter một mình → 0; đang lưu, phím giữ, đang ghép dấu, hộp hỏi đang mở → 0. Số đã hiện mang đúng lớp chữ của số chủ nhà và trỏ đúng số gọi; số che không là liên kết. Chiều đỏ: trả «Thôi» về bản nháp → «the draft's foot has another button»; nhận phím từ hộp hỏi → «saved under the question»; bỏ màu → «a number that dials reads as plain text»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3
+    criterion: AC-1
+    covers: [AC-1, AC-3, AC-4, AC-5, AC-6]
+    executor: test
+    cmd: bash _acceptance/mot-cho-luu-lien-he-va-chu-nha/rang/chay.sh web
+    chay_rieng: true
+    long_running: 30
+    paths: [src/modules/contacts/ui/owner-part.tsx, src/modules/contacts/ui/owner-keys.ts, src/modules/contacts/ui/contacts-grid.tsx, src/modules/listings/ui/listing-record-full.tsx, src/modules/listings/ui/listing-record-edit.tsx, tests/e2e/mot-cho-luu.spec.ts]
+    expected: "exit 0; trình duyệt thật, phím thật. 1440, 768, 360: toạ độ của «Thôi», «Lưu» so với tên phần Chủ nhà bằng nhau ở ghi mới và ở sửa, lệch không quá 1 px; 1440 và 768 thì cùng hàng với tên phần và sát mép phải; 360 thì hàng riêng, mỗi nút cao ít nhất 44, không nút nào bị cắt; «Ghi cuộc gọi» ở đáy hiện và bấm tới được ở cả hai việc. Đo lại y như vậy cho hồ sơ mở từ Hôm nay ở 1440 và 360. Đang sửa căn, giá đã đổi, rồi Ctrl+Enter ở ô chủ nhà → một yêu cầu của chủ nhà, 0 yêu cầu của căn, phần sửa căn còn mở với giá đã gõ. Hồ sơ mở từ Hôm nay: Enter lưu chủ nhà, Esc không đóng hồ sơ. Giữ Enter ở ô Tên → một yêu cầu, không ô nào tự mở lại. Liên hệ mới: nút rộng bằng đáy trừ lề, cao bằng «Lưu căn»; ở 1440 Ctrl+Enter trong ô Ghi chú lưu một lần. Số bấm gọi: đo tương phản đạt ở sáng và tối. 0 lỗi axe. Chiều đỏ: để phím nổi lên → «the unit's edit was saved with the owner»; trả nút về cuối ô sửa → «the two jobs keep their buttons in two places»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E4
+    criterion: AC-1
+    covers: [AC-1, AC-4, AC-6]
+    executor: ui-check
+    layer: ui-observed
+    paths: [src/modules/contacts/ui/owner-part.tsx, src/modules/contacts/ui/contacts-grid.tsx]
+    steps:
+      - "Chạy bash _acceptance/mot-cho-luu-lien-he-va-chu-nha/rang/chay.sh shots, ảnh ghi vào .acceptance-runs/mot-cho-luu-lien-he-va-chu-nha/anh-e4; mở từng ảnh mà xem"
+      - "Hồ sơ căn, phần Chủ nhà: đang ghi mới và đang sửa, 1440 sáng và 360 tối"
+      - "Liên hệ: bản nháp, đang sửa, và hồ sơ có số đã hiện, 1440 sáng và 360 tối; Căn mới 1440 để so nút đáy"
+    expected: "ở phần Chủ nhà, «Thôi» và «Lưu» đứng cùng một chỗ ở hai việc, không nút «Ghi chủ nhà» khi đang sửa, «Thêm số» dưới các ô số; bản nháp Liên hệ chỉ một nút đáy, trông như «Lưu căn»; số đã hiện màu xanh, gạch chân; không chữ nào bị cắt hay chồng. Phần dưới hồ sơ phải cuộn mới thấy thì ghi vào observed"
+    evidence_required: [run_id, screenshot, observed, verifier, verified_at]
+
+  - id: E5
+    criterion: AC-2
+    covers: [AC-1, AC-2, AC-3, AC-4, AC-5]
+    executor: test
+    cmd: bash _acceptance/mot-cho-luu-lien-he-va-chu-nha/rang/chay.sh old
+    long_running: 30
+    paths: [src/modules/contacts/ui/owner-part.tsx, src/modules/contacts/ui/owner-keys.ts, src/modules/contacts/ui/contacts-grid.tsx, "tests/mot-khoi-mot-kieu/**", "src/modules/contacts/ui/*.test.tsx", "src/modules/messaging/ui/person/*.test.tsx", "tests/hom-nay-dung-khung-chung/**"]
+    expected: "exit 0; các bài đã có của phần Chủ nhà, Liên hệ, khối Zalo cạnh số, và hồ sơ mở từ Hôm nay đều xanh. Chỉ những ca nêu trong bảng «Hành vi đã ký bị đổi» của hợp đồng đổi lời; danh sách ca đổi in ra và so với danh sách khai ở rang/ca-doi.json, có ca đổi ngoài danh sách thì đỏ «an old case changed without being declared»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E6
+    criterion: AC-4
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/luoi.md", "design/patterns/ho-so-can.md", src/modules/contacts/ui/contacts-grid.tsx]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp của hàng"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E7
+    criterion: AC-6
+    executor: script
+    cmd: config:executors.design.floor
+    paths: [src/modules/contacts/ui/owner-part.tsx, src/modules/contacts/ui/contacts-grid.tsx]
+    expected: "exit 0; không có mã màu thô trên tệp giao diện hàng chạm. Lưới chung của kho, không phải bằng chứng riêng cho AC-6"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]

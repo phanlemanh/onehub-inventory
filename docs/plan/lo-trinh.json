@@ -4438,9 +4438,9 @@
     },
     {
       "ma": "NQ-F",
-      "cau_giao": "Đầu chủ ghi chủ nhà và liên hệ thì lưu ở cùng một chỗ, bằng cùng phím như mọi phần khác của hồ sơ",
+      "cau_giao": "Đầu chủ ghi hay sửa chủ nhà thì nút lưu ở cùng một chỗ, ghi liên hệ mới giống thêm căn mới, và cả hai lưu được bằng bàn phím",
       "vai": "Đầu chủ",
-      "tieu_chi": 5,
+      "tieu_chi": 6,
       "vi_sao": "Tách từ NQ-C ở Cổng Phạm vi, chủ kho duyệt 24/12/2026: bốn chỗ này nằm ở hai tệp ZL-4 đang sửa, và ZL-4 so ảnh từng điểm với bản trước nó",
       "hang": "T2",
       "dung_tren": [
