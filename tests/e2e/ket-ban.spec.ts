@@ -298,7 +298,6 @@ test("break: a request nobody pressed for is counted; saying that a conversation
 test("a brokerage that is not connected sees nothing of it, whatever the role", async ({
   page,
 }) => {
-  test.setTimeout(90_000);
   for (const place of RECORDS) {
     await open(page, place, "");
     await expect(page.locator('[data-slot^="zalo-"]')).toHaveCount(0);
@@ -881,7 +880,6 @@ for (const [place, reachIt] of Object.entries(FROM))
 test("«Kết bạn» by the keyboard, held or pressed twice: nothing goes, and the greeting is as it was", async ({
   page,
 }) => {
-  test.setTimeout(90_000);
   for (const key of ["Enter", "Space"])
     for (const held of [true, false]) {
       const [got, here] = await FROM["a unit"]!(page);

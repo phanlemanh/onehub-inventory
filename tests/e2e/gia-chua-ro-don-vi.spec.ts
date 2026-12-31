@@ -24,7 +24,7 @@ import { IMPORT_COPY as C } from "../../src/modules/imports/ui/copy";
 import { CELL_EDIT_COPY } from "../../src/modules/listings/ui/cell-edit-copy";
 
 import { dungYen } from "./dung-yen";
-import { pacedMouse } from "./hai-cu";
+import { comesUp, pacedKey, pacedMouse } from "./hai-cu";
 import { regionReady } from "./phone-list";
 import { chupAnh, pageReady, themKieu } from "./sua-trang";
 
@@ -197,11 +197,17 @@ test.describe("the unit record asks about a far price, and a second press on «L
       await openRecord(page);
       await price(page).fill(FAR);
       await save(page).focus();
+      const cameUp = await comesUp(page, '[data-slot="record-price-ask"]');
       await page.keyboard.press("Enter");
       // The first press alone raises the question: were it lost, the second would raise it and prove nothing.
       await expect(ask(page), `no question after the first Enter: ${gap} ms`).toBeVisible();
       await page.waitForTimeout(gap);
-      await page.keyboard.press("Enter");
+      if (gap < OWN_PRESS_MS) {
+        // The page hears of it `gap` after the question came up, however late a busy machine sends it: a wait of 400 ms
+        // alone came to more than 600 on GitHub (30/12/2026), and the press was rightly taken for one of its own.
+        const again = await pacedKey(page, "Enter", await cameUp());
+        await again(gap);
+      } else await page.keyboard.press("Enter");
       await page.waitForTimeout(SETTLE);
       expect(await writes(page), `${WROTE}: Enter after ${gap} ms`).toBe(0);
       await expect(price(page), `${WROTE}: Enter after ${gap} ms`).toHaveValue(FAR);
