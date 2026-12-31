@@ -1,0 +1,37 @@
+schema_version: 1
+feature_slug: khoi-an-giu-toi-het-ca
+# E1 to E3 need no database: each copies the tree into the system's temporary folder, changes the copy only and removes it at the end. E4 compares two
+# fixed commits (rang/moc.txt), then reads the same files at HEAD.
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: test
+    cmd: bash _acceptance/khoi-an-giu-toi-het-ca/rang/chay.sh E1
+    chay_rieng: true
+    long_running: 40
+    paths: ["tools/e2e_templates/**", "tests/e2e/screens/screens.spec.ts", "tests/e2e/gac-hydration.ts", "playwright.config.ts", "src/app/hydration-mark.tsx", "src/components/candidate/region-state.tsx", "_acceptance/khoi-an-giu-toi-het-ca/rang/**"]
+    expected: "exit 0; three lines 'E1: slowed N times: 20 of 20 green' for 4, 8 and 12 (ten runs of each of the two breaks with a limit, inventory, 1440, one worker, no retry); then 'E1: the block reached 4 s late: 2 of 2 green'; then 'E1: red as it should be: …' for the same with the code as it was, and for a block that is never put in (both 'ma ham kiem van xanh'), and 'E1: every run went as it had to'. The break must NOT be green on either of those two. A run that ends with another count, or red without its pinned words, exits 1; so does a change that no longer fits the code"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2
+    criterion: AC-2
+    executor: test
+    cmd: bash _acceptance/khoi-an-giu-toi-het-ca/rang/chay.sh E2
+    chay_rieng: true
+    long_running: 20
+    paths: ["tools/e2e_templates/**", "tests/e2e/screens/screens.spec.ts", "tests/e2e/gac-hydration.ts", "playwright.config.ts", "src/app/hydration-mark.tsx", "src/components/candidate/region-state.tsx", "_acceptance/khoi-an-giu-toi-het-ca/rang/**"]
+    expected: "exit 0; 'E2: opening 12 s longer: 2 of 2 green'; then red as it should be: the same with the clock started before the opening ('phai do trong 15000ms'), and a limit of 5 s ('phai do trong 5000ms'); then 'E2: every run went as it had to'. A case past its limit must NOT be green. A red run without its pinned words, a green one where red is wanted, or a change that no longer fits the code exits 1"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3
+    criterion: AC-3
+    executor: test
+    cmd: bash _acceptance/khoi-an-giu-toi-het-ca/rang/chay.sh E3
+    paths: ["tools/e2e_templates/**", "_acceptance/khoi-an-giu-toi-het-ca/rang/**"]
+    expected: "exit 0; e2e-templates.test.ts green whole with the case 'the check waits 5 seconds for a hidden block and no longer' among those that ran; then, in a copy, 'E3: the pin goes red at a wait of 8000 ms' (the limit changed) and '… of 10000 ms' (the limit kept, the wait doubled). The pin must NOT stay green on either: then exit 1"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E4
+    criterion: AC-4
+    executor: script
+    cmd: bash _acceptance/khoi-an-giu-toi-het-ca/rang/chay.sh E4
+    paths: ["tools/e2e_templates/**", "_acceptance/khoi-an-giu-toi-het-ca/rang/**"]
+    expected: "exit 0; 'E4: 3 files, every line as written down, none looser, none touched since; five other changes are each named'. Every removed and added line between the two pinned commits is in rang/doi.txt, in the same order and number. Red direction in the same run: a retry, a skip, a longer swap limit, a check that is taken away and a product file, each added to the reading, must each be named, and so must a limit touched or a line of the change lost after the pinned commit, else 'E4: blind to …' and exit 1"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
