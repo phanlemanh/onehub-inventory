@@ -14,7 +14,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { regionHydrated, rowsShown } from "./phone-list";
 import { openTab } from "./photo-tab";
-import { chupAnh, suaTrang } from "./sua-trang";
+import { chupAnh, pageReady, suaTrang } from "./sua-trang";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "../..");
 /** Where a picture goes: only with ANH_CAN_ANH=1, so an ordinary run writes into no record. */
@@ -44,6 +44,8 @@ async function openRecord(page: Page, path: string, id: string, role = "TeamLead
   await rowsShown(page);
   await regionHydrated(page);
   await page.goto(`${path}?role=${role}&record=${id}`);
+  // The panel is drawn once the page is hydrated: on a busy machine that alone took more than the 5 s below (CI, 31/12/2026).
+  await pageReady(page);
   await expect(panel(page)).toBeVisible();
   await expect(panel(page).locator('[data-slot="listing-record"]')).toBeVisible();
   // The photo part has read its list: its tab counts are drawn.
