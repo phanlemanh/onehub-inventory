@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
 screens: [nhap-tep]
-status: implemented
+status: verified
 approved_by: Phan Le Manh
 approved_at: 2026-12-26
 design_doc: _acceptance/nap-tep-khoa-khi-dang-ghi/design.md

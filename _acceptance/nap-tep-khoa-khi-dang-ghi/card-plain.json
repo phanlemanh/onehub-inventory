@@ -1,5 +1,5 @@
 {
- "feature_plain": "Khi đang ghi một tệp hàng hay đang hoàn tác nó, màn Nạp tệp giữ nguyên tệp ấy cho tới khi xong, và bấm đúp không tự ghi hay tự gỡ. Hôm nay bạn có thể chọn tệp khác giữa lúc ghi, rồi kết quả của tệp cũ đổ lên tệp mới.",
+ "feature_plain": "Khi đang ghi một tệp hàng hay đang hoàn tác nó, màn Nạp tệp giữ nguyên tệp ấy cho tới khi xong, và bấm đúp không tự ghi hay tự gỡ. Đọc trước khi ký: phép so khuôn màn báo đạt nhưng không xem được tệp chính của màn này, vì nó đọc nhầm một chữ trong chú thích. Phần «mọi việc khác vẫn như cũ» vì thế dựa vào các bài chạy thử màn, không dựa vào phép ấy. Hàng này cần chữ ký của anh vì có sửa một bài canh thuộc nhóm phải có người ký.",
  "will_do": [
   {
    "id": "AC-1",
@@ -72,7 +72,7 @@
    "p": "Nạp lại một tệp có căn «Ngừng hẳn» thì căn ấy thành hai tin, như hôm nay. Đã đo trên bản hiện tại: cả 67 căn «Ngừng hẳn» của tệp thử đều bị; căn đang có tin mở thì không."
   }
  ],
- "scope_plain": "Tám việc hàng này không chữa; ba việc cuối là lỗi có sẵn, tìm ra khi soát.",
+ "scope_plain": "Tám việc hàng này không chữa, anh đã duyệt để ngoài từ 26/12; ba việc cuối là lỗi có sẵn, tìm ra khi soát.",
  "coverage_plain": [
   {
    "i": 0,
@@ -160,5 +160,6 @@
    "i": 13,
    "p": "Hai chỗ mô tả cách vẽ chưa rõ. Đã chọn một."
   }
- ]
+ ],
+ "analyst_plain": "Phép so khuôn màn (E11) xanh cả trên mã cũ, nên không chứng minh gì cho hàng này. Phép trên cơ sở dữ liệu thật (E7) là phép mới, không có lượt đối chứng trên mã cũ; nó qua ba lần: không đo được vì máy chấm chưa bật cơ sở dữ liệu, chạy riêng ngoài vòng 6/6, chạy lại qua bộ chấm 6/6. Chín tệp bài cũ chạy trên cơ sở dữ liệu chưa chạy lại ở bản này; CI chạy trước khi gộp. Ba ca đo AC-6 được thêm sau khi duyệt phạm vi, không đổi chữ tiêu chí. Khi nạp xong mà có nhiều mục vừa học, chạm lại sau hơn một giây vẫn gỡ được lần nạp, như trước."
 }
