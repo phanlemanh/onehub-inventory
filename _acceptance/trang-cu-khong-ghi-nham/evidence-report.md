@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 903264bd7d7a1c93096baa6c31ad054694c24a68
+verified_commit: f4f53a34436781551dd424f3b47c72b40c5e345c
 human_signoff: phanlemanh@gmail.com 2026-12-31
 ---
 
@@ -237,3 +237,7 @@ Round 1: REJECT — mọi eval máy và lệnh suite đều xanh, nhưng rà so�
 Round 2: PASS — mọi eval máy và lệnh suite đều xanh trên commit đã ghim; rà soát không còn lỗi nào trong hợp đồng. Các lỗi ngoài hợp đồng nằm ở review-findings.md, chờ người quyết ở Cổng 2.
 
 Ghi chú về giờ: verified_at là mốc chung của vòng, lấy từ mã lượt chạy của E6; giờ riêng của từng lệnh không được truyền xuống bản báo cáo.
+
+### Re-pin lần 1 — 2026-12-31, do merged the last tree of the 31/12 release; every machine eval runs again
+run_id: repin-20261231T000550Z-13321
+sha: f4f53a34436781551dd424f3b47c72b40c5e345c · suites: 3 lệnh exit 0 · evals: 15/15 eval máy đạt kỳ vọng · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
