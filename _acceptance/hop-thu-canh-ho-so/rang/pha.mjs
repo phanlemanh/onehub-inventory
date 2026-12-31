@@ -26,8 +26,8 @@ const listStays = swap('["max-md:hidden", AWAY_BESIDE_RECORD, "start-0"]', '"max
 const unitsStay = swap("                  AWAY_BESIDE_RECORD,\n", "");
 const buttonStays = swap("hidden xl:block xl:in-data-record-beside:hidden", "hidden xl:block");
 const stripStays = swap('"xl:hidden" : "xl:in-data-record-beside:hidden"', '"xl:hidden" : undefined');
-/** Gone from the page instead of out of sight: what the columns were scrolled to goes with them. */
-const gone = swap("md:in-data-record-beside:invisible md:in-data-record-beside:absolute md:in-data-record-beside:inset-y-0", "md:in-data-record-beside:hidden");
+/** Put away without the height they had: nothing is left to scroll, and what they were scrolled to is lost. */
+const flat = swap("md:in-data-record-beside:inset-y-0", "md:in-data-record-beside:top-0");
 /** The frame keeps no room for the record that floats over it. */
 const under = swap("mr-(--record-float-clear,0px)", "mr-0");
 /** Focus on what is closing counts as somebody's again. */
@@ -43,7 +43,7 @@ const BREAKS = [
   { name: "cột căn vẫn đứng cạnh hồ sơ", file: SCREEN, edit: unitsStay, red: [[SAVED, COLUMN], [CLOSED, COLUMN]] },
   { name: "nút cột căn còn đó mà bấm không ra gì", file: PANE, edit: buttonStays, red: [[SAVED, "a button that does nothing"], [CLOSED, "a button that does nothing"]] },
   { name: "dải căn còn đó mà bấm không ra gì", file: PANE, edit: stripStays, red: [[CLOSED, "a strip whose buttons open nothing"]] },
-  { name: "hai cột gỡ hẳn thay vì cất", file: SCREEN, edit: gone, red: [[SAVED, "the screen is not as it was"]], only: "lưu cuộc gọi" },
+  { name: "cột đã cất không giữ chiều cao", file: SCREEN, edit: flat, red: [[SAVED, "the screen is not as it was"]], only: "lưu cuộc gọi" },
   { name: "cuộc trò chuyện chạy xuống dưới hồ sơ", file: FRAME, edit: under, red: [[SAVED, "the conversation runs on under the record"]], only: "lưu cuộc gọi" },
   { name: "«×» làm rơi con trỏ", file: REPLY, edit: tooSoon, red: [[CLOSES, "the focus is not back on «Sửa»"]], only: "lưu cuộc gọi|đóng hồ sơ bằng" },
 ];

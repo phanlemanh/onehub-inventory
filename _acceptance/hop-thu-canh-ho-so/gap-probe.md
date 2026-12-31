@@ -19,5 +19,5 @@ Bản soi chạy sau khi chủ kho duyệt thẻ phạm vi, trước khi hợp �
 | P2 | spec | Không kiểm hồ sơ có thật sự ghim | Cookie không được đọc mà cảnh vẫn xanh | Đòi trạng thái ghim | fixed |
 | P2 | contract | Thiếu lối đóng bằng nút Quay lại | Cột không trở lại khi bấm Quay lại | Thêm vào AC-2 và cảnh | fixed: xanh |
 | P2 | contract, spec | Dải căn dưới 1280 không được nói tới; Tab không được bấm thật | Con trỏ dừng ở cột đã cất | Bấm Tab một vòng | fixed: thêm cảnh Tab; dải căn ghi ở OOS-5 |
-| P2 | rang | Không phép phá nào nhắm vế «về đúng như trước» | Đổi «cất» thành «gỡ» mà không ai hay | Phép phá gỡ hẳn hai cột | fixed: thêm phép phá, chưa chạy |
+| P2 | rang | Không phép phá nào nhắm vế «về đúng như trước» | Đổi «cất» thành «gỡ» mà không ai hay | Phép phá làm mất chỗ cuộn | fixed: phép phá bỏ chiều cao của cột đã cất. Cách người soi nêu (ẩn hẳn cột) không làm mất chỗ cuộn trên Chromium |
 | P2 | contract, spec | Bề rộng gốc không có số ghim | Danh sách đổi bề rộng mà trước và sau vẫn bằng nhau | Ghim 320 cho hai cột | fixed |

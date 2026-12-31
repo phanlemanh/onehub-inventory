@@ -7,7 +7,7 @@ risk_tier: T2
 surfaces: [ui]
 screens: [inbox]
 design_doc: _acceptance/hop-thu-canh-ho-so/design.md
-status: approved
+status: implemented
 approved_by: Manh Phan
 approved_at: 2026-12-31
 ---
