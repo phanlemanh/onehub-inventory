@@ -16,6 +16,7 @@ import { SessionRoles } from "@/modules/identity/ui";
 import { markTable, type Choices, type LayerView } from "@/modules/imports";
 import { ImportWizard } from "@/modules/imports/ui";
 import { IMPORT_COPY as C } from "@/modules/imports/ui/copy";
+import { ApplyBatches } from "@/modules/imports/ui/import-wizard";
 
 import { pressesKeepTime } from "./event-clock";
 
@@ -29,7 +30,7 @@ const LONG = 450;
 
 type Body = { headers: string[]; rows: string[][]; choices: Choices; batchNo?: number };
 type Call = { url: string; body: Body };
-type Answer = Response | Promise<Response> | undefined;
+type Answer = Response | undefined | Promise<Response | undefined>;
 let calls: Call[] = [];
 /** What a case answers instead of the server; nothing means the plain answer. */
 let instead: (call: Call) => Answer = () => undefined;
@@ -532,6 +533,60 @@ describe("AC-6: everything else is as it was", () => {
       await press(tab(step));
       expect(at()).toBe(step);
     }
+  });
+
+  it("a preview that could not be read is read again by «Thử lại»", async () => {
+    await toApply({ rows: 3 });
+    instead = (c) => (c.url.endsWith("/preview") ? json({}, 500) : undefined);
+    await press(skipRows()[0]!);
+    expect(bar()?.textContent).toContain(C.failed);
+    instead = () => undefined;
+    const again = within(bar()!).queryByRole("button", { name: C.retry });
+    expect(again, "nothing reads the preview again").not.toBeNull();
+    await press(again!);
+    expect(bar()).toBeNull();
+    expect(apply()?.textContent).toBe(C.apply(2, 0));
+  });
+
+  it("the button that says how many places are blocked goes to the columns", async () => {
+    await toApply({ rows: 3 });
+    instead = async (c) => {
+      if (!c.url.endsWith("/preview")) return undefined;
+      const read = (await plain(c).json()) as { counts: Record<string, number> };
+      return json({ ...read, counts: { ...read.counts, block: 2 } });
+    };
+    await press(skipRows()[0]!);
+    const blocked = find(C.blocked(2));
+    expect(blocked, "nothing leads to what is blocked").not.toBeNull();
+    await press(blocked!);
+    expect(at()).toBe(2);
+  });
+
+  // The paste dialog of the grid writes with the same button and holds itself (paste-add-dialog.tsx): it gives no `onHeld`.
+  it("where the button is used without a screen to hold, its first press writes at once", async () => {
+    const onDone = vi.fn();
+    render(
+      <ApplyBatches
+        busy={false}
+        blocked={false}
+        onBlocked={() => {}}
+        words="Áp"
+        table={{ headers: ["Mã căn"], rows: [["A-1"]], sheet: null, otherSheets: [], fileName: "" }}
+        choices={{ columns: {}, values: {}, units: {} }}
+        promised={[]}
+        newFieldColumns={[]}
+        open={async () => "run-1"}
+        onBusy={() => {}}
+        onBanner={() => {}}
+        onDone={onDone}
+      />,
+    );
+    await mouse(screen.getByRole("button", { name: "Áp" }));
+    expect(
+      onDone,
+      "the locks of the import screen reached the paste dialog",
+    ).toHaveBeenCalledOnce();
+    expect(document.querySelector("[data-sends-out]")).toBeNull();
   });
 });
 

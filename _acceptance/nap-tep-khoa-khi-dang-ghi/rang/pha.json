@@ -198,6 +198,45 @@
     "only": "AC-6"
   },
   {
+    "eval": "E6",
+    "says": "nothing reads the preview again",
+    "why": "«Thử lại» of the preview is held at rest",
+    "edits": [
+      {
+        "file": "src/modules/imports/ui/import-wizard.tsx",
+        "from": "banner !== \"busy\" && !held ?",
+        "to": "banner !== \"busy\" && held ?"
+      }
+    ],
+    "only": "AC-6"
+  },
+  {
+    "eval": "E6",
+    "says": "nothing leads to what is blocked",
+    "why": "the button to what is blocked is held at rest",
+    "edits": [
+      {
+        "file": "src/modules/imports/ui/import-wizard.tsx",
+        "from": "blocks > 0 && !held ?",
+        "to": "blocks > 0 && held ?"
+      }
+    ],
+    "only": "AC-6"
+  },
+  {
+    "eval": "E6",
+    "says": "the locks of the import screen reached the paste dialog",
+    "why": "the button holds wherever it is used",
+    "edits": [
+      {
+        "file": "src/modules/imports/ui/import-wizard.tsx",
+        "from": "const holds = props.onHeld !== undefined;",
+        "to": "const holds = true;"
+      }
+    ],
+    "only": "AC-6"
+  },
+  {
     "eval": "E1",
     "says": "a file already written can be applied again",
     "why": "the steps before «Xong» open again",

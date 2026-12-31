@@ -3,6 +3,8 @@
 // for that very button, so that the wait counts from when it came up and not from the press before; no line may go, but the numbers of
 // the table that names lines of those files. What had to change otherwise is in ca-cu-doi.json, old and new word for word: with
 // it put back, the file must be the one of the base.
+// A commit of another row that was picked onto this branch is that row's change, not this one's: lay-nguyen.txt names it by its full
+// name here. Each test file it changed must read as that commit left it, and as the base read before it; one letter more is a fault.
 // Usage: node _acceptance/nap-tep-khoa-khi-dang-ghi/rang/bai-cu.mjs [base]   (base: nen.txt, or the merge base with main)
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
@@ -47,6 +49,14 @@ function otherThanNamed(file, edits) {
   }
   return text === git("show", `${base}:${file}`) ? null : `${file}: more changed than what is named`;
 }
+const picked = (readFileSync(join(HERE, "lay-nguyen.txt"), "utf8").match(/^[0-9a-f]{40}$/gm) ?? []).filter((c) => isIn(c, "HEAD"));
+/** The picked commit that made this file what it is, all of it. */
+const pickedAs = (file) =>
+  picked.find((c) => {
+    if (!git("diff", "--name-only", `${c}^`, c).split("\n").includes(file)) return false;
+    return git("show", `${c}^:${file}`) === git("show", `${base}:${file}`) && git("show", `${c}:${file}`) === readFileSync(file, "utf8");
+  });
+let taken = 0;
 let waits = 0;
 let comesUp = 0;
 /** Against the working tree, so that a change not committed yet is seen too. */
@@ -54,6 +64,10 @@ const changed = git("diff", "--name-only", base, "--", "tests", "tools", "src")
   .split("\n")
   .filter((f) => /\.(test|spec)\.tsx?$/.test(f) && !f.includes(OWN));
 for (const file of changed) {
+  if (pickedAs(file)) {
+    taken += 1;
+    continue;
+  }
   const own = named.find((n) => n.file === file);
   if (own) {
     const fault = otherThanNamed(file, own.edits);
@@ -81,4 +95,4 @@ if (faults.length > 0) {
   console.error(`FAIL an old test was changed in another way than a wait (base ${base.slice(0, 9)}):\n${faults.join("\n")}`);
   process.exit(1);
 }
-console.log(`${changed.length} old test files changed since ${base.slice(0, 9)}, by ${waits} waits (${comesUp} of them once the button is there) and ${named.length} change named, nothing else`);
+console.log(`${changed.length} old test files changed since ${base.slice(0, 9)}, by ${waits} waits (${comesUp} of them once the button is there) and ${named.length} change named, ${taken} taken word for word from another row, nothing else`);
