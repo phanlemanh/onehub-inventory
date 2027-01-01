@@ -77,11 +77,13 @@ async function makeCompany(): Promise<void> {
       );
     }
     await seedSampleInventory(db, company, { id: people.ListAgent, name: "[Tên] ListAgent" });
+    // Looked after by the list agent, as when MAIN_ROWS was read: «Người phụ trách» is as wide as this name, and a longer one makes the
+    // grid wider than its place at 1440, where the bar that scrolls it takes 12 px of the rows on Linux.
     for (const [i, name] of ["[Tên] Khách một", "[Tên] Khách hai", "[Tên] Khách ba"].entries())
       await db.query(
         `insert into contacts (company_id, full_name, contact_types, phones, phone_key, created_by, owner_member)
          values ($1, $2, '{Buyer}', $3, $3, $4, $4)`,
-        [company, name, `090000007${i}`, people.BuyerAgent],
+        [company, name, `090000007${i}`, people.ListAgent],
       );
     // Row ZL-8: what went to buyers from the brokerage's own account, sent by the buyer's agent and read by the team lead too.
     const idsOf = async (table: "contacts" | "listings") =>
