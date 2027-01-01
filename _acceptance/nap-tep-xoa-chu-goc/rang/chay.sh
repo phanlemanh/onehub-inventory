@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Commands of the record nap-tep-xoa-chu-goc, one per eval, run from the repository root.
 # Usage: bash _acceptance/nap-tep-xoa-chu-goc/rang/chay.sh <E1|E2|E3|E4> [more arguments of vitest]
-# E1, E3 and E4 need this lane's Postgres first: make db-up. Never two of them at once.
+# E1 and E3 need this lane's Postgres first: make db-up. Never two of them at once. E4 starts three of its own and takes them away.
 # Every line stands by itself under `set -e`: no command is put after an `&&` or inside a condition, where its red is lost.
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
@@ -31,6 +31,8 @@ case "$name" in
       while IFS= read -r f; do old+=("$f"); done < <(grep -lE "import_runs|createImportsHandlers|erase_contact" tests/db/*.db.test.ts | grep -v "/$OWN\.db\.test\.ts$" | sort)
       if [ "${#old[@]}" -lt 30 ]; then echo "E4: only ${#old[@]} old test files found" >&2; exit 1; fi
       echo "E4 runs ${#old[@]} old test files: ${old[*]}"
-      npx vitest run -c vitest.db.config.ts "${old[@]}" --reporter=verbose ;;
+      # First the three lanes themselves, with a made-up docker and npx: a red or a lost lane has to turn E4 red.
+      node --test "_acceptance/$OWN/rang/ba-lan-thu.mjs"
+      node "_acceptance/$OWN/rang/ba-lan.mjs" ".acceptance-runs/$OWN/E4-$(date +%Y%m%dT%H%M%S)" "${old[@]}" ;;
   *) echo "unknown eval: $name" >&2; exit 2 ;;
 esac
