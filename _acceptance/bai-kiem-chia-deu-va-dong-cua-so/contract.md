@@ -5,7 +5,7 @@ slug: bai-kiem-chia-deu-va-dong-cua-so
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ci]
-status: verified
+status: signed-off
 design_doc: _acceptance/bai-kiem-chia-deu-va-dong-cua-so/design.md
 approved_by: Phan Le Manh
 approved_at: 2026-12-31
@@ -88,3 +88,11 @@ Không sửa chữ trong hồ sơ ấy: nó ghi đúng điều đã ký lúc đ�
 ## Notes
 
 - Hạng T3 vì chạm `db/**` và `mk/**`. Agent không sửa `.github/workflows/`: bản vá nằm ở `rang/ci-yml.patch`, chủ kho áp bằng một lệnh và tự gộp PR.
+- Known limits — chọn ở Cổng Bằng chứng 2027-01-01:
+  - Ngoài-1: hai chỗ trong `tests/ci-db-chia-phan.test.ts` còn ghi mười một phần trình duyệt, đúng là mười hai.
+  - Ngoài-2: dòng hướng dẫn của bộ đo bộ nhớ gọi sai tên tệp.
+  - Ngoài-3: bộ đo bộ nhớ chết giữa chừng thì không báo, nên đỉnh đo được có thể thấp hơn thật. Từ số đã lưu không loại trừ được điều này cho hai lượt đã đo.
+  - Ngoài-4: E12 chỉ đếm bài và phép so ở sáu tệp kê tay; xoá bài ở tệp khác thì nó vẫn xanh. Hàng này không xoá bài nào.
+  - Ngoài-5: E7 thử phép chờ trên trang mô phỏng, không phải màn thật.
+- Known limits — mục trong hợp đồng, thẻ đã nêu trước chữ ký ngày 2027-01-01, không sửa ở hàng này:
+  - AC-12: phép canh E12 không bắt được ba cách nới giờ: `test.setTimeout(…)`, `test.slow()`, và hạn viết cùng dòng với bài. Hàng này không dùng cách nào trong ba cách ấy; điều đó dựa vào hai lần đọc riêng toàn bộ phần đổi, của dãy K và của giám sát, không dựa vào máy. Vòng chấm ghi chỗ hở này thành hai mục.
