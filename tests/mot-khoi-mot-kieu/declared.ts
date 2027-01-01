@@ -450,6 +450,12 @@ export const REASONS: readonly {
   },
   {
     check: "locked",
+    file: "src/modules/imports/ui/import-wizard.tsx",
+    what: "held !== null",
+    why: "the file is being written, or was written half way and waits for «Try again»: the foot of the screen says so",
+  },
+  {
+    check: "locked",
     file: "src/modules/imports/ui/paste-add-dialog.tsx",
     what: "list.loading",
     why: "busy under another name: the list is being read again",

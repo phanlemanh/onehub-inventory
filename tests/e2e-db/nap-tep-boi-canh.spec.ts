@@ -189,6 +189,7 @@ async function openRecord(page: Page, listing: string): Promise<void> {
 async function apply(page: Page): Promise<void> {
   await enter(page, next(page));
   await enter(page, next(page));
+  await page.waitForTimeout(700); // longer than OWN_PRESS_MS: a press on a button that came up just now is dropped
   await enter(page, page.getByRole("button", { name: /^Áp/ }));
   await expect(page.locator('[data-state="xong"]')).toBeVisible({ timeout: 60_000 });
 }
@@ -238,6 +239,7 @@ test("AC-2 · the browser: a file settled by keyboard is applied, read back, and
     KEY.can.project,
   );
   await holds(page, "step 4");
+  await page.waitForTimeout(700); // longer than OWN_PRESS_MS: a press on a button that came up just now is dropped
   await enter(page, page.getByRole("button", { name: /^Áp/ }));
   await expect(page.locator('[data-state="xong"]')).toBeVisible({ timeout: 60_000 });
 

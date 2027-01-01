@@ -171,6 +171,7 @@ test("doubtful values: each question says why, the picked row of a repeated unit
   await expect(left).toHaveText("3 dòng trùng mã (dòng 3, 250, 255)");
   await settledInBothSchemes(page, null, '[data-slot="o-can-nguoi"]', width);
 
+  await page.waitForTimeout(700); // longer than OWN_PRESS_MS: a press on a button that came up just now is dropped
   await page.getByRole("button", { name: /^Áp \d+ dòng/ }).click();
   await expect(page.locator('[data-state="xong"]')).toContainText(C.done(257), { timeout: 60_000 });
 
