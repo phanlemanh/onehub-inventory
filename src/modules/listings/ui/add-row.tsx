@@ -7,9 +7,11 @@
 // (a tab or a line break, even one row) goes to the caller's paste preview; a single code is pasted as typed.
 import { PlusIcon } from "lucide-react";
 import {
+  useContext,
   useEffect,
   useRef,
   useState,
+  useSyncExternalStore,
   type ClipboardEvent,
   type KeyboardEvent,
   type ReactNode,
@@ -21,10 +23,15 @@ import { parseDataGridClipboardText } from "@/components/reui/data-grid/data-gri
 import { notifyResult } from "@/components/templates/notify";
 import { PermittedAction } from "@/modules/identity/ui";
 
-import type { UnitKeeper } from "../unit-search-types";
-
 import { ADD_ROW_COPY } from "./add-row-copy";
-import { nextOnEnter, settleAdded, type AddRowStep, type WaitingAdd } from "./add-row-state";
+import {
+  AddRowMemoryContext,
+  newAddRowMemory,
+  type AddRowMemory,
+  type RowMessage,
+} from "./add-row-memory";
+import { TypedCodeContext } from "./grid-visit";
+import { nextOnEnter, settleAdded, type AddRowStep } from "./add-row-state";
 import { useUnitSearch } from "./record-parts/draft-search";
 import { useListOpen } from "./record-parts/draft-asked";
 import { cursorIsFree } from "./record-parts/draft-cursor";
@@ -44,42 +51,6 @@ import { SuggestionList } from "./record-parts/draft-suggest-list";
 import { placeAt } from "./record-parts/draft-unit-code";
 import { RECORD_COPY } from "./record-copy";
 
-/** What the row says after an Enter: the unit already listed, the add that failed, or the unit just added. */
-type RowMessage =
-  | { kind: "listed"; listingId?: string; keeper?: UnitKeeper | null }
-  | { kind: "failed"; offline: boolean }
-  | { kind: "added"; code: string }
-  | null;
-
-/**
- * What the row keeps when the region draws it in another place: the first unit of an empty grid moves it from the line
- * under the empty words to the table's last row, a new mount of it (AC-3).
- */
-export interface AddRowKept {
-  /** What the row last said. */
-  message: RowMessage;
-  /** Units added that the rows do not hold yet. */
-  waiting: readonly WaitingAdd[];
-  /** The input had the focus when a unit was added: a new mount of the row takes it back. */
-  refocus: boolean;
-}
-
-/** Where that is kept: the caller holds one for its grid, so it outlives a mount of the row. */
-export interface AddRowMemory {
-  read: () => AddRowKept;
-  write: (next: AddRowKept) => void;
-}
-
-export function newAddRowMemory(): AddRowMemory {
-  let kept: AddRowKept = { message: null, waiting: [], refocus: false };
-  return {
-    read: () => kept,
-    write: (next) => {
-      kept = next;
-    },
-  };
-}
-
 export interface AddRowProps {
   /** The rows the region holds, the rows the filters leave and the columns shown (DataRegion's add-row slot). */
   ctx: AddRowContext;
@@ -95,6 +66,8 @@ export interface AddRowProps {
   /** Kept by the caller across the row's mounts; without one the row keeps its own. */
   memory?: AddRowMemory;
 }
+
+export { newAddRowMemory };
 
 /** A paste with a tab or a line break is a block, even one row (the paste preview's own rule, isBlock). */
 const BLOCK_PASTE = /[\t\r\n]/;
@@ -141,19 +114,20 @@ type Added =
 
 function AddRowField({ ctx, draftOnly, onAdded, onPasteBlock, memory: given }: AddRowProps) {
   const [own] = useState(newAddRowMemory);
-  const memory = given ?? own;
-  const [typed, setTyped] = useState("");
+  // On the inventory page the code and what was sent outlive the row, and its grid: another address of the screen draws
+  // the list anew, or is given a new grid (row BL-1). The code left without its lock could be sent twice.
+  const memory = useContext(AddRowMemoryContext) ?? given ?? own;
+  const ownTyped = useState("");
+  const [typed, setTyped] = useContext(TypedCodeContext) ?? ownTyped;
   const { open, setOpen, again, onOpenChange } = useListOpen();
-  const [message, setMessage] = useState<RowMessage>(() => memory.read().message);
-  const [busy, setBusy] = useState(false);
-  // The lock of Review Focus 2: set before the request goes, so a second Enter in the same tick sends nothing.
-  const sending = useRef(false);
+  const { message, sending: busy } = useSyncExternalStore(
+    memory.subscribe,
+    memory.read,
+    memory.read,
+  );
   const highlighted = useRef<Suggestion | undefined>(undefined);
   const input = useRef<HTMLInputElement>(null);
-  const say = (next: RowMessage) => {
-    memory.write({ ...memory.read(), message: next });
-    setMessage(next);
-  };
+  const say = (next: RowMessage) => memory.write({ ...memory.read(), message: next });
   // A new mount of the row after an add (the region moved it) takes the focus back, unless the person went elsewhere.
   useEffect(() => {
     if (!memory.read().refocus) return;
@@ -229,7 +203,7 @@ function AddRowField({ ctx, draftOnly, onAdded, onPasteBlock, memory: given }: A
       resultFor: result?.code ?? "",
       picked,
       draftOnly,
-      busy: sending.current,
+      busy: memory.read().sending,
     });
     if (step.kind === "wait") return;
     setOpen(false);
@@ -246,11 +220,10 @@ function AddRowField({ ctx, draftOnly, onAdded, onPasteBlock, memory: given }: A
         ? row.keeper
         : keeperOf(asked, result?.keepers)
       : undefined;
-    sending.current = true;
-    setBusy(true);
+    // The lock of Review Focus 2: set before the request goes, so a second Enter in the same tick sends nothing.
+    memory.write({ ...memory.read(), sending: true });
     const answer = await post(step.unit);
-    sending.current = false;
-    setBusy(false);
+    memory.write({ ...memory.read(), sending: false });
     if (answer.kind === "listed")
       return say({ ...answer, keeper: answer.keeper === undefined ? heldBy : answer.keeper });
     if (answer.kind !== "created") return say(answer);

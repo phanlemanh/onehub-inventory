@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "den": "00086dc3d794a960e4be6b7a0b7740a060682c73",
+  "base": "3e879ac22db7fac6006ecc5544370429ab2f9c1f",
+  "ghim": {
+    "app-frame": "8cd466c89f57401bd8170356f6be83d5aa528975",
+    "dang-nhap": "f38f955e60cb5db33bb5a3ed743f88d5565546d4",
+    "danh-sach-khung": "718fde285963e50e4e31eeac95aa5c02b003671b",
+    "ho-so-can": "d4cd17434174be060e7339ba80d231eda32cea36",
+    "hop-thu": "a1c7b4c3a7e8e6e3cda459e0468fd653c477982e",
+    "luoi": "0aab4dfa59cbf02a12af5d776cb4cb6547b3c8d6",
+    "luong-nhieu-buoc": "d574e28bd43cf9d2d3f20dd4cbb396048bb34833",
+    "trang-cai-dat": "48760d2cc2c030f3969c9906139850cf1f36e70b",
+    "trang-chu": "5c48f89124ce4c254ee247e5d6a885b8fa40cee6"
+  },
+  "theo_khuon": [
+    "src/modules/listings/ui/inventory-grid.tsx"
+  ],
+  "lech_moi": [],
+  "no_cu": [],
+  "khong_do": [
+    "src/app/(app)/inventory/page.tsx — nhập động"
+  ],
+  "ngoai_ban_do": 15,
+  "nhom": [
+    "app-frame",
+    "dang-nhap",
+    "danh-sach-khung",
+    "ho-so-can",
+    "hop-thu",
+    "luoi",
+    "luong-nhieu-buoc",
+    "trang-cai-dat",
+    "trang-chu"
+  ]
+}
