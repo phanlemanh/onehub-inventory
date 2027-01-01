@@ -1,6 +1,6 @@
 # Components
 
-Written from the design ledgers at ea245f3b1c4d. Do not change it here: change a ledger, then write it again with make design-exports.
+Written from the design ledgers at a7dcf07f822e. Do not change it here: change a ledger, then write it again with make design-exports.
 
 - **ActionPermissionProvider** (atom), `src/components/candidate/action-permission.tsx`: permitted
 - **BottomSheet** (organism), `src/components/candidate/bottom-sheet.tsx`: open, onClose, title, returnFocus
@@ -206,6 +206,7 @@ Written from the design ledgers at ea245f3b1c4d. Do not change it here: change a
 - **BottomBar** (template), `src/components/templates/app-shell/bottom-bar.tsx`: items, roles, account
 - **BottomBarRoom** (template), `src/components/templates/app-shell/bottom-bar.tsx`
 - **PlaceChangeProvider** (template), `src/components/templates/app-shell/place-change.tsx`
+- **PlaceReopened** (template), `src/components/templates/app-shell/place-change.tsx`: times
 - **ShellNavProvider** (template), `src/components/templates/app-shell/place-crumb.tsx`: items, roles
 - **PlaceCrumb** (template), `src/components/templates/app-shell/place-crumb.tsx`: title
 - **RailProvider** (template), `src/components/templates/app-shell/rail-provider.tsx`

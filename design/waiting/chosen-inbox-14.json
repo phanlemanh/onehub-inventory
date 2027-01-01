@@ -1,0 +1,21 @@
+{
+  "id": "chosen-inbox-14",
+  "kind": "chosen",
+  "item": "chosen:inbox",
+  "choices": [
+    {
+      "kind": "shows",
+      "what": "Câu báo ô bị bỏ trên thẻ căn đứng dưới đoạn chữ và ngoài phần cuộn, nên đoạn chữ dài không che câu ấy khi còn bấm Gửi được",
+      "where": "src/modules/messaging/ui/inbox/unit-card.tsx:128",
+      "basis": "_acceptance/chep-1-o-gui-khach/contract.md, AC-4 và Notes"
+    },
+    {
+      "kind": "words",
+      "what": "Chưa dùng ux-copy cho câu báo: đó là câu chủ kho duyệt ở hợp đồng",
+      "where": "src/modules/sharing/ui/copy-text.ts:60",
+      "basis": "decision:plug-content"
+    }
+  ],
+  "chosen_on": "2027-01-01",
+  "filed": "41a980a6072ed34f"
+}

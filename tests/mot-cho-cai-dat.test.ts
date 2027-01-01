@@ -1,7 +1,7 @@
 // Row IA-1 (mot-cho-cai-dat), E1 and E3: one place for every setting, read through the App Shell's real entry list and
 // the permission table's real rule for the four roles. The wanted answers are written by hand from the contract, never
 // derived from the rule they check.
-//   rail          — every role's rail keeps Today, Inventory, Sent (where listShareLinks lets it, row 16 d-74) in order, no settings place, Settings last (AC-1).
+//   rail          — every role's rail keeps Today, Inventory, Sent (where listSentListings lets it, row ZL-8) in order, no settings place, Settings last (AC-1).
 //   groups        — the settings entry has the person's group then the company's, headed «Cá nhân», «Sàn» (AC-2).
 //   matrix        — 4 roles × 9 places, each cell written beforehand (AC-3).
 //   addresses     — each place lights the settings entry; the address helpers; old addresses answer 308 (AC-4, AC-5).
@@ -43,15 +43,15 @@ const permittedFor = (roles: readonly Role[]) => (action: string, mine: boolean)
  * G-0712-15), so the rail is held by what it must and must not hold, not by its length. */
 const WORKING = ["Hôm nay", "Hộp thư", "Bảng hàng", "Đã gửi"];
 // Row 16 d-74 showed Đã gửi only to a role holding listShareLinks; row 16a (chep-cho-khach Hỏi-3) took it out of the
-// menu for every role until row ZL-8. It stays in WORKING, so its coming back is caught.
+// menu for every role until row ZL-8, which puts it back for whoever may read what went to buyers (listSentListings).
 const WORKING_OF: Record<Role, string[]> = {
   // Row ZL-2 (AC-10): the inbox right under today's screen, for the list agent; row ZL-3 (AC-1): for the team lead
   // and the company admin too.
   ListAgent: ["Hôm nay", "Hộp thư", "Bảng hàng"],
   // Row ZL-8a: the buyer's agent too, for their own buyers. This is the declared order; what navFor makes of it for them is
   // in tests/khach-thanh-ben.test.ts.
-  BuyerAgent: ["Hôm nay", "Hộp thư", "Bảng hàng"],
-  TeamLead: ["Hôm nay", "Hộp thư", "Bảng hàng"],
+  BuyerAgent: WORKING,
+  TeamLead: WORKING,
   CompanyAdmin: ["Hôm nay", "Hộp thư", "Bảng hàng"],
 };
 const SETTINGS_PLACES = ["Thành viên", "Tuỳ chỉnh của sàn", "Nạp tệp"];
@@ -120,7 +120,7 @@ function checkMatrix(nav: readonly NavItem[]) {
 }
 
 describe("mot-cho-cai-dat", () => {
-  it("rail: every role sees Today, Inventory, in order, no Sent (row 16a), no settings place, settings last", () => {
+  it("rail: every role sees Today, Inventory, in order, Sent for who sends to buyers (row ZL-8), no settings place, settings last", () => {
     checkRail(NAV);
     expect(NAV.at(-1)!.href).toBe(SETTINGS_ROUTE);
   });

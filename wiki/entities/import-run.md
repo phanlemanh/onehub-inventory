@@ -58,6 +58,9 @@ nhiêu căn, sàn học được gì từ lựa chọn của người, ô nào g
   gắn (`db/migrations/053_gan_can_tra_mot_tin.sql`); trước đó nó có lúc hỏi quyền lại cho mọi tin của sàn.
 - Mã căn dài quá 80 ký tự và trường riêng sàn không thêm được bị chặn ở bước xem trước; máy chủ không bao giờ bỏ lặng lẽ
   một dòng hay một cột đã hứa.
+- Màn Nạp tệp đứng yên ở bước của nó khi đang ghi, khi ghi dở và khi đang hoàn tác: `go()` và `choose()` trong
+  `src/modules/imports/ui/import-wizard.tsx` là hai cửa chặn, chuột hay phím đều qua đó. Ghi dở thì chỉ «Thử lại» trên đúng lần nhập ấy,
+  hoặc tải lại trang; ở «Xong» chỉ bước một còn mở. «Áp», «Thử lại» và «Hoàn tác» bỏ cú bấm thứ hai của một lần bấm đúp.
 - Hoàn tác gỡ các căn của lần nhập chưa ai sửa, ngừng dùng những gì chính lần nhập dạy, và liệt kê căn được giữ.
   Căn chờ lần nhập học được ngừng dùng bằng một câu lệnh cho cả lần nhập (hàng NT-K2, `undoImport` trong
   `src/modules/imports/store.ts`): chỉ căn chờ chưa khớp danh mục và không còn tin nào khác; mã không đúng dạng uuid
@@ -214,3 +217,5 @@ qua cửa server của `src/modules/listings/`; phần học qua `src/modules/co
 - 2026-12-26 — Hàng `gia-chua-ro-don-vi` (`_acceptance/gia-chua-ro-don-vi/`): ô có cả dấu chấm lẫn dấu phẩy luôn được hỏi; số
   viết một nhóm ba chữ số sau dấu phẩy mà chưa ai nói đơn vị thì hỏi như viết chấm; các số nhỏ của một cột giá hỏi một câu
   chung, trả lời một lần cho cả cột.
+- 2026-12-31 — Hàng NT-Y (`_acceptance/nap-tep-khoa-khi-dang-ghi/`): khoá đường đổi bước lúc ghi và hoàn tác, nói vì sao, và cú bấm
+  thứ hai không ghi hay gỡ gì; trước đó câu trả lời của tệp cũ về muộn đè lên tệp mới chọn.

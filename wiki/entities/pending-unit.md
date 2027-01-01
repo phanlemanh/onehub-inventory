@@ -147,3 +147,6 @@ nhập» của lời chủ kho duyệt 14/12 (`_acceptance/can-moi-nap-tu-khop/c
 Hàng NQ-C, 25/12/2026 (`_acceptance/don-mot-khoi-mot-kieu/`): màn Căn chờ khớp lọc nhanh theo tình trạng bằng cùng khối với nút «Trạng
 thái» của Bảng hàng (`src/components/candidate/state-menu.tsx`); lựa chọn nằm ở địa chỉ `?match=waiting` hoặc `?match=matched`, chữ
 lạ thì không lọc. Màu của tình trạng đi theo mã, không theo chữ hiện trên màn.
+
+Hàng BL-1, 27/12/2026 (`_acceptance/bam-quay-lai-giu-bo-loc/`): màn đọc lựa chọn từ địa chỉ đang mở (`src/modules/company-config/ui/addressed-layer-screen.tsx`), không từ bản máy chủ đưa lúc
+mở trang: bấm quay lại thì trình duyệt trả lại bản cũ ấy, và lựa chọn vừa chọn sẽ mất.

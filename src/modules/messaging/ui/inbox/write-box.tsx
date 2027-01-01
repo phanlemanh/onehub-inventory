@@ -221,7 +221,7 @@ export function WriteBox({
       choose(next);
       if (!next) setGone((n) => n + 1);
     }
-    const stale = !ask && done.why === "has-units";
+    const stale = !ask && done.why === "has-units" && cards?.units.length;
     const isUnsure = !why && !moved && !stale && nobodyKnows(done);
     const said = why
       ? goneSentence(why)
@@ -231,7 +231,8 @@ export function WriteBox({
           ? CARD_WORDS.stale
           : isUnsure
             ? unsureSentence(done.why, INBOX_COPY.unsure)
-            : (ask?.refused(done.why) ?? INBOX_COPY.notStored);
+            : (ask?.refused(done.why) ??
+              (done.why === "has-units" ? INBOX_COPY.hasUnits : INBOX_COPY.notStored));
     setProblem(said, isUnsure);
     tellAway(said);
   };

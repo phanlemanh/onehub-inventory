@@ -12,10 +12,12 @@ import {
   sampleId,
   SAMPLE_ID_KIND,
 } from "../src/modules/listings";
-import { InventoryGrid } from "../src/modules/listings/ui";
+// The page draws the grid through the part that reads the address on show (row BL-1).
+import { AddressedInventoryGrid as InventoryGrid } from "../src/modules/listings/ui";
 import { PageHeader } from "../src/components/templates/page-header";
 import { findPart, mapPageParts, mapPart, pageParts } from "./support/page-tree";
 
+vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
 // Saved views (row 2c) are read from the database behind the session; this page test has neither.
 vi.mock("../src/modules/listings/server", () => ({

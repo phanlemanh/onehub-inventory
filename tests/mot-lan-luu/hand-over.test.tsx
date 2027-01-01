@@ -17,6 +17,7 @@ import * as P from "../support/inventory-page";
 import { PressServer } from "./press-server";
 
 vi.mock("server-only", () => ({}));
+vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: () => {}, refresh: () => {}, replace: () => {} }),
   usePathname: () => "/inventory",

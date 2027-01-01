@@ -58,8 +58,12 @@ export const keptPress = (of: string): string | undefined =>
 /** Before the message goes: the page may be gone before any answer comes. */
 export const keepPress = (of: string, id: string): void =>
   write([...read().filter((one) => one.of !== of), { of, id, at: Date.now() }]);
+/** Known in this page load. What is kept for half an hour cannot tell a press that was seen from one that was held too long. */
+const known = new Set<string>();
+export const isKnownPress = (id: string): boolean => known.has(id);
 /** It is known what became of these. */
 export function forgetPresses(ids: ReadonlySet<string>): void {
+  for (const id of ids) known.add(id);
   const kept = read();
   const left = kept.filter((one) => !ids.has(one.id));
   if (left.length < kept.length) write(left);

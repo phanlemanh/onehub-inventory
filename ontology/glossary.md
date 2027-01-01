@@ -90,6 +90,6 @@ defines the concept; anything else is marked as our own. Every display label and
 | `NumberLookup` | Kết quả của việc tìm một số trên Zalo bằng một tài khoản của sàn: ra cuộc trò chuyện nào, hay không ra ai, lần đầu và lần cuối. | MessagingTask, là lần nhờ dịch vụ đi tìm | Lần tìm theo số |
 | `ConversationViewer` | Một người của sàn đang mở một cuộc trò chuyện, và lần cuối thấy họ ở đó. Chỉ để người khác biết mà không trả lời chồng nhau. | người phụ trách cuộc trò chuyện | Người đang mở |
 | `ConversationSide` | Các dòng của một cuộc trò chuyện thuộc một phía: chủ nhà, khách mua, chưa rõ phía, hay chưa có phía. Phía quyết định ai đọc dòng nào; riêng của ta. | Bên bán, bên mua (`Seller`, `Buyer`), Đầu chủ, Đầu khách (`ListAgent`, `BuyerAgent`) | Phía trò chuyện |
-| `ConversationCard` | Căn mà Đầu chủ kèm vào một tin nhắn chủ nhà: căn nào, phần chữ về căn đã đi, và dấu để biết căn còn như lúc bấm không. Chủ nhà chỉ đọc chữ. | đường dẫn «Gửi cho khách» (`ShareLink`) | Thẻ căn trong tin |
+| `ConversationCard` | Căn đi trong một tin từ Zalo của sàn: căn nào, phần chữ về căn đã đi, và dấu để biết căn còn như lúc bấm không. Tin nhắn chủ nhà mang một căn, tin gửi khách mang tới mười căn. Người nhận chỉ đọc chữ. | đường dẫn «Gửi cho khách» (`ShareLink`) | Thẻ căn trong tin |
 | `ConversationPhoto` | Dấu nói một ảnh của căn được lấy từ tin nào của chủ nhà, ai bấm, lúc nào. Bản thân ảnh vẫn là ảnh của căn. | `ListingPhoto` | Ảnh từ tin nhắn |
 <!-- Add your terms above. Keep definitions to one sentence. -->

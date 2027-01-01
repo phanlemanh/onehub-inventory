@@ -1,0 +1,16 @@
+[
+  {
+    "file": "tests/man-ket-neu-dong-bi-bo.test.tsx",
+    "why": "The case pressed «Bỏ dòng» while the rows were written, which AC-1 forbids; the promise now changes under the writer itself. Its name and its last expect are the same. One expect is gone: the wait for a preview read again with skipRows [0]; outside of a write, tests/nhap-excel-man.test.tsx:436 still measures that.",
+    "edits": [
+      {
+        "from": "import { LeftOutRows, type LeftOutShown } from \"@/modules/imports/ui/import-wizard\";\n",
+        "to": "import { ApplyBatches, LeftOutRows, type LeftOutShown } from \"@/modules/imports/ui/import-wizard\";\n"
+      },
+      {
+        "from": "    // The last row says the code of the first: left out while the first stands, promised once the first is dropped.\n    await importFile([...codes(201), \"A-1\"]);\n    await waitFor(() => expect(s.batches).toHaveLength(1));\n    await act(async () => fireEvent.click(screen.getByRole(\"button\", { name: `${C.skipRow} 1` })));\n    await waitFor(() => expect(s.previews.at(-1)!.choices?.skipRows).toEqual([0]));\n",
+        "to": "    // The last row says the code of the first: left out while the first stands, promised once the first is dropped. The import\n    // screen changes nothing while it writes (row nap-tep-khoa-khi-dang-ghi), so the promise changes under the writer itself.\n    const rows = [...codes(201), \"A-1\"].map((code) => [code]);\n    const writer = (from: number, to: number) => (\n      <ApplyBatches\n        busy={false}\n        blocked={false}\n        onBlocked={() => {}}\n        words=\"Áp\"\n        table={{ headers: [\"Mã căn\"], rows, sheet: null, otherSheets: [], fileName: \"bang.csv\" }}\n        choices={{ columns: {}, values: {}, units: {} }}\n        promised={rows.slice(from, to).map(([code], i) => ({ row: from + i, code: code! }))}\n        newFieldColumns={[]}\n        open={async () => \"run-1\"}\n        onBusy={() => {}}\n        onBanner={() => {}}\n        onDone={() => {}}\n      />\n    );\n    const shown = render(writer(0, 201));\n    await act(async () => fireEvent.click(screen.getByRole(\"button\", { name: \"Áp\" })));\n    await waitFor(() => expect(s.batches).toHaveLength(1));\n    shown.rerender(writer(1, 202));\n"
+      }
+    ]
+  }
+]

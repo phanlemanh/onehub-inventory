@@ -13,7 +13,10 @@ import { sampleInventoryData } from "../src/app/(app)/inventory-sample-data";
 let answer: "forbidden" | "unreadable" = "forbidden";
 
 vi.mock("server-only", () => ({}));
-vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
+vi.mock("next/headers", () => ({
+  cookies: async () => ({ get: () => undefined }),
+  headers: async () => new Headers(),
+}));
 vi.mock("next/navigation", () => ({
   redirect: () => {
     throw new Error("redirect");

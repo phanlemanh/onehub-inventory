@@ -28,6 +28,8 @@ export type { RelationView, ZaloPeople } from "./relation";
 export type { ReadingView, RecordedLine } from "./reply/view";
 // The sample company's owners on the network, for the pages without a database (row ZL-4).
 export { sampleAsks, sampleZaloBuyers, sampleZaloPeople } from "./sample";
+// Row ZL-8: what the sample company sent to buyers.
+export { buildSampleSent } from "./sent-sample";
 export { tabOwner } from "./tab-owner";
 // Row ZL-5: the words of a message and of its time as the inbox says them, for Today to say the same. Text only, no component.
 export { BUYER_COPY } from "./buyer-copy";

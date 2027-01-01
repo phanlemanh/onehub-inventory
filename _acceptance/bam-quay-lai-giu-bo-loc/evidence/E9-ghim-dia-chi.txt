@@ -1,0 +1,12 @@
+can-cho-khop-1440-luc-roi.png	/settings/pending-units?match=waiting
+can-cho-khop-1440-quay-lai.png	/settings/pending-units?match=waiting
+can-cho-khop-360-luc-roi.png	/settings/pending-units?match=waiting
+can-cho-khop-360-quay-lai.png	/settings/pending-units?match=waiting
+bang-hang-1440-luc-roi.png	/inventory?status=Incomplete
+bang-hang-1440-quay-lai.png	/inventory?status=Incomplete
+bang-hang-360-luc-roi.png	/inventory?status=Incomplete
+bang-hang-360-quay-lai.png	/inventory?status=Incomplete
+bang-hang-goc-nhin-1440-luc-roi.png	/inventory?status=Incomplete
+bang-hang-goc-nhin-1440-quay-lai.png	/inventory?status=Incomplete
+bang-hang-goc-nhin-360-luc-roi.png	/inventory?status=Incomplete
+bang-hang-goc-nhin-360-quay-lai.png	/inventory?status=Incomplete

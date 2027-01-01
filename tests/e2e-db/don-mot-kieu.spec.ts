@@ -45,7 +45,7 @@ test.beforeEach(({}, info) => {
 const RUN = `${process.env["E2E_DB_RUN"] ?? process.pid}-${process.env["TEST_WORKER_INDEX"] ?? 0}`;
 const PEOPLE: readonly Role[] = ["ListAgent", "CompanyAdmin", "BuyerAgent"];
 /** What the cases open, written by makeCompany. */
-const made = { company: "", call: "", send: "", open: { id: "", code: "" } };
+const made = { company: "", call: "", saved: "", send: "", open: { id: "", code: "" } };
 const emailOf = (role: Role) => `nqc-${role.toLowerCase()}-${RUN}@example.test`;
 const stateOf = (role: Role) => join(tmpdir(), `onehub-e2e-db-nqc-${role}-${RUN}.json`);
 
@@ -93,6 +93,13 @@ async function makeCompany(): Promise<void> {
     } finally {
       await db.query("alter table listings enable trigger listings_price_set_at");
     }
+    // Another of the keeper's: the one unit whose call is saved for good.
+    made.saved = await one(
+      `select id from listings
+        where company_id = $1 and list_agent_user_id = $2 and standard_status = 'Active'
+          and list_price is not null and id <> $3 order by id desc limit 1`,
+      [company, keeper.id, made.call],
+    );
     // A unit ready to go to a customer.
     const ready = sampleInventoryData().current.filter((l) => notSendableWhy(l) === null);
     made.send = ready.map((l) => companyListingId(company, l.id)).find((id) => id !== made.call)!;
@@ -137,7 +144,7 @@ test.beforeAll(async ({ browser }, info) => {
   }
 });
 
-const HEIGHT: Record<number, number> = { 1440: 900, 1024: 768, 360: 800 };
+const HEIGHT: Record<number, number> = { 1440: 900, 1024: 768, 414: 896, 360: 800 };
 
 async function openAs(browser: Browser, role: Role, width: number, path: string): Promise<Page> {
   const context = await browser.newContext({
@@ -459,8 +466,8 @@ async function openRecord(browser: Browser, width: number, id: string): Promise<
   await expect(page.locator('[data-slot="record-panel"]')).toHaveAttribute("data-record-id", id);
   return page;
 }
-async function openCall(browser: Browser, width: number): Promise<Page> {
-  const page = await openRecord(browser, width, made.call);
+async function openCall(browser: Browser, width: number, id = made.call): Promise<Page> {
+  const page = await openRecord(browser, width, id);
   await page.locator('[data-slot="record-call-open"]').click();
   await expect(page.locator('[data-slot="call-result"]')).toBeVisible();
   return page;
@@ -698,6 +705,50 @@ test("pending · the quick filter counts, narrows, survives a reload and lets go
   await page.context().close();
 });
 
+for (const width of [360, 414, 1024, 1440])
+  test(`pending · ${width}: the quick filter comes back with Back, a reload and its address, and stays let go`, async ({
+    browser,
+  }) => {
+    const page = await openAs(browser, "CompanyAdmin", width, "/settings/pending-units");
+    const rows = page.locator("tbody tr").filter({ has: page.locator('[data-slot="typed-cell"]') });
+    const left = (n: number, when: string) =>
+      expect.poll(() => rows.count(), { message: when }).toBe(n);
+    const button = page.locator('[data-slot="status-menu"]').filter({ visible: true });
+    const query = () => new URL(page.url()).search;
+    const awayAndBack = async () => {
+      await page.locator('a[href="/"]').filter({ visible: true }).first().click();
+      await page.waitForURL((url) => url.pathname === "/");
+      await page.goBack();
+      await page.waitForURL("**/settings/pending-units**");
+      await pageReady(page);
+    };
+    await left(4, "all four at first");
+    await button.click();
+    await page.getByRole("menuitemradio", { name: LAYER_COPY.waiting }).click();
+    await left(3, "three wait");
+    await awayAndBack();
+    await left(3, "Back lost the filter");
+    expect(query(), "Back took the filter out of the address").toBe("?match=waiting");
+    await page.reload();
+    await pageReady(page);
+    await left(3, "a reload lost the filter");
+    expect(query(), "a reload took the filter out of the address").toBe("?match=waiting");
+    await page.goto("/settings/pending-units");
+    await left(4, "the bare address filters");
+    await page.goto("/settings/pending-units?match=waiting");
+    await pageReady(page);
+    await left(3, "opened from its address, it does not filter");
+    expect(query(), "opening took the filter out of the address").toBe("?match=waiting");
+    // The other way: this page was read at an address that filters. Let go, Back does not bring the filter again.
+    await button.click();
+    await page.getByRole("menuitemradio").first().click();
+    await left(4, "the filter was not let go");
+    await awayAndBack();
+    await left(4, "Back brought a filter that was let go");
+    expect(query(), "Back put the filter in the address again").toBe("");
+    await page.context().close();
+  });
+
 test("pending · the inventory's status button is the one it was, to the pixel", async ({
   browser,
 }) => {
@@ -838,6 +889,19 @@ test("waiting · the menu of a fee offers and returns what it did", async ({ bro
   expect(feeMenu.height).toBeGreaterThanOrEqual(base.touch.feeMenu.height);
 });
 
+// ── The watch the cases above rest on ────────────────────────────────────────────────────────────────────────────
+
+test("call · control: a call that is saved is one write to the watch", async ({ browser }) => {
+  const page = await openCall(browser, 1440, made.saved);
+  const sent = watchWrites(page);
+  await page.keyboard.press("g");
+  await expect(page.locator('[data-call-choice="keep"]')).toHaveAttribute("aria-pressed", "true");
+  await page.locator('[data-slot="call-save"]').click();
+  await expect(page.locator('[data-record-mode="call"]')).toHaveCount(0);
+  expect(sent).toEqual([`PATCH /api/v1/listings/${made.saved}`]);
+  await page.context().close();
+});
+
 // ── Pictures for the eye (E12) ───────────────────────────────────────────────────────────────────────────────────
 
 test("shots · the screens this row changed, for a person to look at", async ({ browser }) => {
@@ -873,20 +937,15 @@ test("shots · the screens this row changed, for a person to look at", async ({ 
     for (const width of [1440, 360]) {
       const page = await openAs(browser, "CompanyAdmin", width, path);
       await expect(page.locator('[data-part="waiting"]')).toHaveCount(0);
+      // The frame of the list stands before its rows do.
+      if (name === "pending")
+        await expect(page.locator('tbody tr:has([data-slot="typed-cell"])')).toHaveCount(4);
       await shoot(page, `${name}-${width}`);
       await page.context().close();
     }
   const sender = await openAs(browser, "BuyerAgent", 1440, "/sent");
   await expect(sender.locator('[data-slot="empty-link"]')).toBeVisible();
   await shoot(sender, "sent-empty-1440");
-  const res = await sender.request.post("/api/v1/share-links", {
-    data: { listingIds: [made.send], recipientName: "[Tên] khách" },
-  });
-  expect(res.ok(), await res.text()).toBe(true);
-  await sender.reload();
-  await pageReady(sender);
-  await sender.locator('[data-slot="data-region-body"] [data-record-open]').first().click();
-  await expect(sender.locator('[data-slot="sent-record-fields"]')).toBeVisible();
-  await shoot(sender, "sent-link-1440");
+  // Row ZL-8: the screen lists no link any more; the record of a message is pictured by gui-can-zalo-da-gui.spec.ts.
   await sender.context().close();
 });

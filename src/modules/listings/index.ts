@@ -32,6 +32,8 @@ export {
   type SavedViewNameError,
   type SavedViewScreen,
 } from "./saved-view";
+// Row BL-1: the words of the inventory's address the proxy holds back from Next and hands to the page.
+export { HELD_HEADER, HELD_WORDS, holdBack, wholeQuery } from "./inventory-address";
 // Asking the listing agent and reporting wrong unit details (row 3e): the two internal messages, pure.
 export {
   askListAgentMessage,
@@ -109,4 +111,4 @@ export * from "./price-in-text";
 export type { KeptUnit, UnitBeside } from "./kept-units";
 export type { UnkeptUnit } from "./reply-units";
 // Row ZL-7: a link that opens a unit at one of its photos.
-export { photoPath } from "./messages";
+export { composePath, photoPath } from "./messages";

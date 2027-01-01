@@ -278,7 +278,24 @@ export const NAV: NavItem[] = [
       },
     ],
   },
-  // Row 16a (Hỏi-3): the Sent entry left the menu until row ZL-8 brings sends back; its address still opens, read only.
+  // Row ZL-8 (AC-7): what went to buyers from the brokerage's own account, for whoever may read it. Row 16a had taken it out.
+  {
+    href: "/sent",
+    title: label("Sent"),
+    icon: icon(SendIcon),
+    action: "listSentListings",
+    sections: [
+      {
+        items: [
+          {
+            href: "/sent",
+            icon: icon(SendIcon),
+            title: `${COPY.all} ${label("Sent").toLocaleLowerCase("vi")}`,
+          },
+        ],
+      },
+    ],
+  },
   // Row 13a (Hỏi-3 lối A, P-3): the company's contacts; the second column holds every contact, then one
   // entry per contact type. Shows when the permission table gives the session viewContacts.
   {

@@ -191,8 +191,7 @@ test.describe("mot-cho-cai-dat", () => {
       // Held by what the rail must and must not hold, not by its length: row 13a adds «Liên hệ» (G-0712-15).
       const rail = await railTitles(page);
       expect(rail.at(-1)).toBe("Cài đặt");
-      // Row 16 d-74/d-75: the company admin holds no listShareLinks; since row 16a (Hỏi-3) Đã gửi is on no role's rail
-      // nor bottom bar.
+      // Row ZL-8 (AC-8): the company admin does not read what went to buyers, so Đã gửi is not on their rail nor bottom bar.
       expect(rail.filter((t) => ["Hôm nay", "Bảng hàng", "Đã gửi"].includes(t))).toEqual([
         "Hôm nay",
         "Bảng hàng",
@@ -212,29 +211,34 @@ test.describe("mot-cho-cai-dat", () => {
     },
   );
 
-  // Row 16 d-76 (G-0812-104) read Đã gửi's frame here, for a role that lists share links. Row 16a (Hỏi-3, decision
-  // 0078): the entry left the menu until row ZL-8 brings sends back, and its address still opens, read only. The same
-  // role is read: no Đã gửi on the rail or the phone's bottom bar, and /sent still answers with its own page.
+  // Row 16 d-76 (G-0812-104) read Đã gửi's frame here, for a role that lists share links; row 16a took the entry out of the
+  // menu until row ZL-8, which is here: it is back on the rail and in the phone's bar of whoever sends to a buyer.
   test(
-    "Row 16a · Sent left the App Shell for a role that lists share links; its address still opens",
+    "Row ZL-8 · Sent is in the App Shell of a buyer's agent, and its address opens its own page",
     { tag: "@cho" },
     async ({ page }, info) => {
-      const p = await person(info, "ListAgent");
+      const p = await person(info, "BuyerAgent");
       await signInWithCode(page, p.email);
       const rail = await railTitles(page);
       expect(rail.filter((t) => ["Hôm nay", "Bảng hàng", "Đã gửi"].includes(t))).toEqual([
         "Hôm nay",
         "Bảng hàng",
+        "Đã gửi",
       ]);
-      // railTitles opened the sheet on a phone: no entry there points at /sent either.
+      // railTitles opened the sheet on a phone: the entry is there too.
       const scope = () =>
         phone(page)
           ? page.locator('[data-slot="sidebar"][data-mobile]')
           : page.locator('[data-slot="sidebar"]:not([data-mobile])');
-      await expect(scope().locator('a[href="/sent"]')).toHaveCount(0);
+      await expect(scope().locator('a[href="/sent"]').first()).toBeVisible();
       if (phone(page)) {
         const bar = page.locator('[data-slot="app-shell-bottom-bar"]');
-        await expect(bar.locator("a[href]")).toHaveText(["Hôm nay", "Bảng hàng", "Hộp thư"]);
+        await expect(bar.locator("a[href]")).toHaveText([
+          "Hôm nay",
+          "Bảng hàng",
+          "Hộp thư",
+          "Đã gửi",
+        ]);
       }
       await page.goto("/sent");
       await expect(page).toHaveURL(/\/sent$/);

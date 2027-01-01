@@ -182,6 +182,13 @@ describe("cua tra loi", () => {
         ...{ as: "offered", outcome: "PriceKept", price: null },
       });
       await call("reply.setReading", undefined, { on: false });
+      // Row ZL-8.
+      await call("units.buyers", undefined, { words: "" });
+      await call("units.buyers", undefined, { contactId: A });
+      const units = { listingIds: [listing], words: "chào", digest: "0".repeat(64) };
+      await call("units.send", talk, { ...id(), ...units }, "", PUBLIC_UNIT_WORDS);
+      await call("units.sent");
+      await call("units.one", heardLine);
 
       expect([...new Set(said.map(([door]) => door))].sort(), "a door nobody asked").toEqual(
         [...names].sort(),

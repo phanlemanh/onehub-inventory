@@ -69,6 +69,7 @@ import { useRecordEdit } from "./use-record-edit";
 import { AddRow, newAddRowMemory } from "./add-row";
 import { pasteColumnsOf, usePasteAdd } from "./add-row-paste";
 import { geoHref, type GeoNode } from "./geo-tree";
+import { useOpenedInPlace } from "./grid-visit";
 import { litStatus } from "./status-strip";
 import { StatusMenu, countByStatus, focusStatusMenu } from "./status-menu";
 import {
@@ -282,12 +283,14 @@ export function InventoryGrid({
     return listingDraft ? { ...opened, draft: listingDraft } : opened;
   }, [headers, fullRecord, live, askWords, draftFilled, pickDraft]);
   // A shared link to a listing that left the inventory opens the grid as usual, and says why no record opened.
-  const staleSaid = useRef(false);
+  // Once for each address the grid opens, itself or with a new page (row BL-1).
+  const inPlace = useOpenedInPlace();
+  const staleSaid = useRef(-1);
   useEffect(() => {
-    if (!staleLinkNote || staleSaid.current) return;
-    staleSaid.current = true;
+    if (!staleLinkNote || staleSaid.current === inPlace) return;
+    staleSaid.current = inPlace;
     notifyResult({ message: staleLinkNote });
-  }, [staleLinkNote]);
+  }, [staleLinkNote, inPlace]);
   // The same columns on every render: this grid renders again on each change of arrangement (the «changed» mark), and
   // new columns would draw the header cells, with the filter box being typed in, again.
   const attrWords = unitAttributes?.words;
@@ -338,10 +341,10 @@ export function InventoryGrid({
   useEffect(() => () => setShown(null), [setShown]);
   // VP11-3: the address's filters, read once on the viewer's own columns; `filter=` wins over a ⌘K word for its column.
   // A filter the grid cannot apply is told in the strip until removed (AC-8). Reopening the lit entry drops them.
-  const [asked] = useState(() => addressFilters ?? []);
+  const [asked, setAsked] = useState(() => addressFilters ?? []);
   const [fromAddress, setFromAddress] = useState(() => readFilterAddress(asked, columns));
   const [unapplied, setUnapplied] = useState(fromAddress.dropped);
-  const [openedAt] = useState(place.reopened);
+  const [openedAt, setOpenedAt] = useState(place.reopened);
   const [fromAddressFilters, setFromAddressFilters] = useState(() =>
     openingFilters(filters, fromAddress, { tree: geoTree, rows, columns }),
   );
@@ -357,7 +360,18 @@ export function InventoryGrid({
       : freshChoices(firstHidden, tabOf(now ?? {}));
   const [choices, setChoices] = useState(() => openingWith(fromAddressFilters));
   const [openedAs, setOpenedAs] = useState(opensAs);
-  if (openedAs !== opensAs) {
+  // Row BL-1: another address opened by this same grid. Its filters are read as those of the first one were.
+  const [tookPlace, setTookPlace] = useState(inPlace);
+  if (tookPlace !== inPlace) {
+    setTookPlace(inPlace);
+    setOpenedAt(place.reopened);
+    const words = addressFilters ?? [];
+    const again = readFilterAddress(words, columns);
+    setAsked(words);
+    setFromAddress(again);
+    setUnapplied(again.dropped);
+    setFromAddressFilters(openingFilters(filters, again, { tree: geoTree, rows, columns }));
+  } else if (openedAs !== opensAs) {
     setOpenedAs(opensAs);
     setChoices(openingWith(opensWith));
   }

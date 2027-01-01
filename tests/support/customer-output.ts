@@ -17,6 +17,7 @@ import type * as SendInput from "@/app/(app)/inventory-send-input";
 import type * as InventoryView from "@/app/(app)/inventory-view";
 import type * as CustomerCopyDoor from "@/modules/sharing/customer-copy";
 import type * as Rule from "@/modules/sharing/public-unit";
+import type * as UnitsMessage from "@/modules/sharing/units-message";
 import { PUBLIC_UNIT_WORDS } from "@/app/(app)/public-unit-words";
 import { formatArea, formatCount, formatMoney } from "@/lib/format";
 
@@ -32,9 +33,11 @@ export const ONTOLOGY = read("src/generated/ontology.ts");
 const UNIT_READ = read("src/modules/listings/inventory-data.ts");
 
 export type Entity = "Listing" | "Unit";
-export type Layer = "data" | "text" | "copy" | "page" | "copy-all";
+export type Layer = "data" | "text" | "copy" | "page" | "copy-all" | "zalo";
 export const DATA_LAYERS: readonly Layer[] = ["data", "text"];
 export const COPY_LAYERS: readonly Layer[] = ["copy", "page", "copy-all"];
+/** What the brokerage's own account sends (row ZL-8). It stands apart from the copies: a break of «Chép tất cả» may need the panel's units, which this path never has. */
+export const ZALO_LAYERS: readonly Layer[] = ["zalo"];
 type Values = Record<string, unknown>;
 type SentUnit = InventorySendProps["units"][string];
 
@@ -48,6 +51,8 @@ export interface Doors {
   inventorySendInput: typeof SendInput.inventorySendInput;
   /** The real function takes two arguments; the units are there for a broken copy that reads more than the texts. */
   copyAllText: (greeting: string, texts: readonly string[], units: readonly SentUnit[]) => string;
+  /** Only the Zalo layer asks for it. */
+  unitsMessage?: typeof UnitsMessage.unitsMessage;
 }
 
 /** The approved public inputs, written once: nine fields of the listing, and the five the catalog may stand in for. */
@@ -88,7 +93,7 @@ export interface Field {
 }
 
 /** Every field of a generated interface with its type; a string the generator marks as a date reads as "date". */
-export function fieldsOf(source: string, entity: Entity): Field[] {
+export function fieldsOf(source: string, entity: string): Field[] {
   const block = new RegExp(`export interface ${entity} \\{([\\s\\S]*?)\\n\\}`).exec(source)?.[1];
   if (!block) throw new Error(`${entity} interface not found in src/generated/ontology.ts`);
   const out: Field[] = [];
@@ -333,6 +338,28 @@ function walk(doors: Doors, units: readonly Unnamed[], key: string): Record<stri
 }
 
 /**
+ * The message of a list of units as the door that sends it builds it (readUnitsNow in src/modules/messaging/send-units.ts): each unit
+ * goes to the copy door alone, with its own catalog values. That the real door does the same is asked on Postgres
+ * (tests/db/gui-can-zalo-dau-rieng.db.test.ts).
+ */
+function messageOf(doors: Doors, units: readonly Unnamed[], key: string, words: string): string {
+  if (!doors.unitsMessage) throw new Error("the Zalo layer needs unitsMessage");
+  const inventory = inventoryOf(units);
+  const catalog = doors.catalogAttributesOf(inventory);
+  const texts = inventory.current.map((listing) => {
+    const own = catalog[listing.id];
+    const [copy] = doors.customerCopies(
+      [listing],
+      PUBLIC_UNIT_WORDS,
+      own ? { [listing.id]: own } : {},
+    );
+    if (!copy?.copyText) throw new Error(`no copy was built for ${key}`);
+    return copy.copyText;
+  });
+  return doors.unitsMessage(words, texts);
+}
+
+/**
  * What each layer gives for one unit, built from nothing each time. The copy layers walk the inventory page's own path:
  * rows, the catalog's values, the copy door, the panel's units, «Chép tất cả».
  */
@@ -352,6 +379,7 @@ export function outputs(
     out.text = doors.publicUnitText(data, PUBLIC_UNIT_WORDS);
   }
   if (layers.some((l) => COPY_LAYERS.includes(l))) Object.assign(out, walk(doors, [base], key));
+  if (layers.includes("zalo")) out.zalo = messageOf(doors, [base], key, GREETING);
   return Object.fromEntries(layers.map((l) => [l, out[l]]));
 }
 
@@ -372,6 +400,10 @@ function outputsInLists(
     out.page = walks.map((w) => w.page).join("\n--\n");
     out["copy-all"] = walks.flatMap((w) => [w["copy-all"], w["no greeting"]]).join("\n--\n");
   }
+  if (layers.includes("zalo"))
+    out.zalo = lists(base)
+      .flatMap((units) => [GREETING, ""].map((words) => messageOf(doors, units, key, words)))
+      .join("\n--\n");
   return out;
 }
 
@@ -552,6 +584,23 @@ export function wrongTexts(
   return [...found.values()];
 }
 
+/** The units whose message is not the person's words and the approved text of each unit under its number, letter for letter. */
+export function wrongMessages(
+  doors: Doors,
+  source: string,
+  on: readonly Base[] = textBases(source),
+): string[] {
+  const found = new Set<string>();
+  for (const base of on)
+    for (const units of longLists(base).map((all) => all.filter((u) => u !== IN_A_DEAL)))
+      for (const words of [GREETING, ""]) {
+        const want = [words, ...units.map((u, i) => `${i + 1}. ${approved(u).text}`)];
+        if (messageOf(doors, units, base.name, words) !== want.filter(Boolean).join("\n\n"))
+          found.add(`not the approved text: zalo, on the ${base.name} unit`);
+      }
+  return [...found];
+}
+
 /** The base with one field of one entity set. */
 export const withField = (base: Base, entity: Entity, field: string, value: unknown): Base =>
   entity === "Listing"
@@ -597,7 +646,7 @@ export function leaks(
     values: readonly unknown[];
     behindOwn?: true;
   }[] = [];
-  const copies = layers.some((l) => COPY_LAYERS.includes(l));
+  const copies = layers.some((l) => !DATA_LAYERS.includes(l));
   for (const entity of ["Listing", "Unit"] as const) {
     for (const f of internalFields(source, entity)) {
       const key = `${entity}.${f.field}`;
@@ -923,7 +972,10 @@ const COPIED = {
   },
   "public-unit.ts": {
     from: "src/modules/sharing/public-unit.ts",
-    imports: [['from "@/modules/listings"', 'from "./unit-attributes.ts"']],
+    imports: [
+      ['from "@/modules/listings"', 'from "./unit-attributes.ts"'],
+      ['from "./contact-check"', 'from "@/modules/sharing/contact-check"'],
+    ],
   },
   "customer-copy.ts": {
     from: "src/modules/sharing/customer-copy.ts",
@@ -959,6 +1011,10 @@ const COPIED = {
     from: "src/modules/sharing/ui/copy-text.ts",
     imports: [['from "../../../generated/labels"', 'from "@/generated/labels"']],
   },
+  "units-message.ts": {
+    from: "src/modules/sharing/units-message.ts",
+    imports: [['from "./ui/copy-text"', 'from "./copy-text.ts"']],
+  },
 } as const satisfies Record<
   string,
   { from: string; imports: readonly (readonly [string, string])[] }
@@ -990,12 +1046,13 @@ export async function brokenDoors(
     writeFileSync(join(dir, file), text);
   }
   const load = (file: CopiedFile) => import(/* @vite-ignore */ join(dir, file));
-  const [rule, copy, view, page, all] = await Promise.all([
+  const [rule, copy, view, page, all, message] = await Promise.all([
     load("public-unit.ts"),
     load("customer-copy.ts"),
     load("inventory-view.ts"),
     load("inventory-send-input.ts"),
     load("copy-text.ts"),
+    load("units-message.ts"),
   ]);
-  return { ...rule, ...copy, ...view, ...page, ...all };
+  return { ...rule, ...copy, ...view, ...page, ...all, ...message };
 }

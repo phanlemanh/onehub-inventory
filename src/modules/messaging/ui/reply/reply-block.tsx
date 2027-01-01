@@ -44,9 +44,12 @@ const SLOT = "reply-block";
 
 /** Takes the focus as it comes, for the first of the buttons a press brought out. */
 const takeFocus = (element: HTMLElement | null) => element?.focus();
-/** Nobody has the focus: what had it is gone. Someone who writes meanwhile keeps it. */
-const focusIsLost = () =>
-  document.activeElement === null || document.activeElement === document.body;
+/** Nobody has the focus: what had it is gone, or is on its way out and out of reach. Someone who writes keeps it. */
+const focusIsLost = () => {
+  const at = document.activeElement;
+  // «×» of a record goes with it: it is `inert` while the record fades, and the browser takes the focus from it later.
+  return at === null || at === document.body || at.closest("[inert]") !== null;
+};
 
 const inBlocks = (what: string) =>
   document.querySelector<HTMLElement>(`[data-slot=${SLOT}] ${what}`);

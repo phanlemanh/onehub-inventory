@@ -11,16 +11,21 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 // The page reads the inventory source and the sharing module's server door; neither runs without a database here.
 vi.mock("server-only", () => ({}));
+// The list asks for itself again through the router (row ZL-8); no router is mounted here.
+vi.mock("next/navigation", async (orig) => ({
+  ...(await orig<object>()),
+  useRouter: () => ({ refresh: () => {} }),
+}));
 
 import SentPage from "../src/app/(app)/sent/page";
-import type { GridRow } from "../src/components/candidate/data-region";
 import type { ShareLink } from "../src/generated/ontology";
 import { sampleUnits, subdivisionNameOf } from "../src/modules/catalog";
 import { SAMPLE_COMPANY, buildSampleListings } from "../src/modules/listings";
 import { inventoryStateFrom } from "../src/modules/listings/ui";
+import { buildSampleSent } from "../src/modules/messaging";
+import type { SentRow } from "../src/modules/messaging/sent";
+import { SentScreen } from "../src/modules/messaging/ui";
 import {
-  SENT_FIELDS,
-  SentGrid,
   buildSampleShareLinks,
   checkShareLinks,
   sentRows,
@@ -151,36 +156,45 @@ describe("sample sent links (E1)", () => {
   });
 });
 
-// Written ahead: the six header words in column order (scope gate, Hỏi-2).
-const APPROVED_HEADERS = ["Người nhận", "Lượt mở", "Quan tâm", "Mở gần nhất", "Gửi lúc", "Số căn"];
+// Written ahead: the six header words in column order. Since row ZL-8 (AC-7) the page lists what went to buyers from the
+// brokerage's own Zalo and no link any more, so the words are those of its approved design.
+const APPROVED_HEADERS = ["Khách", "Kết quả", "Khách trả lời", "Gửi lúc", "Số căn", "Người gửi"];
 type PageFn = (props: { searchParams: Promise<Record<string, string>> }) => Promise<ReactElement>;
 
 /** The Sent grid exactly as the page builds it (headers, empty words, action), opened in development. */
-async function pageGrid(state = ""): Promise<ReactElement<{ rows: GridRow[] }>> {
+async function pageGrid(state = ""): Promise<ReactElement<{ rows: SentRow[] }>> {
   vi.stubEnv("NODE_ENV", "development");
   try {
     const tree = await (SentPage as unknown as PageFn)({
       searchParams: Promise.resolve<Record<string, string>>(state ? { state } : {}),
     });
     const children = (tree.props as { children: ReactElement[] }).children;
-    const grid = children.find((child) => child.type === SentGrid);
+    const grid = children.find((child) => child.type === SentScreen);
     if (!grid) throw new Error("page has no sent grid");
-    return grid as ReactElement<{ rows: GridRow[] }>;
+    return grid as ReactElement<{ rows: SentRow[] }>;
   } finally {
     vi.unstubAllEnvs();
   }
 }
 
-/** When each link was sent, from the source records, not from the grid. */
-const SENT_AT = new Map(sample.links.map((l) => [l.id, Date.parse(l.sentAt)]));
+/** When each message was sent, from the source records, not from the grid. */
+const messages = buildSampleSent(
+  listings.map((l) => ({ listingId: l.id, code: String(l.unitNumber), copyText: "[căn]" })),
+);
+const SENT_AT = new Map(messages.map((m) => [m.entryId, Date.parse(m.sentAt)]));
 
-const NEVER_OPENED = "4d415500-0010-4000-8000-000000000001";
+const NEVER_ANSWERED = messages.find((m) => !m.repliedAt)!.entryId;
 
-/** What the Sent grid shows: region name, headers in order, newest first, footer count, right-aligned counts. */
 /** What the Sent grid shows, read from the rendered grid: name, headers, newest first, footer, counts, the «—». */
 function checkGrid(container: HTMLElement): void {
-  if (!container.textContent?.includes("Link đã gửi")) throw new Error("region name");
-  const headers = [...container.querySelectorAll("thead th")].map((th) => th.textContent?.trim());
+  if (container.querySelector('[data-slot="data-region"]') === null)
+    throw new Error("no shared grid");
+  // Row 2e: a header's name is the cell without its filter box.
+  const headers = [...container.querySelectorAll("thead th")].map((th) => {
+    const copy = th.cloneNode(true) as HTMLElement;
+    copy.querySelectorAll('[data-slot="column-filter"]').forEach((el) => el.remove());
+    return copy.textContent?.trim();
+  });
   if (headers[0] !== "#") throw new Error("row-number column missing");
   headers.slice(1).forEach((h, i) => {
     if (h !== APPROVED_HEADERS[i]) throw new Error(`sent column order: ${i + 1}`);
@@ -198,9 +212,9 @@ function checkGrid(container: HTMLElement): void {
   const counts = [...container.querySelectorAll('[data-slot="typed-cell"][data-kind="count"]')];
   if (counts.length === 0 || counts.some((el) => el.getAttribute("data-align") !== "right"))
     throw new Error("count cells not right-aligned");
-  const tr = container.querySelector(`[data-record-open="${NEVER_OPENED}"]`)?.closest("tr");
-  const lastOpened = tr?.querySelectorAll("td")[1 + SENT_FIELDS.indexOf("ShareLink.lastOpenedAt")];
-  if (lastOpened?.textContent?.trim() !== "—") throw new Error("never-opened link shows a time");
+  const tr = container.querySelector(`[data-record-open="${NEVER_ANSWERED}"]`)?.closest("tr");
+  const replied = tr?.querySelectorAll("td")[1 + APPROVED_HEADERS.indexOf("Khách trả lời")];
+  if (replied?.textContent?.trim() !== "—") throw new Error("unanswered message shows a time");
 }
 
 describe("sent grid (E2)", () => {
@@ -209,9 +223,14 @@ describe("sent grid (E2)", () => {
     expect(() => checkGrid(container)).not.toThrow();
   });
 
-  it("fails when rows keep their input order", async () => {
+  it("shows them newest first whatever the order they came in, and a time that is wrong is caught", async () => {
     const grid = await pageGrid();
-    const { container } = render(cloneElement(grid, { rows: [...grid.props.rows].reverse() }));
+    const rows = [...grid.props.rows].reverse();
+    expect(() => checkGrid(render(cloneElement(grid, { rows })).container)).not.toThrow();
+    cleanup();
+    const [last, ...others] = rows;
+    const moved = [{ ...last!, sentAt: "2026-12-31T00:00:00+07:00" }, ...others];
+    const { container } = render(cloneElement(grid, { rows: moved }));
     expect(() => checkGrid(container)).toThrow("sent rows not newest first");
   });
 
@@ -226,8 +245,10 @@ describe("sent grid (E2)", () => {
 
   it("says why it is empty and where a send starts, with the page's own words (row 16, AC-8)", async () => {
     const { container } = render(await pageGrid("empty"));
-    expect(container.textContent).toContain("Bạn chưa gửi link nào cho khách");
-    const link = [...container.querySelectorAll("a")].find((a) => a.textContent === "Bảng hàng");
+    expect(container.textContent).toContain(
+      "Chưa gửi căn nào qua Zalo của sàn. Lần chép không ghi ở đây.",
+    );
+    const link = [...container.querySelectorAll("a")].find((a) => a.textContent === "Mở Bảng hàng");
     expect(link?.getAttribute("href")).toBe("/inventory");
   });
 });
