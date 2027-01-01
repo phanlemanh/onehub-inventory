@@ -1,0 +1,5 @@
+{
+ "feature_plain": "Tên và số máy lẫn trong tệp nạp không còn nằm mãi trong hệ thống: hoàn tác lần nạp thì mất ngay, xoá dữ liệu một người thì mất theo, còn lại tự mất sau 30 ngày. Chữ đã mất thì KHÔNG lấy lại được, chỉ nạp lại tệp gốc. Ngay lúc bản này lên, lần nạp cũ đã hoàn tác hoặc quá 30 ngày mất chữ luôn. Cần biết trước khi ký: vòng chấm sót 25 bài kiểm cũ; đã chạy bù, cả 715 ca đều đạt.",
+ "decisions": [],
+ "decisions_plain": []
+}
