@@ -7,6 +7,7 @@ import {
   useContext,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -412,9 +413,20 @@ interface RecordFrame {
   ask: (go: () => void, leave?: RecordLeave | null) => void;
   /** What is typed in every part and not saved, as words to copy. */
   typed: () => string;
+  /** One more sheet stands over the record, until the answer is called. */
+  hold: () => () => void;
 }
 
 const RecordFrameContext = createContext<RecordFrame | null>(null);
+
+/**
+ * While a sheet stands over the record, the record keeps the frame it has: past 768 px the other frame was drawn after the
+ * sheet, over it, and out of reach went what was typed there (row NQ-E). It changes frame once the sheet is gone.
+ */
+export function useHoldsRecordFrame(open: boolean): void {
+  const hold = useContext(RecordFrameContext)?.hold;
+  useLayoutEffect(() => (open ? hold?.() : undefined), [open, hold]);
+}
 
 /**
  * Tells the panel what leaving the record now would drop from this part of it; null when nothing. The part calls it on
@@ -840,7 +852,24 @@ export function RecordPanel({
   useEffect(() => {
     returnFocusRef.current = returnFocus;
   });
-  const isPhone = useIsMobile();
+  const narrow = useIsMobile();
+  const [sheets, setSheets] = useState(0);
+  const hold = useCallback(() => {
+    setSheets((n) => n + 1);
+    // A frame later: the sheet first gives the focus back to what opened it, and that is what the other frame carries on.
+    return () => void requestAnimationFrame(() => setSheets((n) => n - 1));
+  }, []);
+  // Which of the two frames: the one of the screen's width, but never changed under an open sheet (useHoldsRecordFrame).
+  // The width is read after the first drawing only, and a sheet may be open by then: that first reading always counts.
+  const [read, setRead] = useState(false);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setRead(true));
+    return () => cancelAnimationFrame(frame);
+  }, []);
+  const [layout, setLayout] = useState({ isPhone: narrow, read });
+  const { isPhone } = layout;
+  if ((sheets === 0 || !layout.read) && (isPhone !== narrow || layout.read !== read))
+    setLayout({ isPhone: narrow, read });
   // On a phone the record fills the screen: the App Shell's bottom bar steps aside while it is open (navigation-in-frame).
   const fullScreen = isPhone && shownKey !== null;
   useEffect(() => {
@@ -950,8 +979,9 @@ export function RecordPanel({
       setLeave,
       ask: askFor,
       typed,
+      hold,
     }),
-    [foot, setLeave, askFor, typed],
+    [foot, setLeave, askFor, typed, hold],
   );
   const focusRow = useCallback(() => {
     if (lastWasDraft.current) {
@@ -979,13 +1009,32 @@ export function RecordPanel({
     };
     attempt();
   }, []);
+  /** The button of the foot that has the focus, by its slot: the other frame draws the foot anew, and gives it back. */
+  const inFoot = useRef<{ record: string | null; slot: string } | null>(null);
+  const standing = useCallback(
+    () =>
+      typedIn() ??
+      (inFoot.current?.record === shownKey
+        ? document.querySelector<HTMLElement>(
+            `[data-slot="record-panel-foot"] [data-slot="${inFoot.current.slot}"]`,
+          )
+        : null),
+    [typedIn, shownKey],
+  );
   /** The record's foot: its own footer, unless a state of its body drew its own there (VP10-4, the edit state). */
   const footer = (
     <div
       ref={setFoot}
       data-slot="record-panel-foot"
       className="contents"
-      onFocusCapture={(event) => leaveAsk.noteField(event.target)}
+      onFocusCapture={(event) => {
+        leaveAsk.noteField(event.target);
+        const own = event.target.dataset["slot"];
+        inFoot.current = own ? { record: shownKey, slot: own } : null;
+      }}
+      onBlurCapture={(event) => {
+        if (event.target.isConnected) inFoot.current = null;
+      }}
     >
       {view?.footer && !footTaken ? <RecordFooter>{view.footer}</RecordFooter> : null}
     </div>
@@ -1048,7 +1097,7 @@ export function RecordPanel({
       onClose={close}
       focusRow={focusRow}
       slot={slot}
-      typedIn={typedIn}
+      typedIn={standing}
       footer={footer}
       leaveDialog={leaveAsk.dialog}
     />
@@ -1083,7 +1132,7 @@ export function RecordPanel({
               // «tiêu điểm vào tên căn, chưa phím tắt Trước/Sau»); a draft opens on its first field (VP10-4).
               // A field typed in while the screen went narrow keeps the focus.
               initialFocus={() =>
-                typedIn() ??
+                standing() ??
                 (draftOpen
                   ? document.querySelector<HTMLElement>(
                       `[data-slot="record-panel-body"] :is(${FIELD_SELECTOR})`,

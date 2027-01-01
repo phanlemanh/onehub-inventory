@@ -34,7 +34,11 @@ case "${1:-}" in
     group status
     vt tests/status-menu-focus.test.tsx tests/cot-thu-hai-chi-noi-chon.test.tsx tests/the-loai-hinh-bang-hang.test.tsx
     ;;
-  phone | link | gone) group "$1" ;;
+  phone)
+    group phone
+    vt tests/giu-chu-dang-go/first-drawing.test.tsx tests/ngan-goi-hoi-truoc-khi-bo.test.tsx
+    ;;
+  link | gone) group "$1" ;;
   browser) turn; web "(status|phone|link) · " ;;
   people) turn; web "people · " ;;
   kept)

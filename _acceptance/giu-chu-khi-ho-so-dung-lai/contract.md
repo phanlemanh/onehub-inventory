@@ -102,4 +102,13 @@ giữ chữ vai ấy đang gõ.
   bằng `f182c10c3afda44e`, giữ ở máy làm việc.
 - Từ hồ sơ `trang-cu-khong-ghi-nham`, lưu ở một thẻ còn vẽ cho sàn trước thì hộp «Việc vừa bấm chưa được làm» hiện, lối đi tiếp duy nhất là tải lại
   trang, và hộp ấy nói trước là chữ đang gõ sẽ mất. AC-8 đo cả đường ấy lẫn đường màn tự đọc lại; điều đòi ở cuối không đổi.
+- Mục «ngoài phạm vi» ghi `record-panel.tsx` không chạm, nhưng lần chạy trình duyệt đầu tiên cho thấy phải chạm: xoay ngang rồi xoay lại thì khung
+  hồ sơ vẽ sau và nằm đè lên ngăn ghi cuộc gọi, chữ còn mà không bấm tới được, nên AC-4 chưa đạt. Khung ấy do chính tệp này vẽ. Nay còn ngăn dưới đáy
+  đang mở thì hồ sơ giữ nguyên khung. Mọi ngăn dưới đáy mở trên một hồ sơ đi theo, gồm ngăn hỏi chủ nhà ở Hộp thư. Hai tệp còn lại của dòng ấy vẫn
+  không chạm. Chủ kho xem câu này ở Cổng Bằng chứng.
+- Đang nằm ngang mà ngăn còn mở thì hồ sơ phía sau vẫn choán cả màn; đóng ngăn thì hồ sơ về cột bên phải.
+- Lỗi có sẵn ở `main`, sửa trong hàng này: mở trang khi màn hẹp hơn 768 rồi xoay ngang thì bảng không đo bề rộng của mình, vì phép đo chỉ gắn một lần
+  vào thứ được vẽ lúc đầu. Sửa ở đây vì việc xoay là chính AC-4, và bảng chưa đo thì không bao giờ báo sẵn sàng, ca chụp màn sau khi xoay đứng chờ.
+  Chỉ phép đo của máy vừa qua mốc 768 đổi; màn mở sẵn từ 768 đo như cũ. Ca giữ: «the list behind reads its width again once the phone is turned», và
+  một dòng phá ở E8.
 - Giới hạn của đường đo: các ca trình duyệt chạy bằng Chromium trên dữ liệu mẫu.

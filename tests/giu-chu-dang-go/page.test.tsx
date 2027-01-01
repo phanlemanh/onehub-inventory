@@ -312,6 +312,15 @@ describe("phone", () => {
       expect(sheet(), `call sheet closed on rotation: ${next}`).not.toBeNull();
       expect(priceBox()?.value, `typed words lost: ${next}`).toBe("4,9 tỷ");
       expect(priceBox() === box, "the sheet was drawn anew").toBe(true);
+      // Drawn is not enough: the record's own frame came back over the sheet, and nothing in it could be reached.
+      const dialog = sheet()!.closest('[role="dialog"]')!;
+      expect(dialog.closest('[aria-hidden="true"]'), `the sheet is under: ${next}`).toBeNull();
+      const frame = P.slot("record-panel")!;
+      expect(
+        frame.compareDocumentPosition(dialog) & Node.DOCUMENT_POSITION_FOLLOWING,
+        `the record is drawn over the sheet: ${next}`,
+      ).toBeTruthy();
+      expect(dialog.contains(document.activeElement), `the keyboard left: ${next}`).toBe(true);
       expect(P.questions()).toHaveLength(0);
     }
     await P.press(inSheet(CALL_COPY.save), "«Lưu»");
@@ -322,6 +331,17 @@ describe("phone", () => {
     await P.frame();
     expect(sheet()).toBeNull();
     expect(P.recordShown()).toBe(P.HERE);
+  });
+
+  it("the list behind reads its width again once the phone is turned", async () => {
+    await turn(390);
+    await open();
+    const region = () => P.slot("data-region")!;
+    expect(region().hasAttribute("data-hydrated"), "control: the cards are ready").toBe(true);
+    await turn(844);
+    await P.frame();
+    expect(region().querySelector('[role="grid"]'), "control: the table is drawn").not.toBeNull();
+    expect(region().hasAttribute("data-hydrated"), "the table never read its width").toBe(true);
   });
 
   it("a record closed under its sheet opens no sheet on the next unit", async () => {

@@ -24,8 +24,10 @@ Bấm thử ngày 31/12/2026 ở `b24c7536a`, Chromium.
 
 1. `inventory-grid.tsx`: nút trạng thái đi qua cửa `narrow` của bảng, như thẻ loại hình, và đóng ô bảng đang hỏi (`overEditor`). Bỏ phần chỉ phục vụ việc dựng lại.
    `use-geo-place.ts` bỏ `pickStatus`.
-2. Ngăn gọi của điện thoại vẽ từ ruột hồ sơ (`listing-record.tsx`); nút ở chân chỉ mở nó. Việc đang mở sống trong ngăn nên hết cùng hồ sơ. Chân
-   dùng ở chỗ không có ruột hồ sơ thì tự vẽ ngăn như cũ. Ngăn này và ô sửa nhanh giá khai chữ đang gõ với khung hồ sơ.
+2. Khi còn một ngăn dưới đáy đang mở trên hồ sơ, hồ sơ giữ nguyên khung nó đang có; đóng ngăn rồi mới đổi sang khung của bề rộng mới
+   (`record-panel.tsx`, `bottom-sheet.tsx`). Nhờ vậy ngăn không bị vẽ lại, và khung mới không đè lên ngăn. Nút ở chân đang có bàn phím thì giữ
+   bàn phím qua lúc đổi khung. Lần đo bề rộng đầu tiên luôn được nhận, kể cả khi ngăn đã mở sẵn lúc màn vừa vẽ. Ngăn này và ô sửa nhanh giá khai chữ đang gõ với khung hồ sơ. Xoay xong thì bảng phía sau đo lại bề rộng
+   (`data-region.tsx`).
 3. `second-column.tsx` khai trên mục của cột trái rằng bấm nó là mở lại danh sách; `leave-page.ts` đọc lời khai ấy và hỏi, dù địa chỉ trùng.
 4. `data-region.tsx`: màn được khai khung cho căn không còn. Căn đang mở rời dữ liệu thì vùng vẽ khung ấy thay vì đóng. Màn không khai thì như
    cũ. Bảng hàng khai bằng khối `RecordGone` có sẵn của màn Hôm nay. Đóng khung thì bàn phím về vùng bảng, vì dòng không còn.
@@ -47,7 +49,8 @@ Hai hướng đã bỏ:
 | `src/components/candidate/data-region.tsx` | `RegionRecord`, `PanelFor`, `RegionDoor.narrow`, chỗ trả bàn phím |
 | `src/components/candidate/leave-page.ts` | `askBeforeLinks` |
 | `src/components/templates/app-shell/second-column.tsx` | `anchorOf` |
-| `src/modules/listings/ui/listing-record.tsx`, `record-parts/call-footer.tsx`, `record-parts/order.ts` | nút, và chỗ vẽ ngăn gọi |
+| `src/components/candidate/record-panel.tsx`, `bottom-sheet.tsx` | giữ khung hồ sơ khi ngăn còn mở |
+| `src/modules/listings/ui/record-parts/call-footer.tsx` | bàn phím về nút theo tên |
 | `src/modules/listings/ui/record-parts/call-result.tsx`, `quick-edit.tsx` | khai chữ đang gõ với khung |
 | `src/app/(app)/inventory/page.tsx` | dấu người và sàn |
 | `tests/giu-chu-dang-go/**`, `tests/e2e-db/giu-chu-dang-go.spec.ts` (mới) | bài của hàng |

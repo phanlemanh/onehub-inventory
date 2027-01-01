@@ -14,7 +14,7 @@ evals:
     criterion: AC-4
     executor: test
     cmd: bash _acceptance/giu-chu-khi-ho-so-dung-lai/rang/chay.sh phone
-    paths: ["src/modules/listings/ui/**", src/components/candidate/bottom-sheet.tsx, src/components/candidate/record-panel.tsx, "tests/giu-chu-dang-go/**", tests/qua-moc-768.test.tsx]
+    paths: ["src/modules/listings/ui/**", src/components/candidate/bottom-sheet.tsx, src/components/candidate/record-panel.tsx, "tests/giu-chu-dang-go/**", tests/qua-moc-768.test.tsx, tests/ngan-goi-hoi-truoc-khi-bo.test.tsx]
     expected: "exit 0; bề rộng qua mốc 768 rồi về: ngăn gọi còn mở, giá vừa gõ còn, lưu sau khi xoay đi đúng căn và đúng một lần; đóng hồ sơ rồi mở căn khác thì không ngăn nào tự mở; đang xem lần chào cũ thì ngăn vẫn ghi cho lần chào của dòng. Chiều đỏ: «call sheet closed on rotation»"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -41,7 +41,7 @@ evals:
     executor: test
     cmd: bash _acceptance/giu-chu-khi-ho-so-dung-lai/rang/chay.sh browser
     long_running: 30
-    paths: ["src/app/(app)/inventory/**", "src/modules/listings/ui/**", src/components/candidate/data-region.tsx, src/components/candidate/leave-page.ts, src/components/templates/app-shell/second-column.tsx, tests/e2e-db/giu-chu-dang-go.spec.ts]
+    paths: ["src/app/(app)/inventory/**", "src/modules/listings/ui/**", src/components/candidate/data-region.tsx, src/components/candidate/leave-page.ts, src/components/templates/app-shell/second-column.tsx, tests/e2e-db/giu-chu-dang-go.spec.ts, src/components/candidate/record-panel.tsx, src/components/candidate/bottom-sheet.tsx]
     expected: "exit 0; trình duyệt thật, đã đăng nhập: bốn việc ở 1440 và 1024 khi chọn trạng thái; ngăn gọi 390 × 844 xoay thành 844 × 390 rồi về; mở bằng liên kết rồi bấm dự án khác, ở lại và bỏ. Số căn đếm đủ theo trạng thái. Năm lần chọn khi không gõ gì: bàn phím về nút trạng thái dưới 1 giây, số đo ghi ở .acceptance-runs/giu-chu-khi-ho-so-dung-lai/ban-phim-ms.json. Chiều đỏ đã thấy ngày 31/12/2026 trên b24c7536a: chữ mất ở mọi ca"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -61,7 +61,7 @@ evals:
     executor: test
     cmd: bash _acceptance/giu-chu-khi-ho-so-dung-lai/rang/chay.sh kept
     long_running: 10
-    paths: ["src/modules/listings/ui/**", src/components/candidate/data-region.tsx, src/components/candidate/leave-page.ts, src/components/templates/app-shell/second-column.tsx]
+    paths: ["src/modules/listings/ui/**", src/components/candidate/data-region.tsx, src/components/candidate/leave-page.ts, src/components/templates/app-shell/second-column.tsx, src/components/candidate/record-panel.tsx, src/components/candidate/bottom-sheet.tsx]
     expected: "exit 0; các bài có sẵn của nút trạng thái, thẻ loại hình, ghi cuộc gọi, quay lại, rời trang, liên kết cũ, gỡ căn và màn Hôm nay vẫn xanh. Ba tệp cũ có sửa lời đòi, kê từng câu ở bai-cu-da-sua.md: cot-thu-hai-chi-noi-chon, status-menu-focus, và một ca của bam-quay-lai tách làm hai"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -72,7 +72,7 @@ evals:
     cmd: bash _acceptance/giu-chu-khi-ho-so-dung-lai/rang/chay.sh faults
     chay_rieng: true
     long_running: 20
-    paths: ["_acceptance/giu-chu-khi-ho-so-dung-lai/rang/**", "src/modules/listings/ui/**", src/components/candidate/data-region.tsx, src/components/candidate/leave-page.ts, src/components/templates/app-shell/second-column.tsx, "tests/giu-chu-dang-go/**"]
+    paths: ["_acceptance/giu-chu-khi-ho-so-dung-lai/rang/**", "src/modules/listings/ui/**", src/components/candidate/data-region.tsx, src/components/candidate/leave-page.ts, src/components/templates/app-shell/second-column.tsx, "tests/giu-chu-dang-go/**", src/components/candidate/record-panel.tsx, src/components/candidate/bottom-sheet.tsx]
     expected: "exit 0; phá trong bản sao của cây, không chạm cây thật. Mỗi dòng phá: bài xanh trước khi phá, phá xong đúng bài ấy đỏ với thông điệp ghim. Ít nhất: trạng thái lại đổi khoá; để lại phần kéo tiêu điểm cũ; ngăn gọi trở lại chân hồ sơ; không xoá ngăn khi hồ sơ đóng; mục cột trái không khai; phép hỏi bỏ qua lời khai; vùng đóng khi căn rời dữ liệu; hai ngăn trượt không khai chữ; lời nhắn thứ hai ở góc; khung không xét dấu người và sàn. Một dòng phá mà bài vẫn xanh là exit 1"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 

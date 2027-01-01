@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/templates/page-header";
 import { PageState, loginHref } from "@/components/templates/page-state";
 import { TEXT_VALUE_LIMIT, customColumnsOf, label, labelOverrides } from "@/modules/company-config";
 import { myCompanyLayer, myFeeSchedule } from "@/modules/company-config/server";
-import { allowedScope } from "@/modules/identity";
+import { allowedScope, tabOwner } from "@/modules/identity";
 import { currentSession } from "@/modules/identity/server";
 import { SessionRoles } from "@/modules/identity/ui";
 import { OwnerDoorProvider, type OwnerWords } from "@/modules/contacts/ui";
@@ -175,6 +175,10 @@ export default async function Page({ searchParams }: Props) {
   const filters = openView || missing ? undefined : opening.filters;
   // A shared link (row 3f) to a listing no longer on the inventory: the grid opens as usual and says why.
   const asked = first(query[QUERY_WORD.record]);
+  // Whom the page was read for: what one person typed is never shown to the next (row NQ-E).
+  const session = live ? await currentSession() : null;
+  const owner =
+    session?.userId && session.company ? tabOwner(session.userId, session.company.id) : "";
   const stale = asked !== undefined && !rows.some((row) => row.id === asked);
   // On the sample company only (no database, outside production), ?role=<role> stands in for the session's role, so the
   // browser tests and the screenshots of row 4 can open the cells the permission table gives that role.
@@ -244,6 +248,7 @@ export default async function Page({ searchParams }: Props) {
                 : inventoryStateFrom(state, process.env.NODE_ENV)
             }
             live={live}
+            owner={owner}
             // Row 12b: the add row under the grid adds the company's real listings only, never the sample's.
             addRow={live}
             readFailed={source.kind === "unreadable"}

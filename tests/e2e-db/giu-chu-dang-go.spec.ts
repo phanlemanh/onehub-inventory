@@ -6,6 +6,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { expect, test, type Locator, type Page, type Request } from "@playwright/test";
 
 import { formatMoneyPrecise, statusLabel } from "../../src/lib/format";
+import { GRID_COPY } from "../../src/components/candidate/grid-copy";
 import { FRAME_COPY } from "../../src/components/templates/frame-copy";
 import { label } from "../../src/modules/company-config";
 import { litStatus, pickStatus } from "../e2e/bang-hang-mot-dong-cong-cu-buoc";
@@ -42,13 +43,16 @@ interface Kept {
   code: string;
   price: string;
 }
-/** A unit on offer the list agent keeps, as the database has it. */
+/**
+ * A unit on offer the list agent keeps, as the database has it. The same one in every run: a listing's id is made from the
+ * company's, so an order by it would open another unit each time; the catalog's code stays.
+ */
 async function kept(w: World): Promise<Kept> {
   const [one] = await rows<{ id: string; version: number; code: string; price: string }>(
     `select l.id, l.version, u.unit_number as code, l.list_price::text as price
        from listings l join listing_units lu on lu.listing_id = l.id join catalog_units u on u.upi = lu.upi
       where l.company_id = $1 and l.list_agent_user_id = $2 and l.standard_status = 'Active' and l.list_price is not null
-      order by l.id limit 1`,
+      order by lu.upi limit 1`,
     [w.companyId, w.people.ListAgent!.userId],
   );
   expect(one, "the scene: the person keeps no unit on offer").toBeDefined();
@@ -144,13 +148,18 @@ for (const width of [1440, 1024])
         await stillTyped(page, work, `${status}`);
         await expect(question(page), "asked though nothing is left").toHaveCount(0);
         expect(await litStatus(page)).toBe(status ?? "all");
-        // The list is the one of the status: counted in the database, not on the page.
-        const [{ n }] = (await rows<{ n: number }>(
-          `select count(*)::int as n from listings where company_id = $1 and ($2::text is null or standard_status = $2)`,
+        // The list is the one of the status: counted in the database, not on the page. A unit is one row whatever it was
+        // offered before, so units are counted; the line at the foot says it, a number elsewhere could be anything.
+        const [count] = await rows<{ n: number; all: number }>(
+          `select count(distinct lu.upi) filter (where $2::text is null or l.standard_status = $2)::int as n,
+                  count(distinct lu.upi)::int as all
+             from listings l join listing_units lu on lu.listing_id = l.id where l.company_id = $1`,
           [w.companyId, status],
-        )) as [{ n: number }];
-        await expect(slot(page, "data-region"), `the list does not say ${n}`).toContainText(
-          new RegExp(`(^|\\D)${n}(\\D|$)`),
+        );
+        const { n, all } = count!;
+        expect(n, "the scene: no unit of this status").toBeGreaterThan(0);
+        await expect(slot(page, "region-footer-count"), "the list is of another status").toHaveText(
+          status === null ? GRID_COPY.rowCount(all) : GRID_COPY.filteredCount(n, all),
         );
         expect(new URL(page.url()).searchParams.get("status")).toBe(status);
       }
@@ -258,16 +267,20 @@ test("link · a unit opened by its link, another project pressed", async ({ brow
 const isReading = (r: Request) =>
   r.headers()["rsc"] === "1" && !r.headers()["next-router-prefetch"];
 
-/** Units kept by the list agent have stood at their price for twenty days, so Today asks for a call. */
-async function due(w: World): Promise<void> {
+/**
+ * Units kept by the list agent have stood at their price for twenty days, so Today asks for a call; `first` for thirty, so
+ * it leads the list. Left to the ids, a unit with no price could lead, and the case reads the price.
+ */
+async function due(w: World, first: string): Promise<void> {
   const c = await owner().connect();
   try {
     await c.query("begin");
     await c.query("alter table listings disable trigger listings_price_set_at");
     await c.query(
-      `update listings set price_set_at = now() - interval '20 days', last_confirmed_at = null
+      `update listings set last_confirmed_at = null,
+              price_set_at = now() - case when id = $3 then interval '30 days' else interval '20 days' end
         where company_id = $1 and list_agent_user_id = $2 and standard_status = 'Active'`,
-      [w.companyId, w.people.ListAgent!.userId],
+      [w.companyId, w.people.ListAgent!.userId, first],
     );
     await c.query("alter table listings enable trigger listings_price_set_at");
     await c.query("commit");
@@ -283,7 +296,7 @@ async function due(w: World): Promise<void> {
 async function calling(page: Page, w: World, where: "inventory" | "today"): Promise<Kept> {
   let unit = await kept(w);
   if (where === "today") {
-    await due(w);
+    await due(w, unit.id);
     await page.goto("/");
     await pageReady(page);
     await page
@@ -298,6 +311,7 @@ async function calling(page: Page, w: World, where: "inventory" | "today"): Prom
   const work = WORKS["ghi cuộc gọi"]!;
   await expect(work.field(page)).toBeVisible();
   const id = (await record(page).getAttribute("data-record-id"))!;
+  expect(id, "the scene: another unit was opened").toBe(unit.id);
   const [now] = await rows<{ version: number; code: string; price: string }>(
     `select l.version, u.unit_number as code, l.list_price::text as price from listings l
        join listing_units lu on lu.listing_id = l.id join catalog_units u on u.upi = lu.upi where l.id = $1`,
