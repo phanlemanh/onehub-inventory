@@ -13,6 +13,8 @@ export const QUERY_WORD = {
   record: "record",
   /** With `record`, the photo the record opens at (row ZL-7); the photo part drops it once it was shown. */
   photo: "photo",
+  /** The message to a buyer that is composed again (row ZL-8); the send drawer drops it before it opens. */
+  compose: "compose",
   /** A place of the geography tree (row 2d). */
   place: "place",
   /** A saved view (row 2c). */

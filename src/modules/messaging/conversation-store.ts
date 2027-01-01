@@ -36,6 +36,7 @@ import { readCardUnits, readMyUnits, readPhotoMarks } from "./on-line";
 import type { InCharge } from "./places";
 import { lookupScope, zaloPeopleOf } from "./relation-store";
 import { readRecorded, readUnkept, type OpenDeps } from "./reply/store";
+import { readUnitsUnder } from "./sent-store";
 import {
   lookupPlaced,
   placeTask,
@@ -125,6 +126,7 @@ async function entryViews(
     ]),
   ];
   const units = new Map((await readHolders(client, ids)).map((of) => [of.listingId, of] as const));
+  const under = await readUnitsUnder(client, went);
   return rows.map((row) => {
     const view = entryView(row, moves);
     if (view.kind === "in" && row.photo) {
@@ -137,6 +139,8 @@ async function entryViews(
       return { ...view, photo };
     }
     if (view.kind !== "out") return view;
+    const sent = under.get(row.id);
+    if (sent) return { ...view, cards: sent.cards };
     const asked = row.listing ? units.get(row.listing) : undefined;
     const carried = cards.get(row.id);
     const card = carried ? units.get(carried) : undefined;
@@ -605,7 +609,32 @@ export async function readEntry(client: DbClient, where: string, values: unknown
   return (await entryViews(client, rows as EntryRow[], false))[0] ?? null;
 }
 
+/** One line as the inbox shows it; null for whoever does not read it. */
+export const readLine = (client: DbClient, entryId: string): Promise<EntryView | null> =>
+  readEntry(client, "e.id = $1", [entryId]);
+
 export type Written = { requestId: string; text: string };
+
+/**
+ * Whether these are the words of a message with units, or words in the place of one (row ZL-8, AC-3). Such a message goes again only
+ * through its own door, which reads the units anew: as plain words nobody would ask whether they are still so. A press that is stored
+ * is never one of them.
+ */
+async function hasUnits(
+  client: DbClient,
+  conversationId: string,
+  { requestId, text, again }: Written & { again?: string },
+): Promise<boolean> {
+  const { rowCount } = await client.query(
+    `select from conversation_entries e
+      where e.conversation_id = $1 and e.kind = 'out' and (e.text = $2 or e.id = $3)
+        and exists (select from conversation_cards c where c.entry_id = e.id and c.for_buyer)
+        and not exists (select from conversation_entries p where p.request_id = $4)
+      limit 1`,
+    [conversationId, text, again ?? null, requestId],
+  );
+  return rowCount === 1;
+}
 
 /**
  * The message as stored, with the task that takes it away. In no conversation nothing new can be placed: a press that was
@@ -626,6 +655,11 @@ export async function placeMessage(
     );
     if (read.rows.length === 0) return "forbidden";
   }
+  if (
+    conversationId !== null &&
+    (await hasUnits(client, conversationId, { requestId, text, ...about }))
+  )
+    return { refused: "has-units" };
   const placed = await placeTask(client, {
     kind: "send-text",
     conversationId,

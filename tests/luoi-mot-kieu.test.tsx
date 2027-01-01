@@ -50,7 +50,10 @@ afterEach(cleanup);
 const GRIDS: Record<string, { names: string[] } | { noRows: string }> = {
   "modules/listings/ui/inventory-grid.tsx": { names: ["inventory"] },
   "modules/contacts/ui/contacts-grid.tsx": { names: ["contacts"] },
-  "modules/sharing/ui/sent-grid.tsx": { names: ["sent"] },
+  // Row ZL-8: what went through the brokerage's own account took the place of the share links of row 16.
+  "modules/messaging/ui/sent/sent-units.tsx": { names: ["sent"] },
+  // It leaves with the re-pin of the signed records that name its file.
+  "modules/sharing/ui/sent-grid.tsx": { noRows: "the grid of those links, which no screen draws" },
   "modules/company-config/ui/layer-screen.tsx": {
     names: GRID_PARTS.map((part) => `layer-${part}`),
   },
@@ -94,6 +97,12 @@ function checkGrids(files: Files, declared = GRIDS): string[] {
   return used;
 }
 
+/** Who names the grid that no screen draws, by any path and in any kind of import: its line in GRIDS is true only while nobody does. */
+const takersOfUndrawn = (files: Files): string[] =>
+  Object.entries(files)
+    .filter(([, text]) => /["'`](?:[^"'`\n]*\/)?sent-grid(?:\.tsx)?["'`]/.test(text))
+    .map(([file]) => file);
+
 describe("every grid of the product is declared and can be dragged (AC-8 a, AC-10)", () => {
   const CONTACTS = "modules/contacts/ui/contacts-grid.tsx";
   const LAYER = "modules/company-config/ui/layer-screen.tsx";
@@ -104,6 +113,34 @@ describe("every grid of the product is declared and can be dragged (AC-8 a, AC-1
     expect(names).toHaveLength(9);
     // The browser tests walk the same list, so a grid declared here is measured there too.
     expect(GRID_LIST.map((g) => g.name).sort()).toEqual([...names].sort());
+  });
+
+  it("the grid that no screen draws is taken in by no file of src/", () => {
+    const files = sources();
+    expect(files["modules/sharing/ui/sent-grid.tsx"], "the file is gone").toBeDefined();
+    expect(takersOfUndrawn(files)).toEqual([]);
+  });
+
+  it.each([
+    [
+      "the door of its module",
+      "modules/sharing/ui/index.tsx",
+      'export { SentGrid } from "./sent-grid";',
+    ],
+    [
+      "a page",
+      "app/(app)/sent/page.tsx",
+      'import { SentGrid } from "@/modules/sharing/ui/sent-grid";',
+    ],
+    [
+      "a late import",
+      "app/(app)/sent/page.tsx",
+      "const Grid = lazy(() => import('../sent-grid.tsx'));",
+    ],
+  ])("break: the grid that no screen draws comes back through %s", (_by, file, line) => {
+    const files = sources();
+    expect(files[file], `no file ${file}`).toBeDefined();
+    expect(takersOfUndrawn({ ...files, [file]: `${files[file]}\n${line}\n` })).toEqual([file]);
   });
 
   it("break: a grid nobody declared, one that gave up its name, and names used twice are caught", () => {

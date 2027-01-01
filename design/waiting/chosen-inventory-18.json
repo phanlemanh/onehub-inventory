@@ -1,0 +1,27 @@
+{
+  "id": "chosen-inventory-18",
+  "kind": "chosen",
+  "item": "chosen:inventory",
+  "choices": [
+    {
+      "kind": "rules",
+      "what": "ux-copy was not used: this change adds no sentence and changes none, it only decides when the approved ones of the send drawer are said",
+      "where": "src/modules/messaging/ui/send/send-copy.ts:54",
+      "basis": "decision:plug-content"
+    },
+    {
+      "kind": "states",
+      "what": "In the opening a message was sent in, what became of it stands where the button was; in a later one it stands above the button",
+      "where": "src/modules/messaging/ui/send/lane.tsx:321",
+      "basis": "AC-6 of gui-can-qua-zalo-cua-san, decision line 122 of its ledger"
+    },
+    {
+      "kind": "actions",
+      "what": "A press on the send button that went down before a new sentence stood above it, or within 0.6 seconds of it, is not taken",
+      "where": "src/modules/messaging/ui/send/lane.tsx:491",
+      "basis": "src/components/candidate/own-press.ts, decision line 122 of the ledger of gui-can-qua-zalo-cua-san"
+    }
+  ],
+  "chosen_on": "2026-12-30",
+  "filed": "288aa74fed09a27c"
+}

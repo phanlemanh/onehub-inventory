@@ -30,6 +30,13 @@ export const COPY_COPY = {
   limit: (max: number, over: number, u: string) =>
     `Một lần gửi tối đa ${max} ${u} — bỏ bớt ${over} ${u}.`,
   removeLabel: (code: string, u: string) => `Bỏ ${u} ${code} khỏi lần gửi`,
+  // Row ZL-8: beside another lane, the copy has a name, and the message goes by either.
+  via: "Gửi qua",
+  copyLane: "Chép hoặc chia sẻ",
+  message: "Lời nhắn",
+  countChanged: (n: number, u: string) => `Tin còn ${n} ${u}. Xem lại lời nhắn.`,
+  useSample: "Dùng câu có sẵn",
+  takeBack: "Lấy lại lời vừa viết",
 } as const;
 
 /** The greeting the panel starts with; the person edits it. No link any more (decision 0078). */

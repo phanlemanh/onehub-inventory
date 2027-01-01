@@ -3,6 +3,7 @@
 // 9b0ef1a9), so the row may change how the column looks and never who sees which entry or in which order.
 // Row ZL-2 adds one entry by hand: the inbox under today's screen, for the list agent alone (AC-10).
 // Row ZL-8a: the entries come in the order of the role, and the buyer's agent has the inbox, right after the inventory (AC-1).
+// Row ZL-8 (AC-7): one entry by hand, what went to buyers, for the buyer's agent and the team lead.
 import { navFor } from "../src/app/(app)/nav";
 import { flattenLinks, visibleNav, visibleSections } from "../src/components/templates/nav-items";
 import type { Role } from "../src/generated/ontology";

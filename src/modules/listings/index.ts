@@ -111,4 +111,4 @@ export * from "./price-in-text";
 export type { KeptUnit, UnitBeside } from "./kept-units";
 export type { UnkeptUnit } from "./reply-units";
 // Row ZL-7: a link that opens a unit at one of its photos.
-export { photoPath } from "./messages";
+export { composePath, photoPath } from "./messages";

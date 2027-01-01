@@ -82,12 +82,12 @@ export async function readCard(
 }
 
 type Stored = { listingId: string; card: string; text: string };
-/** The unit a message of this conversation carried, with its words as they went. */
+/** The unit a message to an owner carried, with its words as they went. One with the units of a buyer goes again by its own door (row ZL-8). */
 async function storedCard(client: DbClient, conversationId: string, entryId: string) {
   const { rows } = await client.query(
     `select c.listing_id::text as "listingId", c.text as card, e.text
        from conversation_cards c join conversation_entries e on e.id = c.entry_id
-      where e.id = $1 and e.conversation_id = $2`,
+      where e.id = $1 and e.conversation_id = $2 and not c.for_buyer`,
     [entryId, conversationId],
   );
   return (rows as Stored[])[0] ?? null;
