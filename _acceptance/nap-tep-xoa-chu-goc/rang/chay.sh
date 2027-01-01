@@ -33,6 +33,7 @@ case "$name" in
       echo "E4 runs ${#old[@]} old test files: ${old[*]}"
       # First the three lanes themselves, with a made-up docker and npx: a red or a lost lane has to turn E4 red.
       node --test "_acceptance/$OWN/rang/ba-lan-thu.mjs"
-      node "_acceptance/$OWN/rang/ba-lan.mjs" ".acceptance-runs/$OWN/E4-$(date +%Y%m%dT%H%M%S)" "${old[@]}" ;;
+      # exec: a stop sent to this shell has to reach the one that takes the three Postgres away.
+      exec node "_acceptance/$OWN/rang/ba-lan.mjs" ".acceptance-runs/$OWN/E4-$(date +%Y%m%dT%H%M%S)" "${old[@]}" ;;
   *) echo "unknown eval: $name" >&2; exit 2 ;;
 esac

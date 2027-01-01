@@ -7,7 +7,7 @@ import { createWriteStream, existsSync, mkdirSync, readFileSync, statSync, write
 import { join, resolve } from "node:path";
 import { promisify } from "node:util";
 
-const LANES = 3;
+const LANES = Number(process.env.BA_LAN_LANES ?? 3);
 const READY_S = Number(process.env.BA_LAN_READY_S ?? 60);
 const SIGNALS = { SIGHUP: 129, SIGINT: 130, SIGTERM: 143 };
 const docker = (...args) => promisify(execFile)("docker", args);
@@ -19,6 +19,7 @@ const refuse = (why) => {
   console.error(`E4: ${why}`);
   process.exit(2);
 };
+if (!Number.isInteger(LANES) || LANES < 1) refuse("BA_LAN_LANES has to be a whole number from 1");
 if (!out || files.length === 0) refuse("no file to run");
 for (const [i, f] of files.entries()) {
   if (files.indexOf(f) !== i) refuse(`${f} is in the list twice`);

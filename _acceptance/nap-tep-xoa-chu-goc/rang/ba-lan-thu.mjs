@@ -191,6 +191,28 @@ test("killed outright: the running files and the three Postgres still go", async
   await until("no file left running", () => ran(w).every((r) => !alive(Number(r[3]))));
 });
 
+test("E4 hands its shell over to the three lanes, so that a stop of the shell reaches them", () => {
+  const shell = readFileSync(join(dirname(RUNNER), "chay.sh"), "utf8");
+  const calls = shell.split("\n").filter((l) => l.includes("rang/ba-lan.mjs"));
+  assert.equal(calls.length, 1);
+  assert.match(calls[0], /^\s*exec node /);
+});
+
+test("the number of lanes can be set for a smaller machine; a number that is no count is refused", async () => {
+  const two = world(green(5));
+  const { code, text } = await run(two, two.files, { BA_LAN_LANES: "2" });
+  assert.equal(code, 0, text);
+  assert.equal(lines(two, "docker.log").filter((l) => l.startsWith("run ")).length, 2);
+  assert.equal(ran(two).length, 5);
+  for (const wrong of ["0", "x", "1.5", ""]) {
+    const w = world(green(2));
+    const r = await run(w, w.files, { BA_LAN_LANES: wrong });
+    assert.equal(r.code, 2, r.text);
+    assert.match(r.text, /BA_LAN_LANES/);
+    assert.deepEqual(lines(w, "docker.log"), []);
+  }
+});
+
 test("two runs at once share no Postgres", async () => {
   const [a, b] = [world(green(3)), world(green(3))];
   await Promise.all([run(a), run(b)]);
