@@ -13,7 +13,10 @@ import { tallGridViewport } from "./virtual-viewport";
 let answer: "forbidden" | "unreadable" | "ready" = "forbidden";
 
 vi.mock("server-only", () => ({}));
-vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
+vi.mock("next/headers", () => ({
+  cookies: async () => ({ get: () => undefined }),
+  headers: async () => new Headers(),
+}));
 vi.mock("next/navigation", () => ({
   redirect: () => {
     throw new Error("redirect");
