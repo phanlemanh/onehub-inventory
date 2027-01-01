@@ -5,7 +5,7 @@ slug: nang-kit-3-12-0
 owner: Manh Phan
 risk_tier: T3
 surfaces: [config, docs]
-status: implemented
+status: signed-off
 approved_by: Manh Phan
 approved_at: 2026-12-31
 design_doc: docs/superpowers/specs/2026-12-31-nang-kit-3-12-0-design.md
@@ -212,3 +212,16 @@ Phủ theo tệp chạm và bên đọc của từng phần kit đổi; không q
 - Thứ tự: chủ kho áp bản vá, mở PR, CI chạy xong trên đúng đầu nhánh, rồi mới chấm, vì E10 đọc lượt CI ấy.
 - Nơi và giờ chạy: phiên ngoài đợt. Đường nền và lượt chấm chờ lượt đo dài của đợt xong và máy rảnh.
 - Phép đo ở `rang/` tự kéo kit theo thẻ vào thư mục tạm ngoài kho và đối chiếu commit và cây với hợp đồng.
+- Known limits — chọn ở Cổng Bằng chứng 2027-01-01:
+  - Ngoài-1: Mất mạng thì phép đo báo trượt thay vì báo chưa chạy được.
+  - Ngoài-2: Nhánh chính thêm hay bớt một phép soát thiết kế thì bài tự kiểm của hồ sơ này báo đỏ oan.
+  - Ngoài-3: Bản kit tải tạm trên máy bị sửa hay mất tệp thì phép đo vẫn có thể báo đã đo đúng bản phát hành.
+  - Ngoài-4: Chạy phép đo bộ tham số chấm từ một phiên thuộc dãy của đợt thì nó không dừng như hồ sơ hứa.
+  - Ngoài-5: Bản kit tải tạm bị hỏng thì phép này xanh, phép kia đỏ oan, và bản tải không tự dựng lại.
+  - Ngoài-6: Khi trang mẫu bắt đầu khai thuộc tính khuôn, một dấu nháy đơn trên màn có thể làm cổng thiết kế đỏ oan hay bỏ lọt chỗ lệch.
+  - Ngoài-7: Cổng thiết kế có thể báo các chỗ dùng một khuôn giống nhau trong khi một chỗ hiển thị khác.
+  - Ngoài-8: Tệp xuất lại lẫn nhau thành vòng thì cổng thiết kế có thể bỏ sót một chỗ dùng khuôn.
+  - Ngoài-9: Hỏi thay đổi chạm khuôn nào mà gõ tên tệp theo kiểu khác thì được trả lời là không chạm khuôn nào.
+  - Ngoài-10: Công cụ không đọc được mã nguồn thì dòng về khuôn biến mất khỏi bản kiểm tra thiết kế, như thể kho không có khuôn.
+  - Ngoài-12: Bài tự kiểm không chứng minh được phép đo biết mình đang chạy trong một dãy của đợt.
+  - Ngoài-13: Hồ sơ không so phần mã đã đổi mà công cụ bản đồ sản phẩm nạp; đo thêm sau lượt chấm thì hai bản kit vẽ bản đồ giống hệt nhau.

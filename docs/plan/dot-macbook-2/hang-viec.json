@@ -1,0 +1,116 @@
+{
+  "dot": "macbook-2",
+  "muc_tieu": "Chạy trên MacBook Pro song song với Mac Studio: chữ đang gõ không mất khi hồ sơ dựng lại hay danh sách đọc lại mà lỗi, lưu chủ nhà và liên hệ ở cùng một chỗ trước ngày 8/1; sàn vẫn nhập được trong lúc bản mới đang lên; bộ kiểm thôi đỏ oan khi máy chậm",
+  "day": [
+    {
+      "id": "V",
+      "worktree": "/CHUA-CO-WORKTREE/V",
+      "link": ""
+    },
+    {
+      "id": "B",
+      "worktree": "/CHUA-CO-WORKTREE/B",
+      "link": ""
+    },
+    {
+      "id": "P",
+      "worktree": "/CHUA-CO-WORKTREE/P",
+      "link": ""
+    },
+    {
+      "id": "H",
+      "worktree": "/CHUA-CO-WORKTREE/H",
+      "link": ""
+    }
+  ],
+  "hang": [
+    {
+      "ma": "NQ-E",
+      "tep": "docs/plan/lo-trinh.json",
+      "slug": "giu-chu-khi-ho-so-dung-lai",
+      "day": "V",
+      "uu_tien": 0,
+      "ranh_gioi": [
+        "_acceptance/giu-chu-khi-ho-so-dung-lai/**",
+        "src/app/(app)/inventory/page.tsx",
+        "src/components/candidate/bottom-sheet.tsx",
+        "src/components/candidate/data-region.tsx",
+        "src/components/candidate/leave-page.ts",
+        "src/components/candidate/record-panel.tsx",
+        "src/components/templates/app-shell/second-column.tsx",
+        "src/modules/listings/ui/inventory-grid.tsx",
+        "src/modules/listings/ui/use-geo-place.ts",
+        "src/modules/listings/ui/record-parts/call-footer.tsx",
+        "src/modules/listings/ui/record-parts/call-result.tsx",
+        "src/modules/listings/ui/record-parts/quick-edit.tsx",
+        "tests/giu-chu-dang-go/**",
+        "tests/e2e-db/giu-chu-dang-go.spec.ts"
+      ],
+      "s4": "local"
+    },
+    {
+      "ma": "NQ-F",
+      "tep": "docs/plan/lo-trinh.json",
+      "slug": "mot-cho-luu-lien-he-va-chu-nha",
+      "day": "B",
+      "uu_tien": 0,
+      "ranh_gioi": [
+        "_acceptance/mot-cho-luu-lien-he-va-chu-nha/**",
+        "src/modules/contacts/ui/contacts-grid.tsx",
+        "src/modules/contacts/ui/owner-keys.ts",
+        "src/modules/contacts/ui/owner-part.tsx",
+        "src/modules/contacts/ui/owner-part.test.tsx",
+        "tests/mot-cho-luu/**"
+      ],
+      "s4": "local"
+    },
+    {
+      "ma": "NQ-I",
+      "tep": "docs/plan/lo-trinh.json",
+      "slug": "doc-lai-loi-giu-dong-cu",
+      "day": "P",
+      "uu_tien": 0,
+      "ranh_gioi": [
+        "_acceptance/doc-lai-loi-giu-dong-cu/**",
+        "src/app/(app)/settings/handover/handover-screen.tsx",
+        "src/app/(app)/settings/members/members-screen.tsx",
+        "src/components/candidate/grid-copy.ts",
+        "src/components/candidate/kept-read.ts",
+        "src/components/candidate/kept-read.test.tsx",
+        "src/components/candidate/page-reading.ts",
+        "src/components/candidate/page-reading.test.ts",
+        "src/components/candidate/way-back.ts",
+        "src/components/templates/screen-banner.tsx",
+        "src/modules/company-config/ui/layer-screen.tsx",
+        "src/modules/company-config/ui/link-project.tsx",
+        "tests/doc-lai/**"
+      ],
+      "s4": "local"
+    },
+    {
+      "ma": "CM-9",
+      "tep": "docs/plan/lo-trinh.json",
+      "slug": "khoi-an-giu-toi-het-ca",
+      "day": "H",
+      "uu_tien": 0,
+      "ranh_gioi": ["_acceptance/khoi-an-giu-toi-het-ca/**", "tools/e2e_templates/**"],
+      "s4": "local"
+    },
+    {
+      "ma": "LB-1",
+      "tep": "docs/plan/lo-trinh.json",
+      "slug": "len-ban-khong-ngung-nhap",
+      "day": "H",
+      "uu_tien": 1,
+      "ranh_gioi": [
+        "_acceptance/len-ban-khong-ngung-nhap/**",
+        "db/scripts/migrate.sh",
+        "tools/deploy/**",
+        "mk/deploy.mk",
+        "docs/van-hanh/dua-ban-len.md"
+      ],
+      "s4": "local"
+    }
+  ],
+  "ngoai_hang_merge": []
+}

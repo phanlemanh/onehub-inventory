@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 41e4e8902ebda2493a9ca3cfaf98ac623bb5df8d
+verified_commit: e00e29cc4588830fb7d5e9a9b6a0ce6048e9d818
 human_signoff: Manh Phan 2027-01-01
 ---
 
@@ -122,3 +122,7 @@ none — every multi-run eval is uniform
 ## Iterations
 
 Round 1: E1, E2, E3, E4, E5 đạt; ba lệnh suite (make check, npm run build, make e2e) đạt.
+
+### Re-pin lần 1 — 2027-01-01, do gop main, 486 va 487 sau chu ky
+run_id: repin-20270101T023609Z-47026
+sha: e00e29cc4588830fb7d5e9a9b6a0ce6048e9d818 · suites: 3 lệnh exit 0 · evals: 4/4 eval máy đạt kỳ vọng · ngoài làn máy: E2 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · chạy lại theo phần đổi: E1 (vùng bị chạm: src/components/candidate/record-panel.tsx), E3 (vùng bị chạm: src/components/candidate/record-panel.tsx), E4 (lệnh mang biến shell — không biết lệnh đọc tệp nào), E5 (lệnh mang biến shell — không biết lệnh đọc tệp nào)

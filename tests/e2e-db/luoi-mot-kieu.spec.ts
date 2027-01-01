@@ -51,6 +51,11 @@ const MAIN_FILE = process.env["BH7_MAIN"];
 const PICTURES = process.env["BH7_ANH"];
 const emailOf = (role: Role) => `bh7-${role.toLowerCase()}-${RUN}@example.test`;
 const stateOf = (role: Role) => join(tmpdir(), `onehub-e2e-db-bh7-${role}-${RUN}.json`);
+/**
+ * The buyer's agent has a short name. «Người phụ trách» on Contacts is as wide as the name in it, and that grid fills its place at 1440
+ * to the pixel on Linux: with a name longer than «[Tên] ListAgent» it needs the bar that scrolls it, which takes 12 px of the rows.
+ */
+const nameOf = (role: Role) => (role === "BuyerAgent" ? "[Tên] K" : `[Tên] ${role}`);
 const px = (n: number) => String(Math.round(n * 10) / 10);
 
 // ─── the company ─────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -69,14 +74,15 @@ async function makeCompany(): Promise<void> {
     for (const role of ROLES) {
       people[role] = await one(
         "insert into identity.users (email, name) values ($1, $2) returning id",
-        [emailOf(role), `[Tên] ${role}`],
+        [emailOf(role), nameOf(role)],
       );
       await db.query(
         "insert into company_members (company_id, user_id, name, roles) values ($1, $2, $3, $4)",
-        [company, people[role], `[Tên] ${role}`, [role]],
+        [company, people[role], nameOf(role), [role]],
       );
     }
     await seedSampleInventory(db, company, { id: people.ListAgent, name: "[Tên] ListAgent" });
+    // Looked after by the buyer's agent, who reads on «Đã gửi» only what went to buyers of their own.
     for (const [i, name] of ["[Tên] Khách một", "[Tên] Khách hai", "[Tên] Khách ba"].entries())
       await db.query(
         `insert into contacts (company_id, full_name, contact_types, phones, phone_key, created_by, owner_member)
@@ -94,7 +100,7 @@ async function makeCompany(): Promise<void> {
     await seedSampleSent(
       db,
       company,
-      { id: people.BuyerAgent, name: "[Tên] BuyerAgent" },
+      { id: people.BuyerAgent, name: nameOf("BuyerAgent") },
       { buyers: await idsOf("contacts"), listingIds: await idsOf("listings") },
     );
     for (const [concept, words] of [

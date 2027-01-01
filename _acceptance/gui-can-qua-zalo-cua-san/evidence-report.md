@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: d5b13fb8b6e925c2f5f4861c9a3a12303d0fd1d5
+verified_commit: ede2bfb00afcbfe513a0867c2acb74d9e090d8e3
 human_signoff: Phan Le Manh 2027-01-01
 ---
 
@@ -227,3 +227,23 @@ Round 3: 11 eval chạy lại và 3 lệnh suite đều xanh, E11 và E12 mang t
 Round 4: 12 eval chạy lại và 3 lệnh suite đều xanh, E11 mang từ round 2. Rà soát không còn mục trong hợp đồng; 3 mục ngoài hợp đồng mới. Kết luận PASS. Đây là vòng vượt mức ba vòng, chạy theo lời chủ kho ghi ở decisions.jsonl (d-20261231T111823Z-127), và được ghi là vòng cuối của hàng này.
 
 Mốc `verified_at` lấy theo dấu giờ trong mã lượt chạy của từng vòng.
+
+### Re-pin lần 1 — 2027-01-01, do merged main with #459, then #486, #487 and the import row that locks its screen; the tests of ZL-8 wait for the digest of a message
+run_id: repin-20270101T043222Z-36532
+sha: ede2bfb00afcbfe513a0867c2acb74d9e090d8e3 · suites: 3 lệnh exit 0 · evals: 12/12 eval máy đạt kỳ vọng · ngoài làn máy: E9U · diff chạm vật đo ngoài làn máy: E9U — chưa chứng lại, đi vòng S4 delta · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · chạy lại theo phần đổi: E1 (vùng bị chạm: src/app/(app)/inventory/page.tsx), E2 (vùng bị chạm: src/app/(app)/inventory/page.tsx), E3 (vùng bị chạm: src/app/(app)/inventory/page.tsx), E4 (vùng bị chạm: src/app/(app)/inventory/page.tsx), E5 (vùng bị chạm: src/app/(app)/inventory/page.tsx), E6 (vùng bị chạm: src/app/(app)/inventory/page.tsx), E7 (vùng bị chạm: src/app/(app)/inventory/page.tsx), E8 (vùng bị chạm: src/app/(app)/inventory/page.tsx), E9 (vùng bị chạm: design/export/system/README.md), E10 (vùng bị chạm: src/app/(app)/inventory/page.tsx), E11 (lệnh mang biến shell — không biết lệnh đọc tệp nào), E12 (lệnh mang biến shell — không biết lệnh đọc tệp nào)
+
+### Ảnh E9U sau lượt ghim — 2027-01-01 (máy ghi, sau chữ ký; không phải lời chủ kho)
+E9U do người chấm xem ảnh, không phải lượt ghim máy chứng.
+
+- **Kết quả:** PASS, trên commit `ede2bfb00afcbfe513a0867c2acb74d9e090d8e3`, cùng commit với lượt ghim. Người chấm là một tác tử `feature-loop:cham-ui` riêng, chỉ nhận đề bài và ảnh, không được cho biết kết quả các vòng trước.
+- **Lệnh chụp:** `chay.sh anh`, chạy một lần, mã thoát 0; 152 ảnh chụp từ 11:36:01 tới 11:37:47, ở máy Studio, trong lúc lượt ghim chạy ở máy khác.
+- **So với ảnh của vòng đã ký:** cả 12 ảnh `evidence/E9U-step1` tới `E9U-step12` trùng với ảnh chụp lại, 0 điểm ảnh khác (ngưỡng 24 trên 255 mỗi kênh màu). Nên không chép thêm ảnh: ảnh đã ký cũng là ảnh của commit này. `E9U-step13` và `step14` là ảnh cuộn tới cuối, lượt này không chụp lại.
+- **Lời người chấm:** «Không có chữ cắt thật, chỉ có «…» và vùng cuộn»; «Câu «Một tin.» cùng một khung chữ cho thấy đây là một tin»; «Ảnh mang tên Đầu chủ không có lối Zalo».
+- **Chỗ người chấm nêu cho người quyết, đều đã có trong ảnh lúc ký:** «Đã gửi» ở 360 là lưới kéo ngang, chỉ thấy «Khách» và «Kết quả»; nhãn căn không kèm toà, mà bảng hàng có số căn trùng giữa các toà; chọn khách xong thì không còn loại khách và ba số cuối; «Căn trong tin» không có «Mở hồ sơ ›»; «Chưa đi» và «Chưa rõ» cùng màu cam; «Soạn lại» không có viền ở nền sáng.
+- **Ảnh không tự chứng minh:** vai Đầu chủ. Bốn ảnh Đầu chủ trùng từng byte với trạng thái chưa nối Zalo; đó là điều bài chụp đòi: nó mở bằng vai `ListAgent` trên sàn đã nối Zalo và chờ hiện đúng ngăn cũ. «Căn trong tin» ở dòng «Đã chuyển» nằm dưới mép cuộn, chỉ thấy trọn ở trạng thái «một căn đổi».
+
+### Chỗ gặp «Quay lại giữ bộ lọc» (#459) — 2027-01-01 (máy ghi, sau chữ ký; không phải lời chủ kho)
+
+- **Vì sao xem:** #459 ghi một dấu vào trạng thái của từng bước lịch sử trình duyệt. «Soạn lại» của hồ sơ này dọn từ `compose` khỏi địa chỉ bằng một trạng thái rỗng, nên xoá luôn dấu ấy. Lưới tự ghi lại dấu ở lần vẽ kế tiếp.
+- **Đã thử trên mô hình:** thêm bước dọn ấy vào mô hình lịch sử của chính #459 (`tests/bam-quay-lai/history-page.tsx`): 6.591 chuỗi việc, 0 sai. Đối chứng cố ý dọn nhầm cả bộ lọc: 455 chuỗi đỏ. Bài thử là bài tạm, không nằm trong kho.
+- **Giới hạn:** đây là mô hình, không phải trình duyệt thật. Phép đi lại «Soạn lại» trên Next và trình duyệt thật là E3: đạt, mã thoát 0, 323 giây, trong lượt ghim ngày 1/1/2027 trên `ede2bfb00`.
