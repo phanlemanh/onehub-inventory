@@ -40,6 +40,8 @@ evals:
     covers: [AC-1, AC-2, AC-3, AC-7, AC-8, AC-9]
     executor: script
     cmd: bash _acceptance/chep-1-o-gui-khach/rang/chay.sh E3
+    chay_rieng: true
+    long_running: 20
     paths: ["src/modules/sharing/**", "src/modules/imports/redact.ts", "src/modules/imports/unicode-numerals.ts", "src/modules/catalog/**", "tests/chep-1-chan-o.test.ts", "_acceptance/chep-1-o-gui-khach/rang/**"]
     expected: "exit 0; ba ô chữ × 23 cách viết một số hay email, mỗi cách đứng một mình và đứng sau tên → ô trống, chữ không có số; 300 cách ghép số với tên người cho mỗi ô → không cách nào lọt; diện tích và phòng ngủ 99.999.999 còn ra, 100.000.000 thì không; giá 900.000.012 vẫn ra; giá trị lấy từ danh mục cũng bị xét; mọi tên toà và dự án trong kho cùng sáu tên khó vẫn ra đủ; chỉ contact-check.ts của mô-đun gọi luật nhận số; chữ của căn chỉ viết ở cửa chép, bốn chỗ hỏi cửa ấy đều có tên trong bài, một tệp mới đi vòng thì bị gọi tên. Mỗi phép phá đỏ đúng thông điệp của nó"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
@@ -48,6 +50,8 @@ evals:
     covers: [AC-4, AC-5]
     executor: script
     cmd: bash _acceptance/chep-1-o-gui-khach/rang/chay.sh E4
+    chay_rieng: true
+    long_running: 20
     paths: ["src/modules/sharing/**", "src/modules/messaging/ui/send/**", "src/modules/messaging/ui/inbox/unit-card.tsx", "src/app/(app)/inventory-send-input.ts", "tests/chep-1-bao-nguoi-gui.test.tsx", "tests/support/send-units.ts", "tests/support/gui-can-zalo-ma-bam.ts", "_acceptance/chep-1-o-gui-khach/rang/**"]
     expected: "exit 0; đúng nguyên văn câu đã duyệt cho một, hai, ba ô chữ và ô số; ở ngăn chép, tin nhiều căn và thẻ căn, câu đứng sau đoạn chữ và trước nút; câu không nằm trong chữ được chép; nhiều căn trong một tin thì câu mang mã căn; căn đổi trước lúc bấm thì chữ mới đi cùng câu của nó; dữ liệu trang nhận chỉ có tên ô. Câu trên thẻ nằm ngoài vùng cuộn. Bảy phép phá, mỗi phép đỏ đúng thông điệp"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
