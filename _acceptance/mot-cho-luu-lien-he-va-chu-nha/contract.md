@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
 screens: []
-status: implemented
+status: verified
 design_doc: _acceptance/mot-cho-luu-lien-he-va-chu-nha/design.md
 approved_by: Manh Phan
 approved_at: 2026-12-31
@@ -88,3 +88,11 @@ Không đổi quyền hay đường vào của vai nào. Ai ghi, sửa chủ nh�
 - Vào nhánh chính trước trưa 4/1/2027: hàng cho thuê CT-1 chờ cùng tệp.
 - Trước lượt chấm, trọn bộ `make e2e` chưa chạy trên bản được chấm; chính lượt chấm chạy bộ ấy. Lượt chạy khan trước đó gồm mọi phép của hồ sơ,
   `make check`, bản dựng, và các tệp trình duyệt mở màn Liên hệ hay phần Chủ nhà, ở cả bốn khổ.
+- Ngoài-1 (máy định tuyến 2027-01-01, đề xuất S4 known-limits): Nếu bấm giữ Enter ngay trên nút «Thôi» hoặc «Lưu» của phần Chủ nhà, ô ghi chủ nhà có thể tự mở lại hoặc menu «…» tự bật. — `src/modules/contacts/ui/owner-keys.ts`
+- Ngoài-2 (máy định tuyến 2027-01-01, đề xuất S4 known-limits): Giữ Enter trên nút «Thôi» hay «Lưu» thì ngay sau khi ô đóng, phím còn giữ bấm luôn nút kế: ô ghi mới mở lại hoặc menu «…» bật ra. — `src/modules/contacts/ui/owner-keys.ts`
+- Ngoài-3 (máy định tuyến 2027-01-01, đề xuất S4 known-limits): Người dùng hiện không gặp lỗi, nhưng chưa có phép kiểm nào giữ cho việc bấm Esc ở ô lời chào Zalo không đóng mất ô chủ nhà sau này. — `_acceptance/mot-cho-luu-lien-he-va-chu-nha/evals.yaml`
+- Ngoài-4 (máy định tuyến 2027-01-01, đề xuất S4 known-limits): Người dùng không thấy gì khác; nhưng phép kiểm không thực sự bảo đảm rằng mọi hành vi cũ bị đổi đều đã được người duyệt liệt kê. — `_acceptance/mot-cho-luu-lien-he-va-chu-nha/rang/old-cases.mjs`
+- Ngoài-5 (máy định tuyến 2027-01-01, đề xuất S4 known-limits): Một số tổ hợp phím và nút khi lưu lỗi, khi người khác vừa sửa hay khi mất quyền chưa được thử tự động, nên nếu sau này hỏng thì có thể không ai hay. — `tests/mot-cho-luu/owner.test.tsx`
+- Ngoài-6 (máy định tuyến 2027-01-01, đề xuất S4 known-limits): Hiện chưa thấy người dùng bị ảnh hưởng, nhưng nếu sau này bấm Esc ở ô lời chào Zalo làm đóng ô chủ nhà thì phép kiểm tự động không phát hiện. — `tests/mot-cho-luu/owner.test.tsx`
+- Ngoài-7 (máy định tuyến 2027-01-01, đề xuất S4 known-limits): Trên điện thoại, nếu sau này hai nút «Thôi» và «Lưu» bị tách hàng hay bị cắt mép thì phép kiểm tự động vẫn báo đạt. — `tests/e2e/mot-cho-luu.spec.ts`
+- Ngoài-8 (máy định tuyến 2027-01-01, đề xuất S4 known-limits): Phím lưu nhanh ở ô chọn loại liên hệ và ô người phụ trách chưa được thử tự động; nếu không chạy, người dùng vẫn lưu được bằng nút. — `tests/mot-cho-luu/contacts.test.tsx`
