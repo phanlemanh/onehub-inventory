@@ -13,7 +13,8 @@ import { fileURLToPath } from "node:url";
 import ts from "typescript";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const BASE = "f06082e15";
+// The commit of main this branch last took in: moved with every merge of main, or what other rows changed reads as ours.
+const BASE = "96f796218";
 const UNIT = [
   "src/modules/contacts/ui/contacts-copy.test.ts",
   "src/modules/contacts/ui/contacts-door.test.ts",
