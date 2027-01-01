@@ -124,8 +124,10 @@ function leftOut(seen: Seen | undefined, field: string, stored: unknown) {
   expect(JSON.stringify(listing), "the stored value changed").toContain(JSON.stringify(stored));
 }
 
+// The fields by the roads in, each pair a case below. Not a pair: a building by an edit or by a project given later, for
+// those doors take no building; a number by a project given later, for that door takes the project alone.
 describe("a phone typed by hand", () => {
-  it("added with the unit: building, project, area", async () => {
+  it("added with the unit: building, project, area, bedrooms", async () => {
     const c = await company("them");
     const building = `S1, chị Mẫu ${TYPED}`;
     const project = `[MAU] Khu, chị Mẫu ${TYPED}`;
@@ -133,19 +135,28 @@ describe("a phone typed by hand", () => {
     await add(c, { code: "AA-02", project: { newSubdivisionName: project } });
     await add(c, { code: "AA-03" }, { unitAttributes: { livingArea: PHONE } });
     await add(c, { code: "AA-04", buildingText: "S1", unitText: "04" });
+    await add(
+      c,
+      { code: "AA-05" },
+      {
+        // Only a home has bedrooms: the door drops them from a unit of no kind.
+        unitAttributes: { propertySubType: "Condominium", bedroomsTotal: PHONE + 1 },
+      },
+    );
     const seen = await c.customer();
     const holding = (value: unknown) =>
       seen.find((s) => JSON.stringify(s.listing).includes(JSON.stringify(value)));
     leftOut(holding(building), "building", building);
     leftOut(holding(project), "project", project);
     leftOut(holding(PHONE), "livingArea", PHONE);
+    leftOut(holding(PHONE + 1), "bedrooms", PHONE + 1);
     // Control: a clean building goes out.
     const clean = seen.find((s) => s.listing.buildingName === "S1");
     expect(clean?.copy).toContain(`${PUBLIC_UNIT_WORDS.building} S1`);
     expect(clean?.heldBack).toEqual([]);
   });
 
-  it("edited into a unit that had none: project, bedrooms", async () => {
+  it("edited into a unit that had none: project, bedrooms, area", async () => {
     const c = await company("sua");
     await add(c, { code: "BB-01" });
     const change = async (what: object) => {
@@ -171,6 +182,14 @@ describe("a phone typed by hand", () => {
       field: "unitAttributes",
       propertySubType: "Condominium",
       bedroomsTotal: 2,
+      livingArea: PHONE,
+    });
+    leftOut((await c.customer())[0], "livingArea", PHONE);
+    await change({
+      field: "unitAttributes",
+      propertySubType: "Condominium",
+      bedroomsTotal: 2,
+      livingArea: 70,
     });
     const project = `[MAU] Khu B, chị Mẫu ${TYPED}`;
     await change({ field: "record", project: { newSubdivisionName: project } });
@@ -193,6 +212,7 @@ describe("a phone typed by hand", () => {
 
 describe("a phone in a file", () => {
   const ACTIVE = label("StatusActive");
+  const KIND = label("SubTypeCondominium");
   async function load(c: Company, headers: string[], rows: string[][]) {
     const origin = {
       fileName: "bang.xlsx",
@@ -263,5 +283,31 @@ describe("a phone in a file", () => {
     );
     // Control: the clean row of the same file keeps its field.
     expect(seen.some((s) => s.copy.includes(clean) && s.heldBack.length === 0)).toBe(true);
+  });
+
+  it.each([
+    ["livingArea", "Diện tích", "70", "70 m²"],
+    ["bedrooms", "PN", "2", "2 phòng ngủ"],
+  ])("in the column of a number: %s", async (field, header, clean, said) => {
+    const c = await company(`nap_${field.toLowerCase()}`);
+    await load(
+      c,
+      ["Mã căn", "Loại hình", header, "Giá chào", "Trạng thái"],
+      [
+        ["S1.12.01", KIND, String(PHONE), "3 tỷ", ACTIVE],
+        ["S1.12.02", KIND, clean, "4 tỷ", ACTIVE],
+      ],
+    );
+    const seen = await c.customer();
+    leftOut(
+      seen.find((s) => JSON.stringify(s.listing).includes(String(PHONE))),
+      field,
+      PHONE,
+    );
+    // Control: the clean row of the same file keeps its number.
+    expect(
+      seen.some((s) => s.copy.includes(said) && s.heldBack.length === 0),
+      "the clean number is gone",
+    ).toBe(true);
   });
 });

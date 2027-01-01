@@ -27,7 +27,8 @@ export function customerCopies(
   catalog: Readonly<Record<string, CatalogAttributes>> = {},
 ): CustomerCopy[] {
   const leftOut = new Map<Listing, { heldBack: readonly PublicUnitField[] }>();
-  // Each unit is read once: what was left out of it is noted as its public part is taken.
+  // Each unit is read once: what was left out of it is noted as its public part is taken, so `copyText` stands before the
+  // spread of `leftOut` below. The signed test of the copy (tests/do-dau-ra-trang-khach.test.ts) pins the line of `copyText`.
   const publicUnit = (l: Listing, own: CatalogAttributes | undefined) => {
     const { unit, heldBack } = publicParts(l, own);
     if (heldBack.length > 0) leftOut.set(l, { heldBack });

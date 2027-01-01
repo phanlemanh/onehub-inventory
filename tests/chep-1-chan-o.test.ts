@@ -127,6 +127,84 @@ describe("a field that holds a way to reach a person does not go out", () => {
     });
   });
 
+  it("after any letter that can open a name", () => {
+    const capitals: string[] = [];
+    for (let code = 0x41; code <= 0x1ffff; code += 1) {
+      const letter = String.fromCodePoint(code);
+      if (/[\p{Lu}\p{Lt}]/u.test(letter)) capitals.push(letter);
+    }
+    const kept = capitals.filter((letter) => /\p{Lu}/u.test(letter.toLowerCase()));
+    expect(kept.length, "the sweep is not whole").toBeGreaterThan(400);
+    const out = capitals.filter((letter) =>
+      ["chị ", "a. ", "Nguyễn "].some(
+        (before) =>
+          publicUnit(unit({ buildingName: `S1 ${before}${letter}au0900000012` })).building !== null,
+      ),
+    );
+    expect(out, "a way to reach a person went out after a letter").toEqual([]);
+  });
+
+  it("with any sign inside", () => {
+    const out: string[] = [];
+    for (let code = 0x1; code <= 0xe01ef; code += 1) {
+      // Surrogates are no characters, and planes 3 to 13 hold letters of Han and nothing.
+      if ((code >= 0xd800 && code <= 0xdfff) || (code >= 0x20000 && code < 0xe0000)) continue;
+      const sign = String.fromCodePoint(code);
+      if (/\p{L}/u.test(sign) && /\p{Script=Latin}/u.test(sign.normalize("NFKC"))) continue;
+      const typed = `S1 - 0900${sign}000${sign}012`;
+      if (publicUnit(unit({ buildingName: typed })).building !== null) out.push(code.toString(16));
+    }
+    expect(out, "a way to reach a person went out with a sign inside").toEqual([]);
+  });
+
+  it.each([..."０𝟎𝟘𝟢𝟬𝟶٠۰०๐០໐₀⓪⓿"])("its digits written like %s", (zero) => {
+    const first = zero.codePointAt(0)!;
+    // ⓪ and ⓿ stand apart from the nine that follow them.
+    const one = { "⓪": 0x2460, "⓿": 0x2776 }[zero] ?? first + 1;
+    const typed = [..."0900000012"]
+      .map((d) => (d === "0" ? zero : String.fromCodePoint(one + Number(d) - 1)))
+      .join("");
+    expect(
+      publicUnit(unit({ buildingName: `S1 ${typed}` })).building,
+      "a way to reach a person went out in other digits",
+    ).toBeNull();
+  });
+
+  it("its digits written as Roman numerals", () => {
+    expect(
+      publicUnit(unit({ buildingName: "S1 0Ⅸ00 000 0ⅠⅡ" })).building,
+      "a way to reach a person went out in numerals",
+    ).toBeNull();
+  });
+
+  it.each(["mau＠example.com", "mau﹫example.com", "mau@example．com", "mаu@exаmple.com"])(
+    "a mail address in other signs: %s",
+    (typed) => {
+      expect(
+        publicUnit(unit({ buildingName: `S1 ${typed}` })).building,
+        "a way to reach a person went out as a mail",
+      ).toBeNull();
+    },
+  );
+
+  // The limits the contract declares (Out of scope): a way of writing that starts to be caught leaves this list and the contract together.
+  it.each([
+    "0900 000 0l2",
+    "0900 000 0I2",
+    "0900x000x012",
+    "〇九〇〇〇〇〇〇一二",
+    "0九000000一二",
+    "mau@example. com",
+    "mau@example。com",
+    "mauⓐexample.com",
+  ])("declared limit, still goes out: %s", (typed) => {
+    const parts = publicParts(unit({ buildingName: typed }));
+    expect(parts.unit.building, "a declared limit is caught now: take it off the contract").toBe(
+      typed,
+    );
+    expect(parts.heldBack).toEqual([]);
+  });
+
   it.each(NUMBER_FIELDS)("%s: a number of nine digits", (field, own) => {
     for (const n of [900_000_012, 84_900_000_012])
       expect(
@@ -142,6 +220,15 @@ describe("a field that holds a way to reach a person does not go out", () => {
 
   it("a value the unit takes from the catalog is asked as well", () => {
     const own = { livingArea: undefined, bedroomsTotal: undefined, directionFaces: undefined };
+    // Control: the unit does take these three from the catalog.
+    const clean = { livingArea: 71.5, bedroomsTotal: 3, directionFaces: "Tây Bắc" };
+    const taken = publicParts(unit(own), clean as unknown as CatalogAttributes);
+    expect(taken.unit, "the catalog was not read").toMatchObject({
+      livingArea: 71.5,
+      bedrooms: 3,
+      directionFaces: "Tây Bắc",
+    });
+    expect(taken.heldBack).toEqual([]);
     const catalog = {
       livingArea: 900_000_012,
       bedroomsTotal: 900_000_012,
@@ -150,6 +237,8 @@ describe("a field that holds a way to reach a person does not go out", () => {
     expect(reaches(textOf(own, catalog)), "a way to reach a person went out of the catalog").toBe(
       false,
     );
+    const { heldBack } = publicParts(unit(own), catalog);
+    expect([...heldBack].sort()).toEqual(["bedrooms", "directionFaces", "livingArea"]);
   });
 
   it("the price goes out as it is, though it has nine digits", () => {

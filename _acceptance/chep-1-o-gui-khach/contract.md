@@ -86,6 +86,8 @@ chép tất cả, chia sẻ điện thoại, thẻ căn, tin nhiều căn) × c�
 
 - Tên người đứng một mình trong ô Toà hay tên dự án, không kèm số: vẫn ra tới khách.
 - Số viết bằng chữ, số thay 0 bằng chữ O, dãy 8 chữ số, «mau (at) example.com», email có dấu cách quanh «@» hay viết bằng chữ toàn góc.
+- Số có chữ Latin thay chữ số hay chen giữa (như «l» thay 1, «0900x000x012»), số viết bằng chữ Hán, và email có dấu cách sau dấu chấm
+  hoặc dùng ký hiệu khác thay «@», dấu chấm.
 - Câu người gửi tự gõ kèm, và số nằm trong ảnh.
 - Tin đã gửi, tin đang đợi gửi lúc lên bản, và «Chép» ở trang mở từ trước mà chưa tải lại.
 - Số vẫn nằm trong sàn và người trong sàn vẫn thấy ở Bảng hàng. Chỗ sửa ô Toà đã lưu là việc khác.
@@ -97,6 +99,8 @@ chép tất cả, chia sẻ điện thoại, thẻ căn, tin nhiều căn) × c�
 - Bỏ nhầm có thể gặp: tên có dãy từ 9 chữ số liền, kể cả cách nhau bằng dấu, như «S2.05 (2024-2025)»; chữ «[SĐT]» gõ sẵn trong tên. Vì vậy
   AC-7 chỉ đúng với tên có dưới 9 chữ số đứng liền nhau: «Toà 24-26-28-30-32» hay «Lô 10,11,12,13,14» bị bỏ. Người soát thử 2.092 tên trong
   danh mục và dữ liệu mẫu của kho thì không tên nào bị bỏ.
+- Sau chữ «TK», «STK», «tài khoản», «acc» thì dãy từ 6 chữ số đã bị coi là số tài khoản, theo luật che số có sẵn của sản phẩm: «Toà TK
+  24-26-28» bị bỏ cả ô. Hàng này không đổi ngưỡng ấy.
 - Lên bản xong phải dặn mọi người tải lại trang.
 - Cách lùi: lùi đúng PR này; số lại ra như trước, nên phải dặn lại người dùng ngay.
 - Hai phần, chặn và báo, chung một hồ sơ, một vòng chấm, một bản.

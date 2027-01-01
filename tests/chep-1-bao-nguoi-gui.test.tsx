@@ -30,6 +30,8 @@ vi.mock("next/navigation", async (actual) => ({
 const TYPED = "S1, chị Mẫu 0900 000 012";
 const BUILDING = "Không gửi Toà của căn này: ô ấy có số điện thoại, email hoặc dãy số dài.";
 const AREA = "Không gửi Diện tích của căn này: số quá lớn.";
+/** What stood in a field left out, as typed or as the text would write it. */
+const HELD = /Mẫu|0900|900[. ]?000[. ]?012/;
 const LISTINGS = [
   sendListing("u1", "0703", TYPED, { bedroomsTotal: 2, livingArea: 70 }),
   sendListing("u2", "1304", "[Tòa B]", { bedroomsTotal: 1, livingArea: 48 }),
@@ -168,9 +170,7 @@ describe("what the page is handed", () => {
     expect(u3?.heldBack).toEqual(["livingArea"]);
     expect(u2).not.toHaveProperty("heldBack");
     expect(u2?.building).toBe("[Tòa B]");
-    expect(JSON.stringify(PAGE), "the page was handed what the field held").not.toMatch(
-      /Mẫu|0900|900000012/,
-    );
+    expect(JSON.stringify(PAGE), "the page was handed what the field held").not.toMatch(HELD);
   });
 });
 
@@ -191,7 +191,10 @@ describe("where the sender reads it", () => {
     await click(copy);
     expect(copied).toEqual([ruleText(LISTINGS[0]!)]);
     await click(screen.getByRole("button", { name: "Chép tất cả" }));
-    expect(copied[1]).not.toMatch(/Không gửi|Mẫu|0900/);
+    for (const listing of LISTINGS)
+      expect(copied[1], "a unit is missing from the copy of all").toContain(ruleText(listing));
+    expect(copied[1]).not.toMatch(HELD);
+    expect(copied[1]).not.toContain("Không gửi");
   });
 
   it("the message of many units: under it, with the code of each unit, before «Gửi»", async () => {
@@ -201,7 +204,8 @@ describe("where the sender reads it", () => {
       `0601. ${AREA}`,
     ]);
     const message = document.querySelector('[data-slot="units-message"]')!;
-    expect(message.textContent).not.toMatch(/Không gửi|Mẫu|0900/);
+    expect(message.textContent).not.toMatch(HELD);
+    expect(message.textContent).not.toContain("Không gửi");
     const note = document.querySelector('[data-slot="held-back"]')!;
     expect(isBefore(message, note)).toBe(true);
     expect(isBefore(note, document.querySelector("footer")!)).toBe(true);

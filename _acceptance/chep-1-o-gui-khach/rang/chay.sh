@@ -22,7 +22,7 @@ case "${1:-}" in
   E1)
     postgres chep-1 5861
     npx vitest run -c vitest.db.config.ts tests/db/chep-1.db.test.ts
-    node "$R/pha.mjs" server-building-not-asked server-project-not-asked server-area-not-asked
+    node "$R/pha.mjs" server-building-not-asked server-project-not-asked server-area-not-asked server-rooms-not-asked
     ;;
   E3)
     vt tests/chep-1-chan-o.test.ts
@@ -30,7 +30,8 @@ case "${1:-}" in
     ;;
   E4)
     vt tests/chep-1-bao-nguoi-gui.test.tsx
-    node "$R/pha.mjs" copy-not-told message-not-told card-not-told card-note-scrolls newer-text-not-told page-not-told label-kept
+    node "$R/pha.mjs" copy-not-told message-not-told card-not-told card-note-scrolls newer-text-not-told page-not-told label-kept \
+      number-handed-to-page copy-of-all-without-units
     ;;
   E5)
     postgres chep-1 5861
