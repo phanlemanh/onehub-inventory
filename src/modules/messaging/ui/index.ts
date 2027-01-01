@@ -10,6 +10,9 @@ export { ZaloPerson } from "./person/person";
 // Row ZL-7: the photos a person sent, named before they are erased.
 export { PhotosBeforeErase } from "./person/erase-photos";
 export { inboxPlaces } from "./inbox/places";
+// Row ZL-8: what went to buyers.
+export { SentScreen } from "./sent/sent-screen";
+export { SendToCustomers } from "./send/send-to-customers";
 // Row ZL-5: what Today asks with. The words of a message, as the inbox says them, are at the module's plain door.
 export { AskPanel } from "./ask/ask-panel";
 export { useAskDoor } from "./ask/door";

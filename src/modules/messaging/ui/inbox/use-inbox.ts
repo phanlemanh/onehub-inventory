@@ -21,9 +21,17 @@ export type Done =
   | {
       ok: false;
       why: Problem | "not-found" | "conflict" | string;
+      /** The units of the message that are others now, when they are why nothing went (row ZL-8). */
+      units?: readonly string[];
       /** The card as it is now, when the unit changed since it was looked at (row ZL-7). */
       card?: ChosenCard | undefined;
     };
+/**
+ * What a message had beside its words. «again»: one unit, asked about from Today (row ZL-5) or carried as a card (row ZL-7);
+ * «units»: those a buyer was sent (row ZL-8).
+ */
+export type Carried = "again" | "units";
+type Moved = { units?: { listingId: string }[] };
 export type { Lookup, LookupReason } from "./look-up";
 
 type Asked = "list" | "talk";
@@ -319,6 +327,44 @@ class InboxFeed {
   }
 
   /**
+   * «Gửi lại» of a message with units (row ZL-8): the server builds its text anew, so no word of it goes from here. When a unit is
+   * another now, nothing went, and the answer names it.
+   */
+  async resendUnits(entryId: string, text: string): Promise<Done> {
+    const { key, drafts } = this;
+    const talk = this.shown.conversation;
+    if (!talk) return { ok: false, why: "not-found" };
+    const press = drafts.press(talk.id, "reply", text, entryId);
+    let units: string[] = [];
+    const answer = await settle(press, async () => {
+      const said = await this.ask<{ entry: EntryView | null }>(
+        `/conversations/${talk.id}/listings`,
+        "POST",
+        { requestId: press.id, again: entryId },
+      );
+      if (!said.ok) units = (said.said as Moved | undefined)?.units?.map((u) => u.listingId) ?? [];
+      return said;
+    });
+    if (!answer.ok) {
+      void this.refresh();
+      return answer.why === "units-moved" ? { ...answer, units } : answer;
+    }
+    this.land(key, talk.id, answer.body.entry);
+    return { ok: true };
+  }
+  /** What was just stored stands in its conversation at once, wherever the person is by now. */
+  private land(key: string, talkId: string, written: EntryView | null) {
+    this.tooLate();
+    const now = this.read.get(key);
+    if (written && now?.id === talkId && !now.entries.some((e) => e.id === written.id))
+      this.keep(key, {
+        ...now,
+        entries: [...now.entries, written].sort((a, b) => a.seq - b.seq),
+      });
+    void this.refresh();
+  }
+
+  /**
    * With `instead`, a new message with the words of that one; only a press for that same one can repeat it. `again`: that message
    * asked about a unit (row ZL-5) or carried the card of one (row ZL-7), and so does this one.
    */
@@ -347,15 +393,7 @@ class InboxFeed {
       void this.refresh();
       return answer;
     }
-    this.tooLate();
-    const written = answer.body;
-    const now = this.read.get(key);
-    if (now?.id === talk.id && !now.entries.some((e) => e.id === written.id))
-      this.keep(key, {
-        ...now,
-        entries: [...now.entries, written].sort((a, b) => a.seq - b.seq),
-      });
-    void this.refresh();
+    this.land(key, talk.id, answer.body);
     return { ok: true };
   }
 
@@ -479,8 +517,10 @@ export function useInbox(contactId: string | null, conversationId: string | null
     send: (text: string, card?: ChosenCard) => feed.write("reply", text, undefined, false, card),
     readCard: feed.readCard,
     photos: feed.photos,
-    resend: (entryId: string, text: string, carried = false) =>
-      feed.write("reply", text, entryId, carried),
+    resend: (entryId: string, text: string, carried?: Carried) =>
+      carried === "units"
+        ? feed.resendUnits(entryId, text)
+        : feed.write("reply", text, entryId, carried === "again"),
     saveNote: (text: string) => feed.write("note", text),
     place: feed.place,
     finish: feed.finish,

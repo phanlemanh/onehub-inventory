@@ -1,0 +1,15 @@
+{
+  "id": "chosen-inbox-13",
+  "kind": "chosen",
+  "item": "chosen:inbox",
+  "choices": [
+    {
+      "kind": "rules",
+      "what": "ux-copy reviewed the one sentence this row adds to the inbox, «Tin này có căn. Bạn soạn lại từ tin cũ.», as text against design/language.md: it says why nothing went and what to do next, and no word was changed; the other sentences the inbox shows for a message with units are those of the approved state table",
+      "where": "src/modules/messaging/ui/inbox/copy.ts:129",
+      "basis": "decision:plug-content"
+    }
+  ],
+  "chosen_on": "2026-12-31",
+  "filed": "a64caac84812f031"
+}

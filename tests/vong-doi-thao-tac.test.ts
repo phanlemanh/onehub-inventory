@@ -91,6 +91,8 @@ const PARTS = [
   "_acceptance/nhan-chu-nha-tu-hom-nay/decisions.jsonl",
   // Row ZL-6: what a machine read of a reply, what was recorded from it, and the switch of the brokerage.
   "_acceptance/tra-loi-thanh-ket-qua-goi/decisions.jsonl",
+  // Row ZL-7: the owner's answer of 30/12 holds the record of a photo put into a unit, which no one edits nor removes by hand.
+  "_acceptance/the-can-va-anh-chu-gui/decisions.jsonl",
 ];
 
 /** A copy of what the tool reads, without .git. */
@@ -180,7 +182,9 @@ describe("man-khai-hien", () => {
 
   it("a screen without hien is red", () => {
     const dir = copy();
-    breakFile(dir, "design/screens.yaml", (t) => t.replace("    hien: [ShareLink]\n", ""));
+    breakFile(dir, "design/screens.yaml", (t) =>
+      t.replace(/^ *hien: \[ConversationEntry, Contact, .*\n/m, ""),
+    );
     expectRed(dir, "sent: thieu khoa hien");
   });
 
@@ -222,6 +226,7 @@ describe("may-thay-man-hien", () => {
         "Contact",
         // Row ZL-4: an owner is looked up and invited on Zalo from their row.
         "Conversation",
+        "ConversationEntry",
         "ImportRun",
         "Listing",
         "ListingOwner",
@@ -233,7 +238,8 @@ describe("may-thay-man-hien", () => {
         "ShareLink",
         "Unit",
       ],
-      sent: ["ShareLink"],
+      // Row ZL-8: the messages that went to buyers and the units in them; the link is what its button makes.
+      sent: ["Contact", "ConversationEntry", "Listing", "ShareLink", "Unit"],
       // Row 13a: the «Chủ nhà căn» column and the reveal for the agent who holds the unit (viewOwnerPhone).
       // Row ZL-4: the lookup and the invitation of an owner on Zalo.
       contacts: ["Contact", "Conversation", "ListingOwner", "MessagingRelation"],
@@ -269,11 +275,14 @@ describe("may-thay-man-hien", () => {
       // Row ZL-2. Row ZL-3: somebody unknown is saved as a contact from here, in the fields of one. Row ZL-4: the invitation of an
       // owner nobody spoke with. Row ZL-6: what a machine understood of a reply, what is recorded from it, and the unit nobody
       // keeps, to be taken from here.
+      // Row ZL-7 (0106): the unit card a message to an owner carries, and the photos of the owner put into a unit.
       // Row ZL-6 (0024, 0110): «Sửa» opens the unit's own record beside the conversation, with its photos and its owners.
       inbox: [
         "Contact",
         "Conversation",
+        "ConversationCard",
         "ConversationEntry",
+        "ConversationPhoto",
         "Listing",
         "ListingOwner",
         "ListingPhoto",
@@ -292,8 +301,10 @@ describe("may-thay-man-hien", () => {
 
   it("an entity read from the fields but not listed is red", () => {
     const dir = copy();
-    breakFile(dir, "design/screens.yaml", (t) => t.replace("hien: [ShareLink]", "hien: []"));
-    expectRed(dir, "sent: hien ShareLink ma chua khai (truong)");
+    breakFile(dir, "design/screens.yaml", (t) =>
+      t.replace("hien: [ConversationEntry, Contact, ", "hien: [ConversationEntry, "),
+    );
+    expectRed(dir, "sent: hien Contact ma chua khai (truong)");
   });
 
   it("an entity read from the button table but not listed is red", () => {
@@ -306,14 +317,14 @@ describe("may-thay-man-hien", () => {
     const dir = copy();
     writeFileSync(
       join(dir, "src/app/(app)/sent/extra-column.ts"),
-      'export const EXTRA = "Contact.fullName";\n',
+      'export const EXTRA = "Member.name";\n',
     );
     breakFile(
       dir,
       "src/app/(app)/sent/page.tsx",
       (t) => `import { EXTRA } from "./extra-column";\nvoid EXTRA;\n${t}`,
     );
-    expectRed(dir, "sent: hien Contact ma chua khai (truong)");
+    expectRed(dir, "sent: hien Member ma chua khai (truong)");
   });
 });
 
@@ -1008,6 +1019,18 @@ describe("bang-da-duyet", () => {
       sua: "khong",
       go: "khong",
     },
+    ConversationCard: {
+      them: "attachUnitCard",
+      xem: "viewConversations",
+      sua: "khong",
+      go: "khong",
+    },
+    ConversationPhoto: {
+      them: "addPhotoFromConversation",
+      xem: "viewConversations",
+      sua: "khong",
+      go: "khong",
+    },
     OwnerReplyReading: {
       them: "khong",
       xem: "viewMessagingChannel",
@@ -1058,7 +1081,8 @@ describe("bang-da-duyet", () => {
     // Row DT-11 adds the four of PendingSubdivision and its link and take-back, row ZL-1 the four of MessagingChannel:
     // 87 + 6 + 4. Row ZL-2 adds the five of Conversation and the five of ConversationEntry: 97 + 10.
     // Row ZL-4 adds the six of MessagingRelation: 107 + 6. Row ZL-6 adds four each of its three: 113 + 12.
-    expect(cells).toBe(125);
+    // Row ZL-7 adds the four of ConversationCard and the four of ConversationPhoto.
+    expect(cells).toBe(133);
   });
 
   it("the seven real gaps of the 14/11 review each point to the row approved for it", () => {
@@ -1133,8 +1157,13 @@ describe("bang-da-duyet", () => {
     expect(refs.filter((r) => r === "noi-zalo-cua-san#d-20261222T032140Z-29")).toHaveLength(1);
     // Row ZL-2: the owner's answer of 24/12 holds the conversation no one adds or removes by hand, and the messages and notes
     // no one edits or removes one by one.
+    // Row ZL-7: the same answer holds the unit card, a part of such a message (two cells more).
     expect(refs.filter((r) => r === "hop-thu-doc-va-tra-loi#d-20261224T080830Z-31")).toHaveLength(
-      4,
+      6,
+    );
+    // The owner's answer of 30/12 holds the record of a photo put into a unit, which no one edits nor removes by hand.
+    expect(refs.filter((r) => r === "the-can-va-anh-chu-gui#d-20261229T235238Z-135")).toHaveLength(
+      2,
     );
     // Row ZL-4: the owner's answer of 25/12 holds the relation no one writes by hand (three cells) and the company admin who
     // does not see it. The buyer agent left both cells with row ZL-8a, whose scope the owner approved on 24/12
@@ -1161,7 +1190,7 @@ describe("bang-da-duyet", () => {
     expect(
       refs.filter((r) => r === "tra-loi-thanh-ket-qua-goi#d-20261224T220536Z-34"),
     ).toHaveLength(2);
-    expect(refs).toHaveLength(39);
+    expect(refs).toHaveLength(43);
   });
 });
 
@@ -1172,8 +1201,8 @@ describe("xem-theo-vai", () => {
     const want: Record<string, string[]> = {
       khung: all,
       inventory: all,
-      // Row 16 d-74: Sent opens with listShareLinks, which the company admin does not hold (row 16 AC-4, AC-5).
-      sent: ["ListAgent", "BuyerAgent", "TeamLead"],
+      // Row ZL-8: Sent opens with listSentListings, of whoever sends units to buyers (AC-7, AC-8).
+      sent: ["BuyerAgent", "TeamLead"],
       "company-layer": all,
       members: ["CompanyAdmin"],
       contacts: ["ListAgent", "BuyerAgent", "TeamLead"],

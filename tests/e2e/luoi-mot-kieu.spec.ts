@@ -115,7 +115,9 @@ test("AC-6 · record and full screen: the main button stands once, on the toolba
   test.setTimeout(240_000);
   for (const grid of ON_SAMPLE)
     for (const width of WIDTHS) {
-      await openGrid(page, `${grid.path}?role=ListAgent`, width);
+      // Row ZL-8: «Đã gửi» is for who sends to buyers.
+      const role = grid.path === "/sent" ? "BuyerAgent" : "ListAgent";
+      await openGrid(page, `${grid.path}?role=${role}`, width);
       await enterFullScreen(page);
       await expect(async () =>
         expect(await fullScreenProblems(page, grid, width)).toEqual([]),
@@ -125,6 +127,25 @@ test("AC-6 · record and full screen: the main button stands once, on the toolba
   for (const grid of ON_SAMPLE) {
     const role = grid.path === "/inventory" ? "BuyerAgent" : "CompanyAdmin";
     if (grid.path === "/contacts") continue; // it reads «not allowed» there: no grid to fill the screen
+    if (grid.path === "/sent") {
+      // Row ZL-8: the sample refuses this role as a real company does. No grid to fill the screen, and no button in the refusal.
+      await page.goto(`${grid.path}?role=${role}`);
+      await expect(page.locator('[data-slot="page-state"][data-kind="forbidden"]')).toBeVisible();
+      await expect(buttonsNamed(page, grid.head!.words)).toHaveCount(0);
+      // Red: the button of the screen shown to a role that may not use it.
+      await suaTrang(
+        page.locator('[data-slot="page-state"]'),
+        (el, words) => {
+          const button = document.createElement("a");
+          button.href = "/inventory";
+          button.textContent = words;
+          el.append(button);
+        },
+        grid.head!.words,
+      );
+      await expect(buttonsNamed(page, grid.head!.words)).toHaveCount(1);
+      continue;
+    }
     await openGrid(page, `${grid.path}?role=${role}`, 1440);
     await expect(buttonsNamed(page, grid.head!.words)).toHaveCount(0);
     await enterFullScreen(page);
@@ -137,7 +158,7 @@ test("AC-6 · red: a main button that is gone, doubled, or stands after the disp
   page,
 }) => {
   const grid = gridAt("/sent");
-  await openGrid(page, "/sent?role=ListAgent", 1440);
+  await openGrid(page, "/sent?role=BuyerAgent", 1440);
   await enterFullScreen(page);
   expect(await fullScreenProblems(page, grid, 1440)).toEqual([]);
   const words = grid.head!.words;

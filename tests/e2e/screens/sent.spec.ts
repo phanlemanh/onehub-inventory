@@ -1,13 +1,13 @@
 // decision:record-panel
-// One sent link's record beside the Sent grid (roadmap row 6, _acceptance/da-gui-tren-luoi, E7): the address, the
-// name, the six fields as the row shows them, the units the link carries, and focus back on the row when it closes.
+// One sent message's record beside the Sent grid (roadmap row 6, _acceptance/da-gui-tren-luoi, E7; since row ZL-8 the row is what
+// went to a buyer, no link): the address, the name, the six fields as the row shows them, its units, and focus back on the row.
 // Measured at 1440 and 360; the break case opens another link and must be caught with its pinned message.
 import { expect, test, type Page } from "@playwright/test";
 
 import { gridTable } from "../phone-list";
 
-const LINK_5 = "4d415500-0010-4000-8000-000000000005";
-const LINK_2 = "4d415500-0010-4000-8000-000000000002";
+const MESSAGE_5 = "4d415500-0011-4000-8000-000000000005";
+const MESSAGE_2 = "4d415500-0011-4000-8000-000000000002";
 const SIZES = new Set(["1440", "360"]);
 
 const panel = (page: Page) => page.locator('[data-slot="record-panel"]');
@@ -23,8 +23,13 @@ async function openSent(page: Page): Promise<void> {
 /** The text of every cell of one link's row, by header, as the grid shows it. */
 async function rowCells(page: Page, id: string): Promise<Record<string, string>> {
   return page.evaluate((linkId) => {
+    // Row 2e: a header's name is the cell without its filter box.
     const headers = [...document.querySelectorAll('[data-slot="data-region"] thead th')].map(
-      (th) => th.textContent?.trim() ?? "",
+      (th) => {
+        const copy = th.cloneNode(true) as HTMLElement;
+        copy.querySelectorAll('[data-slot="column-filter"]').forEach((el) => el.remove());
+        return copy.textContent?.trim() ?? "";
+      },
     );
     const opener = document.querySelector(`[data-record-open="${linkId}"]`);
     const cells = [...(opener?.closest("tr")?.querySelectorAll("td") ?? [])].map(
@@ -39,14 +44,14 @@ async function recordShown(page: Page) {
   const body = panel(page);
   const title = ((await body.locator("h2").first().textContent()) ?? "").trim();
   const pairs = await body
-    .locator('[data-slot="sent-record-fields"] [data-field]')
+    .locator('[data-slot="sent-units-record"] [data-field]')
     .evaluateAll((els) =>
       els.map((el) => [
         el.querySelector('[data-slot="record-field-label"]')?.textContent?.trim() ?? "",
         el.querySelector('[data-slot="record-field-text"]')?.textContent?.trim() ?? "",
       ]),
     );
-  const units = await body.locator('[data-slot="sent-record-units"] li').count();
+  const units = await body.locator('[data-slot="sent-units"] li').count();
   return { title, pairs, units };
 }
 
@@ -54,7 +59,7 @@ async function recordShown(page: Page) {
 async function checkRecord(page: Page, rowId: string): Promise<void> {
   const cells = await rowCells(page, rowId);
   const shown = await recordShown(page);
-  if (shown.title !== cells["Người nhận"]) throw new Error(`record shows another row: ${rowId}`);
+  if (shown.title !== cells["Khách"]) throw new Error(`record shows another row: ${rowId}`);
   if (shown.pairs.length !== 6) throw new Error(`record fields: ${shown.pairs.length}`);
   for (const [label = "", value] of shown.pairs)
     if (cells[label] !== value) throw new Error(`record shows another row: ${rowId}`);
@@ -70,11 +75,11 @@ test.describe("E7 · a sent link opens beside the grid", () => {
     page,
   }) => {
     await openSent(page);
-    await page.locator(`[data-record-open="${LINK_5}"]`).click();
-    await expect(panel(page)).toHaveAttribute("data-record-id", LINK_5);
-    await expect(page).toHaveURL(new RegExp(`record=${LINK_5}`));
-    await checkRecord(page, LINK_5);
-    expect((await rowCells(page, LINK_5))["Số căn"]).toBe("30");
+    await page.locator(`[data-record-open="${MESSAGE_5}"]`).click();
+    await expect(panel(page)).toHaveAttribute("data-record-id", MESSAGE_5);
+    await expect(page).toHaveURL(new RegExp(`record=${MESSAGE_5}`));
+    await checkRecord(page, MESSAGE_5);
+    expect((await rowCells(page, MESSAGE_5))["Số căn"]).toBe("10");
     await panel(page).getByRole("button", { name: "Đóng" }).click();
     await expect(panel(page)).toHaveCount(0);
     const focusRow = await page.evaluate(
@@ -84,13 +89,15 @@ test.describe("E7 · a sent link opens beside the grid", () => {
           ?.querySelector("[data-record-open]")
           ?.getAttribute("data-record-open") ?? "",
     );
-    expect(focusRow).toBe(LINK_5);
+    expect(focusRow).toBe(MESSAGE_5);
   });
 
   test("break: a record of another link is caught", async ({ page }) => {
     await openSent(page);
-    await page.locator(`[data-record-open="${LINK_2}"]`).click();
-    await expect(panel(page)).toHaveAttribute("data-record-id", LINK_2);
-    await expect(checkRecord(page, LINK_5)).rejects.toThrow(`record shows another row: ${LINK_5}`);
+    await page.locator(`[data-record-open="${MESSAGE_2}"]`).click();
+    await expect(panel(page)).toHaveAttribute("data-record-id", MESSAGE_2);
+    await expect(checkRecord(page, MESSAGE_5)).rejects.toThrow(
+      `record shows another row: ${MESSAGE_5}`,
+    );
   });
 });

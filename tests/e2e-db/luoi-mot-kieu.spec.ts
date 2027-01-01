@@ -18,6 +18,7 @@ import { GRID_COPY } from "../../src/components/candidate/grid-copy";
 import type { Role } from "../../src/generated/ontology";
 import { projectNameKey } from "../../src/modules/company-config/project-names";
 import { seedSampleInventory } from "../db/can-mau";
+import { seedSampleSent } from "../db/tin-gui-khach-mau";
 import { displayButton, GROUP_TICK, openDisplay } from "../e2e/bang-hang-mot-dong-cong-cu-buoc";
 import {
   assertGrids,
@@ -80,20 +81,22 @@ async function makeCompany(): Promise<void> {
       await db.query(
         `insert into contacts (company_id, full_name, contact_types, phones, phone_key, created_by, owner_member)
          values ($1, $2, '{Buyer}', $3, $3, $4, $4)`,
-        [company, name, `090000007${i}`, people.ListAgent],
+        [company, name, `090000007${i}`, people.BuyerAgent],
       );
-    // Each role that sends has links of its own: the list gives a person the ones they sent.
-    for (const role of ["ListAgent", "BuyerAgent", "TeamLead"] as const)
-      for (const n of [1, 2])
-        await db.query(
-          "insert into share_link (company_id, sender_id, recipient_name, code) values ($1, $2, $3, $4)",
-          [
-            company,
-            people[role],
-            `[Tên] Người nhận ${n}`,
-            crypto.randomUUID().replaceAll("-", "").slice(0, 22),
-          ],
-        );
+    // Row ZL-8: what went to buyers from the brokerage's own account, sent by the buyer's agent and read by the team lead too.
+    const idsOf = async (table: "contacts" | "listings") =>
+      (
+        await db.query<{ id: string }>(
+          `select id from ${table} where company_id = $1 and removed_at is null order by id`,
+          [company],
+        )
+      ).rows.map((row) => row.id);
+    await seedSampleSent(
+      db,
+      company,
+      { id: people.BuyerAgent, name: "[Tên] BuyerAgent" },
+      { buyers: await idsOf("contacts"), listingIds: await idsOf("listings") },
+    );
     for (const [concept, words] of [
       ["BedroomsTotal", "Số phòng ngủ"],
       ["LivingArea", "Diện tích thông thuỷ"],
@@ -151,8 +154,8 @@ async function prepare(browser: Browser): Promise<void> {
     await context.close();
   }
 }
-/** A page of its own for one role, at its own place in the browser's memory. */
-async function as(browser: Browser, role: Role = "ListAgent"): Promise<Page> {
+/** A page of its own for one role, at its own place in the browser's memory. The team lead is who opens every grid (row ZL-8). */
+async function as(browser: Browser, role: Role = "TeamLead"): Promise<Page> {
   await (ready ??= prepare(browser));
   const context = await browser.newContext({ storageState: stateOf(role) });
   return context.newPage();
@@ -480,7 +483,9 @@ const readFrame = (page: Page): Promise<Frame> =>
 const MAIN_ROWS: Readonly<Record<string, readonly [number, number]>> = {
   "/inventory": [521, 653],
   "/contacts": [521, 665],
-  "/sent": [533, 665],
+  // Row ZL-8 gave this one other columns: at 1024 they no longer fit, so the bar that scrolls them sideways takes 12 px, as on
+  // the two above.
+  "/sent": [521, 665],
   "/settings/labels": [533, 665],
   "/settings/fields": [533, 665],
   "/settings/aliases": [533, 665],

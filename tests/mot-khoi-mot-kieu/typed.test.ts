@@ -115,13 +115,14 @@ describe("typed fields", () => {
       "the message to a customer",
       MESSAGE,
       swap("message !== null && message !== sample && message !== taken", "units.length < 0"),
-      ["greeting"],
+      // One field in each lane (row ZL-8).
+      ["greeting", "greeting"],
     ],
     [
       "the message, its words never handed to the panel",
       MESSAGE,
       swap("  useRecordLeave(leave);\n", ""),
-      ["greeting"],
+      ["greeting", "greeting"],
     ],
     ["one word of the call", CALL, swap(`draft.note.trim() !== "" ||`, ""), ["draft.note"]],
   ])("%s taken out of the question is red", (_name, file, edit, fields) => {

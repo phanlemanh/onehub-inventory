@@ -7,7 +7,8 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import type { Role } from "@/generated/ontology";
 import { label } from "@/modules/company-config";
-import { SEND_COPY, SentGrid, type SentField } from "@/modules/sharing/ui";
+import { SentScreen } from "@/modules/messaging/ui";
+import type { SentField } from "@/modules/sharing/ui";
 
 import SentPage from "../../src/app/(app)/sent/page";
 import { tallGridViewport } from "../virtual-viewport";
@@ -17,6 +18,11 @@ import { drawSent, SENT_CASES, SENT_HEADERS, sentLines } from "./sent-face";
 
 // The page reads the inventory source and the sharing module's server door; neither runs without a database here.
 vi.mock("server-only", () => ({}));
+// The list asks for itself again through the router (row ZL-8); no router is mounted here.
+vi.mock("next/navigation", async (orig) => ({
+  ...(await orig<object>()),
+  useRouter: () => ({ refresh: () => {} }),
+}));
 
 beforeAll(() => {
   tallGridViewport();
@@ -93,68 +99,56 @@ describe("the record of a sent link (AC-4)", () => {
 
 type PageFn = (props: { searchParams: Promise<Record<string, string>> }) => Promise<ReactElement>;
 
-/** The empty Sent screen of the sample company, for a role; no role keeps nobody from sending. */
-async function emptyArea(role?: string): Promise<HTMLElement> {
+/** The empty Sent screen of the sample company, for a role; null when the role is kept from the whole screen. */
+async function emptyArea(role = "BuyerAgent"): Promise<HTMLElement | null> {
   vi.stubEnv("NODE_ENV", "development");
   const tree = await (SentPage as unknown as PageFn)({
-    searchParams: Promise.resolve({ state: "empty", ...(role ? { role } : {}) }),
+    searchParams: Promise.resolve({ state: "empty", role }),
   });
-  const grid = (tree.props as { children: ReactElement[] }).children.find(
-    (child) => child.type === SentGrid,
-  );
   vi.unstubAllEnvs();
+  if ((tree.props as { kind?: string }).kind === "forbidden") return null;
+  // The role that is stood in for goes round the screen, for the buttons inside it.
+  const { children: screen } = tree.props as { children: ReactElement };
+  const grid = (screen.props as { children: ReactElement[] }).children.find(
+    (child) => child.type === SentScreen,
+  );
   const { container } = render(grid!);
   return container.querySelector<HTMLElement>('[data-slot="region-state"][data-kind="empty"]')!;
 }
 
-const WHY = "Bạn chưa gửi link nào cho khách.";
-const HINT = "Chọn căn rồi bấm «Gửi cho khách» ở Bảng hàng.";
+// Row ZL-8 (AC-7): the page lists what went to buyers from the brokerage's own Zalo, with the words of its approved design.
+const WHY = "Chưa gửi căn nào qua Zalo của sàn. Lần chép không ghi ở đây.";
+const WAY = "Mở Bảng hàng";
 const linksOf = (area: HTMLElement) => [...area.querySelectorAll("a")];
-/** What is wrong with the link of the empty screen for a role. */
-const linkProblem = (area: HTMLElement, canSend: boolean) =>
-  !canSend && linksOf(area).length > 0 ? "link shown to a role that cannot send" : null;
-
 describe("the empty Sent screen (AC-4)", () => {
-  it("says why, then where a send starts, with «Bảng hàng» as the one link and no button", async () => {
-    const area = await emptyArea();
+  it("says why, then where a send starts, with the way to «Bảng hàng» as the one link and no button", async () => {
+    const area = (await emptyArea())!;
     const sentences = [...area.querySelectorAll("p, div")]
       .filter((el) => el.querySelector("p, div") === null)
       .map((el) => el.textContent);
-    expect(sentences.slice(-2)).toEqual([WHY, HINT]);
+    expect(sentences.slice(-2)).toEqual([WHY, WAY]);
     expect(linksOf(area).map((a) => [a.textContent, a.getAttribute("href")])).toEqual([
-      ["Bảng hàng", "/inventory"],
+      [WAY, "/inventory"],
     ]);
     expect(area.querySelectorAll('button, [role="button"], [data-slot="button"]')).toHaveLength(0);
   });
 
-  it("names the button and the screen as they are really called", async () => {
-    const area = await emptyArea();
-    const button = SEND_COPY.sendToCustomer(3).replace(/ \(3\)$/, "");
-    expect(area.textContent).toContain(`«${button}»`);
-    expect(linksOf(area)[0]?.textContent).toBe(label("Inventory"));
+  it("names the screen and the brokerage's Zalo as they are really called", async () => {
+    const area = (await emptyArea())!;
+    expect(linksOf(area)[0]?.textContent).toBe(`Mở ${label("Inventory")}`);
+    expect(area.textContent).toContain(label("MessagingChannel"));
   });
 
-  it("a role that cannot send reads the first sentence only", async () => {
-    const area = await emptyArea("CompanyAdmin");
-    expect(linkProblem(area, false)).toBeNull();
-    expect(area.textContent).toContain(WHY);
-    expect(area.textContent).not.toContain("Gửi cho khách");
-  });
-
-  // Every role of the product, typed by hand: a role let in or shut out by mistake turns its own case red.
-  it.each<[Role, number]>([
+  // Every role of the product, typed by hand: a role let in or shut out by mistake turns its own case red. This is the sample
+  // company, where the list agent still opens the screen; on a real one the door refuses them (tests/sent-page.test.tsx).
+  it.each<[Role, number | "no screen"]>([
     ["ListAgent", 1],
     ["BuyerAgent", 1],
     ["TeamLead", 1],
-    ["CompanyAdmin", 0],
-  ])("%s: %i link", async (role, links) => {
+    ["CompanyAdmin", "no screen"],
+  ])("%s: %s link", async (role, links) => {
     const area = await emptyArea(role);
-    expect(linkProblem(area, links > 0)).toBeNull();
-    expect(linksOf(area)).toHaveLength(links);
-    expect(area.querySelectorAll("button")).toHaveLength(0);
-  });
-
-  it("break: the link drawn for every role is named", async () => {
-    expect(linkProblem(await emptyArea(), false)).toBe("link shown to a role that cannot send");
+    expect(area ? linksOf(area).length : "no screen").toBe(links);
+    expect(area?.querySelectorAll("button") ?? []).toHaveLength(0);
   });
 });

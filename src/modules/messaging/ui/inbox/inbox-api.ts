@@ -13,7 +13,7 @@ export type Answer<T> =
       /** The rule of ours that refused it. */
       rule?: string;
       /** What the door said with it: for a unit that changed, the card as it is now (row ZL-7). */
-      said?: { card?: ChosenCard };
+      said?: { why?: string; card?: ChosenCard };
     };
 
 const WHY: Record<number, "signed-out" | "forbidden" | "not-found" | "conflict"> = {

@@ -11,11 +11,10 @@ import { currentSession } from "@/modules/identity/server";
 import { SessionRoles } from "@/modules/identity/ui";
 import { OwnerDoorProvider, type OwnerWords } from "@/modules/contacts/ui";
 import { PasteAddProvider } from "@/modules/imports/ui";
-import { ZaloPeople } from "@/modules/messaging/ui";
+import { SendToCustomers, ZaloPeople } from "@/modules/messaging/ui";
 import { HELD_HEADER, wholeQuery } from "@/modules/listings";
 import { mySavedView, mySavedViews } from "@/modules/listings/server";
 import { sentListingIds } from "@/modules/sharing/server";
-import { InventorySend } from "@/modules/sharing/ui";
 
 import { feeHeaders, withFees } from "../inventory-fees";
 import { inventorySendInput } from "../inventory-send-input";
@@ -309,14 +308,14 @@ export default async function Page({ searchParams }: Props) {
       {/* Rows 16 and 16a: units ticked on the grid go to a customer as their public text, copied or shared, no link;
           the page alone for a role that may not send.
           Row 12b: a block pasted into the grid's add row opens the imports module's paste preview. */}
-      <InventorySend
-        {...inventorySendInput(listings, rows, data ? catalogAttributesOf(data) : {})}
-        live={live}
-      >
-        <PasteAddProvider>
-          <ZaloPeople people={people}>{page}</ZaloPeople>
-        </PasteAddProvider>
-      </InventorySend>
+      <ZaloPeople people={people}>
+        <SendToCustomers
+          {...inventorySendInput(listings, rows, data ? catalogAttributesOf(data) : {})}
+          live={live}
+        >
+          <PasteAddProvider>{page}</PasteAddProvider>
+        </SendToCustomers>
+      </ZaloPeople>
     </OwnerDoorProvider>
   );
   return standIn ? <SessionRoles roles={standIn}>{owners}</SessionRoles> : owners;

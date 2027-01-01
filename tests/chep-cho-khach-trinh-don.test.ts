@@ -1,7 +1,8 @@
-// Row 16a (chep-cho-khach) E8, Hỏi-3: «Đã gửi» leaves the menu until row ZL-8; its address still opens. Read from the App
-// Shell's real entry list through the permission table's real rule, for each role that used to see it, in the sidebar
+// Row 16a (chep-cho-khach) E8, Hỏi-3: «Đã gửi» left the menu until row ZL-8, which is here: it is back for whoever sends to a buyer
+// through the brokerage's own account, and for nobody else (gui-can-qua-zalo-cua-san, AC-7). Read from the App
+// Shell's real entry list through the permission table's real rule, for each role, in the sidebar
 // (rail and second columns) and the phone's bottom bar. The screen keeps its page and its register row. A break case puts
-// the entry back and the measure names it.
+// the entry of before back and the measure names it.
 import { readFileSync } from "node:fs";
 
 import type { ReactElement } from "react";
@@ -25,7 +26,7 @@ vi.mock("../src/app/(app)/inventory-source", async (orig) => ({
 
 import SentPage from "../src/app/(app)/sent/page";
 import { PageState } from "../src/components/templates/page-state";
-import { SentGrid } from "../src/modules/sharing/ui";
+import { SentScreen } from "../src/modules/messaging/ui";
 
 import { NAV, navEntries } from "../src/app/(app)/nav";
 import { bottomBarItems, visibleNav, type NavItem } from "../src/components/templates/nav-items";
@@ -35,8 +36,8 @@ import { actionVisibility } from "../src/modules/identity";
 const permittedFor = (roles: readonly Role[]) => (action: string, mine: boolean) =>
   actionVisibility(roles, action as never, mine) === "show";
 
-/** What of «Đã gửi» a role still finds in the menu: the rail, a second column, or the phone's bar. */
-function menuProblems(nav: readonly NavItem[], roles: readonly Role[]): string[] {
+/** Where a role finds «Đã gửi»: the menu (the rail or a second column), and the phone's bar. */
+function sentIn(nav: readonly NavItem[], roles: readonly Role[]): string[] {
   const shown = visibleNav(nav, roles, permittedFor(roles));
   const inMenu = navEntries(shown).some((e) => e.href === "/sent");
   const inBar = bottomBarItems(nav, roles, permittedFor(roles)).some((i) => i.href === "/sent");
@@ -46,13 +47,22 @@ function menuProblems(nav: readonly NavItem[], roles: readonly Role[]): string[]
   ];
 }
 
-const ROLES: Role[][] = [["BuyerAgent"], ["ListAgent"], ["TeamLead"], ["ListAgent", "TeamLead"]];
+const BOTH = ["Sent is in the menu", "Sent is in the bottom bar"];
+const ROLES: [Role[], string[]][] = [
+  [["BuyerAgent"], BOTH],
+  [["TeamLead"], BOTH],
+  [["ListAgent", "TeamLead"], BOTH],
+  [["ListAgent", "BuyerAgent"], BOTH],
+  [["ListAgent"], []],
+  [["CompanyAdmin"], []],
+  [[], []],
+];
 
-describe("trình đơn không còn «Đã gửi» (E8)", () => {
-  it.each(ROLES.map((r) => [r.join("+"), r] as const))(
-    "%s: no «Đã gửi» in the menu or the bar",
-    (_, roles) => {
-      expect(menuProblems(NAV, roles)).toEqual([]);
+describe("«Đã gửi» trong trình đơn, theo vai (E8)", () => {
+  it.each(ROLES.map(([roles, where]) => [roles.join("+") || "no role", roles, where] as const))(
+    "%s",
+    (who, roles, where) => {
+      expect(sentIn(NAV, roles), `«Đã gửi» is not where ${who} should find it`).toEqual(where);
     },
   );
 
@@ -66,19 +76,19 @@ describe("trình đơn không còn «Đã gửi» (E8)", () => {
       "/sent answers a page state instead of its screen",
     ).toBe(false);
     expect(
-      parts.some((x) => x.type === SentGrid),
-      "/sent does not draw the Sent grid",
+      parts.some((x) => x.type === SentScreen),
+      "/sent does not draw the Sent list",
     ).toBe(true);
     expect(readFileSync("design/screens.yaml", "utf8")).toMatch(
       /route: \/sent\n(?:.*\n){3}\s+status: built/,
     );
   });
 
-  it("break: the entry put back is named", () => {
+  it("break: the entry of before, which a list agent saw, is named", () => {
     const back: NavItem[] = [
-      ...NAV,
+      ...NAV.filter((item) => item.href !== "/sent"),
       { href: "/sent", title: "Đã gửi", action: "listShareLinks", sections: [] },
     ];
-    expect(menuProblems(back, ["BuyerAgent"])).toContain("Sent is in the menu");
+    expect(sentIn(back, ["ListAgent"])).toContain("Sent is in the menu");
   });
 });

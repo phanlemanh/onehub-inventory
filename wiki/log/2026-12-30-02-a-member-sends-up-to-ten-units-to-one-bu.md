@@ -1,0 +1,1 @@
+a member sends up to ten units to one buyer in one message from the brokerage's Zalo, from «Gửi cho khách», and reads what went under «Đã gửi»; a unit that changed stops the message and is named, and a unit in a message that went is not removed — row ZL-8, wiki/decisions/0108-gui-can-cho-khach-qua-zalo-cua-san.md
