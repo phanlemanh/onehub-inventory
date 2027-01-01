@@ -121,4 +121,11 @@ giữ chữ vai ấy đang gõ.
 - Sau bản sửa ấy, lượt chốt 1/1 chạy lại phép đo của hàng có dính điện thoại hay trình duyệt, mọi phép phá, bài của các màn vẽ bảng ở 360 và 414, ba
   mươi ca Bấm quay lại ở hai khổ ấy, bản dựng và `make check`. Các bài ở 1024 và 1440, hộp thư cạnh hồ sơ và ngăn gửi khách đã xanh trên `cdcf00655` thì
   không chạy lại: bản sửa chỉ đổi màn vẽ bảng khi hẹp hơn 768.
+- AC-7, thứ nhường chỗ đo được trên màn thật: ở Bảng hàng là màn đăng nhập, có câu «Tài khoản của bạn không còn thuộc sàn nào…»; ở Hôm nay chỉ còn tên
+  màn, không câu nào nói lý do. Cả hai có từ trước hàng này và không lộ gì của căn. Hôm nay khác lời «màn không có quyền» của AC-7; chủ kho xem ở
+  Cổng Bằng chứng.
+- Lượt chấm 1 không dùng được dù mọi phép máy xanh: một tác tử soát mã nạp `rang/faults.py` để đọc, Python để lại bản biên dịch trong `rang/`, nên bộ
+  đo coi thước đã đổi giữa lượt. Nội dung thước không đổi. Lượt 2 chấm lại trọn; bản biên dịch được tạo sẵn trước khi chụp thước.
+- Sau lượt chấm 1, trước lượt 2: ngăn ghi cuộc gọi chỉ nghe phím tắt khi không hộp nào đè lên nó, và mở lại một căn thì bàn phím luôn vào tên căn.
+  Cả hai là lỗi của chính hàng này, không đổi câu nào đã duyệt.
 - Giới hạn của đường đo: các ca trình duyệt chạy bằng Chromium trên dữ liệu mẫu.

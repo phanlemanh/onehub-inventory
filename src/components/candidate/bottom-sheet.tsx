@@ -54,6 +54,17 @@ export function BottomSheet({ open, onClose, title, children, returnFocus }: Bot
   );
 }
 
+const OPEN_BOX = ':is([role="dialog"], [role="alertdialog"])[data-open]';
+
+/**
+ * Whether the box `inside` stands in is the one opened last. A sheet that hears keys from the whole page acts on them only
+ * then: under a question, whoever asks it, they would change what the person is asked about (row NQ-E).
+ */
+export function isTopBox(inside: Element | null): boolean {
+  const last = [...document.querySelectorAll(OPEN_BOX)].at(-1);
+  return inside !== null && inside.closest(OPEN_BOX) === last;
+}
+
 /**
  * A body that can be longer than the screen: it takes what the name and the foot leave, a few lines at the least, and scrolls. The
  * room above and below is that of the ring around a control in focus, which a box that scrolls would cut.

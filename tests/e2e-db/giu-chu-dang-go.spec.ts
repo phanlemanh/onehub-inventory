@@ -6,6 +6,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { expect, test, type Locator, type Page, type Request } from "@playwright/test";
 
 import { formatMoneyPrecise, statusLabel } from "../../src/lib/format";
+import { LOGIN_COPY } from "../../src/app/login/copy";
 import { GRID_COPY } from "../../src/components/candidate/grid-copy";
 import { FRAME_COPY } from "../../src/components/templates/frame-copy";
 import { label } from "../../src/modules/company-config";
@@ -26,6 +27,11 @@ const WORDS = "[Tên] hẹn gọi lại chiều mai";
 const PRICE = "2 tỷ 8";
 const OTHER = "Pending" as const;
 const RUNS = ".acceptance-runs/giu-chu-khi-ho-so-dung-lai";
+/** The widths with a list beside the record (AC-1, AC-5, AC-6). */
+const SIDE_BY_SIDE = [
+  { width: 1440, height: 900 },
+  { width: 1024, height: 768 },
+];
 const COLUMN = '[data-slot="app-shell-second-column"]';
 
 test.skip(({ viewport }) => viewport?.width !== 1440, "it sets widths of its own");
@@ -232,35 +238,38 @@ test("phone · the call's sheet through a turn and back", async ({ browser }, in
   await context.close();
 });
 
-test("link · a unit opened by its link, another project pressed", async ({ browser }, info) => {
-  const { unit, context, page } = await scene(browser, info, "lk");
-  const work = WORKS["sửa căn"]!;
-  await openInventory(page, ofUnit(unit));
-  await type(page, work);
-  const before = page.url();
-  const [here] = await rows<{ key: string }>(
-    `select p.name as key from listing_units lu join catalog_units u on u.upi = lu.upi
+for (const size of SIDE_BY_SIDE)
+  test(`link · ${size.width} · a unit opened by its link, another project pressed`, async ({
+    browser,
+  }, info) => {
+    const { unit, context, page } = await scene(browser, info, `lk${size.width}`, size);
+    const work = WORKS["sửa căn"]!;
+    await openInventory(page, ofUnit(unit));
+    await type(page, work);
+    const before = page.url();
+    const [here] = await rows<{ key: string }>(
+      `select p.name as key from listing_units lu join catalog_units u on u.upi = lu.upi
        join catalog_nodes p on p.slug = u.subdivision_key where lu.listing_id = $1`,
-    [unit.id],
-  );
-  const places = page.locator(`${COLUMN} a[href*="place="]:visible`);
-  const names = await places.allTextContents();
-  const other = names.findIndex((name) => name.trim() !== here!.key);
-  expect(other, "the scene: the column has one project only").toBeGreaterThanOrEqual(0);
-  const place = places.nth(other);
-  const goes = new URL((await place.getAttribute("href"))!, before).searchParams.get("place");
-  await place.click();
-  await expect(question(page), "left without asking").toBeVisible();
-  await pressAnswer(slot(page, "record-leave-stay"));
-  await stillTyped(page, work, "after staying");
-  expect(page.url()).toBe(before);
-  await place.click();
-  await expect(question(page), "left without asking").toBeVisible();
-  await pressAnswer(slot(page, "record-leave-drop"));
-  await expect.poll(() => new URL(page.url()).searchParams.get("place")).toBe(goes);
-  await expect(work.field(page), "the dropped words are still there").toHaveCount(0);
-  await context.close();
-});
+      [unit.id],
+    );
+    const places = page.locator(`${COLUMN} a[href*="place="]:visible`);
+    const names = await places.allTextContents();
+    const other = names.findIndex((name) => name.trim() !== here!.key);
+    expect(other, "the scene: the column has one project only").toBeGreaterThanOrEqual(0);
+    const place = places.nth(other);
+    const goes = new URL((await place.getAttribute("href"))!, before).searchParams.get("place");
+    await place.click();
+    await expect(question(page), "left without asking").toBeVisible();
+    await pressAnswer(slot(page, "record-leave-stay"));
+    await stillTyped(page, work, "after staying");
+    expect(page.url()).toBe(before);
+    await place.click();
+    await expect(question(page), "left without asking").toBeVisible();
+    await pressAnswer(slot(page, "record-leave-drop"));
+    await expect.poll(() => new URL(page.url()).searchParams.get("place")).toBe(goes);
+    await expect(work.field(page), "the dropped words are still there").toHaveCount(0);
+    await context.close();
+  });
 
 // ---- other people ------------------------------------------------------------------------------------------------
 
@@ -355,34 +364,50 @@ const readByItself = (page: Page) =>
     ),
   );
 
+/**
+ * What a person locked out of the company is shown in place of the page: the sign-in page says why; Today keeps its name and
+ * nothing under it, as it has for anybody signed out. Without this, a blank or broken page would pass.
+ */
+const tookItsPlace = {
+  inventory: (page: Page) => page.getByText(LOGIN_COPY.noCompanySession, { exact: true }),
+  today: (page: Page) =>
+    page
+      .locator("main")
+      .filter({ hasText: new RegExp(`${label("Today")}\\s*$`) })
+      .getByRole("heading", { level: 1, name: label("Today"), exact: true }),
+};
+
 for (const where of ["inventory", "today"] as const) {
-  test(`people · ${where} · a unit somebody else removed`, async ({ browser }, info) => {
-    const { w, context, page } = await scene(browser, info, `go-${where}`);
-    const unit = await calling(page, w, where);
-    const tab = await context.newPage();
-    await tab.goto("/inventory");
-    const status = await tab.evaluate(
-      async ([id, version]) =>
-        (
-          await fetch(`/api/v1/listings/${id}`, {
-            method: "DELETE",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify({ version }),
-          })
-        ).status,
-      [unit.id, unit.version] as const,
-    );
-    expect(status, "the scene: the unit was not removed").toBeLessThan(300);
-    await tab.close();
-    await readAgain(page);
-    const gone = slot(page, "record-gone");
-    await expect(gone.locator("textarea"), "words gone with the unit").toHaveValue(
-      new RegExp(WORDS.replace(/[[\]]/g, "\\$&")),
-    );
-    await expect(record(page), "unit still on the page: its price").not.toContainText(unit.price);
-    await expect(page.locator("[data-sonner-toast]"), "said twice").toHaveCount(0);
-    await context.close();
-  });
+  for (const size of SIDE_BY_SIDE)
+    test(`people · ${where} · ${size.width} · a unit somebody else removed`, async ({
+      browser,
+    }, info) => {
+      const { w, context, page } = await scene(browser, info, `go-${where}${size.width}`, size);
+      const unit = await calling(page, w, where);
+      const tab = await context.newPage();
+      await tab.goto("/inventory");
+      const status = await tab.evaluate(
+        async ([id, version]) =>
+          (
+            await fetch(`/api/v1/listings/${id}`, {
+              method: "DELETE",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({ version }),
+            })
+          ).status,
+        [unit.id, unit.version] as const,
+      );
+      expect(status, "the scene: the unit was not removed").toBeLessThan(300);
+      await tab.close();
+      await readAgain(page);
+      const gone = slot(page, "record-gone");
+      await expect(gone.locator("textarea"), "words gone with the unit").toHaveValue(
+        new RegExp(WORDS.replace(/[[\]]/g, "\\$&")),
+      );
+      await expect(record(page), "unit still on the page: its price").not.toContainText(unit.price);
+      await expect(page.locator("[data-sonner-toast]"), "said twice").toHaveCount(0);
+      await context.close();
+    });
 
   // Row NQ-I changes what this case asks of the words (its last line but one); the unit's data must leave all the same.
   test(`people · ${where} · the person may see nothing any more`, async ({ browser }, info) => {
@@ -396,6 +421,7 @@ for (const where of ["inventory", "today"] as const) {
     await expect((await refused(page)).getByRole("button")).toHaveCount(0);
     await readByItself(page);
     await expect(record(page), "unit still on the page: its record").toHaveCount(0);
+    await expect(tookItsPlace[where](page), "nothing took the place of the page").toBeVisible();
     await expect(page.locator("body"), "unit still on the page: its code").not.toContainText(
       unit.code,
     );

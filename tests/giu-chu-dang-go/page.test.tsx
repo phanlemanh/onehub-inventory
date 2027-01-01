@@ -3,10 +3,11 @@
 // what used to draw the record anew. Four groups, each run alone by rang/chay.sh: «status», «phone», «link», «gone».
 // Pinned red messages: «typed words lost», «call sheet closed on rotation», «left without asking», «words gone with the
 // unit», «words of another person».
-import { act, cleanup, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { OneWayDialog } from "@/components/candidate/one-way-dialog";
 import { SecondColumnNav } from "@/components/templates/app-shell/second-column";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import type { Listing } from "@/generated/ontology";
@@ -381,6 +382,83 @@ describe("phone", () => {
     await answer();
   });
 
+  // Every key the sheet hears from anywhere on the page, under every box that can stand over it.
+  const BOXES: Record<string, { open: () => Promise<unknown>; close: () => Promise<unknown> }> = {
+    "the sheet's own question": {
+      open: () => P.press(inSheet(CALL_COPY.cancel), "«Thôi»"),
+      close: P.stay,
+    },
+    "the record's question, on Back": { open: () => P.backTo("/inventory"), close: P.stay },
+    "a box of the page": {
+      open: async () => {
+        const box = { title: "[MAU]", why: "[MAU]", button: "[MAU] Đi tiếp", slot: "box-over" };
+        const over = render(<OneWayDialog open {...box} onPress={() => over.unmount()} />);
+        await P.frame();
+      },
+      close: () => P.press(P.slot("box-over")!.querySelector("button")),
+    },
+  };
+  for (const [name, box] of Object.entries(BOXES))
+    it(`keys under ${name}: none changes the call behind it`, async () => {
+      await calling();
+      const chosen = () =>
+        sheet()!.querySelector<HTMLElement>('[data-call-choice][aria-pressed="true"]')?.dataset
+          .callChoice;
+      const key = (k: string) =>
+        act(
+          async () => void fireEvent.keyDown(document.activeElement ?? document.body, { key: k }),
+        );
+      await box.open();
+      const over = [...document.querySelectorAll('[role="alertdialog"], [data-slot="box-over"]')];
+      expect(over, "no box stands over the sheet: this case measures nothing").toHaveLength(1);
+      expect(over[0]!.contains(document.activeElement), "control: the keyboard is in it").toBe(
+        true,
+      );
+      for (const k of ["g", "b", "1", "2", "3", "k", "h"]) {
+        await key(k);
+        expect(chosen(), `«${k}» changed the call under the box`).toBe("lower");
+        expect(priceBox()?.value, `typed words lost: «${k}»`).toBe("4,9 tỷ");
+      }
+      await box.close();
+      await P.frame();
+      expect(chosen()).toBe("lower");
+      expect(priceBox()?.value).toBe("4,9 tỷ");
+      // Control: with nothing over the sheet its keys work, so silence above says something.
+      await act(async () => sheet()!.querySelector<HTMLElement>("[data-call-choice]")!.focus());
+      await key("g");
+      expect(chosen(), "control: the sheet's keys are dead").toBe("keep");
+    });
+
+  // A record opened is announced by its name, whatever had the keyboard as it last closed, and however it closed.
+  const CLOSES = {
+    Back: () => P.backTo("/inventory"),
+    Escape: async () => {
+      await act(async () => void fireEvent.keyDown(document.activeElement!, { key: "Escape" }));
+      await P.settle();
+    },
+    "«Đóng»": P.closeRecord,
+  };
+  for (const width of [390, 1440])
+    for (const [how, close] of Object.entries(CLOSES))
+      for (const [which, next] of [
+        ["the same unit", P.HERE],
+        ["another unit", P.AFTER],
+      ] as const)
+        it(`${width} · closed by ${how} from its foot, ${which} opened: the keyboard is on its name`, async () => {
+          await turn(width);
+          await open();
+          await act(async () => opener()!.focus());
+          expect(document.activeElement, "control: the foot has the keyboard").toBe(opener());
+          await close();
+          await P.frame();
+          expect(P.recordShown(), "control: the record did not close").toBeNull();
+          await P.backTo(`/inventory?record=${next}`);
+          await P.frame();
+          expect(P.recordShown()).toBe(next);
+          expect(document.activeElement?.tagName, "the keyboard is not on the name").toBe("H2");
+          expect(P.slot("record-panel")!.contains(document.activeElement)).toBe(true);
+        });
+
   for (const name of ["sửa căn", "ghi chủ nhà", "soạn căn mới"])
     it(`${name}: the words stay through a turn and back`, async () => {
       await turn(390);
@@ -644,6 +722,9 @@ describe("gone", () => {
     expect(screen.queryByDisplayValue(/7,77/), "words of another person").toBeNull();
     expect(gone()).toBeNull();
     expect(WORKS["sửa căn"]!.box(), "the work of another person is still open").toBeNull();
+    // The unit is theirs to see too: its record is there, read for them, not a blank page.
+    expect(P.recordShown(), "the record did not open again for them").toBe(P.HERE);
+    expect(P.slot("record-panel")!.textContent, "its price is not read").toContain(price());
   });
 
   it("a page nobody is named on draws no such frame", async () => {

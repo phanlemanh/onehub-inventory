@@ -1011,6 +1011,8 @@ export function RecordPanel({
   }, []);
   /** The button of the foot that has the focus, by its slot: the other frame draws the foot anew, and gives it back. */
   const inFoot = useRef<{ record: string | null; slot: string } | null>(null);
+  // A record that closes takes the focused button along with no blur to hear: opened again, it starts at its name.
+  useEffect(() => () => void (inFoot.current = null), [shownKey]);
   const standing = useCallback(
     () =>
       typedIn() ??

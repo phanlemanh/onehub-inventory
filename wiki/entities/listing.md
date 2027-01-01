@@ -193,5 +193,16 @@ Hàng BL-1, 27/12/2026 (`_acceptance/bam-quay-lai-giu-bo-loc/`): Bảng hàng m�
 (`src/modules/listings/ui/addressed-grid.tsx`), nên bấm quay lại thì danh sách, nút lọc và địa chỉ khớp nhau. Sang địa chỉ khác của Bảng
 hàng mà lưới không tự ghi thì lưới mở lại (`src/modules/listings/ui/grid-visit.tsx`); đang gõ dở trong hồ sơ thì hỏi trước.
 
+Hàng NQ-E, 01/01/2027 (`_acceptance/giu-chu-khi-ho-so-dung-lai/`): chữ đang gõ trong hồ sơ không mất khi màn đổi quanh nó.
+
+- Chọn trạng thái lọc ngay trên lưới đang mở, không mở lại lưới (`src/modules/listings/ui/inventory-grid.tsx`): hồ sơ, chữ đang gõ và
+  cách sắp của góc nhìn đã lưu đều còn.
+- Bấm một nơi ở cột thứ hai thì hỏi trước khi bỏ chữ, kể cả khi địa chỉ không đổi (`src/components/candidate/leave-page.ts`).
+- Người khác gỡ căn đang mở: số liệu của căn rời màn, khung ở lại nói lý do và giữ chữ để chép
+  (`src/modules/listings/ui/record-parts/record-gone.tsx`), chỉ khi trang còn cùng người và cùng sàn. Danh bạ và Đã gửi đóng hồ sơ như cũ.
+- Hồ sơ không đổi khung khi một ngăn dưới đáy đang mở; ngăn đóng thì mới đổi (`src/components/candidate/record-panel.tsx`).
+- Ngăn ghi cuộc gọi của điện thoại chỉ nghe phím tắt khi nó là lớp trên cùng: dưới một câu hỏi hay một hộp, phím không đổi kết quả
+  đã chọn (`src/components/candidate/bottom-sheet.tsx`).
+
 Hàng `gia-chua-ro-don-vi`, 27/12/2026 (`_acceptance/gia-chua-ro-don-vi/`): giá có hai cách hiểu không được lưu từ ô nào; hồ sơ căn
 nói máy hiểu giá là bao nhiêu và hỏi lại khi lệch quá 20%.

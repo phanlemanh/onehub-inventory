@@ -8,6 +8,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { NAV, navFor } from "../src/app/(app)/nav";
 import type { GridRow } from "../src/components/candidate/data-region";
 import { TouchTarget } from "../src/components/candidate/touch-target";
+import { filtersWithState } from "../src/components/candidate/state-menu";
 import type { NavSection } from "../src/components/templates/app-shell";
 import { groupedSearch } from "../src/components/templates/app-shell/second-column";
 import { flattenLinks, linkHref, type NavLink } from "../src/components/templates/nav-items";
@@ -20,11 +21,7 @@ import { statusLabel } from "../src/lib/format";
 import type { ListingStandardStatus } from "../src/generated/ontology";
 import { StatusMenu } from "../src/modules/listings/ui/status-menu";
 import { label } from "../src/modules/company-config";
-import {
-  filtersWithStatus,
-  litStatus,
-  type LitStatus,
-} from "../src/modules/listings/ui/status-strip";
+import { litStatus, type LitStatus } from "../src/modules/listings/ui/status-strip";
 import { INVENTORY_FIELDS, InventoryGrid } from "../src/modules/listings/ui";
 import { savedViewLabels } from "../src/app/(app)/saved-view-labels";
 import type { SavedView } from "../src/modules/listings";
@@ -241,10 +238,10 @@ describe("status strip", () => {
       "Listing.listPrice": ">2000000000",
       [STATUS]: ["Hold"],
     };
-    const active = filtersWithStatus(before, "Active");
+    const active = filtersWithState(before, STATUS, "Active");
     expect(active[STATUS]).toEqual(["Active"]);
     assertPlaceKept("Active", before, active);
-    const all = filtersWithStatus(before, null);
+    const all = filtersWithState(before, STATUS, null);
     expect(STATUS in all).toBe(false);
     assertPlaceKept(ALL, before, all);
     expect(litStatus(all)).toBeNull();

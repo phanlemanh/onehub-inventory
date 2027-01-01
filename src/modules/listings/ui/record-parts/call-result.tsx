@@ -13,6 +13,7 @@ import {
   useEffectEvent,
   useId,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
   type ReactNode,
@@ -23,6 +24,7 @@ import {
   BottomSheet,
   BottomSheetBody,
   BottomSheetFoot,
+  isTopBox,
   type BottomSheetReturn,
 } from "@/components/candidate/bottom-sheet";
 import { useLeaveAsk, useRecordLeave } from "@/components/candidate/data-region";
@@ -229,7 +231,8 @@ export function CallResultPanel(props: CallResultPanelProps) {
   const standing = standingPrice(listing, useSyncExternalStore(calls.subscribe, read, read));
   const ids = { price: useId(), closePrice: useId(), closeDate: useId() };
   // `nested`: the question stands inside this panel, with a backdrop of its own above it.
-  const { ask, noteField, dialog, asking } = useLeaveAsk(listing.id, true);
+  const { ask, noteField, dialog } = useLeaveAsk(listing.id, true);
+  const sheetBody = useRef<HTMLDivElement>(null);
 
   const own: CallTyped = {
     price: priceText.trim() === startPrice ? "" : priceText.trim(),
@@ -492,8 +495,7 @@ export function CallResultPanel(props: CallResultPanelProps) {
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      // Under the question the panel's keys are quiet: they would change what the person is asked about.
-      if (asking) return;
+      if (!isTopBox(sheetBody.current)) return;
       if (e.altKey || e.ctrlKey || e.metaKey || isTyping(e.target)) return;
       const key = e.key.toLowerCase();
       const option = keyOption(options, oneRow, key);
@@ -520,6 +522,7 @@ export function CallResultPanel(props: CallResultPanelProps) {
 
   const body = (
     <BottomSheetBody
+      ref={sheetBody}
       data-slot="call-result"
       className="@container gap-4 px-4"
       onFocusCapture={(e) => noteField(e.target)}

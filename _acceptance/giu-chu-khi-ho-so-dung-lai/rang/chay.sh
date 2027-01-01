@@ -38,7 +38,12 @@ case "${1:-}" in
     group phone
     vt tests/giu-chu-dang-go/first-drawing.test.tsx tests/giu-chu-dang-go/table-on-phone.test.tsx tests/ngan-goi-hoi-truoc-khi-bo.test.tsx
     ;;
-  link | gone) group "$1" ;;
+  link) group link ;;
+  gone)
+    group gone
+    # AC-9 on the two other screens of the same table.
+    vt tests/giu-chu-dang-go/other-screens.test.tsx
+    ;;
   browser)
     turn
     web "(status|phone|link) · "
@@ -52,7 +57,7 @@ case "${1:-}" in
       tests/ghi-cuoc-goi*.test.ts* tests/hom-nay-khe-day*.test.ts* tests/loi-vao-ho-so*.test.ts* \
       tests/sua-go-xoa-du-lieu*.test.ts* tests/qua-moc-768*.test.ts* tests/mot-lan-luu/*.test.ts*
     ;;
-  faults) python3 -I _acceptance/giu-chu-khi-ho-so-dung-lai/rang/faults.py "${@:2}" ;;
+  faults) python3 -I -B _acceptance/giu-chu-khi-ho-so-dung-lai/rang/faults.py "${@:2}" ;;
   shots)
     turn
     export NQE_SHOTS="${NQE_SHOTS:-$OUT/anh}"
