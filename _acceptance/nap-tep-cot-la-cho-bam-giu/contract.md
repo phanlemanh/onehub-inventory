@@ -87,6 +87,8 @@ Không đổi quyền hay đường vào của vai nào, không màn mới.
 - Cột tên lạ ghi «33,3 tr», «35,5 tỷ» được đoán là trường số, mà trường số không đọc được «tr», «tỷ»: giữ cột thì không ô nào vào tin, mọi ô nằm ở mục «Cần người». Bản đang chạy cũng vậy.
 - Ba dạng ô trước hàng này ra trường số, nay ra trường chữ: số lẻ từ 16 chữ số kèm «tr» hay «tỷ» (trước đó không ghi được ô nào), số lẻ dài hơn một số giữ được (trước đó mất chữ số cuối), và `1.9000000000000000`.
 - Tệp rộng hơn 200 cột ghi như thường nhưng không được nhớ: lần sau người nạp trả lời lại.
+- Số máy viết lẫn chữ («O9OO OOO O12», «0900 000 0l2»), viết hẳn bằng chữ, chen ký tự vô hình tiếng Hàn hay chữ nước ngoài trông như gạch, và email viết «mau(at)example.com», «mau @ example.com» hay có dấu chấm kiểu Hán thì máy không nhận ra. AC-10: ở cột trùng tên trường cũ, ô ấy tự vào, không hỏi. AC-3 và AC-11: ở cột mới, cột vẫn chờ người bấm, nhưng có thể nằm trong nút giữ cả nhóm, và ô ấy có thể thành lựa chọn khi được giữ. Bản đang chạy cũng vậy. Chủ kho nhận hạn chế này lúc 14:56:26 ngày 1/1/2027; chữa ở hàng riêng.
+- Email viết với «＠» hay «﹫»: cột trùng tên trường cũ vẫn hỏi riêng, nhưng ở cột mới nó nằm trong nút giữ cả nhóm, và có thể thành lựa chọn khi được giữ. Cùng hàng riêng ấy chữa.
 
 ## Lời hứa cũ được đổi (chủ kho duyệt ở câu 4 và câu 5)
 
