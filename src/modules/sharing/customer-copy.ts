@@ -5,9 +5,17 @@ import type { Listing } from "@/generated/ontology";
 import type { CatalogAttributes } from "@/modules/listings";
 
 import { notSendableWhy } from "./pick";
-import { publicUnit, publicUnitText, type PublicWords } from "./public-unit";
+import { publicParts, publicUnitText, type PublicUnitField, type PublicWords } from "./public-unit";
 
-export type CustomerCopy = { id: string; copyText: string };
+/**
+ * `heldBack`: the fields left out of the text since they carry a way to reach somebody, for the sender to be told. Names
+ * of fields alone, never what stood in them, and absent when nothing was left out.
+ */
+export type CustomerCopy = {
+  id: string;
+  copyText: string;
+  heldBack?: readonly PublicUnitField[];
+};
 
 /**
  * The public text of each unit that may go, in the order given. `catalog` holds, by listing id, what the catalog says
@@ -18,10 +26,18 @@ export function customerCopies(
   words: PublicWords,
   catalog: Readonly<Record<string, CatalogAttributes>> = {},
 ): CustomerCopy[] {
+  const leftOut = new Map<Listing, { heldBack: readonly PublicUnitField[] }>();
+  // Each unit is read once: what was left out of it is noted as its public part is taken.
+  const publicUnit = (l: Listing, own: CatalogAttributes | undefined) => {
+    const { unit, heldBack } = publicParts(l, own);
+    if (heldBack.length > 0) leftOut.set(l, { heldBack });
+    return unit;
+  };
   return listings
     .filter((l) => notSendableWhy(l) === null)
     .map((l) => ({
       id: l.id,
       copyText: publicUnitText(publicUnit(l, catalog[l.id]), words),
+      ...leftOut.get(l),
     }));
 }

@@ -56,6 +56,9 @@ Ba loại con (hàng DT-4): `Apartment` (căn hộ, `Condominium`), `LowRise` (t
 Residence`) và `Land` (đất nền, `Unimproved Land`). Mỗi loại khai luật trên `propertySubType` và danh sách trường
 (`fields`) một lần trong mô hình; sàn không tự viết bộ trường (ADR-0018).
 
+Chữ dựng cho khách không mang số điện thoại, dãy từ 9 chữ số hay email (luật `no-contact-in-customer-text`,
+[0117](../decisions/0117-chu-gui-khach-hoi-luat-nhan-so.md)): ô có một thứ ấy bị bỏ cả ô khỏi chữ, giá trị lưu không đổi.
+
 ## Where in the code
 
 `src/modules/catalog/`, bảng `catalog_units` (`db/migrations/007_danh_muc_nhu_invest.sql`; bốn cột thấp tầng ở
@@ -72,4 +75,5 @@ thấp tầng và luật ghép loại thấp tầng với loại nhà RESO, cùn
 11/12); lần nạp danh mục điền chúng ở NT-G. Hàng DT-4 (18/12/2026): thêm đất, đường, số nhà, khái niệm địa chỉ
 và ba loại con kèm bộ trường, cùng mười cột không bắt buộc của chúng trong `catalog_units`. Hàng BH-2 (19/12/2026): ghi hai luật
 mã căn `unit-code-shown` và `unit-code-finds`; thêm chỉ mục mã riêng theo căn (`db/migrations/060_chi_muc_ma_rieng_theo_can.sql`). Hàng DT-9 (22/12/2026):
-căn thấp tầng và đất được trống dãy, luật `unit-without-row`.
+căn thấp tầng và đất được trống dãy, luật `unit-without-row`. Hàng chep-1-o-gui-khach (01/01/2027): thêm luật
+`no-contact-in-customer-text`.

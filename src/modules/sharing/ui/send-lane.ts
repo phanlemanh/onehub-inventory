@@ -4,8 +4,18 @@
 // Both lanes speak of one draft: the units in the order ticked and the person's words, held by the drawer.
 import { createContext, use, type ReactNode } from "react";
 
-/** One unit as the drawer holds it: `copyText` is the text of the redaction rule, the only one a customer gets. */
-export type DraftUnit = { id: string; code: string; copyText: string };
+import type { PublicUnitField } from "../public-unit";
+
+/**
+ * One unit as the drawer holds it: `copyText` is the text of the redaction rule, the only one a customer gets. `heldBack`: the
+ * fields that rule left out, by name; the lane tells the sender.
+ */
+export type DraftUnit = {
+  id: string;
+  code: string;
+  copyText: string;
+  heldBack?: readonly PublicUnitField[] | undefined;
+};
 export type SendDraft = {
   /**
    * Another number each time the drawer comes up, also by the browser's own way forward. A lane is drawn afresh on every change of
@@ -26,8 +36,8 @@ export type SendDraft = {
   /** The field of the words, with everything it says of them: drawn once, by the drawer. */
   wordsField: ReactNode;
   drop: (id: string) => void;
-  /** The server has a newer text of this unit. */
-  replaceText: (id: string, copyText: string) => void;
+  /** The server has a newer text of this unit, with the fields left out of that one. */
+  replaceText: (id: string, copyText: string, heldBack?: readonly PublicUnitField[]) => void;
   toCopy: () => void;
 };
 export type SendLane = {
