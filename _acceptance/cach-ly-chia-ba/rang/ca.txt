@@ -1,0 +1,20 @@
+applies each migration twice (E4) 2 × N for the runner, and still 2 × N with one more break file
+applies each migration twice (E4) red direction: a runner of before this row goes past 2 × N
+a migration that fails (E7) no template is made, every break case says why, and no database gets the migrations again
+a migration that fails (E7) red direction: a runner that clones whatever the migrations did makes a template
+a killed run (plan, Review Focus 4) stopped when its template has just been made, it leaves no database behind
+template differs (E5) a clone equals a database with the real migrations; each of the 24 differences is named, exactly
+template differs (E5) red direction: «hàm thành đặc quyền» is seen by one property only
+template differs (E5) red direction: «đổi thân hàm» is seen by one property only
+template differs (E5) red direction: «đổi lệnh của chính sách» is seen by one property only
+template differs (E5) red direction: «đổi tuỳ chọn của bảng» is seen by one property only
+template differs (E5) every kind of object the runner lists has at least one difference above
+template differs (E5) a database that cannot be read is not «the same»
+template differs (E5) a run whose template or whose real build is off by one thing stops before the first break database
+database level (E6) a setting or grant on the database, which a clone does not carry, stops the run and is named
+database level (E6) roles of the cluster, on a Postgres of its own two makers of a missing shared role: the second dies; with the roles there both pass
+database level (E6) roles of the cluster, on a Postgres of its own a role anon made between the two builds is no difference, nor is a list its revoke writes out
+database level (E6) roles of the cluster, on a Postgres of its own a member another test gives a role is no change of that role; its own attribute is
+database level (E6) roles of the cluster, on a Postgres of its own a break file that leaves a role changed the break files as they are leave every role as it was
+database level (E6) roles of the cluster, on a Postgres of its own a break file that leaves a role changed the role is named
+database level (E6) roles of the cluster, on a Postgres of its own a break file that leaves a role changed red direction: without the second look nothing says so
