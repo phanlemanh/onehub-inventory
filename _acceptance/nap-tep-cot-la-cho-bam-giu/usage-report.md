@@ -44,3 +44,33 @@ wall: 4918s
 - **claude-haiku-5-5**: 14 agent · 72 calls · out 64,279 · in 144 · cache_read 3,642,994 · cache_create 749,390
 - **claude-opus-5-6**: 3 agent · 27 calls · out 50,235 · in 64 · cache_read 3,786,857 · cache_create 713,184
 - **claude-sonnet-5-6**: 5 agent · 19 calls · out 45,343 · in 38 · cache_read 1,546,525 · cache_create 500,122
+### S4 round 5, run again — wf_010dcbd1-78f (10 agent, 67,337 out-tok)
+
+| label | model | calls | out | in | cache_read | s |
+|---|---|--:|--:|--:|--:|--:|
+| machine:DATABASE_URL= make e2e | claude-haiku-5-5 | 33 | 35,000 | 66 | 2,377,582 | 3288 |
+| synthesize:report | claude-sonnet-5-6 | 5 | 12,895 | 10 | 341,321 | 79 |
+| ui:E17 | claude-sonnet-5-6 | 6 | 9,448 | 12 | 777,108 | 66 |
+| review:bugs | claude-opus-5-6 | 7 | 3,584 | 14 | 471,378 | 49 |
+| review:conventions | claude-opus-5-6 | 3 | 1,654 | 6 | 96,869 | 22 |
+| review:measurement | claude-opus-5-6 | 3 | 1,243 | 6 | 101,952 | 19 |
+| chep-anh:ui | claude-haiku-5-5 | 2 | 1,226 | 4 | 37,873 | 8 |
+| machine:npm run build | claude-haiku-5-5 | 2 | 1,185 | 4 | 42,427 | 29 |
+| machine:make check | claude-haiku-5-5 | 2 | 608 | 4 | 0 | 551 |
+| capture:provenance | claude-sonnet-5-6 | 2 | 494 | 4 | 37,879 | 8 |
+
+
+wall: 3964s
+
+| vai tro | agents | out | cache_read | wall s | bat dau | ket thuc |
+|---|--:|--:|--:|--:|---|---|
+| machine | 3 | 36,793 | 2,420,009 | 3869 | 18:25:58 | 19:30:26 |
+| ui | 1 | 9,448 | 777,108 | 66 | 18:25:58 | 18:27:04 |
+| review | 3 | 6,481 | 670,199 | 51 | 18:25:58 | 18:26:49 |
+| chep-anh | 1 | 1,226 | 37,873 | 8 | 19:30:26 | 19:30:34 |
+| capture | 1 | 494 | 37,879 | 8 | 19:30:35 | 19:30:42 |
+| synthesize | 1 | 12,895 | 341,321 | 79 | 19:30:42 | 19:32:01 |
+
+- **claude-haiku-5-5**: 4 agent · 39 calls · out 38,019 · in 78 · cache_read 2,457,882 · cache_create 285,629
+- **claude-sonnet-5-6**: 3 agent · 13 calls · out 22,837 · in 26 · cache_read 1,156,308 · cache_create 345,176
+- **claude-opus-5-6**: 3 agent · 13 calls · out 6,481 · in 26 · cache_read 670,199 · cache_create 221,310

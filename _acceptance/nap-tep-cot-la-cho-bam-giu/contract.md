@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [api, ui]
 screens: [nhap-tep]
-status: implemented
+status: verified
 design_doc: _acceptance/nap-tep-cot-la-cho-bam-giu/design.md
 approved_by: phanlemanh@gmail.com
 approved_at: 2026-12-31T10:10:43Z
