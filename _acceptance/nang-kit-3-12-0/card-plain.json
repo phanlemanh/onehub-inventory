@@ -76,7 +76,7 @@
       "p": "Không gộp khi chưa có chữ ký kèm lời gộp của anh."
     }
   ],
-  "scope_plain": "Sáu việc để ngoài lần nâng này:",
+  "scope_plain": "Để ngoài lần nâng này: nâng bản cài trên từng máy (làm sau chữ ký, trước khi gộp) · bật thêm tuỳ chọn của bản mới · sửa luật quản trị, gói đợt hay hồ sơ đã ký · luật giữ khuôn cho trang bảng và trang danh sách (hàng NQ-D) · sửa lỗi của chính hai bộ công cụ · gộp khi chưa có chữ ký kèm lời gộp của anh.",
   "gap_probe_plain": [
     {
       "i": 0,

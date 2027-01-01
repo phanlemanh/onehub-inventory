@@ -8,7 +8,7 @@ verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: 9b2497ae47552931da42b0b848d2a948b502b376
-human_signoff:
+human_signoff: Manh Phan 2027-01-01
 ---
 
 # Evidence Report: nang-kit-3-12-0
