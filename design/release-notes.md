@@ -2,6 +2,16 @@
 
 What changed in this repository's design system, newest first.
 
+## 2027-01-01: rules changed: `decision:focus-follows-the-reopened-grid`
+
+<!-- design-assembly: rule -->
+
+- changed: the note of `decision:focus-follows-the-reopened-grid` says that a status pick now filters the grid that is open, so the button that keeps the keyboard is the same one; the rule itself, its source and its check stay
+- why: row NQ-E: a pick that drew the grid anew threw away the words being typed in an open record
+- answered by: Manh Phan, 2027-01-01, at the scope gate of giu-chu-khi-ho-so-dung-lai: «Duyệt như khuyên», that a picked status keeps the record and the words; the wording of the note is a machine's and no person has confirmed it
+- screens to bring over: none; the inventory is brought over in the same row
+- files: design/decisions.yaml
+
 ## 2026-12-31: upgraded to design-assembly 0.145.0
 
 <!-- design-assembly: upgrade 0.142.0 -> 0.145.0 -->

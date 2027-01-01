@@ -11,6 +11,7 @@ import { Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle } from "@/com
 import { cn } from "@/lib/utils";
 
 import { useInDialog } from "./form-dialog";
+import { useHoldsRecordFrame } from "./record-panel";
 
 /** Where the focus goes when the sheet closes: an element, or false to leave it where it is (a dialog opens next). */
 export type BottomSheetReturn = () => HTMLElement | null | false;
@@ -31,6 +32,7 @@ export function BottomSheet({ open, onClose, title, children, returnFocus }: Bot
   // nothing would take the tap outside. It draws the kit's dialog backdrop anyway (the
   // kit's Sheet keeps its own unexported, and both sit on the same Base UI dialog), as FormDialog does (row 3g).
   const nested = useInDialog();
+  useHoldsRecordFrame(open);
   return (
     <Sheet open={open} onOpenChange={(next) => (next ? undefined : onClose())}>
       {nested ? (
@@ -50,6 +52,17 @@ export function BottomSheet({ open, onClose, title, children, returnFocus }: Bot
       </SheetContent>
     </Sheet>
   );
+}
+
+const OPEN_BOX = ':is([role="dialog"], [role="alertdialog"])[data-open]';
+
+/**
+ * Whether the box `inside` stands in is the one opened last. A sheet that hears keys from the whole page acts on them only
+ * then: under a question, whoever asks it, they would change what the person is asked about (row NQ-E).
+ */
+export function isTopBox(inside: Element | null): boolean {
+  const last = [...document.querySelectorAll(OPEN_BOX)].at(-1);
+  return inside !== null && inside.closest(OPEN_BOX) === last;
 }
 
 /**
