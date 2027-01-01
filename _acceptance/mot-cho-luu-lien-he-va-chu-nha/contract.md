@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
 screens: []
-status: verified
+status: signed-off
 design_doc: _acceptance/mot-cho-luu-lien-he-va-chu-nha/design.md
 approved_by: Manh Phan
 approved_at: 2026-12-31
@@ -96,3 +96,12 @@ Không đổi quyền hay đường vào của vai nào. Ai ghi, sửa chủ nh�
 - Ngoài-6 (máy định tuyến 2027-01-01, đề xuất S4 known-limits): Hiện chưa thấy người dùng bị ảnh hưởng, nhưng nếu sau này bấm Esc ở ô lời chào Zalo làm đóng ô chủ nhà thì phép kiểm tự động không phát hiện. — `tests/mot-cho-luu/owner.test.tsx`
 - Ngoài-7 (máy định tuyến 2027-01-01, đề xuất S4 known-limits): Trên điện thoại, nếu sau này hai nút «Thôi» và «Lưu» bị tách hàng hay bị cắt mép thì phép kiểm tự động vẫn báo đạt. — `tests/e2e/mot-cho-luu.spec.ts`
 - Ngoài-8 (máy định tuyến 2027-01-01, đề xuất S4 known-limits): Phím lưu nhanh ở ô chọn loại liên hệ và ô người phụ trách chưa được thử tự động; nếu không chạy, người dùng vẫn lưu được bằng nút. — `tests/mot-cho-luu/contacts.test.tsx`
+- Known limits — chọn ở Cổng Bằng chứng 2027-01-02:
+  - Ngoài-1: Lúc ghi chủ nhà mới, có khi ô ghi trống tự mở lại ngay sau khi đóng, như bản trước hàng này. Đã bấm thử thật.
+  - Ngoài-2: Lúc sửa chủ nhà, có khi menu của chủ nhà tự mở và số điện thoại hiện ra ngoài ý. Mới có từ hàng này. Chữ đã lưu không mất, không lưu hai lần, không gỡ chủ nhà. Đã bấm thử thật.
+  - Ngoài-3: Chưa có phép kiểm bấm Esc ở ô lời chào Zalo thì ô chủ nhà vẫn ở lại.
+  - Ngoài-4: Máy không so dòng giải thích của ca cũ bị đổi với bảng chủ kho đã duyệt.
+  - Ngoài-5: Vài cặp phím và nút lúc lưu lỗi, lúc người khác vừa sửa và lúc mất quyền chưa được kiểm.
+  - Ngoài-6: Cùng chỗ hở với Ngoài-3, do người soát khác nêu.
+  - Ngoài-7: Trên điện thoại, máy chưa đo hai nút có bị cắt mép hay tách hàng không.
+  - Ngoài-8: Phím lưu nhanh chưa được kiểm ở ô loại liên hệ và ô người phụ trách.
