@@ -41,8 +41,8 @@ case "${1:-}" in
   link) group link ;;
   gone)
     group gone
-    # AC-9 on the two other screens of the same table.
-    vt tests/giu-chu-dang-go/other-screens.test.tsx
+    # The page inside the real frame, then AC-9 on the two other screens of the same table.
+    vt tests/giu-chu-dang-go/in-frame.test.tsx tests/giu-chu-dang-go/other-screens.test.tsx
     ;;
   browser)
     turn

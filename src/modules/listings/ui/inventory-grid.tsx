@@ -231,7 +231,7 @@ export function InventoryGrid({
   /**
    * Row NQ-E: the person and the brokerage the page was read for, as one mark; empty when it names none. What was typed
    * in a unit somebody took off is shown again only while the page is still the same person's: with another mark the
-   * grid is drawn anew, and with none it keeps nothing.
+   * grid is drawn anew. With none the session could not be read just then: the grid stays, and a unit gone leaves no words.
    */
   owner?: string;
 }) {
@@ -264,6 +264,10 @@ export function InventoryGrid({
     setGivenState(state);
     setCurrent(state);
   }
+  // Row NQ-E: whom the grid is drawn for. A reading that names nobody is not another person, so the last one named stands.
+  const [drawn, setDrawn] = useState({ owner, times: 0 });
+  if (owner !== "" && owner !== drawn.owner)
+    setDrawn({ owner, times: drawn.owner === "" ? drawn.times : drawn.times + 1 });
   const [realDoor] = useState(() => (live && !door ? httpSaveDoor() : undefined));
   // Row 15: the record's photos come from /api/v1 when live, from the sample photos on the sample company.
   const [photoSource] = useState(() => (live ? null : samplePhotoSource()));
@@ -697,7 +701,7 @@ export function InventoryGrid({
           {edit.dialogs}
           <DataRegion
             // Pressing the open entry of the second column again opens it afresh, its unsaved changes dropped.
-            key={`${viewHere ?? ""}:${place.reopened}:${geo.picked}:${judged}:${owner}`}
+            key={`${viewHere ?? ""}:${place.reopened}:${geo.picked}:${judged}:${drawn.times}`}
             title={title}
             // Hỏi-8 of row VP10-3 (AC-6): the unit code column stays pinned; its header only sorts.
             lockFirstColumn

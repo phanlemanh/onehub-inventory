@@ -14,6 +14,7 @@ spec.loader.exec_module(machine)
 L, C = "src/modules/listings/ui/", "src/components/candidate/"
 GRID, REGION, FOOT = L + "inventory-grid.tsx", C + "data-region.tsx", L + "record-parts/call-footer.tsx"
 PAGE = "tests/giu-chu-dang-go/page.test.tsx"
+FRAME = "tests/giu-chu-dang-go/in-frame.test.tsx"
 LOST, GONE, THEIRS = "typed words lost", "words gone with the unit", "words of another person"
 
 machine.FAULTS = [
@@ -78,8 +79,17 @@ machine.FAULTS = [
     ("the words of the phone's quick price are not declared",
      [(L + "record-parts/quick-edit.tsx", "  useRecordLeave(leaveWords);\n", "  void useRecordLeave;\n")],
      PAGE, "gone > a phone's quick price", GONE),
-    ("the grid is not drawn anew for another person", [(GRID, ":${judged}:${owner}`", ":${judged}`")],
+    ("the grid is not drawn anew for another person", [(GRID, ":${judged}:${drawn.times}`", ":${judged}`")],
      PAGE, "gone > another brokerage", THEIRS),
+    ("a session that could not be read counts as another person", [(GRID, 'owner !== "" && owner !== drawn.owner', "owner !== drawn.owner")],
+     PAGE, "gone > the session alone could not be read, then well: the words", LOST),
+    ("in the real frame, a page that could not tell who is there counts as another person",
+     [(GRID, 'owner !== "" && owner !== drawn.owner', "owner !== drawn.owner")],
+     FRAME, "in the frame > this row", LOST),
+    ("the grid is keyed on the mark itself again", [(GRID, ":${judged}:${drawn.times}`", ":${judged}:${owner}`")],
+     PAGE, "gone > nothing could be read, then well: the list", "drawn anew by that reading"),
+    ("the first person named after none counts as another", [(GRID, 'drawn.owner === "" ? drawn.times : ', "")],
+     PAGE, "gone > the session could not be read as the page opened", "drawn anew"),
     ("a page nobody is named on keeps words", [(GRID, '(owner === "" ? {} : { gone: goneView })', "{ gone: goneView }")],
      PAGE, "gone > a page nobody is named on", THEIRS),
     ("the corner says it once more", [(GRID, "    if (document.querySelector(GONE)) return;\n", "    void GONE;\n")],

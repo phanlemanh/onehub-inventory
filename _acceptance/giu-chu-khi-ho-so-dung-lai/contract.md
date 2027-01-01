@@ -128,4 +128,7 @@ giữ chữ vai ấy đang gõ.
   đo coi thước đã đổi giữa lượt. Nội dung thước không đổi. Lượt 2 chấm lại trọn; bản biên dịch được tạo sẵn trước khi chụp thước.
 - Sau lượt chấm 1, trước lượt 2: ngăn ghi cuộc gọi chỉ nghe phím tắt khi không hộp nào đè lên nó, và mở lại một căn thì bàn phím luôn vào tên căn.
   Cả hai là lỗi của chính hàng này, không đổi câu nào đã duyệt.
+- Lượt chấm 2 dừng 20:18 ngày 1/1/2027, không có kết luận; nhận xét và bảng cả lớp «vùng dựng lại khi không đáng» ở `luot-2-va-bang-dung-lai.md`. Bảng
+  hàng nay chỉ dựng lại khi đọc ra một người hay một sàn khác có tên; dấu trống thì giữ người có tên gần nhất. Đúng lời AC-9, không đổi câu nào.
+- Giới hạn, có từ trước hàng này và giữ nguyên: khi máy chủ tạm không đọc được phiên đăng nhập, chữ đang gõ vẫn có thể mất. Việc ấy chuyển cho hàng NQ-I.
 - Giới hạn của đường đo: các ca trình duyệt chạy bằng Chromium trên dữ liệu mẫu.

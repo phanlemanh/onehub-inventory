@@ -364,17 +364,27 @@ const readByItself = (page: Page) =>
     ),
   );
 
+/** Today with its name and nothing under it, as it has for anybody signed out. */
+const todayAlone = (page: Page) =>
+  page
+    .locator("main")
+    .filter({ hasText: new RegExp(`${label("Today")}\\s*$`) })
+    .getByRole("heading", { level: 1, name: label("Today"), exact: true });
 /**
- * What a person locked out of the company is shown in place of the page: the sign-in page says why; Today keeps its name and
- * nothing under it, as it has for anybody signed out. Without this, a blank or broken page would pass.
+ * How a person comes to see nothing any more, and what takes the place of the page: on the inventory the sign-in page, which
+ * tells a person locked out why. Without the second part a blank or broken page would pass.
  */
-const tookItsPlace = {
-  inventory: (page: Page) => page.getByText(LOGIN_COPY.noCompanySession, { exact: true }),
-  today: (page: Page) =>
-    page
-      .locator("main")
-      .filter({ hasText: new RegExp(`${label("Today")}\\s*$`) })
-      .getByRole("heading", { level: 1, name: label("Today"), exact: true }),
+const ENDS = {
+  "locked out": {
+    sql: "update company_members set locked_at = now(), locked_by = $1 where user_id = $1",
+    inventory: (page: Page) => page.getByText(LOGIN_COPY.noCompanySession, { exact: true }),
+    today: todayAlone,
+  },
+  "the session over": {
+    sql: "update identity.sessions set expires_at = now() - interval '1 second' where user_id = $1",
+    inventory: (page: Page) => page.getByLabel(LOGIN_COPY.emailLabel),
+    today: todayAlone,
+  },
 };
 
 for (const where of ["inventory", "today"] as const) {
@@ -410,27 +420,27 @@ for (const where of ["inventory", "today"] as const) {
     });
 
   // Row NQ-I changes what this case asks of the words (its last line but one); the unit's data must leave all the same.
-  test(`people · ${where} · the person may see nothing any more`, async ({ browser }, info) => {
-    const { w, context, page } = await scene(browser, info, `mq-${where}`);
-    const unit = await calling(page, w, where);
-    await rows(
-      "update company_members set locked_at = now(), locked_by = $2 where company_id = $1 and user_id = $2",
-      [w.companyId, w.people.ListAgent!.userId],
-    );
-    // Whoever is locked out is told the session is over, and is offered no reading: the page comes to one by itself.
-    await expect((await refused(page)).getByRole("button")).toHaveCount(0);
-    await readByItself(page);
-    await expect(record(page), "unit still on the page: its record").toHaveCount(0);
-    await expect(tookItsPlace[where](page), "nothing took the place of the page").toBeVisible();
-    await expect(page.locator("body"), "unit still on the page: its code").not.toContainText(
-      unit.code,
-    );
-    await expect(page.locator("body"), "unit still on the page: its price").not.toContainText(
-      unit.price,
-    );
-    await expect(page.locator("textarea"), "unit still on the page: the words").toHaveCount(0);
-    await context.close();
-  });
+  for (const [how, end] of Object.entries(ENDS))
+    test(`people · ${where} · the person may see nothing any more · ${how}`, async ({
+      browser,
+    }, info) => {
+      const { w, context, page } = await scene(browser, info, `mq-${where}-${how[0]}`);
+      const unit = await calling(page, w, where);
+      await rows(end.sql, [w.people.ListAgent!.userId]);
+      // Either is told that the session is over, and is offered no reading: the page comes to one by itself.
+      await expect((await refused(page)).getByRole("button")).toHaveCount(0);
+      await readByItself(page);
+      await expect(record(page), "unit still on the page: its record").toHaveCount(0);
+      await expect(end[where](page), "nothing took the place of the page").toBeVisible();
+      await expect(page.locator("body"), "unit still on the page: its code").not.toContainText(
+        unit.code,
+      );
+      await expect(page.locator("body"), "unit still on the page: its price").not.toContainText(
+        unit.price,
+      );
+      await expect(page.locator("textarea"), "unit still on the page: the words").toHaveCount(0);
+      await context.close();
+    });
 }
 
 /**

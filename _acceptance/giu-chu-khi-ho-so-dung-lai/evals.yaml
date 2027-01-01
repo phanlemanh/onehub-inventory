@@ -15,7 +15,7 @@ evals:
     executor: test
     cmd: bash _acceptance/giu-chu-khi-ho-so-dung-lai/rang/chay.sh phone
     paths: ["src/modules/listings/ui/**", src/components/candidate/bottom-sheet.tsx, src/components/candidate/record-panel.tsx, src/components/candidate/data-region.tsx, "tests/giu-chu-dang-go/**", tests/qua-moc-768.test.tsx, tests/ngan-goi-hoi-truoc-khi-bo.test.tsx]
-    expected: "exit 0; bề rộng qua mốc 768 rồi về: ngăn gọi còn mở, giá vừa gõ còn, lưu sau khi xoay đi đúng căn và đúng một lần; đóng hồ sơ rồi mở căn khác thì không ngăn nào tự mở; đang xem lần chào cũ thì ngăn vẫn ghi cho lần chào của dòng. Bảy phím tắt của ngăn × ba hộp đè lên nó (câu hỏi của ngăn, câu hỏi của hồ sơ khi bấm quay lại, hộp của trang): kết quả và giá đã gõ nguyên; hộp đóng thì phím chạy lại. Đóng hồ sơ bằng ba cách khi bàn phím ở chân hồ sơ, mở lại căn ấy hay căn khác, ở 390 và 1440: bàn phím vào tên căn. Chiều đỏ: «call sheet closed on rotation», «changed the call under the box», «the keyboard is not on the name»"
+    expected: "exit 0; bề rộng qua mốc 768 rồi về: ngăn gọi còn mở, giá vừa gõ còn, lưu sau khi xoay đi đúng căn và đúng một lần; đóng hồ sơ rồi mở căn khác thì không ngăn nào tự mở; đang xem lần chào cũ thì ngăn vẫn ghi cho lần chào của dòng. Phím tắt của ngăn × ba hộp đè lên nó (câu hỏi của ngăn, câu hỏi của hồ sơ khi bấm quay lại, hộp của trang) × ba trạng thái đầu: kết quả và giá đã gõ nguyên; hộp đóng thì từng phím ấy chạy lại. Đóng hồ sơ bằng ba cách khi bàn phím ở chân hồ sơ, mở lại căn ấy hay căn khác, ở 390 và 1440: bàn phím vào tên căn. Chiều đỏ: «call sheet closed on rotation», «changed the call under the box», «the keyboard is not on the name»"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E3
@@ -32,7 +32,7 @@ evals:
     executor: test
     cmd: bash _acceptance/giu-chu-khi-ho-so-dung-lai/rang/chay.sh gone
     paths: ["src/modules/listings/ui/**", src/components/candidate/data-region.tsx, "src/app/(app)/inventory/page.tsx", "tests/giu-chu-dang-go/**"]
-    expected: "exit 0; màn đọc lại không còn căn đang mở: khung nói lý do, chữ nằm lại, không còn giá hay mã chủ nhà của căn, không lời nhắn thứ hai; hai ngăn trượt của điện thoại cũng vậy. Đổi dấu người hoặc sàn cùng lúc, hay không có dấu: không khung, không chữ; người khác cùng sàn mà căn còn: hồ sơ mở lại với giá của căn, không chữ của người trước. Tự gỡ, liên kết cũ, đọc hỏng ở Bảng hàng; dòng rời danh sách, liên kết cũ, đọc hỏng ở Danh bạ và Đã gửi (dòng rời Danh bạ vì chính người ấy xoá, rời Đã gửi vì đọc lại): như trước, không khung nào. Chiều đỏ: «words gone with the unit» và «words of another person»"
+    expected: "exit 0; màn đọc lại không còn căn đang mở: khung nói lý do, chữ nằm lại, không còn giá hay mã chủ nhà của căn, không lời nhắn thứ hai; hai ngăn trượt của điện thoại cũng vậy. Đổi dấu người hoặc sàn cùng lúc, hay không có dấu: không khung, không chữ; người khác cùng sàn mà căn còn: hồ sơ mở lại với giá của căn, không chữ của người trước. Năm kiểu đọc lại (như cũ, không đọc được căn, không đọc được gì, chỉ không đọc được người, đổi vai) × danh sách và góc nhìn giữ nguyên, chữ giữ khi căn còn đọc được, rồi là người khác hay sàn khác thì không còn chữ; mất quyền xem thì màn «không có quyền». Mười hai ca vẽ trang trong khung thật của các màn đã đăng nhập (`in-frame.test.tsx`): mọi ca xanh cả trên mốc so, tức không ô nào tệ hơn trước hàng này. Tự gỡ, liên kết cũ, đọc hỏng ở Bảng hàng; dòng rời danh sách, liên kết cũ, đọc hỏng ở Danh bạ và Đã gửi (dòng rời Danh bạ vì chính người ấy xoá, rời Đã gửi vì đọc lại): như trước, không khung nào. Chiều đỏ: «words gone with the unit», «words of another person» và «drawn anew by that reading»"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E5
@@ -52,7 +52,7 @@ evals:
     cmd: bash _acceptance/giu-chu-khi-ho-so-dung-lai/rang/chay.sh people
     long_running: 30
     paths: ["src/app/(app)/inventory/**", "src/app/(app)/page.tsx", "src/modules/listings/**", src/components/candidate/data-region.tsx, tests/e2e-db/giu-chu-dang-go.spec.ts]
-    expected: "exit 0; hai người thật trên cơ sở dữ liệu thật: người kia gỡ căn đang mở, người này lưu rồi màn đọc lại, ở 1440 và 1024; bị khoá khỏi sàn khi đang gõ, ở Bảng hàng và Hôm nay, rồi màn tự đọc lại: Bảng hàng nhường chỗ cho màn đăng nhập nói tài khoản không còn thuộc sàn nào, Hôm nay còn tên màn và không gì khác; đổi sàn ở thẻ khác, đi tiếp bằng hai đường: bấm lưu thì hộp «Việc vừa bấm chưa được làm» hiện và tải lại trang, hoặc màn tự đọc lại; tự gỡ từ «…». Đối chứng: trước khi đọc lại, giá và mã căn có trên màn. Chiều đỏ: «words gone with the unit»; còn giá hay mã căn sau khi mất quyền là «unit still on the page»"
+    expected: "exit 0; hai người thật trên cơ sở dữ liệu thật: người kia gỡ căn đang mở, người này lưu rồi màn đọc lại, ở 1440 và 1024; bị khoá khỏi sàn hoặc hết phiên khi đang gõ, ở Bảng hàng và Hôm nay, rồi màn tự đọc lại: Bảng hàng nhường chỗ cho màn đăng nhập (bị khoá thì nói tài khoản không còn thuộc sàn nào), Hôm nay còn tên màn và không gì khác; đổi sàn ở thẻ khác, đi tiếp bằng hai đường: bấm lưu thì hộp «Việc vừa bấm chưa được làm» hiện và tải lại trang, hoặc màn tự đọc lại; tự gỡ từ «…». Đối chứng: trước khi đọc lại, giá và mã căn có trên màn. Chiều đỏ: «words gone with the unit»; còn giá hay mã căn sau khi mất quyền là «unit still on the page»"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E7
@@ -73,7 +73,7 @@ evals:
     chay_rieng: true
     long_running: 20
     paths: ["_acceptance/giu-chu-khi-ho-so-dung-lai/rang/**", "src/modules/listings/ui/**", src/components/candidate/data-region.tsx, src/components/candidate/leave-page.ts, src/components/templates/app-shell/second-column.tsx, "tests/giu-chu-dang-go/**", src/components/candidate/record-panel.tsx, src/components/candidate/bottom-sheet.tsx]
-    expected: "exit 0; phá trong bản sao của cây, không chạm cây thật. Mỗi dòng phá: bài xanh trước khi phá, phá xong đúng bài ấy đỏ với thông điệp ghim. Ít nhất: trạng thái lại đổi khoá; để lại phần kéo tiêu điểm cũ; ngăn gọi trở lại chân hồ sơ; không xoá ngăn khi hồ sơ đóng; mục cột trái không khai; phép hỏi bỏ qua lời khai; vùng đóng khi căn rời dữ liệu; hai ngăn trượt không khai chữ; lời nhắn thứ hai ở góc; khung không xét dấu người và sàn. Một dòng phá mà bài vẫn xanh là exit 1"
+    expected: "exit 0; phá trong bản sao của cây, không chạm cây thật. Mỗi dòng phá: bài xanh trước khi phá, phá xong đúng bài ấy đỏ với thông điệp ghim. Ít nhất: trạng thái lại đổi khoá; để lại phần kéo tiêu điểm cũ; ngăn gọi trở lại chân hồ sơ; không xoá ngăn khi hồ sơ đóng; mục cột trái không khai; phép hỏi bỏ qua lời khai; vùng đóng khi căn rời dữ liệu; hai ngăn trượt không khai chữ; lời nhắn thứ hai ở góc; khung không xét dấu người và sàn; dấu trống tính là người khác. Một dòng phá mà bài vẫn xanh là exit 1"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E9

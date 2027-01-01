@@ -29,6 +29,8 @@ const site = vi.hoisted(() => ({
   /** Who the page is read for: undefined for a session that names neither a person nor a brokerage. */
   who: { user: "user-1", company: "company-1" } as { user: string; company: string } | null,
   unreadable: false,
+  forbidden: false,
+  roles: ["ListAgent", "BuyerAgent"],
 }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("next/navigation", () => ({
@@ -72,13 +74,17 @@ vi.mock("../../src/app/(app)/inventory-source", async () => {
   const { DATA } = await import("../support/inventory-page");
   return {
     inventorySource: async () =>
-      site.unreadable ? { kind: "unreadable" } : { kind: "ready", data: DATA, live: true },
+      site.forbidden
+        ? { kind: "forbidden" }
+        : site.unreadable
+          ? { kind: "unreadable" }
+          : { kind: "ready", data: DATA, live: true },
     standInRole: () => null,
   };
 });
 vi.mock("../../src/modules/identity/server", () => ({
   currentSession: async () => ({
-    roles: ["ListAgent", "BuyerAgent"],
+    roles: site.roles,
     ...(site.who ? { userId: site.who.user, company: { id: site.who.company } } : {}),
   }),
   sessionDoor: async () => "forbidden",
@@ -125,6 +131,8 @@ beforeEach(() => {
     view: null,
     who: { user: "user-1", company: "company-1" },
     unreadable: false,
+    forbidden: false,
+    roles: ["ListAgent", "BuyerAgent"],
   });
 });
 afterEach(() => {
@@ -175,11 +183,27 @@ async function typing(work: Work) {
 }
 const open = (query?: string) => P.openPage(Page as never, query);
 
+const PRICE = "Listing.listPrice";
+/** A saved view of the list. */
+const view = (id: string, filters: Record<string, unknown>, hidden: string[]) => ({
+  id,
+  name: `[MAU] ${id}`,
+  screen: "inventory",
+  version: 1,
+  view: {
+    filters,
+    sort: [{ field: PRICE, direction: "desc" }],
+    grouped: false,
+    hidden,
+  },
+});
+
 /** The rows the grid draws. */
 const drawnRows = () =>
   new Set(
     [...document.querySelectorAll<HTMLElement>("tr[data-row-id]")].map((tr) => tr.dataset.rowId),
   );
+const region = () => P.slot("data-region")!;
 const lit = () => P.slot("status-menu")!.dataset.lit;
 async function pickStatus(status: "all" | "Active" | "Hold") {
   await P.press(P.slot("status-menu"), "the statuses");
@@ -217,19 +241,6 @@ describe("status", () => {
         }
       });
 
-  const PRICE = "Listing.listPrice";
-  const view = (id: string, filters: Record<string, unknown>, hidden: string[]) => ({
-    id,
-    name: `[MAU] ${id}`,
-    screen: "inventory",
-    version: 1,
-    view: {
-      filters,
-      sort: [{ field: PRICE, direction: "desc" }],
-      grouped: false,
-      hidden,
-    },
-  });
   const columns = () => [
     ...new Set(
       [...document.querySelectorAll("thead tr:first-child th[data-col-id]")].map((th) =>
@@ -242,10 +253,15 @@ describe("status", () => {
   it("nothing typed: an open saved view keeps its filters, its order and its hidden columns", async () => {
     const pushed: string[] = [];
     site.push = (to) => void pushed.push(to);
-    site.view = view("a", { [PRICE]: ">1" }, ["Listing.livingArea"]);
+    const AREA = "Unit.livingArea";
+    site.view = view("a", { [PRICE]: ">1" }, []);
+    await open("view=a");
+    expect(columns(), "control: the column to hide is not one of the grid's").toContain(AREA);
+    cleanup();
+    site.view = view("a", { [PRICE]: ">1" }, [AREA]);
     await open("view=a");
     const before = { columns: columns(), order: order() };
-    expect(before.columns).not.toContain("Listing.livingArea");
+    expect(before.columns).not.toContain(AREA);
     await pickStatus("Active");
     expect(lit()).toBe("Active");
     expect({ columns: columns(), order: order() }, "the view's arrangement was dropped").toEqual(
@@ -337,7 +353,6 @@ describe("phone", () => {
   it("the list behind reads its width again once the phone is turned", async () => {
     await turn(390);
     await open();
-    const region = () => P.slot("data-region")!;
     expect(region().hasAttribute("data-hydrated"), "control: the cards are ready").toBe(true);
     await turn(844);
     await P.frame();
@@ -398,36 +413,57 @@ describe("phone", () => {
       close: () => P.press(P.slot("box-over")!.querySelector("button")),
     },
   };
+  // What the sheet holds before the keys, and the keys that would change it from there: each of the seven is in a line.
+  const FROM = [
+    { picked: ["lower"], keys: ["g", "b", "k"] },
+    { picked: ["deal", "1"], keys: ["h", "g", "k", "2", "3"] },
+    { picked: ["deal", "3"], keys: ["1"] },
+  ];
   for (const [name, box] of Object.entries(BOXES))
-    it(`keys under ${name}: none changes the call behind it`, async () => {
-      await calling();
-      const chosen = () =>
-        sheet()!.querySelector<HTMLElement>('[data-call-choice][aria-pressed="true"]')?.dataset
-          .callChoice;
-      const key = (k: string) =>
-        act(
-          async () => void fireEvent.keyDown(document.activeElement ?? document.body, { key: k }),
+    for (const { picked, keys } of FROM)
+      it(`keys under ${name}, from ${picked.join(" ")}: none changes the call behind it`, async () => {
+        await calling();
+        const pick = async () => {
+          await P.press(sheet()!.querySelector(`[data-call-choice="${picked[0]}"]`));
+          if (picked[1])
+            await P.press(sheet()!.querySelector(`[aria-keyshortcuts="${picked[1]}"]`));
+        };
+        const held = () => ({
+          pressed: [...sheet()!.querySelectorAll('[aria-pressed="true"]')].map((el) =>
+            el.getAttribute("aria-keyshortcuts"),
+          ),
+          price: priceBox()?.value,
+        });
+        const key = (k: string) =>
+          act(
+            async () => void fireEvent.keyDown(document.activeElement ?? document.body, { key: k }),
+          );
+        await pick();
+        const before = held();
+        expect(before.pressed, "the scene: what it starts from is not picked").toHaveLength(
+          picked.length,
         );
-      await box.open();
-      const over = [...document.querySelectorAll('[role="alertdialog"], [data-slot="box-over"]')];
-      expect(over, "no box stands over the sheet: this case measures nothing").toHaveLength(1);
-      expect(over[0]!.contains(document.activeElement), "control: the keyboard is in it").toBe(
-        true,
-      );
-      for (const k of ["g", "b", "1", "2", "3", "k", "h"]) {
-        await key(k);
-        expect(chosen(), `«${k}» changed the call under the box`).toBe("lower");
-        expect(priceBox()?.value, `typed words lost: «${k}»`).toBe("4,9 tỷ");
-      }
-      await box.close();
-      await P.frame();
-      expect(chosen()).toBe("lower");
-      expect(priceBox()?.value).toBe("4,9 tỷ");
-      // Control: with nothing over the sheet its keys work, so silence above says something.
-      await act(async () => sheet()!.querySelector<HTMLElement>("[data-call-choice]")!.focus());
-      await key("g");
-      expect(chosen(), "control: the sheet's keys are dead").toBe("keep");
-    });
+        await box.open();
+        const over = [...document.querySelectorAll('[role="alertdialog"], [data-slot="box-over"]')];
+        expect(over, "no box stands over the sheet: this case measures nothing").toHaveLength(1);
+        expect(over[0]!.contains(document.activeElement), "control: the keyboard is in it").toBe(
+          true,
+        );
+        for (const k of keys) {
+          await key(k);
+          expect(held(), `«${k}» changed the call under the box`).toEqual(before);
+        }
+        await box.close();
+        await P.frame();
+        expect(held(), "changed as the box closed").toEqual(before);
+        // Control: with nothing over the sheet each of these keys does change it, so silence above says something.
+        for (const k of keys) {
+          await pick();
+          await act(async () => sheet()!.querySelector<HTMLElement>("[data-call-choice]")!.focus());
+          await key(k);
+          expect(held().pressed, `control: «${k}» is dead`).not.toEqual(before.pressed);
+        }
+      });
 
   // A record opened is announced by its name, whatever had the keyboard as it last closed, and however it closed.
   const CLOSES = {
@@ -754,6 +790,106 @@ describe("gone", () => {
     await P.readAgain(page, Page as never);
     expect(gone()).toBeNull();
     expect(P.recordShown()).toBe(P.HERE);
+  });
+
+  // Every reading that can come while the same person is at the page: none of them is a reason to draw the list anew.
+  const ME = { user: "user-1", company: "company-1" };
+  const READINGS = {
+    "read as before": {},
+    "the units could not be read": { unreadable: true },
+    "nothing could be read": { unreadable: true, who: null },
+    "the session alone could not be read": { who: null },
+    "other roles, the page still theirs": { roles: ["TeamLead"] },
+  };
+  const OTHERS = {
+    "another person": { user: "user-2", company: "company-1" },
+    "another brokerage": { user: "user-1", company: "company-2" },
+  };
+  for (const [what, reading] of Object.entries(READINGS)) {
+    const passing = async (page: Awaited<ReturnType<typeof open>>, view = site.view) => {
+      Object.assign(site, reading, { view: "who" in reading ? null : view });
+      await P.readAgain(page, Page as never);
+      await P.frame();
+    };
+    const readWell = async (page: Awaited<ReturnType<typeof open>>, who = ME, view = site.view) => {
+      Object.assign(site, { who, unreadable: false, view });
+      await P.readAgain(page, Page as never);
+      await P.frame();
+    };
+
+    it(`${what}, then well: the list, its status and its address stay`, async () => {
+      const page = await open("");
+      await pickStatus("Hold");
+      const frame = region();
+      const rows = [...drawnRows()];
+      await passing(page);
+      expect(region() === frame, "drawn anew by that reading").toBe(true);
+      await readWell(page);
+      expect(region() === frame, "drawn anew by the reading after it").toBe(true);
+      expect(lit(), "the status was dropped").toBe("Hold");
+      expect(P.address().get("status")).toBe("Hold");
+      expect([...drawnRows()]).toEqual(rows);
+    });
+
+    it(`${what}, then well, on a saved view: its status stays`, async () => {
+      const saved = view("a", {}, []);
+      site.view = saved;
+      const page = await open("view=a");
+      await pickStatus("Hold");
+      const frame = region();
+      await passing(page);
+      await readWell(page, ME, saved);
+      expect(region() === frame, "drawn anew").toBe(true);
+      expect(lit(), "the status was dropped").toBe("Hold");
+    });
+
+    // With no units read the words leave with the list, as before this row: that is row NQ-I.
+    if (!("unreadable" in reading))
+      it(`${what}, then well: the words being typed stay`, async () => {
+        const page = await open();
+        await typing(WORKS["sửa căn"]!);
+        await passing(page);
+        expect(WORKS["sửa căn"]!.box()?.value, "typed words lost").toBe(WORKS["sửa căn"]!.text);
+        await readWell(page);
+        expect(WORKS["sửa căn"]!.box()?.value, "typed words lost").toBe(WORKS["sửa căn"]!.text);
+        expect(P.recordShown()).toBe(P.HERE);
+      });
+
+    for (const [who, next] of Object.entries(OTHERS))
+      it(`${what}, then it was ${who}'s: no word of the one before`, async () => {
+        const page = await open();
+        await typing(WORKS["sửa căn"]!);
+        await passing(page);
+        await readWell(page, next);
+        expect(screen.queryByDisplayValue(/7,77/), "words of another person").toBeNull();
+        expect(P.recordShown(), "the record did not open again for them").toBe(P.HERE);
+      });
+  }
+
+  it("the page is not theirs to see any more: it says so, with no unit and no word", async () => {
+    const page = await open();
+    await typing(WORKS["sửa căn"]!);
+    site.forbidden = true;
+    await P.readAgain(page, Page as never);
+    await P.frame();
+    expect(document.querySelector('[data-slot="page-state"]')?.getAttribute("data-kind")).toBe(
+      "forbidden",
+    );
+    expect(screen.queryByDisplayValue(/7,77/)).toBeNull();
+    expect(document.body.textContent).not.toContain(price());
+    expect(P.recordShown()).toBeNull();
+  });
+
+  it("the session could not be read as the page opened, then it could: the status picked meanwhile stays", async () => {
+    site.who = null;
+    const page = await open("");
+    await pickStatus("Hold");
+    const frame = region();
+    site.who = { user: "user-1", company: "company-1" };
+    await P.readAgain(page, Page as never);
+    await P.frame();
+    expect(region() === frame, "drawn anew").toBe(true);
+    expect(lit()).toBe("Hold");
   });
 
   it("removed from its own «…»: the record closes as before, no frame", async () => {
