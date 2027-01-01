@@ -7,7 +7,7 @@
 
 **Câu hỏi: ghi chỗ hở ấy thành giới hạn rồi ký, hay trả lại để máy sửa?**
 
-**Khuyến nghị: ký.** Hàng này không phạm điều mà phép canh bỏ sót. Trả lại thì phải chấm thêm một lượt.
+**Khuyến nghị: ký.** Hàng này không phạm điều mà phép canh bỏ sót. Trả lại thì phải chấm lại trọn một vòng, khoảng 80 phút máy.
 
 Các ô đã điền theo khuyến nghị; anh thay `___` bằng `ký` hoặc `trả lại: sửa phép canh AC-12`. Gõ `ký` nghĩa là nhận chỗ hở của AC-12 làm giới hạn đã biết.
 
@@ -15,15 +15,22 @@ Các ô đã điền theo khuyến nghị; anh thay `___` bằng `ký` hoặc `t
 /acceptance-gate:signoff bai-kiem-chia-deu-va-dong-cua-so Ngoài-1: ghi Known limits; Ngoài-2: ghi Known limits; Ngoài-3: ghi Known limits; Ngoài-4: ghi Known limits; Ngoài-5: ghi Known limits; cắt/hoãn: đồng ý cắt; Treo: phê hết; gộp: chưa; ký hay trả: ___
 ```
 
-**Sau khi ký, anh tự bấm gộp trên GitHub.** PR này đổi quy trình CI nên máy không được gộp; vì vậy dòng trên ghi `gộp: chưa`.
+**Sau khi ký, anh tự bấm gộp trên GitHub.** PR này đổi `.github/workflows/ci.yml` nên máy không được gộp; vì vậy dòng trên ghi `gộp: chưa`. Máy báo anh khi CI đủ xanh.
 
 ## Chỗ hở trong hợp đồng (AC-12, mức vừa)
 
-AC-12 hứa: ngoài năm dòng anh cho phép ngày 1/1, mọi dòng nới hạn khác đều bị chặn. Phép canh E12 chưa giữ trọn lời ấy.
+Lời anh lúc 16:43 ngày 1/1: «cho phép đúng năm dòng nêu trên trang; mọi dòng khác vẫn bị chặn». **Phép canh hôm nay chưa làm trọn lời ấy.**
 
-- **Nó không thấy** ba cách nới hạn: `test.setTimeout(…)`, `test.slow()`, và hạn viết cùng dòng với bài. Hai bên soát cùng nêu, nên báo cáo đếm là hai mục.
-- **Hàng này không dùng cách nào trong ba cách ấy.** Bên soát ghi vậy, máy soát lại toàn bộ phần đổi và thấy như nhau.
-- **Nếu anh trả lại:** bản sửa đã viết nháp, thêm 12 dòng trong đúng một tệp của phép đo; không đổi bài kiểm hay `ci.yml`. Thử ở bản nháp thì năm phép phá mới đều bị bắt, bỏ luật mới thì cả năm lọt. Lượt chấm này mất khoảng 80 phút; lượt thêm có thể ngắn hơn, chưa đo.
+- **Ba cách nới giờ lọt qua nó:** `test.setTimeout(…)`, `test.slow()`, và hạn viết cùng dòng với bài. Hai bên soát của vòng chấm cùng nêu, nên báo cáo đếm là hai mục.
+- **Hàng này không dùng cách nào trong ba cách ấy.** Hai phiên đã đọc riêng toàn bộ phần đổi: dãy K và giám sát.
+- **Phép canh này chỉ thuộc hồ sơ này.** Sau khi hàng vào `main`, nó chỉ xét phần `ci.yml` của hàng, không canh bài kiểm của hàng khác. Chỗ hở vì thế không làm yếu việc canh các hàng sau.
+
+| Lối | Được gì | Giá |
+| --- | --- | --- |
+| **Ghi giới hạn rồi ký** (khuyến nghị) | Đi tiếp ngay: đẩy, chờ CI, anh gộp | Lời hứa của AC-12 dựa vào hai lần đọc bằng mắt ở ba cách ấy |
+| **Trả lại để máy sửa** | Máy chặn cả ba cách; bản sửa 12 dòng đã thử ở nháp, không đổi bài kiểm hay `ci.yml` | Khoảng **80 phút máy**, cộng thời gian chờ khe Mini |
+
+**Vì sao sửa một tệp mà tốn cả vòng:** bộ công cụ chấm thấy tệp đo của hồ sơ đổi thì chạy lại cả 12 phép, và luôn chạy lại ba bộ chung. Máy đã tính thử: không phép nào được mang sang. Vòng này mất 81 phút, riêng `make e2e` 57 phút.
 
 ## Hàng này làm gì
 
