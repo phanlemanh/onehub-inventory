@@ -95,4 +95,6 @@ dự án khác khi chưa hỏi (Hỏi-2).
   Hàng NQ-I đổi chính chỗ này thì sửa theo hai ca «the person may see nothing any more» của bài trình duyệt.
 - Trang duyệt trong hồ sơ có 12 ảnh thu nhỏ để vừa mức 500 KB của kho; chữ giữ nguyên từng ký tự. Bản gốc chủ kho đã xem có băm SHA-256 bắt đầu
   bằng `f182c10c3afda44e`, giữ ở máy làm việc.
+- Từ hồ sơ `trang-cu-khong-ghi-nham`, lưu ở một thẻ còn vẽ cho sàn trước thì hộp «Việc vừa bấm chưa được làm» hiện, lối đi tiếp duy nhất là tải lại
+  trang, và hộp ấy nói trước là chữ đang gõ sẽ mất. AC-8 đo cả đường ấy lẫn đường màn tự đọc lại; điều đòi ở cuối không đổi.
 - Giới hạn của đường đo: các ca trình duyệt chạy bằng Chromium trên dữ liệu mẫu.

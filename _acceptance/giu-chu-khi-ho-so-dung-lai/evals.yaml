@@ -52,7 +52,7 @@ evals:
     cmd: bash _acceptance/giu-chu-khi-ho-so-dung-lai/rang/chay.sh people
     long_running: 30
     paths: ["src/app/(app)/inventory/**", "src/app/(app)/page.tsx", "src/modules/listings/**", src/components/candidate/data-region.tsx, tests/e2e-db/giu-chu-dang-go.spec.ts]
-    expected: "exit 0; hai người thật trên cơ sở dữ liệu thật: người kia gỡ căn đang mở, người này lưu rồi màn đọc lại; mất vai khi đang gõ, ở Bảng hàng và Hôm nay; đổi sàn ở thẻ khác; tự gỡ từ «…». Đối chứng: trước khi đọc lại, giá và mã căn có trên màn. Chiều đỏ: «words gone with the unit»; còn giá hay mã căn sau khi mất quyền là «unit still on the page»"
+    expected: "exit 0; hai người thật trên cơ sở dữ liệu thật: người kia gỡ căn đang mở, người này lưu rồi màn đọc lại; mất vai khi đang gõ, ở Bảng hàng và Hôm nay, rồi màn tự đọc lại; đổi sàn ở thẻ khác, đi tiếp bằng hai đường: bấm lưu thì hộp «Việc vừa bấm chưa được làm» hiện và tải lại trang, hoặc màn tự đọc lại; tự gỡ từ «…». Đối chứng: trước khi đọc lại, giá và mã căn có trên màn. Chiều đỏ: «words gone with the unit»; còn giá hay mã căn sau khi mất quyền là «unit still on the page»"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E7
