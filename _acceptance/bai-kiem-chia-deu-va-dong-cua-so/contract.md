@@ -5,7 +5,7 @@ slug: bai-kiem-chia-deu-va-dong-cua-so
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ci]
-status: implemented
+status: verified
 design_doc: _acceptance/bai-kiem-chia-deu-va-dong-cua-so/design.md
 approved_by: Phan Le Manh
 approved_at: 2026-12-31
