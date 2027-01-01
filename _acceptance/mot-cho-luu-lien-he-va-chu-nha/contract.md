@@ -86,3 +86,5 @@ Không đổi quyền hay đường vào của vai nào. Ai ghi, sửa chủ nh�
 - Hồ sơ căn còn hai chỗ lưu: chủ nhà ở đầu phần, sửa căn ở đáy. Chủ kho đã thấy điều này khi chọn lối A.
 - Trên điện thoại, căn nhiều chủ nhà thì ô sửa nằm dưới danh sách, có thể phải cuộn lên mới thấy «Lưu»; bấm Enter thì khỏi cuộn. Cũng đã nêu trên trang.
 - Vào nhánh chính trước trưa 4/1/2027: hàng cho thuê CT-1 chờ cùng tệp.
+- Trước lượt chấm, trọn bộ `make e2e` chưa chạy trên bản được chấm; chính lượt chấm chạy bộ ấy. Lượt chạy khan trước đó gồm mọi phép của hồ sơ,
+  `make check`, bản dựng, và các tệp trình duyệt mở màn Liên hệ hay phần Chủ nhà, ở cả bốn khổ.
