@@ -35,11 +35,12 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 
-import { photoFileName } from "../public-unit";
+import { photoFileName, type PublicUnitField } from "../public-unit";
 import { SEND_MAX_LISTINGS, SEND_MESSAGE_MAX } from "../send";
 import { unitsMessage } from "../units-message";
 
 import { COPY_COPY, defaultCopyMessage } from "./copy-text";
+import { HeldBackNote } from "./held-back-note";
 import { SendDraftContext, type SendDraft, type SendLane } from "./send-lane";
 
 /** One unit as the panel lists it: what the sender recognises it by, and the public text built on the server. */
@@ -51,6 +52,8 @@ export interface CopyUnit {
   label: string;
   /** The public part, from the redaction rule; the only text of the unit that is copied or shared. */
   copyText: string;
+  /** The fields left out of that text, for the sender to be told. */
+  heldBack?: readonly PublicUnitField[] | undefined;
 }
 
 /** What the device offers; `navigator` fits, tests pass a fake. */
@@ -74,7 +77,7 @@ export interface CopyPanelProps {
   /** Another way to send the same units and the same message (row ZL-8). Without one the panel is the copy alone. */
   lane?: SendLane | null;
   /** The server has a newer text of this unit than the page. */
-  onReplaceText?(id: string, copyText: string): void;
+  onReplaceText?(id: string, copyText: string, heldBack?: readonly PublicUnitField[]): void;
 }
 
 type Way = "lane" | "copy";
@@ -203,7 +206,7 @@ export function useCopyPanel(props: CopyPanelProps): RecordView {
   }
   const draft: SendDraft = {
     opening: props.shows ?? opening,
-    units: units.map(({ id, code, copyText }) => ({ id, code, copyText })),
+    units: units.map(({ id, code, copyText, heldBack }) => ({ id, code, copyText, heldBack })),
     words: greeting,
     edited,
     setWords: write,
@@ -240,7 +243,7 @@ export function useCopyPanel(props: CopyPanelProps): RecordView {
       </section>
     ),
     drop: props.onRemove,
-    replaceText: (id, copyText) => props.onReplaceText?.(id, copyText),
+    replaceText: (id, copyText, heldBack) => props.onReplaceText?.(id, copyText, heldBack),
     toCopy: () => {
       setWay("copy");
       // The button that was pressed goes with its lane.
@@ -531,6 +534,7 @@ function CopyUnitCard({
               {x.copyText}
             </p>
           </div>
+          <HeldBackNote heldBack={x.heldBack} />
           <div className="flex gap-2 [&>button]:min-h-11 md:[&>button]:min-h-8">
             {canShareFiles ? (
               <div className="flex-1 [&>button]:min-h-11">

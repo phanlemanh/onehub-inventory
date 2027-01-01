@@ -24,7 +24,7 @@ import {
   togglePickVisible,
   type NotSendableWhy,
 } from "../pick";
-import { sharePhotoFiles } from "../public-unit";
+import { sharePhotoFiles, type PublicUnitField } from "../public-unit";
 
 import { useCopyPanel } from "./copy-panel";
 import { SEND_COPY } from "./send-copy";
@@ -38,7 +38,11 @@ export interface SendUnit {
   building: string;
   /** The public part, built on the server by the redaction rule; absent for a unit that may not go. */
   copyText?: string;
+  /** The fields the rule left out of that text, by name alone. */
+  heldBack?: readonly PublicUnitField[];
 }
+
+type UnitText = { copyText: string; heldBack: readonly PublicUnitField[] | undefined };
 
 /** Taken once for each one given, and not at all when the person has ticked units of their own by then. */
 export type StartWith = { listingIds: readonly string[]; onStart: () => void };
@@ -84,10 +88,12 @@ function SendSession({
   // Each press on «Gửi cho khách» opens the panel afresh (Review Focus 4).
   const [opening, setOpening] = useState(0);
   // The text of a unit the server answered a press with, until the page itself reads another one (row ZL-8).
-  const [newer, setNewer] = useState<ReadonlyMap<string, { was: string; now: string }>>(new Map());
-  const textOf = ({ id, copyText = "" }: SendUnit) => {
+  const [newer, setNewer] = useState<ReadonlyMap<string, { was: string; now: UnitText }>>(
+    new Map(),
+  );
+  const textOf = ({ id, copyText = "", heldBack }: SendUnit): UnitText => {
     const text = newer.get(id);
-    return text?.was === copyText ? text.now : copyText;
+    return text?.was === copyText ? text.now : { copyText, heldBack };
   };
   const open = usePickOpen();
   // The browser's way forward brings the panel back without a press: another time all the same.
@@ -135,7 +141,7 @@ function SendSession({
       id: x.id,
       code: x.code,
       label: [x.code, x.building].filter(Boolean).join(" · "),
-      copyText: textOf(x),
+      ...textOf(x),
     })),
     excluded,
     unitWord: u,
@@ -144,8 +150,10 @@ function SendSession({
     opening,
     shows: seen.times,
     lane,
-    onReplaceText: (id, now) =>
-      setNewer((m) => new Map(m).set(id, { was: units[id]?.copyText ?? "", now })),
+    onReplaceText: (id, copyText, heldBack) =>
+      setNewer((m) =>
+        new Map(m).set(id, { was: units[id]?.copyText ?? "", now: { copyText, heldBack } }),
+      ),
   });
 
   // The address opens the panel with nothing ticked (a reload, a link kept from before): close it, there is nothing to

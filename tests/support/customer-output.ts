@@ -972,7 +972,10 @@ const COPIED = {
   },
   "public-unit.ts": {
     from: "src/modules/sharing/public-unit.ts",
-    imports: [['from "@/modules/listings"', 'from "./unit-attributes.ts"']],
+    imports: [
+      ['from "@/modules/listings"', 'from "./unit-attributes.ts"'],
+      ['from "./contact-check"', 'from "@/modules/sharing/contact-check"'],
+    ],
   },
   "customer-copy.ts": {
     from: "src/modules/sharing/customer-copy.ts",

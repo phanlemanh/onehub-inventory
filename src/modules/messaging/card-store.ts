@@ -3,7 +3,7 @@
 // is built and again right after, and once more when the chat service takes the message.
 import type { DbClient, OpenedDoor } from "@/modules/identity/server";
 import { readAsShown, readUnitsById } from "@/modules/listings/server";
-import { withCard, type PublicWords } from "@/modules/sharing";
+import { withCard, type PublicUnitField, type PublicWords } from "@/modules/sharing";
 import { unitCard } from "@/modules/sharing/server";
 
 import type { CardStop, EntryView } from "./conversation";
@@ -12,8 +12,14 @@ import { LIMITS } from "./service-protocol";
 import type { PlaceRefusal } from "./tasks";
 
 type Who = OpenedDoor["ctx"];
-/** `code` is for the person alone; it stands in no message. */
-export type ShownCard = { listingId: string; code: string; text: string; digest: string };
+/** `code` and `heldBack`, the fields left out of the text, are for the person alone; they stand in no message. */
+export type ShownCard = {
+  listingId: string;
+  code: string;
+  text: string;
+  digest: string;
+  heldBack?: readonly PublicUnitField[];
+};
 export type Pressed = Written & { card?: { listingId: string; digest: string }; again?: string };
 /**
  * `card-moved`: a message that is sent again, about a unit that reads otherwise now. `has-units`: words alone that are those of a

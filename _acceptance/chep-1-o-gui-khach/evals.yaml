@@ -1,0 +1,103 @@
+schema_version: 1
+feature_slug: chep-1-o-gui-khach
+# rang/chay.sh holds the commands by the id of the eval; rang/pha.mjs the breaks.
+# The guard of AC-9 in E3 reads every file of src. Its paths do not name them all: `make test` runs the same file on every pull request,
+# so a new road turns that red at once, without making this record stale at each change of the product.
+evals:
+  - id: E1
+    criterion: AC-1
+    covers: [AC-1, AC-2, AC-3]
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/chep-1-o-gui-khach/rang/chay.sh E1
+    chay_rieng: true
+    long_running: 20
+    paths: ["src/modules/sharing/**", "src/modules/listings/**", "src/modules/imports/**", "src/modules/company-config/**", "tests/db/chep-1.db.test.ts", "tests/db/bang-quyen-world.ts", "_acceptance/chep-1-o-gui-khach/rang/**"]
+    expected: "exit 0; trên Postgres của dãy, qua cửa thật dưới vai không sở hữu bảng: 0900 000 012 vào ô Toà, tên dự án, diện tích, phòng ngủ bằng thêm căn, sửa căn, gán dự án cho căn chờ khớp và nạp tệp, đủ mọi cặp ô × đường mà cửa ấy nhận (cửa sửa và cửa gán không nhận ô Toà; cửa gán chỉ nhận dự án). Mỗi ca: «Chép cho khách» và thẻ căn không có số và không có chữ còn lại của ô, vẫn có dòng giá; tên ô bị bỏ đúng một; giá trị lưu còn nguyên như đã gõ. Đối chứng: căn có ô sạch trong cùng sàn, cùng tệp vẫn ra đủ. Chiều đỏ: bỏ chặn từng ô Toà, dự án, diện tích, phòng ngủ → 'a way to reach a person went out in the copy: <ô>'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2
+    criterion: AC-2
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/chep-1-o-gui-khach/rang/chay.sh E1
+    chay_rieng: true
+    long_running: 20
+    paths: ["src/modules/sharing/**", "src/modules/listings/**", "src/modules/imports/**", "src/modules/company-config/**", "tests/db/chep-1.db.test.ts", "tests/db/bang-quyen-world.ts", "_acceptance/chep-1-o-gui-khach/rang/**"]
+    expected: "exit 0; cùng lệnh với E1, đọc phần tên dự án: 0900 000 012 vào tên dự án bằng thêm căn, sửa căn, gán dự án cho căn chờ khớp và nạp tệp → chữ cho khách không có số, không có chữ còn lại của tên, vẫn có dòng giá; giá trị lưu còn nguyên. Chiều đỏ: bỏ chặn ô dự án → 'a way to reach a person went out in the copy: project'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E7
+    criterion: AC-3
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/chep-1-o-gui-khach/rang/chay.sh E1
+    chay_rieng: true
+    long_running: 20
+    paths: ["src/modules/sharing/**", "src/modules/listings/**", "src/modules/imports/**", "src/modules/company-config/**", "tests/db/chep-1.db.test.ts", "tests/db/bang-quyen-world.ts", "_acceptance/chep-1-o-gui-khach/rang/**"]
+    expected: "exit 0; cùng lệnh với E1, đọc phần con số: 0900000012 vào diện tích và phòng ngủ, lưu trên Postgres → con số không ra chữ cho khách, giá vẫn ra. Chiều đỏ: bỏ chặn diện tích → 'a way to reach a person went out in the copy: livingArea'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3
+    criterion: AC-3
+    covers: [AC-1, AC-2, AC-3, AC-7, AC-8, AC-9]
+    executor: script
+    cmd: bash _acceptance/chep-1-o-gui-khach/rang/chay.sh E3
+    chay_rieng: true
+    long_running: 20
+    paths: ["src/modules/sharing/**", "src/modules/imports/redact.ts", "src/modules/imports/unicode-numerals.ts", "src/modules/catalog/**", "tests/chep-1-chan-o.test.ts", "_acceptance/chep-1-o-gui-khach/rang/**"]
+    expected: "exit 0; ba ô chữ × 23 cách viết một số hay email, mỗi cách đứng một mình và đứng sau tên → ô trống, chữ không có số; 300 cách ghép số với tên người cho mỗi ô → không cách nào lọt; quét trọn bảng mã cho chữ đứng trước số và ký tự nằm giữa số (trừ chữ Latin, hợp đồng khai ngoài phạm vi), số viết bằng 15 bảng chữ số khác và số La Mã, bốn email viết bằng dấu khác → không cách nào lọt; tám cách hợp đồng khai ngoài phạm vi vẫn ra và không nêu tên ô; diện tích và phòng ngủ 99.999.999 còn ra, 100.000.000 thì không; giá 900.000.012 vẫn ra; giá trị sạch của danh mục ra đủ ba ô, giá trị mang số thì bị bỏ và nêu đúng tên ba ô; mọi tên toà và dự án trong kho cùng sáu tên khó vẫn ra đủ; chỉ contact-check.ts của mô-đun gọi luật nhận số; chữ của căn chỉ viết ở cửa chép, bốn chỗ hỏi cửa ấy đều có tên trong bài, một tệp mới đi vòng thì bị gọi tên. Mỗi phép phá đỏ đúng thông điệp của nó"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E4
+    criterion: AC-4
+    covers: [AC-4, AC-5]
+    executor: script
+    cmd: bash _acceptance/chep-1-o-gui-khach/rang/chay.sh E4
+    chay_rieng: true
+    long_running: 20
+    paths: ["src/modules/sharing/**", "src/modules/messaging/ui/send/**", "src/modules/messaging/ui/inbox/unit-card.tsx", "src/app/(app)/inventory-send-input.ts", "tests/chep-1-bao-nguoi-gui.test.tsx", "tests/support/send-units.ts", "tests/support/gui-can-zalo-ma-bam.ts", "_acceptance/chep-1-o-gui-khach/rang/**"]
+    expected: "exit 0; đúng nguyên văn câu đã duyệt cho một, hai, ba ô chữ và ô số; ở ngăn chép, tin nhiều căn và thẻ căn, câu đứng sau đoạn chữ và trước nút; câu không nằm trong chữ được chép; nhiều căn trong một tin thì câu mang mã căn; căn đổi trước lúc bấm thì chữ mới đi cùng câu của nó; dữ liệu trang nhận chỉ có tên ô, không có con số dù viết cách nào; «Chép tất cả» có đủ chữ của từng căn. Câu trên thẻ nằm ngoài vùng cuộn. Chín phép phá, mỗi phép đỏ đúng thông điệp"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E5
+    criterion: AC-4
+    covers: [AC-1, AC-4]
+    executor: script
+    layer: ui-observed
+    cmd: bash _acceptance/chep-1-o-gui-khach/rang/chay.sh E5
+    chay_rieng: true
+    long_running: 20
+    paths: ["src/modules/sharing/**", "src/modules/messaging/**", "src/app/(app)/**", "tests/e2e-db/chep-1*", "tests/e2e-db/gui-can-zalo-san.ts", "tests/e2e-db/the-can-anh-san.ts", "playwright.db.config.ts"]
+    expected: "exit 0; đã đăng nhập, căn có ô Toà mang 0900 000 012, ở 360, 414, 1024, 1440, sáng và tối: ngăn gửi (cả hai lối) và thẻ căn trong Hộp thư có câu báo nằm giữa đoạn chữ và nút, không tràn, không lỗi axe nặng; Zalo giả nhận đúng đoạn chữ đã hiện, không có số và không có chữ còn lại của ô"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E6
+    criterion: AC-6
+    executor: script
+    cmd: bash _acceptance/chep-1-o-gui-khach/rang/chay.sh E6
+    paths: ["src/modules/sharing/**", "src/app/(app)/inventory-send-input.ts", "src/app/(app)/public-unit-words.ts", "tests/chep-1-chu-truoc.test.ts", "tests/fixtures/chep-1/**", "tests/chep-cho-khach-luat-an.test.ts", "tests/do-dau-ra-trang-khach.test.ts", "tests/support/customer-output.ts"]
+    expected: "exit 0; chữ của 16 căn gửi được trong sàn mẫu trùng từng ký tự với bản chụp từ mã trước hàng này; bài đã ký của chep-cho-khach và do-dau-ra-trang-khach xanh, không đổi dòng nào; chỉ tệp hỗ trợ tests/support/customer-output.ts biết thêm tệp contact-check.ts"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E8
+    criterion: AC-8
+    executor: script
+    cmd: bash _acceptance/chep-1-o-gui-khach/rang/chay.sh E8
+    paths: ["src/modules/imports/redact.ts", "src/modules/imports/unicode-numerals.ts", "src/modules/messaging/reply/**", "tests/goi-y-tra-loi-dau.test.ts"]
+    expected: "exit 0; hai tệp luật không khác một byte với commit gốc của hàng; dấu của lượt đo Claude ngày 29/12 vẫn khớp"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E10
+    criterion: AC-10
+    covers: [AC-5, AC-10]
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/chep-1-o-gui-khach/rang/chay.sh E10
+    chay_rieng: true
+    long_running: 20
+    paths: ["src/modules/sharing/**", "src/modules/messaging/**", "src/modules/listings/**", "db/migrations/**", "tests/db/chep-1-gui.db.test.ts", "tests/db/gui-can-zalo-doors.ts", "tests/db/gui-can-zalo-world.ts", "tests/db/the-can-anh-cua-world.ts", "tests/db/the-can-anh-world.ts", "_acceptance/chep-1-o-gui-khach/rang/**"]
+    expected: "exit 0; trên Postgres của dãy, qua cửa thật: ô Toà của tin nhiều căn, hay diện tích của thẻ căn, đổi thành có số sau khi người gửi xem; chữ cũ còn số; «Gửi lại» của tin cũ hay thẻ cũ → 409, không lưu gì, không gửi gì; câu trả lời của lần bấm đầu và của tin nhiều căn có chữ mới và tên ô, không có chữ của ô; «Gửi lại» một thẻ cũ thì chỉ bảo kèm lại căn; bấm với chữ mới thì đi, tin lưu không có số. Bốn phép phá, mỗi phép đỏ đúng thông điệp"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E9
+    criterion: AC-5
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/chep-1-o-gui-khach/rang/chay.sh E10
+    chay_rieng: true
+    long_running: 20
+    paths: ["src/modules/sharing/**", "src/modules/messaging/**", "src/modules/listings/**", "db/migrations/**", "tests/db/chep-1-gui.db.test.ts", "tests/db/gui-can-zalo-doors.ts", "tests/db/gui-can-zalo-world.ts", "tests/db/the-can-anh-cua-world.ts", "tests/db/the-can-anh-world.ts", "_acceptance/chep-1-o-gui-khach/rang/**"]
+    expected: "exit 0; cùng lệnh với E10, đọc phần dữ liệu trang nhận: câu trả lời của tin nhiều căn và của thẻ căn chỉ có tên ô bị bỏ, không có chữ hay số của ô"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]

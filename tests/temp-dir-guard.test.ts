@@ -76,7 +76,7 @@ function run(runs: string, name: string, pid: number | null): string {
 }
 
 function trackedFiles(): string[] {
-  return execFileSync("git", ["ls-files", "-z"], { encoding: "utf8" })
+  return execFileSync("git", ["ls-files", "-z"], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 })
     .split("\0")
     .filter(
       (p) =>

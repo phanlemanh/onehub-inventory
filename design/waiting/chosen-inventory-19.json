@@ -1,0 +1,27 @@
+{
+  "id": "chosen-inventory-19",
+  "kind": "chosen",
+  "item": "chosen:inventory",
+  "choices": [
+    {
+      "kind": "words",
+      "what": "Tin có từ hai căn thì mã căn đứng trước câu báo, để biết câu ấy nói về căn nào",
+      "where": "src/modules/messaging/ui/send/lane.tsx:234",
+      "basis": "_acceptance/chep-1-o-gui-khach/contract.md, Notes"
+    },
+    {
+      "kind": "shows",
+      "what": "Ở ngăn gửi, câu báo nằm trong phần cuộn cùng đoạn chữ; tin dài trên điện thoại thì phải cuộn xuống mới thấy",
+      "where": "src/modules/messaging/ui/send/lane.tsx:234",
+      "basis": "_acceptance/chep-1-o-gui-khach/contract.md, Notes"
+    },
+    {
+      "kind": "words",
+      "what": "Chưa dùng ux-copy cho câu báo: đó là câu chủ kho duyệt ở hợp đồng",
+      "where": "src/modules/sharing/ui/copy-text.ts:60",
+      "basis": "decision:plug-content"
+    }
+  ],
+  "chosen_on": "2027-01-01",
+  "filed": "a5e0101e288597ac"
+}
