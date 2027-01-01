@@ -5,7 +5,7 @@ slug: khoi-an-giu-toi-het-ca
 owner: Manh Phan
 risk_tier: T2
 surfaces: [tests]
-status: verified
+status: signed-off
 approved_by:
 approved_at:
 veto_state: mo
@@ -80,3 +80,8 @@ thêm. Màn chỉ mở được khi đăng nhập chạy ở bộ có cơ sở d
 - Mức chậm là mức được yêu cầu; bộ khung chỉ đòi trang chậm thật từ 2,5 lần. Vì thế chiều đỏ của bản cũ đo bằng quãng muộn cố định 4 giây, không bằng mức 12.
 - Bản kê của AC-4 do máy in từ chính thay đổi rồi người đọc từng dòng; phép đo còn tìm riêng dòng bỏ câu kiểm, bỏ bài và thử lại.
 - Các mức chậm là giả lập trong trình duyệt, chưa phải máy GitHub. Lượt `e2e` đầu tiên trên nhánh chính sau khi gộp mới cho biết ca ấy hết đỏ ở đó.
+- Known limits — chọn ở Cổng Bằng chứng 2027-01-02:
+  - Ngoài-1: Phép đo phạm vi không nhận ra nếu sau này ai nới thời gian chờ của phép kiểm; một bài đơn vị khác vẫn bắt được.
+  - Ngoài-2: Phép đo phạm vi có thể báo đỏ oan khi một hàng sau chỉ sửa bài kiểm không liên quan.
+  - Ngoài-3: Cùng chỗ với Ngoài-1: nới thời gian chờ về sau thì phép đo này vẫn báo không có gì bị chạm.
+  - Ngoài-4: Cùng chỗ với Ngoài-1: phép tự thử làm như đã canh việc nới ấy, trong khi phép đo không thấy.
