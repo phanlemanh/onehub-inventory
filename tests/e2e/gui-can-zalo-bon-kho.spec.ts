@@ -88,7 +88,8 @@ const tooWide = (page: Page) =>
 test("every state says its words and fits its screen; a sentence taken out is named by its state", async ({
   page,
 }) => {
-  test.setTimeout(TAKES_PICTURES ? 900_000 : 240_000);
+  // One test over every state: 3.5 minutes on CI at 1440, and a runner of GitHub has been one and a half times slower than that.
+  test.setTimeout(TAKES_PICTURES ? 900_000 : 480_000);
   const inView: string[] = [];
   const small: string[] = [];
   for (const [name, state] of Object.entries(STATES))
@@ -141,8 +142,13 @@ test("every state says its words and fits its screen; a sentence taken out is na
 /**
  * How wide each column of the list stands on the sample company, in px and by the width of the screen; «#» is the row number. The older
  * check compares the list with the one of main (bang-hang-keo-gian-cot AC-7), and main had other columns here.
+ *
+ * Each system keeps its own numbers: the small Chromium of Linux gives every glyph a whole number of pixels, so a column asks for more
+ * room there, and where the list fills its frame «Khách» gives that room up. The numbers of Linux are the ones CI printed in run
+ * 53164361042, on 271dc09cc.
  */
-const PHONE = {
+type Widths = Record<string, Record<string, number>>;
+const MAC_PHONE = {
   "#": 44,
   Khách: 205,
   "Kết quả": 107,
@@ -151,29 +157,68 @@ const PHONE = {
   "Số căn": 98,
   "Người gửi": 160,
 };
-const SENT_WIDTHS: Record<string, Record<string, number>> = {
-  "360": PHONE,
-  "414": PHONE,
-  "1024": {
-    "#": 44.7,
-    Khách: 138,
-    "Kết quả": 108.6,
-    "Khách trả lời": 162.4,
-    "Gửi lúc": 162.4,
-    "Số căn": 99.5,
-    "Người gửi": 162.5,
+const LINUX_PHONE = {
+  "#": 45,
+  Khách: 207,
+  "Kết quả": 108,
+  "Khách trả lời": 162,
+  "Gửi lúc": 162,
+  "Số căn": 99,
+  "Người gửi": 162,
+};
+const SENT_WIDTHS: Partial<Record<NodeJS.Platform, Widths>> = {
+  darwin: {
+    "360": MAC_PHONE,
+    "414": MAC_PHONE,
+    "1024": {
+      "#": 44.7,
+      Khách: 138,
+      "Kết quả": 108.6,
+      "Khách trả lời": 162.4,
+      "Gửi lúc": 162.4,
+      "Số căn": 99.5,
+      "Người gửi": 162.5,
+    },
+    "1440": {
+      "#": 51.8,
+      Khách: 446.2,
+      "Kết quả": 124,
+      "Khách trả lời": 186,
+      "Gửi lúc": 186,
+      "Số căn": 113.8,
+      "Người gửi": 186.1,
+    },
   },
-  "1440": {
-    "#": 51.8,
-    Khách: 446.2,
-    "Kết quả": 124,
-    "Khách trả lời": 186,
-    "Gửi lúc": 186,
-    "Số căn": 113.8,
-    "Người gửi": 186.1,
+  linux: {
+    "360": LINUX_PHONE,
+    "414": LINUX_PHONE,
+    "1024": {
+      "#": 45.5,
+      Khách: 132.3,
+      "Kết quả": 109.1,
+      "Khách trả lời": 163.7,
+      "Gửi lúc": 163.7,
+      "Số căn": 100,
+      "Người gửi": 163.7,
+    },
+    "1440": {
+      "#": 55.8,
+      Khách: 379.3,
+      "Kết quả": 133.9,
+      "Khách trả lời": 200.8,
+      "Gửi lúc": 200.8,
+      "Số căn": 122.7,
+      "Người gửi": 200.8,
+    },
   },
 };
-/** The room a glyph takes may differ by a hair between machines. */
+/** The numbers of this system at this size. One that has none is named, never passed over. */
+function keptWidths(system: NodeJS.Platform, size: number): Record<string, number> {
+  const kept = SENT_WIDTHS[system]?.[String(size)];
+  if (!kept) throw new Error(`no widths are kept for ${system} at ${size}`);
+  return kept;
+}
+/** The room a glyph takes may differ by a hair between two machines of one system. */
 const HAIR_PX = 1;
 const widthsOf = (page: Page): Promise<Record<string, number>> =>
   page
@@ -208,11 +253,11 @@ test("the six columns of the list keep their widths; one that is off by two is n
   await dungYen(page);
   const now = await widthsOf(page);
   console.log(`widths at ${page.viewportSize()!.width}: ${JSON.stringify(now)}`);
-  const kept = SENT_WIDTHS[String(page.viewportSize()!.width)]!;
-  checkWidths(now, kept);
+  checkWidths(now, keptWidths(process.platform, page.viewportSize()!.width));
   expect(() => checkWidths({ ...now, "Số căn": now["Số căn"]! + 2 }, now)).toThrow(
     /^columns of another width: Số căn /,
   );
+  expect(() => keptWidths("win32", 414)).toThrow("no widths are kept for win32 at 414");
 });
 
 test("the keyboard alone: open a message, read it, go to the conversation", async ({ page }) => {
@@ -258,21 +303,24 @@ const axe = async (page: Page) => {
     .analyze();
   return violations.flatMap((v) => v.nodes.map((n) => `${v.id} ${n.target.join(" ")}`));
 };
+/** The states in three parts, each on a clock of its own: read one after another they took more than five minutes on CI at 1024. */
+const PARTS = [0, 1, 2].map((part) => Object.entries(STATES).filter((_, n) => n % 3 === part));
 for (const colorScheme of ["light", "dark"] as const)
-  test(`axe, ${colorScheme}`, async ({ page }) => {
-    test.setTimeout(300_000);
-    await page.emulateMedia({ colorScheme });
-    for (const [name, state] of Object.entries(STATES)) {
-      await reach(page, name, state);
-      expect(await axe(page), name).toEqual([]);
-      const shots = process.env["SHOTS_DIR"];
-      const file = `${name.replace(/[^\p{L}\d]+/gu, "-")}-${page.viewportSize()!.width}-${colorScheme}`;
-      if (shots) await chupAnh(page, { path: `${shots}/${file}.png` });
-    }
-    // Break: the same reading on a line made too faint.
-    await reach(page, "record", SENT_STATES["ST-sent-record"]!);
-    await suaTrang(page.locator('[data-slot="sent-text"]').first(), (el) => {
-      el.style.color = "color-mix(in oklab, var(--background) 80%, var(--foreground))";
+  for (const [part, states] of PARTS.entries())
+    test(`axe, ${colorScheme} (${part + 1}/3)`, async ({ page }) => {
+      test.setTimeout(300_000);
+      await page.emulateMedia({ colorScheme });
+      for (const [name, state] of states) {
+        await reach(page, name, state);
+        expect(await axe(page), name).toEqual([]);
+        const shots = process.env["SHOTS_DIR"];
+        const file = `${name.replace(/[^\p{L}\d]+/gu, "-")}-${page.viewportSize()!.width}-${colorScheme}`;
+        if (shots) await chupAnh(page, { path: `${shots}/${file}.png` });
+      }
+      // Break: the same reading on a line made too faint.
+      await reach(page, "record", SENT_STATES["ST-sent-record"]!);
+      await suaTrang(page.locator('[data-slot="sent-text"]').first(), (el) => {
+        el.style.color = "color-mix(in oklab, var(--background) 80%, var(--foreground))";
+      });
+      expect((await axe(page)).join()).toContain("color-contrast");
     });
-    expect((await axe(page)).join()).toContain("color-contrast");
-  });
