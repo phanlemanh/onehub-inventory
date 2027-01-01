@@ -4858,6 +4858,27 @@
       "ghi_chu": "Chưa gắn mốc: chủ kho xếp khi cắt mốc kế. Phím ở phần Chủ nhà đã ký ở so-chu-nha, đổi thì nêu ở Cổng Phạm vi"
     },
     {
+      "ma": "NQ-R",
+      "cau_giao": "Giữ phím Enter ở phần Chủ nhà thì chỉ tính một lần",
+      "vai": "Đầu chủ",
+      "tieu_chi": 4,
+      "vi_sao": "Hai hạn chế chủ kho nhận khi ký NQ-F ngày 2/1/2027; chủ kho trả lời «Mở hàng riêng» lúc 04:46 cùng ngày",
+      "hang": "T2",
+      "dung_tren": [
+        "NQ-E",
+        "NQ-F"
+      ],
+      "slug": "giu-phim-chi-tinh-mot-lan",
+      "bat_khi": "Phạm vi chờ duyệt ở Cổng Phạm vi. Vào nhánh chính trước lần lên bản thật ngày 8/1/2027",
+      "nhom": "bang-hang",
+      "dot": "phat-sinh-1612",
+      "vung": [
+        "src/modules/contacts/ui/owner-part.tsx",
+        "src/modules/contacts/ui/owner-keys.ts"
+      ],
+      "ghi_chu": "Chưa gắn mốc: chủ kho xếp khi cắt mốc kế. Cùng tệp với CT-1 nên không chạy cùng lúc"
+    },
+    {
       "ma": "NQ-G",
       "cau_giao": "Đầu chủ chọn giá trị trong danh sách của bảng bằng chuột hoặc bàn phím",
       "vai": "Đầu chủ",
