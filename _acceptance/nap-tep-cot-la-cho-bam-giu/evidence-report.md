@@ -1,19 +1,19 @@
 ---
 schema_version: 2
 feature_slug: nap-tep-cot-la-cho-bam-giu
-verdict: PENDING-JUDGMENT
-failed_evals: []
+verdict: REJECT
+failed_evals: ["E17"]
 reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 54a7c35d11b082dc994a04f0c29a22369bd81ad2
+verified_commit: e1104a9b57728af81eabc5a795d023d8fdbc0051
 human_signoff:
 ---
 
 # Evidence Report: nap-tep-cot-la-cho-bam-giu
 
-còn 2 mục trong hợp đồng chưa định đoạt — người quyết ở Cổng Bằng chứng
+Vòng này bị bác vì hai việc. E17 không đạt ở bước 1: mười ảnh được đọc là ảnh chụp từ bản 53575d179, không phải từ commit chấm. Người chấm không thấy lỗi giao diện nào trong ảnh. Lệnh suite `make check` (không gắn eval nào) dừng ở bước kiểm kiểu, xem cuối mục Evidence.
 
 | Eval | Criterion | Executor | Verdict |
 |---|---|---|---|
@@ -33,7 +33,7 @@ còn 2 mục trong hợp đồng chưa định đoạt — người quyết ở 
 | E14 | AC-1 | script | PASS |
 | E15 | AC-11 | script | PASS |
 | E16 | AC-12 | script | PASS |
-| E17 | AC-3 | ui-check | PASS |
+| E17 | AC-3 | ui-check | FAIL |
 | E18 | AC-3 | script | PASS |
 | E19 | AC-3 | script | PASS |
 | E20 | AC-10 | script | PASS |
@@ -41,226 +41,249 @@ còn 2 mục trong hợp đồng chưa định đoạt — người quyết ở 
 ## Evidence
 
 - eval: E1
-  run_id: minted-nap-tep-cot-la-cho-bam-giu-E1-r3
+  run_id: minted-nap-tep-cot-la-cho-bam-giu-E1-r5
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh
-  verified_at: 2027-01-01T04:19:13Z
+  verified_at: 2027-01-01T16:38:19Z
   output: |
     __EXIT=0
 
 - eval: E2
-  run_id: r3-l2-1-20270101041913
+  run_id: minted-nap-tep-cot-la-cho-bam-giu-E2-r5
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh
-  verified_at: 2027-01-01T04:19:13Z
+  verified_at: 2027-01-01T16:38:19Z
   output: |
     may-phu-xuat-xu: Mini M6 phu
     __EXIT=0
 
 - eval: E3
-  run_id: r3-l2-1-20270101041913
+  run_id: minted-nap-tep-cot-la-cho-bam-giu-E3-r5
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh
-  verified_at: 2027-01-01T04:19:13Z
+  verified_at: 2027-01-01T16:38:19Z
   output: |
     may-phu-xuat-xu: Mini M6 phu
     __EXIT=0
 
 - eval: E4
-  run_id: minted-nap-tep-cot-la-cho-bam-giu-E4-r3
+  run_id: minted-nap-tep-cot-la-cho-bam-giu-E4-r5
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh
-  verified_at: 2027-01-01T04:19:13Z
+  verified_at: 2027-01-01T16:38:19Z
   output: |
     __EXIT=0
 
 - eval: E5
-  run_id: r3-l2-1-20270101041913
+  run_id: minted-nap-tep-cot-la-cho-bam-giu-E5-r5
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh
-  verified_at: 2027-01-01T04:19:13Z
+  verified_at: 2027-01-01T16:38:19Z
   output: |
     may-phu-xuat-xu: Mini M6 phu
     __EXIT=0
 
 - eval: E6
-  run_id: r3-l4-1-20270101041913
+  run_id: minted-nap-tep-cot-la-cho-bam-giu-E6-r5
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh
-  verified_at: 2027-01-01T04:19:13Z
+  verified_at: 2027-01-01T16:38:19Z
   output: |
     may-phu-xuat-xu: Mini M6 phu
     __EXIT=0
 
 - eval: E7
-  run_id: minted-nap-tep-cot-la-cho-bam-giu-E7-r3
+  run_id: minted-nap-tep-cot-la-cho-bam-giu-E7-r5
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh
-  verified_at: 2027-01-01T04:19:13Z
+  verified_at: 2027-01-01T16:38:19Z
   output: |
     __EXIT=0
 
 - eval: E8
-  run_id: r3-l2-1-20270101041913
+  run_id: minted-nap-tep-cot-la-cho-bam-giu-E8-r5
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh
-  verified_at: 2027-01-01T04:19:13Z
+  verified_at: 2027-01-01T16:38:19Z
   output: |
     may-phu-xuat-xu: Mini M6 phu
     __EXIT=0
 
 - eval: E9
-  run_id: minted-nap-tep-cot-la-cho-bam-giu-E9-r3
+  run_id: minted-nap-tep-cot-la-cho-bam-giu-E9-r5
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh
-  verified_at: 2027-01-01T04:19:13Z
+  verified_at: 2027-01-01T16:38:19Z
   output: |
     __EXIT=0
 
 - eval: E10
-  run_id: minted-nap-tep-cot-la-cho-bam-giu-E10-r3
+  run_id: minted-nap-tep-cot-la-cho-bam-giu-E10-r5
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh
-  verified_at: 2027-01-01T04:19:13Z
+  verified_at: 2027-01-01T16:38:19Z
   output: |
     __EXIT=0
 
 - eval: E11
-  run_id: minted-nap-tep-cot-la-cho-bam-giu-E11-r3
+  run_id: minted-nap-tep-cot-la-cho-bam-giu-E11-r5
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh
-  verified_at: 2027-01-01T04:19:13Z
+  verified_at: 2027-01-01T16:38:19Z
   output: |
     __EXIT=0
 
 - eval: E12
-  run_id: minted-nap-tep-cot-la-cho-bam-giu-E12-r3
+  run_id: minted-nap-tep-cot-la-cho-bam-giu-E12-r5
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh
-  verified_at: 2027-01-01T04:19:13Z
+  verified_at: 2027-01-01T16:38:19Z
   output: |
     __EXIT=0
 
 - eval: E13
-  run_id: minted-nap-tep-cot-la-cho-bam-giu-E13-r3
+  run_id: minted-nap-tep-cot-la-cho-bam-giu-E13-r5
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh
-  verified_at: 2027-01-01T04:19:13Z
+  verified_at: 2027-01-01T16:38:19Z
   output: |
     may-phu-xuat-xu: Mini M6 phu
     __EXIT=0
 
 - eval: E14
-  run_id: minted-nap-tep-cot-la-cho-bam-giu-E14-r3
+  run_id: minted-nap-tep-cot-la-cho-bam-giu-E14-r5
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh
-  verified_at: 2027-01-01T04:19:13Z
+  verified_at: 2027-01-01T16:38:19Z
   output: |
     may-phu-xuat-xu: Mini M6 phu
     __EXIT=0
 
 - eval: E15
-  run_id: r3-l2-1-20270101041913
+  run_id: minted-nap-tep-cot-la-cho-bam-giu-E15-r5
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh
-  verified_at: 2027-01-01T04:19:13Z
+  verified_at: 2027-01-01T16:38:19Z
   output: |
     may-phu-xuat-xu: Mini M6 phu
     __EXIT=0
 
 - eval: E16
-  run_id: minted-nap-tep-cot-la-cho-bam-giu-E16-r3
+  run_id: minted-nap-tep-cot-la-cho-bam-giu-E16-r5
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh
-  verified_at: 2027-01-01T04:19:13Z
+  verified_at: 2027-01-01T16:38:19Z
   output: |
     __EXIT=0
 
 - eval: E17
-  run_id: 20270101041913
-  exit_code: 0
+  run_id: minted-nap-tep-cot-la-cho-bam-giu-E17-r5
+  exit_code: 1
   baseline: n-a
   verifier: config:executors.design.ui_check
-  verified_at: 2027-01-01T04:19:13Z
-  screenshot: evidence/E17-step1.png
+  verified_at: 2027-01-01T16:38:19Z
+  screenshot: /Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/c-trang-cu/.acceptance-runs/nap-tep-cot-la-cho-bam-giu/s4-ui/20270101163819/E17-step1.png
   observed: |
-    Đã mở từng ảnh bằng Read. Ảnh chụp mới tại commit 54a7c35d1.
-    step1 (cot-cho 1440 sáng): khối "4 cột chưa vào sàn", có câu cả sàn đọc được. "Người bán" và "Lời nhắn" đứng trên, hỏi riêng, mỗi dòng có lý do ("Tên cột giống thông tin của người", "Trong ô có tên người, số máy hoặc email") và nút Giữ, Bỏ cột. "Lời dặn" và "Ý kiến" ở dưới đầu nhóm có "Giữ cả 2 cột", "Bỏ cả 2 cột". Mỗi dòng đọc được tên cột, trường sẽ vào, ví dụ, nút.
-    step2 (cot-cho 1024 tối): cùng nội dung, chữ xuống dòng gọn trong ô, đọc rõ, không đè, không cắt. Số máy trong ví dụ bị xuống dòng giữa số, vẫn đọc đủ.
-    step3 (ap-con-cho 1440 sáng): bước Xem trước, câu đỏ nêu đủ «Người bán», «Lời nhắn», «Lời dặn», «Ý kiến»; nút "Còn 4 chỗ chặn" và "Áp 0 dòng". Chip "Chặn 24" đếm theo ô.
-    step4 (ap-con-cho 1024 tối): cùng câu đỏ có tên cột, đọc rõ. Bảng dữ liệu tràn trong khung riêng của lưới: các cột Lời nhắn, Lời dặn, Ý kiến nằm ngoài tầm nhìn (chỉ lộ mép "L", "["), phải cuộn trong bảng. Trang không cuộn ngang.
-    step5 (da-tra-loi 1440 sáng): "Không còn câu nào", "Cột nào cũng đã có câu trả lời", "1 cột bạn đã bỏ: Lời nhắn · hỏi lại", "3 cột giữ làm trường riêng của sàn", "Tiếp (0)".
-    step6 (da-tra-loi 1024 tối): cùng trạng thái, đọc rõ, không đè chữ.
-    step7 (vuot-tran 1440 sáng): câu đỏ "Sàn giữ được tối đa 20 trường riêng, còn chỗ cho 2. Bỏ ít nhất 1 cột rồi giữ cả nhóm, hoặc giữ từng cột cần rồi bỏ cả phần còn lại." Ba dòng, mỗi dòng có Giữ và Bỏ cột; nút cả nhóm "Giữ cả 3 cột".
-    step8 (vuot-tran 1024 tối): cùng câu đỏ xuống hai dòng, đọc rõ.
-    step9 (du-20-truong 1440 sáng): câu đỏ "Sàn giữ được tối đa 20 trường riêng và đã đủ. Bỏ cột ở đây, hoặc ngừng dùng bớt trường riêng cũ ở phần cài đặt." Mỗi dòng chỉ có "Bỏ cột"; "Giữ cả 2 cột" ở đầu nhóm.
-    step10 (du-20-truong 1024 tối): cùng nội dung, câu đỏ đọc rõ ở nền tối, không đè chữ.
+    step1 (cot-cho 1440 sang): buoc Ghep cot, 'Con 3 cau'; khoi '4 cot chua vao san' co cau 'ca san doc duoc'. 'Nguoi ban' va 'Loi nhan' hoi rieng, nhan 'Can nguoi', co ly do (ten cot giong thong tin cua nguoi / trong o co ten nguoi, so may hoac email), truong se vao, vi du, nut Giu va Bo cot. 'Loi dan', 'Y kien' nam duoi dong '2 cot con lai' voi Giu ca 2 cot / Bo ca 2 cot, moi dong co Bo cot. Chu doc ro, khong de nhau.
+    step2 (cot-cho 1024 toi): cung noi dung, vi du va ly do xuong dong, du chu; nut nhom xuong hang duoi; nen toi doc ro.
+    step3 (ap-con-cho 1440 sang): buoc Xem truoc, cau do 'Con cot chua tra loi o buoc Ghep cot: «Nguoi ban», «Loi nhan», «Loi dan», «Y kien» — ban ve giu hay bo roi ap.'; Chan 24, bon cot to do; nut 'Con 4 cho chan', 'Ap 0 dong'.
+    step4 (ap-con-cho 1024 toi): cung cau do du 4 ten, xuong 2 dong; bang cuon trong khung rieng, cot 'Loi nhan' bi cat o mep phai khung; trang khong tran ngang.
+    step5 (da-tra-loi 1440 sang): 'Khong con cau nao', 'Cot nao cung da co cau tra loi', '1 cot ban da bo: Loi nhan · hoi lai', '3 cot giu lam truong rieng cua san', nut 'Tiep (0)'.
+    step6 (da-tra-loi 1024 toi): cung noi dung, doc ro.
+    step7 (vuot-tran 1440 sang): 3 cot, Giu ca 3 / Bo ca 3; cau do 'San giu duoc toi da 20 truong rieng, con cho cho 2. Bo it nhat 1 cot roi giu ca nhom, hoac giu tung cot can roi bo ca phan con lai.'; ba dong co Giu va Bo cot; 'Tiep (1)'.
+    step8 (vuot-tran 1024 toi): cung cau do xuong 2 dong, ba dong du ten, truong, vi du, nut.
+    step9 (du-20-truong 1440 sang): 2 cot; cau do 'San giu duoc toi da 20 truong rieng va da du. Bo cot o day, hoac ngung dung bot truong rieng cu o phan cai dat.'; moi dong chi co 'Bo cot'; 'Giu ca 2 cot' o dau nhom.
+    step10 (du-20-truong 1024 toi): cung noi dung, cau do doc ro, moi dong chi co 'Bo cot'.
+    Ca 10 anh deu chup tu ban o 53575d179, khong phai commit cham e1104a9b5.
   network_observed: n-a (driver)
   output: |
-    A8 không cuộn ngang của trang: bề rộng ảnh fullPage đúng bằng 1440 và 1024 ở cả 10 ảnh: PASS.
-    Ghi chú ngoài phạm vi E17 (không tính fail): (1) ở 1024 bước Xem trước, lưới dữ liệu cuộn ngang bên trong khung của nó; (2) chip "Chặn 24" đếm theo ô trong khi nút ghi "Còn 4 chỗ chặn" (AC-4 nói đếm theo cột, người chấm AC-4 nên xem); (3) ở 1024 ví dụ số máy bị xuống dòng giữa số.
-    Frames (thư mục .acceptance-runs/nap-tep-cot-la-cho-bam-giu/s4-ui/20270101041913/): E17-step1.png = cot-cho-1440-sang; step2 = cot-cho-1024-toi; step3 = ap-con-cho-1440-sang; step4 = ap-con-cho-1024-toi; step5 = da-tra-loi-1440-sang; step6 = da-tra-loi-1024-toi; step7 = vuot-tran-1440-sang; step8 = vuot-tran-1024-toi; step9 = du-20-truong-1440-sang; step10 = du-20-truong-1024-toi.
+    KET LUAN: noi dung 10 anh khop Expected. Eval rot CHI vi buoc 1 (nguon goc anh) khong dat; khong tim thay loi giao dien nao trong anh.
+
+    A1 (step 1: anh tu mot lan chay `chay.sh anh` tai commit cham, e1104a9b5) = FAIL. 10 anh trong evidence/ duoc commit o 53575d179 (2027-01-01 01:04:03, mtime 01:03) va khong commit nao sau do sua chung. HEAD cach do 26 commit; `git diff --stat 53575d179 HEAD -- src tests/e2e-db design ontology` = 31 files, +2045/-188, co held-columns-block.tsx, import-wizard.tsx, column-mapping.tsx, held-columns.ts. evidence/E17-anh-run.log (11:35) la mot lan chay sau (2 passed) nhung anh cua no khong nam trong bo 10 anh nay (theo vong-3.md: chi giu E17-step1.png, chin anh kia cat ngoai kho).
+    Doi chieu do khop voi ma hien tai (chi doc diff, KHONG phai chup lai): than bai `anh cot la` khong thay doi dong snap/header/freshCompany nao; khong thay thay doi nao trong diff UI da doc se lam nam trang thai nay hien khac. Muon dat A1: chay `bash _acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh anh` tai commit cham, TRUOC luot (lenh ghi vao _acceptance/ nen verifier khong duoc chay).
+    A2 (khong tao worktree/clone/ban sao repo hay node_modules de chup lai) = PASS. Chi cp 10 PNG sang thu muc tam cua luot, cmp trung byte.
+    A3 (10 anh ton tai, doc duoc, rong dung 1440 hoac 1024) = PASS (sips + Read).
+    A4 cot-cho: 4 cot cho, 2 hoi rieng = PASS.
+    A5 ap-con-cho: cau bao o Xem truoc neu du 4 ten cot = PASS.
+    A6 da-tra-loi: moi cot da tra loi, 1 cot bo = PASS.
+    A7 vuot-tran: con cho cho 2, phai bo it nhat 1, chu do = PASS.
+    A8 du-20-truong: bao da du + loi di tiep, chu do, moi dong chi co nut bo, nut giu o dau nhom = PASS.
+    A9 sang/toi doc ro, khong chu de nhau, trang khong co thanh cuon ngang = PASS (ghi chu: ap-con-cho-1024-toi bang xem truoc bi cat o mep phai trong khung cuon rieng cua bang; cot 'Loi nhan' chi thay ky tu dau).
+
+    Frames (ban sao cua anh trong evidence/): E17-step1..10.png = cot-cho-1440-sang, cot-cho-1024-toi, ap-con-cho-1440-sang, ap-con-cho-1024-toi, da-tra-loi-1440-sang, da-tra-loi-1024-toi, vuot-tran-1440-sang, vuot-tran-1024-toi, du-20-truong-1440-sang, du-20-truong-1024-toi, trong /Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/c-trang-cu/.acceptance-runs/nap-tep-cot-la-cho-bam-giu/s4-ui/20270101163819/. Khong khoi dong dev server (steps chi doc anh), nen khong co E17-network.txt.
+    ⚠ khung chua vao evidence/ cua ho so — con o cho tam /Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/c-trang-cu/.acceptance-runs/nap-tep-cot-la-cho-bam-giu/s4-ui/20270101163819
 
 - eval: E18
-  run_id: minted-nap-tep-cot-la-cho-bam-giu-E18-r3
+  run_id: minted-nap-tep-cot-la-cho-bam-giu-E18-r5
   exit_code: 0
   baseline: green
   verifier: config:executors.design.khuon
-  verified_at: 2027-01-01T04:19:13Z
+  verified_at: 2027-01-01T16:38:19Z
   output: |
-    5 tệp giao diện ngoài bản đồ
+    4 tệp giao diện ngoài bản đồ
     __EXIT=0
 
 - eval: E19
-  run_id: minted-nap-tep-cot-la-cho-bam-giu-E19-r3
+  run_id: minted-nap-tep-cot-la-cho-bam-giu-E19-r5
   exit_code: 0
   baseline: green
   verifier: config:executors.design.floor
-  verified_at: 2027-01-01T04:19:13Z
+  verified_at: 2027-01-01T16:38:19Z
   output: |
     __EXIT=0
 
 - eval: E20
-  run_id: minted-nap-tep-cot-la-cho-bam-giu-E20-r3
+  run_id: minted-nap-tep-cot-la-cho-bam-giu-E20-r5
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh
-  verified_at: 2027-01-01T04:19:13Z
+  verified_at: 2027-01-01T16:38:19Z
   output: |
     __EXIT=0
 
 ### Lệnh suite (hồi quy)
 
 - cmd: make check
-  run_id: minted-nap-tep-cot-la-cho-bam-giu-SUITE-make_check-r3
-  exit_code: 0
-  verified_at: 2027-01-01T04:19:13Z
+  run_id: minted-nap-tep-cot-la-cho-bam-giu-SUITE-make_check-r5
+  exit_code: 2
+  verified_at: 2027-01-01T16:38:19Z
+  output: |
+    ✖ 5 problems (0 errors, 5 warnings)
+    .next/types/validator.ts(888,39): error TS2307: Cannot find module '../../src/app/api/v1/messaging/buyers/route.js' or its corresponding type declarations.
+    .next/types/validator.ts(998,39): error TS2307: Cannot find module '../../src/app/api/v1/messaging/conversations/[id]/listings/route.js' or its corresponding type declarations.
+    .next/types/validator.ts(1208,39): error TS2307: Cannot find module '../../src/app/api/v1/messaging/sent/[entry]/route.js' or its corresponding type declarations.
+    .next/types/validator.ts(1218,39): error TS2307: Cannot find module '../../src/app/api/v1/messaging/sent/route.js' or its corresponding type declarations.
+    make: *** [typecheck] Error 2
+    may-phu-xuat-xu: Mini M6 phu
+    __EXIT=2
 
 - cmd: npm run build
-  run_id: minted-nap-tep-cot-la-cho-bam-giu-SUITE-build-r3
+  run_id: minted-nap-tep-cot-la-cho-bam-giu-SUITE-build-r5
   exit_code: 0
-  verified_at: 2027-01-01T04:19:13Z
+  verified_at: 2027-01-01T16:38:19Z
 
 - cmd: DATABASE_URL= make e2e
-  run_id: minted-nap-tep-cot-la-cho-bam-giu-SUITE-DATABASE_URL_make_e2e-r3
+  run_id: minted-nap-tep-cot-la-cho-bam-giu-SUITE-DATABASE_URL_make_e2e-r5
   exit_code: 0
-  verified_at: 2027-01-01T04:19:13Z
+  verified_at: 2027-01-01T16:38:19Z
+
+`make check` dừng ở bước kiểm kiểu, nên các bước đứng sau trong lệnh ấy chưa được chạy ở vòng này. Cả bốn lỗi TS2307 đều nằm trong `.next/types/validator.ts`. `evidence/vong-4.md` ghi cùng dấu hiệu và cho là bản dựng cũ của hàng khác còn trên máy chấm; vòng này chưa xác minh lại nguyên nhân ấy.
 
 ## Known limits
 
@@ -289,4 +312,6 @@ none — every multi-run eval is uniform
 
 Round 1: dừng giữa chừng tại commit 53575d179; đọc mã tìm ra hai lỗi sản phẩm, bản sửa cần máy. Trả về implementation (evidence/vong-1.md).
 Round 2: dừng giữa chừng tại commit 7b00391bd; đọc mã tìm ra hai lỗi sản phẩm nặng, đã chạy lại được. Trả về implementation (evidence/vong-2.md).
-Round 3: commit 54a7c35d1; mọi eval máy và ba lệnh suite đạt. Đọc mã còn nêu 2 mục trong hợp đồng (AC-2) và 9 mục ngoài hợp đồng, xem review-findings.md; chờ người quyết ở Cổng 2. Đây là vòng thứ ba, đã chạm trần số vòng.
+Round 3: commit 54a7c35d1; mọi eval máy và ba lệnh suite đạt, đọc mã còn hai lỗi trong hợp đồng (AC-2). Trả về implementation (evidence/vong-3.md).
+Round 4: dừng giữa chừng tại commit fa1ca3ffa vì lỗi nặng trong hợp đồng (AC-2); không có phán quyết của kit, vẫn tính là một vòng đã dùng (evidence/vong-4.md).
+Round 5: commit e1104a9b5; E17 không đạt vì ảnh không chụp tại commit chấm, `make check` dừng ở bước kiểm kiểu; các eval còn lại đạt. Đã quá trần ba vòng của quy trình, người quyết bước tiếp.

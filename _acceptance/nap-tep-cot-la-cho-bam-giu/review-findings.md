@@ -1,77 +1,123 @@
-# Review findings: nap-tep-cot-la-cho-bam-giu (round 3, commit 54a7c35d1)
+# Review findings: nap-tep-cot-la-cho-bam-giu, vòng 5
+
+Commit chấm: `e1104a9b57728af81eabc5a795d023d8fdbc0051`. Tài liệu này để tham khảo, nằm ngoài hook.
 
 ## Trong hợp đồng
 
-- **Cột số tính bằng công thức Excel bị đổi thành trường chữ, vì losesDigits coi số lẻ 16-17 chữ số là mất chữ số** — `src/modules/imports/held-columns.ts:106` · medium · AC: AC-2
-  LOST_AS_NUMBER có nhánh `^\D*(?:\d\D?){16,}`. Nhánh này đếm cả chữ số sau dấu thập phân. Ô công thức Excel được đọc thành số float, rồi cellText (read-file.ts) ghi ra bằng String(value), nên phép chia thường cho chuỗi 16-17 chữ số: '33.333333333333336', '35.666666666666664', '0.30000000000000004'. Các số này không mất gì khi đọc thành số: readNumber('33.333333333333336') trả lại đúng 33.333333333333336.  withoutPeople (mark.ts) gọi losesDigits theo kiểu `some`, nên chỉ một ô như vậy là cả cột bị đổi từ number sang text.  Đã chạy matchColumns trên HEAD với 14 dòng: - Cột «Mặt tiền» có giá trị (100+7i)/3: proposed.kind = 'text', sign = 'cells'. - Cùng cột ấy làm tròn 2 số lẻ: kind = 'number', không có sign. - Cột «Hoa hồng phụ» chỉ có một ô 0.30000000000000004: cũng thành 'text', sign = 'cells'.  Theo mã ở f1d5212d5, guessColumn cho cột này kiểu number và không có bước đổi sang text.  Hậu quả: bấm «Giữ» thì trường riêng được tạo vĩnh viễn với kiểu chữ (kiểu của trường không sửa được sau đó), giá trị lưu là chuỗi chứ không phải số. Máy chủ chạy lại withoutPeople trên lựa chọn gửi lên, nên gửi kind number cũng bị đổi lại thành text. Màn còn hỏi riêng cột này với câu «Trong ô có tên người, số máy hoặc email». Điều này trái AC-2 («đúng kiểu… như trước hàng này, trừ khi kiểu cũ làm mất chữ»), vì ở đây kiểu số không làm mất chữ nào. Nên so giá trị đọc ra với chữ gốc, hoặc chỉ đếm chữ số của số nguyên.
-- **Tệp trên 200 cột luôn hỏng ở đợt ghi cuối, vì mẫu nhập nay luôn được lưu mà bảng chỉ nhận tối đa 200 cột** — `src/modules/imports/store.ts:1516` · medium · AC: AC-2
-  Trước thay đổi, learnAtEnd chỉ lưu mẫu khi `marked.columns.every((col) => col.target)`. Tệp rất rộng thường có cột vượt trần 20 trường (field-overflow, target null), nên bước lưu mẫu được bỏ qua và lần nạp vẫn xong. Nay điều kiện ấy đã bỏ: cột không có target được ghi là {skip, auto}, còn cột vượt trần thì người nạp buộc phải bỏ (có target skip). Vì vậy saveTemplate được gọi cho mọi tệp.  Bảng company_import_templates có ràng buộc `cardinality(signature) between 1 and 200` (migration 010, không migration nào sau đó nới). Trong khi đó cửa API nhận tới 500 cột, và import_runs.signature cũng cho 500. saveTemplate không kiểm số cột. Với tệp 201-500 cột, INSERT vi phạm CHECK (mã 23514). Hàm refusal() trong company-config/store.ts chỉ đổi 23505, 23503 và vài thông báo riêng thành kết quả, còn lại `throw err`.  Hậu quả: xem trước và mở lần nạp đều qua, các đợt đầu đã ghi tin, nhưng đợt cuối trả server-error và cuộn lại. «Thử lại» lần nào cũng lỗi như vậy. Lần nạp kẹt ở trạng thái open, mất các dòng của đợt cuối và toàn bộ giá trị của các trường riêng mới (chúng chỉ được ghi ở đợt cuối). Kết luận này từ đọc mã và migration, chưa chạy trên Postgres. Nên bỏ qua việc lưu mẫu khi headers.length > 200, hoặc để saveTemplate trả về từ chối thay vì ném lỗi.
+Không có mục nào.
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-- **Hành vi của ImportTemplate đổi nhưng ontology và trang wiki của nó không được cập nhật**
-  Người dùng thấy gì: Tài liệu mô tả mẫu nhập đã nhớ chưa nói rằng cột chưa trả lời sẽ được hỏi lại và mẫu cũ có thể bị mẫu mới thay. Người đọc tài liệu có thể hiểu sai điều sản phẩm làm.
-  Căn cứ: Người dùng không thấy gì khác và không mất hay lộ dữ liệu; đây là tài liệu lệch, bổ sung sau rẻ.
-  file: `src/modules/company-config/layer-types.ts`
-  severity: medium
-  Đề xuất: known-limits
+- **Luật của ImportTemplate đổi nhưng ontology/entities/ImportTemplate.yaml và wiki/entities/import-template.md không được cập nhật**
+    Người dùng thấy gì: Người dùng không thấy gì khác. Tài liệu mô tả việc sàn nhớ cách ghép cột chưa nói rằng cột chưa ai trả lời sẽ được đọc lại, và mẫu cũ có thể bị thay hay khôi phục.
+    Căn cứ: Không mất hay lộ dữ liệu và bổ sung sau rẻ, nhưng nên ghi lại vì người làm sau đọc tài liệu có thể hiểu sai rằng mọi cột bị bỏ là do người bỏ.
+    file: `src/modules/company-config/layer-types.ts`
+    severity: medium
+    Đề xuất: known-limits
 
-- **personal-cell.ts đưa vào src năm hàm và một hằng không nơi nào gọi, lời đầu tệp nói sai điều sản phẩm làm**
-  Người dùng thấy gì: Người dùng không thấy gì khác. Người làm sau có thể tưởng số máy đã được che trước khi ghi, trong khi chưa.
-  Căn cứ: Không đổi hành vi sản phẩm; phần này chép sẵn cho hàng che số máy kế tiếp và sẽ được dọn hoặc dùng ở đó.
-  file: `src/modules/imports/personal-cell.ts`
-  severity: low
-  Đề xuất: known-limits
+- **personal-cell.ts đưa vào src các hàm không nơi nào của sản phẩm gọi, và lời đầu tệp nói sai điều sản phẩm đang làm**
+    Người dùng thấy gì: Người dùng không thấy gì khác. Người bảo trì sau này có thể tưởng số máy đã được chặn lúc ghi, trong khi giữ cột thì số vẫn vào.
+    Căn cứ: Hành vi sản phẩm đúng như hạn chế đã ghi, sửa sau rẻ, nhưng cần ghi vết để việc che số máy sau này không bị coi là đã làm.
+    file: `src/modules/imports/personal-cell.ts`
+    severity: medium
+    Đề xuất: known-limits
 
-- **mark.ts và column-mapping.tsx vượt trần 800 dòng do thay đổi này; matchColumns dài 229 dòng**
-  Người dùng thấy gì: Người dùng không gặp gì. Phần mã này dài hơn quy ước nên người sửa sau đọc khó hơn.
-  Căn cứ: Chỉ là chuyện gọn mã, không ảnh hưởng dữ liệu; tách lúc này có rủi ro làm đổi hành vi đã đo.
-  file: `src/modules/imports/mark.ts`
-  severity: low
-  Đề xuất: wont-fix
+- **paths của E16 và E20 thiếu tệp mà lệnh đo phụ thuộc, nên bằng chứng cũ có thể được mang sang sau khi luật đổi**
+    Người dùng thấy gì: Người dùng không thấy gì ngay. Về sau, nếu luật ghép cột đổi, vài phép kiểm có thể không được chạy lại và một lỗi có thể lọt qua.
+    Căn cứ: Không ảnh hưởng dữ liệu hôm nay và bổ sung sau rẻ, nhưng nên ghi lại để lần sửa luật sau chạy lại đủ phép kiểm.
+    file: `_acceptance/nap-tep-cot-la-cho-bam-giu/evals.yaml`
+    severity: medium
+    Đề xuất: known-limits
 
-- **paths của E16 và E20 thiếu tệp mà bài đo thật sự phụ thuộc, nên sửa luật vẫn có thể mang bằng chứng cũ sang**
-  Người dùng thấy gì: Người dùng chưa gặp gì. Sau này nếu luật cho cột chờ bị sửa, vài phép kiểm có thể không được chạy lại và kết quả cũ vẫn được tính.
-  Căn cứ: Rủi ro nằm ở lần sửa sau chứ không ở bản này, không mất hay lộ dữ liệu, và bổ sung rẻ.
-  file: `_acceptance/nap-tep-cot-la-cho-bam-giu/evals.yaml`
-  severity: low
-  Đề xuất: known-limits
+- **Thay đổi đẩy mark.ts và column-mapping.tsx qua trần 800 dòng; matchColumns dài 229 dòng và tự gọi lại chính nó**
+    Người dùng thấy gì: Người dùng không thấy gì khác. Phần ghép cột khó đọc và khó sửa hơn cho người làm sau.
+    Căn cứ: Chỉ là độ gọn của mã, không đụng tới dữ liệu, và tách lại lúc này tốn công kiểm hơn lợi ích thu được.
+    file: `src/modules/imports/mark.ts`
+    severity: low
+    Đề xuất: wont-fix
 
-- **Hình dạng 5 (tuyên quét LỚP, lệnh chỉ chạy điểm-case): E8 khai 1.100 tổ hợp nhưng lệnh của nó không chạy tổ hợp nào**
-  Người dùng thấy gì: Người dùng chưa gặp lỗi nào từ việc này. Nhưng việc nạp lại tệp không bị hỏi lại mới được thử vài ca trên máy chủ thật, không phải 1.100 tổ hợp như hồ sơ ghi.
-  Căn cứ: Không phải lỗi sản phẩm đã thấy và phần quét rộng vẫn chạy ở phép kiểm khác, nhưng người ký cần biết hồ sơ đang nói quá mức đã đo.
-  file: `_acceptance/nap-tep-cot-la-cho-bam-giu/evals.yaml`
-  severity: high
-  Đề xuất: known-limits
+- **Lời đầu cell-out.ts tự mâu thuẫn: nêu ba ngoại lệ rồi bảo luật dữ liệu người phải giữ ở «those two»**
+    Người dùng thấy gì: Người dùng không thấy gì khác. Người làm việc che dữ liệu sau này có thể bỏ sót danh sách lựa chọn của trường mới, nơi cả sàn đọc được.
+    Căn cứ: Chưa gây lộ thêm gì so với hôm nay và sửa sau rẻ, nhưng cần ghi lại để hàng che dữ liệu người không bỏ sót chỗ này.
+    file: `src/modules/imports/cell-out.ts`
+    severity: low
+    Đề xuất: known-limits
 
-- **Hình dạng 2 (fixture viết tay đúng khuôn bên đọc, không round-trip): ma trận nạp lại dùng `learned` chép tay thay cho phần ghi thật**
-  Người dùng thấy gì: Phép thử nạp lại hàng loạt dùng bản chép của phần ghi nhớ, không dùng phần thật. Nếu phần thật nhớ sai, người nạp có thể bị hỏi lại mà phép thử này không phát hiện.
-  Căn cứ: Chưa thấy lỗi thật, không lộ dữ liệu, người nạp trả lời lại được; siết phép thử có thể làm sau.
-  file: `tests/nap-tep-cot-la.test.ts`
-  severity: medium
-  Đề xuất: known-limits
+- **Bấm «hỏi lại» một cột đã nhớ vào trường riêng thì máy quên trường ấy: «Giữ» tạo trường trùng, hoặc chặn cả hai cột**
+    Người dùng thấy gì: Nạp lại tệp cũ, bỏ một cột đang vào trường riêng rồi bấm hỏi lại và Giữ: máy có thể tạo thêm một trường trùng làm dữ liệu nằm hai nơi, hoặc chặn cả hai cột trùng tên không cho nạp.
+    Căn cứ: Hậu quả đáng kể vì dữ liệu của sàn có thể bị tách đôi, tốn thêm một chỗ trường và cách nhớ chung của cả sàn đổi theo, dù chỉ xảy ra khi người nạp chủ động hỏi lại nên đáng làm thành một việc riêng sớm.
+    file: `src/modules/imports/mark.ts`
+    severity: medium
+    Đề xuất: new-contract
 
-- **Hình dạng 3 (assert chuỗi có mặt trong khi lời hứa là quan hệ): ô ghi vào tin chỉ được so theo tập đã sắp xếp, không theo căn**
-  Người dùng thấy gì: Phép thử chỉ kiểm rằng đủ giá trị đã vào, chưa kiểm giá trị nào vào căn nào. Nếu giá trị bị ghi nhầm căn, phép thử này không phát hiện.
-  Căn cứ: Chưa thấy ô nào bị ghi nhầm căn, nhưng hậu quả nếu có sẽ khó tự nhận ra, nên cần ghi lại để siết ở lần sau.
-  file: `tests/db/nap-tep-cot-la.db.test.ts`
-  severity: medium
-  Đề xuất: known-limits
+- **Hình dạng 3 (assert giá trị có mặt trong khi lời hứa là QUAN HỆ): ô ghi vào tin chỉ so theo tập đã sắp xếp, không theo căn**
+    Người dùng thấy gì: Chưa thấy lỗi nào cho người dùng. Nhưng nếu sau này máy ghi nhầm ô của căn này sang căn khác thì các phép kiểm này không phát hiện.
+    Căn cứ: Rủi ro là dữ liệu ghi nhầm căn mà không ai hay, chưa có dấu hiệu đang xảy ra, nên ghi thành hạn chế của phép đo và siết ở lần sửa sau.
+    file: `tests/db/nap-tep-cot-la.db.test.ts`
+    severity: medium
+    Đề xuất: known-limits
 
-- **Hình dạng 4 (assertion âm một mình): cột đã bỏ «không để lại ô nào» trong import_runs không có đối chứng dương**
-  Người dùng thấy gì: Phép thử trên máy chủ về việc cột đã bỏ không để lại dữ liệu có thể vẫn đạt dù không thực sự kiểm được gì. Chưa thấy dữ liệu nào bị giữ lại.
-  Căn cứ: Việc này liên quan dữ liệu người trong bản ghi lần nạp, nhưng mới là phép thử yếu chứ chưa có bằng chứng rò; siết sau rẻ.
-  file: `tests/db/nap-tep-cot-la.db.test.ts`
-  severity: medium
-  Đề xuất: known-limits
+- **Hình dạng 2 (fixture viết tay đúng khuôn bên đọc, không round-trip): ma trận 1.100 tổ hợp nạp lại dùng `learned` chép tay thay cho writer thật**
+    Người dùng thấy gì: Chưa thấy lỗi nào cho người dùng. Phép kiểm diện rộng về nạp lại tệp chỉ thử trên bản mô phỏng của phần ghi nhớ, nên chỉ vài trường hợp được kiểm từ đầu tới cuối.
+    Căn cứ: Vẫn có một số ca đo trọn vòng ghi rồi đọc thật, không mất dữ liệu, nên ghi nhận độ phủ hẹp hơn lời nói là đủ.
+    file: `tests/nap-tep-cot-la.test.ts`
+    severity: medium
+    Đề xuất: known-limits
 
-- **Hình dạng 4 (assertion âm một mình): `toBeHidden` trên điện thoại xanh vì chữ vốn không có trong trang**
-  Người dùng thấy gì: Một phép thử trên khổ điện thoại đạt mà không thực sự kiểm được chữ của tệp có bị ẩn hay không. Người dùng chưa gặp lỗi nào.
-  Căn cứ: Hậu quả rất nhẹ, chỉ liên quan cách bày màn hình, không mất hay lộ dữ liệu.
-  file: `tests/e2e-db/nap-tep-cot-la.spec.ts`
-  severity: low
-  Đề xuất: wont-fix
+- **Hình dạng 4 (assertion âm một mình): «cột đã bỏ không để lại ô nào trong import_runs» không có đối chứng dương**
+    Người dùng thấy gì: Chưa thấy lỗi nào cho người dùng. Phép kiểm rằng cột đã bỏ không để lại chữ trong lịch sử nạp có thể vẫn đạt ngay cả khi nó không nhìn đúng chỗ.
+    Căn cứ: Liên quan dữ liệu người nhưng chưa có dấu hiệu lộ, thêm phép đối chứng sau rẻ, người ký nên biết mức chắc chắn này.
+    file: `tests/db/nap-tep-cot-la.db.test.ts`
+    severity: medium
+    Đề xuất: known-limits
 
-⚠ Cụm ngoài vùng phủ: 2/11 lỗi rơi vào file không bộ đo nào phủ (_acceptance/nap-tep-cot-la-cho-bam-giu/evals.yaml) — dừng và quyết: mở rộng hợp đồng hay rút phạm vi.
+- **Hình dạng 4 (assertion âm một mình): «no cell of the 2 dropped past the cap is on the record» thay một assert dương cũ mà không có đối chứng**
+    Người dùng thấy gì: Chưa thấy lỗi nào cho người dùng. Phép kiểm rằng cột vượt giới hạn không để lại chữ trong lịch sử nạp chưa chứng minh được là nó sẽ bắt được nếu có.
+    Căn cứ: Chỉ là độ tin của một phép kiểm, không mất hay lộ dữ liệu theo những gì đã thấy, và bổ sung sau rẻ.
+    file: `tests/db/nhap-tep-ghep-cot.db.test.ts`
+    severity: low
+    Đề xuất: known-limits
+
+- **Hình dạng 4 (assertion âm một mình): `toBeHidden` ở khổ điện thoại xanh vì chữ không có trong trang**
+    Người dùng thấy gì: Chưa thấy lỗi nào cho người dùng. Lời nói rằng điện thoại không hiện nội dung tệp chưa thật sự được kiểm.
+    Căn cứ: Không đụng tới dữ liệu và sửa phép kiểm sau rẻ, chỉ cần người ký không coi điều này là đã được đo.
+    file: `tests/e2e-db/nap-tep-cot-la.spec.ts`
+    severity: low
+    Đề xuất: known-limits
+
+- **Gần hình dạng 5 (tổng viết trước không khớp số được assert): E9 hứa 128 lần bấm «đúng số trên thẻ đã duyệt», bài đo ghim 126**
+    Người dùng thấy gì: Người dùng không bị ảnh hưởng, thực tế còn ít hơn hai lần bấm. Mô tả phép kiểm ghi 128 lần trong khi số đo được là 126.
+    Căn cứ: Không phải lỗi sản phẩm, nhưng người ký cần biết con số đúng là 126 khi đối chiếu với thẻ đã duyệt.
+    file: `_acceptance/nap-tep-cot-la-cho-bam-giu/evals.yaml`
+    severity: low
+    Đề xuất: known-limits
+
+## Chi tiết từng mục (đọc kèm, cùng thứ tự)
+
+1. `src/modules/company-config/layer-types.ts:74`, nguồn: conventions. `TemplateTarget` có dạng lưu mới `{ skip: true, auto: true }`. `import-learn.ts` ngừng dùng mẫu cũ cùng chữ ký khi câu trả lời khác (`setTemplateAside`) và dùng lại khi hoàn tác (`putTemplateBack`). `ontology/entities/ImportTemplate.yaml` và `wiki/entities/import-template.md` chưa nói hai điều này; luật mới chỉ nằm ở learn-on-success của ImportRun, trong khi thực thể sở hữu thuộc company-config. Đã nêu ở vòng 3, vẫn còn.
+
+2. `src/modules/imports/personal-cell.ts:1`, nguồn: conventions. Trong `src` chỉ `held-columns.ts` dùng tệp này, và chỉ dùng `personalIn`. `isPersonalWhy`, `PUT_IN_LISTING`, `keptText`, `withoutPersonal`, `cleanDraft`, `learnsPersonal`, `learnsPersonalCode` chỉ được bài thử gọi; đây là mã của NT-C4, ngoài phạm vi. Lời đầu tệp nói lúc xem trước, lúc ghi và từ sàn học đều hỏi một luật, và số máy không bao giờ vào tin; ở HEAD cả hai đều sai (`cellOut` trả nguyên ô, `rememberable` trong `store.ts` vẫn dùng `redactCell`).
+
+3. `_acceptance/nap-tep-cot-la-cho-bam-giu/evals.yaml:153`, nguồn: conventions. E16 chỉ khai `targets.ts` và `mark.ts`, thiếu `held-columns.ts`, `guess.ts`, `table.ts`, `standard-columns.ts`. E20 (dòng 198) chạy cùng lệnh với E1, E7, E11 nhưng thiếu `tests/nap-tep-cot-la-so-main.test.ts`, `tests/nap-tep-cot-la-kieu-main.test.ts`, `tests/cot-mau-87.ts` và `tests/fixtures/nhap-excel/**`.
+
+4. `src/modules/imports/mark.ts:587`, nguồn: conventions. So với `f1d5212d5`, `mark.ts` tăng từ 680 lên 889 dòng, `ui/column-mapping.tsx` từ 684 lên 804. `matchColumns` (587-815) gánh thêm việc đọc mẫu, xử lý cột cùng tên và hai lần gọi lại chính nó. Đã nêu ở vòng 3.
+
+5. `src/modules/imports/cell-out.ts:5`, nguồn: conventions. Lời đầu tệp liệt kê ba thứ không đi qua cửa `cellOut` rồi bảo luật dữ liệu người phải giữ ở «those two», không nói hai thứ nào. Lựa chọn của trường mới là chữ của ô mà cả sàn đọc được. `wiki/entities/import-run.md` cũng không nhắc ngoại lệ này.
+
+6. `src/modules/imports/mark.ts:437`, nguồn: bugs. Nhánh `c.why === "returned"` trong `guessUnknown` chỉ tìm trường cũ theo tên, không đọc đích `{custom: code}` mà mẫu đã nhớ. Đường đi: nạp lại tệp đã nhớ, bấm «Bỏ cột», bấm «hỏi lại» (`column-mapping.tsx:677`), bấm «Giữ». Người tìm lỗi đã chạy `markTable` trên HEAD: (a) sàn đã đổi tên trường thì máy đề nghị trường mới trùng; (b) hai cột cùng tên thì cột sau được đề nghị vào trường của cột trước, cả hai thành `same-target`. Hướng sửa: lấy đúng mã trường mẫu đã nhớ trước khi so theo tên.
+
+7. `tests/db/nap-tep-cot-la.db.test.ts:244`, nguồn: measurement. Bài so `sort()` của ô đã ghi với `sort()` của ô mong đợi; `customOf` không lấy mã căn hay số dòng. Cùng kiểu ở nhiều bài khác. `tests/db/nhap-tep-ghep-cot.db.test.ts` có cách đo theo từng căn nhưng không nằm trong lệnh nào của `rang/chay.sh`. `evidence/vong-3.md` ghi một lần đo riêng, ngoài bộ chấm, không thấy ô sai chỗ.
+
+8. `tests/nap-tep-cot-la.test.ts:825`, nguồn: measurement. Hàm `learned` là bản viết tay của đoạn dựng `TemplateTarget[]` trong `store.ts`, thiếu nhánh `isKeepable`, nhánh bỏ mẫu khi mã trường rỗng, nhãn và cách viết được học. E8 dẫn 1.100 tổ hợp này làm bằng chứng cho AC-6.
+
+9. `tests/db/nap-tep-cot-la.db.test.ts:431`, nguồn: measurement. Hai assert phủ định trên `run.columns` và `run.kept` không kèm ca giữ cột để cho thấy chữ ấy khi đó có xuất hiện. Cùng dạng ở `tests/e2e-db/nap-tep-cot-la.spec.ts:292`.
+
+10. `tests/db/nhap-tep-ghep-cot.db.test.ts:283`, nguồn: measurement. Assert dương cũ về `import_runs.kept` được thay bằng `not.toMatch` mà không có ca nào cho thấy cùng câu truy vấn bắt được chữ ấy.
+
+11. `tests/e2e-db/nap-tep-cot-la.spec.ts:514`, nguồn: measurement. Ở bước `xong` màn không vẽ giá trị ô, nên `long[0]` không có trong DOM và `toBeHidden` luôn xanh.
+
+12. `_acceptance/nap-tep-cot-la-cho-bam-giu/evals.yaml:90`, nguồn: measurement. `expected` của E9 ghi 128 lần bấm; `tests/nap-tep-cot-la-tep-mau.test.ts:75` ghim 126. Người tìm lỗi đã chạy lại bài này, 4/4 xanh.
+
+⚠ Cụm ngoài vùng phủ: 3/12 lỗi rơi vào file không bộ đo nào phủ (_acceptance/nap-tep-cot-la-cho-bam-giu/evals.yaml, tests/db/nhap-tep-ghep-cot.db.test.ts) — dừng và quyết: mở rộng hợp đồng hay rút phạm vi.
