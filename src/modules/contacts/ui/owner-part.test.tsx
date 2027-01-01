@@ -462,7 +462,7 @@ describe("owner part · sửa chủ nhà (row 18b)", () => {
       expect.arrayContaining([
         CONTACTS_COPY.conflict.keepMine,
         CONTACTS_COPY.conflict.useTheirs,
-        C.save,
+        CONTACTS_COPY.addPhone,
       ]),
     );
     for (const b of buttons)
