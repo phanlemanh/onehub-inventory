@@ -106,6 +106,8 @@ async function answerAndApply(page: Page) {
   await expect(reasonBox(page).locator("> legend")).toHaveText(C.inColumn(SOLD, "Trạng thái", 2));
   await press(reasonBox(page), REASON);
   await next(page).click();
+  await page.getByRole("button", { name: /^Áp \d+ dòng/ }).waitFor();
+  await page.waitForTimeout(700); // longer than OWN_PRESS_MS: a press on a button that came up just now is dropped
   await page.getByRole("button", { name: /^Áp \d+ dòng/ }).click();
   await expect(page.locator('[data-state="xong"]')).toBeVisible({ timeout: 180_000 });
 }
@@ -199,6 +201,8 @@ test("pictures of the four states, light and dark", async ({ page }, info) => {
   await reasonBox(page).locator("summary").first().click();
   await take("ly-do-da-chon", COMPUTER, reasonBox(page));
   await next(page).click();
+  await page.getByRole("button", { name: /^Áp \d+ dòng/ }).waitFor();
+  await page.waitForTimeout(700); // longer than OWN_PRESS_MS: a press on a button that came up just now is dropped
   await page.getByRole("button", { name: /^Áp \d+ dòng/ }).click();
   await expect(page.locator('[data-state="xong"]')).toBeVisible({ timeout: 180_000 });
   const [sold] = await listingsOf(w);

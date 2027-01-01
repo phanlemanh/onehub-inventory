@@ -169,6 +169,7 @@ test(`het luot${WAY}: the first file gets its guesses, the second meets 429 and 
   await next(page).click();
   await next(page).click();
   await expect(page.locator('[data-state="dem-dau"]')).toBeVisible();
+  await page.waitForTimeout(700); // longer than OWN_PRESS_MS: a press on a button that came up just now is dropped
   await page.getByRole("button", { name: /^Áp 2 dòng/ }).click();
   await expect(page.locator('[data-state="xong"]')).toContainText(C.done(2), { timeout: 60_000 });
   await page.goto("/inventory");
