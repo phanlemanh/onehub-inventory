@@ -5,7 +5,7 @@ slug: khoi-an-giu-toi-het-ca
 owner: Manh Phan
 risk_tier: T2
 surfaces: [tests]
-status: implemented
+status: verified
 approved_by:
 approved_at:
 veto_state: mo
