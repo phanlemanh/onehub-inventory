@@ -10,7 +10,7 @@ import { FRAME_COPY } from "../../src/components/templates/frame-copy";
 import { label } from "../../src/modules/company-config";
 import { litStatus, pickStatus } from "../e2e/bang-hang-mot-dong-cong-cu-buoc";
 import { dungYen, pressAnswer } from "../e2e/dung-yen";
-import { chupAnh, pageReady, themKieu } from "../e2e/sua-trang";
+import { chupAnh, pageReady, suaTrang, themKieu } from "../e2e/sua-trang";
 import {
   closeOwner,
   makeWorld,
@@ -104,7 +104,7 @@ async function type(page: Page, work: Work): Promise<void> {
   await work.start(page);
   await work.field(page).fill(work.text);
   await expect(work.field(page), "the scene: nothing was typed").toHaveValue(work.text);
-  await work.field(page).evaluate((el) => el.setAttribute("data-nqe", ""));
+  await suaTrang(work.field(page), (el) => el.setAttribute("data-nqe", ""));
   await dungYen(page);
 }
 async function stillTyped(page: Page, work: Work, when: string): Promise<void> {

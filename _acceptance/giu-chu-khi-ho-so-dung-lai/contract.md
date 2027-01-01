@@ -69,6 +69,11 @@ Quét theo ma trận kiểm thử. Trục:
 Core: AC-1 tới AC-9. Later: danh sách đọc lại mà hỏng (NQ-I); ba chuỗi bấm rất nhanh (BL-4). Never: hồ sơ của căn này nằm cạnh danh sách của
 dự án khác khi chưa hỏi (Hỏi-2).
 
+## Vai × Màn
+
+Không đổi quyền hay đường vào của vai nào, không màn mới. Vai nào hôm nay gõ được trong hồ sơ một căn thì vẫn gõ được như vậy; hàng này chỉ
+giữ chữ vai ấy đang gõ.
+
 ## Out of scope
 
 - Danh sách tự đọc lại mà lỗi thì hồ sơ đóng và chữ mất: hàng riêng NQ-I.
