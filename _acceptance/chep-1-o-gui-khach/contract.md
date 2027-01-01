@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui]
 screens: [inventory, inbox]
-status: verified
+status: signed-off
 design_doc: _acceptance/chep-1-o-gui-khach/design.md
 approved_by: Phan Le Manh
 approved_at: 2027-01-01
@@ -114,3 +114,15 @@ chép tất cả, chia sẻ điện thoại, thẻ căn, tin nhiều căn) × c�
   bài đỏ oan. Nguồn: dãy L, giám sát đã đọc.
 - AC-9 giữ bằng danh sách: tệp nào nhắc hàm dựng chữ của căn, hay chép, chia sẻ, đưa chữ cho dịch vụ Zalo mà chưa có tên trong bài thì đỏ.
   Một tệp đã có tên mà tự ghép tên toà vào chữ thì bài không thấy.
+- Known limits — chọn ở Cổng Bằng chứng 2027-01-01:
+  - Ngoài-1: bài kiểm số phòng ngủ gõ lúc thêm căn tìm nhầm con số khác, nên chưa canh được ô ấy. Thử tay trên bản đã chấm thì số không ra.
+  - Ngoài-2: email gõ bằng chữ toàn góc nay đã bị chặn, trong khi phần ngoài phạm vi vẫn ghi là còn ra.
+  - Ngoài-3: tài liệu nội bộ chưa ghi luật bỏ ô có dãy từ sáu chữ số đứng sau chữ «tài khoản» hay «TK».
+  - Ngoài-4: cùng chỗ hở với Ngoài-1, ở câu kiểm «số không ra chữ cho khách».
+  - Ngoài-5: cùng chỗ hở với Ngoài-1; lời «đo đủ mọi trường hợp» còn thiếu phòng ngủ lúc thêm căn.
+  - Ngoài-6: một tên hàm bị dùng hai nghĩa trong tệp dựng chữ, người sửa sau dễ làm mất câu báo.
+  - Ngoài-7: sổ thiết kế của hai màn thiếu trạng thái «có ô bị bỏ»; đã chữa trước vòng hai.
+  - Ngoài-8: một bài kiểm không thấy khi diện tích quá lớn lọt vào phần gửi khách; đã chữa trước vòng hai.
+  - Ngoài-9: bài kiểm «Chép tất cả» vẫn xanh khi chữ không có căn nào; đã chữa trước vòng hai.
+  - Ngoài-10: bài kiểm số lấy từ danh mục vẫn xanh khi danh mục không được đọc; đã chữa trước vòng hai.
+  - Ngoài-11: bài trên Postgres chưa quét đủ bốn ô và bốn đường vào; đã chữa trước vòng hai, trừ ô phòng ngủ ở Ngoài-1.
