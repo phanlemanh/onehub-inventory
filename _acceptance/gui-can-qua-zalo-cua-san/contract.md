@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui, api, db]
 screens: [inventory, sent]
-status: verified
+status: signed-off
 design_doc: _acceptance/gui-can-qua-zalo-cua-san/design.md
 approved_by: Phan Le Manh
 approved_at: 2026-12-25
@@ -115,6 +115,22 @@ Hộp thư chưa có trong sổ màn của nhánh chính. Khi ZL-2 vào, máy th
 - Bài cũ đổi theo AC-7: bài thanh dưới ở điện thoại (`tests/e2e-db/ap-0312.spec.ts`) nay chờ Đầu khách và Trưởng nhóm có «Đã gửi».
 - Hạn chế đã biết, từ khoá chống bấm đúp của ZL-4: bấm nút gửi trong khoảng 0,6 giây sau khi nút hay nội dung phải đọc vừa hiện ra thì lần bấm ấy không tính và màn không báo gì; bấm lại là đi. Khoá này để một cú bấm đúp không thành một tin người bấm chưa kịp đọc.
 - Hạn chế đã biết, chạm lại ngay sau khi chọn khách: đã đo 96 lần ở ba cỡ màn điện thoại, không lần nào trúng nút «Gửi … căn». Chưa đo khi bàn phím ảo của điện thoại thật đang mở.
+- Known limits — chọn ở Cổng Bằng chứng 2027-01-01:
+  - Ngoài-1: mất mạng hai lần liền với cùng một khách, đổi lời nhắn ở giữa, thì câu nhắc về tin đầu biến mất; tin đầu đã tới thì khách nhận trùng căn. ZL-10 chữa trước khi nối Zalo thật (Câu 1, lối a).
+  - Hạn chế 1: tải lại trang, đóng thẻ trình duyệt hay sang máy khác khi chưa rõ kết quả thì các câu nhắc mất, nút «Gửi» vẫn có; khách có thể nhận trùng căn. ZL-10 chữa cùng lượt, nhắc tin gửi trong 24 giờ gần nhất.
+  - Ngoài-2: mười hai ca đo câu nhắc ấy chưa kiểm rằng tin sau đã có kết cục; chữa cùng lỗi trên.
+  - Ngoài-11: tin «Chưa đi» đã «Gửi lại» được ở Hộp thư thì ngăn ở Bảng hàng không nói tin ấy đã đi.
+  - Mở lại ngăn với đúng các căn vừa gửi: có nút «Gửi» dưới câu «Đã chuyển» hay «Chưa rõ»; bấm là tin mới.
+  - Ngoài-12: rời Bảng hàng lúc tin còn đang đi rồi quay lại chọn một phần các căn ấy thì ngăn chưa nhắc tin trước.
+  - Tin mất câu trả lời mà người gửi đã thấy ở «Đã gửi» hay Hộp thư: mở lại ngăn thì chỉ còn nút «Gửi».
+  - Tin trước báo xong đúng lúc ngăn đang mở: sau 0,6 giây nút «Gửi» bấm được là một tin mới.
+  - Ngoài-6: bấm gửi lại bằng bàn phím mà ra đúng kết cục cũ thì mất chỗ con trỏ.
+  - Màn 360x640 có hai câu báo thì ô «Lời nhắn» phải cuộn mới thấy; dòng gợi ý khách cao hơn nên mỗi lượt nhìn thấy ít khách hơn.
+  - «Đã chuyển n căn» đếm mọi căn của các tin có căn đang chọn, không nêu mã; câu «Chưa rõ» có thể còn thừa sau khi rời trang rồi bấm lại đúng tin ấy; đóng ngăn sau «Chưa rõ» thì màn vẫn hỏi có bỏ lời không.
+  - Ngoài-10 và Ngoài-17: mốc 30 phút và trần 2.000 ký tự, mỗi số khai ở hai chỗ trong mã.
+  - Ngoài-13, Ngoài-14, Ngoài-19, Ngoài-20, Ngoài-21: năm phép đo lỏng hơn tên của nó, kê ở `review-findings.md`; Ngoài-8 cùng loại, chấp nhận và không sửa.
+  - Hai phép phá của hồ sơ `the-can-va-anh-chu-gui` lệch mã từ hàng này; bằng chứng thay ở E2 và E3.
+  - Các hạn chế còn lại trong 25 điều trên thẻ đã ghi từng dòng ở phần trên của mục này; riêng tin chưa kèm ảnh nằm ở Out of scope (OOS-1).
 
 ### Điều đã ký ở hồ sơ khác mà hàng này thay
 
