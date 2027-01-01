@@ -19,6 +19,8 @@ export {
 // Sending units to a customer (roadmap row 16, _acceptance/gui-link; row 16a, _acceptance/chep-cho-khach: copy, no link).
 export { SEND_COPY } from "./send-copy";
 export { SendStrip, type SendStripProps } from "./send-strip";
+// Row chep-1-o-gui-khach: what the sender is told of the fields left out of a text.
+export { HeldBackNote } from "./held-back-note";
 export {
   InventorySend,
   type InventorySendProps,

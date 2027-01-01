@@ -17,6 +17,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { formatMoney } from "@/lib/format";
+import type { PublicUnitField } from "@/modules/sharing";
+import { HeldBackNote } from "@/modules/sharing/ui";
 
 import { CARD_WORDS, reasonOf, type GoneWhy } from "./card-copy";
 import { INBOX_COPY } from "./copy";
@@ -24,8 +26,14 @@ import type { PhotoUnit } from "./photo-parts";
 
 /** A unit of this owner that the person keeps, and why its card may not go. */
 export type CardUnit = PhotoUnit & { notSendable?: Extract<GoneWhy, "not-active" | "not-ready"> };
-/** The card a person chose, as the server gave it. `code` is for the person alone. */
-export type ChosenCard = { listingId: string; code: string; text: string; digest: string };
+/** The card a person chose, as the server gave it. `code` and `heldBack` are for the person alone. */
+export type ChosenCard = {
+  listingId: string;
+  code: string;
+  text: string;
+  digest: string;
+  heldBack?: readonly PublicUnitField[];
+};
 
 export function AttachUnit({
   units,
@@ -94,26 +102,34 @@ export function CardOnBox({
     <div
       ref={row}
       data-slot={card ? "card-on-box" : "card-coming"}
-      className="flex max-h-48 w-full items-start gap-3 overflow-y-auto border-b p-3 text-sm"
+      className="w-full border-b text-sm"
     >
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <p className="text-xs text-muted-foreground">
-          <span className="font-medium text-foreground tabular-nums">{card?.code ?? coming}</span>
-          {card ? ` · ${CARD_WORDS.notSentAlong}` : null}
-        </p>
-        {card ? (
-          <p className="whitespace-pre-wrap">{card.text}</p>
-        ) : (
-          <p role="status">
-            <Working>{CARD_WORDS.coming}</Working>
+      <div className="flex max-h-48 items-start gap-3 overflow-y-auto p-3">
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <p className="text-xs text-muted-foreground">
+            <span className="font-medium text-foreground tabular-nums">{card?.code ?? coming}</span>
+            {card ? ` · ${CARD_WORDS.notSentAlong}` : null}
           </p>
-        )}
+          {card ? (
+            <p className="whitespace-pre-wrap">{card.text}</p>
+          ) : (
+            <p role="status">
+              <Working>{CARD_WORDS.coming}</Working>
+            </p>
+          )}
+        </div>
+        <TouchTarget phoneOnly>
+          <Button variant="ghost" size="icon-sm" aria-label={CARD_WORDS.drop} onClick={onDrop}>
+            <XIcon aria-hidden />
+          </Button>
+        </TouchTarget>
       </div>
-      <TouchTarget phoneOnly>
-        <Button variant="ghost" size="icon-sm" aria-label={CARD_WORDS.drop} onClick={onDrop}>
-          <XIcon aria-hidden />
-        </Button>
-      </TouchTarget>
+      {/* Under the text and outside what scrolls: a long text never hides what was left out of it while «Gửi» can be pressed. */}
+      {card?.heldBack?.length ? (
+        <div className="px-3 pb-3">
+          <HeldBackNote heldBack={card.heldBack} />
+        </div>
+      ) : null}
     </div>
   );
 }

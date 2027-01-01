@@ -10,6 +10,7 @@ import {
   messageDigest,
   notSendableWhy,
   unitsMessage,
+  type CustomerCopy,
   type PublicWords,
 } from "@/modules/sharing";
 
@@ -20,9 +21,9 @@ import type { PlaceRefusal } from "./tasks";
 import { placeTask } from "./tasks";
 
 type Who = OpenedDoor["ctx"];
-/** A unit as it is now: its text, or why it cannot go. The browser knows which text it showed, and so which one is another. */
+/** A unit as it is now: its text with the names of the fields left out of it, or why it cannot go. The browser knows which text it showed, and so which one is another. */
 export type UnitNow = { listingId: string } & (
-  { copyText: string } | { gone: "not-active" | "not-ready" | "removed" }
+  Omit<CustomerCopy, "id"> | { gone: "not-active" | "not-ready" | "removed" }
 );
 export type PressedUnits = {
   requestId: string;
@@ -53,7 +54,8 @@ async function readUnitsNow(
     const gone = notSendableWhy(unit.listing);
     if (gone) return { listingId, gone };
     const catalog = unit.catalog ? { [listingId]: unit.catalog } : {};
-    return { listingId, copyText: customerCopies([unit.listing], words, catalog)[0]!.copyText };
+    const { copyText, heldBack } = customerCopies([unit.listing], words, catalog)[0]!;
+    return { listingId, copyText, ...(heldBack && { heldBack }) };
   });
 }
 async function readMarks(client: DbClient, who: Who, ids: readonly string[]) {

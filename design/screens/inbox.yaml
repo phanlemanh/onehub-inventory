@@ -206,3 +206,5 @@ states:
   - number-of-a-buyer
   - buyer-lookups-full
   - buyer-invites-full
+  # A field left out of the unit card, told to the sender (row chep-1-o-gui-khach, AC-4 of its contract).
+  - card-held-back
