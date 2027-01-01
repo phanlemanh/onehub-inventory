@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
 screens: []
-status: approved
+status: implemented
 design_doc: _acceptance/mot-cho-luu-lien-he-va-chu-nha/design.md
 approved_by: Manh Phan
 approved_at: 2026-12-31
