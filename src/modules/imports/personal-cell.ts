@@ -4,8 +4,8 @@
 // is wrong both ways, so it has three answers: surely a phone (never in a listing), maybe one (a person is asked, out
 // until they press), no.
 // Declared limits, what is not found: a phone in letters, over two cells, with a letter between its digits, or under nine
-// digits; one without its first zero, or with a bare 84, that ends in 000 and is written like money; one whose digits
-// read as a real day with its year; a landline without its first zero in a column of counts; a person's name.
+// digits; one without its first zero, or with a bare 84, that ends in 000 and is written like money (grouped by spaces:
+// in 00 000); one whose digits read as a real day with its year; a landline without its first zero in a column of counts; a person's name.
 import { fold } from "@/modules/company-config";
 
 import { wordsIn } from "./guess";
@@ -168,8 +168,19 @@ const MONEY_AFTER =
 /** Groups of thousands a sum may have after its first one: up to thousands of billions. */
 const MOST_THOUSANDS = 4;
 
+/**
+ * Whether a round sum grouped by spaces, with no unit, is money: «1 250 500 000». People group a phone by spaces too, so
+ * where all its digits have the shape of one they end in five zeros, as sums do and phones do not: «350 500 000» is
+ * money, «912 345 000» may be a phone.
+ */
+const isSpacedSum = ({ groups, signs }: Run): boolean => {
+  const digits = groups.join("");
+  return !signs[0]!.endsWith("+") && (!PHONE_SHAPED.test(digits) || digits.endsWith("00000"));
+};
+
 /** Sums of a run in groups of thousands, or one bare number with its unit: where each stands and whether it is round. */
-function sumsIn({ groups, signs, after }: Run): { at: number[]; round: boolean }[] {
+function sumsIn(run: Run): { at: number[]; round: boolean }[] {
+  const { groups, signs, after } = run;
   const unit = MONEY_AFTER.test(after);
   if (unit && groups.length === 1 && !groups[0]!.startsWith("0"))
     return [{ at: [0], round: groups[0]!.endsWith("000") }];
@@ -182,15 +193,33 @@ function sumsIn({ groups, signs, after }: Run): { at: number[]; round: boolean }
     const isPart = (from > 0 && signs[from] === sign) || signs[to + 1] === sign;
     if (to === from || to - from > MOST_THOUSANDS || isPart) return [];
     const round = groups[to] === "000";
-    // With spaces the groups may as well be those of a phone: only a round sum with its unit, alone, is money.
-    if (sign === " " && !(round && unit && from === 0 && to === groups.length - 1)) return [];
+    // With spaces the groups may as well be those of a phone: only a round sum that fills its run can be money.
+    const fills = from === 0 && to === groups.length - 1;
+    if (sign === " " && !(round && fills && (unit || isSpacedSum(run)))) return [];
     return [{ at: Array.from({ length: to - from + 1 }, (_, i) => from + i), round }];
   });
+}
+
+/**
+ * A number with more decimals than a phone has digits, as a sheet writes a third or a share: «57.33333333333333». Two
+ * phones typed as one make eighteen digits, one more than the seventeen a sheet writes.
+ */
+function isLongDecimal({ groups, signs }: Run): boolean {
+  const [whole, decimals] = groups;
+  return (
+    groups.length === 2 &&
+    /^[.,]$/.test(signs[1]!) &&
+    !signs[0]!.endsWith("+") &&
+    /^(?:0|[1-9]\d{0,5})$/.test(whole!) &&
+    /^\d{12,17}$/.test(decimals!) &&
+    phoneSpans(groups).length === 0
+  );
 }
 
 /** The groups of a run that are surely a day, an hour or a sum: they explain themselves, and the rest may be a phone. */
 function explained(run: Run): ReadonlySet<number> {
   const { groups } = run;
+  if (isLongDecimal(run)) return new Set(groups.keys());
   const days = [
     ...joined(run, DAY, MONTH, YEAR).filter(([d, m, y]) =>
       isRealDay(groups[y!]!, groups[m!]!, groups[d!]!),

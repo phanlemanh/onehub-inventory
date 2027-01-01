@@ -46,6 +46,8 @@ export function HeldColumnsBlock({
   const [refused, setRefused] = useState(false);
   const { alone, together } = heldGroups(held);
   const makesField = (c: ColumnMatch) => !!c.proposed && "newField" in c.proposed;
+  /** With no place left a column that would make a field has no press to keep it: the line beside it says why. */
+  const hasPlace = (c: ColumnMatch) => room > 0 || !makesField(c);
   // Every column that waits takes a place, the ones asked alone too: what is over is counted over both groups.
   const over = held.filter(makesField).length - room;
   // No button is greyed (design/behaviors.md): what would refuse the press is said beside it, before it, once: with the
@@ -119,9 +121,11 @@ export function HeldColumnsBlock({
   // The one press for the columns not asked by themselves; a column left by itself carries it on its own row.
   const answerTogether = (
     <span className="flex flex-wrap gap-2">
-      <Button size="sm" variant="outline" data-nut="giu-ca" onClick={() => keep(together)}>
-        {H.keepAll(together.length)}
-      </Button>
+      {together.length > 1 || together.every(hasPlace) ? (
+        <Button size="sm" variant="outline" data-nut="giu-ca" onClick={() => keep(together)}>
+          {H.keepAll(together.length)}
+        </Button>
+      ) : null}
       <Button size="sm" variant="ghost" data-nut="bo-ca" onClick={() => answer(onDrop, together)}>
         {H.dropAll(together.length)}
       </Button>
@@ -147,7 +151,7 @@ export function HeldColumnsBlock({
           c,
           "nguoi",
           <span className="flex gap-2">
-            {keepOne(c)}
+            {hasPlace(c) ? keepOne(c) : null}
             {dropOne(c)}
           </span>,
         ),
@@ -189,7 +193,7 @@ export function HeldColumnsBlock({
               "con-lai",
               together.length > 1 ? (
                 <span className="flex gap-2">
-                  {over > 0 && (room > 0 || !makesField(c)) ? keepOne(c) : null}
+                  {over > 0 && hasPlace(c) ? keepOne(c) : null}
                   {dropOne(c)}
                 </span>
               ) : (

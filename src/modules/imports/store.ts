@@ -118,6 +118,14 @@ import {
 export const BATCH_ROWS = 200;
 /** The most columns a template may have (migration 010): a wider file is written like any other, and leaves none. */
 const TEMPLATE_COLUMNS = 200;
+/**
+ * The header row is the key of a template, and Postgres refuses a key past its size (54000, program_limit_exceeded): the
+ * file is written like any other, and leaves no template. Any other error is thrown again.
+ */
+const unlessTooLong = (err: unknown): null => {
+  if ((err as { code?: string }).code === "54000") return null;
+  throw err;
+};
 
 export interface ImportTable {
   headers: string[];
@@ -194,7 +202,11 @@ export function savepointRun(c: Queryable): RunAs {
   return async (fn) => {
     const name = `nhap_${(n += 1)}`;
     await c.query(`savepoint ${name}`);
-    const result = await fn(c as never);
+    const result = await fn(c as never).catch(async (err: unknown) => {
+      // Thrown, not answered: taken back to the savepoint too, or the caller could not go on without this write.
+      await c.query(`rollback to savepoint ${name}`);
+      throw err;
+    });
     try {
       await c.query(`release savepoint ${name}`);
     } catch {
@@ -1529,8 +1541,8 @@ async function learnAtEnd(
         pendingUnits: [],
       },
       [],
-    );
-    if (t.templateId) {
+    ).catch(unlessTooLong);
+    if (t?.templateId) {
       learned.templateId = t.templateId;
       if (t.replacedTemplateId) learned.replacedTemplateId = t.replacedTemplateId;
       items.ImportTemplate.push(run0.file_name);

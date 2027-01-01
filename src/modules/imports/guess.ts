@@ -9,7 +9,6 @@ import {
   dealWordsAt,
   fieldReadsOf,
   hasAccents,
-  holdsPersonalData,
   isAndWord,
   isWord,
   noDataHeadOf,
@@ -261,10 +260,6 @@ export function choicesOf(cells: readonly string[]): string[] {
     : options;
 }
 
-/** None of the cells may hold a person's data: the whole company reads the choices of a field. */
-export const mayBeChoices = (cells: readonly string[]): boolean =>
-  ![...new Set(cells)].some(holdsPersonalData);
-
 /** Whether a column reads as a list: no more choices than a field holds, and each used twice on average at least. */
 export const isList = (options: readonly string[], cells: readonly string[]): boolean =>
   options.length <= OPTION_LIMIT && cells.length >= options.length * 2;
@@ -440,10 +435,7 @@ export function guessColumn(cells: readonly string[], ctx: GuessContext): Guess 
   ) {
     // More than 30 parts (rows of townhouses) is still a part of the code: kept as text, not as a choice.
     const options = distinctOf(all);
-    return {
-      kind: "code-part",
-      options: options.length <= OPTION_LIMIT && mayBeChoices(options) ? options : [],
-    };
+    return { kind: "code-part", options: options.length <= OPTION_LIMIT ? options : [] };
   }
 
   // Each cell of the sample is folded once, not once for each closed field it is held against (NT-C3, CI quick suite).
@@ -506,7 +498,7 @@ export function guessColumn(cells: readonly string[], ctx: GuessContext): Guess 
 
   // A choice is the text a cell reads once its sale part is out: «thô, đã bán» gives «thô» (d-20261220T094128Z-16).
   const options = choicesOf(fieldReadsOf(all));
-  if (options.length >= 2 && isList(options, all) && mayBeChoices(all))
+  if (options.length >= 2 && isList(options, all))
     return { kind: "field", fieldKind: "single_select", options };
 
   if (numeric.length / sample.length >= MOST)

@@ -68,10 +68,11 @@ describe("the 87 sample files (AC-7)", () => {
     }));
     expect(asked.filter((a) => a.over > 0).map((a) => a.file)).toEqual(["ghep-cot/vuot-tran.xlsx"]);
     expect(asked.filter((a) => a.over === 0 && a.presses > 4)).toEqual([]);
-    // The numbers the owner approved the row by: 402 waiting columns, 128 presses, one more for each column over.
+    // The numbers the owner approved the row by: 402 waiting columns, 128 presses, one more for each column over. 47 of
+    // them were asked about alone; two of those held prices in billions, which are no longer doubted, and two presses less.
     expect(files.flatMap((f) => f.columns).filter(isHeld)).toHaveLength(402);
-    expect(files.flatMap((f) => heldGroups(f.columns).alone)).toHaveLength(47);
-    expect(asked.reduce((n, a) => n + a.presses + a.over, 0)).toBe(128);
+    expect(files.flatMap((f) => heldGroups(f.columns).alone)).toHaveLength(45);
+    expect(asked.reduce((n, a) => n + a.presses + a.over, 0)).toBe(126);
   });
 
   it("make no custom field anywhere before a press (AC-1)", () => {

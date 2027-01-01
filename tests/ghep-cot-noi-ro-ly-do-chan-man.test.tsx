@@ -149,6 +149,10 @@ async function open(headers: string[], layer: LayerView, unit?: (k: number) => s
   return s;
 }
 
+/** What the buttons of a waiting row say. */
+const pressesOf = (row: HTMLElement) =>
+  [...row.querySelectorAll("button")].map((b) => b.textContent);
+
 /** The person moves the price to «Giá gốc»: the old column waits for «Giữ» or «Bỏ cột». */
 async function movePrice(s: Server) {
   const n = s.previews.length;
@@ -260,11 +264,7 @@ describe("ghep-cot-noi-ro-ly-do-chan — the column step says what is blocked an
     ).toBe(false);
     await waitFor(() => expect(heldRow(PRICE)).toBeDefined());
     expect(step().textContent).toContain(H.full(false));
-    // «Giữ» has no room: it says so out loud and sends nothing.
-    const sent = s.previews.length;
-    await pressTogether("giu-ca");
-    expect(screen.getByRole("alert").textContent).toBe(H.full(false));
-    expect(s.previews).toHaveLength(sent);
+    expect(pressesOf(heldRow(PRICE)!), "the one way out").toEqual([H.dropAll(1)]);
     expect(asksLeft()).toBe(1);
     await pressTogether("bo-ca");
     await waitFor(() => expect(heldRow(PRICE)).toBeUndefined());
@@ -339,8 +339,7 @@ describe("ghep-cot-noi-ro-ly-do-chan — the column step says what is blocked an
     );
     expect(heldRow("Diện tích"), "a refused column is shown as kept").toBeDefined();
     expect(step().textContent).toContain(H.full(false));
-    await pressTogether("giu-ca");
-    expect(again, "a press with no room was sent").not.toHaveBeenCalled();
+    expect(pressesOf(heldRow("Diện tích")!), "the one way out").toEqual([H.dropAll(1)]);
     await pressTogether("bo-ca");
     expect(again.mock.calls[0]![0].columns[1]).toEqual({ target: { skip: true } });
   });

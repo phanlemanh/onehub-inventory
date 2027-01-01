@@ -289,3 +289,25 @@ describe("what the company learns and the column guess reads", () => {
     expect(isPersonalWhy("price-far")).toBe(false);
   });
 });
+
+describe("a big sum, a long decimal and a long code in a column of words", () => {
+  it.each([
+    ["a round sum in groups by spaces", ["350 500 000", "1 250 500 000", "Cọc 500 000 000"]],
+    ["a round sum by dots or commas", ["350.500.000", "1,250,500,000", "350 500 000 đ"]],
+    [
+      "a third as a sheet writes it",
+      ["57.33333333333333", "0,1234567890123", "57,333333333333 m2"],
+    ],
+  ])("%s says nothing of a person", (_, cells) => {
+    for (const cell of cells) expect(personalIn(cell, at("words")), cell).toEqual([]);
+  });
+
+  it.each([
+    ["a phone without its zero by spaces", ["900 000 015", "gọi 900 000 015", "912 345 000"]],
+    ["what is left of a phone beside a sum", ["1 000 000 000 15", "0 900 000 000 15"]],
+    ["a decimal a phone may be", ["57.3333334", "12,84900000015", "900000015.900000016"]],
+    ["a long code, a sum odd to the last đồng", ["HD100000012", "530.434.559đ"]],
+  ])("%s may be a phone", (_, cells) => {
+    for (const cell of cells) expect(personalIn(cell, at("words")), cell).toEqual(["phone-maybe"]);
+  });
+});

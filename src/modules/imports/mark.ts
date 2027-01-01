@@ -19,14 +19,14 @@ import type { CellMark } from "./cell-value";
 import type { ColumnFacts } from "./column-facts";
 import { isFormulaError } from "./cell-readers";
 import { composeUnitCode, stackLike, type ComposeAt, type Joiner } from "./compose";
-import { guessColumn, hintOf, mayBeChoices, saysRowNumber, sureMeasure, type Guess } from "./guess";
+import { guessColumn, hintOf, saysRowNumber, sureMeasure, type Guess } from "./guess";
 import {
   codeAgainstMemory,
-  holdsPerson,
   isHeld,
   isStray,
   losesDigits,
   personSign,
+  sayPerson,
   type HeldSign,
 } from "./held-columns";
 import type { ContextProject } from "./file-context";
@@ -383,8 +383,8 @@ function hold(
       (n) => !checkFieldDraft({ name: n, kind: "text", options: [] }, names).includes("name-taken"),
     );
     read.drafts.push({ code: `new:${c.index}`, name });
-    proposed = { newField: withoutPeople({ name, ...as.field }, cells) };
     sign = personSign(c.header, cells);
+    proposed = { newField: asWritten({ name, ...as.field }, cells, sign === "cells") };
   }
   delete c.candidates;
   Object.assign(c, {
@@ -556,24 +556,22 @@ function labelFor(target: StandardTarget, layer: LayerView): string {
 }
 
 /**
- * A new field as it may be made of these cells: a column that holds a person's data becomes a text field, whatever kind
- * its other cells say. The choices of a field are read by the whole company (rule spellings-grouped keeps such a cell
- * out of a group too), and a phone among days is no day. So does a column of numbers whose cells a number cannot give
- * back as written: «012» would come out as 12.
+ * A new field as it may be made of these cells. A column asked about for its cells (sayPerson) becomes a text field,
+ * whatever kind its other cells say and even on a wrong doubt: the choices of a field are read by the whole company, and
+ * a phone among days is no day. So does a column of numbers whose cells a number cannot give back as written: «012»
+ * would come out as 12. Any other column keeps the kind its values say.
  * A column of yes and no stays one: it has no choices to read, and a cell of a person in it is asked about and written on
  * no listing (row nap-tep-co-khong-doc-dung-nghia), where a text field would write it. So is «Cô Mẫu», «Cô Thử», read
  * as «có»: none of it is written, and a person sees every cell.
  */
-function withoutPeople(
+function asWritten(
   draft: { name: string; kind: FieldKind; options: string[] },
-  cells: readonly string[] | undefined,
+  cells: readonly string[],
+  isDoubted: boolean,
 ): typeof draft {
-  if (!cells || draft.kind === "text" || draft.kind === "boolean") return draft;
-  const isAsWritten =
-    draft.kind === "single_select"
-      ? !mayBeChoices(cells)
-      : holdsPerson(cells) || (draft.kind === "number" && losesDigits(cells));
-  return isAsWritten ? { ...draft, kind: "text", options: [] } : draft;
+  if (draft.kind === "text" || draft.kind === "boolean") return draft;
+  const isText = isDoubted || (draft.kind === "number" && losesDigits(cells));
+  return isText ? { ...draft, kind: "text", options: [] } : draft;
 }
 
 /**
@@ -670,10 +668,10 @@ export function matchColumns(
     // A new field goes through the company layer's rule here, so the import never promises a column it cannot keep
     // (S4-r1 t11); new fields of the same file count against each other.
     if (chosen && "newField" in chosen.target) {
-      const draft = withoutPeople(
-        chosen.target.newField,
-        rows?.map((r) => r[index] ?? ""),
-      );
+      // The server decides the kind again: a list sent for a column of phones, or one with a phone in it, is no list.
+      const { newField } = chosen.target;
+      const cells = rows?.map((r) => r[index] ?? "") ?? [];
+      const draft = asWritten(newField, cells, sayPerson([...cells, ...(newField.options ?? [])]));
       const problems = checkFieldDraft(draft, fieldNames({ layer, drafts }));
       if (problems.length)
         return {

@@ -357,13 +357,24 @@ describe("no room left for a field: the block says so before a press (AC-2)", ()
   const notice = () => document.querySelector<HTMLElement>('[data-slot="vuot-tran"]');
   const FULL = Array.from({ length: FIELD_LIMIT }, (_, i) => `Trường cũ ${i}`);
 
-  it("a column asked by itself: the reason stands there from the start, and a press turns it into an alert", async () => {
-    await open({ "Người bán": NOTES }, withFields(FULL));
-    expect(notice()?.textContent, "nothing says there is no room").toBe(H.full(false));
-    expect(notice()!.getAttribute("role")).toBeNull();
+  it.each(["Người bán", "Lời dặn"])(
+    "«%s» by itself: no press keeps it, the reason stands there, and it can be dropped",
+    async (name) => {
+      await open({ [name]: NOTES }, withFields(FULL));
+      expect(notice()?.textContent, "nothing says there is no room").toBe(H.full(false));
+      const labels = within(heldRow(name)!)
+        .getAllByRole("button")
+        .map((b) => b.getAttribute("aria-label") ?? b.textContent);
+      expect(labels, "a press that cannot keep the column").toEqual([
+        name === "Người bán" ? H.dropOf(name) : H.dropAll(1),
+      ]);
+    },
+  );
+
+  it("with one place left, a column asked by itself is kept by its press", async () => {
+    await open({ "Người bán": NOTES }, withFields(FULL.slice(1)));
     await pressNamed(H.keepOf("Người bán"));
-    expect(screen.getByRole("alert").textContent).toBe(H.full(false));
-    expect(heldRow("Người bán")).toBeDefined();
+    expect(heldRows(), "the last place is taken").toHaveLength(0);
   });
 
   it("beside a column that goes into a field the company has, the reason still stands", async () => {

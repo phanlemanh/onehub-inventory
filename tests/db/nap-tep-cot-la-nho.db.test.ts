@@ -77,6 +77,20 @@ function orders(): string[][] {
   return out;
 }
 
+/** A name of its own for each column, of words Postgres cannot press into a short key. */
+const SAID =
+  "mat tien duong rong huong nha chinh sach thanh toan do ban giao noi that phap ly ho so giay to tang can goc view cong vien truong hoc cho sieu thi khoang cach ghi them tu van gui khach hen xem lai thang nay quy sau du kien chiet khau qua tang phi dich vu quan ly".split(
+    " ",
+  );
+function longName(column: number, long: number): string {
+  let name = `${column}`;
+  for (let seed = column * 7919 + 13; name.length < long;) {
+    seed = (seed * 1103515245 + 12345) % 2147483648;
+    name += ` ${SAID[seed % SAID.length]}`;
+  }
+  return name.slice(0, long).trim();
+}
+
 describe("the last answer still standing is the one the company remembers (AC-6)", () => {
   const paths = orders();
   it("the orders are whole", () => {
@@ -146,6 +160,39 @@ describe("the last answer still standing is the one the company remembers (AC-6)
     );
     expect(rows, "templates of a wide file").toHaveLength(kept);
   });
+
+  it.each([
+    [30, 100, 1],
+    [200, 20, 1],
+    [80, 200, 0],
+    [200, 45, 0],
+  ])(
+    "%i columns with names of %i letters: the file is written, and leaves %i template",
+    async (width, long, kept) => {
+      const e = await importWorld(`dai_${width}_${long}`);
+      const t = fresh();
+      const more = Array.from({ length: width - 2 }, (_, i) => longName(i, long));
+      const wide: Table = {
+        headers: [...t.headers, ...more],
+        rows: t.rows.map((r) => [...r, ...more.map(() => "")]),
+      };
+      const choices = keepHeld((await preview(e, "LA", wide, NO_CHOICES)).m.columns);
+      const o = await open(e, "LA", wide, choices);
+      const said = await write(e, "LA", o.id, wide, choices, o.m);
+      expect([said.status, said.error], "the last batch under long names").toEqual([
+        200,
+        undefined,
+      ]);
+      const [made] = await fieldsOf(e);
+      const written = (await customOf(e, o.id)).map((c) => c[made!.code]);
+      expect(written.toSorted(), "the values of the kept column").toEqual(WORDS.toSorted());
+      const { rows } = await e.w.db.owner.query(
+        "select id from company_import_templates where company_id = $1",
+        [e.w.A],
+      );
+      expect(rows, "templates of a file with long names").toHaveLength(kept);
+    },
+  );
 
   it("dropped, asked again and kept: the third file goes into the field with no question, and back", async () => {
     const e = await importWorld("doi_y");

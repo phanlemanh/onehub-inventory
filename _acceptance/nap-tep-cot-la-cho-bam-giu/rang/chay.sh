@@ -19,7 +19,7 @@ vt() { npx vitest run --coverage.enabled=false "$@"; }
 trang() { npx playwright test -c playwright.db.config.ts tests/e2e-db/nap-tep-cot-la.spec.ts --project=1024 --project=1440 --retries=0 --reporter=list "$@"; }
 
 case "${1:-}" in
-  luat) vt tests/nap-tep-cot-la.test.ts tests/nap-tep-cot-la-so-main.test.ts ;;
+  luat) vt tests/nap-tep-cot-la.test.ts tests/nap-tep-cot-la-so-main.test.ts tests/nap-tep-cot-la-kieu-main.test.ts ;;
   tep-mau) vt tests/nap-tep-cot-la-tep-mau.test.ts ;;
   loi-luat) vt tests/nap-tep-cot-la-loi-luat.test.ts ;;
   man) vt tests/nap-tep-cot-la-man.test.tsx tests/nap-tep-ai-man.test.tsx tests/ghep-cot-noi-ro-ly-do-chan-man.test.tsx ;;

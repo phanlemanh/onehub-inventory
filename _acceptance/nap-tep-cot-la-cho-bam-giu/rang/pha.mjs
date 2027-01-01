@@ -28,6 +28,8 @@ const WAITS = '    target: null,\n    mark: "block",\n    why: as.why,\n';
 const unit = (file) => ["npx", "vitest", "run", "--coverage.enabled=false", `tests/${file}`];
 const rules = unit("nap-tep-cot-la.test.ts");
 const asMain = unit("nap-tep-cot-la-so-main.test.ts");
+/** The kind of field each spelling of a cell makes, against what main answered before the row. */
+const kinds = unit("nap-tep-cot-la-kieu-main.test.ts");
 const samples = unit("nap-tep-cot-la-tep-mau.test.ts");
 const texts = unit("nap-tep-cot-la-loi-luat.test.ts");
 const screen = unit("nap-tep-cot-la-man.test.tsx");
@@ -48,8 +50,8 @@ const BREAKS = [
   ["don-vi", "no column looks like a person's", ["AssertionError: expected undefined to be 'name'", "AssertionError: expected undefined to be 'cells'"], [[HELD, "export function personSign(header: string, cells: readonly string[]): HeldSign | undefined {\n", "export function personSign(header: string, cells: readonly string[]): HeldSign | undefined {\n  if (header || cells) return undefined;\n"]], rules],
   ["don-vi", "a phone goes into the company's field unasked", ["AssertionError: a cell of a person went into the field unasked: expected"], [[HELD, "  if (SAYS_CONTACT.test(name)) return false;\n", "  if (name) return false;\n"]], rules],
   ["don-vi", "a named column that counts up is dropped", ["AssertionError: expected 'sequence' not to be 'sequence'"], [[GUESS, '(ctx.header ?? "").trim() === ""))', "true))"]], rules],
-  ["don-vi", "a person's cells become choices", ["AssertionError: names offered as choices: expected"], [[GUESS, "  ![...new Set(cells)].some(holdsPersonalData);", "  cells.length > 0;"]], rules],
-  ["don-vi", "a list sent for a person's cells stands", ["AssertionError: names sent as choices: expected"], [[MARK, '      ? !mayBeChoices(cells)\n', '      ? cells.length < 0\n']], rules],
+  ["don-vi", "a person's cells become choices", ["AssertionError: names offered as choices: expected"], [[HELD, "  withoutPlainDecimals(typed(cells)).some(saysPerson);", "  cells.length < 0;"]], rules],
+  ["don-vi", "a list sent for a person's cells stands", ["AssertionError: names sent as choices: expected"], [[MARK, "asWritten(newField, cells, sayPerson([...cells, ...(newField.options ?? [])]))", "asWritten(newField, cells, cells.length < 0)"]], rules],
   ["don-vi", "the template speaks over the person", ["AssertionError: the template over the person: expected"], [[MARK, 'if (t && (!chosen || isSameCode || ("standard" in t && !isTakenOut)))', "if (t)"]], rules],
   ["don-vi", "the same press sent again asks for a second field", ["AssertionError: the field made by the first import: expected"], [[MARK, "if (t && chosen && asksForField(chosen.target, t, layer))", "if (t && chosen && !index)"]], rules],
   ["don-vi", "the company's memory takes back a column taken out", ["AssertionError: the column went back to the price: expected"], [[MARK, '("standard" in t && !isTakenOut)', '"standard" in t']], rules],
@@ -76,7 +78,7 @@ const BREAKS = [
   ["don-vi", "a dropped column carries its cells", ["AssertionError: a dropped column still carries its cells: expected"], [[MARK, "        learnLabel: learnable(chosen.target),\n", "        learnLabel: learnable(chosen.target),\n        ...{ examples: rows?.map((r) => r[index]) },\n"]], rules],
   ["don-vi", "a press makes a field of the header", ["AssertionError: the press made another field than its line names: expected"], [[MAPPING, "answerHeld(list, (c) => c.proposed as HeldTarget)", 'answerHeld(list, (c) => ({ newField: { name: c.header, kind: "text", options: [] } }))']], screen],
   ["don-vi", "the ontology says the owner rule sees every column", ["AssertionError: what the rule does not see: expected"], [["ontology/entities/ImportRun.yaml", "This rule reads the name of a column and never its cells, so it does not see every column about an owner: a column", "This rule sees every column about an owner: a column"]], texts],
-  ["don-vi", "a phone among days leaves a column of days", ['AssertionError: a person\'s cell among cells of a kind: expected'], [[MARK, '      : holdsPerson(cells) || (draft', '      : (cells.length < 0 && holdsPerson(cells)) || (draft']], rules],
+  ["don-vi", "a phone among days leaves a column of days", ["AssertionError: a person's cell among cells of a kind: expected"], [[MARK, "const isText = isDoubted ||", 'const isText = (isDoubted && draft.kind !== "date") ||']], rules],
   ["don-vi", "a phone makes text of a column of yes and no", ["AssertionError: the kind of a yes-or-no column: expected"], [[MARK, 'draft.kind === "text" || draft.kind === "boolean") return draft;', 'draft.kind === "text") return draft;']], rules],
   ["don-vi", "a phone goes into a field named after a currency", ["AssertionError: a phone went in unasked under"], [[HELD, 'const phones = !SAYS_PHONE.test(name.replace(NO_PHONE, " "));', "const phones = !SAYS_PHONE.test(name);"]], rules],
   ["don-vi", "a measure is read as a yes or a no", ["AssertionError: cells of a kept column left out: expected"], [[GUESS, "  if (/^\\s*\\d+[.,/]\\d/.test(raw)) return null;\n", ""]], rules],
@@ -85,7 +87,7 @@ const BREAKS = [
   ["don-vi", "the row number is asked about", ['AssertionError: the row number is asked about: expected'], [[MARK, 'saysRowNumber(c.header) ? null : hintOf', 'saysRowNumber(c.header) && cells.length < 0 ? null : hintOf']], rules],
   ["don-vi", "a column with no name goes by its place", ["AssertionError: row numbers written as areas: expected"], [[MARK, 'if (s === "") return -1;', 'if (s === "" && signature.length < 0) return -1;']], rules],
   ["don-vi", "a renamed code column waits as well", ["AssertionError: a renamed code column cannot be picked: expected"], [[HELD, "const isSame = before.length === 1 &&", "const isSame = before.length === 99 &&"]], rules],
-  ["don-vi", "a list of ordinary words is made a text", ["AssertionError: a list lost to the name of its column: expected"], [[MARK, "      ? !mayBeChoices(cells)\n", "      ? cells.length > 0\n"]], rules],
+  ["don-vi", "a list of ordinary words is made a text", ["AssertionError: a list lost to the name of its column: expected"], [[MARK, 'cells, sign === "cells")', "cells, sign !== undefined)"]], rules],
   ["don-vi", "an answer taken back still blocks", ["AssertionError: the answer taken back still stands, and both columns block: expected 'same-target' to be 'template'"], [[MAPPING, "(isStandard(c, t) || isPicked(c))", "(isStandard(c, t) || (isPicked(c) && columns.length < 0))"]], screen],
   ["don-vi", "another file's template goes first", ['AssertionError: the answer of another file: expected'], [[MARK, '(hits === best.hits && isSameFile)', '(hits === best.hits && isSameFile && hits < 0)']], rules],
   ["don-vi", "what the machine left out stays out", ['AssertionError: cells left out unasked: expected false to be true'], [[MARK, '"skip" in to && to.auto ? undefined : to', '"skip" in to && to.auto && index < 0 ? undefined : to']], rules],
@@ -93,7 +95,7 @@ const BREAKS = [
   ["don-vi", "the numbers of the rows are written as a price", ["AssertionError: the numbers of the rows written as a measure: expected false to be true"], [[GUESS, "const isRowsOwn = isCounting && isBroken", "const isRowsOwn = numbers.length < 0 && isBroken"]], rules],
   ["don-vi", "an empty twin follows its name into the field of the other", ["AssertionError: asked or sent elsewhere the second time: expected"], [[MARK, "!told.has(JSON.stringify(c.target))", "told.size >= 0"]], rules],
   ["don-vi", "a file of columns with no name does not know itself", ["AssertionError: the named column of such a file asked again: expected"], [[MARK, "if ((isSameFile || hits * 2 >= signature.length)", "if (hits * 2 >= signature.length"]], rules],
-  ["don-vi", "a name among numbers leaves a column of numbers", ["AssertionError: a person's cell among cells of a kind: expected"], [[HELD, "      redactCell(v).includes(REDACT_MARKS.name),\n", "      cells.length < 0,\n"]], rules],
+  ["don-vi", "a name among numbers leaves a column of numbers", ["AssertionError: a person's cell among cells of a kind: expected"], [[HELD, "    redactCell(cell).includes(REDACT_MARKS.name)\n", "    cell.length < 0\n"]], rules],
   ["may-chu", "an import of the older code writes on", ["AssertionError: a batch of an import opened before the row: expected [ 200, undefined ]"], [[STORE, '  if (isOpenedUnasked(run.columns)) return { ok: false, problem: "table-changed" };\n', ""]], doors("an import opened by the code before this row")],
   ["may-chu", "a column nobody answered becomes a field", ["AssertionError: expected [ 201, undefined ] to deeply equal [ 400, 'blocked-cells' ]"], [[MARK, WAITS, '    target: proposed,\n    mark: "fixed",\n    why: as.why,\n']], doors("columns past the twenty fields wait")],
   ["may-chu", "another floor and another tower go into the units of the first", ["AssertionError: a unit of the first file taken for one of the second: expected ["], [[MARK, "      if (code) hold(code,", "      if (code && rows.length < 0) hold(code,"]], doors("the unit code column remembered from a file")],
@@ -116,6 +118,26 @@ const BREAKS = [
   ["may-chu", "an undone import's answer comes back", ['AssertionError: what is remembered after', 'AssertionError: the answer of an undone import: expected'], [[STORE, 'replacedTemplateId && (await templateBefore(c, replacedTemplateId));', 'replacedTemplateId;']], remembers("the last answer still standing|undoes their own")],
   ["may-chu", "an answer nobody gave is written down as the person's", ['AssertionError: cells left out and nobody told: expected false to be true'], [[STORE, 'if (!t || isUnanswered(col)) return { skip: true, auto: true };', 'if (!t || isUnanswered(col)) return { skip: true };']], remembers("filled in the next file")],
   ["may-chu", "a file wider than a template may be never ends", ['AssertionError: the last batch of a wide file: expected'], [[STORE, 'if (isKeepable && columns.every', 'if (columns.every']], remembers("a file of 201 columns")],
+  ["don-vi", "money is read by its nine digits again", ["AssertionError: a form doubted: expected"], [[HELD, 'reads: isSum(cell) || BARE_ROUND.test(cell) ? "amounts" : "words"', 'reads: "words"']], kinds],
+  ["don-vi", "money in billions is a doubt", ["AssertionError: a form doubted: expected"], [[HELD, "  if (isSureSum(cell)) return false;\n", ""]], kinds],
+  ["don-vi", "a price by the square metre is asked about as a person's", ["AssertionError: a price by the square metre asked about as a person's: expected"], [[HELD, "  cells.filter((v) => DECIMAL.test(v)).every(isPhoneShaped)\n", "  cells.length > 0\n"]], kinds],
+  ["don-vi", "phones cut by one mark pass for prices", ["AssertionError: phones asked about: expected false to be true"], [[HELD, "  cells.filter((v) => DECIMAL.test(v)).every(isPhoneShaped)\n", "  cells.length < 0\n"]], kinds],
+  ["don-vi", "a sum with its unit is asked about in a field the company has", ["AssertionError: a price or a sum asked about: expected"], [[HELD, "isWords ? !SUM_WITH_UNIT.test(v) :", "isWords ? true :"]], kinds],
+  ["don-vi", "nobody is asked about a person's cells", ["AssertionError: a person's cell nobody is asked about: expected"], [[HELD, "  withoutPlainDecimals(typed(cells)).some(saysPerson);", "  cells.length < 0;"]], kinds],
+  ["don-vi", "a phone cut by one dot is a number with decimals", ["AssertionError: a person's cell nobody is asked about: expected"], [[HELD, "/^-?(?:0|[1-9]\\d*)[.,]\\d+", "/^-?\\d+[.,]\\d+"]], kinds],
+  ["don-vi", "a column asked about for its cells keeps its choices", ["AssertionError: asked about for its cells, and no field of text: expected"], [[MARK, 'cells, sign === "cells")', "cells, cells.length < 0)"]], kinds],
+  ["don-vi", "a column nobody doubts is made a text", ["AssertionError: a kind that main gave otherwise, and no doubt about the cells: expected"], [[MARK, 'cells, sign === "cells")', "cells, cells.length > 0)"]], kinds],
+  ["don-vi", "a card in groups by spaces passes for money", ["AssertionError: a person's cell nobody is asked about: expected"], [[HELD, "  SUM.test(cell) && (!SPACED_NUMBER.test(cell) || SPACED_SUM.test(cell));", "  SUM.test(cell);"]], kinds],
+  ["don-vi", "an account named in the cell is not seen", ["AssertionError: a person's cell nobody is asked about: expected"], [[HELD, "    namesAccount(cell) ||\n", ""]], kinds],
+  ["don-vi", "a phone a tool wrote with .0 passes for decimals", ["AssertionError: a person's cell nobody is asked about: expected"], [[HELD, "  if (whole) return whole;\n", ""]], kinds],
+  ["don-vi", "a phone beside a sum passes for one sum", ["AssertionError: a person's cell nobody is asked about: expected"], [[HELD, "(cell: string): boolean => SUM_WITH_UNIT.test(cell) ||", "(cell: string): boolean => /^[1-9][\\d ., ]*đ$/.test(cell) ||"]], kinds],
+  ["don-vi", "a card in threes by dots passes for money", ["AssertionError: a person's cell nobody is asked about: expected"], [[HELD, "  if (hasOddInThrees(cell)) return true;\n", ""]], kinds],
+  ["don-vi", "a card in threes is seen only when it stands alone", ["AssertionError: a person's cell nobody is asked about: expected"], [[HELD, "  [...cell.matchAll(IN_THREES)].some(\n    ([, number = \"\"]) =>\n", "  [...cell.matchAll(IN_THREES)].some(\n    ([, number = \"\"]) =>\n      number === cell &&\n"]], kinds],
+  ["don-vi", "a day after «Zalo» is read as its number", ["AssertionError: a named day or hour is no number of a person: expected"], [[HELD, "fold(cell).replace(DAY_OR_HOUR, \" \")", "fold(cell)"]], kinds],
+  ["don-vi", "a phone named in the cell is not seen", ["AssertionError: a person's cell nobody is asked about: expected"], [[HELD, "    namesPhone(cell) ||\n", ""]], kinds],
+  ["don-vi", "a phone among the choices sent is kept", ["AssertionError: a phone sent as a choice: expected"], [[MARK, "sayPerson([...cells, ...(newField.options ?? [])])", "sayPerson(cells)"]], kinds],
+  ["don-vi", "a press that keeps stands with no place left", ["AssertionError: a press that cannot keep the column: expected"], [[BLOCK, "=> room > 0 || !makesField(c);", "=> room > -1 || !makesField(c);"]], screen],
+  ["may-chu", "a header row too long for a template stops the import", ["AssertionError: the last batch under long names: expected"], [[STORE, 'if ((err as { code?: string }).code === "54000") return null;\n', ""]], remembers("names of 200 letters")],
 ];
 
 /** The file with the break in it; words that stand nowhere, or twice, break nothing and are an error. */
