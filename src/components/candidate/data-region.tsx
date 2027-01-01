@@ -915,10 +915,11 @@ const helper = createColumnHelper<typeof dataGridFeatures, TableRow>();
 const isGroup = (row: TableRow) => row.group !== undefined;
 
 /**
- * Width of the content area in ch, measured on the element itself so the density follows the real layout. A phone draws no
- * table: once it is turned past 768 px the table is another element, and is measured from then on (row NQ-E).
+ * Width of the content area in ch, measured on the element itself so the density follows the real layout. Where a phone
+ * shows cards there is no table to measure: once it is turned past 768 px the table is another element, and is measured
+ * from then on (row NQ-E). A screen without cards draws its table on a phone too, and measures it there.
  */
-function useWidthInCh(isPhone: boolean) {
+function useWidthInCh(asCards: boolean) {
   const boxRef = useRef<HTMLDivElement>(null);
   const chRef = useRef<HTMLSpanElement>(null);
   const denseChRef = useRef<HTMLSpanElement>(null);
@@ -932,7 +933,7 @@ function useWidthInCh(isPhone: boolean) {
   useEffect(() => {
     const box = boxRef.current;
     const ch = chRef.current;
-    if (!box || !ch || isPhone) return;
+    if (!box || !ch || asCards) return;
     // The room the columns really get is the grid's scroll viewport, inside the frame's border and padding: measured on
     // the outer box, the spare width shared out ran past it by those insets, which a slightly wider font (Linux, CI)
     // turned into a sideways scroll at 1440 (row 2e). The viewport mounts after the first measure, so it is watched too.
@@ -960,7 +961,7 @@ function useWidthInCh(isPhone: boolean) {
       observer.disconnect();
       mounts.disconnect();
     };
-  }, [isPhone]);
+  }, [asCards]);
   return { boxRef, chRef, denseChRef, widthCh, chPx, denseChPx, onViewport };
 }
 
@@ -1358,7 +1359,7 @@ export function DataRegion({
     chPx: baseChPx,
     denseChPx,
     onViewport,
-  } = useWidthInCh(isPhone);
+  } = useWidthInCh(phoneList !== undefined && isPhone);
 
   const filters = useMemo(() => filtersFrom(columnFilters), [columnFilters]);
   const activeFilterCount = columns.filter((c) => !filterIsEmpty(filters[c.field])).length;

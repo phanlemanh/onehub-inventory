@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
 screens: []
-status: approved
+status: implemented
 design_doc: _acceptance/giu-chu-khi-ho-so-dung-lai/design.md
 approved_by: Manh Phan
 approved_at: 2027-01-01
@@ -111,4 +111,14 @@ giữ chữ vai ấy đang gõ.
   vào thứ được vẽ lúc đầu. Sửa ở đây vì việc xoay là chính AC-4, và bảng chưa đo thì không bao giờ báo sẵn sàng, ca chụp màn sau khi xoay đứng chờ.
   Chỉ phép đo của máy vừa qua mốc 768 đổi; màn mở sẵn từ 768 đo như cũ. Ca giữ: «the list behind reads its width again once the phone is turned», và
   một dòng phá ở E8.
+- Bản sửa đầu của chỗ trên làm hỏng một thứ khác, lượt khan 1/1 bắt được trước khi chấm: trên điện thoại, màn không có thẻ (như «Căn chờ khớp») vẫn
+  vẽ bảng, và bảng ấy thôi không đo bề rộng. Người dùng thấy cột bị cắt và dòng giãn, mỗi khi tới màn ấy bằng cách bấm trong ứng dụng; mở thẳng trang
+  thì không. Nay chỉ màn vẽ thẻ mới không đo; màn vẽ bảng đo như ở `main`. Xét mọi màn dùng bảng chung:
+  - Vẽ thẻ trên điện thoại: Bảng hàng, và Gắn dự án ở cài đặt.
+  - Vẽ bảng: Danh bạ và Đã gửi (`bang-tren-dien-thoai.spec.ts`, ở E5), các bảng của Cài đặt như Căn chờ khớp (ca `pending` của `bam-quay-lai.spec.ts`).
+  - Nạp tệp chỉ dùng bảng này làm khung chờ, không có dòng. Bảng liên kết đã gửi kiểu cũ không màn nào vẽ.
+  - Bài đơn vị chung cho mọi màn vẽ bảng: `table-on-phone.test.tsx`, và một dòng phá ở E8.
+- Sau bản sửa ấy, lượt chốt 1/1 chạy lại phép đo của hàng có dính điện thoại hay trình duyệt, mọi phép phá, bài của các màn vẽ bảng ở 360 và 414, ba
+  mươi ca Bấm quay lại ở hai khổ ấy, bản dựng và `make check`. Các bài ở 1024 và 1440, hộp thư cạnh hồ sơ và ngăn gửi khách đã xanh trên `cdcf00655` thì
+  không chạy lại: bản sửa chỉ đổi màn vẽ bảng khi hẹp hơn 768.
 - Giới hạn của đường đo: các ca trình duyệt chạy bằng Chromium trên dữ liệu mẫu.

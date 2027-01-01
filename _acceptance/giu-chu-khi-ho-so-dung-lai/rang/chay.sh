@@ -36,10 +36,15 @@ case "${1:-}" in
     ;;
   phone)
     group phone
-    vt tests/giu-chu-dang-go/first-drawing.test.tsx tests/ngan-goi-hoi-truoc-khi-bo.test.tsx
+    vt tests/giu-chu-dang-go/first-drawing.test.tsx tests/giu-chu-dang-go/table-on-phone.test.tsx tests/ngan-goi-hoi-truoc-khi-bo.test.tsx
     ;;
   link | gone) group "$1" ;;
-  browser) turn; web "(status|phone|link) · " ;;
+  browser)
+    turn
+    web "(status|phone|link) · "
+    # The screens without cards, whose table a phone draws and measures.
+    npx playwright test --project=360 --project=414 tests/e2e/bang-tren-dien-thoai.spec.ts
+    ;;
   people) turn; web "people · " ;;
   kept)
     vt tests/bam-quay-lai/*.test.ts* tests/hom-nay-dung-khung-chung/*.test.ts* tests/mot-khoi-mot-kieu/*.test.ts* \
