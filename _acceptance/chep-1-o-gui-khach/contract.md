@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui]
 screens: [inventory, inbox]
-status: implemented
+status: verified
 design_doc: _acceptance/chep-1-o-gui-khach/design.md
 approved_by: Phan Le Manh
 approved_at: 2027-01-01

@@ -1,19 +1,17 @@
 ---
 schema_version: 2
 feature_slug: chep-1-o-gui-khach
-verdict: PENDING-JUDGMENT
+verdict: PASS
 failed_evals: []
 reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: a9e17a4c5ca838e76fcb597282c42830bf98b753
+verified_commit: a1d418d0c1b32129119ae9f86f7626512b9de22a
 human_signoff:
 ---
 
 # Evidence Report: chep-1-o-gui-khach
-
-còn 2 mục trong hợp đồng chưa định đoạt — người quyết ở Cổng Bằng chứng
 
 | Eval | Criterion | Executor | Verdict |
 |---|---|---|---|
@@ -31,127 +29,127 @@ còn 2 mục trong hợp đồng chưa định đoạt — người quyết ở 
 ## Evidence
 
 - eval: E1
-  run_id: minted-chep-1-o-gui-khach-E1-r1
+  run_id: minted-chep-1-o-gui-khach-E1-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/chep-1-o-gui-khach/rang/chay.sh
-  verified_at: 2027-01-01T04:30:50Z
+  verified_at: 2027-01-01T10:08:43Z
   output: |
-    may-phu-xuat-xu: Mini M6-01 phu-2
+    may-phu-xuat-xu: Mini M6 phu
 
     __EXIT=0
 
 - eval: E2
-  run_id: minted-chep-1-o-gui-khach-E2-r1
+  run_id: minted-chep-1-o-gui-khach-E2-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/chep-1-o-gui-khach/rang/chay.sh
-  verified_at: 2027-01-01T04:30:50Z
+  verified_at: 2027-01-01T10:08:43Z
   output: |
-    may-phu-xuat-xu: Mini M6-01 phu-2
+    may-phu-xuat-xu: Mini M6 phu
 
     __EXIT=0
 
 - eval: E7
-  run_id: minted-chep-1-o-gui-khach-E7-r1
+  run_id: minted-chep-1-o-gui-khach-E7-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/chep-1-o-gui-khach/rang/chay.sh
-  verified_at: 2027-01-01T04:30:50Z
+  verified_at: 2027-01-01T10:08:43Z
   output: |
-    may-phu-xuat-xu: Mini M6-01 phu-2
+    may-phu-xuat-xu: Mini M6 phu
 
     __EXIT=0
 
 - eval: E3
-  run_id: minted-chep-1-o-gui-khach-E3-r1
+  run_id: minted-chep-1-o-gui-khach-E3-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/chep-1-o-gui-khach/rang/chay.sh
-  verified_at: 2027-01-01T04:30:50Z
+  verified_at: 2027-01-01T10:08:43Z
   output: |
-    may-phu-xuat-xu: Mini M6-01 phu-2
+    may-phu-xuat-xu: Mini M6 phu
 
     __EXIT=0
 
 - eval: E4
-  run_id: minted-chep-1-o-gui-khach-E4-r1
+  run_id: minted-chep-1-o-gui-khach-E4-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/chep-1-o-gui-khach/rang/chay.sh
-  verified_at: 2027-01-01T04:30:50Z
+  verified_at: 2027-01-01T10:08:43Z
   output: |
-    may-phu-xuat-xu: Mini M6-01 phu-2
+    may-phu-xuat-xu: Mini M6 phu
 
     __EXIT=0
 
 - eval: E5
-  run_id: minted-chep-1-o-gui-khach-E5-r1
+  run_id: minted-chep-1-o-gui-khach-E5-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/chep-1-o-gui-khach/rang/chay.sh
-  verified_at: 2027-01-01T04:30:50Z
+  verified_at: 2027-01-01T10:08:43Z
   output: |
-    may-phu-xuat-xu: Mini M6-01 phu-2
+    may-phu-xuat-xu: Mini M6 phu
 
     __EXIT=0
 
 - eval: E6
-  run_id: minted-chep-1-o-gui-khach-E6-r1
+  run_id: minted-chep-1-o-gui-khach-E6-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/chep-1-o-gui-khach/rang/chay.sh
-  verified_at: 2027-01-01T04:30:50Z
+  verified_at: 2027-01-01T10:08:43Z
   output: |
     __EXIT=0
 
 - eval: E8
-  run_id: minted-chep-1-o-gui-khach-E8-r1
+  run_id: minted-chep-1-o-gui-khach-E8-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/chep-1-o-gui-khach/rang/chay.sh
-  verified_at: 2027-01-01T04:30:50Z
+  verified_at: 2027-01-01T10:08:43Z
   output: |
     __EXIT=0
 
 - eval: E10
-  run_id: minted-chep-1-o-gui-khach-E10-r1
+  run_id: minted-chep-1-o-gui-khach-E10-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/chep-1-o-gui-khach/rang/chay.sh
-  verified_at: 2027-01-01T04:30:50Z
+  verified_at: 2027-01-01T10:08:43Z
   output: |
-    may-phu-xuat-xu: Mini M6-01 phu-2
+    may-phu-xuat-xu: Mini M6 phu
 
     __EXIT=0
 
 - eval: E9
-  run_id: minted-chep-1-o-gui-khach-E9-r1
+  run_id: minted-chep-1-o-gui-khach-E9-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/chep-1-o-gui-khach/rang/chay.sh
-  verified_at: 2027-01-01T04:30:50Z
+  verified_at: 2027-01-01T10:08:43Z
   output: |
-    may-phu-xuat-xu: Mini M6-01 phu-2
+    may-phu-xuat-xu: Mini M6 phu
 
     __EXIT=0
 
 ### Lệnh suite (hồi quy)
 
 - cmd: make check
-  run_id: minted-chep-1-o-gui-khach-SUITE-make_check-r1
+  run_id: minted-chep-1-o-gui-khach-SUITE-make_check-r2
   exit_code: 0
-  verified_at: 2027-01-01T04:30:50Z
+  verified_at: 2027-01-01T10:08:43Z
 
 - cmd: npm run build
-  run_id: minted-chep-1-o-gui-khach-SUITE-build-r1
+  run_id: minted-chep-1-o-gui-khach-SUITE-build-r2
   exit_code: 0
-  verified_at: 2027-01-01T04:30:50Z
+  verified_at: 2027-01-01T10:08:43Z
 
 - cmd: DATABASE_URL= make e2e
-  run_id: minted-chep-1-o-gui-khach-SUITE-DATABASE_URL_make_e2e-r1
+  run_id: minted-chep-1-o-gui-khach-SUITE-DATABASE_URL_make_e2e-r2
   exit_code: 0
-  verified_at: 2027-01-01T04:30:50Z
+  verified_at: 2027-01-01T10:08:43Z
 
 ## Known limits
 
@@ -177,4 +175,6 @@ none — every multi-run eval is uniform
 
 ## Iterations
 
-Round 1: mọi eval máy và ba lệnh suite đều xanh; kết luận PENDING-JUDGMENT, chờ người quyết. Soát mã còn hai phát hiện trong hợp đồng, trong đó một số điện thoại vẫn ra chữ gửi khách (AC-1; phiên làm việc đã rút gọn chi tiết, giữ ở sổ riêng tới khi bản chữa lên bản thật; sha256 của bản đủ báo cáo này: d9013c512c3b02dd0f629401968d7ee6bc21de89dfcd4ed1c329379887d840aa) — đọc review-findings.md trước khi ký. Giờ ghi ở verified_at là giờ của commit được kiểm, vì bước chạy không trả giờ chạy; các lệnh chạy sau mốc đó.
+Round 1: mọi eval máy và ba lệnh suite đều xanh; kết luận PENDING-JUDGMENT. Soát mã còn hai phát hiện trong hợp đồng, trong đó một số điện thoại vẫn ra chữ gửi khách (AC-1; phiên làm việc đã rút gọn chi tiết, giữ ở sổ riêng tới khi bản chữa lên bản thật; sha256 của bản đủ báo cáo vòng ấy: d9013c512c3b02dd0f629401968d7ee6bc21de89dfcd4ed1c329379887d840aa). Trả về chữa.
+
+Round 2: kiểm lại trên commit a1d418d0c; mọi eval máy và ba lệnh suite đều xanh, soát mã không còn phát hiện trong hợp đồng; kết luận PASS. Các phát hiện ngoài hợp đồng nằm ở review-findings.md, người quyết đọc trước khi ký. Giờ ghi ở verified_at là giờ của commit được kiểm, vì bước chạy không trả giờ chạy; các lệnh chạy sau mốc đó.
