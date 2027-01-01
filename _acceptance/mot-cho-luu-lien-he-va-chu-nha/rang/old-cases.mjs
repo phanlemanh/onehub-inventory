@@ -14,7 +14,7 @@ import ts from "typescript";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 // The commit of main this branch last took in: moved with every merge of main, or what other rows changed reads as ours.
-const BASE = "96f796218";
+const BASE = "271dc09cc";
 const UNIT = [
   "src/modules/contacts/ui/contacts-copy.test.ts",
   "src/modules/contacts/ui/contacts-door.test.ts",
