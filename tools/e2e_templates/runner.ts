@@ -118,8 +118,8 @@ export async function throttle(page: Page, wanted = 0): Promise<void> {
   throw new Error(`ham cpu khong co tac dung — ${before.toFixed(1)}ms → ${after.toFixed(1)}ms`);
 }
 
-/** Wait until the streamed page is swapped in and React has hydrated it, so a click does something. */
-export async function waitReady(page: Page): Promise<void> {
+/** The page is hydrated: the region when the screen has one, else <main>, else the heading, is taken over by React. */
+async function hydrated(page: Page, timeout: number): Promise<void> {
   // The one hydration wait of the browser tests (row 1u): the page's hydrated mark, nothing streamed still pending,
   // and the region (or main, or the heading) taken over by React.
   // In that order: the region when the screen has one (it hydrates inside the page's loading boundary, after <main>),
@@ -128,12 +128,44 @@ export async function waitReady(page: Page): Promise<void> {
   const main = page.locator("main");
   const el =
     (await region.count()) > 0 ? region : (await main.count()) > 0 ? main : page.locator("h1");
-  await pageReady(page, { el, timeout: 30_000 });
+  await pageReady(page, { el, timeout });
+  // <main> stands in the layout and is taken over first. A heading in it that is not yet is the server's drawing, which
+  // React may still take back for the loading frame.
+  await expect
+    .poll(() => headingsNotTaken(page), {
+      timeout,
+      message: "the page's heading is not taken over by React",
+    })
+    .toBe(0);
+}
+
+/** Headings of <main> React has not taken over; -1 while the page is between two documents. */
+const headingsNotTaken = (page: Page): Promise<number> =>
+  page
+    .locator("main h1")
+    .evaluateAll(
+      (all) => all.filter((n) => !Object.keys(n).some((k) => k.startsWith("__reactFiber"))).length,
+    )
+    .catch((error: unknown) => {
+      if (String(error).includes("Execution context was destroyed")) return -1;
+      throw error;
+    });
+
+/** Wait until the streamed page is swapped in and React has hydrated it, so a click does something. */
+export async function waitReady(page: Page, timeout = 30_000): Promise<void> {
+  await hydrated(page, timeout);
+  // When its scripts come late, the dev server's page is drawn, taken back for the loading frame, then drawn again. The
+  // frame carries every mark of a hydrated page but no heading and no region, so the page after it is awaited anew.
+  await expect(
+    page.locator('[data-slot="page-skeleton"]'),
+    "the page's loading frame still stands",
+  ).toHaveCount(0, { timeout });
+  await hydrated(page, timeout);
   // A pane that waits for its first rows is drawn anew when they come: what a test changed in it before would be undone.
   await expect(
     page.locator('[data-slot="pane-waiting"]'),
     "a pane still waits for its first rows",
-  ).toHaveCount(0, { timeout: 30_000 });
+  ).toHaveCount(0, { timeout });
 }
 
 const FAILED_LOAD = "Failed to load resource:";

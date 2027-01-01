@@ -258,6 +258,8 @@ it.each([
   ["signed-out-unsure", INBOX_COPY.unsureSignedOut],
   ["number-changed", INBOX_COPY.notStored],
   ["signed-out", INBOX_COPY.notStored],
+  // The words of an old message with units: trying again would be refused every time (row ZL-8).
+  ["has-units", "Tin này có căn. Bạn soạn lại từ tin cũ."],
 ])(
   "what did not end well (%s) stays, and is not called lost while nobody knows",
   async (why, said) => {

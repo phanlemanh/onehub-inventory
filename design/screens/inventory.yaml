@@ -36,6 +36,8 @@ nut:
   - removeListingPhoto
   - viewInternalPhotos
   - createShareLink
+  - sendListings
+  - createContact
   - findOwnerOnZalo
   - sendFriendInvitation
 mo_san: [saveView]
@@ -52,6 +54,7 @@ hien:
     ShareLink,
     Contact,
     Conversation,
+    ConversationEntry,
     MessagingRelation,
   ]
 # The data region's states (src/components/candidate/data-region.tsx), as design/states.json requires them;
@@ -158,6 +161,33 @@ states:
   - zalo-truong-nhom
   # Row ZL-5 (the state table of _acceptance/nhan-chu-nha-tu-hom-nay/design.md).
   - mo-hop-thu
+  # Sending units to a buyer from the brokerage's Zalo (row ZL-8, the state table of
+  # _acceptance/gui-can-qua-zalo-cua-san/design.md).
+  - gui-zalo-not-connected
+  - gui-zalo-pick
+  - gui-zalo-no-customer
+  - gui-zalo-no-match
+  - gui-zalo-save
+  - gui-zalo-save-mine
+  - gui-zalo-save-taken
+  - gui-zalo-find
+  - gui-zalo-relation
+  - gui-zalo-ready
+  - gui-zalo-changed
+  - gui-zalo-unit-gone
+  - gui-zalo-words-count
+  - gui-zalo-over-units
+  - gui-zalo-too-long
+  - gui-zalo-sending
+  - gui-zalo-sent
+  - gui-zalo-not-sent
+  - gui-zalo-unclear
+  - gui-zalo-unsure
+  - gui-zalo-offline
+  - gui-zalo-customer-moved
+  # A field left out of the text for a customer, told to the sender (row chep-1-o-gui-khach, AC-4 of its contract).
+  - copy-held-back
+  - gui-zalo-held-back
 # Buttons the button keeper excuses on this screen, each with its reason (row VP12, AC-8; tests/e2e/nut-cho-luat.ts).
 # A name ending in * is a prefix: the mark carries its value in its name.
 nut_ngoai_le:

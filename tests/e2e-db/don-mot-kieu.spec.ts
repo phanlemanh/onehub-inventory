@@ -946,14 +946,6 @@ test("shots · the screens this row changed, for a person to look at", async ({ 
   const sender = await openAs(browser, "BuyerAgent", 1440, "/sent");
   await expect(sender.locator('[data-slot="empty-link"]')).toBeVisible();
   await shoot(sender, "sent-empty-1440");
-  const res = await sender.request.post("/api/v1/share-links", {
-    data: { listingIds: [made.send], recipientName: "[Tên] khách" },
-  });
-  expect(res.ok(), await res.text()).toBe(true);
-  await sender.reload();
-  await pageReady(sender);
-  await sender.locator('[data-slot="data-region-body"] [data-record-open]').first().click();
-  await expect(sender.locator('[data-slot="sent-record-fields"]')).toBeVisible();
-  await shoot(sender, "sent-link-1440");
+  // Row ZL-8: the screen lists no link any more; the record of a message is pictured by gui-can-zalo-da-gui.spec.ts.
   await sender.context().close();
 });

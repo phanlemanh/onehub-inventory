@@ -115,7 +115,8 @@ beforeAll(async () => {
     [w.A, conversation, w.id.LA],
   );
   await o.query(
-    `insert into conversation_cards (company_id, entry_id, listing_id, text, mark) values ($1, $2, $3, 'chuoi-cua-the', repeat('0', 64))`,
+    `insert into conversation_cards (company_id, entry_id, listing_id, text, mark, moved)
+     values ($1, $2, $3, 'chuoi-cua-the', repeat('0', 64), 'unit-changed')`,
     [w.A, carrier, listing],
   );
   const line = await photo(w, "u1", {
@@ -497,12 +498,33 @@ describe("tung cua, san ben canh da noi Zalo", () => {
       ]),
       "reply.reading": [[]],
       [SWITCH]: [[undefined, () => ({ on: false })]],
+      // Row ZL-8: units of here to a buyer of there, the other way round, and a message of here sent again.
+      "units.send": [
+        ...[
+          [talk, ids.listing],
+          [talk, ids.theirListing],
+          [ids.theirTalk, ids.secondListing],
+        ].map(([to, listing]): Ask => [
+          to,
+          () => ({ ...press(), listingIds: [listing], words: "chào", digest: "0".repeat(64) }),
+          "",
+          PUBLIC_UNIT_WORDS,
+        ]),
+        [talk, () => ({ ...press(), again: ids.line }), "", PUBLIC_UNIT_WORDS],
+      ],
+      "units.buyers": [
+        [undefined, () => ({ words: "" })],
+        [undefined, () => ({ contactId: ids.owner })],
+      ],
+      "units.sent": [[]],
+      "units.one": [[ids.line]],
     };
     // These answer everybody, each with what is their own.
     const own = [
       ...["inbox.list", "assign.assignees", "people.result"],
       ...["ask.list", "ask.tasks", "ask.talks"],
       "reply.reading",
+      ...["units.buyers", "units.sent"],
     ];
     const mine = () =>
       rows(

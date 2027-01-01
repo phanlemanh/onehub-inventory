@@ -1927,6 +1927,17 @@ concepts:
     own: true
     pref: Gắn phía
     en: Say which side a line is on
+  # Row ZL-8 (gui-can-qua-zalo-cua-san): two rows of the permission table.
+  SendListings:
+    kind: action
+    own: true
+    pref: Gửi căn cho khách
+    en: Send units to a buyer on Zalo
+  ListSentListings:
+    kind: action
+    own: true
+    pref: Xem căn đã gửi
+    en: See the units sent
   UnassignedConversations:
     kind: value
     own: true

@@ -9,6 +9,7 @@ import { createInboxHandlers, type InboxDeps } from "@/modules/messaging/inbox-h
 import { createPeopleHandlers } from "@/modules/messaging/people-http";
 import { createPhotosHandlers } from "@/modules/messaging/photos-http";
 import { createReplyHandlers } from "@/modules/messaging/reply-http";
+import { createSendUnitsHandlers } from "@/modules/messaging/send-units-http";
 import { createSenderHandlers } from "@/modules/messaging/sender-http";
 import { createUnlockHandlers } from "@/modules/messaging/unlock-http";
 
@@ -37,6 +38,8 @@ const HANDLERS = {
   unlock: createUnlockHandlers,
   // Row ZL-5.
   ask: createAskHandlers,
+  // Row ZL-8.
+  units: createSendUnitsHandlers,
   photos: (deps: InboxDeps) =>
     createPhotosHandlers({
       ...deps,
