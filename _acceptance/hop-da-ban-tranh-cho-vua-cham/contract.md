@@ -7,7 +7,7 @@ risk_tier: T2
 surfaces: [ui]
 screens: []
 design_doc: _acceptance/hop-da-ban-tranh-cho-vua-cham/design.md
-status: verified
+status: signed-off
 approved_by: Manh Phan
 approved_at: 2026-12-31
 ---
@@ -72,3 +72,10 @@ Kê tay, đọc từ mã: nơi mở hộp × cỡ màn × cách bấm × lúc h�
   trang bằng hai ngón thì hộp không tránh bàn phím.
 - iPhone thật chưa được thử: Safari dời vùng nhìn thấy theo cách riêng, bài đơn vị chỉ giả lại.
 - Không có đường nền: hàng viết ngay trên `f06082e15`, commit đã qua đủ CI.
+- Known limits — chọn ở Cổng Bằng chứng 2027-01-01:
+  - AC-3: bài đo lưới máy tính bỏ qua dòng không mở được danh sách mà không báo, nên tự nó chưa chứng được «mọi dòng đang thấy». Máy đã đếm riêng trên bản đã chấm
+    `16481726c`: 10/10 dòng ở 1024, 9/9 ở 1440, 6/6 ở cửa sổ thấp. Sửa bài đo ở hàng «bấm hai lần ghi đôi».
+  - Ngoài-1: khoảng 24 điểm của một ngón tay được chép ở hai chỗ; chỉ đổi một chỗ thì cách hộp tránh ngón tay và cách chặn bấm đúp lệch nhau.
+  - Ngoài-2: sổ hành vi viết hộp «luôn trọn trong màn», rộng hơn thực tế khi màn quá thấp hoặc đang phóng to.
+  - Ngoài-3: ghi chú cạnh lớp chặn bấm nhanh khi bán không còn đúng lý do vì sao giữ lớp ấy.
+  - Ngoài-4: nhánh này kèm một việc không thuộc hộp «Đã bán»: sửa bài kiểm ngày mời kết bạn của màn khách.
