@@ -31,7 +31,9 @@ sources:
 
 ## Status
 
-Accepted, 2026-12-23. Lúc 08:41 phiên hỏi đáp trình luật năm câu và hỏi «Chốt luật loại hình năm câu ở trên, hay Sửa thêm?». Lúc 08:45 chủ
+Accepted, 2026-12-23, chỉ phần luật năm câu; cách dựng là đề xuất, chủ kho chưa quyết.
+
+Lúc 08:41 phiên hỏi đáp trình luật năm câu và hỏi «Chốt luật loại hình năm câu ở trên, hay Sửa thêm?». Lúc 08:45 chủ
 kho trả lời:
 
 > «Chốt»

@@ -34,7 +34,9 @@ sources:
 
 ## Status
 
-Accepted, 2026-12-23. Phiên hỏi đáp trình luật năm câu rồi hỏi «Bạn Chốt luật nhà đã hình thành, chưa hình thành năm câu ở trên, hay Sửa
+Accepted, 2026-12-23, chỉ phần luật năm câu; cách dựng là đề xuất, chủ kho chưa quyết.
+
+Phiên hỏi đáp trình luật năm câu rồi hỏi «Bạn Chốt luật nhà đã hình thành, chưa hình thành năm câu ở trên, hay Sửa
 thêm? Tôi khuyên Chốt.» Lúc 09:22 chủ kho trả lời:
 
 > «Chốt»

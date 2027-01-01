@@ -35,7 +35,9 @@ sources:
 
 ## Status
 
-Accepted, 2026-12-23. Lúc 09:24, ở phiên hỏi đáp, chủ kho nói:
+Accepted, 2026-12-23, chỉ phần hai luật dự án và địa lý; việc dựng, tên ô phường và điều xin VNRE là đề xuất, chủ kho chưa quyết.
+
+Lúc 09:24, ở phiên hỏi đáp, chủ kho nói:
 
 > «Chốt luôn hai luật dự án và phân vùng địa lý»
 
