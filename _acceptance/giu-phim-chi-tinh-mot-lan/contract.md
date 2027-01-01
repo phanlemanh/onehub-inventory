@@ -6,8 +6,10 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
 screens: []
-status: draft
+status: approved
 design_doc: _acceptance/giu-phim-chi-tinh-mot-lan/design.md
+approved_by: Manh Phan
+approved_at: 2027-01-02
 ---
 
 # Acceptance Contract: giu-phim-chi-tinh-mot-lan
@@ -15,7 +17,7 @@ design_doc: _acceptance/giu-phim-chi-tinh-mot-lan/design.md
 ## Context
 
 Hàng phát sinh từ Ngoài-1 và Ngoài-2 của NQ-F, hai điều chủ kho đã nhận là hạn chế khi ký ngày 2/1/2027. Chủ kho trả lời «Mở hàng
-riêng» lúc 04:46 cùng ngày. Lời ấy là «có làm»; phạm vi chờ duyệt ở hồ sơ này.
+riêng» lúc 04:46 cùng ngày. Lời ấy là «có làm». Phạm vi duyệt cùng ngày: «Duyệt như khuyên», cả phần Chủ nhà, làm trước CT-1.
 
 Trong phần Chủ nhà, Enter ở ô chữ và Esc đã được tính một lần. Enter bấm trên một nút thì chưa: nút làm xong việc, tiêu điểm sang nút kế,
 và phím còn giữ bấm luôn nút ấy. Lúc ghi mới, bản đang chạy đã như vậy. Lúc sửa thì có từ NQ-F.
