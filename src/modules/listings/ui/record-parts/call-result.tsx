@@ -13,6 +13,7 @@ import {
   useEffectEvent,
   useId,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
   type ReactNode,
@@ -23,9 +24,10 @@ import {
   BottomSheet,
   BottomSheetBody,
   BottomSheetFoot,
+  isTopBox,
   type BottomSheetReturn,
 } from "@/components/candidate/bottom-sheet";
-import { useLeaveAsk } from "@/components/candidate/data-region";
+import { useLeaveAsk, useRecordLeave } from "@/components/candidate/data-region";
 import { useOpenings } from "@/components/candidate/late-answer";
 import { useOwnPress } from "@/components/candidate/own-press";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
@@ -52,6 +54,7 @@ import {
 import { useLostCall, useOpening, type Press } from "./call-lost";
 import { handPress } from "./call-press-key";
 import { CALL_MODE_COPY as M } from "./call-mode-copy";
+import { callInWords } from "./call-words";
 import { useLastCalls, type LastCalls, type SentCall } from "./last-calls";
 import {
   asksPrice,
@@ -228,7 +231,8 @@ export function CallResultPanel(props: CallResultPanelProps) {
   const standing = standingPrice(listing, useSyncExternalStore(calls.subscribe, read, read));
   const ids = { price: useId(), closePrice: useId(), closeDate: useId() };
   // `nested`: the question stands inside this panel, with a backdrop of its own above it.
-  const { ask, noteField, dialog, asking } = useLeaveAsk(listing.id, true);
+  const { ask, noteField, dialog } = useLeaveAsk(listing.id, true);
+  const sheetBody = useRef<HTMLDivElement>(null);
 
   const own: CallTyped = {
     price: priceText.trim() === startPrice ? "" : priceText.trim(),
@@ -241,22 +245,32 @@ export function CallResultPanel(props: CallResultPanelProps) {
     () => tell({ price: own.price, closePrice: own.closePrice, closeDate: own.closeDate }),
     [own.price, own.closePrice, own.closeDate],
   );
-  /** Every way out goes through here: typed input that is neither on its way nor refused is asked about first. */
+  /** Typed input that is neither on its way nor refused is asked about first. */
+  const typedLeave = {
+    dirty: typed,
+    letGo: () => busy || refused,
+    question: FRAME_COPY.discard.title,
+    why: FRAME_COPY.discard.why,
+    confirm: FRAME_COPY.discard.discard,
+    stay: FRAME_COPY.discard.stay,
+    settle: true,
+    typed: () => {
+      const outcome = choice === null ? null : outcomeOf(choice, deal);
+      const result = outcome === null ? null : C.outcome(outcome, tx);
+      const closeDate = own.closeDate === "" ? null : own.closeDate;
+      const rest = { net: null, broker: null, answers: {}, note: "", floor: "" };
+      return callInWords({ ...rest, ...own, result, closeDate }, words);
+    },
+  };
+  // In a record, the record's frame asks too: the browser's Back goes past this sheet, and a unit that somebody took away
+  // leaves these words to be copied (row NQ-E).
+  useRecordLeave(typedLeave);
+  /** Every way out of the sheet itself goes through here. */
   const leave = (go: () => void) =>
-    ask(
-      () => {
-        openings.turn();
-        go();
-      },
-      {
-        dirty: typed && !busy && !refused,
-        question: FRAME_COPY.discard.title,
-        why: FRAME_COPY.discard.why,
-        confirm: FRAME_COPY.discard.discard,
-        stay: FRAME_COPY.discard.stay,
-        settle: true,
-      },
-    );
+    ask(() => {
+      openings.turn();
+      go();
+    }, typedLeave);
   const close = () => leave(onClose);
 
   const setChoice = (next: CallPick | null) => {
@@ -481,8 +495,7 @@ export function CallResultPanel(props: CallResultPanelProps) {
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      // Under the question the panel's keys are quiet: they would change what the person is asked about.
-      if (asking) return;
+      if (!isTopBox(sheetBody.current)) return;
       if (e.altKey || e.ctrlKey || e.metaKey || isTyping(e.target)) return;
       const key = e.key.toLowerCase();
       const option = keyOption(options, oneRow, key);
@@ -509,6 +522,7 @@ export function CallResultPanel(props: CallResultPanelProps) {
 
   const body = (
     <BottomSheetBody
+      ref={sheetBody}
       data-slot="call-result"
       className="@container gap-4 px-4"
       onFocusCapture={(e) => noteField(e.target)}

@@ -185,6 +185,9 @@ states:
   - gui-zalo-unsure
   - gui-zalo-offline
   - gui-zalo-customer-moved
+  # A field left out of the text for a customer, told to the sender (row chep-1-o-gui-khach, AC-4 of its contract).
+  - copy-held-back
+  - gui-zalo-held-back
 # Buttons the button keeper excuses on this screen, each with its reason (row VP12, AC-8; tests/e2e/nut-cho-luat.ts).
 # A name ending in * is a prefix: the mark carries its value in its name.
 nut_ngoai_le:
