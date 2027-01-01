@@ -156,8 +156,6 @@ function codesOf(s: Sheet, layer: LayerView, choices: Choices): string {
 const OPENED: Record<string, (s: Sheet, codes: string[]) => boolean> = {
   "every code names its tower and its floor": (s, codes) =>
     codes.every((code, k) => code === "-" || s.whole[k]!.includes(code)),
-  "the file has no tower and no floor column to leave out": (s) =>
-    !s.headers.includes("Tòa") && !s.headers.includes("Tầng"),
 };
 
 it("lets no file in that main blocked, but by the ways named", () => {

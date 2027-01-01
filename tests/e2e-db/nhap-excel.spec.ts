@@ -287,11 +287,13 @@ test("trang thai: every state of the screen at its widths, light and dark, axe c
       ? r.fulfill({ status: 409, json: { error: "counts-changed" } })
       : r.continue(),
   );
+  await page.waitForTimeout(700); // longer than OWN_PRESS_MS: a press on a button that came up just now is dropped
   await page.getByRole("button", { name: C.apply(3, 0) }).click();
   await cell("ST-nhap-tep-xung-dot", page.getByText(C.changed));
   await page.unroute("**/api/v1/imports");
 
   // ST-nhap-tep-xong: the import is written; the count is the server's.
+  await page.waitForTimeout(700); // longer than OWN_PRESS_MS: a press on a button that came up just now is dropped
   await page.getByRole("button", { name: C.apply(3, 0) }).click();
   await cell("ST-nhap-tep-xong", page.locator('[data-state="xong"]'));
   await expect(page.locator('[data-state="xong"]')).toContainText(C.done(3));
@@ -300,10 +302,12 @@ test("trang thai: every state of the screen at its widths, light and dark, axe c
   await page.route("**/api/v1/imports/*/undo", (r) =>
     r.fulfill({ status: 500, json: { error: "internal" } }),
   );
+  await page.waitForTimeout(700); // longer than OWN_PRESS_MS: a press on a button that came up just now is dropped
   await page.getByRole("button", { name: C.undo }).click();
   await cell("ST-nhap-tep-hoan-tac-loi", page.getByText(C.undoFailed));
   await page.unroute("**/api/v1/imports/*/undo");
   // «Thử lại» beside the sentence runs the undo again (not the preview).
+  await page.waitForTimeout(700); // longer than OWN_PRESS_MS: a press on a button that came up just now is dropped
   await page.locator('[data-state="hoan-tac-loi"]').getByRole("button", { name: C.retry }).click();
   await expect(page.getByText(C.undone)).toBeVisible();
 
@@ -323,6 +327,7 @@ test("trang thai: every state of the screen at its widths, light and dark, axe c
   await toPreview(page);
   await cell("ST-nhap-tep-con-chan", page.getByRole("button", { name: /^Còn \d+ chỗ chặn$/ }));
   // Áp stays pressable (ledger row submit-not-disabled): the press writes nothing and says the blocks come first.
+  await page.waitForTimeout(700); // longer than OWN_PRESS_MS: a press on a button that came up just now is dropped
   await page.getByRole("button", { name: /^Áp / }).click();
   await expect(page.locator('[data-slot="form-missing"]')).toHaveText(/^Còn \d+ chỗ chặn — /);
   await expect(page.locator('[data-state="dem-dau"]')).toBeVisible();
@@ -372,10 +377,12 @@ test("ban phim: Tab, arrows, Space and Enter take gon.xlsx to Xong", async ({ pa
     await page.keyboard.press("Enter");
     await expect(page.getByRole("tab", { selected: true })).toContainText(w);
   }
+  await page.waitForTimeout(700); // longer than OWN_PRESS_MS: a press on a button that came up just now is dropped
   await tabTo(/^Áp /);
   await page.keyboard.press("Space");
   await expect(page.locator('[data-state="xong"]')).toContainText(C.done(3));
   // Leave the company as it was for the other widths.
+  await page.waitForTimeout(700); // longer than OWN_PRESS_MS: a press on a button that came up just now is dropped
   await page.getByRole("button", { name: C.undo }).click();
   await expect(page.getByText(C.undone)).toBeVisible();
 });
@@ -446,6 +453,7 @@ test("nut tiep khong khoa: Tiếp before a file and Áp before the list agent sa
   const before = await listingCount();
   const apply = page.getByRole("button", { name: /^Áp/ });
   await expect(apply).toBeEnabled();
+  await page.waitForTimeout(700); // longer than OWN_PRESS_MS: a press on a button that came up just now is dropped
   await apply.click();
   const line = page.locator('[data-slot="field-missing"]');
   await expect(line).toHaveText(C.chooseAgentFirst);
@@ -611,6 +619,7 @@ test("so tren man bang so may chu: the preview and Xong show the server's number
   expect(createCount, "ban.xlsx with the answers creates listings").toBeGreaterThan(0);
   await expect(page.getByRole("button", { name: C.apply(createCount, keptCount) })).toBeEnabled();
 
+  await page.waitForTimeout(700); // longer than OWN_PRESS_MS: a press on a button that came up just now is dropped
   await page.getByRole("button", { name: C.apply(createCount, keptCount) }).click();
   await expect(page.locator('[data-state="xong"]')).toContainText(C.done(createCount));
   if (keptCount > 0)
@@ -654,10 +663,13 @@ test("truong nhom nap ho: Áp waits for the list agent, and the listings are kep
   await toPreview(page);
   const apply = page.getByRole("button", { name: /^Áp/ });
   // Pressed before the list agent is chosen: nothing is written, the line under the picker says so.
+  await page.waitForTimeout(700); // longer than OWN_PRESS_MS: a press on a button that came up just now is dropped
   await apply.click();
   await expect(page.locator('[data-slot="field-missing"]')).toHaveText(C.chooseAgentFirst);
   await page.getByRole("combobox", { name: C.pickAgent }).click();
   await page.getByRole("option", { name: personOf("ListAgent").name }).click();
+  await apply.waitFor();
+  await page.waitForTimeout(700); // longer than OWN_PRESS_MS: a press on a button that came up just now is dropped
   await apply.click();
   await expect(page.locator('[data-state="xong"]')).toBeVisible();
   const db = new pg.Client({ connectionString: ownerUrl() });
@@ -727,6 +739,7 @@ test("danh sach dau chu loi: a server error and a dropped connection say so with
 
   // AC-5: Áp while the list failed writes nothing and takes the focus to Thử lại.
   const before = await listingCount();
+  await page.waitForTimeout(700); // longer than OWN_PRESS_MS: a press on a button that came up just now is dropped
   await page.getByRole("button", { name: /^Áp/ }).click();
   await expect(retry).toBeFocused();
   expect(await listingCount(), "no listing written").toBe(before);
@@ -756,6 +769,8 @@ test("danh sach dau chu loi: a server error and a dropped connection say so with
   if (width === "1440") await shot("thu-lai-xong-1440-sang");
   await picker.click();
   await page.getByRole("option", { name: personOf("ListAgent").name }).click();
+  await page.getByRole("button", { name: /^Áp/ }).waitFor();
+  await page.waitForTimeout(700); // longer than OWN_PRESS_MS: a press on a button that came up just now is dropped
   await page.getByRole("button", { name: /^Áp/ }).click();
   await expect(page.locator('[data-state="xong"]')).toBeVisible();
   const db = new pg.Client({ connectionString: ownerUrl() });
@@ -961,6 +976,7 @@ test("bang hang trong: one Nạp tệp link in the empty sentence and an outline
   await choose(page, "bang-hang.csv", E15_FILE);
   await fileRead(page);
   await toPreview(page);
+  await page.waitForTimeout(700); // longer than OWN_PRESS_MS: a press on a button that came up just now is dropped
   await page.getByRole("button", { name: /^Áp 3 dòng/ }).click();
   await expect(page.locator('[data-state="xong"]')).toContainText(C.done(3));
   await page.goto("/inventory");
@@ -1024,6 +1040,7 @@ async function importBlockFile(page: Page, learn: boolean) {
   await next(page).click();
   await next(page).click();
   await expect(page.locator('[data-state="dem-dau"]')).toBeVisible();
+  await page.waitForTimeout(700); // longer than OWN_PRESS_MS: a press on a button that came up just now is dropped
   await page.getByRole("button", { name: /^Áp 3 dòng/ }).click();
   await expect(page.locator('[data-state="xong"]')).toContainText(C.done(3));
   await page.goto("/inventory");
@@ -1097,6 +1114,7 @@ test("chup nhap-tep: every step of ban.xlsx and gon.xlsx to Xong, for the grader
   await fileRead(page);
   await toPreview(page);
   await shot(page, `nhap-tep-xem-truoc-${width}`);
+  await page.waitForTimeout(700); // longer than OWN_PRESS_MS: a press on a button that came up just now is dropped
   await page.getByRole("button", { name: /^Áp/ }).click();
   await expect(page.locator('[data-state="xong"]')).toBeVisible();
   await shot(page, `nhap-tep-xong-${width}`);
@@ -1134,6 +1152,7 @@ test("chup bang hang: the empty inventory, then the E15 file on it, for the grad
   await choose(page, "bang-hang.csv", E15_FILE);
   await fileRead(page);
   await toPreview(page);
+  await page.waitForTimeout(700); // longer than OWN_PRESS_MS: a press on a button that came up just now is dropped
   await page.getByRole("button", { name: /^Áp 3 dòng/ }).click();
   await expect(page.locator('[data-state="xong"]')).toContainText(C.done(3));
   await page.goto("/inventory");
@@ -1362,6 +1381,7 @@ test("ghep cot theo chuan: dang-that.xlsx through the column step by keyboard to
   await expect(page.locator('[data-state="dem-dau"]')).toBeVisible({ timeout: 60_000 });
   const apply = page.getByRole("button", { name: new RegExp(`^Áp `) });
   await expect(apply).toBeEnabled();
+  await page.waitForTimeout(700); // longer than OWN_PRESS_MS: a press on a button that came up just now is dropped
   await apply.click();
   await expect(page.locator('[data-state="xong"]')).toBeVisible({ timeout: 180_000 });
   await page.goto("/inventory");

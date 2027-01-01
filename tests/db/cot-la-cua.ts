@@ -98,7 +98,9 @@ export async function preview(e: Env, who: Person, t: Table, choices: Choices) {
 export async function open(e: Env, who: Person, t: Table, choices: Choices) {
   const p = await preview(e, who, t, choices);
   const expected = { ...p.m.counts, createCount: p.m.createCount };
-  const file = { fileName: "cot-la.xlsx", sheetName: null, expected };
+  // A lead imports for an agent of the company; an agent for themselves.
+  const agent = who === "TL" ? { listAgentUserId: e.w.id.LA } : {};
+  const file = { fileName: "cot-la.xlsx", sheetName: null, expected, ...agent };
   const res = await e.h.open(req(URL_, "POST", { ...t, choices, ...file }, await e.cookie(who)));
   const said = (await res.json()) as { id?: string; error?: string };
   return { status: res.status, id: said.id ?? "", error: said.error, m: p.m };

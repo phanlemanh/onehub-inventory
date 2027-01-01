@@ -289,6 +289,7 @@ async function toPreviewAndApply(page: Page) {
   await next(page).click();
   await next(page).click();
   await expect(page.locator('[data-state="dem-dau"]')).toBeVisible({ timeout: 60_000 });
+  await page.waitForTimeout(700); // longer than OWN_PRESS_MS: a press on a button that came up just now is dropped
   await page.getByRole("button", { name: /^Áp / }).click();
 }
 

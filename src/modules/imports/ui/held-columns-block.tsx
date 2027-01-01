@@ -46,9 +46,12 @@ export function HeldColumnsBlock({
   const [refused, setRefused] = useState(false);
   const { alone, together } = heldGroups(held);
   const makesField = (c: ColumnMatch) => !!c.proposed && "newField" in c.proposed;
-  const over = together.filter(makesField).length - room;
-  // No button is greyed (design/behaviors.md): what would refuse the press is said beside it, before it.
-  const isFullForAlone = over <= 0 && room <= 0 && alone.some(makesField);
+  // Every column that waits takes a place, the ones asked alone too: what is over is counted over both groups.
+  const over = held.filter(makesField).length - room;
+  // No button is greyed (design/behaviors.md): what would refuse the press is said beside it, before it, once: with the
+  // group, or under the columns asked alone when no column of the group makes a field.
+  const isGroupOver = over > 0 && together.some(makesField);
+  const isAloneOver = over > 0 && !isGroupOver;
   const nameOf = (c: ColumnMatch) => c.header.trim() || ownFieldName(c);
   // The answered row leaves the block: the keyboard goes on to the next question, or stays on the block.
   const answer = (
@@ -60,7 +63,9 @@ export function HeldColumnsBlock({
     setTimeout(() => (root.current?.querySelector<HTMLElement>("button") ?? root.current)?.focus());
   };
   const keep = (columns: readonly ColumnMatch[]) => {
-    if (columns.filter(makesField).length > room) setRefused(true);
+    const isRefused =
+      columns.length > 1 ? over > 0 : columns.filter(makesField).length > Math.max(room, 0);
+    if (isRefused) setRefused(true);
     else answer(onKeep, columns);
   };
 
@@ -147,13 +152,13 @@ export function HeldColumnsBlock({
           </span>,
         ),
       )}
-      {isFullForAlone ? (
+      {isAloneOver ? (
         <p
           role={refused ? "alert" : undefined}
           data-slot="vuot-tran"
           className={`border-t px-3 py-2.5 ${refused ? "text-destructive" : "bg-warning/10"}`}
         >
-          {H.full(kept > 0)}
+          {room > 0 ? H.over(room, over) : H.full(kept > 0)}
         </p>
       ) : null}
       {together.length > 0 ? (
@@ -169,7 +174,7 @@ export function HeldColumnsBlock({
             </span>
             {together.length > 1 ? answerTogether : null}
           </div>
-          {over > 0 ? (
+          {isGroupOver ? (
             <p
               role={refused ? "alert" : undefined}
               data-slot="vuot-tran"
@@ -184,7 +189,7 @@ export function HeldColumnsBlock({
               "con-lai",
               together.length > 1 ? (
                 <span className="flex gap-2">
-                  {over > 0 && room > 0 ? keepOne(c) : null}
+                  {over > 0 && (room > 0 || !makesField(c)) ? keepOne(c) : null}
                   {dropOne(c)}
                 </span>
               ) : (

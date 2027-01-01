@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Break runs of nap-tep-cot-la-cho-bam-giu: `node pha.mjs don-vi | may-chu`, or `vua` to ask only whether each break still fits
-// the code. Works on a copy of the tree in the system's temporary folder, removed at the end. Exit 0 only when every break turned
+// the code. Works on a copy of the tree in the system's temporary folder, removed at the end and when a signal stops the run. Exit 0 only when every break turned
 // its check red with every pinned text, said by a failed assertion. Lane Postgres: DB_LANE, DB_PORT.
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -16,6 +16,10 @@ const TABLE = `${I}/table.ts`;
 const VALUES = `${I}/ui/value-questions.tsx`;
 const GUESS = `${I}/guess.ts`;
 const STORE = `${I}/store.ts`;
+const TARGET = `${I}/target-schema.ts`;
+const HTTP = `${I}/imports-http.ts`;
+const LEARN = "src/modules/company-config/import-learn.ts";
+const PUBLIC = "src/modules/sharing/public-unit.ts";
 const WIZARD = `${I}/ui/import-wizard.tsx`;
 const MAPPING = `${I}/ui/column-mapping.tsx`;
 const BLOCK = `${I}/ui/held-columns-block.tsx`;
@@ -28,6 +32,12 @@ const samples = unit("nap-tep-cot-la-tep-mau.test.ts");
 const texts = unit("nap-tep-cot-la-loi-luat.test.ts");
 const screen = unit("nap-tep-cot-la-man.test.tsx");
 const doors = ["npx", "vitest", "run", "-c", "vitest.db.config.ts", "tests/db/nap-tep-cot-la.db.test.ts"];
+/** The cases of what the block offers, made one letter under and over every limit: the long half of the file, for its own breaks. */
+const OFFERS = "what the block offers goes in through the door";
+const offers = [...doors, "-t", OFFERS];
+const others = [...doors, "-t", `^(?!${OFFERS})`];
+/** What the company remembers of a file, import after import and undo after undo. */
+const remembers = [...doors.slice(0, -1), "tests/db/nap-tep-cot-la-nho.db.test.ts"];
 
 /** [which run, what is broken, the texts its red has to say, the edits [file, from, to], the check]. */
 const BREAKS = [
@@ -38,7 +48,7 @@ const BREAKS = [
   ["don-vi", "a phone goes into the company's field unasked", ["AssertionError: a cell of a person went into the field unasked: expected"], [[HELD, "  if (SAYS_CONTACT.test(name)) return false;\n", "  if (name) return false;\n"]], rules],
   ["don-vi", "a named column that counts up is dropped", ["AssertionError: expected 'sequence' not to be 'sequence'"], [[GUESS, '(ctx.header ?? "").trim() === ""))', "true))"]], rules],
   ["don-vi", "a person's cells become choices", ["AssertionError: names offered as choices: expected"], [[GUESS, "  ![...new Set(cells)].some(holdsPersonalData);", "  cells.length > 0;"]], rules],
-  ["don-vi", "a list sent for a person's cells stands", ["AssertionError: names sent as choices: expected"], [[MARK, '  return draft.kind === "single_select" && cells && !mayBeChoices(cells)', '  return draft.kind === "single_select" && cells && cells.length < 0']], rules],
+  ["don-vi", "a list sent for a person's cells stands", ["AssertionError: names sent as choices: expected"], [[MARK, '      ? !mayBeChoices(cells)\n', '      ? cells.length < 0\n']], rules],
   ["don-vi", "the template speaks over the person", ["AssertionError: the template over the person: expected"], [[MARK, 'if (t && (!chosen || isSameCode || ("standard" in t && !isTakenOut)))', "if (t)"]], rules],
   ["don-vi", "the same press sent again asks for a second field", ["AssertionError: the field made by the first import: expected"], [[MARK, "if (t && chosen && asksForField(chosen.target, t, layer))", "if (t && chosen && !index)"]], rules],
   ["don-vi", "the company's memory takes back a column taken out", ["AssertionError: the column went back to the price: expected"], [[MARK, '("standard" in t && !isTakenOut)', '"standard" in t']], rules],
@@ -56,19 +66,51 @@ const BREAKS = [
   ["don-vi", "the values step shows no cut cell while a column waits", ["AssertionError: the sale words and the cut cells while a column waits: expected [ 1, +0 ] to deeply equal [ 1, 2 ]"], [[VALUES, "    if (!willCreate(marked.rows[r]!)) return;\n", '    if (marked.rows[r]!.fate !== "create") return;\n']], screen],
   ["don-vi", "the unit code is still asked about", ["AssertionError: the unit code is asked about: expected 1 to be +0"], [[MARK, "    delete stack.proposed;\n", ""]], rules],
   ["don-vi", "a dropped column goes in as the unit code", ["AssertionError: the dropped column went in as the code: expected"], [[MARK, ' || stack.why === "chosen" || stack.pressed', ""]], rules],
-  ["don-vi", "a bare stack chosen by hand is a unit code against the company's memory", ["AssertionError: a way in that main had shut: expected ["], [[MARK, "      if (bare) hold(bare,", "      if (bare && rows.length < 0) hold(bare,"]], asMain],
-  ["don-vi", "the tower column itself is a whole code", ["AssertionError: a way in that main had shut: expected ["], [[HELD, "  if (tower === code.index || floor === code.index) return code;\n", ""]], asMain],
+  ["don-vi", "a bare stack chosen by hand is a unit code against the company's memory", ["AssertionError: a way in that main had shut: expected ["], [[MARK, "      if (code) hold(code,", "      if (code && rows.length < 0) hold(code,"]], asMain],
   ["don-vi", "the remembered code column chosen again makes no whole code", ["AssertionError: expected 'no-unit-column' to be 'composed'"], [[MARK, "      if (t && (!chosen || isSameCode || (", "      if (t && (!chosen || ("]], rules],
   ["don-vi", "the column that blocks leaves the step once it is chosen as the unit code", ["AssertionError: the column that blocks is not on the step: expected undefined to be truthy"], [[MAPPING, "(!answer || isUnitCode(answer))", "!answer"]], screen],
   ["don-vi", "an answer the company's memory stood over is lost", ["AssertionError: the answer was lost and the column still blocks: expected true to be false"], [[MARK, "    if (unheard.some((index) => !choices.returned?.includes(index)))", "    if (unheard.length > 999)"]], rules],
+  ["don-vi", "the door takes only short choices", ["AssertionError: the door refuses what the block offers: expected false to be true"], [[TARGET, "export const AnswerSchema = targetWith(CELL_LIMIT);", "export const AnswerSchema = targetWith(SUGGESTED_OPTION_LIMIT);"]], rules],
+  ["don-vi", "a number that only may be a phone goes in unasked", ["AssertionError: a phone went in unasked: expected ["], [[HELD, 'found.some((k) => k === "phone-in-cell" || k === "phone-maybe")', 'found.includes("phone-in-cell")']], rules],
+  ["don-vi", "a dropped column carries its cells", ["AssertionError: a dropped column still carries its cells: expected"], [[MARK, "        learnLabel: learnable(chosen.target),\n", "        learnLabel: learnable(chosen.target),\n        ...{ examples: rows?.map((r) => r[index]) },\n"]], rules],
+  ["don-vi", "a press makes a field of the header", ["AssertionError: the press made another field than its line names: expected"], [[MAPPING, "answerHeld(list, (c) => c.proposed as HeldTarget)", 'answerHeld(list, (c) => ({ newField: { name: c.header, kind: "text", options: [] } }))']], screen],
   ["don-vi", "the ontology says the owner rule sees every column", ["AssertionError: what the rule does not see: expected"], [["ontology/entities/ImportRun.yaml", "This rule reads the name of a column and never its cells, so it does not see every column about an owner: a column", "This rule sees every column about an owner: a column"]], texts],
-  ["may-chu", "an import of the older code writes on", ["AssertionError: a batch of an import opened before the row: expected [ 200, undefined ]"], [[STORE, '  if (isOpenedUnasked(run.columns)) return { ok: false, problem: "table-changed" };\n', ""]], doors],
-  ["may-chu", "a column nobody answered becomes a field", ["AssertionError: expected [ 201, undefined ] to deeply equal [ 400, 'blocked-cells' ]"], [[MARK, WAITS, '    target: proposed,\n    mark: "fixed",\n    why: as.why,\n']], doors],
-  ["may-chu", "another floor and another tower go into the units of the first", ["AssertionError: a unit of the first file taken for one of the second: expected ["], [[MARK, "      if (bare) hold(bare,", "      if (bare && rows.length < 0) hold(bare,"]], doors],
-  ["may-chu", "the writing door lets a waiting column by", ["AssertionError: expected [ 200, undefined ] to deeply equal [ 400, 'blocked-cells' ]"], [[STORE, '  if (marked.counts.block > 0) return { ok: false, problem: "blocked-cells" };\n  const agentFullName', "  const agentFullName"]], doors],
-  ["may-chu", "a kept cell goes round the gate", ["AssertionError: cells past the gate: expected [ 'dấu-ba', 'dấu-bốn' ]"], [[STORE, 'const out = cellOut({ place: "kept", row, header, raw, value: cell.value });', "const out = { raw, value: cell.value };"]], doors],
-  ["may-chu", "a field goes round the gate", ["AssertionError: cells past the gate: expected [ 'dấu-một', 'dấu-hai' ]"], [[STORE, 'cellOut({ place: "field", row, header, raw, value })?.value ?? undefined;', "(void row, void header, void raw, value);"]], doors],
-  ["may-chu", "the note goes round the gate", ["AssertionError: cells past the gate: expected [ 'dấu-ba' ] to deeply equal []"], [[STORE, 'cellOut({ place: "note", row, raw: note, value: null })?.raw;', "(void row, note);"]], doors],
+  ["don-vi", "a phone among days leaves a column of days", ['AssertionError: a person\'s cell among cells of a kind: expected'], [[MARK, '      : holdsPerson(cells) || (draft', '      : (cells.length < 0 && holdsPerson(cells)) || (draft']], rules],
+  ["don-vi", "a phone makes text of a column of yes and no", ["AssertionError: the kind of a yes-or-no column: expected"], [[MARK, 'draft.kind === "text" || draft.kind === "boolean") return draft;', 'draft.kind === "text") return draft;']], rules],
+  ["don-vi", "a phone goes into a field named after a currency", ["AssertionError: a phone went in unasked under"], [[HELD, 'const phones = !SAYS_PHONE.test(name.replace(NO_PHONE, " "));', "const phones = !SAYS_PHONE.test(name);"]], rules],
+  ["don-vi", "a measure is read as a yes or a no", ["AssertionError: cells of a kept column left out: expected"], [[GUESS, "  if (/^\\s*\\d+[.,/]\\d/.test(raw)) return null;\n", ""]], rules],
+  ["don-vi", "digits are lost to a number", ['AssertionError: digits lost to a number: expected'], [[MARK, '(draft.kind === "number" && losesDigits(cells))', '(cells.length < 0 && losesDigits(cells))']], rules],
+  ["don-vi", "the row number is asked about", ['AssertionError: the row number is asked about: expected'], [[MARK, 'saysRowNumber(c.header) ? null : hintOf', 'saysRowNumber(c.header) && cells.length < 0 ? null : hintOf']], rules],
+  ["don-vi", "a column with no name goes by its place", ["AssertionError: row numbers written as areas: expected"], [[MARK, 'if (s === "") return -1;', 'if (s === "" && signature.length < 0) return -1;']], rules],
+  ["don-vi", "a renamed code column waits as well", ["AssertionError: a renamed code column cannot be picked: expected"], [[HELD, "const isSame = before.length === 1 &&", "const isSame = before.length === 99 &&"]], rules],
+  ["don-vi", "a list of ordinary words is made a text", ["AssertionError: a list lost to the name of its column: expected"], [[MARK, "      ? !mayBeChoices(cells)\n", "      ? cells.length > 0\n"]], rules],
+  ["don-vi", "an answer taken back still blocks", ["AssertionError: the answer taken back still stands, and both columns block: expected 'same-target' to be 'template'"], [[MAPPING, "(isStandard(c, t) || isPicked(c))", "(isStandard(c, t) || (isPicked(c) && columns.length < 0))"]], screen],
+  ["don-vi", "another file's template goes first", ['AssertionError: the answer of another file: expected'], [[MARK, '(hits === best.hits && isSameFile)', '(hits === best.hits && isSameFile && hits < 0)']], rules],
+  ["don-vi", "what the machine left out stays out", ['AssertionError: cells left out unasked: expected false to be true'], [[MARK, '"skip" in to && to.auto ? undefined : to', '"skip" in to && to.auto && index < 0 ? undefined : to']], rules],
+  ["don-vi", "the columns asked alone are not counted over the limit", ['AssertionError: nothing says the four do not fit: expected'], [[BLOCK, 'const over = held.filter(makesField).length - room;', 'const over = together.filter(makesField).length - room;']], screen],
+  ["don-vi", "the numbers of the rows are written as a price", ["AssertionError: the numbers of the rows written as a measure: expected false to be true"], [[GUESS, "const isRowsOwn = isCounting && isBroken", "const isRowsOwn = numbers.length < 0 && isBroken"]], rules],
+  ["don-vi", "an empty twin follows its name into the field of the other", ["AssertionError: asked or sent elsewhere the second time: expected"], [[MARK, "!told.has(JSON.stringify(c.target))", "told.size >= 0"]], rules],
+  ["don-vi", "a file of columns with no name does not know itself", ["AssertionError: the named column of such a file asked again: expected"], [[MARK, "if ((isSameFile || hits * 2 >= signature.length)", "if (hits * 2 >= signature.length"]], rules],
+  ["don-vi", "a name among numbers leaves a column of numbers", ["AssertionError: a person's cell among cells of a kind: expected"], [[HELD, "      redactCell(v).includes(REDACT_MARKS.name),\n", "      cells.length < 0,\n"]], rules],
+  ["may-chu", "an import of the older code writes on", ["AssertionError: a batch of an import opened before the row: expected [ 200, undefined ]"], [[STORE, '  if (isOpenedUnasked(run.columns)) return { ok: false, problem: "table-changed" };\n', ""]], others],
+  ["may-chu", "a column nobody answered becomes a field", ["AssertionError: expected [ 201, undefined ] to deeply equal [ 400, 'blocked-cells' ]"], [[MARK, WAITS, '    target: proposed,\n    mark: "fixed",\n    why: as.why,\n']], others],
+  ["may-chu", "another floor and another tower go into the units of the first", ["AssertionError: a unit of the first file taken for one of the second: expected ["], [[MARK, "      if (code) hold(code,", "      if (code && rows.length < 0) hold(code,"]], others],
+  ["may-chu", "the writing door lets a waiting column by", ["AssertionError: expected [ 200, undefined ] to deeply equal [ 400, 'blocked-cells' ]"], [[STORE, '  if (marked.counts.block > 0) return { ok: false, problem: "blocked-cells" };\n  const agentFullName', "  const agentFullName"]], others],
+  ["may-chu", "a kept cell goes round the gate", ["AssertionError: cells past the gate: expected [ 'dấu-ba', 'dấu-bốn' ]"], [[STORE, 'const out = cellOut({ place: "kept", row, header, raw, value: cell.value });', "const out = { raw, value: cell.value };"]], others],
+  ["may-chu", "a field goes round the gate", ["AssertionError: cells past the gate: expected [ 'dấu-một', 'dấu-hai' ]"], [[STORE, 'cellOut({ place: "field", row, header, raw, value })?.value ?? undefined;', "(void row, void header, void raw, value);"]], others],
+  ["may-chu", "the note goes round the gate", ["AssertionError: cells past the gate: expected [ 'dấu-ba' ] to deeply equal []"], [[STORE, 'cellOut({ place: "note", row, raw: note, value: null })?.raw;', "(void row, note);"]], others],
+  ["may-chu", "an answer longer than eighty letters is refused", ["AssertionError: the door refuses a choice of the field: expected [ 400,"], [[HTTP, "value: z.string().max(CELL_LIMIT).nullable(),\n            remember", "value: z.string().max(80).nullable(),\n            remember"]], offers],
+  ["may-chu", "a long choice is sent to the dictionary", ["AssertionError: the choice cannot be remembered: expected [ 500,"], [[STORE, "a.value.length <= NAME_LIMIT;", "a.value.length >= 0;"]], offers],
+  ["may-chu", "a field name is cut inside an emoji", ["AssertionError: a header cut inside an emoji: the open: expected [ 500,"], [[MARK, 'text.slice(0, length).replace(/[\\uD800-\\uDBFF]$/, "");', "text.slice(0, length);"]], offers],
+  ["may-chu", "half a character reaches the database", ["AssertionError: half an emoji: the open: expected [ 500,"], [[TARGET, '.transform((s) => s.replace(UNHELD, ""));', ".transform((s) => s);"]], offers],
+  ["may-chu", "the words of a formula's error go into the field", ["AssertionError: errors of a formula: not what the preview showed: expected ["], [[STORE, "if (m.value === null || isFormulaError(raw)) continue;", "if (m.value === null) continue;"]], offers],
+  ["may-chu", "a bare code in a column of whole ones goes into a unit", ['AssertionError: a bare code went into the unit of another floor: expected'], [[MARK, "      if (code) hold(code,", "      if (code && rows.length < 0) hold(code,"]], remembers],
+  ["may-chu", "a changed answer is not remembered", ['AssertionError: the first answer still stands: expected', 'AssertionError: what is remembered after'], [[LEARN, 'and columns <> $2::jsonb and retired_at is null returning', 'and columns <> $2::jsonb and retired_at < now() returning']], remembers],
+  ["may-chu", "a phone in a column of yes and no goes onto the listing", ["AssertionError: a person's cell on the listing, new fields: expected"], [[MARK, 'draft.kind === "text" || draft.kind === "boolean") return draft;', 'draft.kind === "text") return draft;']], others],
+  ["may-chu", "the note of a listing goes out to a customer", ["AssertionError: a name goes out to a customer: expected"], [[PUBLIC, "project: ({ listing }) => text(listing.subdivisionName),", 'project: ({ listing }) => text([listing.subdivisionName, ...Object.values(listing.customFields ?? {})].join(" ")),']], others],
+  ["may-chu", "an undo leaves the company with no memory", ['AssertionError: what is remembered after'], [[LEARN, 'if (w.ok && ids.replacedTemplateId)', 'if (!w.ok && ids.replacedTemplateId)']], remembers],
+  ["may-chu", "an undone import's answer comes back", ['AssertionError: what is remembered after', 'AssertionError: the answer of an undone import: expected'], [[STORE, 'replacedTemplateId && (await templateBefore(c, replacedTemplateId));', 'replacedTemplateId;']], remembers],
+  ["may-chu", "an answer nobody gave is written down as the person's", ['AssertionError: cells left out and nobody told: expected false to be true'], [[STORE, 'if (!t || isUnanswered(col)) return { skip: true, auto: true };', 'if (!t || isUnanswered(col)) return { skip: true };']], remembers],
 ];
 
 /** The file with the break in it; words that stand nowhere, or twice, break nothing and are an error. */
@@ -107,6 +149,19 @@ function sh(cmd, args, opts = {}) {
   return { status: r.status ?? 1, out: `${r.stdout ?? ""}${r.stderr ?? ""}` };
 }
 
+let child;
+/** As `sh`, but a signal is heard while it runs. The command leads a group of its own, so its workers stop with it. */
+function run(cmd, args, opts) {
+  return new Promise((done) => {
+    child = spawn(cmd, args, { ...opts, detached: true, stdio: ["ignore", "pipe", "pipe"] });
+    const parts = [];
+    child.stdout.on("data", (part) => parts.push(part));
+    child.stderr.on("data", (part) => parts.push(part));
+    child.on("error", (error) => done({ status: 1, out: error.message }));
+    child.on("close", (status) => done({ status: status ?? 1, out: Buffer.concat(parts).toString("utf8") }));
+  });
+}
+
 /** The tracked files and the new ones as they stand, with the packages cloned in (copy on write, no space taken). */
 function workingCopy() {
   const dir = realpathSync(mkdtempSync(join(tmpdir(), "cot-la-pha-")));
@@ -136,13 +191,24 @@ function failures(out) {
 
 let dir;
 let ok = true;
+for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"])
+  process.on(signal, () => {
+    try {
+      if (child?.pid && child.exitCode === null) process.kill(-child.pid, "SIGKILL");
+    } catch {
+      // The group is gone already.
+    }
+    if (dir) rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    console.error(`stopped by ${signal}, the copy is removed`);
+    process.exit(1);
+  });
 try {
   dir = workingCopy();
   const env = { ...process.env, INIT_CWD: dir, PWD: dir, NO_COLOR: "1" };
   for (const [, name, want, edits, [cmd, ...args]] of breaks) {
     const wholes = edits.map((edit) => [join(dir, edit[0]), readFileSync(join(dir, edit[0]), "utf8"), edit]);
     for (const [path, whole, edit] of wholes) writeFileSync(path, broken(whole, edit));
-    const r = sh(cmd, args, { cwd: dir, env });
+    const r = await run(cmd, args, { cwd: dir, env });
     const said = failures(r.out);
     const missing = want.filter((text) => !said.includes(text));
     if (r.status !== 0 && missing.length === 0) console.log(`${name}: red with «${want.join("», «")}»`);

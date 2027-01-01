@@ -30,16 +30,16 @@ Từ dùng ở dưới:
 ## Criteria
 
 - AC-1: Given một cột chờ, kể cả cột vượt trần, When gọi đủ ba cửa xem trước, mở, ghi, Then không trường riêng nào sinh ra, và không ô nào của cột ấy nằm ở tin, danh sách lựa chọn hay `import_runs`. Given một lần nạp mở ở mã cũ mà cột đã ghim có trường mới, When gửi đợt sau, Then máy chủ trả 409 `table-changed`, không trường nào sinh ra, và màn bảo mở lại tệp.
-- AC-2: Given một cột chờ, When bấm giữ, Then cột vào đúng trường ghi trên dòng ấy, đúng kiểu, đủ giá trị như trước hàng này. Given cột chờ nhiều hơn chỗ còn lại của trần 20, Then màn nói còn chỗ cho mấy trường và phải bỏ ít nhất mấy cột; nút giữ cả nhóm chưa nhận cho tới khi bỏ đủ, và mỗi cột có nút giữ riêng.
-- AC-3: Given một cột trông như của người, When ở bước Ghép cột, Then nó được hỏi riêng, không nằm trong nút giữ cả nhóm, và màn nói cả sàn sẽ đọc được. Cột tên có chữ «DT» mà mọi ô đều là số dưới năm chữ số thì nằm trong nhóm; một ô khác đi là hỏi riêng.
+- AC-2: Given một cột chờ, When bấm giữ, Then cột vào đúng trường ghi trên dòng ấy, đúng kiểu, đủ giá trị như trước hàng này, trừ khi kiểu cũ làm mất chữ: mã `012` nay giữ là chữ, trước thành số 12; số dài quá 15 chữ số cũng vậy; số có phần lẻ như 1,9 nay là số, trước bị đoán là có/không. Given cột chờ nhiều hơn chỗ còn lại của trần 20, Then màn nói còn chỗ cho mấy trường và phải bỏ ít nhất mấy cột; nút giữ cả nhóm chưa nhận cho tới khi bỏ đủ, và mỗi cột có nút giữ riêng. Sàn đã dùng hết 20 chỗ thì cột không có nút giữ; màn nói đã đủ và bảo bỏ cột.
+- AC-3: Given một cột trông như của người, When ở bước Ghép cột, Then nó được hỏi riêng, không nằm trong nút giữ cả nhóm, và màn nói cả sàn sẽ đọc được. Cột tên có chữ «DT» mà mọi ô đều là số dưới năm chữ số thì nằm trong nhóm; một ô khác đi là hỏi riêng. Trừ cột toàn họ tên đi vào một trường sàn đã có: cột nằm trong nhóm có nút giữ cả nhóm, dòng của nó ghi sẽ vào trường nào kèm ví dụ trong ô; ô có số máy hay email thì vẫn hỏi riêng.
 - AC-4: Given còn cột chờ, When gọi cửa mở lần nạp, Then bị từ chối và không lần nạp nào sinh ra. When bấm Áp trên màn, Then màn nêu cột còn chờ, và số chỗ chặn đếm theo cột, không theo ô.
 - AC-5: Given một cột mà luật chủ nhà nhận ra, When bấm giữ hay gửi thẳng lựa chọn «giữ», Then máy chủ từ chối như trước.
-- AC-6: Given một tệp đã trả lời và Áp xong, When nạp lại tệp ấy, Then cột đã giữ vào đúng trường đã chọn, cột đã bỏ tự bỏ, không hỏi lại; trừ cột có số máy hay email nêu ở AC-10.
-- AC-7: Given 87 tệp mẫu có đáp án, When ghép cột, Then mọi cột chuẩn ghép y như trước, và số lần bấm không quá bốn mỗi tệp khi sàn còn đủ chỗ.
+- AC-6: Given một tệp đã trả lời và Áp xong, When nạp lại tệp ấy, Then cột đã giữ vào đúng trường đã chọn, cột đã bỏ tự bỏ, không hỏi lại; trừ cột không có tên, và cột có số máy hay email nêu ở AC-10.
+- AC-7: Given 87 tệp mẫu có đáp án, When ghép cột, Then mọi cột chuẩn ghép y như trước, trừ một cột trong 87 tệp mẫu: trước phải hỏi, nay máy tự nhận đúng là diện tích thông thuỷ; và số lần bấm không quá bốn mỗi tệp khi sàn còn đủ chỗ.
 - AC-8: Given gợi ý của AI hay dán khối vào lưới, When người dùng bỏ qua gợi ý hay chỉ dán, Then không trường riêng nào sinh ra.
 - AC-9: Given một cột có tên mà số tăng đều, When ghép cột, Then nó không tự bỏ. Máy chỉ tự bỏ cột không tên, hoặc tên nói là số thứ tự («STT», «Số TT», «Số thứ tự», «Thứ tự», «No.», «#»).
-- AC-10: Given một cột trùng tên trường riêng sàn đã có, When ghép cột, Then nó vào trường ấy, không hỏi, không chiếm thêm chỗ, và bước Ghép cột nói cột nào vào trường nào. Given trong ô có số máy hay email mà tên trường không nói tới loại ấy, Then cột về khối chờ, hỏi riêng, và giữ thì vào đúng trường cũ.
-- AC-11: Given một cột có ô mang dữ liệu người, When được giữ, Then nó thành trường chữ và không ô nào nằm trong danh sách lựa chọn. Given một cột đã bỏ, Then `import_runs.columns` không mang lựa chọn hay ví dụ nào của nó.
+- AC-10: Given một cột trùng tên trường riêng sàn đã có, When ghép cột, Then nó vào trường ấy, không hỏi, không chiếm thêm chỗ, và bước Ghép cột nói cột nào vào trường nào. Given trong ô có số máy hay email mà tên trường không nói tới loại ấy, Then cột về khối chờ, hỏi riêng, và giữ thì vào đúng trường cũ. Ô chỉ ghi 10 hay 12 chữ số trông giống số máy hay căn cước, nên cũng bị hỏi, một lần mỗi tệp.
+- AC-11: Given một cột có ô mang dữ liệu người, When được giữ, Then nó thành trường chữ và không ô nào nằm trong danh sách lựa chọn. Trừ tên mà máy không nhận ra: tên ghi trơ, như «Lan», và họ tên viết thường, như «nguyễn văn mẫu», vẫn có thể thành lựa chọn khi người nạp bấm giữ cột ấy. Trừ cột có/không: cột vẫn là trường có/không, ô của người không vào tin, và người nạp thấy ô ấy ở mục «Cần người». Tên mà máy không nhận ra, kể cả họ ít gặp như «Trịnh», «Đinh», thì vẫn có thể vào ghi chú của tin, như bản đang chạy; khách không thấy. Given một cột đã bỏ, Then `import_runs.columns` không mang lựa chọn hay ví dụ nào của nó.
 - AC-12: Given luật `owner-column-never-imported` của ontology và trang wiki, When đọc lời của chúng, Then nói đúng điều sản phẩm làm, và bài đo đọc cả hai chỗ.
 
 ## Coverage
@@ -70,7 +70,16 @@ Không đổi quyền hay đường vào của vai nào, không màn mới.
 - Bấm giữ một cột có số máy thì số ấy vẫn vào, cho tới khi NT-C4 lên.
 - Sàn đã có trường tên «Chủ», «Ghi chú» hay «Email» từ trước thì tên hay email chủ nhà ở cột trùng tên vẫn tự vào. Tệp mẫu có 3 cột như thế ở 3 trên 87 tệp.
 - Cột ghi tên người mà cả tên cột lẫn ô đều không lộ nằm trong nhóm giữ chung.
+- Cột ghi «Cô Mẫu», «Cô Thử» bị đọc là có/không, vì «Cô» bỏ dấu thì như «có». Giữ cột thì nó là trường có/không để trống, và người nạp thấy mọi ô ở mục «Cần người». Bản đang chạy cũng vậy.
+- Sàn đã có trường có/không, tệp mang cột «Ghi chú» mà sàn chưa có trường ấy: ô «có, gọi lại sau tết» chỉ còn «có», phần sau mất và màn không báo. Bản đang chạy cũng vậy.
+- Một người ngừng dùng mẫu đã nhớ đúng lúc lần nạp đang ghi thì câu trả lời của lần ấy không được nhớ; tệp sau hỏi lại.
+- Cột gõ không dấu như «CO MAU», «CO THU»: «CO» đọc thành «có», nên «MAU», «THU» vào ghi chú của tin. Bản đang chạy ra y hệt. Đã đo: chữ ấy không có trong «Chép cho khách» và thẻ căn Zalo.
+- Máy nhận họ tên theo danh sách mười sáu họ. Họ ngoài danh sách, như «Trịnh Văn Mẫu», «Đinh Thị Thử», thì như tên mà máy không nhận ra ở AC-11: vào nhóm giữ chung, lặp lại thì có thể thành lựa chọn. Ở trường có/không, ô «có, Trịnh Văn Mẫu», «có, nguyễn văn mẫu» ghi phần tên vào ghi chú của tin. Bản đang chạy cũng vậy.
+- Chọn lại cột ở bước Ghép cột có ba chỗ sai, bản đang chạy cũng vậy: đổi chéo hai cột thật nhanh, khi bảng chưa vẽ lại, thì lời chọn đầu mất và cột ấy về khối chờ; chọn cột khác làm mã căn rồi chọn lại cột «Căn» thì máy thôi ghép Tòa và Tầng; chọn lại «Giá KBP», hay bấm ô nhớ tên cột, thì tin mất chữ chưa gồm phí.
+- Cột máy đang hỏi mà người nạp chọn «Tệp không có» ở hàng ấy thì không có gì đổi; bản đang chạy cũng vậy.
+- Cột số hay cột ngày lẫn một dãy chín chữ số đọc được là số tiền thì giữ kiểu, và được hỏi riêng; ở cột ngày, ô ấy không vào tin.
 - Cột máy đang hỏi «có phải trường chuẩn này không» mà người nạp bỏ qua thì chữ gốc vẫn nằm trong bản ghi lần nạp, như trước. Tệp mẫu có 12 cột ở 10 tệp.
+- Sàn đã nhớ cột mã căn mà người nạp chọn cột khác thì tệp dừng lại, và hàng «Căn» ghi «Tệp chưa có cột mã căn — chọn cột». Chủ kho đã duyệt câu nói rõ hơn; câu ấy để hàng sau.
 - Chương trình khác gọi thẳng máy chủ và gửi sẵn lựa chọn «giữ» thì máy chủ coi là đã bấm.
 
 ## Lời hứa cũ được đổi (chủ kho duyệt ở câu 4 và câu 5)
@@ -78,3 +87,4 @@ Không đổi quyền hay đường vào của vai nào, không màn mới.
 - `nap-tep-ghep-cot-theo-chuan` AC-1, AC-4, AC-7, AC-8, AC-9: trường riêng chỉ sinh ra từ cột được bấm giữ.
 - `nap-tep-ai-de-xuat` AC-3, vế Hỏi-4: bỏ qua gợi ý thì cột chờ bấm.
 - `nap-tep-loi-excel-moi` AC-5: cột có tên mà số tăng đều thôi tự bỏ, trừ tên nói là số thứ tự.
+- `nap-tep-ai-de-xuat`, một câu kiểm: máy chủ nhận lựa chọn tới 2.000 chữ và từ chối 2.001; trước là từ chối 41. Phần máy tự đoán vẫn chỉ đề nghị lựa chọn tới 40 chữ. Chủ kho duyệt lúc 07:17:55 ngày 1/1/2027.

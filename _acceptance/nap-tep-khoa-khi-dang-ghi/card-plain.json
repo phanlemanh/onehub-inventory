@@ -1,0 +1,164 @@
+{
+ "feature_plain": "Khi đang ghi một tệp hàng hay đang hoàn tác nó, màn Nạp tệp giữ nguyên tệp ấy cho tới khi xong, và bấm đúp không tự ghi hay tự gỡ. Hôm nay bạn có thể chọn tệp khác giữa lúc ghi, rồi kết quả của tệp cũ đổ lên tệp mới.",
+ "will_do": [
+  {
+   "id": "AC-1",
+   "p": "Sẽ giữ màn ở bước Áp khi đang ghi: không đổi bước, không chọn tệp khác, không bỏ dòng được, bằng chuột hay bàn phím."
+  },
+  {
+   "id": "AC-2",
+   "p": "Sẽ giữ câu báo và nút «Thử lại» khi tệp ghi dở; bấm thì ghi tiếp đúng lần nạp ấy, không mở lần thứ hai."
+  },
+  {
+   "id": "AC-3",
+   "p": "Sẽ giữ màn ở «Xong» khi đang hoàn tác, cho tới khi có kết quả."
+  },
+  {
+   "id": "AC-4",
+   "p": "Sẽ nói máy đang ghi hay đang gỡ và vì sao chưa đổi bước được; người dùng bàn phím không mất chỗ đứng."
+  },
+  {
+   "id": "AC-5",
+   "p": "Sẽ mở khoá ngay khi biết chưa ghi gì hoặc hoàn tác không được, với đúng câu báo như hôm nay."
+  },
+  {
+   "id": "AC-6",
+   "p": "Sẽ giữ mọi việc khác của màn như hôm nay, kể cả hộp dán vào Bảng hàng."
+  },
+  {
+   "id": "AC-7",
+   "p": "Sẽ ghi đủ, mỗi căn một lần, dù bấm lung tung lúc đang ghi. Ghi dở rồi tải lại trang thì nạp được tệp khác, và nạp lại chính tệp ấy không nhân đôi căn đang chào."
+  },
+  {
+   "id": "AC-9",
+   "p": "Sẽ chỉ để bước đầu bấm được khi đã «Xong», nên không mất nút «Hoàn tác» vì lỡ bấm về bước trước."
+  }
+ ],
+ "wont_do": [
+  {
+   "id": "AC-8",
+   "p": "Sẽ KHÔNG ghi hay gỡ vì cú bấm thứ hai: bấm đúp «Tiếp» không ghi tệp chưa xem, bấm đúp «Áp» không gỡ lô vừa nạp. Lỗi này mới thấy khi đọc mã, chưa đo trên trình duyệt."
+  },
+  {
+   "id": "OOS-1",
+   "p": "Đóng hay tải lại trang giữa chừng vẫn để lại một tệp ghi dở mà không ai được báo. Màn chỉ thêm câu nhắc «đừng đóng trang»."
+  },
+  {
+   "id": "OOS-2",
+   "p": "Chưa có nút dừng một lần nạp đang chạy."
+  },
+  {
+   "id": "OOS-3",
+   "p": "Chưa có nút hoàn tác một tệp ghi dở; để cho hàng «Hoàn tác ở Lần nạp gần đây»."
+  },
+  {
+   "id": "OOS-4",
+   "p": "Hộp dán vào Bảng hàng không đổi gì."
+  },
+  {
+   "id": "OOS-5",
+   "p": "Không làm cho điện thoại, vì màn này chỉ dùng trên máy tính."
+  },
+  {
+   "id": "OOS-6",
+   "p": "Mất mạng đúng lúc bắt đầu ghi thì màn vẫn nói «Chưa ghi gì», dù máy chủ có thể đã mở lần nạp. Chữa phải đổi phía máy chủ."
+  },
+  {
+   "id": "OOS-7",
+   "p": "Mất mạng đúng lúc hoàn tác xong thì màn vẫn báo chưa gỡ được, như hôm nay."
+  },
+  {
+   "id": "OOS-8",
+   "p": "Nạp lại một tệp có căn «Ngừng hẳn» thì căn ấy thành hai tin, như hôm nay. Đã đo trên bản hiện tại: cả 67 căn «Ngừng hẳn» của tệp thử đều bị; căn đang có tin mở thì không."
+  }
+ ],
+ "scope_plain": "Tám việc hàng này không chữa; ba việc cuối là lỗi có sẵn, tìm ra khi soát.",
+ "coverage_plain": [
+  {
+   "i": 0,
+   "p": "Năm trục dưới đây kê thẳng được, nên không quét riêng; một lượt soát độc lập đã đọc."
+  },
+  {
+   "i": 1,
+   "p": "Mỗi dòng là một trục và các tiêu chí phủ nó."
+  },
+  {
+   "i": 2,
+   "p": "Các lúc của màn: từ khi bắt đầu ghi, ghi dở, ghi tiếp, hoàn tác, xong, tới khi không làm gì (AC-1 tới AC-4, AC-6, AC-9)."
+  },
+  {
+   "i": 3,
+   "p": "Các lối đổi bước: thanh bước, «Quay lại», «Bỏ dòng», ô chọn Đầu chủ và bàn phím (AC-1, AC-3)."
+  },
+  {
+   "i": 4,
+   "p": "Các kết quả máy chủ trả về, gồm mất mạng, hết phiên, mất quyền và lỗi bất ngờ (AC-1, AC-2, AC-5)."
+  },
+  {
+   "i": 5,
+   "p": "Cú bấm thứ hai ở ba nút, phím Enter giữ lâu, và bấm đúng lúc nút vừa hiện (AC-8)."
+  },
+  {
+   "i": 6,
+   "p": "Rời hẳn màn: không thuộc hàng này (OOS-1)."
+  }
+ ],
+ "gap_probe_plain": [
+  {
+   "i": 0,
+   "p": "Bài kiểm cũ bấm ngay khi nút vừa hiện nên sẽ đỏ vì luật bấm đúp. Đã xử: chỉ được thêm một lượt chờ, không câu đo nào đổi."
+  },
+  {
+   "i": 1,
+   "p": "Lỗi bất ngờ sau khi đã bắt đầu ghi làm màn quên tệp đang dở. Đã xử: coi là ghi dở và giữ khoá."
+  },
+  {
+   "i": 2,
+   "p": "Mất mạng đúng lúc bắt đầu ghi thì màn không biết đã mở lần nạp hay chưa. Nêu ở phần không làm, vì phải đổi máy chủ."
+  },
+  {
+   "i": 3,
+   "p": "Hết phiên giữa chừng thì bấm «Thử lại» mãi không được. Đã xử: câu báo chỉ thêm lối tải lại trang."
+  },
+  {
+   "i": 4,
+   "p": "Câu báo lỗi cũ đứng cạnh «Đang ghi…». Đã xử: bắt đầu ghi thì câu cũ mất."
+  },
+  {
+   "i": 5,
+   "p": "Đang ghi tiếp mà màn vẫn bảo «Bấm Thử lại». Đã xử: lúc ấy màn nói như khi đang ghi."
+  },
+  {
+   "i": 6,
+   "p": "Một phép đo vẫn xanh khi bỏ khoá. Đã viết lại để bỏ khoá là đỏ."
+  },
+  {
+   "i": 7,
+   "p": "Chưa đo cú bấm đúng lúc nút vừa hiện sau khi máy chủ trả lời chậm. Đã thêm hai kiểu bấm."
+  },
+  {
+   "i": 8,
+   "p": "Hộp dán dùng chung nút ghi nên có thể hiện nhầm câu về tệp. Đã xử: câu và khoá chỉ có ở màn Nạp tệp."
+  },
+  {
+   "i": 9,
+   "p": "Ở «Xong» bấm về bước trước thì mất nút «Hoàn tác». Thành một tiêu chí mới và câu Hỏi-4."
+  },
+  {
+   "i": 10,
+   "p": "Chưa nói nạp lại chính tệp ghi dở thì sao. Đã thêm vào tiêu chí và phép đo."
+  },
+  {
+   "i": 11,
+   "p": "Hậu quả ở Hỏi-1 nêu nặng hơn thật khi đã ghi một phần. Đã tách hai ca."
+  },
+  {
+   "i": 12,
+   "p": "Hoàn tác xong mà mất mạng thì màn báo sai. Nêu ở phần không làm."
+  },
+  {
+   "i": 13,
+   "p": "Hai chỗ mô tả cách vẽ chưa rõ. Đã chọn một."
+  }
+ ]
+}

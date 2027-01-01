@@ -23,7 +23,7 @@ case "${1:-}" in
   tep-mau) vt tests/nap-tep-cot-la-tep-mau.test.ts ;;
   loi-luat) vt tests/nap-tep-cot-la-loi-luat.test.ts ;;
   man) vt tests/nap-tep-cot-la-man.test.tsx tests/nap-tep-ai-man.test.tsx tests/ghep-cot-noi-ro-ly-do-chan-man.test.tsx ;;
-  may-chu) postgres cla-mc 5776; npx vitest run -c vitest.db.config.ts tests/db/nap-tep-cot-la.db.test.ts tests/db/nap-tep-cot-la-loi-cu.db.test.ts ;;
+  may-chu) postgres cla-mc 5776; npx vitest run -c vitest.db.config.ts tests/db/nap-tep-cot-la.db.test.ts tests/db/nap-tep-cot-la-nho.db.test.ts tests/db/nap-tep-cot-la-loi-cu.db.test.ts ;;
   trinh-duyet) postgres cla-td 5777; trang -g "cot la" ;;
   anh) postgres cla-an 5778; COT_LA_ANH=1 trang -g "anh cot la" ;;
   pha-don-vi) node "$R/pha.mjs" don-vi ;;

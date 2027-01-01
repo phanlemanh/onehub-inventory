@@ -258,6 +258,12 @@ export const IMPORT_COPY = {
   learned: "Vừa học cho lần sau",
   /** One item learned: the word of its concept (label()), a colon, then the name the person gave it. */
   learnedItem: (item: LearnedItem) => `${label(item.concept)}: ${item.name}`,
+  /** Row nap-tep-khoa-khi-dang-ghi: while the screen holds its step, what it does and why no step opens. */
+  writing: "Đang ghi…",
+  writingHolds: "Đang ghi tệp này. Ghi xong mới đổi bước được; đừng đóng trang.",
+  undoingHolds: `Đang gỡ ${word("ImportRun")} này. Xong mới đổi bước được.`,
+  /** After `batchStopped`, which says how many rows were written. */
+  stoppedHolds: `Vẫn không được, hoặc muốn nạp tệp khác, thì tải lại trang; dòng nào đã ghi vẫn ở lại ${label("Inventory")} và không hoàn tác được từ màn này.`,
   undo: `Hoàn tác ${word("ImportRun")}`,
   undoing: "Đang hoàn tác…",
   undone: `Đã hoàn tác ${word("ImportRun")}.`,

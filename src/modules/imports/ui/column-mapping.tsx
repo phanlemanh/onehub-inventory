@@ -305,9 +305,18 @@ export function ColumnMapping({
   const customOpen =
     open.custom ?? custom.some((c) => suggestions.some((s) => s.index === c.index));
 
-  /** Move a standard field to another column: the column it leaves waits for «Giữ» or «Bỏ cột». */
+  /**
+   * Move a standard field to another column: the column it leaves waits for «Giữ» or «Bỏ cột». So does one that was
+   * picked for the field and still waits: its answer would stand beside the new one, and both columns would block.
+   */
   const moveTo = (t: StandardTarget, value: string) => {
-    const left = columns.filter((c) => isStandard(c, t) && String(c.index) !== value);
+    const isPicked = (c: ColumnMatch) => {
+      const answer = choices.columns[c.index]?.target;
+      return !!answer && sameTarget(answer, { standard: t });
+    };
+    const left = columns.filter(
+      (c) => (isStandard(c, t) || isPicked(c)) && String(c.index) !== value,
+    );
     setColumns(
       value === NONE ? {} : { [Number(value)]: { target: { standard: t } } },
       left.map((c) => c.index),

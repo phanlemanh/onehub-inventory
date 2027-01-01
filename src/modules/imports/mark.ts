@@ -19,8 +19,16 @@ import type { CellMark } from "./cell-value";
 import type { ColumnFacts } from "./column-facts";
 import { isFormulaError } from "./cell-readers";
 import { composeUnitCode, stackLike, type ComposeAt, type Joiner } from "./compose";
-import { guessColumn, hintOf, mayBeChoices, sureMeasure, type Guess } from "./guess";
-import { bareCodeOf, isHeld, isStray, personSign, type HeldSign } from "./held-columns";
+import { guessColumn, hintOf, mayBeChoices, saysRowNumber, sureMeasure, type Guess } from "./guess";
+import {
+  codeAgainstMemory,
+  holdsPerson,
+  isHeld,
+  isStray,
+  losesDigits,
+  personSign,
+  type HeldSign,
+} from "./held-columns";
 import type { ContextProject } from "./file-context";
 
 import {
@@ -58,9 +66,11 @@ export interface LayerView {
   templates: readonly {
     id: string;
     signature: readonly string[];
-    columns: readonly ({ standard: string } | { custom: string } | { skip: true })[];
+    columns: readonly RememberedTarget[];
   }[];
 }
+/** Where a template sends a column; `auto`: the machine left it out, no person (company-config/layer-types.ts). */
+type RememberedTarget = { standard: string } | { custom: string } | { skip: true; auto?: true };
 
 export type ColumnWhy =
   | "template"
@@ -121,9 +131,12 @@ export interface ColumnMatch {
 /** Where a kept column goes: a new custom field, or one the company has. */
 export type HeldTarget = Exclude<Target, { standard: StandardTarget } | { skip: true }>;
 
+/** A text cut to a length, never through the middle of a character: the database takes no half of one. */
+export const cutTo = (text: string, length: number): string =>
+  text.slice(0, length).replace(/[\uD800-\uDBFF]$/, "");
 /** The name a column gives its new custom field: its header, cut to what a field name may hold. */
 export const ownFieldName = (c: { header: string; index: number }): string =>
-  (c.header.trim() || `Cột ${c.index + 1}`).slice(0, NAME_LIMIT);
+  cutTo(c.header.trim() || `Cột ${c.index + 1}`, NAME_LIMIT);
 
 /** A column blocked because of the custom field it was sent to: refused as a new one, or sharing one with another column. */
 export const stuckInField = (c: ColumnMatch): boolean =>
@@ -268,10 +281,7 @@ const sameTarget = (a: Target | null, b: Target | null): boolean => {
   return false;
 };
 
-function fromTemplate(
-  t: { standard: string } | { custom: string } | { skip: true },
-  layer: LayerView,
-): Target | null {
+function fromTemplate(t: RememberedTarget, layer: LayerView): Target | null {
   if ("skip" in t) return { skip: true };
   if ("custom" in t)
     return layer.fields.some((f) => f.code === t.custom) ? { custom: t.custom } : null;
@@ -281,8 +291,10 @@ function fromTemplate(
 
 /**
  * The company's template for a header row (row NT-B, GH6): the one sharing the most folded headers with the file, if it
- * shares at least half of them. `at[i]` is the template's column for the file's column i, or -1 for a new column. A
- * header that two columns of the file share is matched for the first one only.
+ * shares at least half of them, or if it has the very same header row, however many of its columns have no name.
+ * `at[i]` is the template's column for the file's column i, or -1 for a new column and for one with no name: its place
+ * says nothing of what the next file has there. A header that two columns of the file share is matched for the first one
+ * only.
  */
 export function templateFor(
   signature: readonly string[],
@@ -290,6 +302,8 @@ export function templateFor(
 ): { template: LayerView["templates"][number]; at: number[] } | undefined {
   let best: { template: LayerView["templates"][number]; at: number[]; hits: number } | undefined;
   for (const t of templates) {
+    const isSameFile =
+      t.signature.length === signature.length && t.signature.every((x, i) => x === signature[i]);
     const used = new Set<number>();
     const at = signature.map((s) => {
       if (s === "") return -1;
@@ -298,7 +312,9 @@ export function templateFor(
       return i;
     });
     const hits = at.filter((i) => i >= 0).length;
-    if (hits * 2 >= signature.length && hits > 0 && (!best || hits > best.hits))
+    // The template of the very same headers goes before one of another file that shares as many of them.
+    const isNearer = !best || hits > best.hits || (hits === best.hits && isSameFile);
+    if ((isSameFile || hits * 2 >= signature.length) && hits > 0 && isNearer)
       best = { template: t, at, hits };
   }
   return best && { template: best.template, at: best.at };
@@ -330,7 +346,7 @@ function freeNameOf(own: string, isFree: (name: string) => boolean): string {
   let name = own;
   for (let n = 1; !isFree(name); n += 1) {
     const tail = n === 1 ? " (tệp)" : ` (tệp ${n})`;
-    name = own.slice(0, NAME_LIMIT - tail.length).trimEnd() + tail;
+    name = cutTo(own, NAME_LIMIT - tail.length).trimEnd() + tail;
   }
   return name;
 }
@@ -359,16 +375,15 @@ function hold(
     const { custom } = as.field;
     const own = read.layer.fields.find((f) => f.code === custom);
     proposed = { custom };
-    sign = own && isStray(own.name, cells) ? "stray" : undefined;
+    sign = own && isStray(own, c.header, cells) ? "stray" : undefined;
   } else {
     const names = fieldNames(read);
-    const { kind, options } = as.field;
     const name = freeNameOf(
       ownFieldName(c),
       (n) => !checkFieldDraft({ name: n, kind: "text", options: [] }, names).includes("name-taken"),
     );
     read.drafts.push({ code: `new:${c.index}`, name });
-    proposed = { newField: { name, kind, options } };
+    proposed = { newField: withoutPeople({ name, ...as.field }, cells) };
     sign = personSign(c.header, cells);
   }
   delete c.candidates;
@@ -429,7 +444,8 @@ function guessUnknown(out: ColumnMatch[], read: Reading): void {
     if (c.target && "custom" in c.target && c.why !== "chosen") {
       const { custom } = c.target;
       const own = layer.fields.find((f) => f.code === custom);
-      if (own && isStray(own.name, cellsOf(c))) hold(c, { why: c.why, field: { custom } }, read);
+      if (own && isStray(own, c.header, cellsOf(c)))
+        hold(c, { why: c.why, field: { custom } }, read);
       continue;
     }
     if (c.pressed) {
@@ -445,7 +461,8 @@ function guessUnknown(out: ColumnMatch[], read: Reading): void {
     }
     if (c.why !== "unknown") continue;
     const cells = cellsOf(c);
-    const hint = hintOf(c.header, cells, taken);
+    // «Số thứ tự» says the number of the row, not «Làm sổ»: its cells decide, and a hint does not go before them.
+    const hint = saysRowNumber(c.header) ? null : hintOf(c.header, cells, taken);
     const g = guessColumn(cells, contextOf(c));
     // When the values name the very field the header hints at (AC-2: «Phí CN» with N, BP), the machine decides it.
     if (hint && !(g.kind === "standard" && g.target === hint)) {
@@ -473,6 +490,12 @@ function guessUnknown(out: ColumnMatch[], read: Reading): void {
 }
 
 const DROPPED_WHY = { empty: "empty-column", sequence: "sequence" } as const;
+/**
+ * Whether nobody answered for the column: the machine left it out, for there was nothing in it to ask about, or its
+ * question was still open when the file was applied. The next file is read afresh there.
+ */
+export const isUnanswered = (c: ColumnMatch): boolean =>
+  !c.target || ("skip" in c.target && c.why === "empty-column");
 
 /**
  * Row NT-B, GH5 (AC-5): a tower column, a floor column and a stack column (one whose header folds to «can», whose cells are stacks, not
@@ -533,16 +556,24 @@ function labelFor(target: StandardTarget, layer: LayerView): string {
 }
 
 /**
- * A new field as it may be made of these cells: a list whose column holds a person's data becomes a text field, for the
- * choices of a field are read by the whole company (rule spellings-grouped keeps such a cell out of a group too).
+ * A new field as it may be made of these cells: a column that holds a person's data becomes a text field, whatever kind
+ * its other cells say. The choices of a field are read by the whole company (rule spellings-grouped keeps such a cell
+ * out of a group too), and a phone among days is no day. So does a column of numbers whose cells a number cannot give
+ * back as written: «012» would come out as 12.
+ * A column of yes and no stays one: it has no choices to read, and a cell of a person in it is asked about and written on
+ * no listing (row nap-tep-co-khong-doc-dung-nghia), where a text field would write it. So is «Cô Mẫu», «Cô Thử», read
+ * as «có»: none of it is written, and a person sees every cell.
  */
 function withoutPeople(
   draft: { name: string; kind: FieldKind; options: string[] },
   cells: readonly string[] | undefined,
 ): typeof draft {
-  return draft.kind === "single_select" && cells && !mayBeChoices(cells)
-    ? { ...draft, kind: "text", options: [] }
-    : draft;
+  if (!cells || draft.kind === "text" || draft.kind === "boolean") return draft;
+  const isAsWritten =
+    draft.kind === "single_select"
+      ? !mayBeChoices(cells)
+      : holdsPerson(cells) || (draft.kind === "number" && losesDigits(cells));
+  return isAsWritten ? { ...draft, kind: "text", options: [] } : draft;
 }
 
 /**
@@ -568,7 +599,9 @@ export function matchColumns(
   const template = found?.template;
   const templateColumn = (index: number) => {
     const at = found?.at[index] ?? -1;
-    return at >= 0 ? template!.columns[at] : undefined;
+    const to = at >= 0 ? template!.columns[at] : undefined;
+    // What nobody answered for is read afresh: this file may have something there, and nobody dropped it.
+    return to && "skip" in to && to.auto ? undefined : to;
   };
   const drafts: { code: string; name: string }[] = [];
   const out: ColumnMatch[] = headers.map((header, index) => {
@@ -719,6 +752,21 @@ export function matchColumns(
     }
     return { index, header, target: null, mark: "ask", why: "unknown", learnLabel: null };
   });
+  // Two columns of one name: the field the last import made of the first has the name of both. The other one, left empty
+  // or unanswered then, does not follow its name into it: the memory says whose the field is.
+  const told = new Set(
+    headers.flatMap((_, index) => {
+      const to = templateColumn(index);
+      const target = to && !("skip" in to) ? fromTemplate(to, layer) : undefined;
+      return target ? [JSON.stringify(target)] : [];
+    }),
+  );
+  for (const c of out) {
+    const isOpen = (found?.at[c.index] ?? -1) >= 0 && templateColumn(c.index) === undefined;
+    if (!isOpen || !c.target || c.why === "chosen" || !told.has(JSON.stringify(c.target))) continue;
+    delete c.implies;
+    Object.assign(c, { target: null, mark: "ask", why: "unknown", learnLabel: null });
+  }
   if (rows) {
     const read: Reading = { rows, layer, drafts };
     guessUnknown(out, read);
@@ -745,8 +793,8 @@ export function matchColumns(
         ),
         returned: (choices.returned ?? []).filter((index) => !isRemembered(index)),
       };
-      const bare = bareCodeOf(out, matchColumns(headers, layer, kept, rows), rows);
-      if (bare) hold(bare, { why: "new-field", field: { kind: "text", options: [] } }, read);
+      const code = codeAgainstMemory(out, matchColumns(headers, layer, kept, rows));
+      if (code) hold(code, { why: "new-field", field: { kind: "text", options: [] } }, read);
     }
   }
   // Two columns into one target: both blocked until the person changes one (Quỹ hàng let the second slip by). A column

@@ -159,6 +159,8 @@ async function importFile(page: Page, list: readonly string[][]): Promise<void> 
   await next.click();
   await keepWaiting(page);
   for (let i = 0; i < 2; i += 1) await next.click();
+  await page.getByRole("button", { name: C.apply(list.length, 0) }).waitFor();
+  await page.waitForTimeout(700); // longer than OWN_PRESS_MS: a press on a button that came up just now is dropped
   await page.getByRole("button", { name: C.apply(list.length, 0) }).click();
 }
 

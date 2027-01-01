@@ -58,6 +58,9 @@ nhiêu căn, sàn học được gì từ lựa chọn của người, ô nào g
   gắn (`db/migrations/053_gan_can_tra_mot_tin.sql`); trước đó nó có lúc hỏi quyền lại cho mọi tin của sàn.
 - Mã căn dài quá 80 ký tự và trường riêng sàn không thêm được bị chặn ở bước xem trước; máy chủ không bao giờ bỏ lặng lẽ
   một dòng hay một cột đã hứa.
+- Màn Nạp tệp đứng yên ở bước của nó khi đang ghi, khi ghi dở và khi đang hoàn tác: `go()` và `choose()` trong
+  `src/modules/imports/ui/import-wizard.tsx` là hai cửa chặn, chuột hay phím đều qua đó. Ghi dở thì chỉ «Thử lại» trên đúng lần nhập ấy,
+  hoặc tải lại trang; ở «Xong» chỉ bước một còn mở. «Áp», «Thử lại» và «Hoàn tác» bỏ cú bấm thứ hai của một lần bấm đúp.
 - Hoàn tác gỡ các căn của lần nhập chưa ai sửa, ngừng dùng những gì chính lần nhập dạy, và liệt kê căn được giữ.
   Căn chờ lần nhập học được ngừng dùng bằng một câu lệnh cho cả lần nhập (hàng NT-K2, `undoImport` trong
   `src/modules/imports/store.ts`): chỉ căn chờ chưa khớp danh mục và không còn tin nào khác; mã không đúng dạng uuid
@@ -80,11 +83,11 @@ nhiêu căn, sàn học được gì từ lựa chọn của người, ô nào g
   «tên lấy từ trang …». Trang khác số cột thì không mượn.
 - Mã căn ghép từ ba cột Toà · Tầng · Căn khi tệp không có cột mã căn: chỉ nhận khi đúng một dạng mã của danh mục chung
   đọc lại được cả ba phần trên mười dòng đầu; không thì hỏi người chọn cột mã căn. Lần nạp có mẫu nhập nhớ
-  sẵn thì câu trả lời trái mẫu không được đưa mã trần vào: tệp có cột Toà hay Tầng mà mã căn không ghi đủ toà, tầng ấy
-  thì bị chặn, để «01» của tầng 14 không vào căn «01» của tầng 12 (`bareCodeOf`, `src/modules/imports/held-columns.ts`).
+  sẵn thì câu trả lời không đưa cột khác vào thay cột mã căn đã nhớ mà tệp có và đọc ra được mã, để «01» của tầng 14 không vào căn «01»
+  của tầng 12 (`codeAgainstMemory`, `src/modules/imports/held-columns.ts`).
 - Cột không vào trường chuẩn nào thì chờ, chưa thành trường riêng (hàng `nap-tep-cot-la-cho-bam-giu`,
   `src/modules/imports/held-columns.ts`): người nạp bấm giữ hay bỏ từng cột hoặc cả nhóm, còn cột chờ thì cửa mở lần nhập
-  từ chối. Cột trông như của người (theo tên hoặc theo ô) được hỏi riêng. Cột trùng tên trường sàn đã có vào thẳng trường
+  từ chối. Cột trông như của người (theo tên hoặc theo ô) được hỏi riêng, trừ cột sẽ vào trường sàn đã có: ở đó chỉ số máy hay email mới làm nó hỏi riêng. Cột trùng tên trường sàn đã có vào thẳng trường
   ấy, trừ khi trong ô có số máy hay email mà tên trường không nói tới. Lần nhập mở ở mã cũ, chưa có dấu bấm giữ
   (`pressed`), thì gói sau bị trả 409 như bảng đã đổi.
 - Quá 20 trường riêng (ADR-0018): cột vượt trần cũng chờ; màn nói còn chỗ cho mấy trường và phải bỏ ít nhất mấy cột. Lần
@@ -150,6 +153,25 @@ nhiêu căn, sàn học được gì từ lựa chọn của người, ô nào g
   Luật này chỉ đọc tên cột, không đọc ô, nên không nhận ra hết cột về chủ nhà: «Người bán», «Email chủ», «CCCD chủ» hay
   «Chủ Trung» không bị nó chặn. Các cột ấy chờ người theo `unknown-column-waits`, và vào sàn khi người nạp bấm giữ.
 - `unknown-column-waits` (hàng nap-tep-cot-la-cho-bam-giu): không trường riêng nào sinh ra từ tệp khi chưa có người bấm giữ.
+  Ô có số máy thì nhận bằng `personalIn` (`src/modules/imports/personal-cell.ts`), kể cả số chỉ có thể là số máy; vì vậy cột
+  trùng tên một trường chữ mà ô ghi giá trần như `8500000000` cũng bị hỏi.
+- `remembered-code-column-stays`: tệp có cột mã căn mà mẫu nhập đã nhớ, và cột ấy đọc ra được mã, thì câu trả lời của người
+  nạp không đưa cột khác vào thay; cột được chọn chờ, dù mã của nó ghi đủ hay thiếu (`codeAgainstMemory`,
+  `src/modules/imports/held-columns.ts`). Tệp không có cột đã nhớ thì nhận cột người nạp chọn, trừ cột mà mẫu nhập đã nhớ là
+  trường khác hay đã bỏ. Còn hai lối đi vòng: cột đã nhớ chỉ ghi số căn trong tầng («Trục», «Căn») mà không ghép được với
+  Tòa, Tầng của tệp thì máy nhận cột người nạp chọn, kể cả mã trần; và khi người nạp bỏ cột đã nhớ thì máy ghép mã từ ba
+  cột Tòa, Tầng, Căn.
+- `person-cells-are-no-choices`: cột có ô mang dữ liệu người thì thành trường chữ, không có danh sách lựa chọn, dù các ô
+  khác là số hay ngày. Cột đọc ra là có/không thì vẫn là có/không, kể cả cột toàn «Cô Mẫu» vì «Cô» đọc thành «có»: ô của
+  người trong đó bị hỏi và không ghi vào tin. Dãy chín chữ số đọc được là số tiền thì cột số, cột ngày giữ kiểu, và được hỏi riêng.
+  Cột số có ô như `012` hoặc dài hơn mười lăm chữ số cũng là trường chữ, để không mất chữ số. Máy chỉ xét chữ trong ô: tên
+  trơ («Lan», «Mẫu») không phân biệt được với từ khác, nên vẫn có thể thành lựa chọn khi người nạp giữ cột.
+- `learn-on-success`, phần mẫu nhập: câu trả lời mới của người nạp cho cùng các tên cột thay mẫu cũ của cả sàn, chỉ khi lần
+  nạp ghi xong; hoàn tác thì mẫu trước đó trở lại (`src/modules/company-config/import-learn.ts`). Cột chưa ai
+  trả lời, vì trống hay vì câu hỏi còn để mở, được ghi riêng (`auto`): tệp sau đọc lại cột ấy từ đầu, các câu khác vẫn nhớ. Cột không
+  có tên không bao giờ được nhớ: lần nào cũng đọc và hỏi lại.
+- `only-a-row-number-drops-itself`: máy chỉ tự bỏ cột số tăng đều khi cột không tên hoặc tên nói là số thứ tự. Dưới tên do
+  máy đặt («Column1», «Cột 1») thì cột chờ, không bị đoán là giá hay diện tích theo độ lớn của số.
 - Tên cột gửi đi qua luật che tên; riêng một từ thường của tiêu đề đứng sau kính ngữ thì giữ nguyên chữ, như «Ghi chú /
   Note» (`HEADER_PLAIN_WORDS` trong `src/modules/imports/known-words.ts`). Ngoại lệ chỉ ở tên cột, không bao giờ ở ô:
   `redactCell` che như trước (Hỏi-3 của hàng NT-K2).
@@ -228,3 +250,5 @@ qua cửa server của `src/modules/listings/`; phần học qua `src/modules/co
   chung, trả lời một lần cho cả cột.
 - 2026-12-31 — Hàng `nap-tep-cot-la-cho-bam-giu` (`_acceptance/nap-tep-cot-la-cho-bam-giu/`): cột lạ chờ người bấm giữ hay
   bỏ, thay cho tự thành trường riêng; cột có tên mà số tăng đều thôi tự bỏ, trừ tên nói là số thứ tự.
+- 2026-12-31 — Hàng NT-Y (`_acceptance/nap-tep-khoa-khi-dang-ghi/`): khoá đường đổi bước lúc ghi và hoàn tác, nói vì sao, và cú bấm
+  thứ hai không ghi hay gỡ gì; trước đó câu trả lời của tệp cũ về muộn đè lên tệp mới chọn.

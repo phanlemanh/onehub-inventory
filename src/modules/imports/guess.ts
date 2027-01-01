@@ -73,6 +73,8 @@ export const NO_WORDS: ReadonlySet<string> = new Set([
  * false. Null when the first word is neither. The import's boolean custom fields read cells with this same rule.
  */
 export function readYesNo(raw: string): boolean | null {
+  // «0,5» and «1/2» are a measure and a fraction: the digit before the mark is no answer.
+  if (/^\s*\d+[.,/]\d/.test(raw)) return null;
   const first = fold(raw).split(/[\s,.;:/-]+/)[0] ?? "";
   if (YES_WORDS.has(first)) return true;
   if (NO_WORDS.has(first)) return false;
@@ -376,7 +378,7 @@ function saysMeasure(target: Measure, header: string): boolean {
  */
 const ROW_NUMBER_NAMES: ReadonlySet<string> = new Set(["stt", "so tt", "so thu tu", "thu tu"]);
 /** «No.» and «#» are matched as written: folded, «Nợ» would read as «No». */
-const saysRowNumber = (header: string): boolean =>
+export const saysRowNumber = (header: string): boolean =>
   /^(#|no\.?)$/i.test(header.trim()) || ROW_NUMBER_NAMES.has(wordsIn(header).trim());
 
 export interface GuessContext {
@@ -413,11 +415,13 @@ export function guessColumn(cells: readonly string[], ctx: GuessContext): Guess 
   const all = cells.filter((c) => c.trim() !== "");
 
   const numbers = sample.map(numberOf);
-  if (
-    (saysRowNumber(ctx.header ?? "") || (!ctx.hasErrors && (ctx.header ?? "").trim() === "")) &&
+  const isCounting =
     sample.length >= 3 &&
     numbers.every((n) => n !== null && Number.isInteger(n)) &&
-    numbers.filter((n, i) => i === 0 || n === numbers[i - 1]! + 1).length / sample.length >= 0.9
+    numbers.filter((n, i) => i === 0 || n === numbers[i - 1]! + 1).length / sample.length >= 0.9;
+  if (
+    isCounting &&
+    (saysRowNumber(ctx.header ?? "") || (!ctx.hasErrors && (ctx.header ?? "").trim() === ""))
   )
     return { kind: "sequence" };
 
@@ -475,7 +479,10 @@ export function guessColumn(cells: readonly string[], ctx: GuessContext): Guess 
     if (priceLike && !ctx.taken.has("Listing.listPrice")) candidates.push("Listing.listPrice");
     if (areaLike && !ctx.taken.has("Unit.livingArea")) candidates.push("Unit.livingArea");
     // The name must say one of them; where the numbers fit both it stays the question it was.
-    const said = candidates.some((t) => saysMeasure(t, ctx.header ?? ""));
+    // Numbers that count up under a name a program gave («Column1») are most likely the rows': only a real name makes
+    // a price or an area of them, or 1, 2, 3 would be written as billions with nobody asked.
+    const isRowsOwn = isCounting && isBrokenHeader(ctx.header ?? "");
+    const said = !isRowsOwn && candidates.some((t) => saysMeasure(t, ctx.header ?? ""));
     if (said && candidates.length === 1) return { kind: "standard", target: candidates[0]! };
     if (said && candidates.length > 1) return { kind: "tie", targets: candidates };
   }

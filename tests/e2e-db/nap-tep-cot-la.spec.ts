@@ -5,6 +5,8 @@
 //                file again asks nothing (AC-1, AC-2, AC-3, AC-4, AC-6).
 //   cot la (2) — a company with room for two of three: the press for all is refused until one is dropped (AC-2).
 //   cot la (3) — a file of headers the company imported before: the price column taken out and dropped writes no price.
+//   cot la (4) — a column of choices of 300 letters: it reads on the column step, is kept, and answers a strange cell of the
+//                next file with one of its choices (AC-2).
 //   anh cot la — the pictures of the ui-check, only when COT_LA_ANH is set (rang/chay.sh anh); a grading run takes none.
 //   DB_LANE=cotla DB_PORT=5797 npx playwright test -c playwright.db.config.ts tests/e2e-db/nap-tep-cot-la.spec.ts
 import { mkdirSync } from "node:fs";
@@ -140,11 +142,11 @@ const step = (page: Page) => page.locator('[data-slot="ghep-cot-chuan"]');
 const next = (page: Page) => page.getByRole("button", { name: new RegExp(`^${C.next}`) });
 
 /** The column step of a file with these columns after the unit code. */
-async function toColumnStep(page: Page, codes: string[], headers: string[]) {
+async function toColumnStep(page: Page, codes: string[], headers: string[], cells = CELLS) {
   await openScreen(page);
   const lines = [
     ["Mã căn", ...headers],
-    ...codes.map((c, k) => [c, ...headers.map((h) => CELLS[h]!(k))]),
+    ...codes.map((c, k) => [c, ...headers.map((h) => cells[h]!(k))]),
   ];
   await page.getByLabel(C.drop).setInputFiles({
     name: "cot-la.csv",
@@ -161,7 +163,11 @@ async function toPreview(page: Page) {
   await next(page).click();
   await expect(page.locator('[data-state="dem-dau"]')).toBeVisible({ timeout: 60_000 });
 }
-const apply = (page: Page) => page.getByRole("button", { name: /^Áp / }).click();
+async function apply(page: Page) {
+  await page.getByRole("button", { name: /^Áp / }).waitFor();
+  await page.waitForTimeout(700); // longer than OWN_PRESS_MS: a press on a button that came up just now is dropped
+  await page.getByRole("button", { name: /^Áp / }).click();
+}
 // Next.js keeps an empty route announcer with the same role: the screen's own alert is the one with words.
 const alert = (page: Page) => page.getByRole("alert").filter({ hasText: /\S/ });
 
@@ -357,6 +363,49 @@ test("cot la (3): a price column the company knows, taken out and dropped by the
   expect(await prices(), "prices of a column the person dropped").toEqual(
     Array.from({ length: ROWS }, () => null),
   );
+});
+
+test("cot la (4): a column of long choices reads, is kept, and answers a strange cell of the next file", async ({
+  page,
+}) => {
+  computer();
+  await makeWorld();
+  await freshCompany();
+  const codes = await catalogCodes(ROWS * 2);
+  const long = ["bàn giao thô ".repeat(24).trim(), "đủ nội thất ".repeat(24).trim()];
+  const both = { "Bàn giao": (k: number) => long[k % 2]! };
+  await toColumnStep(page, codes.slice(0, ROWS), ["Bàn giao"], both);
+  await expect(waitingLines(page)).toHaveCount(1);
+  await fitsAndReads(page, "lua-chon-dai");
+  await togetherButton(page, "giu-ca").click();
+  await expect(waitingLines(page)).toHaveCount(0);
+  await toPreview(page);
+  await apply(page);
+  await expect(page.locator('[data-state="xong"]')).toBeVisible({ timeout: 180_000 });
+
+  const strange = { "Bàn giao": (k: number) => (k < 2 ? "lạ hẳn" : long[k % 2]!) };
+  await toColumnStep(page, codes.slice(ROWS), ["Bàn giao"], strange);
+  await next(page).click();
+  const choice = page.getByRole("button", { name: long[0]!, exact: true });
+  await expect(choice).toBeVisible();
+  const [box, width] = [await choice.boundingBox(), await page.evaluate(() => window.innerWidth)];
+  expect(box!.x + box!.width, "a long choice runs out of the page").toBeLessThanOrEqual(width);
+  const over = await choice.evaluate((b) => b.scrollWidth - b.clientWidth);
+  expect(over, "the words of a long choice are cut").toBeLessThanOrEqual(1);
+  await choice.click();
+  await expect(choice).toHaveAttribute("aria-pressed", "true");
+  await next(page).click();
+  await expect(page.locator('[data-state="dem-dau"]')).toBeVisible({ timeout: 60_000 });
+  await apply(page);
+  await expect(page.locator('[data-state="xong"]')).toBeVisible({ timeout: 180_000 });
+  const [field] = await liveFields();
+  const written = await sql<{ said: string }>(
+    `select custom_fields ->> $2 as said from listings where company_id = ${COMPANY_ID}`,
+    [COMPANY, field!.code],
+  );
+  // Six cells of the first file, two answered and four read in the second.
+  const count = (text: string) => written.filter((r) => r.said === text).length;
+  expect([written.length, count(long[0]!), count(long[1]!)]).toEqual([12, 7, 5]);
 });
 
 test("anh cot la: the pictures of the ui-check", async ({ page }) => {

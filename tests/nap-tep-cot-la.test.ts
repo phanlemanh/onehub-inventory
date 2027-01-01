@@ -8,6 +8,7 @@ import {
   aboutOf,
   heldQuestions,
   isHeld,
+  isUnanswered,
   keptCellsOf,
   markTable,
   matchColumns,
@@ -19,6 +20,7 @@ import {
   type MarkedTable,
   type Target,
 } from "@/modules/imports";
+import { AnswerSchema } from "@/modules/imports/target-schema";
 import { pasteTable } from "@/modules/imports/ui/paste-add-plan";
 
 import { sampleTables } from "./cot-mau-87";
@@ -57,6 +59,7 @@ const templateColumnOf = ({ target }: ColumnMatch) => {
 const PHONES = ["0900 000 001", "0900 000 002", "0900 000 003"];
 const NAMES = ["Nguyễn Văn Mẫu", "Trần Thị Thử", "Lê Văn Mẫu"];
 const BARE = ["Mẫu", "Thử", "Lan"];
+const MIXED = ["a b", "c d", "e f"];
 const PRICES = ["1.234.000", "2.345.000", "3.456.000"];
 
 /** The names round four of the owner-column row let through; each must wait whatever its cells hold. */
@@ -91,13 +94,20 @@ const spelled = ROUND_FOUR.flatMap((h) =>
 );
 
 describe("a column nobody answered makes no field and keeps no cell (AC-1)", () => {
+  it("the matrix is whole: 21 names, three spellings of 15 and two of the 6 typed without marks", () => {
+    expect(ROUND_FOUR).toHaveLength(21);
+    expect(spelled).toHaveLength(15 * 3 + 6 * 2);
+  });
   for (const [what, cells] of Object.entries({ PHONES, NAMES, BARE, PRICES }))
     it.each(spelled)(`«%s», cells of ${what} (the owner's: %s)`, (header, isOwners) => {
       const t = table(header, cells);
       const m = marked(t);
       const c = m.columns[1]!;
       expect(c.target && "newField" in c.target, "a new field nobody pressed").toBeFalsy();
-      expect(keptCellsOf(m, t.rows).filter((k) => k.col === 1 && c.mark === "block")).toEqual([]);
+      expect(
+        keptCellsOf(m, t.rows).filter((k) => k.col === 1),
+        "a cell kept as written while nobody answered",
+      ).toEqual([]);
       expect(isHeld(c), "waits for a person").toBe(!isOwners);
       if (isOwners) expect(c).toMatchObject({ target: { skip: true }, why: "owner-column" });
       else expect(m.canApply, "a waiting column went through").toBe(false);
@@ -151,6 +161,66 @@ describe("a column nobody answered makes no field and keeps no cell (AC-1)", () 
     expect(isHeld(c)).toBe(true);
     expect(at(keep(c)).target).toEqual(c.proposed);
     expect(at(chosen(2, { skip: true })).target).toEqual({ skip: true });
+  });
+});
+
+describe("the unit code column the company remembers is not traded for another (AC-1, AC-4)", () => {
+  const headers = ["Mã căn", "Tòa", "Tầng", "Ký hiệu"];
+  const WHOLE = ["S1-12-01", "S1-12-02", "S1-14-01", "S1-14-02", "S1-15-02"];
+  const row = (code: string, i: number) => [`a${i}`, "S1", code.split("-")[1] ?? "14", code];
+  const place = [{ standard: "Unit.buildingName" }, { standard: "Unit.floor" }];
+  const layer: LayerView = {
+    ...EMPTY,
+    templates: [
+      { id: "m", signature: templateSignature(headers), columns: [CODE, ...place, { skip: true }] },
+    ],
+  };
+  // As the screen sends it: the remembered column taken out and dropped, another picked for the unit code.
+  const other: Choices = {
+    ...NO_CHOICES,
+    columns: { 0: { target: { skip: true } }, 3: { target: { standard: "unitCode" } } },
+    returned: [0],
+  };
+  it.each([
+    ["every code whole", WHOLE.map(row)],
+    ["one bare code of floor 14", [...WHOLE, "01"].map(row)],
+    ["a bare code whose tower and floor are blank", [...WHOLE.map(row), ["a9", "", "", "01"]]],
+    [
+      "bare codes, the tower and the floor on the first row only",
+      ["01", "02", "03", "04", "05"].map((c, i) => [`a${i}`, i ? "" : "S1", i ? "" : "14", c]),
+    ],
+  ])("%s: the column waits and nothing goes in", (_, rows) => {
+    const m = marked({ headers, rows }, layer, other);
+    expect(isHeld(m.columns[3]!), "another unit code column went in").toBe(true);
+    expect([m.canApply, m.createCount]).toEqual([false, 0]);
+  });
+  it("control: a file without the remembered code column takes the one picked, as before the row", () => {
+    const renamed = {
+      headers: ["Ký hiệu", "Tòa", "Tầng", "Giá bán"],
+      rows: WHOLE.map((code, i) => [code, "S1", code.split("-")[1]!, `${i + 3} tỷ`]),
+    };
+    const was = {
+      id: "m",
+      signature: templateSignature(["Mã căn", "Tòa", "Tầng", "Giá bán"]),
+      columns: [CODE, ...place, { standard: "Listing.listPrice" }],
+    };
+    const m = marked(
+      renamed,
+      { ...EMPTY, templates: [was] },
+      {
+        ...NO_CHOICES,
+        columns: { 0: { target: { standard: "unitCode" } }, 2: { target: { skip: true } } },
+        returned: [2],
+      },
+    );
+    expect([m.canApply, m.createCount], "a renamed code column cannot be picked").toEqual([
+      true,
+      5,
+    ]);
+  });
+  it("control: with nothing remembered the picked column is the unit code", () => {
+    const m = marked({ headers, rows: WHOLE.map(row) }, EMPTY, other);
+    expect([m.canApply, m.createCount]).toEqual([true, 5]);
   });
 });
 
@@ -284,7 +354,7 @@ describe("a column waits or has its answer, never both (AC-1, AC-2, AC-4)", () =
       expect(m.columns[2]!.why).toBe("composed");
     });
   });
-  it("another column chosen for the code while the remembered one is kept", () => {
+  it("another column chosen for the code while the remembered one is kept: the answer stands, the code waits", () => {
     const wide = {
       headers: [...headers, "Ký hiệu"],
       rows: stands.rows.map((r) => [...r, `${r[0]}-${r[1]}-${r[2]}`]),
@@ -306,7 +376,7 @@ describe("a column waits or has its answer, never both (AC-1, AC-2, AC-4)", () =
     };
     const { columns } = marked(wide, layer, both);
     expect(columns[2]!.target, "the answer was lost and the column still blocks").toEqual(kept);
-    expect(columns[4]!.target).toEqual({ standard: "unitCode" });
+    expect(isHeld(columns[4]!), "another unit code column went in").toBe(true);
   });
 
   /** Why a column may block a file without waiting: each has a line of its own on the step. */
@@ -639,6 +709,166 @@ describe("the answers are remembered (AC-6)", () => {
     const other: Target = { newField: { name: "Bên cho vay", kind: "text", options: [] } };
     expect(second(t, remembered({ custom: "nh" }), chosen(1, other)).target).toEqual(other);
   });
+  it("a file of columns with no name still remembers the ones that have a name", () => {
+    const t = {
+      headers: ["Mã căn", "Lời dặn", "", "", "", "", ""],
+      rows: ["một", "hai", "ba"].map((w, i) => [
+        `S1.02-0${i + 1}`,
+        `lời ${w}`,
+        ...Array(5).fill(`chữ ${w}`),
+      ]),
+    };
+    const template = {
+      id: "m",
+      signature: templateSignature(t.headers),
+      columns: [CODE, { custom: "f1" }, ...Array(5).fill({ skip: true })],
+    };
+    const c = second(t, { ...EMPTY, fields: [field("f1", "Dặn dò")], templates: [template] });
+    expect(c.target, "the named column of such a file asked again").toEqual({ custom: "f1" });
+  });
+  it("a column with no name is read afresh each time: its place says nothing of what the next file has there", () => {
+    const headers = ["Mã căn", "", "Giá bán"];
+    const sheet = (cells: string[]) => ({
+      headers,
+      rows: cells.map((c, i) => [`S1.02-0${i + 1}`, c, `${i + 3} tỷ`]),
+    });
+    const remembered = (column: { standard: string } | { custom: string } | { skip: true }) => ({
+      ...EMPTY,
+      fields: [field("c2", "Cột 2")],
+      templates: [
+        {
+          id: "m",
+          signature: templateSignature(headers),
+          columns: [CODE, column, { standard: "Listing.listPrice" }],
+        },
+      ],
+    });
+    // An area the last time, the numbers of the rows this time.
+    const counted = second(
+      sheet(["1", "2", "3", "4"]),
+      remembered({ standard: "Unit.livingArea" }),
+    );
+    expect(counted, "row numbers written as areas").toMatchObject({ why: "sequence" });
+    for (const column of [{ custom: "c2" }, { skip: true as const }])
+      expect(
+        isHeld(
+          second(
+            sheet(["Nguyễn Văn Mẫu", "Trần Thị Thử", "ghi thêm", "hỏi lại"]),
+            remembered(column),
+          ),
+        ),
+        "cells gone where the place said, unasked",
+      ).toBe(true);
+  });
+  it("the template of the very same file goes before one of another file that shares its headers", () => {
+    const layer: LayerView = {
+      ...EMPTY,
+      fields: [field("nh", "Nơi vay")],
+      templates: [
+        {
+          id: "a",
+          signature: ["ma can", "ngan hang", "loi dan"],
+          columns: [CODE, { custom: "nh" }, { skip: true }],
+        },
+        { id: "b", signature: ["ma can", "ngan hang"], columns: [CODE, { skip: true }] },
+      ],
+    };
+    expect(second(t, layer).target, "the answer of another file").toEqual({ skip: true });
+  });
+  it("a column the machine left out for being empty is read afresh, and one a person dropped is not", () => {
+    const left = (column: { skip: true; auto?: true }): LayerView => ({
+      ...EMPTY,
+      templates: [{ id: "m", signature: ["ma can", "ngan hang"], columns: [CODE, column] }],
+    });
+    expect(isHeld(second(t, left({ skip: true, auto: true }))), "cells left out unasked").toBe(
+      true,
+    );
+    expect(second(t, left({ skip: true })).target).toEqual({ skip: true });
+    const empty = second(table("Ngân hàng", ["", "", ""]), left({ skip: true, auto: true }));
+    expect(empty).toMatchObject({ why: "empty-column", target: { skip: true } });
+  });
+  it("a row number remembered by its name stays out, whichever rows the next file has", () => {
+    const layer: LayerView = {
+      ...EMPTY,
+      templates: [{ id: "m", signature: ["ma can", "stt"], columns: [CODE, { skip: true }] }],
+    };
+    const first = second(table("STT", ["1", "2", "3", "4"]));
+    expect(isUnanswered(first), "a named row number is asked about again").toBe(false);
+    for (const cells of [
+      ["1", "4", "9", "12"],
+      ["1", "2"],
+    ])
+      expect(second(table("STT", cells), layer).target).toEqual({ skip: true });
+  });
+  // Every two and every three of these side by side, twins included, each answered three ways, and the same file again.
+  const COLUMNS: [string, string[]][] = [
+    ["Phòng khách", ["rộng", "vừa ý", "nhỏ gọn"]],
+    ["Phòng khách", ["", "", ""]],
+    ["", ["", "", ""]],
+    ["", ["1", "2", "3"]],
+    ["STT", ["1", "2", "3"]],
+    ["STT", ["dòng đầu", "dòng giữa", "dòng cuối"]],
+    ["Column1", ["1", "2", "3"]],
+    ["Giá gốc", ["3 tỷ", "4 tỷ", "5 tỷ"]],
+    ["Đợt", ["lô x1", "lô x2", "lô x1"]],
+    ["Ghi nhận của người đi xem nhà lần đầu tiên trong tuần", ["thích", "chê xa", "hỏi thêm"]],
+  ];
+  const places = COLUMNS.map((_, i) => i);
+  const pairs = places.flatMap((a) => places.map((b) => [a, b]));
+  const sets = [...pairs, ...pairs.flatMap((p) => places.map((c) => [...p, c]))];
+  const ANSWERS: [string, (nth: number) => boolean][] = [
+    ["every one kept", () => true],
+    ["every one dropped", () => false],
+    ["one kept, one dropped", (nth) => nth % 2 === 0],
+  ];
+  /** What the last batch writes of an import: its new fields and its template (store.ts, learnAtEnd). */
+  const learned = (columns: readonly ColumnMatch[], layer: LayerView, headers: string[]) => {
+    const fields = [...layer.fields];
+    const to = columns.map((c) => {
+      if (isUnanswered(c)) return { skip: true as const, auto: true as const };
+      const t = c.target!;
+      if ("skip" in t) return { skip: true as const };
+      if ("custom" in t) return t;
+      if ("standard" in t) return templateColumnOf(c);
+      const code = `f${fields.length}`;
+      fields.push({ code, ...t.newField });
+      return { custom: code };
+    });
+    const templates = [{ id: "m", signature: templateSignature(headers), columns: to }];
+    return { ...EMPTY, fields, templates };
+  };
+  it("the pairs and the threes are whole", () => expect(sets).toHaveLength(100 + 1000));
+  it.each(ANSWERS)("%s: the same file again asks nothing and goes where it went", (_, isKept) => {
+    const wrong: string[] = [];
+    for (const set of sets) {
+      const t = {
+        headers: ["Mã căn", ...set.map((i) => COLUMNS[i]![0])],
+        rows: [0, 1, 2].map((r) => [`S1.02-0${r + 1}`, ...set.map((i) => COLUMNS[i]![1][r]!)]),
+      };
+      const waiting = marked(t).columns.filter(isHeld);
+      const said: Choices = {
+        ...NO_CHOICES,
+        columns: Object.fromEntries(
+          waiting.map((c, nth) => [
+            c.index,
+            { target: isKept(nth) ? c.proposed! : { skip: true as const } },
+          ]),
+        ),
+      };
+      const first = marked(t, EMPTY, said);
+      let layer = learned(first.columns, EMPTY, t.headers);
+      if (!first.canApply) wrong.push(`${set}: the first import does not go in`);
+      for (const turn of [2, 3]) {
+        const again = marked(t, layer);
+        const next = learned(again.columns, layer, t.headers);
+        const isSame = JSON.stringify(next) === JSON.stringify(layer);
+        if (!again.canApply || again.columns.some(isHeld) || !isSame)
+          wrong.push(`${set}, turn ${turn}: ${again.columns.map((c) => `${c.mark}/${c.why}`)}`);
+        layer = next;
+      }
+    }
+    expect(wrong.slice(0, 5), "asked or sent elsewhere the second time").toEqual([]);
+  });
   it("a remembered answer can be asked again and changed", () => {
     const layer = remembered({ skip: true });
     const again = second(t, layer, { ...NO_CHOICES, returned: [1] });
@@ -760,11 +990,65 @@ describe("a named column of numbers that count up is not dropped (AC-9)", () => 
   it.each(["Giá thuê", "Tháng 10", "Nợ", "Cột 2"])("«%s» is not taken for the row number", (h) => {
     expect(second(table(h, ["10", "11", "12", "13"])).why).not.toBe("sequence");
   });
-  it.each(["", "STT", "Thứ tự", "No.", "#"])("«%s» still is", (h) => {
-    expect(second(table(h, ["1", "2", "3", "4"]))).toMatchObject({
+  // Every size of file: the numbers alone would say a price at 12 rows and an area at 100.
+  it.each(
+    ["Column1", "Cột 1", "11.5"].flatMap((h) =>
+      [8, 12, 30, 60, 100, 200].map((n) => [h, n] as const),
+    ),
+  )("«%s» of %i rows waits, and is no price and no area", (h, n) => {
+    const cells = Array.from({ length: n }, (_, i) => String(i + 1));
+    expect(isHeld(second(table(h, cells))), "the numbers of the rows written as a measure").toBe(
+      true,
+    );
+  });
+  it("control: numbers that do not count up under such a name are still read as an area", () => {
+    const cells = ["75", "68", "102", "54", "88", "91", "47", "120", "66", "73", "59", "81"];
+    expect(second(table("Column1", cells)).target).toEqual({ standard: "Unit.livingArea" });
+  });
+  it.each(["", "STT", "Số TT", "Số thứ tự", "Thứ tự", "No.", "#"])("«%s» still is", (h) => {
+    expect(second(table(h, ["1", "2", "3", "4"])), "the row number is asked about").toMatchObject({
       why: "sequence",
       target: { skip: true },
     });
+  });
+});
+
+describe("the door takes every answer the block offers (AC-2)", () => {
+  const taken = (c: ColumnMatch) => AnswerSchema.safeParse(c.proposed).success;
+  const LONG = [
+    "Bàn giao hoàn thiện cơ bản, chưa có thiết bị bếp",
+    "Đủ nội thất cao cấp ".repeat(20),
+  ];
+  const list = [0, 1, 0, 1, 0, 1].map((i) => LONG[i]!);
+  it("a choice longer than a short word, as long as its cell", () => {
+    const c = second(table("Bàn giao", list));
+    expect(c.proposed, "control: a list of long choices").toMatchObject({
+      newField: { kind: "single_select" },
+    });
+    expect(taken(c), "the door refuses what the block offers").toBe(true);
+  });
+  it.each([
+    ["a header of 90 letters", "Tên ".repeat(23), MIXED],
+    ["sixty values", "Đợt", Array.from({ length: 180 }, (_, i) => `lô ${i % 60}`)],
+    ["days", "Ngày xem", ["01/02/2026", "02/02/2026", "03/02/2026"]],
+    ["numbers", "Điểm", ["7,5", "2,5", "9"]],
+    ["yes and no", "Đã xem", ["có", "không", "có"]],
+    ["emoji", "Dặn 🏠".repeat(12), MIXED],
+  ])("%s", (_, header, cells) => {
+    const c = second(table(header, cells));
+    expect(isHeld(c), "control: the column waits").toBe(true);
+    expect(taken(c), "the door refuses what the block offers").toBe(true);
+  });
+  it("every waiting column of the sample files", async () => {
+    let waiting = 0;
+    const refused: string[] = [];
+    for (const f of await sampleTables())
+      for (const c of marked(f).columns.filter(isHeld)) {
+        waiting += 1;
+        if (!taken(c)) refused.push(`${f.file} «${c.header}»`);
+      }
+    expect(waiting).toBeGreaterThan(100);
+    expect(refused).toEqual([]);
   });
 });
 
@@ -785,6 +1069,46 @@ describe("a column named as a field the company has (AC-10)", () => {
     });
     expect(marked(t, layer, keep(c)).columns[1]).toMatchObject({ target: { custom: "gc" } });
     expect(marked(t, layer, keep(c)).canApply).toBe(true);
+  });
+  // One phone in full is the easy case: a sheet drops the zero of a number, and people write two or three in one cell.
+  // Every spelling is made, none picked: each start a phone may have, each sign between its groups, one to three of them.
+  const digits = ["900000001", "900000002", "900000003"];
+  const grouped = (n: string, by: string) => [n.slice(0, 3), n.slice(3, 6), n.slice(6)].join(by);
+  const written = ["0", "", "84", "+84", "+84 ", "(+84) "].flatMap((start) =>
+    ["", " ", ".", "-"].flatMap((by) =>
+      [" / ", "-", ", ", "\n", " "].flatMap((between) =>
+        [1, 2, 3].map((n) =>
+          digits
+            .slice(0, n)
+            .map((d) => start + grouped(d, by))
+            .join(between),
+        ),
+      ),
+    ),
+  );
+  const around = (phone: string) => [phone, `gọi ${phone}`, `${phone} (chị [Tên])`];
+  it("waits however the phone is written", () => {
+    const cells = [...new Set(written.flatMap(around))];
+    expect(cells.length, "the spellings made").toBeGreaterThan(700);
+    const passed = cells.filter(
+      (cell) => !isHeld(second(table("Ghi chú", [cell, "x", "y"]), layer)),
+    );
+    expect(passed, "a phone went in unasked").toEqual([]);
+  });
+  it("a sum or a measure is no phone: it goes in", () => {
+    const sums = ["10.350.000.000", "3.950.000.000", "8500000000 đồng", "12,5 tỷ", "70 m2", "2027"];
+    const asked = sums.filter((cell) => isHeld(second(table("Ghi chú", [cell, "x", "y"]), layer)));
+    expect(asked, "a sum was asked about as a phone").toEqual([]);
+    // In a field of numbers a bare sum is one too; in a field of words nothing tells it from a phone, and it is asked.
+    const amount = { ...field("gg", "Giá gốc"), kind: "number" as const };
+    const withAmount: LayerView = { ...layer, fields: [...layer.fields, amount] };
+    const bare = ["950000000", "8500000000", "3950000000"];
+    expect(second(table("Giá gốc", bare), withAmount)).toMatchObject({ target: { custom: "gg" } });
+    expect(isHeld(second(table("Ghi chú", bare), layer)), "words").toBe(true);
+  });
+  it.each(["Giá USDT", "HSĐT", "TSĐT dự án"])("«%s» says no phone: a phone in it waits", (name) => {
+    const c = second(table(name, PHONES), { ...EMPTY, fields: [field("x", name)] });
+    expect(isHeld(c), `a phone went in unasked under «${name}»`).toBe(true);
   });
   it("does not wait when the field's name says such a thing", () => {
     expect(second(table("Hotline", PHONES), layer)).toMatchObject({ target: { custom: "lh" } });
@@ -817,6 +1141,29 @@ describe("no cell of a person becomes a choice (AC-11)", () => {
       newField: { name: "Phụ trách", kind: "text", options: [] },
     });
   });
+  it.each([
+    "Cơ cấu căn",
+    "Có thang máy",
+    "Phòng khách",
+    "Tên tòa",
+    "Chi phí",
+    "Ảnh",
+    "Chủ đầu tư",
+    "Cổ phần",
+    "Dãy",
+  ])("ordinary words under «%s» stay choices: only the cells say whose they are", (header) => {
+    const t = table(header, ["loại ba", "loại hai", "loại ba", "loại hai"]);
+    const c = second(t);
+    expect(c.proposed, "a list lost to the name of its column").toMatchObject({
+      newField: { kind: "single_select", options: ["loại ba", "loại hai"] },
+    });
+    expect(second(t, EMPTY, keep(c)).target).toEqual(c.proposed);
+  });
+  it("known limit: bare given names become choices once kept, and their column is asked alone", () => {
+    const c = second(table("Chủ Trung", ["Lan", "Mẫu", "Lan", "Mẫu"]));
+    expect([isHeld(c), c.sign]).toEqual([true, "name"]);
+    expect(c.proposed).toMatchObject({ newField: { options: ["Lan", "Mẫu"] } });
+  });
   it("a list sent for such a column is made a text field", () => {
     const sent: Target = {
       newField: { name: "Phụ trách", kind: "single_select", options: [cells[0]!, cells[1]!] },
@@ -826,9 +1173,110 @@ describe("no cell of a person becomes a choice (AC-11)", () => {
       newField: { name: "Phụ trách", kind: "text", options: [] },
     });
   });
+  // Every kind the machine reads out of the other cells, with one cell of a person among them; none may stay that kind.
+  const KINDS: [string, string[]][] = [
+    ["number", ["10", "25", "31", "47"]],
+    ["date", ["12/05/2026", "13/06/2026", "14/07/2026", "15/08/2026"]],
+  ];
+  const THEIRS = [
+    "0900000001",
+    "0900 000 001",
+    "+84900000001",
+    "001000000001",
+    "[ten]@vi-du.vn",
+    "Nguyễn Văn Mẫu",
+    "anh Mẫu",
+  ];
+  it.each(KINDS.flatMap(([kind, cells]) => THEIRS.map((one) => [kind, one, cells] as const)))(
+    "a column of kind %s with «%s» in it is kept as written, in a text field",
+    (kind, one, others) => {
+      expect(second(table("Ghi nhanh", others)).proposed, "control: the kind").toMatchObject({
+        newField: { kind },
+      });
+      const t = table("Ghi nhanh", [...others, one]);
+      const waiting = second(t);
+      expect(waiting.proposed, "a person's cell among cells of a kind").toEqual({
+        newField: { name: "Ghi nhanh", kind: "text", options: [] },
+      });
+      const sent: Target = {
+        newField: { name: "Ghi nhanh", kind: kind as "number", options: [] },
+      };
+      expect(second(t, EMPTY, chosen(1, sent)).target, "the kind sent for it").toEqual({
+        newField: { name: "Ghi nhanh", kind: "text", options: [] },
+      });
+    },
+  );
+  // Yes and no has no choices to read, and the signed row nap-tep-co-khong-doc-dung-nghia writes no such cell on a listing.
+  it.each(THEIRS)(
+    "a column of yes and no with «%s» in it stays one, and that cell is asked",
+    (one) => {
+      const t = table("Ghi nhanh", ["có", "không", "có", "không", one]);
+      const field = { newField: { name: "Ghi nhanh", kind: "boolean" as const, options: [] } };
+      expect(second(t).proposed, "the kind of a yes-or-no column").toEqual(field);
+      const m = marked(t, EMPTY, chosen(1, field));
+      expect(m.columns[1]!.target, "the kind sent for it").toEqual(field);
+      expect(m.cells.map((r) => r[1]!.value)).toEqual([true, false, true, false, null]);
+      expect(m.cells.at(-1)![1], "a person's cell is not asked").toMatchObject({ mark: "ask" });
+    },
+  );
+  // The guess reads bare letters, so «Cô» and «có» look alike to it: the column stays yes and no, and takes no cell of it.
+  it.each([
+    ["names after «Cô»", ["Cô Mẫu", "Cô Thử", "Cô Mẫu Hai"]],
+    [
+      "a phone among bare words",
+      ["co sổ", "chua có sổ", "co sổ đỏ", "chua có sổ", "co sổ", "chị Mẫu 0900000001"],
+    ],
+  ])("%s: the column is of yes and no, and a person is asked about each cell", (_, cells) => {
+    const t = table("Ghi nhanh", cells);
+    const { proposed } = second(t);
+    expect(proposed, "the kind of a column read as yes and no").toEqual({
+      newField: { name: "Ghi nhanh", kind: "boolean", options: [] },
+    });
+    const m = marked(t, EMPTY, chosen(1, proposed!));
+    expect(m.cells.map((r) => [r[1]!.value, r[1]!.mark])).toEqual(cells.map(() => [null, "ask"]));
+  });
+  it.each([
+    ["phones", ["0900000001", "0900000002", "0900000003"]],
+    ["phones that come again", ["0900000001", "0900000002", "0900000001", "0900000002"]],
+    ["citizen's cards", ["001000000001", "001000000005", "001000000003"]],
+    ["codes with a zero before", ["012", "045", "178"]],
+    ["more digits than a number holds", ["19001234567890123", "19001234567890124"]],
+  ])("%s keep every digit", (_, cells) => {
+    expect(second(table("Ghi nhanh", cells)).proposed, "digits lost to a number").toMatchObject({
+      newField: { kind: "text" },
+    });
+  });
+  it.each([
+    [["8500000000", "3500003000"]],
+    [["0,5", "0,75", "1,2"]],
+    [["68.5", "70", "102"]],
+    [["5,5", "7", "8", "9", "08/05/2026"]],
+  ])("control: %s stays a column of numbers", (cells) => {
+    expect(second(table("Ghi nhanh", cells)).proposed).toMatchObject({
+      newField: { kind: "number" },
+    });
+  });
+  it.each([
+    ["0,5", "0,75", "1,2"],
+    ["0.5", "0.75", "1.2"],
+    ["1/2", "0/3", "1/4"],
+  ])("«%s», «%s», «%s» are no yes and no: every cell goes into the field", (...cells) => {
+    const t = table("Ghi nhanh", cells);
+    const m = marked(t, EMPTY, keep(second(t)));
+    expect(
+      m.cells.map((r) => r[1]!.mark),
+      "cells of a kept column left out",
+    ).not.toContain("ask");
+  });
   it("a dropped column carries nothing of its cells", () => {
-    const c = second(table("Phụ trách", cells), EMPTY, chosen(1, { skip: true }));
-    expect(JSON.stringify(c)).not.toMatch(/Mẫu|Thử/);
+    // Cells that do become choices: names never do, so with them the case would hold for a column nobody dropped too.
+    const lots = ["lô x1", "lô x2", "lô x1", "lô x2"];
+    expect(JSON.stringify(second(table("Đợt", lots)).proposed), "control: choices").toMatch(
+      /lô x1/,
+    );
+    const c = second(table("Đợt", lots), EMPTY, chosen(1, { skip: true }));
+    expect(c.target).toEqual({ skip: true });
+    expect(JSON.stringify(c), "a dropped column still carries its cells").not.toMatch(/lô x/);
   });
 });
 

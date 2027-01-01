@@ -9,6 +9,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { FIELD_LIMIT, label, templateSignature } from "@/modules/company-config";
 import { SessionRoles } from "@/modules/identity/ui";
 import { markTable, type Choices, type LayerView, type MarkedTable } from "@/modules/imports";
+import { isHeld } from "@/modules/imports/held-columns";
 import { TARGET_CONCEPT } from "@/modules/imports/targets";
 import { ImportWizard } from "@/modules/imports/ui";
 import { HELD_COPY as H, IMPORT_COPY as C, MAPPING_COPY as M } from "@/modules/imports/ui/copy";
@@ -213,16 +214,17 @@ describe("the block «N cột chưa vào sàn» (AC-2, AC-3)", () => {
   });
 
   it("a press sends the field the line names, not the header", async () => {
-    // «Ghi chú» is a field of the company: the column of that name goes there, the next two wait under free names.
-    const s = await open({ "Lời dặn": NOTES, "Người bán": ["Mẫu", "Thử", "Lan"] }, EMPTY);
-    expect(heldRow("Lời dặn")!.textContent).toContain(H.into("Lời dặn", false));
-    await pressNamed(H.keepOf("Người bán"));
+    // A header longer than a field name: the line names the field cut short, and that one is made.
+    const header = "Lời dặn của người bán lúc bàn giao căn cho người mua";
+    const cut = header.slice(0, 40).trim();
+    const s = await open({ "Lời dặn": NOTES, [header]: ["Mẫu", "Thử", "Lan"] }, EMPTY);
+    expect(heldRow(header)!.textContent).toContain(H.into(cut, false));
+    await pressNamed(H.keepOf(header));
     await pressNamed(H.dropAll(1));
     await waitFor(() => expect(heldRows()).toHaveLength(0));
-    const given = s.marks[0]!.columns;
-    expect(lastColumns(s)).toEqual({
+    expect(lastColumns(s), "the press made another field than its line names").toEqual({
       1: { target: { skip: true } },
-      2: { target: given[2]!.proposed },
+      2: { target: { newField: { name: cut, kind: "text", options: [] } } },
     });
     expect(step().textContent).toContain(M.open(0));
   });
@@ -371,6 +373,45 @@ describe("no room left for a field: the block says so before a press (AC-2)", ()
     expect(notice()?.textContent, "nothing says there is no room").toBe(H.full(false));
   });
 
+  it("two asked alone and two together with two places left: what is over is counted over both", async () => {
+    await open(
+      {
+        "Người bán": NOTES,
+        "Phụ trách": ["Nguyễn Văn Mẫu", "Trần Thị Thử", "Lê Văn Mẫu"],
+        "Lời dặn": NOTES,
+        "Ghi chép": NOTES,
+      },
+      withFields(FULL.slice(2)),
+    );
+    expect(notice()?.textContent, "nothing says the four do not fit").toBe(H.over(2, 2));
+    await pressTogether("giu-ca");
+    expect(notice()!.getAttribute("role"), "the press took the last two places").toBe("alert");
+    expect(heldRows()).toHaveLength(4);
+  });
+
+  it("with no place left, a column of the group that takes none keeps a button of its own", async () => {
+    // The company stopped the field this file went into and has another of the name: it takes no new place.
+    const layer: LayerView = {
+      ...withFields([...FULL.slice(1), "Lời dặn"]),
+      templates: [
+        {
+          id: "t1",
+          signature: templateSignature(["Mã căn", "Lời dặn", "Ghi chép"]),
+          columns: [
+            { standard: "Unit.unitNumber" },
+            { custom: "da_ngung" },
+            { skip: true, auto: true },
+          ],
+        },
+      ],
+    };
+    await open({ "Lời dặn": NOTES, "Ghi chép": MORE }, layer);
+    expect(notice()?.textContent).toBe(H.full(false));
+    await pressNamed(H.keepOf("Lời dặn"));
+    await waitFor(() => expect(heldRow("Lời dặn"), "kept without a place").toBeUndefined());
+    expect(heldRow("Ghi chép")).toBeDefined();
+  });
+
   it("control: a column that takes no new place is told nothing", async () => {
     await open({ "Ghi nhanh": PHONES }, withFields([...FULL.slice(1), "Ghi nhanh"]));
     expect(heldRow("Ghi nhanh")).toBeDefined();
@@ -379,7 +420,10 @@ describe("no room left for a field: the block says so before a press (AC-2)", ()
 });
 
 describe("a press stands over what the company remembers (AC-1, AC-2)", () => {
-  const remembering = (header: string, column: { standard: string } | { custom: string }) => ({
+  const remembering = (
+    header: string,
+    column: { standard: string } | { custom: string } | { skip: true },
+  ) => ({
     ...EMPTY,
     templates: [
       {
@@ -410,7 +454,7 @@ describe("a press stands over what the company remembers (AC-1, AC-2)", () => {
     );
   });
 
-  it("a remembered price column chosen for another field is said to be taken out, and goes there", async () => {
+  it("a remembered price column chosen for another field is said to be taken out, and waits as another unit code", async () => {
     const s = await open(
       { Giá: ["70", "71", "72"] },
       remembering("Giá", { standard: "Listing.listPrice" }),
@@ -426,8 +470,32 @@ describe("a press stands over what the company remembers (AC-1, AC-2)", () => {
       ).toContain(1),
     );
     await waitFor(() =>
-      expect(s.marks.at(-1)!.columns[1]!.target).toEqual({ standard: "unitCode" }),
+      expect(isHeld(s.marks.at(-1)!.columns[1]!), "another unit code column went in").toBe(true),
     );
+  });
+
+  it("another unit code column picked, then the remembered one again: the file goes on", async () => {
+    const s = await open(
+      { "Ký hiệu": ["S1.02-01", "S1.02-02", "S1.02-03"] },
+      remembering("Ký hiệu", { skip: true }),
+    );
+    const name = `${M.heads[1]}: ${label(TARGET_CONCEPT.unitCode)}`;
+    const pickCode = async (header: string) => {
+      await act(async () => void fireEvent.click(screen.getByRole("combobox", { name })));
+      await pick(await screen.findByRole("option", { name: header }));
+    };
+    await pickCode("Ký hiệu");
+    await waitFor(() => expect(isHeld(s.marks.at(-1)!.columns[1]!)).toBe(true));
+    await pickCode("Mã căn");
+    await waitFor(() =>
+      expect(
+        s.marks.at(-1)!.columns[0]!.why,
+        "the answer taken back still stands, and both columns block",
+      ).toBe("template"),
+    );
+    expect(heldRow("Ký hiệu"), "the column left is not asked about").toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: H.dropAll(1) }));
+    await waitFor(() => expect(s.marks.at(-1)!.canApply, "the file still blocks").toBe(true));
   });
 
   it("a column of a field no longer in use waits in the block, and says why", async () => {
