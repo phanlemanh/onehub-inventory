@@ -1,0 +1,30 @@
+Phép khuôn (E11, E12) sau khi ghim lại nhóm luoi ở khuon-nap.json, 31/12/2026, Studio, cây 46f6f5574 cộng bản ghim mới.
+Lệnh: design-floor-khuon.mjs --kiem --root .
+
+1. Đã ghim lại — mã 0
+bản đồ nhóm app-frame đổi sau khi ghim — chấm theo bản ghim
+bản đồ nhóm danh-sach-khung đổi sau khi ghim — chấm theo bản ghim
+bản đồ nhóm ho-so-can đổi sau khi ghim — chấm theo bản ghim
+bản đồ nhóm trang-chu đổi sau khi ghim — chấm theo bản ghim
+nợ cũ: src/modules/listings/ui/record-parts/more.tsx · khuôn RecordPanel
+không đo được: src/app/(app)/inventory/page.tsx — nhập động
+46 tệp giao diện ngoài bản đồ
+
+2. Cố ý thêm khối cấm Table vào src/modules/messaging/ui/sent/sent-units.tsx — mã 1
+bản đồ nhóm app-frame đổi sau khi ghim — chấm theo bản ghim
+bản đồ nhóm danh-sach-khung đổi sau khi ghim — chấm theo bản ghim
+bản đồ nhóm ho-so-can đổi sau khi ghim — chấm theo bản ghim
+bản đồ nhóm trang-chu đổi sau khi ghim — chấm theo bản ghim
+lệch: src/modules/messaging/ui/sent/sent-units.tsx · Table · nhóm luoi
+nợ cũ: src/modules/listings/ui/record-parts/more.tsx · khuôn RecordPanel
+không đo được: src/app/(app)/inventory/page.tsx — nhập động
+46 tệp giao diện ngoài bản đồ
+
+3. Đã gỡ khối ấy — mã 0
+bản đồ nhóm app-frame đổi sau khi ghim — chấm theo bản ghim
+bản đồ nhóm danh-sach-khung đổi sau khi ghim — chấm theo bản ghim
+bản đồ nhóm ho-so-can đổi sau khi ghim — chấm theo bản ghim
+bản đồ nhóm trang-chu đổi sau khi ghim — chấm theo bản ghim
+nợ cũ: src/modules/listings/ui/record-parts/more.tsx · khuôn RecordPanel
+không đo được: src/app/(app)/inventory/page.tsx — nhập động
+46 tệp giao diện ngoài bản đồ

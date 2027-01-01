@@ -3,7 +3,7 @@
 // is built and again right after, and once more when the chat service takes the message.
 import type { DbClient, OpenedDoor } from "@/modules/identity/server";
 import { readAsShown, readUnitsById } from "@/modules/listings/server";
-import { withCard, type PublicWords } from "@/modules/sharing";
+import { withCard, type PublicUnitField, type PublicWords } from "@/modules/sharing";
 import { unitCard } from "@/modules/sharing/server";
 
 import type { CardStop, EntryView } from "./conversation";
@@ -12,8 +12,14 @@ import { LIMITS } from "./service-protocol";
 import type { PlaceRefusal } from "./tasks";
 
 type Who = OpenedDoor["ctx"];
-/** `code` is for the person alone; it stands in no message. */
-export type ShownCard = { listingId: string; code: string; text: string; digest: string };
+/** `code` and `heldBack`, the fields left out of the text, are for the person alone; they stand in no message. */
+export type ShownCard = {
+  listingId: string;
+  code: string;
+  text: string;
+  digest: string;
+  heldBack?: readonly PublicUnitField[];
+};
 export type Pressed = Written & { card?: { listingId: string; digest: string }; again?: string };
 /**
  * `card-moved`: a message that is sent again, about a unit that reads otherwise now. `has-units`: words alone that are those of a
@@ -82,12 +88,12 @@ export async function readCard(
 }
 
 type Stored = { listingId: string; card: string; text: string };
-/** The unit a message of this conversation carried, with its words as they went. */
+/** The unit a message to an owner carried, with its words as they went. One with the units of a buyer goes again by its own door (row ZL-8). */
 async function storedCard(client: DbClient, conversationId: string, entryId: string) {
   const { rows } = await client.query(
     `select c.listing_id::text as "listingId", c.text as card, e.text
        from conversation_cards c join conversation_entries e on e.id = c.entry_id
-      where e.id = $1 and e.conversation_id = $2`,
+      where e.id = $1 and e.conversation_id = $2 and not c.for_buyer`,
     [entryId, conversationId],
   );
   return (rows as Stored[])[0] ?? null;

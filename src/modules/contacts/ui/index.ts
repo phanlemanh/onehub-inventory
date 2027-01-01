@@ -34,3 +34,5 @@ export {
   type PersonSlots,
   type SlotPerson,
 } from "./person-slots";
+// Row ZL-8 (`gui-can-qua-zalo-cua-san`): a new buyer saved from another screen.
+export { SaveBuyer } from "./save-buyer";

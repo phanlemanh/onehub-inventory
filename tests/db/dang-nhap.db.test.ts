@@ -675,13 +675,16 @@ describe("dang-nhap (Postgres của dãy)", () => {
     // removed contact sent, asked before their data is erased (081: photo_keys_of_removed_contact, d-20261226T005548Z-77): 68 + 1;
     // and row ZL-8a (ket-ban-va-nhan-tin-khach): the twelve its table of rights names (d-20261225T084954Z-53) and eleven inner ones
     // (one line each, d-20261225T135315Z-60 to -70), while 083 drops two of row ZL-3 that stood in until it came
-    // (messaging_only_buys, messaging_number_withheld): 69 + 23 - 2.
+    // (messaging_only_buys, messaging_number_withheld): 69 + 23 - 2; and row ZL-8's note_moved_units
+    // (migration 086, gui-can-qua-zalo-cua-san d-20261225T143204Z-30): 90 + 1.
     // And whose a number is that a stranger gave (077 again, messaging_claimed_is), counted last: + 1.
     // And row ZL-6's «has this owner a unit you do not keep» (085: app.owner_has_unit_elsewhere; the owner's yes at Gate 1.5,
     // _acceptance/tra-loi-thanh-ket-qua-goi/decisions.jsonl d-20261224T230822Z-42) and its names of everybody who ever was of the
     // brokerage, to hide them (app.reply_names_to_hide; the owner's yes on 2026-12-26, d-20261226T041414Z-110): + 2;
-    // and whether all that was said is the owner's (086: app.reply_all_owners; waits for the owner's word): + 1.
-    expect(await checkIdentityRoleNarrow(w)).toBe(94);
+    // and whether all that was said is the owner's (086: app.reply_all_owners; waits for the owner's word): + 1;
+    // and row ZL-8's note of a moved unit (086: app.note_moved_units; the owner's word of 2026-12-25): + 1;
+    // and the days an import keeps its original text (093: app.import_text_expires, _acceptance/nap-tep-xoa-chu-goc): + 1.
+    expect(await checkIdentityRoleNarrow(w)).toBe(96);
   });
 });
 

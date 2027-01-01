@@ -20,9 +20,10 @@ describe("write doors of /api/v1", () => {
     const doors = writeDoors();
     expect(strangers(doors)).toEqual({ undecided: [], gone: [] });
     expect(new Set(listed).size).toBe(listed.length);
-    // 40 routes in scope, 19 of the inbox, 5 exempt: the numbers of the contract, on main with ZL-8a.
+    // 40 routes in scope, 19 of the inbox, 5 exempt: the numbers of the contract, on main with ZL-8a. Row ZL-8 adds two to the
+    // inbox: the buyers units can go to, and the units sent to one of them, 19 → 21.
     const routes = (of: readonly string[]) => new Set(of.map((d) => d.split(" ")[1])).size;
-    expect([routes(CHECKED), routes(INBOX), routes(Object.keys(EXEMPT))]).toEqual([40, 19, 5]);
+    expect([routes(CHECKED), routes(INBOX), routes(Object.keys(EXEMPT))]).toEqual([40, 21, 5]);
   });
 
   it("break: a new route is named, however its method is exported", () => {

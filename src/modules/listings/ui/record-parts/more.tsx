@@ -106,7 +106,7 @@ export function removeListingAction(
 }
 
 type RemoveRefusal =
-  "shared" | "closed" | "conflict" | "gone" | "refused" | "expired" | "offline" | "failed";
+  "shared" | "sent" | "closed" | "conflict" | "gone" | "refused" | "expired" | "offline" | "failed";
 
 /**
  * One DELETE /api/v1/listings/<id> with the version the person saw; null when removed, else why not. The status is read
@@ -139,7 +139,10 @@ export async function removeOverHttp(
       return "refused";
     case "conflict":
       if (body?.error === "not-found") return "gone";
-      if (body?.error === "blocked" && (body.reason === "shared" || body.reason === "closed"))
+      if (
+        body?.error === "blocked" &&
+        (body.reason === "shared" || body.reason === "sent" || body.reason === "closed")
+      )
         return body.reason;
       return "conflict";
     case "invalid":
@@ -151,6 +154,7 @@ export async function removeOverHttp(
 function refusalWords(why: RemoveRefusal, unit: string, inventory: string): string {
   switch (why) {
     case "shared":
+    case "sent":
     case "closed":
     case "conflict":
       return REMOVE_COPY.refused[why](unit);

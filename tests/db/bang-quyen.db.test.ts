@@ -89,7 +89,7 @@ type Seen = "company" | "own" | null;
 // Row ZL-5 (migration 079): what became of a press of one's own whose answer was lost, function app.messaging_stored(uuid[]) of
 // viewConversations × ListAgent (own), BuyerAgent (none), TeamLead (company), CompanyAdmin (company) — 4.
 // Row ZL-3 (a file 077 of its own): whose a number is that a stranger gave, app.messaging_claimed_is, 1 door × 4 roles — 4.
-const DB_CELLS = 1276; // row ZL-8a over ZL-6: + 16 (from_seq and read_lines of a suggestion, and app.reply_all_owners for two actions, × 4 roles); row ZL-6: + 136 (the five owner_reply tables and the narrow question, 34 door declarations × 4 roles), + 4 (app.reply_names_to_hide: the ListAgent of a unit of that owner, for that one conversation; BuyerAgent, TeamLead and CompanyAdmin get no name); row ZL-8a: + 232 (its functions, its columns read one by one instead of whole tables, one action more, × 4 roles); row ZL-7: + 4 (app.photos_by_source × 4 roles), + 4 (app.photo_keys_of_removed_contact × 4 roles), + 52 (migration 081: 3 doors of viewConversations, 6 columns of attachUnitCard, 4 of addPhotoFromConversation × 4 roles); row ZL-3: + 4 + 20, + 16 (the four functions of migration 076 × 4 roles); row ZL-4: + 12 (messaging_relations, the names, and one more action at the door that places a task, × 4 roles), − 4 (seeing an owner's number no longer reads how a task ended); row ZL-2: + 64; row ZL-1: + 68; row DT-11: + 4, + 32; row NT-D: + 20 (company_work_areas, 5 action doors × 4 roles); row DT-5: + 8, − 4 + 12; row 18d: + 8 (2 functions × 4 roles); row 20a: + 4 (web_vital_samples insert); row 18c: + 4 (app.member_remove); row NT-K: + 12 (the AI call count, 3 doors × 4 roles); row NT-G: + 4 (assignPendingUnitProject updates company_pending_units), + 8 (an import and its batches do too); row 18e: − 4 (045) + 8 (2 functions × 4 roles) + 4 (erase_due_on column); row 18b: + 12; row 18a: + 24; row 9f: + 3 column doors of updateListing × 4 roles; row 12: + 1 (moved_at) × 4 roles; row 15: + 10 photo doors × 4 roles; row 19b: + 8; row 13a: + 100; row 3c: + 12; row 16: + 16; row 19a: + 8 (the admin log read and its names, 2 doors × 4 roles); row 14: + 4
+const DB_CELLS = 1364; // row ZL-8: + 88 (sendListings 8 doors, listSentListings 14, × 4 roles); row ZL-8a over ZL-6: + 16 (from_seq and read_lines of a suggestion, and app.reply_all_owners for two actions, × 4 roles); row ZL-6: + 136 (the five owner_reply tables and the narrow question, 34 door declarations × 4 roles), + 4 (app.reply_names_to_hide: the ListAgent of a unit of that owner, for that one conversation; BuyerAgent, TeamLead and CompanyAdmin get no name); row ZL-8a: + 232 (its functions, its columns read one by one instead of whole tables, one action more, × 4 roles); row ZL-7: + 4 (app.photos_by_source × 4 roles), + 4 (app.photo_keys_of_removed_contact × 4 roles), + 52 (migration 081: 3 doors of viewConversations, 6 columns of attachUnitCard, 4 of addPhotoFromConversation × 4 roles); row ZL-3: + 4 + 20, + 16 (the four functions of migration 076 × 4 roles); row ZL-4: + 12 (messaging_relations, the names, and one more action at the door that places a task, × 4 roles), − 4 (seeing an owner's number no longer reads how a task ended); row ZL-2: + 64; row ZL-1: + 68; row DT-11: + 4, + 32; row NT-D: + 20 (company_work_areas, 5 action doors × 4 roles); row DT-5: + 8, − 4 + 12; row 18d: + 8 (2 functions × 4 roles); row 20a: + 4 (web_vital_samples insert); row 18c: + 4 (app.member_remove); row NT-K: + 12 (the AI call count, 3 doors × 4 roles); row NT-G: + 4 (assignPendingUnitProject updates company_pending_units), + 8 (an import and its batches do too); row 18e: − 4 (045) + 8 (2 functions × 4 roles) + 4 (erase_due_on column); row 18b: + 12; row 18a: + 24; row 9f: + 3 column doors of updateListing × 4 roles; row 12: + 1 (moved_at) × 4 roles; row 15: + 10 photo doors × 4 roles; row 19b: + 8; row 13a: + 100; row 3c: + 12; row 16: + 16; row 19a: + 8 (the admin log read and its names, 2 doors × 4 roles); row 14: + 4
 // Row 15: for each person of A a listing they keep with one Public photo and its full bytes, and the same in B — loaded
 // once per world by the owner. Only Public photos, so the read doors measure what viewListings reads.
 interface PhotoRows {
@@ -149,6 +149,8 @@ const EXEMPT_DB = [
   "function app.session_end(text)",
   // Row 13: the «own» rule of the owner tables, run by their row rules as the caller (reads listings).
   "function app.listing_kept_by_me(uuid)",
+  // Row ZL-8 (migration 086): whether they may read a listing, for the row rule of the units a buyer is sent.
+  "function app.listing_read_by_me(uuid)",
   // Row ZL-2 (migration 072): the «own» rule of the conversations, run by their row rules as the caller.
   "function app.my_owner_contacts()",
   // Row ZL-3 (migration 074): the conversations the person of the session is in charge of, for the same row rules.
@@ -788,8 +790,9 @@ function inboxFixture(w: World): Promise<InboxRows> {
         lines += 1;
         rows.lines[conversation] = lines;
         await w.db.owner.query(
-          "insert into conversation_cards (company_id, entry_id, listing_id, text, mark) values ($1, $2, $3, 'Căn hộ', repeat('0', 64))",
-          [w.A, out, listing[who]],
+          `insert into conversation_cards (company_id, entry_id, listing_id, text, mark, for_buyer)
+           values ($1, $2, $3, 'Căn hộ', repeat('0', 64), $4)`,
+          [w.A, out, listing[who], who === "BA"],
         );
         // Row ZL-3: their number came to them, which opens the conversation; it is younger than their words, so a reminder stands.
         await w.db.owner.query(
@@ -843,8 +846,8 @@ const INBOX_ACTIONS = [
     "saveSenderAsContact",
     "unlockConversation",
   ],
-  // Row ZL-7 (migration 081).
-  ...["attachUnitCard", "addPhotoFromConversation"],
+  // Rows ZL-7 and ZL-8 (migrations 081, 086).
+  ...["attachUnitCard", "addPhotoFromConversation", "sendListings", "listSentListings"],
 ];
 const INBOX_DOORS = new Set(
   ACTIONS.filter((a) => INBOX_ACTIONS.includes(a.name))
@@ -854,10 +857,71 @@ const INBOX_DOORS = new Set(
     .filter((door) => !door.startsWith("table owner_reply_")),
 );
 
+/**
+ * Row ZL-8: the units a buyer is sent, by the one buyer of the five, who is BA's. A unit is attached in the transaction that writes its
+ * message, so the message is pressed first; whoever may not send it attaches nothing. Whose buyer they are, among several, is measured in
+ * gui-can-zalo-luu.db.test.ts and gui-can-zalo-da-gui.db.test.ts.
+ */
+async function buyerCardDoor(w: World, who: Person, door: string, f: InboxRows): Promise<Seen> {
+  const role: Role = who === "X" ? "ListAgent" : ROLE_OF[who as keyof typeof ROLE_OF];
+  const { listing } = await photoFixture(w);
+  const card = (entry: string, client: Pick<DbClient, "query">) =>
+    client.query(
+      `insert into conversation_cards (company_id, entry_id, position, listing_id, text, mark, for_buyer)
+       values ($1, $2, 1, $3, 'x', repeat('0', 64), true)`,
+      [w.A, entry, listing.LA],
+    );
+  const holders = (told: number, wanted: readonly Role[]) =>
+    (told === (wanted.includes(role) ? 1 : 0)
+      ? doorScope(ACTIONS, door, role, "db")
+      : `?${told}`) as Seen;
+  const written = await asPerson(w, who, w.A, async (c) => {
+    const { rows } = await c.query("select app.messaging_place_task($1::jsonb) as r", [
+      JSON.stringify({
+        ...{ requestId: crypto.randomUUID(), author: "[Tên]", kind: "send-text" },
+        ...{ conversationId: f.conversation.BA, text: "x" },
+      }),
+    ]);
+    const { entryId } = (rows[0] as { r: { entryId?: string } }).r;
+    if (!entryId) return 0;
+    try {
+      return (await card(entryId, c)).rowCount!;
+    } catch (err) {
+      if (code(err) === "42501") return 0;
+      throw err;
+    }
+  });
+  return holders(written, ["BuyerAgent", "TeamLead"]);
+}
+
 /** One door of the inbox as one person of A: rows are counted, a write is tried on the own owner and on another's. */
 async function inboxDoor(w: World, who: Person, door: string): Promise<Seen> {
   const f = await inboxFixture(w);
   const role: Role = who === "X" ? "ListAgent" : ROLE_OF[who as keyof typeof ROLE_OF];
+  if (door.startsWith("table conversation_cards insert (")) {
+    // The same columns are written for two people: the card of a unit to its owner (row ZL-7) and the units a buyer is sent (row
+    // ZL-8). Each kind is tried by everybody, and whoever may write one of them writes nothing of the other.
+    const attached = await ownOrCompany(w, who, async (c, target) => {
+      const { rows } = await c.query("select app.messaging_place_task($1::jsonb) as r", [
+        JSON.stringify({
+          ...{ requestId: crypto.randomUUID(), author: "[Tên]", kind: "send-text" },
+          ...{ conversationId: f.conversation[target]!, text: "Chào" },
+        }),
+      ]);
+      const { entryId } = (rows[0] as { r: { entryId?: string } }).r;
+      if (!entryId) return 0;
+      return (
+        await c.query(
+          `insert into conversation_cards (company_id, entry_id, position, listing_id, text, mark)
+           values ($1, $2, 1, $3, 'Căn hộ', repeat('0', 64))`,
+          [w.A, entryId, (await ownerFixture(w)).listing[target]],
+        )
+      ).rowCount!;
+    });
+    const may = ACTIONS.find((a) => a.name === "attachUnitCard")!.scope[role] ?? null;
+    if (attached !== may) return `?${attached} of an owner` as Seen;
+    return buyerCardDoor(w, who, door, f);
+  }
   const read = /^table (\w+) select(?: \((\w+)\))?$/.exec(door);
   const reads = async (c: DbClient, table: string, column = "*") => {
     const count = async () => {
@@ -996,30 +1060,6 @@ async function inboxDoor(w: World, who: Person, door: string): Promise<Seen> {
             f.fresh[target]!.id,
           ])
         ).rowCount!;
-      case "table conversation_cards insert (company_id)":
-      case "table conversation_cards insert (entry_id)":
-      case "table conversation_cards insert (position)":
-      case "table conversation_cards insert (listing_id)":
-      case "table conversation_cards insert (text)":
-      case "table conversation_cards insert (mark)": {
-        const sent = (await answer(c, "app.messaging_place_task($1::jsonb)", [
-          JSON.stringify({
-            requestId: crypto.randomUUID(),
-            author: "[Tên]",
-            kind: "send-text",
-            conversationId,
-            text: "Chào",
-          }),
-        ])) as { entryId?: string };
-        if (!sent.entryId) return 0;
-        return (
-          await c.query(
-            `insert into conversation_cards (company_id, entry_id, position, listing_id, text, mark)
-             values ($1, $2, 1, $3, 'Căn hộ', repeat('0', 64))`,
-            [w.A, sent.entryId, (await ownerFixture(w)).listing[target]],
-          )
-        ).rowCount!;
-      }
       case "table conversation_photos insert (company_id)":
       case "table conversation_photos insert (entry_id)":
       case "table conversation_photos insert (photo_id)":
@@ -2808,6 +2848,7 @@ describe("quyen-csdl-ngoai-bang", () => {
       "table contacts select (version)",
       "table conversation_cards insert (company_id)",
       "table conversation_cards insert (entry_id)",
+      "table conversation_cards insert (for_buyer)",
       "table conversation_cards insert (listing_id)",
       "table conversation_cards insert (mark)",
       "table conversation_cards insert (position)",
@@ -3011,8 +3052,9 @@ describe("quan-tri-nguoi-qua-bang", () => {
     // messaging_merge_notice (084), each privileged and in REVIEWED_DEFINERS: seventy-three;
     // plus row ZL-5's app.messaging_stored (privileged, REVIEWED_DEFINERS; migration 079): seventy-four.
     // plus row ZL-6's app.owner_has_unit_elsewhere and app.reply_names_to_hide (privileged, REVIEWED_DEFINERS; two files 085), and
-    // app.reply_all_owners between the two rows (privileged, REVIEWED_DEFINERS; migration 086): three more.
-    expect(r.scanned).toBe(78);
+    // app.reply_all_owners between the two rows (privileged, REVIEWED_DEFINERS; migration 086): three more;
+    // plus row ZL-8's app.listing_read_by_me (the caller's rights; migration 086): seventy-eight.
+    expect(r.scanned).toBe(79);
   });
 
   it("the rule of Member points at the permission table", () => {
@@ -3335,6 +3377,9 @@ const REVIEWED_DEFINERS = [
   // Row ZL-8a over ZL-6 (migration 086): is all that was said between two lines the owner's, yes or no, to who keeps a unit of theirs.
   // WAITS FOR THE OWNER'S WORD: ket-ban-va-nhan-tin-khach#___
   "app.reply_all_owners",
+  // Row ZL-8 (migration 086): which unit kept a message from going, by trigger; the owner's word of 2026-12-25, 21:32
+  // (_acceptance/gui-can-qua-zalo-cua-san/decisions.jsonl gui-can-qua-zalo-cua-san#d-20261225T143204Z-30).
+  "app.note_moved_units",
   // Row nap-tep-xoa-chu-goc (migration 093): the trigger that marks imports past their 30 days, whose original text then goes. It
   // reads no column that holds text.
   // The owner said yes to it by name on 2027-01-01 (nap-tep-xoa-chu-goc#d-20270101T100741Z-16).

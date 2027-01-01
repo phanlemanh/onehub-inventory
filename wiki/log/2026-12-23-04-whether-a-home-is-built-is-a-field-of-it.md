@@ -1,0 +1,1 @@
+whether a home is built is a field of its own, tested by its acceptance inspection, and a project is only a place (decision 0099, settled by the owner); nothing is built, the work waits in the roadmap as DTH7 — PR #386

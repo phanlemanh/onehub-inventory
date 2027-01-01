@@ -168,6 +168,12 @@ it.each([
   expect(withCompany).not.toHaveBeenCalled();
 });
 
+// With a reason the screen takes a press before this one, whose answer was lost, for one that sent nothing.
+it.each(["send", "note"] as const)("%s: a body refused unread gives no reason", async (door) => {
+  const res = await harness(OPEN).h[door](request("POST", {}), ID);
+  expect([res.status, await res.json()]).toEqual([400, { error: "bad-request" }]);
+});
+
 it("an address that is no id is not found, like any other unknown one", async () => {
   const { h, withCompany } = harness(OPEN);
   expect((await h.open(request("GET"), "0900000001")).status).toBe(404);

@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "den": "41e4e8902ebda2493a9ca3cfaf98ac623bb5df8d",
+  "base": "514cce87d4104305fc6b840d81ddb569684878bd",
+  "ghim": {
+    "app-frame": "8cd466c89f57401bd8170356f6be83d5aa528975",
+    "dang-nhap": "f38f955e60cb5db33bb5a3ed743f88d5565546d4",
+    "danh-sach-khung": "71f04680143dd22404184c127aa30e96ea45d6f7",
+    "ho-so-can": "45c99632b87ea71e419ccc85be20cb1ecae4b4a8",
+    "hop-thu": "43fb49f4abab3a781ffce454abf56997018e8d37",
+    "luoi": "0aab4dfa59cbf02a12af5d776cb4cb6547b3c8d6",
+    "luong-nhieu-buoc": "d574e28bd43cf9d2d3f20dd4cbb396048bb34833",
+    "trang-cai-dat": "48760d2cc2c030f3969c9906139850cf1f36e70b",
+    "trang-chu": "4c5d951a5c991d4761fa05359acbf3d89bd781b3"
+  },
+  "theo_khuon": [],
+  "lech_moi": [],
+  "no_cu": [],
+  "khong_do": [],
+  "ngoai_ban_do": 3,
+  "nhom": [
+    "app-frame",
+    "dang-nhap",
+    "danh-sach-khung",
+    "ho-so-can",
+    "hop-thu",
+    "luoi",
+    "luong-nhieu-buoc",
+    "trang-cai-dat",
+    "trang-chu"
+  ]
+}

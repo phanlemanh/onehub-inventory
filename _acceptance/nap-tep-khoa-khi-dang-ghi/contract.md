@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
 screens: [nhap-tep]
-status: implemented
+status: signed-off
 approved_by: Phan Le Manh
 approved_at: 2026-12-26
 design_doc: _acceptance/nap-tep-khoa-khi-dang-ghi/design.md
@@ -123,3 +123,11 @@ Không quét bằng skill: không gian kê thẳng được, năm trục.
   hàng này vào main sau hàng giá và sau ZL-4.
 - Luật dùng lại, không hỏi: nút gửi chỉ khoá lúc đang lưu (`submit-not-disabled`, chủ kho 03/12). Khoá ở đây cũng chỉ trong lúc ấy, cộng ca ghi dở của Hỏi-1.
 - Không chạm luật sản phẩm nào: không đổi dữ liệu nào ra ngoài sàn, không gửi gì cho ai.
+- Known limits — chọn ở Cổng Bằng chứng 2027-01-01:
+  - Ngoài-1: tài liệu hành vi của thiết kế chưa ghi luật chờ 0,6 giây cho màn này, và dấu «gửi dữ liệu ra ngoài» đang dùng cho một nút chỉ ghi trong sàn.
+  - Ngoài-3: gặp lỗi bất ngờ thì màn có báo, nhưng không để lại dấu vết cho người hỗ trợ tìm nguyên nhân.
+  - Ngoài-4: phép so khuôn màn báo đạt nhưng không xem được tệp chính của màn này.
+  - Ngoài-5: ô chọn Đầu chủ mới được thử khoá ở lượt ghi đầu, chưa thử ở các lượt sau.
+  - Ngoài-6: phép «việc cũ y như trước» không gọi vài bài cũ; các bài ấy đã chạy ở lượt khác và đều đạt.
+  - Ngoài-7: danh sách nút được phép khoá có thêm một dòng cho màn này mà bài canh các bài cũ không nhắc.
+  - Ngoài-8: lúc hoàn tác, trình đọc màn có thể đọc cả chữ trên nút lẫn câu giải thích.

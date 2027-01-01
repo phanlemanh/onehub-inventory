@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers as requestHeaders } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { PageHeader } from "@/components/templates/page-header";
@@ -10,10 +11,10 @@ import { currentSession } from "@/modules/identity/server";
 import { SessionRoles } from "@/modules/identity/ui";
 import { OwnerDoorProvider, type OwnerWords } from "@/modules/contacts/ui";
 import { PasteAddProvider } from "@/modules/imports/ui";
-import { ZaloPeople } from "@/modules/messaging/ui";
+import { SendToCustomers, ZaloPeople } from "@/modules/messaging/ui";
+import { HELD_HEADER, wholeQuery } from "@/modules/listings";
 import { mySavedView, mySavedViews } from "@/modules/listings/server";
 import { sentListingIds } from "@/modules/sharing/server";
-import { InventorySend } from "@/modules/sharing/ui";
 
 import { feeHeaders, withFees } from "../inventory-fees";
 import { inventorySendInput } from "../inventory-send-input";
@@ -33,19 +34,16 @@ import { samplePeople } from "../zalo-people";
 import {
   ENTRY_COPY,
   GridVisits,
-  InventoryGrid,
+  AddressedInventoryGrid,
   InventoryWaysBack,
   InventoryHeadAction,
   MissingViewNote,
   SAVED_VIEW_PARAM,
-  GEO_PARAM,
   QUERY_WORD,
   englishQuery,
-  geoFiltersFor,
   geoTree,
   inventoryAddress,
-  inventoryFiltersFrom,
-  inventoryOpeningFor,
+  inventoryOpening,
   inventoryParams,
   inventoryStateFrom,
   inventoryEdgeRowsFrom,
@@ -95,7 +93,8 @@ const first = (value: string | string[] | undefined): string | undefined =>
 
 /** Inventory: the signed-in company's listings (row 10), or the sample company where no database is configured. */
 export default async function Page({ searchParams }: Props) {
-  const query = await searchParams;
+  // The address as the person opened it: the proxy holds some of its words back from Next (row BL-1).
+  const query = wholeQuery(await searchParams, (await requestHeaders()).get(HELD_HEADER));
   // An older link carries the Vietnamese words (row 1v, Hỏi-1): one redirect to the same address in English, before
   // the sign-in step, so the sign-in page brings the person back to the English address.
   const english = englishQuery(query);
@@ -116,8 +115,6 @@ export default async function Page({ searchParams }: Props) {
     if (entryRefused(NAV, "/inventory", roles)) return <PageState kind="forbidden" homeHref="/" />;
   }
   const data = source.kind === "ready" ? source.data : null;
-  // A status shortcut opens the grid filtered (row 2a).
-  const status = first(query.status);
   // A saved view opens by its own address (row 2c): gone, or someone else's, opens every unit with a sentence.
   const viewId = first(query[SAVED_VIEW_PARAM]);
   const looksUp = role && allowedScope([role], "findOwnerOnZalo");
@@ -163,11 +160,8 @@ export default async function Page({ searchParams }: Props) {
   );
   // The top-bar search (row 3f) opens the grid with its text in a column filter; one unit found opens its record
   // through the record's own address (row 3), so the back button and «Chép đường dẫn» work as usual.
-  const opening = inventoryOpeningFor(rows, {
-    code: first(query[QUERY_WORD.unit]),
-    building: first(query[QUERY_WORD.building]),
-    subdivision: first(query[QUERY_WORD.subdivision]),
-  });
+  const tree = geoTree(rows, data ? placesOf(data) : []);
+  const opening = inventoryOpening(inventoryParams(query), rows, tree);
   if (opening.recordId !== null && first(query[QUERY_WORD.record]) === undefined) {
     // Every value of every word stays: a repeated filter or place is not cut to its first value (row dang-nhap-giu-du-bo-loc).
     const next = inventoryParams(query);
@@ -177,13 +171,7 @@ export default async function Page({ searchParams }: Props) {
   // One way to open the grid arranged (row 2c's initial view): a saved view's own arrangement wins; otherwise the
   // status shortcut and the search's column filter fill the column filters the grid opens with.
   // A place of the geography tree (row 2d) fills the project and building filters with whole names.
-  const places = ([] as string[]).concat(query[GEO_PARAM] ?? []);
-  const tree = geoTree(rows, data ? placesOf(data) : []);
-  const geo = geoFiltersFor(tree, places);
-  const filters =
-    openView || missing
-      ? undefined
-      : { ...inventoryFiltersFrom(status), ...opening.filters, ...geo };
+  const filters = openView || missing ? undefined : opening.filters;
   // A shared link (row 3f) to a listing no longer on the inventory: the grid opens as usual and says why.
   const asked = first(query[QUERY_WORD.record]);
   const stale = asked !== undefined && !rows.some((row) => row.id === asked);
@@ -222,7 +210,8 @@ export default async function Page({ searchParams }: Props) {
         rows={source.kind === "unreadable" ? null : rows}
       >
         <GridVisits filters={filters} readFailed={source.kind === "unreadable"}>
-          <InventoryGrid
+          <AddressedInventoryGrid
+            address={inventoryParams(query).toString()}
             headAction={headAction}
             savedViews={savedViews}
             openView={openView}
@@ -266,9 +255,7 @@ export default async function Page({ searchParams }: Props) {
               href: IMPORT_HREF,
             }}
             filters={filters}
-            addressFilters={
-              openView || missing ? [] : ([] as string[]).concat(query[QUERY_WORD.filter] ?? [])
-            }
+            addressFilters={openView || missing ? [] : opening.addressFilters}
             geoTree={tree}
             staleLinkNote={
               stale ? ENTRY_COPY.staleLink(label("Unit"), label("Inventory")) : undefined
@@ -316,14 +303,14 @@ export default async function Page({ searchParams }: Props) {
       {/* Rows 16 and 16a: units ticked on the grid go to a customer as their public text, copied or shared, no link;
           the page alone for a role that may not send.
           Row 12b: a block pasted into the grid's add row opens the imports module's paste preview. */}
-      <InventorySend
-        {...inventorySendInput(listings, rows, data ? catalogAttributesOf(data) : {})}
-        live={live}
-      >
-        <PasteAddProvider>
-          <ZaloPeople people={people}>{page}</ZaloPeople>
-        </PasteAddProvider>
-      </InventorySend>
+      <ZaloPeople people={people}>
+        <SendToCustomers
+          {...inventorySendInput(listings, rows, data ? catalogAttributesOf(data) : {})}
+          live={live}
+        >
+          <PasteAddProvider>{page}</PasteAddProvider>
+        </SendToCustomers>
+      </ZaloPeople>
     </OwnerDoorProvider>
   );
   return standIn ? <SessionRoles roles={standIn}>{owners}</SessionRoles> : owners;

@@ -106,7 +106,7 @@ async function open(
  */
 const REGION_NAME: Record<Screen, string> = {
   inventory: label("Listing"),
-  sent: label("ShareLink"),
+  sent: label("Sent"),
   contacts: label("Contact"),
 };
 

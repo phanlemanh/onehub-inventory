@@ -1,0 +1,1 @@
+decision 0097 is accepted: the owner settled the project rule and the ward and street rule at 09:24, and its articles of law are now read in the full text; page 0099 corrects one example and says which articles were amended — PR #386

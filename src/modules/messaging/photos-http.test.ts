@@ -13,6 +13,8 @@ const deep = vi.hoisted(() => ({
 vi.mock("./photo-store", () => deep);
 
 import { createPhotosHandlers } from "./photos-http";
+import { sendForm } from "./ui/inbox/inbox-api";
+import { addEnd } from "./ui/inbox/photo-doors";
 
 const ID = "22222222-2222-4222-8222-222222222222";
 const OPEN = { pool: {}, ctx: { userId: "u", companyId: "c" }, scope: "own" };
@@ -56,7 +58,10 @@ beforeEach(() => {
   deep.addFromConversation.mockResolvedValue({ units: [] });
   deep.sentPhotosOf.mockResolvedValue({ internal: 0, kept: [] });
 });
-afterEach(() => vi.resetAllMocks());
+afterEach(() => {
+  vi.resetAllMocks();
+  vi.unstubAllGlobals();
+});
 
 type H = ReturnType<typeof createPhotosHandlers>;
 const DOORS: [string, string, (h: H, headers?: Record<string, string>) => Promise<Response>][] = [
@@ -194,6 +199,27 @@ describe("a photo into a unit", () => {
     expect((await h.add(form(change), ID)).status).toBe(400);
     expect(withCompany).not.toHaveBeenCalled();
   });
+
+  // Before a row or a byte is written: the screen may say that this one is not in, and not that nobody knows.
+  it.each(["unread", "by what it is"])(
+    "refused %s: it says why, and the screen says it is not in",
+    async (when) => {
+      if (when === "by what it is") deep.addFromConversation.mockResolvedValue("bad-request");
+      const { h } = harness();
+      const body = form(when === "unread" ? (f) => f.delete("thumb") : undefined);
+      const res = await h.add(body, ID);
+      vi.stubGlobal("fetch", async () => res.clone());
+      const heard = await sendForm("u c", `/photos/${ID}`, new FormData());
+      expect(addEnd(heard), "the screen takes a refusal for an answer that was lost").toEqual({
+        ok: false,
+        why: "failed",
+      });
+      expect([res.status, await res.json()]).toEqual([
+        400,
+        { error: "bad-request", why: "bad-request" },
+      ]);
+    },
+  );
 
   it("a refusal says its rule", async () => {
     deep.addFromConversation.mockResolvedValue({ refused: "not-kept" });

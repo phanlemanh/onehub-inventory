@@ -6,7 +6,13 @@ import { describe, expect, it, vi } from "vitest";
 import { inventorySendInput } from "@/app/(app)/inventory-send-input";
 import { catalogAttributesOf, rowsOf } from "@/app/(app)/inventory-view";
 import { PUBLIC_UNIT_WORDS } from "@/app/(app)/public-unit-words";
-import { customerCopies, PUBLIC_UNIT_FIELDS, publicUnit, publicUnitText } from "@/modules/sharing";
+import {
+  customerCopies,
+  PUBLIC_UNIT_FIELDS,
+  publicUnit,
+  publicUnitText,
+  unitsMessage,
+} from "@/modules/sharing";
 import { copyAllText } from "@/modules/sharing/ui/copy-text";
 
 import {
@@ -35,7 +41,9 @@ import {
   variants,
   wideBases,
   withField,
+  wrongMessages,
   wrongTexts,
+  ZALO_LAYERS,
   type Base,
   type Door,
   type Doors,
@@ -52,6 +60,7 @@ const REAL: Doors = {
   catalogAttributesOf,
   inventorySendInput,
   copyAllText,
+  unitsMessage,
 };
 const ALL_LAYERS: readonly Layer[] = [...DATA_LAYERS, ...COPY_LAYERS];
 const [FULL, EMPTY, OWN, PENDING, NEW] = bases(ONTOLOGY);
@@ -1169,5 +1178,79 @@ describe("chiều đỏ — bản chép đã phá bị gọi đúng tên (E4)", 
     expect(() => leaks(REAL, withNewField("oddField?: Odd;"), DATA_LAYERS)).toThrow(
       "no two values for Listing.oddField",
     );
+  });
+});
+
+// Row ZL-8 (_acceptance/gui-can-qua-zalo-cua-san, AC-1): the message the brokerage's own account sends is one more way out.
+describe("lối Zalo của sàn — tin gửi khách là một lớp đo nữa (ZL-8, E1)", () => {
+  const sent = (doors: Doors, source = ONTOLOGY, on: readonly Base[] = bases(source)) =>
+    leaks(doors, source, ZALO_LAYERS, on).found;
+
+  it("changes every internal field: the message stays the same, with words and without", () => {
+    const { found, compared } = leaks(REAL, ONTOLOGY, ZALO_LAYERS);
+    expect(compared).toEqual(leaks(REAL, ONTOLOGY, COPY_LAYERS).compared);
+    expect(found, "internal value sent to a buyer").toEqual([]);
+  });
+
+  it("is the person's words and the approved text of each unit, letter for letter", () => {
+    expect(wrongMessages(REAL, ONTOLOGY), "internal value sent to a buyer").toEqual([]);
+  });
+
+  it.each(PUBLIC_PAIRS)("sees the public input %s.%s change", (entity, field) => {
+    const [before, after] = [field === "floor" ? "7" : undefined, OTHER[field]].map(
+      (value) =>
+        outputs(
+          REAL,
+          value === undefined ? FULL : withField(FULL, entity, field, value),
+          ZALO_LAYERS,
+        ).zalo,
+    );
+    expect(after).not.toBe(before);
+  });
+
+  it.each([
+    ["the unit code", "Listing.unitNumber", "l.unitNumber"],
+    ["the raw floor", "Listing.floor", "l.floor"],
+    ["a field of the brokerage's own", "Listing.customFields", "JSON.stringify(l.customFields)"],
+    ["the closing price", "Listing.closePrice", "l.closePrice"],
+    ["that it has a loan", "Listing.financing", 'l.financing ? " x" : ""'],
+    ["who keeps it", "Listing.listAgentFullName", "l.listAgentFullName"],
+  ])("goes red when the message tells %s", async (_, key, extra) => {
+    const doors = await brokenDoors([
+      [
+        "customer-copy.ts",
+        COPY_LINE,
+        `copyText: publicUnitText(publicUnit(l, catalog[l.id]), words) + (${extra} ?? ""),`,
+      ],
+    ]);
+    expect(sent(doors)).toEqual(lines(key, ZALO_LAYERS));
+    expect(wrongMessages(doors, ONTOLOGY)).not.toEqual([]);
+  });
+
+  it("goes red on a word the message adds by itself", async () => {
+    const doors = await brokenDoors([
+      ["units-message.ts", "copyAllText(words, units)", 'copyAllText(words, units).concat(" x")'],
+    ]);
+    expect(wrongMessages(doors, ONTOLOGY)).toContain(
+      "not the approved text: zalo, on the full unit",
+    );
+  });
+
+  it("measures a field added to the model, and names it when it goes out", async () => {
+    const source = ONTOLOGY.replace(
+      "export interface Listing {\n",
+      (head) => `${head}  secretNote?: string;\n`,
+    );
+    const real = leaks(REAL, source, ZALO_LAYERS);
+    expect(real.compared).toContain("Listing.secretNote");
+    expect(real.found).toEqual([]);
+    const doors = await brokenDoors([
+      [
+        "customer-copy.ts",
+        COPY_LINE,
+        'copyText: publicUnitText(publicUnit(l, catalog[l.id]), words) + ((l as any).secretNote ?? ""),',
+      ],
+    ]);
+    expect(sent(doors, source)).toEqual(lines("Listing.secretNote", ZALO_LAYERS));
   });
 });

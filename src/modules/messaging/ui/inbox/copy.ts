@@ -125,6 +125,8 @@ export const INBOX_COPY = {
   tooLong: "Dài quá 2.000 ký tự. Rút bớt hoặc chia làm hai tin.",
   tooLongNote: "Dài quá 2.000 ký tự. Rút bớt hoặc chia làm hai ghi chú.",
   notStored: "Chưa lưu được. Chữ bạn viết còn nguyên, bạn thử lại.",
+  /** Typed again word for word: only the old message knows its units (row ZL-8). */
+  hasUnits: `Tin này có ${NOUN}. Bạn soạn lại từ tin cũ.`,
   /** The answer was lost: it may be stored. The same press again cannot make a second one. */
   unsure: "Chưa rõ đã lưu chưa. Chữ bạn viết còn nguyên, bấm lại vẫn chỉ tính một lần.",
   unsureSignedOut: `Chưa rõ đã lưu chưa. ${FRAME_COPY.signInAgain} xong, xem cuộc trò chuyện đã có chưa rồi hãy gửi.`,
