@@ -49,14 +49,14 @@
     },
     {
       "id": "OOS-4",
-      "p": "Không nâng bản trên từng máy trong PR này; đó là việc ngay sau khi gộp (Hỏi-2)."
+      "p": "Không nâng bản trên từng máy trong PR này: MacBook chuyển riêng theo lời anh lúc 3:53, Mac Studio làm sau khi gộp (Hỏi-4)."
     },
     {
       "id": "OOS-5",
       "p": "Không gộp khi chưa có chữ ký kèm lời gộp của anh."
     }
   ],
-  "scope_plain": "Để ngoài lần nâng này: bản mới hơn của công cụ thiết kế · bật thêm tuỳ chọn · sửa luật quản trị, gói đợt hay hồ sơ đã ký · nâng bản trên từng máy (làm ngay sau khi gộp).",
+  "scope_plain": "Để ngoài lần nâng này: bản mới hơn của công cụ thiết kế · bật thêm tuỳ chọn · sửa luật quản trị, gói đợt hay hồ sơ đã ký · nâng bản trên từng máy (MacBook anh đã cho, Mac Studio sau khi gộp).",
   "coverage_plain": [],
   "gap_probe_plain": [
     {
@@ -77,7 +77,7 @@
     },
     {
       "i": 4,
-      "p": "Ba bước sau khi gộp thiếu cách biết đã xong. Đã thêm dấu kiểm cho từng bước."
+      "p": "Ba bước trên mỗi máy thiếu cách biết đã xong. Đã thêm dấu kiểm cho từng bước."
     },
     {
       "i": 5,

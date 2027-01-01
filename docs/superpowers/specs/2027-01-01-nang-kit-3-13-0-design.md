@@ -35,9 +35,10 @@ kho thì một số lệnh thiết kế từ chối chạy. Ghim chỉ giữ ngu
 - **Đợt điều phối:** thêm ba lệnh `tien-do`, `cho`, `cho-xong`. Hỏi giám sát «tiến độ» thì nhận đủ mọi việc chưa gộp và lý do việc nào đang đứng. Chỉ có
   ở đợt chạy lõi mới.
 
-## Sau khi gộp
+## Việc trên mỗi máy
 
-Gộp xong mà chưa làm bốn bước này thì máy vẫn chạy kit cũ. Làm lúc không lượt chấm nào chạy, trong một lần cho mọi máy (Hỏi-2):
+Chưa làm bốn bước này thì máy vẫn chạy kit cũ. Làm lúc không lượt chấm nào chạy. Kit trên MacBook Pro chuyển trước khi gộp, theo lời riêng của chủ
+kho lúc 3:53 ngày 02/01/2027; Mac Studio làm sau khi gộp (Hỏi-4):
 
 1. Nâng sáu gói kit lên đúng thẻ trên mọi máy, chạy lệnh kiểm bản cài của kit, `ĐẠT` mới đi tiếp. Cách kiểm từng bước nằm ở Notes của hợp đồng.
 2. **Dừng** bộ phát lịch của đợt rồi **chạy lại**. Chỉ nối lại đợt thì lõi cũ vẫn chạy.
@@ -53,8 +54,8 @@ thì lùi là nhận lại lỗi này.
 
 - **Hỏi-1. Anh áp dòng đổi bản kit trong tệp CI trước bước chấm?** Khuyên: có. Khi ấy lượt chấm đo đúng tệp CI sẽ vào nhánh chính. Lối khác: áp sau khi
   chấm; phải sửa hai tiêu chí về CI (AC-3, AC-7) trước khi chấm, rồi thêm một lượt ghim lại.
-- **Hỏi-2. Sau khi gộp, lúc không lượt chấm nào chạy, máy được nâng kit trên mọi máy, dừng rồi chạy lại bộ phát lịch và mở lại các phiên dãy?** Khuyên:
-  cho phép. Lối khác: anh tự chọn giờ; tới lúc ấy các phiên vẫn chạy kit cũ.
+- **Hỏi-4. Sau khi gộp, máy được nâng kit trên Mac Studio; và trên mỗi máy, ngay sau khi kit máy ấy đổi, dừng rồi chạy lại bộ phát lịch, mở lại các
+  phiên dãy?** Khuyên: cho phép. Lối khác: anh tự chọn giờ; tới lúc ấy chúng vẫn chạy kit cũ. Kit trên MacBook Pro đã có lời, không hỏi lại.
 
 ## Tiêu chí và phép đo
 

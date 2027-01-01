@@ -65,7 +65,7 @@ Phủ theo tệp chạm và bên đọc; không quét không gian tiêu chí: d�
 | `.claude/settings.json`, hai chợ (bên đọc: Claude Code khi mở phiên) | AC-1 |
 | Hai thẻ trên GitHub | AC-2 |
 | `KIT_TAG` của việc `gate` (bên đọc: CI của mọi PR) | AC-3, AC-7 |
-| Bản cài sạch của thẻ | AC-4; bản cài trên máy: việc sau gộp ở Notes |
+| Bản cài sạch của thẻ | AC-4; bản cài trên máy: việc trên mỗi máy ở Notes |
 | 14 tệp lệnh đổi của hai gói nghiệm thu và vòng lặp | AC-5; hành vi trên danh sách dài: AC-6 chỉ đo bước kiểm trước thẻ; các lệnh còn lại: Known limit (5) |
 | 20 tệp đổi của gói Điều phối (README, hai lệnh, 17 tệp dưới `scripts/`) | Ngoài tiêu chí: dòng sổ `descope`; Known limit (2) |
 | 5 tệp `plugin.json` (số bản) | AC-2 |
@@ -79,12 +79,14 @@ Phủ theo tệp chạm và bên đọc; không quét không gian tiêu chí: d�
 - Khai khoá nào ở `_acceptance/config.yaml`. `feature_loop.eval_blank_env` còn thiếu từ trước, không thuộc bản này; khai nó đổi môi trường
   của mọi phép đo đã ký nên đi riêng.
 - Sửa `governance/`, kho kit, gói đợt; ghim lại hay vẽ lại thẻ của hồ sơ đã ký.
-- Nâng bản cài trên máy, dừng hay chạy lại bộ phát lịch: việc sau gộp ở Notes, phiên điều phối làm.
+- Nâng bản cài trên máy, dừng hay chạy lại bộ phát lịch: việc trên mỗi máy ở Notes, phiên điều phối làm.
 - Gộp PR khi chưa có chữ ký kèm lời gộp của chủ kho.
 
 ## Notes
 
-- **Việc sau gộp, đúng thứ tự, lúc không lượt chấm nào chạy:**
+- **Kit trên MacBook Pro chuyển trước khi gộp**, theo lời riêng của chủ kho lúc 3:53 ngày 02/01/2027 («Cho phép»), khi giám sát báo máy trống.
+  Ngay sau đó làm bước 2 và 3 dưới đây cho máy ấy. Mac Studio làm cả bốn bước sau khi gộp.
+- **Việc trên mỗi máy, đúng thứ tự, lúc không lượt chấm nào chạy:**
   1. Nâng sáu gói kit lên đúng thẻ `v3.13.0` trên **mọi** máy làm việc với kho, rồi chạy `kiem-ban-cai.mjs --may --ref v3.13.0`. Kiểm: mỗi máy
      in `ĐẠT`. Trước khi nâng, lệnh này đỏ là đúng. Máy đã nâng sớm theo lời riêng của chủ kho thì chỉ chạy lại phép kiểm.
   2. **Dừng** bộ phát lịch của đợt đang chạy (`dung`) rồi **chạy lại** (`chay`), để lõi mới vào thư mục đợt. Chỉ nối lại đợt khi bộ phát lịch
