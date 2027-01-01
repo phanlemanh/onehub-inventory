@@ -74,4 +74,5 @@ Cả tệp ở bốn khổ trên Mac: `make e2e` của kho chạy trong lượt 
   hộp ở máy chấm, kiến trúc arm64; máy GitHub là x64 và chậm hơn khoảng 2,9 lần. Số bề rộng của hai kiến trúc khớp nhau ở lần đo lại.
 - Mức giờ của việc soi: máy GitHub cần khoảng 2,9 lần giờ của máy Mac, và ngày chậm nhất thêm 1,49 lần. Vì vậy ở máy chấm mỗi phần được
   dùng nhiều nhất 69 giây. Bài đọc lời đã đo thẳng trên CI: 210 giây, ngày chậm nhất ước 313 trên hạn 480.
+  Sáng 2/1 CI của nhánh chính (`49c68b745`, khổ 1440) lần đầu chạm hạn cũ 240 giây ở bài này: số thật hôm ấy là hơn 240, chưa biết hơn bao nhiêu.
 - Hàng này không làm máy CI nhanh hơn. Chậm quá các hạn trên thì bài vẫn đỏ.
