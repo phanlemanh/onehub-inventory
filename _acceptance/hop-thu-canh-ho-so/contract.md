@@ -7,7 +7,7 @@ risk_tier: T2
 surfaces: [ui]
 screens: [inbox]
 design_doc: _acceptance/hop-thu-canh-ho-so/design.md
-status: verified
+status: signed-off
 approved_by: Manh Phan
 approved_at: 2026-12-31
 ---
@@ -76,6 +76,11 @@ Kê tay, đọc từ mã: phần nào đứng cạnh cuộc trò chuyện × c�
   nhóm cuộc: 768 là 127 và không thấy tin, 900 là 259 và thấy tin. Trưởng nhóm đóng cột: bằng Đầu chủ.
 - «×» làm rơi con trỏ là lỗi có từ trước hàng này, đo trên `514cce87d`; AC-2 đòi con trỏ về «Sửa» nên chữa ở đây.
 - Không có đường nền: hàng viết ngay trên `514cce87d`, commit đã qua đủ CI.
+- Known limits — chọn ở Cổng Bằng chứng 2027-01-01:
+  - Ngoài-1: ai sửa cách đo sau này thì máy không tự chạy lại phép đo, nên kết quả đạt cũ có thể được giữ.
+  - Ngoài-2: tài liệu thiết kế viết từ màn 768 đọc trọn được tin, rộng hơn thực tế ở OOS-1.
+  - Ngoài-3: phép chấm khuôn không xem tệp nào của Hộp thư, nên không chứng minh gì cho AC-4.
+  - Ngoài-4: bài kiểm phím Tab có thể vẫn đạt dù con trỏ vào một nút của danh sách đã cất.
 - Ngoài-1 (máy định tuyến 2026-12-31, đề xuất S4 known-limits): Người dùng chưa gặp gì trên màn hình. Nếu sau này cách đo bị sửa, kết quả đạt cũ vẫn có thể được giữ lại mà không đo lại. — `_acceptance/hop-thu-canh-ho-so/evals.yaml`
 - Ngoài-2 (máy định tuyến 2026-12-31, đề xuất S4 known-limits): Tài liệu thiết kế nói từ màn cỡ máy tính bảng cầm dọc đã đọc trọn được tin, trong khi có trường hợp ở cỡ ấy không thấy tin. Người làm các màn sau có thể tin vào một lời hứa rộng hơn thực tế. — `design/patterns/hop-thu.md`
 - Ngoài-3 (máy định tuyến 2026-12-31, đề xuất S4 known-limits): Một bước kiểm tra khuôn màn hình báo đạt nhưng thật ra không xem tệp giao diện nào của Hộp thư. Vì vậy không nên coi nó là bằng chứng rằng những chỗ khác vẫn như cũ. — `_acceptance/hop-thu-canh-ho-so/evals.yaml`
