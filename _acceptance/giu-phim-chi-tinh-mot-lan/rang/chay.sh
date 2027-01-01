@@ -5,7 +5,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
 # The signed row this one stands on (NQ-F): its tests and those before it stay word for word.
-BASE=e51ce06d3263bd7a189b59e2fd4209195c6c0bbe
+BASE=1fa8015b50a989d50dc380803bf6508ddf235ecf
 OLD=(tests/mot-cho-luu tests/mot-khoi-mot-kieu src/modules/contacts/ui/owner-part.test.tsx)
 # Every test file must be there: vitest leaves out a path that is not and still exits 0 while another one matches.
 need() {
