@@ -86,7 +86,7 @@ Phủ theo tệp chạm và bên đọc; không quét không gian tiêu chí: d�
 
 - **Việc sau gộp, đúng thứ tự, lúc không lượt chấm nào chạy:**
   1. Nâng sáu gói kit lên đúng thẻ `v3.13.0` trên **mọi** máy làm việc với kho, rồi chạy `kiem-ban-cai.mjs --may --ref v3.13.0`. Kiểm: mỗi máy
-     in `ĐẠT`.
+     in `ĐẠT`. Trước khi nâng, lệnh này đỏ là đúng. Máy đã nâng sớm theo lời riêng của chủ kho thì chỉ chạy lại phép kiểm.
   2. **Dừng** bộ phát lịch của đợt đang chạy (`dung`) rồi **chạy lại** (`chay`), để lõi mới vào thư mục đợt. Chỉ nối lại đợt khi bộ phát lịch
      còn sống thì lõi cũ vẫn chạy. Kiểm: lệnh `tien-do` của đợt in khối tiến độ; in «đợt này chạy lõi bản trước» là chưa xong.
   3. **Mở lại các phiên dãy.** Phiên mở từ trước giữ kit cũ tới khi mở lại. Kiểm: mỗi dãy báo số bản kit đang nạp là 3.13.0.
@@ -99,7 +99,8 @@ Phủ theo tệp chạm và bên đọc; không quét không gian tiêu chí: d�
   - (1) Phần «sau chữ ký, 0 VIOLATION» của AC-7 chỉ đo được sau Cổng Bằng chứng.
   - (2) Ba lệnh mới của gói Điều phối (`tien-do`, `cho`, `cho-xong`) không có tiêu chí ở đây: kit đã chấm và ký chúng, và chúng chỉ chạy
     trong đợt có lõi mới.
-  - (3) Lượt chấm của chính hồ sơ này chạy bằng kit đang cài trên máy, là `v3.12.0`.
+  - (3) Lượt chấm của chính hồ sơ này chạy bằng kit đang cài trên máy: `v3.12.0`, hoặc `v3.13.0` khi chủ kho đã cho nâng máy ấy trước. Báo cáo ghi
+    đúng bản đã chạy.
   - (4) Kit tự khai hai chỗ chưa vá cho kho rất lớn: bước chặn lộ trình khi riêng `_acceptance/` vượt 1 MiB (kho chưa bật `lo_trinh.chan`), và dải
     tóm tắt hồ sơ khi nhánh chính có khoảng 25 nghìn commit.
   - (5) Trong 14 tệp lệnh đổi, chỉ bước kiểm trước thẻ được chạy trên danh sách dài ở đây. Phần còn lại dựa vào phép so nội dung (AC-5) và bài kiểm của kit.
