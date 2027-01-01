@@ -42,6 +42,13 @@ properties:
       When the file's unit attribute values of this import became the listings' own values from a file (row 3h): an
       import made since then is marked when it is made; an older one when the one-time reading reads it, so a run again
       skips it (migration 021).
+  textDroppedAt:
+    type: datetime
+    display: none
+    description: >-
+      When the original text of this import went (original-text-forgotten, migration 093); empty while it is still there.
+      The database writes it at an undo, at an erasure of personal data and past the days; make don-chu-goc writes it past the
+      days, as somebody who may undo every import of the company. Whoever reads the import reads it. Once set it stays, and no later write brings the text back.
   columns:
     type: json
     display: none
@@ -49,8 +56,9 @@ properties:
       The columns as the whole file was marked when the import was opened: every batch writes by them instead of
       guessing its columns again from its own 200 rows, so a custom field made at the end has the options and values of
       the whole file (row NT-B, S4-r1 t1/t3, migration 036). Each column carries its facts too: the unit of its bare
-      prices, its middle price and the rows left out for a repeated unit code (row NT-C). Empty on an import opened before: its batches are
-      refused as a changed table and the person opens the file again.
+      prices, its middle price and the rows left out for a repeated unit code (row NT-C). Empty on an import opened before, and on
+      one not finished whose original text is gone (original-text-forgotten): its batches are refused as a changed table
+      and the person opens the file again. A finished one keeps then only what its last batch, sent again, is answered by.
   contexts:
     type: json
     required: true
@@ -58,7 +66,7 @@ properties:
     description: >-
       What the file is about, settled when the import was opened (row NT-D, migration 067): a list of import contexts
       (ImportContext of the glossary), each with how far it reaches, its group rows among them. Every batch reads its
-      rows by them. Empty when nothing was settled. A context may also carry the price unit of the last import of the
+      rows by them. Empty when nothing was settled, and once the original text is gone: no finished import reads them. A context may also carry the price unit of the last import of the
       same project beside the file's own (priceBefore, row gia-chua-ro-don-vi): no price is read by it, it only tells a
       file that follows another from a first import, and it goes when the person leaves the unit empty.
 
@@ -282,6 +290,14 @@ rules:
       each part of the cell is one whole phrase of a closed list of status words. A cell that says anything else, a name
       or a number among it, stays out whole.
     implemented_in: src/modules/imports/status-written.ts
+  - id: original-text-forgotten
+    description: >-
+      The text of a cell kept as written stays only as long as it is needed. It goes when the import is undone; when the
+      company erases the personal data of anybody, from every import of that company; and 30 days after the import was
+      opened. The row, the column and the reason stay, so every count is as before. An import not finished then takes no
+      more rows. An import older than row 3h keeps its text past its days until it has been read once
+      (fileValuesReadAt). Text that reached a listing, a custom field or the company's dictionary is theirs and stays.
+    implemented_in: db/migrations/093_bo_chu_goc_cua_lan_nap.sql
 
 code:
   model: src/modules/imports/

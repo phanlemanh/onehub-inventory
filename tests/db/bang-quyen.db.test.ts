@@ -3335,6 +3335,10 @@ const REVIEWED_DEFINERS = [
   // Row ZL-8a over ZL-6 (migration 086): is all that was said between two lines the owner's, yes or no, to who keeps a unit of theirs.
   // WAITS FOR THE OWNER'S WORD: ket-ban-va-nhan-tin-khach#___
   "app.reply_all_owners",
+  // Row nap-tep-xoa-chu-goc (migration 093): the trigger that marks imports past their 30 days, whose original text then goes. It
+  // reads no column that holds text.
+  // WAITS FOR THE OWNER'S WORD: nap-tep-xoa-chu-goc#___
+  "app.import_text_expires",
 ];
 
 async function secDefiners(w: World): Promise<string[]> {
