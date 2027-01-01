@@ -19,6 +19,7 @@ import { SendDraftContext, type DraftUnit } from "@/modules/sharing/ui";
 
 import { pressedAt, pressesKeepTime } from "./event-clock";
 import { tabStorage } from "./support/tab-storage";
+import { digestsMade } from "./support/gui-can-zalo-ma-bam";
 
 pressesKeepTime();
 vi.mock("server-only", () => ({}));
@@ -147,7 +148,7 @@ const pass = async (ms = 500) => {
   // The digest is made outside the clock of the test.
   for (let n = 0; n < 4; n += 1) {
     await act(async () => {
-      await new Promise((done) => setImmediate(done));
+      await digestsMade();
       await vi.advanceTimersByTimeAsync(ms / 4);
     });
   }

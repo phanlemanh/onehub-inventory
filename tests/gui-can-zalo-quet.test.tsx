@@ -15,6 +15,7 @@ import { SEND_COPY } from "@/modules/sharing/ui";
 
 import { pressesKeepTime } from "./event-clock";
 import { pageSend, sendListing } from "./support/send-units";
+import { digestsMade } from "./support/gui-can-zalo-ma-bam";
 
 pressesKeepTime();
 vi.mock("@/components/templates/notify", () => ({ notifyResult: vi.fn() }));
@@ -120,7 +121,7 @@ function App({ here }: { here: boolean }) {
 const pass = async (ms = 400) => {
   for (let n = 0; n < 4; n += 1)
     await act(async () => {
-      await new Promise((done) => setImmediate(done));
+      await digestsMade();
       await vi.advanceTimersByTimeAsync(ms / 4);
     });
 };

@@ -20,6 +20,7 @@ import { unitsMessage } from "@/modules/sharing";
 import { SendDraftContext, type DraftUnit } from "@/modules/sharing/ui";
 
 import { pressedAt, pressesKeepTime } from "./event-clock";
+import { digestsMade } from "./support/gui-can-zalo-ma-bam";
 
 pressesKeepTime();
 vi.mock("@/components/templates/notify", () => ({ notifyResult: vi.fn() }));
@@ -74,7 +75,7 @@ const pass = async (ms = 500) => {
   // The digest is made outside the clock of the test.
   for (let n = 0; n < 4; n += 1) {
     await act(async () => {
-      await new Promise((done) => setImmediate(done));
+      await digestsMade();
       await vi.advanceTimersByTimeAsync(ms / 4);
     });
   }
@@ -174,9 +175,7 @@ async function choose(name: string) {
   fireEvent.mouseDown(input);
   fireEvent.click(input);
   await pass();
-  fireEvent.click(
-    screen.getByRole("option", { name: new RegExp(`${name.replace(/[[\]]/g, "\\$&")} ·`) }),
-  );
+  fireEvent.click(screen.getByRole("option", { name: (said) => said.includes(`${name} ·`) }));
   // The button that came up is read before it is pressed.
   await pass(1_000);
 }

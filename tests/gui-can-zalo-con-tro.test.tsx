@@ -19,6 +19,7 @@ import { SEND_COPY } from "@/modules/sharing/ui";
 
 import { pressesKeepTime } from "./event-clock";
 import { pageSend, sendListing } from "./support/send-units";
+import { digestsMade } from "./support/gui-can-zalo-ma-bam";
 
 pressesKeepTime();
 
@@ -161,7 +162,7 @@ describe("the drawer opens again on the buyer it had", () => {
     // The digest is made outside the clock of the test.
     for (let n = 0; n < 4; n += 1)
       await act(async () => {
-        await new Promise((done) => setImmediate(done));
+        await digestsMade();
         await vi.advanceTimersByTimeAsync(ms / 4);
       });
   };

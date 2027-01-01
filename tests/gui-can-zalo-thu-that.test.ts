@@ -172,7 +172,7 @@ describe("the trial of units sent on the real Zalo", () => {
   });
 
   it("refuses a field said twice, whose first value reading alone would hide", () => {
-    const twice = JSON.stringify(trial()[1]).replace("{", '{"at":"0900000011",');
+    const twice = `{"at":"0900000011",${JSON.stringify(trial()[1]).slice(1)}`;
     const { lines, broken } = linesOf(`${JSON.stringify(trial()[0])}\n${twice}\n`);
     expect(lines).toEqual([trial()[0]]);
     expect(broken).toEqual(["line 2 is not a record"]);

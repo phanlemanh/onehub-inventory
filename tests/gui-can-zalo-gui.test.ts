@@ -11,6 +11,7 @@ import { sendUnits, type UnitsToSend } from "@/modules/messaging/ui/send/send";
 import { messageDigest } from "@/modules/sharing";
 
 import { tabStorage } from "./support/tab-storage";
+import { digestsMade } from "./support/gui-can-zalo-ma-bam";
 
 const WHAT: UnitsToSend = {
   conversationId: "c",
@@ -52,7 +53,7 @@ async function press(ask: Ask, what = WHAT) {
   const end = sendUnits(ask, presses, what).finally(() => (over = true));
   while (!over) {
     // The digest is made outside the clock of the test.
-    await new Promise((done) => setImmediate(done));
+    await digestsMade();
     await vi.advanceTimersByTimeAsync(1_000);
   }
   return end;

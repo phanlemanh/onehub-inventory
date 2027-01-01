@@ -27,6 +27,7 @@ import { InventorySend, SEND_COPY } from "@/modules/sharing/ui";
 import { pressesKeepTime } from "./event-clock";
 import { pageSend, ruleText, sendListing } from "./support/send-units";
 import { tallGridViewport } from "./virtual-viewport";
+import { digestsMade } from "./support/gui-can-zalo-ma-bam";
 
 pressesKeepTime();
 vi.mock("@/components/templates/notify", () => ({ notifyResult: vi.fn() }));
@@ -165,7 +166,7 @@ const pass = async (ms = 500) => {
   // The digest is made outside the clock of the test.
   for (let n = 0; n < 4; n += 1) {
     await act(async () => {
-      await new Promise((done) => setImmediate(done));
+      await digestsMade();
       await vi.advanceTimersByTimeAsync(ms / 4);
     });
   }
@@ -219,7 +220,7 @@ async function choose(name: string) {
   fireEvent.click(input);
   await pass();
   const option = screen.getByRole("option", {
-    name: new RegExp(`${name.replace(/[[\]]/g, "\\$&")} ·`),
+    name: (said) => said.includes(`${name} ·`),
   });
   await click(option);
 }
@@ -1365,7 +1366,7 @@ describe("a customer never gets a unit twice without the person knowing (E6)", (
         if (apart === 0)
           await act(async () => {
             for (const n of order) ways[n]!.come();
-            await new Promise((done) => setImmediate(done));
+            await digestsMade();
           });
         else
           for (const n of order) {
