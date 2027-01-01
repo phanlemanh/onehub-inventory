@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [api, ui]
 screens: [nhap-tep]
-status: verified
+status: signed-off
 design_doc: _acceptance/nap-tep-cot-la-cho-bam-giu/design.md
 approved_by: phanlemanh@gmail.com
 approved_at: 2026-12-31T10:10:43Z
@@ -102,3 +102,17 @@ Không đổi quyền hay đường vào của vai nào, không màn mới.
 - `nap-tep-ai-de-xuat` AC-3, vế Hỏi-4: bỏ qua gợi ý thì cột chờ bấm.
 - `nap-tep-loi-excel-moi` AC-5: cột có tên mà số tăng đều thôi tự bỏ, trừ tên nói là số thứ tự.
 - `nap-tep-ai-de-xuat`, một câu kiểm: máy chủ nhận lựa chọn tới 2.000 chữ và từ chối 2.001; trước là từ chối 41. Phần máy tự đoán vẫn chỉ đề nghị lựa chọn tới 40 chữ. Chủ kho duyệt lúc 07:17:55 ngày 1/1/2027.
+
+## Notes
+
+- Known limits — chọn ở Cổng Bằng chứng 2027-01-02:
+  - Ngoài-1: tài liệu về việc sàn nhớ cách ghép cột chưa nói rằng cột chưa ai trả lời sẽ được đọc lại, và mẫu cũ có thể bị thay hay khôi phục.
+  - Ngoài-2: lời ghi trong mã nói như thể số máy đã được chặn lúc ghi, trong khi giữ cột thì số vẫn vào.
+  - Ngoài-3: nếu luật ghép cột đổi, hai phép kiểm có thể không được chạy lại.
+  - Ngoài-5: lời ghi trong mã bỏ sót danh sách lựa chọn của trường mới, nơi cả sàn đọc được; hàng che dữ liệu người cần biết.
+  - Ngoài-7: phép kiểm ô ghi vào tin không so theo từng căn, nên không thấy khi ô của căn này sang căn khác.
+  - Ngoài-8: phép kiểm diện rộng về nạp lại tệp chạy trên bản mô phỏng của phần ghi nhớ; chỉ vài ca đo trọn vòng.
+  - Ngoài-9: phép kiểm «cột đã bỏ không để lại chữ trong lịch sử nạp» chưa chứng minh được là nó nhìn đúng chỗ.
+  - Ngoài-10: phép kiểm «cột vượt giới hạn không để lại chữ trong lịch sử nạp» cũng vậy.
+  - Ngoài-11: lời nói điện thoại không hiện nội dung tệp chưa thật sự được kiểm.
+  - Ngoài-12: mô tả phép kiểm ghi 128 lần bấm; số đo được là 126.
