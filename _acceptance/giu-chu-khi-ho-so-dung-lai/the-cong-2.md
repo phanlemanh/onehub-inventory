@@ -1,7 +1,7 @@
 # Thẻ ký Cổng Bằng chứng · Đang gõ trong hồ sơ thì chữ còn nguyên
 
 > **Máy kết luận: ĐẠT.** Bản được chấm: `553142841`, lượt thứ ba và là lượt cuối.
-> Chưa đẩy lên GitHub, nên CI chưa chạy. Gộp sau PR 489 và sau bản vá gấp, khi CI xanh.
+> Chưa đẩy lên GitHub, nên CI chưa chạy. Gộp sau PR 491, hạn 10:00 sáng 2/1, khi CI xanh.
 
 ## Cần anh một điều: ký hay trả
 
