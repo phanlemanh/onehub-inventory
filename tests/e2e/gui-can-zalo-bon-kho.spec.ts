@@ -304,14 +304,17 @@ const axe = async (page: Page) => {
     .analyze();
   return violations.flatMap((v) => v.nodes.map((n) => `${v.id} ${n.target.join(" ")}`));
 };
+const AXE_PARTS = 6;
 /**
- * The states in four parts, each on a clock of its own. Beside the open grid one reading of axe costs four times what it costs on a
+ * The states in six parts, each on a clock of its own. Beside the open grid one reading of axe costs four times what it costs on a
  * phone: all the states one after another need more than eight minutes on CI at 1024 and 1440.
  */
-const PARTS = [0, 1, 2, 3].map((part) => Object.entries(STATES).filter((_, n) => n % 4 === part));
+const PARTS = Array.from({ length: AXE_PARTS }, (_, part) =>
+  Object.entries(STATES).filter((_, n) => n % AXE_PARTS === part),
+);
 for (const colorScheme of ["light", "dark"] as const)
   for (const [part, states] of PARTS.entries())
-    test(`axe, ${colorScheme} (${part + 1}/4)`, async ({ page }) => {
+    test(`axe, ${colorScheme} (${part + 1}/${AXE_PARTS})`, async ({ page }) => {
       test.setTimeout(300_000);
       await page.emulateMedia({ colorScheme });
       for (const [name, state] of states) {
