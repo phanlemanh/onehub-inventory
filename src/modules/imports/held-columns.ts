@@ -104,8 +104,19 @@ export const holdsPerson = (cells: readonly string[]): boolean =>
 
 /** Digits a number cannot give back: a zero before others («012» is a code, «08/05/2026» a day), or more than it holds. */
 const LOST_AS_NUMBER = /^0\d[\d\s.,]*$|^\D*(?:\d\D?){16,}/;
+/**
+ * A fraction a number gives back digit for digit, with «m2» after it or not: «33.333333333333336» is what Excel holds of
+ * 100/3, and loses nothing. A whole number is no fraction: one this long is a code, whether a number holds it or not.
+ */
+const isWholeFraction = (cell: string): boolean => {
+  const written = cell
+    .trim()
+    .replace(/\s*m[2²]$/iu, "")
+    .replace(",", ".");
+  return /^-?\d+\.\d+$/.test(written) && String(Number(written)) === written;
+};
 export const losesDigits = (cells: readonly string[]): boolean =>
-  distinct(cells).some((v) => LOST_AS_NUMBER.test(v));
+  distinct(cells).some((v) => LOST_AS_NUMBER.test(v) && !isWholeFraction(v));
 
 /**
  * Whether an import was opened by the rules before this row: a new field on it with no sign of a press, or a column

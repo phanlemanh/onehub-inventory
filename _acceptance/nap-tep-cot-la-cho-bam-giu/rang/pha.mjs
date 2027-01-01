@@ -33,7 +33,7 @@ const texts = unit("nap-tep-cot-la-loi-luat.test.ts");
 const screen = unit("nap-tep-cot-la-man.test.tsx");
 /**
  * The cases of a Postgres file whose red a break pins, and no others: every case makes a company of its own, five seconds, and the
- * whole file for each of nineteen breaks is over an hour. A pattern that fits no case leaves the run green, which is an error here.
+ * whole file for each of twenty breaks is over an hour. A pattern that fits no case leaves the run green, which is an error here.
  */
 const cases = (file) => (pattern) => ["npx", "vitest", "run", "-c", "vitest.db.config.ts", `tests/db/${file}.db.test.ts`, "-t", pattern];
 const doors = cases("nap-tep-cot-la");
@@ -81,6 +81,7 @@ const BREAKS = [
   ["don-vi", "a phone goes into a field named after a currency", ["AssertionError: a phone went in unasked under"], [[HELD, 'const phones = !SAYS_PHONE.test(name.replace(NO_PHONE, " "));', "const phones = !SAYS_PHONE.test(name);"]], rules],
   ["don-vi", "a measure is read as a yes or a no", ["AssertionError: cells of a kept column left out: expected"], [[GUESS, "  if (/^\\s*\\d+[.,/]\\d/.test(raw)) return null;\n", ""]], rules],
   ["don-vi", "digits are lost to a number", ['AssertionError: digits lost to a number: expected'], [[MARK, '(draft.kind === "number" && losesDigits(cells))', '(cells.length < 0 && losesDigits(cells))']], rules],
+  ["don-vi", "a fraction of Excel counts as lost digits", ['AssertionError: expected { newField:'], [[HELD, 'LOST_AS_NUMBER.test(v) && !isWholeFraction(v)', 'LOST_AS_NUMBER.test(v)']], rules],
   ["don-vi", "the row number is asked about", ['AssertionError: the row number is asked about: expected'], [[MARK, 'saysRowNumber(c.header) ? null : hintOf', 'saysRowNumber(c.header) && cells.length < 0 ? null : hintOf']], rules],
   ["don-vi", "a column with no name goes by its place", ["AssertionError: row numbers written as areas: expected"], [[MARK, 'if (s === "") return -1;', 'if (s === "" && signature.length < 0) return -1;']], rules],
   ["don-vi", "a renamed code column waits as well", ["AssertionError: a renamed code column cannot be picked: expected"], [[HELD, "const isSame = before.length === 1 &&", "const isSame = before.length === 99 &&"]], rules],
@@ -114,6 +115,7 @@ const BREAKS = [
   ["may-chu", "an undo leaves the company with no memory", ['AssertionError: what is remembered after'], [[LEARN, 'if (w.ok && ids.replacedTemplateId)', 'if (!w.ok && ids.replacedTemplateId)']], remembers("the last answer still standing")],
   ["may-chu", "an undone import's answer comes back", ['AssertionError: what is remembered after', 'AssertionError: the answer of an undone import: expected'], [[STORE, 'replacedTemplateId && (await templateBefore(c, replacedTemplateId));', 'replacedTemplateId;']], remembers("the last answer still standing|undoes their own")],
   ["may-chu", "an answer nobody gave is written down as the person's", ['AssertionError: cells left out and nobody told: expected false to be true'], [[STORE, 'if (!t || isUnanswered(col)) return { skip: true, auto: true };', 'if (!t || isUnanswered(col)) return { skip: true };']], remembers("filled in the next file")],
+  ["may-chu", "a file wider than a template may be never ends", ['AssertionError: the last batch of a wide file: expected'], [[STORE, 'if (isKeepable && columns.every', 'if (columns.every']], remembers("a file of 201 columns")],
 ];
 
 /** The file with the break in it; words that stand nowhere, or twice, break nothing and are an error. */

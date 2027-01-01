@@ -107,7 +107,8 @@ rules:
       Only the cells speak here, not the name of the column: a bare given name in a cell is not told from another word,
       so such cells may become choices once a person keeps the column.
       Such a cell among numbers or days makes text of the column too, and so do numbers that could not be given back as
-      written: «012», or more than fifteen digits. Nine digits that read as an amount do not: that column of numbers or
+      written: «012», or more than fifteen digits, save a fraction a number gives back digit for digit, as Excel holds
+      a division. Nine digits that read as an amount do not: that column of numbers or
       days keeps its kind, and is asked about by itself. A column read as yes and no stays one, «Cô Mẫu»
       too, which is read as «có»: it has no choices, and the cell of a person in it is asked about and written on no
       listing.
@@ -205,6 +206,7 @@ rules:
       takes the place of the company's old template for the same column names when a person answered otherwise, for the
       whole company; the same answer writes nothing. A column nobody answered for, being empty or with its question
       still open, is written down as such, so the next file is read afresh there and the other answers are remembered.
+      A file of more columns than a template may have is written like any other, and no template is kept of it.
     implemented_in: src/modules/imports/store.ts
   - id: undo-whole-import
     description: >-

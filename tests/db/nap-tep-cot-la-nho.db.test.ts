@@ -119,6 +119,34 @@ describe("the last answer still standing is the one the company remembers (AC-6)
     }
   });
 
+  it.each([
+    [200, 1],
+    [201, 0],
+    [500, 0],
+  ])("a file of %i columns is written to its end, and leaves %i template", async (width, kept) => {
+    const e = await importWorld(`rong_${width}`);
+    const t = fresh();
+    const more = Array.from({ length: width - 2 }, (_, i) => `Cột ${i}`);
+    const wide: Table = {
+      headers: [...t.headers, ...more],
+      rows: t.rows.map((r) => [...r, ...more.map(() => "")]),
+    };
+    const waits = await preview(e, "LA", wide, NO_CHOICES);
+    const choices = keepHeld(waits.m.columns);
+    const o = await open(e, "LA", wide, choices);
+    expect([o.status, o.error]).toEqual([201, undefined]);
+    const said = await write(e, "LA", o.id, wide, choices, o.m);
+    expect([said.status, said.error], "the last batch of a wide file").toEqual([200, undefined]);
+    const [made] = await fieldsOf(e);
+    const written = (await customOf(e, o.id)).map((c) => c[made!.code]);
+    expect(written.toSorted()).toEqual(WORDS.toSorted());
+    const { rows } = await e.w.db.owner.query(
+      "select id from company_import_templates where company_id = $1",
+      [e.w.A],
+    );
+    expect(rows, "templates of a wide file").toHaveLength(kept);
+  });
+
   it("dropped, asked again and kept: the third file goes into the field with no question, and back", async () => {
     const e = await importWorld("doi_y");
     const first = await apply(e, "LA", fresh(), say(DROP));

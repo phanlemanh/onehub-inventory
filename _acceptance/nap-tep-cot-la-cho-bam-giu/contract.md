@@ -84,6 +84,9 @@ Không đổi quyền hay đường vào của vai nào, không màn mới.
 - Lựa chọn dài tới 2.000 chữ hiện đủ chữ ở bước Giá trị, nên nút có thể cao hơn màn hình; người nạp cuộn xuống để tới nút kế.
 - Ở khổ 768, màn nạp rộng hơn trang 72 điểm và phải cuộn ngang, kể cả khi chưa chọn tệp nào. Có từ trước hàng này.
 - Ô sửa ở Bảng hàng không xuống dòng: lựa chọn 311 chữ làm danh sách rộng 1.929 điểm, tràn ra ngoài mép trái màn hình ở khổ 1024 và 1440, nên người sửa không đọc được đầu câu. Trang không cuộn ngang. Lựa chọn 41 chữ rộng 297 điểm và vẫn đủ chỗ; trước hàng này dài nhất là 40. Đề nghị một hàng sau.
+- Cột tên lạ ghi «33,3 tr», «35,5 tỷ» được đoán là trường số, mà trường số không đọc được «tr», «tỷ»: giữ cột thì không ô nào vào tin, mọi ô nằm ở mục «Cần người». Bản đang chạy cũng vậy.
+- Ba dạng ô trước hàng này ra trường số, nay ra trường chữ: số lẻ từ 16 chữ số kèm «tr» hay «tỷ» (trước đó không ghi được ô nào), số lẻ dài hơn một số giữ được (trước đó mất chữ số cuối), và `1.9000000000000000`.
+- Tệp rộng hơn 200 cột ghi như thường nhưng không được nhớ: lần sau người nạp trả lời lại.
 
 ## Lời hứa cũ được đổi (chủ kho duyệt ở câu 4 và câu 5)
 

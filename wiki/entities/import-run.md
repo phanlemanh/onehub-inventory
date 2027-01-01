@@ -164,12 +164,14 @@ nhiêu căn, sàn học được gì từ lựa chọn của người, ô nào g
 - `person-cells-are-no-choices`: cột có ô mang dữ liệu người thì thành trường chữ, không có danh sách lựa chọn, dù các ô
   khác là số hay ngày. Cột đọc ra là có/không thì vẫn là có/không, kể cả cột toàn «Cô Mẫu» vì «Cô» đọc thành «có»: ô của
   người trong đó bị hỏi và không ghi vào tin. Dãy chín chữ số đọc được là số tiền thì cột số, cột ngày giữ kiểu, và được hỏi riêng.
-  Cột số có ô như `012` hoặc dài hơn mười lăm chữ số cũng là trường chữ, để không mất chữ số. Máy chỉ xét chữ trong ô: tên
+  Cột số có ô như `012` hoặc dài hơn mười lăm chữ số cũng là trường chữ, để không mất chữ số, trừ số lẻ mà máy đọc rồi viết
+  lại y nguyên, như kết quả phép chia của Excel. Máy chỉ xét chữ trong ô: tên
   trơ («Lan», «Mẫu») không phân biệt được với từ khác, nên vẫn có thể thành lựa chọn khi người nạp giữ cột.
 - `learn-on-success`, phần mẫu nhập: câu trả lời mới của người nạp cho cùng các tên cột thay mẫu cũ của cả sàn, chỉ khi lần
   nạp ghi xong; hoàn tác thì mẫu trước đó trở lại (`src/modules/company-config/import-learn.ts`). Cột chưa ai
   trả lời, vì trống hay vì câu hỏi còn để mở, được ghi riêng (`auto`): tệp sau đọc lại cột ấy từ đầu, các câu khác vẫn nhớ. Cột không
-  có tên không bao giờ được nhớ: lần nào cũng đọc và hỏi lại.
+  có tên không bao giờ được nhớ: lần nào cũng đọc và hỏi lại. Tệp rộng hơn 200 cột, mức một mẫu chứa được, ghi như thường và
+  không để lại mẫu.
 - `only-a-row-number-drops-itself`: máy chỉ tự bỏ cột số tăng đều khi cột không tên hoặc tên nói là số thứ tự. Dưới tên do
   máy đặt («Column1», «Cột 1») thì cột chờ, không bị đoán là giá hay diện tích theo độ lớn của số.
 - Tên cột gửi đi qua luật che tên; riêng một từ thường của tiêu đề đứng sau kính ngữ thì giữ nguyên chữ, như «Ghi chú /

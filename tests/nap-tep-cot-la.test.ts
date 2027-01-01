@@ -1241,6 +1241,7 @@ describe("no cell of a person becomes a choice (AC-11)", () => {
     ["citizen's cards", ["001000000001", "001000000005", "001000000003"]],
     ["codes with a zero before", ["012", "045", "178"]],
     ["more digits than a number holds", ["19001234567890123", "19001234567890124"]],
+    ["more decimals than a number holds", ["3.14159265358979323846", "2.71828182845904523536"]],
   ])("%s keep every digit", (_, cells) => {
     expect(second(table("Ghi nhanh", cells)).proposed, "digits lost to a number").toMatchObject({
       newField: { kind: "text" },
@@ -1251,6 +1252,12 @@ describe("no cell of a person becomes a choice (AC-11)", () => {
     [["0,5", "0,75", "1,2"]],
     [["68.5", "70", "102"]],
     [["5,5", "7", "8", "9", "08/05/2026"]],
+    // What Excel holds of a division: seventeen digits, and a number gives back every one of them.
+    [["33.333333333333336", "35.666666666666664", "38"]],
+    [["1.5", "0.30000000000000004", "2.5"]],
+    [["33,333333333333336", "35,666666666666664", "38,5"]],
+    [["33.333333333333336 m2", "35,666666666666664 m²", "38 m2"]],
+    [["-33.333333333333336", "-2.5", "4"]],
   ])("control: %s stays a column of numbers", (cells) => {
     expect(second(table("Ghi nhanh", cells)).proposed).toMatchObject({
       newField: { kind: "number" },

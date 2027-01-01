@@ -116,6 +116,8 @@ import {
 } from "./targets";
 
 export const BATCH_ROWS = 200;
+/** The most columns a template may have (migration 010): a wider file is written like any other, and leaves none. */
+const TEMPLATE_COLUMNS = 200;
 
 export interface ImportTable {
   headers: string[];
@@ -1513,7 +1515,8 @@ async function learnAtEnd(
     if ("newField" in t) return { custom: newCodes.get(fold(t.newField.name)) ?? "" };
     return { standard: TEMPLATE_FIELD[t.standard] };
   });
-  if (columns.every((x) => !("custom" in x) || x.custom !== "")) {
+  const isKeepable = columns.length <= TEMPLATE_COLUMNS;
+  if (isKeepable && columns.every((x) => !("custom" in x) || x.custom !== "")) {
     const run0 = (await c.query(`select file_name from import_runs where id::text = $1`, [runId]))
       .rows[0] as { file_name: string };
     const t = await learnFromImport(
