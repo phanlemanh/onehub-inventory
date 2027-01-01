@@ -3,7 +3,7 @@
 // What a made-up test file does is in its name: xanh green, do red, chet killed, cam ends 0 and says nothing, rong ends 0 with no
 // case passed, khac reports another file, loi-ngoai ends 1 with every case green, cham never ends.
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import {
   chmodSync,
   existsSync,
@@ -21,7 +21,15 @@ import { fileURLToPath } from "node:url";
 
 const RUNNER = join(dirname(fileURLToPath(import.meta.url)), "ba-lan.mjs");
 const worlds = [];
-after(() => worlds.forEach((dir) => rmSync(dir, { recursive: true, force: true })));
+// A case that goes red leaves its made-up files running, as it should: they are taken away here, by the folder in their name.
+after(() => {
+  for (const dir of worlds) {
+    for (const pid of ran({ dir }).map((r) => Number(r[3])))
+      if (spawnSync("ps", ["-o", "command=", "-p", String(pid)], { encoding: "utf8" }).stdout.includes(dir))
+        process.kill(pid, "SIGKILL");
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
 
 const DOCKER = `#!/bin/bash
 # run keeps a mark for the container and one for its volume; only "rm -f -v" takes both away.
@@ -30,7 +38,7 @@ case "$1" in
   run) while [ $# -gt 0 ]; do [ "$1" = --name ] && name="$2"; shift; done
        n=$(ls "$FAKE/asked" | wc -l); touch "$FAKE/asked/$name"
        if [ "$n" -eq "\${FAKE_NO_START:-99}" ]; then echo "no room for $name" >&2; exit 125; fi
-       say "run $name"; touch "$FAKE/up/$name" "$FAKE/volume/$name" ;;
+       sleep "\${FAKE_SLOW:-0}"; say "run $name"; touch "$FAKE/up/$name" "$FAKE/volume/$name" ;;
   port) echo "127.0.0.1:$((6000 + $(ls "$FAKE/asked" | grep -n "^$2$" | cut -d: -f1)))" ;;
   exec) [ -z "\${FAKE_NEVER_READY:-}" ] ;;
   rm) shift; v=""; for a in "$@"; do case "$a" in -v) v=1 ;; -*) ;; *) say "rm $a"; rm -f "$FAKE/up/$a"; [ -n "$v" ] && rm -f "$FAKE/volume/$a" ;; esac; done; exit 0 ;;
@@ -179,6 +187,24 @@ for (const [signal, want] of [
     assert.deepEqual(left(w), []);
     await until("no file left running", () => ran(w).every((r) => !alive(Number(r[3]))));
     assert.equal(ran(w).length, 3, "no new file starts after the stop");
+  });
+
+for (const signal of ["SIGTERM", "SIGKILL"])
+  test(`${signal} while a Postgres is still being made: it goes too, and no other is made`, async () => {
+    const w = world(green(3));
+    const { child, done } = start(w, w.files, { FAKE_SLOW: "2" });
+    await until("a Postgres asked for", () => readdirSync(join(w.dir, "asked")).length === 1);
+    child.kill(signal);
+    await done;
+    // A stop it can hear: it has waited for the slow one, and nothing is left for the watcher.
+    if (signal === "SIGTERM") {
+      assert.equal(lines(w, "docker.log").filter((l) => l.startsWith("run ")).length, 1);
+      assert.deepEqual(left(w), []);
+    }
+    await until("the slow one made", () => lines(w, "docker.log").some((l) => l.startsWith("run ")));
+    await until("no Postgres left", () => left(w).length === 0);
+    assert.equal(readdirSync(join(w.dir, "asked")).length, 1);
+    assert.deepEqual(ran(w), []);
   });
 
 test("killed outright: the running files and the three Postgres still go", async () => {

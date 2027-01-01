@@ -35,14 +35,15 @@ const RUNNING = join(out, "running");
 const note = () => writeFileSync(RUNNING, [...running].join("\n"));
 note();
 
-// Killed outright, this process can take nothing away. A watcher of its own group does it then.
+// Killed outright, this process can take nothing away. A watcher of its own group does it then, and more than once: a
+// Postgres Docker was still making at that moment comes up after the first time.
 spawn(
   "bash",
   [
     "-c",
     `while kill -0 "$1" 2>/dev/null; do sleep 1; done
      while read -r pid || [ -n "$pid" ]; do [ -n "$pid" ] && kill -KILL -- "-$pid"; done < "$2"
-     shift 2; docker rm -f -v "$@"`,
+     shift 2; for _ in 1 2 3 4 5 6; do docker rm -f -v "$@"; sleep 2; done`,
     "ba-lan-canh",
     String(process.pid),
     resolve(RUNNING),
@@ -62,6 +63,8 @@ const killFiles = () => {
 const takeAway = () => docker("rm", "-f", "-v", ...containers).catch(() => {});
 
 let stopped = false;
+/** The Postgres Docker is making now: a stop waits for it, or it would come up with nobody left to take it away. */
+let making = Promise.resolve();
 for (const [signal, code] of Object.entries(SIGNALS))
   process.on(signal, async () => {
     if (stopped) return;
@@ -69,16 +72,19 @@ for (const [signal, code] of Object.entries(SIGNALS))
     killFiles();
     running.clear();
     note();
+    await making.catch(() => {});
     await takeAway();
     console.error(`E4: stopped by ${signal}`);
     process.exit(code);
   });
 
 async function startPostgres(name) {
-  await docker(
+  if (stopped) throw new Error("stopped");
+  making = docker(
     ...["run", "-d", "--rm", "--name", name, "-e", "POSTGRES_PASSWORD=local-only"],
     ...["-p", "127.0.0.1::5432", "postgres:16"],
   );
+  await making;
   // Over TCP: while it sets itself up, Postgres answers on its socket alone, and then restarts.
   for (const end = Date.now() + READY_S * 1000; ; await pause(500)) {
     const up = await docker("exec", name, "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-q").then(
