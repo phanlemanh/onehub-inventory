@@ -1072,7 +1072,7 @@ const HAND_WAITS: readonly (readonly [string, number, string])[] = [
   ["tests/e2e-db/ghep-cot-noi-ro-ly-do-chan.spec.ts", 231, ");"],
   [
     "tests/e2e-db/ghep-cot-noi-ro-ly-do-chan.spec.ts",
-    587,
+    588,
     "await page.evaluate(() => window.scrollTo(0, 0));",
   ],
   ["tests/e2e-db/ho-so-va-cac-san-cua-toi.spec.ts", 149, "await frames();"],
@@ -1119,9 +1119,9 @@ const HAND_WAITS: readonly (readonly [string, number, string])[] = [
     135,
     "async function seriousAxe(page: Page): Promise<string[]> {",
   ],
-  ["tests/e2e-db/nhap-excel.spec.ts", 1067, "async function shot(page: Page, name: string) {"],
-  ["tests/e2e-db/nhap-excel.spec.ts", 1261, "await page.emulateMedia({ colorScheme: scheme });"],
-  ["tests/e2e-db/nhap-excel.spec.ts", 1388, "await page.emulateMedia({ colorScheme: scheme });"],
+  ["tests/e2e-db/nhap-excel.spec.ts", 1084, "async function shot(page: Page, name: string) {"],
+  ["tests/e2e-db/nhap-excel.spec.ts", 1280, "await page.emulateMedia({ colorScheme: scheme });"],
+  ["tests/e2e-db/nhap-excel.spec.ts", 1408, "await page.emulateMedia({ colorScheme: scheme });"],
   [
     "tests/e2e-db/nhap-tep-gia-tri-nhom.spec.ts",
     77,

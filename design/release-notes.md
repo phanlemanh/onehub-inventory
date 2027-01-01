@@ -2,6 +2,19 @@
 
 What changed in this repository's design system, newest first.
 
+## 2026-12-31: upgraded to design-assembly 0.145.0
+
+<!-- design-assembly: upgrade 0.142.0 -> 0.145.0 -->
+
+- changed: the tool copy from 0.142.0 to 0.145.0
+- why: the installed plugin is newer than the repository's copy of its tool
+- screens to bring over: none
+- tool files: 9
+- checks added: ledger-shapes gains template-use
+- rows added: none
+- left to do: design/book-words.json lacks 2 word(s) of the book: brandLicenceFrom, cell
+- plugin: design-assembly 0.145.0
+
 ## 2026-12-24: rule written: `structure:ConversationEntry/edit`
 
 <!-- design-assembly: rule -->
