@@ -33,6 +33,7 @@ import {
 } from "@/components/ui/dialog";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
 import { usePanelRef } from "react-resizable-panels";
+import { groupedSearch } from "@/components/templates/app-shell/second-column";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Dialog } from "@base-ui/react/dialog";
 
@@ -103,9 +104,12 @@ export const DRAFT_SEED_PARAM = "code";
 /** Said on the window when the page itself moved the record's address, so every reader of it reads again. */
 const ADDRESS_EVENT = "record-address";
 
-/** The address of the same page with the draft open: the page's other parameters kept, no record open. */
+/**
+ * The address of the same page with the draft open: the page's other parameters kept, no record open. A parameter that
+ * repeats is gathered (`groupedSearch`), so the add button's link is the same on the server and in the page (row BL-1).
+ */
 export function draftHref(pathname: string, search: string): string {
-  const next = new URLSearchParams(search);
+  const next = new URLSearchParams(groupedSearch(new URLSearchParams(search)));
   next.delete(RECORD_PARAM);
   next.delete(SEND_PARAM);
   next.delete(DRAFT_SEED_PARAM);
@@ -179,6 +183,22 @@ function subscribeAddress(change: () => void): () => void {
   };
 }
 
+/** The panel's own moves between records; apart from ADDRESS_EVENT, which makes the panel read the address again. */
+const MOVE_EVENT = "record-move";
+
+/**
+ * Calls `change` after each address the panel writes, and returns what stops it. The router does not hear of these: the
+ * panel writes them with the router's own state, so `useSearchParams` still tells the address without the record.
+ */
+export function onRecordAddress(change: () => void): () => void {
+  window.addEventListener(ADDRESS_EVENT, change);
+  window.addEventListener(MOVE_EVENT, change);
+  return () => {
+    window.removeEventListener(ADDRESS_EVENT, change);
+    window.removeEventListener(MOVE_EVENT, change);
+  };
+}
+
 /**
  * `read` of the page's address, for whoever draws from it. What is drawn while the browser is only on its way back to the
  * page's own entry (leave-page.ts) would read the address of another page, so until it is there the last one read holds.
@@ -221,7 +241,7 @@ const draftOpenNow = (): boolean =>
   !sendOpenIn(window.location.search);
 
 /** What an address opens: its page, and the record, the draft or the send panel it names there. */
-const placeOf: PlaceOf = ({ pathname, search }) => {
+export const placeOf: PlaceOf = ({ pathname, search }) => {
   const named = new URLSearchParams(search);
   return [pathname, ...[RECORD_PARAM, DRAFT_PARAM, SEND_PARAM].map((it) => named.get(it))].join(
     " ",
@@ -614,6 +634,7 @@ export function useRecordAddress(
     const url = `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`;
     if (replace) window.history.replaceState(window.history.state, "", url);
     else window.history.pushState(window.history.state, "", url);
+    window.dispatchEvent(new Event(MOVE_EVENT));
   }, []);
   /**
    * Opens `id` (null closes). A new history entry, so the browser's back goes to where the person was; with `replace`
