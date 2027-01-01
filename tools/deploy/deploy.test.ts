@@ -3733,12 +3733,21 @@ describe("make don-chu-goc", () => {
       { ...B, name: "[Sàn A]", due: [] },
     ]);
     expect([quiet.code, quiet.drops]).toEqual([1, []]);
-    const nothing = await inProcess({ SAN: "[Sàn A]", XOA: "1" }, [{ ...A, due: [] }]);
-    expect([nothing.code, nothing.drops, nothing.lines.at(-1)]).toEqual([
-      0,
-      [],
-      "don-chu-goc production: XONG — sàn [Sàn A] không có chữ gốc quá hạn",
-    ]);
+    // Nothing to drop is said as nothing left only when no import still waits to be read.
+    for (const [unread, said] of [
+      [0, "sàn [Sàn A] không có chữ gốc quá hạn"],
+      [
+        2,
+        "sàn [Sàn A] không còn lần nạp nào bỏ được chữ; 2 lần vẫn giữ chữ, chờ make tin-rao-doc-lai đọc xong",
+      ],
+    ] as const) {
+      const nothing = await inProcess({ SAN: "[Sàn A]", XOA: "1" }, [{ ...A, due: [], unread }]);
+      expect([nothing.code, nothing.drops, nothing.lines.at(-1)]).toEqual([
+        0,
+        [],
+        `don-chu-goc production: XONG — ${said}`,
+      ]);
+    }
   });
 
   it("ENV lạ, thiếu biến, lỗi giữa chừng → gọi tên, không lộ giá trị", async () => {

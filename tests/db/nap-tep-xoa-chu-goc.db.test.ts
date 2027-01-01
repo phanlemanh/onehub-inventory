@@ -225,6 +225,8 @@ interface Plant {
   days?: number;
   /** Older than row 3h and not read by `make tin-rao-doc-lai` yet. */
   unread?: boolean;
+  /** As old, with no cell that reading would look for: 093 takes it as read. */
+  nothingToRead?: boolean;
 }
 /** Planted with the triggers off: that of an insert would clear the old runs planted before this one, ahead of the check. */
 async function plant(p: Plant = {}): Promise<string> {
@@ -249,7 +251,7 @@ async function plant(p: Plant = {}): Promise<string> {
         JSON.stringify(COLUMNS),
         JSON.stringify(CONTEXTS),
         p.days ?? 0,
-        p.unread ?? false,
+        (p.unread || p.nothingToRead) ?? false,
       ],
     );
   } finally {
@@ -951,6 +953,12 @@ describe("make don-chu-goc, the script itself (AC-7)", () => {
     );
     expect(done.code).toBe(0);
     expect(await Promise.all([a, b].map(holdsText))).toEqual([false, true]);
+    // One that waits to be read still holds its words, and the answer says so; then nothing is left at all.
+    await plant({ days: 60, unread: true });
+    const waits = await run({ SAN: "[Sàn A]", XOA: "1" });
+    expect(waits.code).toBe(0);
+    expect(waits.last).toMatch(/không còn lần nạp nào bỏ được chữ; \d+ lần vẫn giữ chữ/);
+    await e.w.db.owner.query("select app.forget_import_text($1, null)", [e.w.A]);
     expect(await run({ SAN: "[Sàn A]", XOA: "1" })).toEqual({
       code: 0,
       last: "don-chu-goc staging: XONG — sàn [Sàn A] không có chữ gốc quá hạn",
@@ -1020,10 +1028,13 @@ describe("the imports that were there before (AC-8)", () => {
       const old = await plant({ days: 31 });
       const young = await plant({ days: 29 });
       const unread = await plant({ days: 45, unread: true });
-      for (const id of [undone, old, young, unread]) expect(await holdsText(id)).toBe(true);
+      const nothingToRead = await plant({ days: 45, nothingToRead: true });
+      const all = [undone, old, young, unread, nothingToRead];
+      for (const id of all) expect(await holdsText(id)).toBe(true);
       await w.db.owner.query(readFileSync(MIGRATION, "utf8"));
-      const left = await Promise.all([undone, old, young, unread].map(holdsText));
-      expect(left, "the old imports are not as the rule says").toEqual([false, false, true, true]);
+      const left = await Promise.all(all.map(holdsText));
+      const RULE = [false, false, true, true, false];
+      expect(left, "the old imports are not as the rule says").toEqual(RULE);
       expectOnlyCounts(await runOf(old), KEPT);
     } finally {
       e = kept;

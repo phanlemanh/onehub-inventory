@@ -94,7 +94,12 @@ export async function donChuGoc(
     }
     const [company] = found;
     if (company.due.length === 0) {
-      say(`XONG — sàn ${company.name} không có chữ gốc quá hạn`);
+      // An import not read yet keeps its text past its days: nothing to drop is then not nothing left.
+      say(
+        company.unread
+          ? `XONG — sàn ${company.name} không còn lần nạp nào bỏ được chữ; ${company.unread} lần vẫn giữ chữ, chờ make tin-rao-doc-lai đọc xong`
+          : `XONG — sàn ${company.name} không có chữ gốc quá hạn`,
+      );
       return 0;
     }
     if (!company.person) {
