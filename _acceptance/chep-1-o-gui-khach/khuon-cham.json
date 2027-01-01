@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "den": "a1d418d0c1b32129119ae9f86f7626512b9de22a",
+  "base": "e00e29cc4588830fb7d5e9a9b6a0ce6048e9d818",
+  "ghim": null,
+  "theo_khuon": [
+    "src/app/(app)/sent/page.tsx",
+    "src/modules/messaging/ui/sent/sent-units.tsx"
+  ],
+  "lech_moi": [],
+  "no_cu": [
+    {
+      "tep": "src/modules/listings/ui/record-parts/more.tsx",
+      "khoi": "RecordPanel",
+      "loai": "khuon",
+      "so": 1,
+      "nhom": "ho-so-can"
+    }
+  ],
+  "khong_do": [
+    "src/app/(app)/inventory/page.tsx — nhập động"
+  ],
+  "ngoai_ban_do": 49,
+  "nhom": [
+    "app-frame",
+    "dang-nhap",
+    "danh-sach-khung",
+    "ho-so-can",
+    "hop-thu",
+    "luoi",
+    "luong-nhieu-buoc",
+    "trang-cai-dat",
+    "trang-chu"
+  ]
+}

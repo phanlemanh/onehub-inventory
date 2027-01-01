@@ -45,7 +45,8 @@ modules:
     description: Share links, the public customer page and redaction
     owns: [ShareLink]
     # Row 16 (decision 0072): the write door asks identity for the permission door and listings for the ready rule.
-    depends_on: [identity, listings]
+    # Row chep-1-o-gui-khach (decision 0117): the text built for a customer asks the one redaction rule, which imports owns.
+    depends_on: [identity, listings, imports]
   - name: imports
     description: Data import, with a guess of the meaning of columns the three tiers leave open, for a person to confirm
     owns: [ImportRun]

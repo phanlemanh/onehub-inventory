@@ -25,7 +25,7 @@ import { Button } from "@/components/ui/button";
 import { Item, ItemContent, ItemMedia, ItemTitle } from "@/components/ui/item";
 import type { ContactsDoor } from "@/modules/contacts/ui";
 import { MAX_MESSAGE_CHARS, MAX_UNITS_IN_MESSAGE, unitsMessage } from "@/modules/sharing";
-import { useSendDraft, type SendDraft, type SendLane } from "@/modules/sharing/ui";
+import { HeldBackNote, useSendDraft, type SendDraft, type SendLane } from "@/modules/sharing/ui";
 
 import type { NotSentReason } from "../../conversation";
 import { fullFor, type RelationView, type ZaloOffer } from "../../relation";
@@ -230,6 +230,9 @@ function Body({ lane }: { lane: Lane }) {
             units.map(({ copyText }) => copyText),
           )}
         </p>
+        {units.map(({ id, code, heldBack }) => (
+          <HeldBackNote key={id} heldBack={heldBack} code={units.length > 1 ? code : undefined} />
+        ))}
       </section>
     </div>
   );
@@ -384,7 +387,7 @@ function SendFoot({ lane }: { lane: Lane }) {
       const moved = came.is === "moved" ? unlikeShown(came.units, units) : [];
       for (const unit of moved)
         if (unit.gone) draft.drop(unit.listingId);
-        else draft.replaceText(unit.listingId, unit.copyText);
+        else draft.replaceText(unit.listingId, unit.copyText, unit.heldBack);
       const gone = moved.flatMap(({ listingId, gone: why }) =>
         why ? [{ code: codeOf(listingId), gone: why }] : [],
       );
