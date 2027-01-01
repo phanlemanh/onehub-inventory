@@ -79,6 +79,7 @@ Không đổi quyền hay đường vào của vai nào, không màn mới.
 - Cột máy đang hỏi mà người nạp chọn «Tệp không có» ở hàng ấy thì không có gì đổi; bản đang chạy cũng vậy.
 - Cột máy đang hỏi «có phải trường chuẩn này không» mà người nạp bỏ qua thì chữ gốc vẫn nằm trong bản ghi lần nạp, như trước. Tệp mẫu có 12 cột ở 10 tệp.
 - Sàn đã nhớ cột mã căn mà người nạp chọn cột khác thì tệp dừng lại, và hàng «Căn» ghi «Tệp chưa có cột mã căn — chọn cột». Chủ kho đã duyệt câu nói rõ hơn; câu ấy để hàng sau.
+- Sàn đã nhớ cột mã căn mà tệp chỉ ghi số trục như `01`, toà lại mang tên máy không ghép được thành mã, như «Block 1»: nạp lần sau thì tệp dừng, kể cả khi nạp lại đúng tệp cũ, và không lựa chọn nào trên màn mở được. Điều này trái AC-6 đã ký của `nap-tep-ghep-cot-theo-chuan` («nạp lại đúng tệp đã nhập thì bước Ghép cột không có dòng vàng nào»), và chạm AC-6 của hồ sơ này ở cột mã căn. Bản đang chạy (`main` `6fc67dca7`) cũng vậy, đã đo ngày 1/1/2027; hàng `nap-tep-ma-can-hoi-toa-tang` nhận sửa. Lối ra hiện có: ghi mã đầy đủ trong tệp, như `B1.14.01`. Đừng xoá cột Toà, cũng đừng đổi tên cột mã căn rồi chọn tay: khi sàn đã có căn `01` ở tầng 12 thì `01` của tầng 14 vào căn ấy mà không ai được hỏi, ở bản đang chạy cũng vậy.
 - Chương trình khác gọi thẳng máy chủ và gửi sẵn lựa chọn «giữ» thì máy chủ coi là đã bấm.
 - Lựa chọn dài tới 2.000 chữ hiện đủ chữ ở bước Giá trị, nên nút có thể cao hơn màn hình; người nạp cuộn xuống để tới nút kế.
 - Ở khổ 768, màn nạp rộng hơn trang 72 điểm và phải cuộn ngang, kể cả khi chưa chọn tệp nào. Có từ trước hàng này.
