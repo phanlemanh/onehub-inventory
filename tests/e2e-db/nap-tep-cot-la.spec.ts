@@ -351,10 +351,9 @@ test("cot la (3): a price column the company knows, taken out and dropped by the
   await price.click();
   await page.getByRole("option", { name: M.noColumn }).click();
   await expect(waitingLine(page, "Giá chào"), "the column taken out does not wait").toBeVisible();
-  // By its own button: a price of ten digits reads as a phone, so the column is asked by itself.
-  await waitingBlock(page)
-    .getByRole("button", { name: H.dropOf("Giá chào") })
-    .click();
+  // A sum that reads whole is no person's (the owner, 2027-01-01): the column is not asked by itself, the group's press drops it.
+  await expect(waitingLine(page, "Giá chào")).not.toHaveAttribute("data-nhom", "nguoi");
+  await togetherButton(page, "bo-ca").click();
   await expect(waitingLines(page)).toHaveCount(0);
   // The keyboard and the mouse both find it again: dropped is not forgotten.
   await expect(page.locator('[data-slot="cot-da-bo"]')).toContainText(H.askAgain("Giá chào"));
