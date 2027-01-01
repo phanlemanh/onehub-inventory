@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
 screens: []
-status: implemented
+status: verified
 design_doc: _acceptance/giu-chu-khi-ho-so-dung-lai/design.md
 approved_by: Manh Phan
 approved_at: 2027-01-01
@@ -132,3 +132,8 @@ giữ chữ vai ấy đang gõ.
   hàng nay chỉ dựng lại khi đọc ra một người hay một sàn khác có tên; dấu trống thì giữ người có tên gần nhất. Đúng lời AC-9, không đổi câu nào.
 - Giới hạn, có từ trước hàng này và giữ nguyên: khi máy chủ tạm không đọc được phiên đăng nhập, chữ đang gõ vẫn có thể mất. Việc ấy chuyển cho hàng NQ-I.
 - Giới hạn của đường đo: các ca trình duyệt chạy bằng Chromium trên dữ liệu mẫu.
+- Ngoài-1 (máy định tuyến 2027-01-01, đề xuất S4 known-limits): Người dùng không thấy gì khác. Có hai ghi chú nội bộ còn mô tả cách bảng hoạt động trước đây, có thể khiến người sửa sau làm sống lại lỗi mất chữ đang gõ. — `src/modules/listings/ui/record-parts/call-lost.ts:7`
+- Ngoài-2 (máy định tuyến 2027-01-01, đề xuất S4 known-limits): Trường hợp đồng nghiệp gỡ căn trong lúc bạn đang gõ mới chỉ được thử bằng cách chính bạn gỡ ở một thẻ khác, trên cơ sở dữ liệu thật chưa thử với hai người. — `tests/e2e-db/giu-chu-dang-go.spec.ts:397`
+- Ngoài-3 (máy định tuyến 2027-01-01, đề xuất S4 known-limits): Việc tự gỡ căn từ menu của hồ sơ chỉ được thử với máy chủ giả, chưa thử trên cơ sở dữ liệu thật như bản mô tả phép đo đã kê. — `_acceptance/giu-chu-khi-ho-so-dung-lai/evals.yaml:55`
+- Ngoài-4 (máy định tuyến 2027-01-01, đề xuất S4 known-limits): Người dùng không thấy gì khác. Bản mô tả phép thử còn kê một phép thử ngược không còn thực hiện được sau khi thiết kế đã đổi. — `_acceptance/giu-chu-khi-ho-so-dung-lai/evals.yaml:76`
+- Ngoài-5 (máy định tuyến 2027-01-01, đề xuất S4 known-limits): Ở trường hợp đang ghi cuộc gọi mà căn bị gỡ, phép thử không thực sự chứng minh được là tên chủ nhà đã rời màn, vì tên vốn đã không hiện lúc đó. — `tests/giu-chu-dang-go/page.test.tsx:672`

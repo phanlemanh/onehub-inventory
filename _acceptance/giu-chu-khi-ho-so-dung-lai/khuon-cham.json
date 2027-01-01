@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "den": "2cb32d3dd2ec97b51996b97859ed7f9d310b652f",
+  "den": "553142841da439296fb40e450451d27d334918c6",
   "base": "c4bffcff5c10dc25b1e5d06eb9c0e236cb8bf17e",
   "ghim": {
     "app-frame": "8cd466c89f57401bd8170356f6be83d5aa528975",
@@ -52,7 +52,7 @@
   "khong_do": [
     "src/app/(app)/inventory/page.tsx — nhập động"
   ],
-  "ngoai_ban_do": 52,
+  "ngoai_ban_do": 54,
   "nhom": [
     "app-frame",
     "dang-nhap",
