@@ -1,0 +1,98 @@
+---
+schema_version: 1
+feature: Đang gõ dở trong hồ sơ một căn mà lọc trạng thái, xoay điện thoại hay đổi dự án thì chữ vừa gõ không mất lặng lẽ
+slug: giu-chu-khi-ho-so-dung-lai
+owner: phanlemanh@gmail.com
+risk_tier: T2
+surfaces: [ui]
+screens: []
+status: approved
+design_doc: _acceptance/giu-chu-khi-ho-so-dung-lai/design.md
+approved_by: Manh Phan
+approved_at: 2027-01-01
+---
+
+# Acceptance Contract: giu-chu-khi-ho-so-dung-lai
+
+## Context
+
+Hàng NQ-E. Khi ký hàng BL-1, chủ kho nhận rằng đổi bộ lọc có thể làm mất chữ chưa lưu mà không hỏi, và sẽ sửa ở hàng riêng; đây là hàng
+ấy. Có ba đường làm mất chữ không hỏi trên Bảng hàng: chọn trạng thái ở danh sách bên cạnh, xoay ngang điện thoại khi đang ghi cuộc gọi, và
+bấm một dự án khi căn được mở bằng liên kết. Đường thứ tư là căn đang mở bị người khác gỡ.
+
+Chủ kho duyệt phạm vi ngày 1/1/2027 trên trang `cong-pham-vi.html`, nguyên văn «Duyệt như khuyên»: Hỏi-1 giữ chữ để chép, Hỏi-2 giữ câu
+hỏi khi bấm dự án khác. Các tiêu chí dưới đây viết sau lời duyệt, theo đúng trang ấy; chỗ nào hẹp hay rộng hơn trang thì có dòng riêng ở Notes.
+
+Không có màn mới, không có chữ mới, không đổi dữ liệu, quyền hay cửa API.
+
+Source input: `docs/plan/lo-trinh.json` mã `NQ-E` · `cong-pham-vi.html` · `_acceptance/canh-mot-khoi-mot-kieu/decisions.jsonl`
+
+## Criteria
+
+«Bốn việc» là sửa căn, ghi chủ nhà, ghi cuộc gọi và soạn căn mới. «Chữ còn nguyên» là chữ trong ô, ô đang mở và trạng thái của việc ấy như
+ngay trước lúc bấm.
+
+- AC-1: Given đang gõ dở một trong bốn việc, When chọn, đổi rồi bỏ trạng thái ở danh sách bên cạnh, Then hồ sơ đứng yên, chữ còn nguyên,
+  không câu hỏi nào hiện; danh sách, nút trạng thái và địa chỉ theo trạng thái vừa chọn.
+- AC-2: Given đang gõ dở trong hồ sơ một căn, When chọn một trạng thái mà căn ấy không thuộc về, Then như AC-1, dù căn không còn trong danh sách.
+- AC-3: Given không gõ gì, When chọn trạng thái, Then tiêu điểm ở lại nút trạng thái; góc nhìn đang mở, các bộ lọc khác, cách sắp xếp và cột
+  đã ẩn còn nguyên; trạng thái vừa chọn không theo sang góc nhìn khác; bấm ngay khi màn vừa mở thì lần bấm không bị bỏ qua.
+- AC-4: Given điện thoại đang dọc, ngăn ghi cuộc gọi mở và có chữ, When xoay ngang rồi xoay lại, Then ngăn còn mở và chữ còn nguyên; ba
+  việc còn lại cũng giữ chữ khi xoay như trước hàng này. Đóng ngăn sau khi xoay thì bàn phím về nút «Ghi cuộc gọi».
+- AC-5: Given căn mở bằng liên kết và đang gõ dở, When bấm một dự án, phân khu hay toà ở cột trái, kể cả mục đang sáng, Then màn hỏi
+  trước như khi mở căn từ danh sách; ở lại thì hồ sơ, chữ và danh sách còn nguyên; bỏ thay đổi thì danh sách sang đúng nơi vừa bấm; không gõ
+  gì thì không hỏi. Khung soạn căn mới mở bằng liên kết cũng vậy.
+- AC-6: Given hồ sơ một căn đang mở, When người khác gỡ căn ấy và màn đọc lại, Then thông tin căn rời màn, khung nói lý do như màn Hôm
+  nay, chữ đang gõ nằm lại để chép, kể cả chữ trong ngăn ghi cuộc gọi và ô sửa nhanh giá của điện thoại; đóng khung thì về danh sách; không
+  kèm một lời nhắn thứ hai ở góc.
+- AC-7: Given đang gõ dở, When người ấy mất quyền xem và màn đọc lại, Then cả trang nhường chỗ cho màn không có quyền, không còn thông
+  tin căn nào trên màn; đo ở Bảng hàng và Hôm nay.
+- AC-8: Given đang gõ dở, When phiên đăng nhập ở trình duyệt đã sang người khác hoặc sàn khác và màn đọc lại, Then không còn chữ của
+  người trước ở đâu trên màn; sàn khác thì hồ sơ đóng, cùng sàn mà căn còn thì hồ sơ đọc theo quyền của người mới.
+- AC-9: Given Bảng hàng, Danh bạ và Đã gửi, When tự gỡ căn từ «…» của hồ sơ, mở một liên kết tới căn không còn, hoặc lần đọc lại hỏng, Then
+  mỗi màn ra đúng như trước hàng này.
+
+## Coverage
+
+Quét theo ma trận kiểm thử. Trục:
+
+- Việc đang gõ: sửa căn | ghi chủ nhà | ghi cuộc gọi | soạn căn mới | không gõ gì [SUY-TỪ-REPO: bảng `PLACES` của
+  `tests/mot-khoi-mot-kieu/page.test.tsx`] [thước CE: mọi chỗ gọi `useRecordLeave` trong `src/modules/listings/ui`]
+- Thứ làm hồ sơ bị dựng lại hay rời màn: chọn trạng thái | xoay qua mốc 768 | bấm một nơi ở cột trái | căn rời dữ liệu [thước CE: mọi chỗ
+  đổi khoá của vùng bảng, mọi chỗ gỡ khung hồ sơ trong `data-region.tsx`; phép thử ngày 31/12/2026]
+- Trạng thái của căn so với trạng thái vừa chọn: thuộc | không thuộc
+- Cách mở căn: từ danh sách | bằng liên kết
+- Vì sao căn rời dữ liệu: người khác gỡ | tự gỡ | mất quyền | đổi người | đổi sàn | đọc hỏng | liên kết cũ
+- Khổ: 1440 và 1024 cho AC-1, AC-5, AC-6; 390 cho hai ngăn trượt ở AC-6; 390 dọc sang ngang cho AC-4 [SUY-TỪ-REPO: design/screen-sizes.json; điện thoại không có danh sách
+  cạnh hồ sơ nên AC-1 không xảy ra ở đó]
+
+Core: AC-1 tới AC-9. Later: danh sách đọc lại mà hỏng (NQ-I); ba chuỗi bấm rất nhanh (BL-4). Never: hồ sơ của căn này nằm cạnh danh sách của
+dự án khác khi chưa hỏi (Hỏi-2).
+
+## Out of scope
+
+- Danh sách tự đọc lại mà lỗi thì hồ sơ đóng và chữ mất: hàng riêng NQ-I.
+- Giữ nút Quay lại của trình duyệt để nhảy lùi hai bước một lần: giới hạn đã nêu trên trang duyệt. `grid-visit.tsx` không chạm.
+- Câu hỏi đang hiện mà bấm Quay lại lần nữa: đi luôn, như hôm nay.
+- Ba chuỗi bấm rất nhanh: hàng BL-4.
+- Safari cũ hơn 26.2.
+- `record-panel.tsx`, `record-footer.ts`, `notice-regions.tsx`: không chạm.
+
+## Notes
+
+- AC-6 khi không gõ gì: khung nói lý do vẫn hiện, như màn Hôm nay; trước hàng này hồ sơ tự đóng kèm một dòng ở góc. Trang duyệt chỉ nói ca đang gõ,
+  nên đây là một dòng sổ sau lời duyệt, chờ chủ kho xem ở Cổng Bằng chứng.
+- Đang có một ô của bảng chờ trả lời (giá cần xác nhận) mà chọn trạng thái thì ô ấy đóng và danh sách lọc, như trước hàng này.
+- Chỗ đang cuộn và nhóm đang gập nay được giữ khi đổi trạng thái, vì bảng không dựng lại.
+- Xoay ngang thì ngăn ghi cuộc gọi vẫn là ngăn cho tới khi đóng, như màn Hôm nay.
+- Câu «người vừa mất quyền xem căn cũng gặp khung này» ở bản nháp trước của trang đã bỏ: quyền xem cấp theo cả sàn nên mất quyền là mất cả trang (AC-7).
+- AC-8 sửa lời sau khi có bản rà lỗ hổng: câu đầu đòi «hồ sơ đóng» ở mọi ca, nhưng người mới cùng sàn mà căn còn thì địa chỉ vẫn mở đúng căn ấy
+  cho người mới. Điều phải giữ là chữ của người trước không còn. Chủ kho xem câu này ở Cổng Bằng chứng.
+- Ngăn ghi cuộc gọi và ô sửa nhanh giá của điện thoại nay khai chữ với khung hồ sơ, nên bấm Quay lại khi đang gõ ở đó cũng hỏi trước. Trước hàng
+  này thì mất không hỏi. Rộng hơn trang duyệt một chút; cùng một chỗ sửa với việc giữ chữ ở AC-6.
+- Chính mình bấm gỡ một căn mà người khác vừa gỡ: lời báo của lần bấm ấy vẫn hiện ở góc như hôm nay, và khung nói lý do hiện khi màn đọc lại.
+- Mất quyền thì chữ đang gõ cũng rời màn cùng cả trang; khung giữ chữ chỉ dành cho căn bị gỡ khi người ấy còn quyền.
+  Hàng NQ-I đổi chính chỗ này thì sửa theo hai ca «the person may see nothing any more» của bài trình duyệt.
+- Trang duyệt trong hồ sơ có 12 ảnh thu nhỏ để vừa mức 500 KB của kho; chữ giữ nguyên từng ký tự. Bản gốc chủ kho đã xem có băm SHA-256 bắt đầu
+  bằng `f182c10c3afda44e`, giữ ở máy làm việc.
+- Giới hạn của đường đo: các ca trình duyệt chạy bằng Chromium trên dữ liệu mẫu.
