@@ -1,0 +1,87 @@
+schema_version: 1
+feature_slug: nang-kit-3-13-0
+#   Kit cũ: v3.12.0 — commit 5d38d52f57874e8d8fc9f24f7539c14d1931a7bf, cây plugins/ 462c6d1deaf4d166ed0a0fffddde47034bcc4c75.
+#   Kit mới: v3.13.0 — commit 9db540a4b172284b8b05b51456e52776aa70d3a9, cây plugins/ 720dfc53e10f95395793050d4d43d369270c6440; 39 tệp đổi.
+#   Mọi phép đo kéo kit theo thẻ vào thư mục tạm của máy, ngoài kho; mất mạng hay chưa có thẻ là thoát 2, không xanh không đỏ.
+#   Cặp hai chiều: rang/two-way.mjs. Tới lúc chủ kho áp ci-kit-tag.patch (Hỏi-1), E3 và E7 đỏ với dòng ghim đầu của chúng,
+#   E8 đỏ vì CI còn chạy v3.12.0.
+#   make check, build, e2e chạy như suite_keys của lượt chấm.
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: script
+    cmd: node _acceptance/nang-kit-3-13-0/rang/settings.mjs
+    layer: backend-effect
+    paths: [".claude/settings.json", "_acceptance/nang-kit-3-13-0/rang/**"]
+    expected: "exit 0; dòng 'settings: delivery-loop at v3.13.0 and design-assembly at v0.145.0, the only edits from origin/main; 6 plugins on, equal to the kit v3.13.0 marketplace'. Chiều đỏ (two-way; vật lành là settings của merge-base cộng hai chỗ sửa): settings của merge-base: 'settings: marketplace delivery-loop is phanlemanh/delivery-loop at v3.12.0, want phanlemanh/delivery-loop at v3.13.0'; bỏ ref của design-assembly: 'settings: marketplace design-assembly is phanlemanh/design-assembly at no ref, want phanlemanh/design-assembly at v0.145.0'; bỏ một dòng cấm quyền: 'settings: differs from origin/main in more than the two refs'; tắt một plugin: 'settings: plugins on differ from the kit v3.13.0 marketplace'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2
+    criterion: AC-2
+    executor: script
+    cmd: node _acceptance/nang-kit-3-13-0/rang/tag.mjs
+    layer: backend-effect
+    paths: ["design/tool-stamp.json", "_acceptance/nang-kit-3-13-0/rang/**"]
+    expected: "exit 0; dòng 'tag: v3.13.0 on phanlemanh/delivery-loop -> 9db540a4, plugins tree 720dfc53e10f; 5 plugins at 3.13.0, diagram-design at 3.0.0; design-assembly v0.145.0 -> 8e231503, the version the repository carries' (hai thẻ hỏi thẳng GitHub bằng git ls-remote). Thẻ chưa có: 'tag: v3.13.0 not found on GitHub' (thoát 2). Chiều đỏ (two-way): cây của v3.12.0: 'tag: plugins tree of v3.13.0 is 462c6d1d…, want 720dfc53…'; thẻ kit trỏ commit khác: 'tag: v3.13.0 points at <sha>, want 9db540a4…'; đầu ra ls-remote rỗng: 'tag: v3.13.0 not found on GitHub'; một plugin mang 3.12.0: 'tag: feature-loop is 3.12.0, want 3.13.0'; thẻ design-assembly trỏ commit khác: 'tag: v0.145.0 points at <sha>, want 8e231503…'; tem của kho ghi 0.146.0: 'tag: the repository carries design-assembly 0.146.0, want 0.145.0'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3
+    criterion: AC-3
+    executor: script
+    cmd: node _acceptance/nang-kit-3-13-0/rang/ci-line.mjs
+    layer: backend-effect
+    paths: [".github/workflows/ci.yml", "_acceptance/nang-kit-3-13-0/ci-kit-tag.patch", "_acceptance/nang-kit-3-13-0/rang/**"]
+    expected: "exit 0 khi chủ kho đã áp bản vá; dòng 'ci-line: ci.yml differs from origin/main only in KIT_TAG of the gate job, v3.12.0 -> v3.13.0; ci-kit-tag.patch applied to the base gives HEAD'. Trước khi áp: exit 1, dòng 'ci-line: KIT_TAG of the gate job is v3.12.0, want v3.13.0'. Chiều đỏ (two-way; vật lành là ci.yml của merge-base đổi đúng dòng KIT_TAG): ci.yml của merge-base: 'ci-line: KIT_TAG of the gate job is v3.12.0, want v3.13.0'; thêm một dòng đổi: 'ci-line: ci.yml differs from origin/main in 2 lines'; bản vá đổi sang v9.9.9: 'ci-line: ci-kit-tag.patch does not give the ci.yml of HEAD'; KIT_TAG đúng nhưng ở việc khác: 'ci-line: KIT_TAG v3.13.0 sits outside the gate job'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E4
+    criterion: AC-4
+    executor: script
+    cmd: node _acceptance/nang-kit-3-13-0/rang/kiem-ban-cai.mjs
+    long_running: 10
+    layer: backend-effect
+    paths: ["_acceptance/nang-kit-3-13-0/rang/**"]
+    expected: "exit 0; dòng 'kiem-ban-cai: kiem-ban-cai.mjs of v3.13.0 --ref v3.13.0 exit 0: TỔNG KẾT: ĐẠT <n>/<n> — v3.13.0 (9db540a4) cài đúng tag' với n > 0 (CLAUDE_CONFIG_DIR tạm, không chạm cấu hình thật). Chiều đỏ (two-way): nguồn cài là cây của v3.12.0: 'kiem-ban-cai: kiem-ban-cai.mjs of v3.13.0 --ref v3.13.0 exit 1'; dòng tổng kết <n-1>/<n>: 'kiem-ban-cai: passed <n-1> of <n> checks'; dòng tổng kết ĐẠT 0/0: 'kiem-ban-cai: passed 0 checks, want at least 1'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E5
+    criterion: AC-5
+    executor: script
+    cmd: node _acceptance/nang-kit-3-13-0/rang/kit-diff.mjs
+    layer: backend-effect
+    paths: [".github/workflows/ci.yml", "_acceptance/config.yaml", "lib/**", "scripts/**", "skills/**", "_acceptance/nang-kit-3-13-0/rang/**"]
+    expected: "exit 0; ba dòng: 'kit-diff: v3.12.0..v3.13.0 changes the 39 files of the matrix under plugins/; in the 14 scripts of acceptance-gate and feature-loop only the room for the output of git is added' · 'kit-diff: the 42 files of INIT-CI-COPY-LIST are byte-identical, the gate among them, and the repo keeps no copy of any; the gate job fetches refs/tags/$KIT_TAG and runs pre-merge-check.sh of that checkout' · 'kit-diff: 4 kit files run by the repo executors are byte-identical in v3.12.0 and v3.13.0'. Chiều đỏ (two-way): thêm một tệp đổi: 'kit-diff: changed files differ from the matrix'; một tệp lệnh thêm một dòng: 'kit-diff: plugins/acceptance-gate/scripts/ban-do-khuon.cjs changes more than the room for the output of git'; một tệp của danh sách chép đổi: 'kit-diff: INIT-CI-COPY-LIST changes: 42 to 42 entries'; kho có bản chép: 'kit-diff: repo carries a copy of'; lệnh kho gọi đổi: 'kit-diff: executor file scripts/product-map.mjs differs between v3.12.0 and v3.13.0'; ci.yml kéo refs/heads/main: 'kit-diff: the gate job does not fetch refs/tags/$KIT_TAG'; ci.yml chạy cổng từ đường khác: 'kit-diff: the gate job does not run pre-merge-check.sh of the fetched kit'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E6
+    criterion: AC-6
+    executor: script
+    cmd: node _acceptance/nang-kit-3-13-0/rang/long-list.mjs
+    long_running: 20
+    layer: backend-effect
+    paths: ["_acceptance/nang-kit-3-13-0/rang/**"]
+    expected: "exit 0; ba dòng: 'long-list: with a list of <b> bytes both kits exit 0 on <hồ sơ>: pr-san-sang: bằng chứng còn mới…' với b < 1048576 · 'long-list: with <b2> bytes v3.12.0 exits 3 (ENOBUFS) and v3.13.0 gives the answer of the short list' với b2 > 1048576 · 'long-list: the gate of v3.13.0 with --recheck-all says the same <n> lines on both lists (rules ran=<r>)' với n, r > 0. Bản sao dựng từ merge-base trong thư mục tạm; khi chính kho đã vượt mức thì phép đo bớt tệp hồ sơ ở bản sao cho danh sách ngắn lại. Chiều đỏ (two-way, từ đầu ra thật): kit mới trả lời như kit cũ: 'long-list: v3.13.0 on the long list exits 3'; hai kit khác nhau ở danh sách ngắn: 'long-list: on the short list the kits answer differently'; danh sách dài mà chưa vượt mức: 'long-list: the lists are'; kit cũ không dừng: 'long-list: v3.12.0 does not stop on the long list'; cổng nói thiếu một dòng trên danh sách dài: 'long-list: the gate of v3.13.0 says something else on the long list'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E7
+    criterion: AC-7
+    executor: script
+    cmd: node _acceptance/nang-kit-3-13-0/rang/gate-branch.mjs
+    long_running: 15
+    layer: backend-effect
+    paths: ["**"]
+    vung_toan_kho: "lưới trước-gộp đọc cả cây của nhánh so với nhánh chính: lời phán của nó là chính vật được đo"
+    expected: "exit 0; dòng 'gate-branch: kit v3.13.0 (KIT_TAG of ci.yml) ran <r> rules on HEAD against origin/main; <v> VIOLATION lines, all naming nang-kit-3-13-0' với r > 0, v ≥ 1 trước chữ ký. Phép đo đọc chữ ký trong báo cáo: đã ký thì đòi 0 dòng chặn và dòng kết là '0 VIOLATION lines after the signature'. Trước khi áp bản vá: 'ci-tag: KIT_TAG of the gate job is v3.12.0, want v3.13.0'. Chiều đỏ (two-way, cổng thật trên bản sao): nhánh không có hồ sơ: 'gate-branch: VIOLATION not naming nang-kit-3-13-0'; --signed khi chưa ký, và hồ sơ đã ký mà còn dòng chặn: 'gate-branch: --signed wants 0 VIOLATION'; KIT_TAG khác: 'ci-tag: KIT_TAG of the gate job is v9.9.9, want v3.13.0'; 0 luật chạy: 'gate-branch: no rules ran'; không dòng chặn nào trước chữ ký: 'gate-branch: before signature wants at least 1 VIOLATION naming nang-kit-3-13-0'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E8
+    criterion: AC-7
+    executor: script
+    cmd: node _acceptance/nang-kit-3-13-0/rang/ci-run.mjs
+    long_running: 3
+    layer: backend-effect
+    paths: [".github/workflows/ci.yml", "_acceptance/nang-kit-3-13-0/rang/**"]
+    expected: "exit 0; dòng 'ci-run: gate job of run <id> on <sha> ran with KIT_TAG v3.13.0; pre-merge-check rules ran=<r>' với r > 0. Chưa có lượt CI xong trên HEAD: thoát 2. Chiều đỏ (two-way, từ nhật ký CI thật của main): lượt chưa xong: 'ci-run: CI run <id> on <sha> not finished (in_progress)'; lượt của việc khác: 'ci-run: no CI run on <sha>'; nhật ký mang v3.12.0: 'ci-run: gate job ran with KIT_TAG v3.12.0, want v3.13.0'; nhật ký bỏ dòng đếm luật: 'ci-run: gate job printed no rules ran line'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E9
+    criterion: AC-8
+    executor: script
+    cmd: node --test _acceptance/nang-kit-3-13-0/rang/two-way.mjs
+    long_running: 15
+    layer: backend-effect
+    paths: [".github/workflows/ci.yml", ".claude/settings.json", "_acceptance/config.yaml", "design/tool-stamp.json", "_acceptance/nang-kit-3-13-0/**"]
+    expected: "exit 0; 'pass 40', 'fail 0': 39 ca hai chiều của tám phép đo và một bài đòi mỗi cặp phép đo–ca trong ma trận có đúng một ca (bài ấy tự phá một cặp và đòi dòng 'two-way: no case for tag/tree')"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
