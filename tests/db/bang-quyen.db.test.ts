@@ -3337,7 +3337,7 @@ const REVIEWED_DEFINERS = [
   "app.reply_all_owners",
   // Row nap-tep-xoa-chu-goc (migration 093): the trigger that marks imports past their 30 days, whose original text then goes. It
   // reads no column that holds text.
-  // WAITS FOR THE OWNER'S WORD: nap-tep-xoa-chu-goc#___
+  // The owner said yes to it by name on 2027-01-01 (nap-tep-xoa-chu-goc#d-20270101T100741Z-16).
   "app.import_text_expires",
 ];
 

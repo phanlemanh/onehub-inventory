@@ -1061,9 +1061,8 @@ insert into ham_cho_phep values
   -- keeps a unit of that owner. WAITS FOR THE OWNER'S WORD. The case goi-y-tra-loi-theo-san holds it.
   ('app.reply_all_owners', 'quy_hang_identity', 'ket-ban-va-nhan-tin-khach#___'),
   -- 093_bo_chu_goc_cua_lan_nap.sql: the original text of imported files, past its 30 days. A trigger function nobody calls; the company
-  -- comes from the row that fired it. WAITS FOR THE OWNER'S WORD: the plan the owner approved on 2026-12-31 does not name it. The
-  -- case nhap-excel-theo-san holds it.
-  ('app.import_text_expires', 'quy_hang_identity', 'nap-tep-xoa-chu-goc#___');
+  -- comes from the row that fired it. The owner said yes to it by name on 2027-01-01. The case nhap-excel-theo-san holds it.
+  ('app.import_text_expires', 'quy_hang_identity', 'nap-tep-xoa-chu-goc#d-20270101T100741Z-16');
 do $$
 declare r record; k int := 0;
 begin

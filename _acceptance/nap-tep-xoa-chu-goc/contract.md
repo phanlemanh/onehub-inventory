@@ -68,6 +68,7 @@ Hàng nền, không dựng hay đổi màn nào (`screens: []`): luật nằm tr
 
 ## Notes
 
+- **AC-10 đổi lời sau Cổng Phạm vi, chủ kho đồng ý ngày 01/01/2027** (`d-20270101T100741Z-16`), cùng hàm quyền cao `app.import_text_expires`, trường `text_dropped_at` và số đếm ở ba bài cũ. So với lời cũ, không ai được thêm quyền.
 - Hạng T3: `db/migrations/**`. Mô hình dữ liệu thêm một luật, `original-text-forgotten`, và một trường, `textDroppedAt`: lúc chữ của lần nạp được bỏ. Không thêm bảng, không thêm thao tác.
 - **Lệnh `make don-chu-goc` đi theo quyền hoàn tác ở mức cả sàn** (`undoImport`), hôm nay chỉ Trưởng nhóm có. Sau này sàn đổi ai được hoàn tác cả sàn thì người ấy cũng dọn được chữ gốc quá hạn.
 - **Khác thẻ một điểm, và chặt hơn thẻ (AC-11).** Thẻ nói chỉ bỏ chữ. Lúc viết mã thấy: bỏ chữ của một lần nạp dở rồi để lượt sau ghi tiếp thì dòng mất dự án mà không ai được báo, và chữ

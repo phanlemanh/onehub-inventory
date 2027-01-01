@@ -44,5 +44,5 @@ evals:
     chay_rieng: true
     long_running: 90
     paths: ["db/migrations/**", "src/modules/imports/**", "src/modules/contacts/**", "tests/db/**", "_acceptance/nap-tep-xoa-chu-goc/rang/**"]
-    expected: "exit 0; mọi bài Postgres cũ có đọc hay ghi import_runs, hoặc xoá dữ liệu người, vẫn xanh và không sửa dòng nào; bài quét mọi bảng của hồ sơ xoa-du-lieu-khong-sot nằm trong đó."
+    expected: "exit 0; mọi bài Postgres cũ có đọc hay ghi import_runs, hoặc xoá dữ liệu người, vẫn xanh; không câu kiểm nào bị bớt, chỉ số cột của lần nạp đổi từ 21 thành 22 theo lời chủ kho (d-20270101T100741Z-16); bài quét mọi bảng của hồ sơ xoa-du-lieu-khong-sot nằm trong đó."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
