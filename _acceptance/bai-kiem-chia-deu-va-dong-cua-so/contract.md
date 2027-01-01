@@ -55,7 +55,8 @@ Không sửa chữ trong hồ sơ ấy: nó ghi đúng điều đã ký lúc đ�
   120 phút, bước đếm xanh. Bài đỏ hay bị bỏ qua thì phải đỏ hay bị bỏ qua như thế ở một lượt `main` đã lưu. Chỉ nhận
   lượt chạy lần đầu: chạy lại phần đỏ thì lần trước không còn thấy.
 - AC-12: Given hàng này xong, When so với `main`, Then không ca kiểm nào mất, không khối nào bớt phép so, không thêm bỏ qua, chạy lại hay nới hạn
-  giờ nào. Trong `tests/db/` chỉ `cach-ly-ban-mau.db.test.ts` đổi, không tệp `*.spec.ts` nào của `tests/e2e-db/` đổi, `ci.yml` đổi đúng bằng bản vá.
+  giờ nào, trừ đúng năm dòng trong bài kiểm mới của hàng mà chủ kho cho phép ngày 1/1/2027: bốn hạn 30 giây, hai ở `tests/dem-giao-nhan.test.ts` và
+  hai ở `tests/rerun-red.test.ts`; một dòng chỉ cho chạy ở khổ 1440, ở `tests/e2e/cho-khung-cho-bien-mat.spec.ts`. Mọi dòng khác vẫn bị chặn. Trong `tests/db/` chỉ `cach-ly-ban-mau.db.test.ts` đổi, không tệp `*.spec.ts` nào của `tests/e2e-db/` đổi, `ci.yml` đổi đúng bằng bản vá.
 
 ## Đường đo
 

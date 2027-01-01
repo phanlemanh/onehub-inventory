@@ -2,11 +2,11 @@
 //   - of tests/db only the isolation case that was split changed; no *.spec.ts of tests/e2e-db and no test configuration did;
 //   - ci.yml is the base with rang/ci-yml.patch applied, byte for byte;
 //   - the edited test files lost no test but the renamed ones below, and no block of theirs has fewer expect calls;
-//   - no added line skips, retries or shards a test, or raises a time limit.
+//   - no added line skips, retries or shards a test, or raises a time limit, but the five of AGREED, each in its own new test.
 //   node _acceptance/bai-kiem-chia-deu-va-dong-cua-so/rang/khong-noi.mjs [--goc <ref>]   base: merge-base of origin/main, or of <ref>
 // Before the verdict it runs broken copies of the change, each pinned to its message: a control that is not caught is red.
 // Once this row is in main (the patch comes off the base cleanly), a difference belongs to a later row: then it checks
-// that the patch still comes off HEAD, and says so.
+// that the patch still comes off HEAD and that none of the sixteen parts is gone, and says so.
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -45,6 +45,39 @@ const RENAMED = {
     "a break file that leaves a role changed is named; without the second look nothing says so": "a break file that leaves a role changed"
   }
 };
+
+/** The parts CI must run, by name (AC-10). */
+const PARTS = [
+  "bai-db-1", "cach-ly-bai-db", "bai-db-3", "bai-db-4", "khong-phien",
+  "co-phien-360-1", "co-phien-360-2", "co-phien-414-1", "co-phien-414-2", "co-phien-1024-1", "co-phien-1024-2",
+  "co-phien-1440-1", "co-phien-1440-2", "co-phien-1440-3", "co-phien-1440-4", "co-phien-1440-5",
+];
+
+/**
+ * The five lines the owner let through on 2027-01-01: file, the start of the test that holds the line, and the line. Each
+ * stands in a test this row adds, so no test that was there before is skipped or given more time. `covers`: the tests that
+ * the skip of a whole file may reach, and no other.
+ */
+const SLOW = "}, 30_000);";
+const FRAME = "tests/e2e/cho-khung-cho-bien-mat.spec.ts";
+const AGREED = [
+  { file: "tests/dem-giao-nhan.test.ts", opens: 'it("the command: every file line, the total line and its exit code", ', line: SLOW },
+  { file: "tests/dem-giao-nhan.test.ts", opens: 'it("break: ended with process.exit, the same command loses the total line", ', line: SLOW },
+  { file: "tests/rerun-red.test.ts", opens: 'it("the command: one line per red test and exit 0", ', line: SLOW },
+  { file: "tests/rerun-red.test.ts", opens: 'it("break: ended with process.exit, red tests go missing and the exit code still says 0", ', line: SLOW },
+  {
+    file: FRAME,
+    opens: "test.beforeEach(({}, info) => {",
+    line: 'test.skip(info.project.name !== "1440", "do o kho 1440");',
+    covers: [
+      "red direction: the wait as it was returns on the loading frame, and the title is read as none",
+      "the shared wait returns once the frame is gone, and the title is there",
+      "a region that comes after the frame is awaited until it is hydrated",
+      "a page drawn once, taken back for the frame, then drawn again is awaited to its second drawing",
+      "a frame that never goes is red, and says so",
+    ],
+  },
+];
 
 const git = (...a) =>
   execFileSync("git", a, { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 28, stdio: ["ignore", "pipe", "ignore"] });
@@ -124,6 +157,25 @@ const values = (re, t) =>
     .map((xs) => xs.reduce((a, b) => a * b, 1))
     .filter((v) => v > 0);
 
+/** Does the skip of a file reach just the tests it was agreed for? */
+const coversOnly = (text, covers) =>
+  (text.match(/^ *(?:test|it)\(/gm) ?? []).length === covers.length && titles(text).join("\n") === covers.join("\n");
+
+/** The text of HEAD without the agreed lines, each taken out once and only from its own new test. */
+function withoutAgreed(file, was, now) {
+  const lines = now.split("\n");
+  for (const { opens, line, covers } of AGREED.filter((a) => a.file === file)) {
+    const from = lines.findIndex((l) => l.trim().startsWith(opens));
+    if (from < 0 || was.includes(opens) || (covers && !coversOnly(now, covers))) continue;
+    const indent = /^ */.exec(lines[from])[0];
+    const end = lines.findIndex((l, i) => i > from && l.startsWith(`${indent}}`));
+    // A time limit is the end of its test; the skip stands inside the hook.
+    const at = covers ? lines.findIndex((l, i) => i > from && i < end && l.trim() === line) : end;
+    if (at > 0 && lines[at].trim() === line) lines[at] = covers ? "" : `${indent}});`;
+  }
+  return lines.join("\n");
+}
+
 /** Every reason the change is not as agreed. `base` and `head` map each changed file to its text ("" when absent). */
 function problems({ base, head }) {
   const out = [];
@@ -149,8 +201,9 @@ function problems({ base, head }) {
   }
 
   for (const f of files.filter((x) => SCANNED.test(x))) {
-    const added = lost(h(f), b(f)).join("\n");
-    const gone = lost(b(f), h(f)).join("\n");
+    const mine = withoutAgreed(f, b(f), h(f));
+    const added = lost(mine, b(f)).join("\n");
+    const gone = lost(b(f), mine).join("\n");
     for (const l of added.split("\n"))
       if (LOOSE.some((re) => re.test(l))) out.push(`E12 HONG: loosened: ${f}: ${l.trim()}`);
     for (const re of LIMITS) {
@@ -167,8 +220,10 @@ function problems({ base, head }) {
 /** Is this row in the base already, and every reason HEAD is not as agreed. */
 function verdict(change) {
   if (patched(change.base.get(CI) ?? "", true) === null) return { later: false, out: problems(change) };
-  const kept = patched(change.head.get(CI) ?? "", true) !== null;
-  return { later: true, out: kept ? [] : ["E12 HONG: ci.yml differs from the patch"] };
+  const now = change.head.get(CI) ?? "";
+  const out = PARTS.filter((p) => !now.includes(`\n          - { phan: ${p}, `)).map((p) => `E12 HONG: part lost in ci.yml: ${p}`);
+  if (patched(now, true) === null) out.push("E12 HONG: ci.yml differs from the patch");
+  return { later: true, out };
 }
 
 /** The change with one file of HEAD edited; the edit must bite. */
@@ -194,6 +249,17 @@ const CONTROLS = [
     "E12 HONG: loosened: tests/db/cach-ly-ban-mau.db.test.ts: limit 960000"],
   ["a limit raised", "tests/ci-db-chia-phan.test.ts", (t) => t.replace("timeout: 60_000,", "timeout: 10 * 60_000,"),
     "E12 HONG: loosened: tests/ci-db-chia-phan.test.ts: limit 600000, was 60000"],
+  // Beside the five agreed lines: a sixth of the same kind, and each agreed line changed, moved or stretched.
+  ...["tests/dem-giao-nhan.test.ts", "tests/rerun-red.test.ts", "tests/admin-log.test.ts"].map((f) => [
+    `a sixth line, one more limit of 30 s in ${f}`, f, (t) => `${t}it("x", () => {\n${SLOW}\n`, `E12 HONG: loosened: ${f}: limit 30000`]),
+  ["an agreed limit raised", "tests/dem-giao-nhan.test.ts", (t) => t.replace(SLOW, "}, 31_000);"),
+    "E12 HONG: loosened: tests/dem-giao-nhan.test.ts: limit 31000"],
+  ["an agreed limit moved to a test that was there before", "tests/rerun-red.test.ts",
+    (t) => t.replace(SLOW, "});").replace('});\n\n  it("a folder without any report exits 2"', `${SLOW}\n\n  it("a folder without any report exits 2"`),
+    "E12 HONG: loosened: tests/rerun-red.test.ts: limit 30000"],
+  ["a sixth line, one more skip of the same words", FRAME, (t) => `${t}${AGREED[4].line}\n`, `E12 HONG: loosened: ${FRAME}: test.skip(`],
+  ["the agreed skip turned to the other sizes", FRAME, (t) => t.replace('!== "1440"', '=== "1440"'), `E12 HONG: loosened: ${FRAME}: test.skip(`],
+  ["a sixth test under the agreed skip", FRAME, (t) => `${t}test("x", async () => {});\n`, `E12 HONG: loosened: ${FRAME}: test.skip(`],
 ];
 
 /** Lines written here, and whether the check must stop at them. */
@@ -215,7 +281,7 @@ function laterControls(now, old) {
   return [
     ["a later branch that edits a test of this row", pair(now, now, [["tests/ci-db.test.ts", "// a remark\n"]]), true, null],
     ["a later branch that adds a line at the end of ci.yml", pair(now, `${now}# a later row\n`), true, null],
-    ...["bai-db-4", "co-phien-1440-5"].map((p) => [`a later branch that drops ${p}`, pair(now, drop(p)), true, differs]),
+    ...PARTS.map((p) => [`a later branch that drops ${p}`, pair(now, drop(p)), true, `E12 HONG: part lost in ci.yml: ${p}`]),
     ["a later branch that puts the old ci.yml back", pair(now, old), true, differs],
     ["a base without this row, and a test skipped", pair(old, now, [["tests/ci-db.test.ts", 'it.skip("x", f);\n']]), false,
       "E12 HONG: loosened"],
@@ -261,5 +327,5 @@ if (red || found.length > 0) process.exit(1);
 console.log(
   later
     ? "khong-noi: ok, this row is in the base: only its lines of ci.yml were checked"
-    : `khong-noi: ok, ${changed.length} files changed, nothing loosened`,
+    : `khong-noi: ok, ${changed.length} files changed, nothing loosened but the ${AGREED.length} agreed lines`,
 );
