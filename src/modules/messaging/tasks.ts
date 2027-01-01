@@ -37,6 +37,8 @@ export type PlaceRefusal =
   /** It is not certain that this person is the owner (row ZL-3). */
   | "locked"
   | "nothing-to-look-up"
+  /** Plain words in the place of a message with units, which goes again only through its own door (row ZL-8). */
+  | "has-units"
   /** Whoever pressed does not keep the unit, or the receiver is not its owner (row ZL-5). */
   | "unit-moved";
 

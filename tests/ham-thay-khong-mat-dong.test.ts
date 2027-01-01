@@ -354,6 +354,10 @@ const CHANGED: Record<string, readonly string[]> = {
     "where a.mine and (v.assignment is not null or c.contact_types && array['Buyer', 'Tenant'])",
     "or v.assignment is not null",
   ],
+  // The same question for the card of an owner; the unit of a buyer has its own.
+  "086_gui_can_qua_zalo app.unit_card_refusal_at_grant": [
+    "cross join lateral app.unit_card_listing_refusal(p_company, p_user, p_contact, c.listing_id, c.mark) as r (why)",
+  ],
   // The same hour, or the first one once their messages are gone: the column is closed to the product.
   "085_the_goi_noi_gio_dau app.messaging_call_card": [
     "'wroteAt', (select max(e.wrote_at) from public.conversation_entries e",

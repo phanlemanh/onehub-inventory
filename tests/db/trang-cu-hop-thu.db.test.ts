@@ -10,6 +10,7 @@ vi.mock("server-only", () => ({}));
 
 import { READING_HASH } from "@/modules/messaging/reply/reading-hash";
 import type { SuggestionView } from "@/modules/messaging/reply/view";
+import { messageDigest, unitsMessage } from "@/modules/sharing";
 
 import { INBOX } from "../support/cua-ghi";
 import { startFakeClaude, type FakeClaude } from "../support/fake-claude-server";
@@ -19,6 +20,7 @@ import { claim, find, ownSide } from "./giao-goi-world";
 import { photoForm } from "./giao-cua-world";
 import { age, DAY, stranger } from "./giao-world";
 import { coded, pressOf } from "./goi-y-tra-loi-world";
+import { sendDoors } from "./gui-can-zalo-doors";
 import {
   ABLE,
   bring,
@@ -26,6 +28,7 @@ import {
   contact,
   conversationOf,
   inbox,
+  look,
   message,
   one,
   own,
@@ -33,6 +36,7 @@ import {
   recognise,
   saw,
 } from "./hop-thu-world";
+import { retype } from "./khach-world";
 import { photo } from "./the-can-anh-cua-world";
 import {
   NOBODY,
@@ -48,14 +52,17 @@ import {
 const REFUSED = { status: 409, text: '{"error":"conflict","why":"another-owner"}' };
 
 /** Where the row stands that each door is there to write: a control that changed something else proves nothing about it. */
-const WRITES: Record<string, string> = {
+const WRITES: Record<string, string | null> = {
   "POST messaging/asks/[listing]": "conversation_entries",
+  // A question asked by POST, so that what was typed never stands in an address (row ZL-8).
+  "POST messaging/buyers": null,
   "PATCH messaging/conversations/[id]": "conversation_sides",
   "POST messaging/conversations/[id]/assignment": "conversations",
   "POST messaging/conversations/[id]/contact": "contacts",
   "PATCH messaging/conversations/[id]/contact": "conversations",
   "PATCH messaging/conversations/[id]/entries/[entry]": "conversation_entries",
   "POST messaging/conversations/[id]/here": "conversation_viewers",
+  "POST messaging/conversations/[id]/listings": "conversation_cards",
   "POST messaging/conversations/[id]/messages": "conversation_entries",
   "POST messaging/conversations/[id]/notes": "conversation_entries",
   "POST messaging/conversations/[id]/reply": "owner_reply_suggestions",
@@ -126,11 +133,21 @@ async function story(n: number, pass: string | undefined) {
   const step = async (door: string, ids: Ids, sends: Sends): Promise<Json> => {
     // The service speaks up before every write, as it does all day: what it notes is not a write of the door.
     await poll(w, ABLE);
-    const done = await refusedThenDone(w, browser, { door, ids, sends }, { others, pass }, REFUSED);
+    const row = WRITES[door];
+    const done = await refusedThenDone(
+      w,
+      browser,
+      { door, ids, sends },
+      { others, pass },
+      REFUSED,
+      {
+        noRow: row === null,
+      },
+    );
     failures.push(...done.failures);
     statuses[door] = done.status;
-    if (!done.wrote.includes(`public.${WRITES[door]}`))
-      failures.push(`${door}: the control wrote no row of ${WRITES[door]}`);
+    if (row !== null && !done.wrote.includes(`public.${row}`))
+      failures.push(`${door}: the control wrote no row of ${row}`);
     return done.body;
   };
   const press = () => ({ requestId: randomUUID() });
@@ -186,6 +203,34 @@ async function story(n: number, pass: string | undefined) {
       conversationId: a.conversation,
       greeting: "Chào anh chị",
     },
+  );
+
+  // A buyer X may write to, asked for by the drawer and sent one unit in the words it showed (row ZL-8).
+  const wanted = `09000005${n}1`;
+  const buyer = await contact(w, [wanted]);
+  await retype(w, buyer, ["Buyer"]);
+  await look(w, "X", buyer, wanted, saw(`mua-${n}`, "friend"));
+  await bring(w, await message(w, `mua-${n}`, "Em có căn nào không"));
+  await w.db.owner.query(
+    `update listings set standard_status = 'Active', occupant_type = 'Vacant', legal_status = 'Sổ hồng', furnished = 'Partially'
+      where id = $1`,
+    [a.listing],
+  );
+  const asked = await step("POST messaging/buyers", {}, { contactId: buyer });
+  expect(asked["buyers"]).toMatchObject([{ contactId: buyer }]);
+  const { id: withBuyer } = await one<{ id: string }>(
+    w,
+    "select id from conversations where contact_id = $1",
+    [buyer],
+  );
+  const words = "Em gửi anh/chị căn này:";
+  const digest = await messageDigest(
+    unitsMessage(words, await sendDoors(w).shown("X", [a.listing])),
+  );
+  await step(
+    `POST ${at}/listings`,
+    { id: withBuyer },
+    { ...press(), listingIds: [a.listing], words, digest },
   );
 
   // Somebody unknown, kept as a contact and corrected.

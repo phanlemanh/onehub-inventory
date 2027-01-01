@@ -24,7 +24,8 @@ import type { ContactRow } from "@/modules/contacts/contacts";
 import type { ContactsDoor } from "@/modules/contacts/ui/contacts-door";
 import { ContactsGrid, type ContactsWords } from "@/modules/contacts/ui/contacts-grid";
 import { SessionRoles } from "@/modules/identity/ui";
-import { SentGrid, sentRows } from "@/modules/sharing/ui";
+import { SENT_COPY } from "@/modules/messaging/ui/sent/sent-copy";
+import { SentUnits } from "@/modules/messaging/ui/sent/sent-units";
 
 import { desktopBrowser, gridOf, type GridProps } from "./support/bang-hang-du-cot";
 
@@ -47,7 +48,7 @@ type Table = {
   all: string;
   onlyC: string;
   groupedBy?: string;
-  /** A column filtered by picking a value in a list, and the value of «chua» there. Sent has none: words, numbers, days. */
+  /** A column filtered by picking a value in a list, and the value of «chua» there. */
   pick?: { column: string; value: string };
   idOf: (id: Id) => string;
   /** Draws the table; the answer is how the list is read again with other marks. */
@@ -67,29 +68,14 @@ const inventory = (marks: Marks) =>
     // As in a real company: the page read again brings the rows. Nothing is saved here, so the door answers nothing.
     { live: true, door: (() => new Promise(() => {})) as unknown as GridProps["door"] },
   );
-const SENT = {
-  "ShareLink.recipientName": label("RecipientName"),
-  "ShareLink.listingCount": label("ListingCount"),
-  "ShareLink.sentAt": label("SentAt"),
-  "ShareLink.openCount": label("OpenCount"),
-  "ShareLink.interestCount": label("InterestCount"),
-  "ShareLink.lastOpenedAt": label("LastOpenedAt"),
-};
 const sent = (marks: Marks) => (
-  <SentGrid
-    title={label("ShareLink")}
-    headers={SENT}
-    state="ready"
-    emptyWhy="x"
-    unitsByLink={{}}
-    unitsHeading={label("Unit")}
-    rows={sentRows(
-      IDS.map((id, n) => ({
-        ...{ id, companyId: "c", senderKey: "s", token: id, sentAt: dayOf(n) },
-        ...{ recipientName: nameOf(id, marks), listingCount: 1, openCount: n + 1 },
-        interestCount: 0,
-      })) as unknown as Parameters<typeof sentRows>[0],
-    )}
+  <SentUnits
+    read={async () => null}
+    rows={IDS.map((id, n) => ({
+      ...{ entryId: id, conversationId: id, contactId: id, buyer: nameOf(id, marks) },
+      ...{ sentAt: dayOf(n), sender: "[Tên] A", units: n + 1 },
+      outcome: marks[id] === "da" ? "not-sent" : "delivered",
+    }))}
   />
 );
 const WORDS: ContactsWords = {
@@ -190,8 +176,8 @@ const TABLES: Record<string, Table> = {
     draw: fromPage(inventory),
   },
   Sent: {
-    ...{ name: SENT["ShareLink.recipientName"], other: SENT["ShareLink.openCount"] },
-    ...{ all: ">0", onlyC: "3" },
+    ...{ name: SENT_COPY.buyer, other: SENT_COPY.units, all: ">0", onlyC: "3" },
+    pick: { column: SENT_COPY.outcome, value: SENT_COPY.outcomes.delivered },
     idOf: (id) => id,
     draw: fromPage(sent),
   },

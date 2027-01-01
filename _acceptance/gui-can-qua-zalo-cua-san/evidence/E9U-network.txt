@@ -1,0 +1,2 @@
+fetch/XHR toi http://127.0.0.1:3470: 0; requestfailed: 0; status >= 400: 0; console error: 0
+Pham vi: playwright tu chay /inventory (BuyerAgent, ListAgent), /sent va mo mot dong o 1440 va 360 (sau khi chay chay.sh anh)

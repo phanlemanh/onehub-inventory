@@ -280,6 +280,7 @@ test("each split group says where its parts go; the proposal is answered and app
   await settledInBothSchemes(page, "after yes");
 
   await pressByKeyboard(page, new RegExp(`^${C.next}`));
+  await page.waitForTimeout(700); // longer than OWN_PRESS_MS: a press on a button that came up just now is dropped
   await pressByKeyboard(page, /^Áp \d+ dòng/);
   await expect(page.locator('[data-state="xong"]')).toBeVisible({ timeout: 180_000 });
 });

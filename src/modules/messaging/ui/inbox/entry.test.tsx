@@ -4,9 +4,12 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { LABELS } from "@/generated/labels";
+import type { Role } from "@/generated/ontology";
+import { SessionRoles } from "@/modules/identity/ui";
 
 import type { Words } from "../../conversation";
 import { CARD_WORDS, stoppedSentence } from "./card-copy";
+import { SENT_COPY } from "../sent/sent-copy";
 import { bodySentence, INBOX_COPY, notSentSentence } from "./copy";
 import { Entry } from "./entry";
 
@@ -102,6 +105,68 @@ describe("what became of a message", () => {
     expect(text).toContain("Chưa đi");
     expect(screen.queryByRole("button")).toBeNull();
     expect(text).not.toContain(INBOX_COPY.cannotResend);
+  });
+});
+
+// Row ZL-8, AC-3: the units may have changed since; the server says so at the press, and what is offered then is to compose it again.
+describe("«Gửi lại» of a message with units", () => {
+  const units = went({
+    ...{ delivery: "not-sent", why: "offline" },
+    cards: [
+      { position: 1, listingId: "u1", code: "S1.01" },
+      { position: 2, listingId: "u2", code: "S1.02" },
+    ],
+  });
+  const drawn = async (roles: Role[], moved: string[] | undefined) => {
+    const onResend = vi.fn().mockResolvedValue(moved);
+    const { container } = render(
+      <SessionRoles roles={roles}>
+        <Entry entry={units} locked={false} resent={false} own={own} onResend={onResend} />
+      </SessionRoles>,
+    );
+    return { container, onResend };
+  };
+  const button = () => screen.queryByRole("button", { name: INBOX_COPY.resend });
+
+  it("one of them is another now: says which, and offers «Soạn lại» in the button's place", async () => {
+    const { container } = await drawn(["BuyerAgent"], ["u2"]);
+    await act(async () => fireEvent.click(button()!));
+    expect(container.textContent).toContain(SENT_COPY.moved(["S1.02"]));
+    expect(button(), "the old text is offered once more").toBeNull();
+    expect(screen.getByRole("link", { name: SENT_COPY.compose })).toBeTruthy();
+  });
+
+  it("a unit that was removed has no code left: it is named by the number the buyer saw", () => {
+    const gone = went({
+      ...{ delivery: "not-sent", why: "unit-moved" },
+      cards: [
+        { position: 1, listingId: "u1", code: "S1.01", moved: "unit-changed" },
+        { position: 2, listingId: "u2", code: "", moved: "unit-not-active" },
+      ],
+    });
+    const { container } = render(
+      <SessionRoles roles={["BuyerAgent"]}>
+        <Entry entry={gone} locked={false} resent={false} own={own} onResend={vi.fn()} />
+      </SessionRoles>,
+    );
+    const said = container.textContent;
+    expect(said, "a unit is told without a name").toContain("Chưa đi: căn S1.01, số 2 vừa đổi.");
+    expect(
+      screen.getAllByRole("listitem").map((line) => line.textContent),
+      "a colon with nothing after it",
+    ).toEqual([`${LABELS.Unit.pref} 1: S1.01`, `${LABELS.Unit.pref} 2`]);
+  });
+
+  it("they are as they were: nothing is said to have changed", async () => {
+    const { container, onResend } = await drawn(["BuyerAgent"], undefined);
+    await act(async () => fireEvent.click(button()!));
+    expect(onResend).toHaveBeenCalledOnce();
+    expect(container.textContent).toContain(notSentSentence("offline"));
+  });
+
+  it("whoever may not send units is offered nothing", async () => {
+    await drawn(["CompanyAdmin"], undefined);
+    expect(button()).toBeNull();
   });
 });
 

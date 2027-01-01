@@ -250,13 +250,13 @@ test("tieu diem sau go: focus after a label is retired and the list reads again"
 
 /**
  * Hand-written from Gate 1 Hỏi-1 and the permission table (ontology/actions.yaml): every role opens Hôm nay and Bảng
- * hàng, then the account. The company's admin screens and the import screen stay in the sheet. Row 16a (Hỏi-3): Đã gửi
- * left the menu for every role until row ZL-8 brings sends back; its address still opens. Hộp thư: every role.
+ * hàng, then the account. The company's admin screens and the import screen stay in the sheet. Hộp thư: every role
+ * (ket-ban-va-nhan-tin-khach AC-1). Đã gửi: who sends units to a buyer (gui-can-qua-zalo-cua-san AC-7).
  */
 const BAR_OF: Record<Role, string[]> = {
   ListAgent: ["Hôm nay", "Bảng hàng", "Hộp thư", LOGIN_COPY.account],
-  BuyerAgent: ["Hôm nay", "Bảng hàng", "Hộp thư", LOGIN_COPY.account],
-  TeamLead: ["Hôm nay", "Bảng hàng", "Hộp thư", LOGIN_COPY.account],
+  BuyerAgent: ["Hôm nay", "Bảng hàng", "Hộp thư", "Đã gửi", LOGIN_COPY.account],
+  TeamLead: ["Hôm nay", "Bảng hàng", "Hộp thư", "Đã gửi", LOGIN_COPY.account],
   CompanyAdmin: ["Hôm nay", "Bảng hàng", "Hộp thư", LOGIN_COPY.account],
 };
 

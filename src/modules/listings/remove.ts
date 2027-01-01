@@ -9,11 +9,12 @@ import type { ActionName } from "@/modules/identity";
 import type { DbClient, DbPool, DoorError, OpenedDoor } from "@/modules/identity/server";
 
 export type RemoveRefusal = "not-found" | "conflict" | "forbidden" | "blocked";
-export type RemoveBlock = "closed" | "shared";
+/** `sent`: in a message to a buyer that is going, went or may have gone (row ZL-8, migration 086). */
+export type RemoveBlock = "closed" | "shared" | "sent";
 export type RemoveResult = { ok: true } | { ok: false; code: RemoveRefusal; reason?: RemoveBlock };
 
 const REFUSALS: readonly string[] = ["not-found", "conflict", "forbidden", "blocked"];
-const BLOCKS: readonly string[] = ["closed", "shared"];
+const BLOCKS: readonly string[] = ["closed", "shared", "sent"];
 
 /** Removes one listing through app.remove_listing; answers its code, with the reason of a refusal. */
 export async function removeListing(

@@ -30,6 +30,20 @@ rules:
 not_set:
   system: [id, companyId, entryId, photoId, addedBy, addedAt]
 
+vong_doi:
+  them: { co: addPhotoFromConversation }
+  xem: { co: viewConversations }
+  sua:
+    {
+      khong: "Dấu «đã đưa» ghi một việc đã xảy ra, không sửa; ảnh sửa ở hồ sơ căn.",
+      duyet: "the-can-va-anh-chu-gui#d-20261229T235238Z-135",
+    }
+  go:
+    {
+      khong: "Dấu «đã đưa» không xoá lẻ, nó mất cùng dòng tin; ảnh gỡ ở hồ sơ căn.",
+      duyet: "the-can-va-anh-chu-gui#d-20261229T235238Z-135",
+    }
+
 code:
   model: src/modules/messaging/
   tests: tests/db/the-can-anh-anh.db.test.ts

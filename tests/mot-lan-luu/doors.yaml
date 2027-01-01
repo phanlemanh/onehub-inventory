@@ -506,3 +506,17 @@
   times: 1
   kind: another-way
   why: "one line a task: on conflict"
+- at: "src/modules/messaging/send-units.ts"
+  table: conversation_cards
+  times: 1
+  caller: src/modules/messaging/send-units-http.ts
+  calls: 1
+  kind: press-key
+  why: "requestId of the message the units stand in: a second press is answered with the first"
+- at: "src/modules/messaging/send-units.ts"
+  table: conversation_cards
+  times: 1
+  caller: src/modules/messaging/ui/send/lane.tsx
+  calls: 1
+  kind: press-key
+  why: "the page's own sendUnits, which asks the door above with the requestId of the press"
