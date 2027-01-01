@@ -11,6 +11,7 @@ import Page from "../src/app/(app)/inventory/page";
 import * as P from "./support/inventory-page";
 
 vi.mock("server-only", () => ({}));
+vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: () => {}, refresh: P.refreshPage, replace: () => {} }),
   usePathname: () => "/inventory",

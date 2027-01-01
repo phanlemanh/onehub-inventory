@@ -294,6 +294,11 @@ const PLACE_KEEPS: NavLink["keepAddress"] = {
   except: [GEO_PARAM, SEARCH_PARAM.building, SEARCH_PARAM.subdivision, SAVED_VIEW_PARAM],
 };
 
+/** Whether the link of the place on show has the very address on show: following it then brings nothing new. */
+export const placeLinkStays = (shown: URLSearchParams): boolean =>
+  shown.getAll(GEO_PARAM).length === 1 &&
+  PLACE_KEEPS!.except.every((word) => word === GEO_PARAM || !shown.has(word));
+
 const linkOf = (n: GeoNode): NavLink => ({
   href: geoHref(n.key),
   title: n.name,
