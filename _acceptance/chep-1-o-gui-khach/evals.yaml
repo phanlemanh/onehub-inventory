@@ -15,6 +15,26 @@ evals:
     paths: ["src/modules/sharing/**", "src/modules/listings/**", "src/modules/imports/**", "src/modules/company-config/**", "tests/db/chep-1.db.test.ts", "tests/db/bang-quyen-world.ts", "_acceptance/chep-1-o-gui-khach/rang/**"]
     expected: "exit 0; trên Postgres của dãy, qua cửa thật dưới vai không sở hữu bảng: 0900 000 012 vào ô Toà, tên dự án, diện tích, phòng ngủ bằng thêm căn, sửa căn, gán dự án cho căn chờ khớp và nạp tệp. Mỗi ca: «Chép cho khách» và thẻ căn không có số và không có chữ còn lại của ô, vẫn có dòng giá; tên ô bị bỏ đúng một; giá trị lưu còn nguyên như đã gõ. Đối chứng: căn có ô sạch trong cùng sàn, cùng tệp vẫn ra đủ. Chiều đỏ: bỏ chặn từng ô Toà, dự án, diện tích → 'a way to reach a person went out in the copy: <ô>'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2
+    criterion: AC-2
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/chep-1-o-gui-khach/rang/chay.sh E1
+    chay_rieng: true
+    long_running: 20
+    paths: ["src/modules/sharing/**", "src/modules/listings/**", "src/modules/imports/**", "src/modules/company-config/**", "tests/db/chep-1.db.test.ts", "tests/db/bang-quyen-world.ts", "_acceptance/chep-1-o-gui-khach/rang/**"]
+    expected: "exit 0; cùng lệnh với E1, đọc phần tên dự án: 0900 000 012 vào tên dự án bằng thêm căn, sửa căn, gán dự án cho căn chờ khớp và nạp tệp → chữ cho khách không có số, không có chữ còn lại của tên, vẫn có dòng giá; giá trị lưu còn nguyên. Chiều đỏ: bỏ chặn ô dự án → 'a way to reach a person went out in the copy: project'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E7
+    criterion: AC-3
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/chep-1-o-gui-khach/rang/chay.sh E1
+    chay_rieng: true
+    long_running: 20
+    paths: ["src/modules/sharing/**", "src/modules/listings/**", "src/modules/imports/**", "src/modules/company-config/**", "tests/db/chep-1.db.test.ts", "tests/db/bang-quyen-world.ts", "_acceptance/chep-1-o-gui-khach/rang/**"]
+    expected: "exit 0; cùng lệnh với E1, đọc phần con số: 0900000012 vào diện tích và phòng ngủ, lưu trên Postgres → con số không ra chữ cho khách, giá vẫn ra. Chiều đỏ: bỏ chặn diện tích → 'a way to reach a person went out in the copy: livingArea'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E3
     criterion: AC-3
     covers: [AC-1, AC-2, AC-3, AC-7, AC-8, AC-9]
@@ -66,4 +86,14 @@ evals:
     long_running: 20
     paths: ["src/modules/sharing/**", "src/modules/messaging/**", "src/modules/listings/**", "db/migrations/**", "tests/db/chep-1-gui.db.test.ts", "tests/db/gui-can-zalo-doors.ts", "tests/db/gui-can-zalo-world.ts", "tests/db/the-can-anh-cua-world.ts", "tests/db/the-can-anh-world.ts", "_acceptance/chep-1-o-gui-khach/rang/**"]
     expected: "exit 0; trên Postgres của dãy, qua cửa thật: ô Toà của tin nhiều căn, hay diện tích của thẻ căn, đổi thành có số sau khi người gửi xem; chữ cũ còn số; «Gửi lại» của tin cũ hay thẻ cũ → 409, không lưu gì, không gửi gì; câu trả lời của lần bấm đầu và của tin nhiều căn có chữ mới và tên ô, không có chữ của ô; «Gửi lại» một thẻ cũ thì chỉ bảo kèm lại căn; bấm với chữ mới thì đi, tin lưu không có số. Bốn phép phá, mỗi phép đỏ đúng thông điệp"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E9
+    criterion: AC-5
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/chep-1-o-gui-khach/rang/chay.sh E10
+    chay_rieng: true
+    long_running: 20
+    paths: ["src/modules/sharing/**", "src/modules/messaging/**", "src/modules/listings/**", "db/migrations/**", "tests/db/chep-1-gui.db.test.ts", "tests/db/gui-can-zalo-doors.ts", "tests/db/gui-can-zalo-world.ts", "tests/db/the-can-anh-cua-world.ts", "tests/db/the-can-anh-world.ts", "_acceptance/chep-1-o-gui-khach/rang/**"]
+    expected: "exit 0; cùng lệnh với E10, đọc phần dữ liệu trang nhận: câu trả lời của tin nhiều căn và của thẻ căn chỉ có tên ô bị bỏ, không có chữ hay số của ô"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
