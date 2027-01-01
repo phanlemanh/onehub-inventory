@@ -22,6 +22,7 @@ import { withRouter } from "../support/browser-moves";
 import * as P from "../support/inventory-page";
 
 vi.mock("server-only", () => ({}));
+vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 const site = vi.hoisted(() => ({ push: (_: string) => {} }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: (to: string) => site.push(to), refresh: () => {}, replace: () => {} }),

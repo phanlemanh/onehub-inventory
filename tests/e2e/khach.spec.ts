@@ -12,7 +12,7 @@ import { LABELS } from "../../src/generated/labels";
 import { pictured, TAKES_PICTURES } from "./chup-man";
 import { dungYen } from "./dung-yen";
 import { doors, pressed, said, type Said } from "./hop-thu-du-lieu";
-import { BUYER_STATES, openBuyer, type BuyerScreen } from "./khach-trang-thai";
+import { BUYER_STATES, invitedDay, openBuyer, type BuyerScreen } from "./khach-trang-thai";
 import { regionReady } from "./phone-list";
 import { chupAnh, pageReady, suaTrang } from "./sua-trang";
 import { LOW, rollToSend } from "./the-can-anh-man-thap";
@@ -105,6 +105,21 @@ test("every state says its words, stands still and keeps the box whole", async (
       await pictured(page, `${state.row} ${name}`);
     });
 });
+
+/** The last minute of 2026 in Vietnam and the first one of 2027: these states say the same day in other words on each side. */
+const NEW_YEAR = [
+  { now: "2026-12-31T23:59:00+07:00", day: "24/12" },
+  { now: "2027-01-01T00:01:00+07:00", day: "24/12/2026" },
+];
+for (const { now, day } of NEW_YEAR)
+  test(`the day of an invitation, read at ${now.slice(0, 16)}`, async ({ page }, info) => {
+    test.skip(info.project.name !== "1440", "a sentence does not turn with the size");
+    expect(invitedDay(new Date(now)), "what the states above wait for").toBe(day);
+    await page.clock.setFixedTime(now);
+    const said = [`Đã mời kết bạn ${day} · [Tên] K`, `Đã mời kết bạn ${day}\n`];
+    for (const [i, name] of ["invited", "invited by somebody else"].entries())
+      await reach(page, name, { ...BUYER_STATES[name]!, says: [said[i]!] });
+  });
 
 test("a dimmed button is seen: any other one, and the record's own way on away from the ends of the list", async ({
   page,
