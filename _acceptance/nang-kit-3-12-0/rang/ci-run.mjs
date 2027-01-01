@@ -5,7 +5,7 @@ import { execFileSync } from "node:child_process";
 import { Blocked, cli, git, isMain, repoRoot, saveRun, short } from "./kit.mjs";
 import { NEW_KIT } from "./matrix.mjs";
 
-const FIELDS = "databaseId,workflowName,headSha,status,event,createdAt";
+const FIELDS = "databaseId,workflowName,headSha,status,conclusion,event,createdAt";
 
 export function gh(args, cwd = repoRoot()) {
   try {

@@ -381,19 +381,27 @@ describe("both ways", { concurrency: 3 }, () => {
     e6("no-dot", async () => ({ dots: await keys.readDots(tempDir("empty"), ...kits()) }), "keys: no dot package under docs/plan, want at least 1");
 
     // ---- E10 ----
-    // The list and the log GitHub gives for the commit of main this branch leaves from.
-    const mainRuns = once(() => ciRun.listRuns(BASE));
-    const mainLog = once(() => ciRun.readLog(ciRun.pickRun(mainRuns(), BASE).run.databaseId));
+    // The list and the log GitHub gives for the nearest commit of main, from where this branch leaves it, whose CI run has
+    // ended and was not cancelled: the run on main takes hours, and these breaks need a real run, not the newest one.
+    const mainRun = once(() => {
+      for (const sha of gitList(ROOT, "rev-list", "--first-parent", "-n", "20", BASE)) {
+        const runs = ciRun.listRuns(sha).filter((r) => r.conclusion !== "cancelled");
+        const { run } = ciRun.pickRun(runs, sha);
+        if (run) return { sha, runs, run };
+      }
+      assert.fail("fixture: none of the last 20 commits of main has a finished CI run");
+    });
+    const mainLog = once(() => ciRun.readLog(mainRun().run.databaseId));
     const movedLog = once(() => mainLog().replace(/^(gate\t[^\n]*\sKIT_TAG:\s*)v3\.10\.0\s*$/gm, `$1${NEW_KIT.tag}`));
     kase("ci-run", "in-progress", () => {
-      const { run } = ciRun.pickRun(mainRuns(), BASE);
-      assert.ok(run, "fixture: main has no finished CI run at the merge-base");
-      red(ciRun.pickRun([{ ...run, status: "in_progress" }], BASE), `ci-run: CI run ${run.databaseId} on ${short(BASE)} not finished (in_progress)`, 2);
+      const { sha, runs, run } = mainRun();
+      assert.equal(ciRun.pickRun(runs, sha).run, run);
+      red(ciRun.pickRun([{ ...run, status: "in_progress" }], sha), `ci-run: CI run ${run.databaseId} on ${short(sha)} not finished (in_progress)`, 2);
     });
     kase("ci-run", "other-workflow", () => {
-      const { run } = ciRun.pickRun(mainRuns(), BASE);
-      assert.ok(run, "fixture: main has no finished CI run at the merge-base");
-      red(ciRun.pickRun([{ ...run, workflowName: "Deploy" }], BASE), `ci-run: no CI run on ${short(BASE)}`, 2);
+      const { sha, runs, run } = mainRun();
+      assert.equal(ciRun.pickRun(runs, sha).run, run);
+      red(ciRun.pickRun([{ ...run, workflowName: "Deploy" }], sha), `ci-run: no CI run on ${short(sha)}`, 2);
     });
     kase("ci-run", "old-kit", () => {
       green(ciRun.judge(movedLog()));
