@@ -40,6 +40,9 @@ import Page from "@/app/(app)/inventory/page";
 import * as P from "../support/inventory-page";
 import { asAtFirst, inventory } from "./inventory-server";
 
+// The inventory page reads the words its proxy held back (row BL-1); no request is there in a test.
+vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+
 // ---- The server --------------------------------------------------------------------------------------------------
 
 /** What an answer to a write is: a status with a body, or the line cut. */

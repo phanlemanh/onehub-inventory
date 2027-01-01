@@ -189,5 +189,9 @@ trong bản nháp, không theo việc đã từng gõ: xoá hết thì đóng ng
 (mã, hay dự án, toà, số căn), có thứ khác thì hỏi trước. Luật ở `src/modules/listings/ui/record-parts/draft-rules.ts`: thêm một ô vào
 bản nháp thì phải khai ô ấy là tên căn, là chữ người gõ hay là của màn, không khai thì mã không biên dịch được.
 
+Hàng BL-1, 27/12/2026 (`_acceptance/bam-quay-lai-giu-bo-loc/`): Bảng hàng mở bằng bộ lọc của địa chỉ đang hiện
+(`src/modules/listings/ui/addressed-grid.tsx`), nên bấm quay lại thì danh sách, nút lọc và địa chỉ khớp nhau. Sang địa chỉ khác của Bảng
+hàng mà lưới không tự ghi thì lưới mở lại (`src/modules/listings/ui/grid-visit.tsx`); đang gõ dở trong hồ sơ thì hỏi trước.
+
 Hàng `gia-chua-ro-don-vi`, 27/12/2026 (`_acceptance/gia-chua-ro-don-vi/`): giá có hai cách hiểu không được lưu từ ô nào; hồ sơ căn
 nói máy hiểu giá là bao nhiêu và hỏi lại khi lệch quá 20%.

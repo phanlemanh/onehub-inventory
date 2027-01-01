@@ -138,6 +138,15 @@ const NO_LONGER = "Bạn không còn xem được cuộc trò chuyện này.";
 const MERGED = { at: "2026-12-24T03:00:00.000Z", by: "[Tên] T" };
 const MERGE_SAYS = "Gộp từ hai liên hệ ngày 24/12, [Tên] T gộp.";
 const CALL_FIRST = "Chưa chắc là khách của bạn thì gọi trước.";
+/** The day the invitations below went out, 10:00 in Vietnam. */
+const INVITED_AT = "2026-12-24T03:00:00.000Z";
+const vietnamYear = new Intl.DateTimeFormat("en", {
+  timeZone: "Asia/Ho_Chi_Minh",
+  year: "numeric",
+});
+/** That day as the screen has to say it: with its year once the year is over. Worked out here, never by the screen's own rule. */
+export const invitedDay = (now: Date) =>
+  vietnamYear.format(now) === "2026" ? "24/12" : "24/12/2026";
 
 export const BUYER_STATES: Record<string, BuyerScreen> = {
   loading: {
@@ -408,13 +417,13 @@ export const BUYER_STATES: Record<string, BuyerScreen> = {
     change: silent(
       {
         invitation: {
-          ...{ state: "asked", at: "2026-12-24T03:00:00.000Z", by: "[Tên] K", mine: true },
+          ...{ state: "asked", at: INVITED_AT, by: "[Tên] K", mine: true },
           ...{ held: true, lookedSince: false },
         },
       },
       { block: "never-wrote" },
     ),
-    says: ["Đã mời kết bạn 24/12 · [Tên] K", "Khách đồng ý thì nhắn được."],
+    says: [`Đã mời kết bạn ${invitedDay(new Date())} · [Tên] K`, "Khách đồng ý thì nhắn được."],
   },
   "invited by somebody else": {
     row: "ST-inbox-khach-da-moi",
@@ -423,13 +432,13 @@ export const BUYER_STATES: Record<string, BuyerScreen> = {
     change: silent(
       {
         invitation: {
-          ...{ state: "asked", at: "2026-12-24T03:00:00.000Z", mine: false },
+          ...{ state: "asked", at: INVITED_AT, mine: false },
           ...{ held: true, lookedSince: false },
         },
       },
       { block: "never-wrote" },
     ),
-    says: ["Đã mời kết bạn 24/12", "Khách đồng ý thì nhắn được."],
+    says: [`Đã mời kết bạn ${invitedDay(new Date())}\n`, "Khách đồng ý thì nhắn được."],
   },
   "no-invitations-left": {
     row: "ST-khach-het-moi",

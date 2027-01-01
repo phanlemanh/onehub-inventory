@@ -315,8 +315,51 @@ export const REASONS: readonly {
   {
     check: "openers",
     file: "src/modules/listings/ui/use-filter-address.ts",
-    what: 'window.history.replaceState(null, "", url)',
+    what: 'window.history.replaceState(page?.state() ?? null, "", url)',
     why: "writes the filters only; the open record stays",
+  },
+  {
+    check: "openers",
+    file: "src/modules/listings/ui/grid-visit.tsx",
+    what: 'window.history.replaceState(state, "", url)',
+    why: "puts back the address of the grid that stays while the question is asked, and the one chosen once it is let go",
+    proof: [
+      [
+        "tests/bam-quay-lai/visit.test.tsx",
+        "asks, the grid and the whole address kept until the answer",
+      ],
+      ["tests/bam-quay-lai/visit.test.tsx", "let go: the grid of the address"],
+    ],
+  },
+  {
+    check: "openers",
+    file: "src/modules/listings/ui/grid-visit.tsx",
+    what: "window.history.go(back)",
+    why: "takes the person back to the step on show while a cell of the list still asks; the open unit is that step's own, so none is replaced",
+    proof: [
+      [
+        "tests/bam-quay-lai/page.test.tsx",
+        "Back while a cell still asks: the list waits, and the step come to keeps its filter",
+      ],
+    ],
+  },
+  {
+    check: "openers",
+    file: "src/modules/listings/ui/grid-visit.tsx",
+    what: 'history.replaceState(seen.state, "")',
+    why: "gives a step made by a link inside the page the state of the step it left; the address is the same",
+  },
+  {
+    check: "openers",
+    file: "src/modules/listings/ui/grid-visit.tsx",
+    what: 'window.history.replaceState({ ...window.history.state, [STRETCH]: name }, "")',
+    why: "writes the grid's mark on the step the person is at; the address is the same",
+  },
+  {
+    check: "openers",
+    file: "src/modules/listings/ui/addressed-grid.tsx",
+    what: 'window.history.pushState(null, "", `${window.location.pathname}${opened.step}`)',
+    why: "the open entry of the second column pressed again: its list opens afresh as before this row, which asks nothing there; the address goes on with the same unit",
   },
   {
     check: "openers",
