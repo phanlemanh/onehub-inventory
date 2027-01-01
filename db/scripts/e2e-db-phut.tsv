@@ -1,14 +1,16 @@
-# Seconds each signed-in browser test file takes at 1440, for the four parts ci-db.sh makes of that size.
+# Seconds each signed-in browser test file takes at 1440, for the parts ci-db.sh makes of that size.
 # Measured on GitHub on main: runs 52776914446, 52849972195 and 52892927294 (attempt 1). Per test the fastest of the three
 # readings, so that neither a slow machine nor a browser grown heavy counts against a file; pauses between tests added.
 # An ordinary machine takes about a tenth longer. Only the balance rests on this table: a file without a line counts as
 # 180 seconds, a line without a file counts for nothing, and every file runs in exactly one part whatever the numbers say.
+# bam-quay-lai.spec.ts came later: the larger of two readings, 997 (run 53067016226) and 1069 (run 53066516979).
 # file<TAB>seconds
 tests/e2e-db/anh-can-quyen.spec.ts	32
 tests/e2e-db/anh-can.spec.ts	85
 tests/e2e-db/ap-0312.spec.ts	26
 tests/e2e-db/app-shell-doi-san.spec.ts	12
 tests/e2e-db/app-shell-verve.spec.ts	14
+tests/e2e-db/bam-quay-lai.spec.ts	1069
 tests/e2e-db/bang-hang-cot-trai-gap.spec.ts	96
 tests/e2e-db/bang-hang-du-cot.spec.ts	133
 tests/e2e-db/bang-hang-loc-nguoi-giu.spec.ts	78
