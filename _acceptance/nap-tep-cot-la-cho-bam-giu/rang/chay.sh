@@ -16,7 +16,8 @@ postgres() { # lane, port
   make db-up
 }
 vt() { npx vitest run --coverage.enabled=false "$@"; }
-trang() { npx playwright test -c playwright.db.config.ts tests/e2e-db/nap-tep-cot-la.spec.ts --project=1024 --project=1440 --retries=0 --reporter=list "$@"; }
+# No --reporter here: on the command line it takes the place of the config's own list, and the hydration guard is in it.
+trang() { npx playwright test -c playwright.db.config.ts tests/e2e-db/nap-tep-cot-la.spec.ts --project=1024 --project=1440 --retries=0 "$@"; }
 
 case "${1:-}" in
   luat) vt tests/nap-tep-cot-la.test.ts tests/nap-tep-cot-la-so-main.test.ts tests/nap-tep-cot-la-kieu-main.test.ts ;;
