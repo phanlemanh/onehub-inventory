@@ -143,8 +143,9 @@ test("every state says its words and fits its screen; a sentence taken out is na
  * How wide each column of the list stands on the sample company, in px and by the width of the screen; «#» is the row number. The older
  * check compares the list with the one of main (bang-hang-keo-gian-cot AC-7), and main had other columns here.
  *
- * Each system keeps its own numbers: the small Chromium of Linux gives every glyph a whole number of pixels, so a column asks for more
- * room there, and where the list fills its frame «Khách» gives that room up. The numbers of Linux are the ones CI printed in run
+ * Each system keeps its own numbers. Columns are counted in digits, and the small Chromium of Linux, the one CI runs, gives a digit a
+ * whole number of pixels: 11 and not 10.2 at 1440, so six columns take 67 px more and «Khách» gives them up. The full Chromium of Linux
+ * draws the numbers of the Mac. The numbers of Linux are the ones CI printed in run
  * 53164361042, on 271dc09cc.
  */
 type Widths = Record<string, Record<string, number>>;
@@ -303,11 +304,14 @@ const axe = async (page: Page) => {
     .analyze();
   return violations.flatMap((v) => v.nodes.map((n) => `${v.id} ${n.target.join(" ")}`));
 };
-/** The states in three parts, each on a clock of its own: read one after another they took more than five minutes on CI at 1024. */
-const PARTS = [0, 1, 2].map((part) => Object.entries(STATES).filter((_, n) => n % 3 === part));
+/**
+ * The states in four parts, each on a clock of its own. Beside the open grid one reading of axe costs four times what it costs on a
+ * phone: all the states one after another need more than eight minutes on CI at 1024 and 1440.
+ */
+const PARTS = [0, 1, 2, 3].map((part) => Object.entries(STATES).filter((_, n) => n % 4 === part));
 for (const colorScheme of ["light", "dark"] as const)
   for (const [part, states] of PARTS.entries())
-    test(`axe, ${colorScheme} (${part + 1}/3)`, async ({ page }) => {
+    test(`axe, ${colorScheme} (${part + 1}/4)`, async ({ page }) => {
       test.setTimeout(300_000);
       await page.emulateMedia({ colorScheme });
       for (const [name, state] of states) {
