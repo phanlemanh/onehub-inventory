@@ -5,9 +5,9 @@ slug: cach-ly-chia-ba
 owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [tests]
-status: verified
-approved_by:
-approved_at:
+status: signed-off
+approved_by: Phan Le Manh
+approved_at: 2027-01-01
 veto_state: mo
 veto_opened_at: 2026-12-31T16:41:54Z
 ---
@@ -75,3 +75,12 @@ Kê tay (dòng `descope` trong sổ): một ca cũ thành ba ca. Câu kiểm và
 - Ngoài-6 (máy định tuyến 2026-12-31, đề xuất S4 known-limits): Bản tách hiện nay đúng, nhưng phép kiểm không phát hiện nếu hai lượt chạy lại bị dồn vào một ca, khi đó bài kiểm có thể đỏ oan trở lại. — `_acceptance/cach-ly-chia-ba/rang/khong-bot.mjs`
 - Ngoài-7 (máy định tuyến 2026-12-31, đề xuất S4 known-limits): Phép kiểm có thể vẫn báo đạt dù ai đó làm một câu kiểm cách ly không còn chạy trên máy chung, hoặc cho các ca chạy song song. — `_acceptance/cach-ly-chia-ba/rang/khong-bot.mjs`
 - Ngoài-8 (máy định tuyến 2026-12-31, đề xuất S4 known-limits): Với trạng thái «người khác đã mời kết bạn», chưa có lần nào cho thấy bài kiểm thật sự bắt được chữ ngày sai; mới chứng minh cho trạng thái kia. — `_acceptance/cach-ly-chia-ba/rang/nam-moi.mjs`
+- Known limits — chọn ở Cổng Bằng chứng 2027-01-01:
+  - Ngoài-1: phần nền của bài kiểm cách ly đổi thì kết quả đạt cũ không tự hết hiệu lực.
+  - Ngoài-2: cách viết ngày hay múi giờ đổi thì kết quả đạt cũ của bài hộp thư khách không tự hết hiệu lực.
+  - Ngoài-3: một PR chứa hai việc khác nhau; phần ngày sang năm 2027 nằm ở commit riêng.
+  - Ngoài-4: phép kiểm «không đổi thêm gì» không thấy commit không chạm hồ sơ; phải xem danh sách tệp của cả nhánh.
+  - Ngoài-5: trần thật của mỗi ca là 280 giây, dư khoảng 2,9 lần so với lượt xanh trên GitHub, không phải năm lần.
+  - Ngoài-6: phép kiểm không báo nếu hai lượt chạy lại bị dồn vào một ca.
+  - Ngoài-7: phép kiểm có thể không báo khi một câu kiểm bị tắt trên máy chung, hoặc các ca chạy song song.
+  - Ngoài-8: chưa chứng minh bài bắt được chữ ngày sai ở trạng thái «người khác đã mời kết bạn».
