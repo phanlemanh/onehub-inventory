@@ -319,14 +319,20 @@ test("AC-8 · room again: the focus on the type's chip goes back to the tabs, an
   const chipButton = page.locator(`[data-chip-field="${TYPE_FIELD}"] button`).first();
   const back = async () =>
     (await focusedOn(page)) === `tab ${HOUSE}` ? [] : ["focus was lost when the room came back"];
-  await openAt(page, path, 1024);
+  // A record opened by its address takes the focus to its title once, after the rows are shown: a focus this test puts
+  // elsewhere before that is taken away on a slow machine.
+  const openWithRecord = async () => {
+    await openAt(page, path, 1024);
+    await expect(page.locator('[data-slot="record-panel-header"] h2')).toBeFocused();
+  };
+  await openWithRecord();
   await expect(typeScope(page)).toHaveCount(0);
   await chipButton.focus();
   await page.setViewportSize({ width: 1440, height: 900 });
   await expect(typeTab(page, HOUSE)).toBeVisible();
   await expect.poll(back).toEqual([]);
   // The keyboard elsewhere is left where it is.
-  await openAt(page, path, 1024);
+  await openWithRecord();
   await page.locator('[data-slot="status-menu"]').filter({ visible: true }).focus();
   await page.setViewportSize({ width: 1440, height: 900 });
   await expect(typeTab(page, HOUSE)).toBeVisible();
