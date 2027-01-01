@@ -170,3 +170,38 @@ Người đọc thứ tám đọc nốt hai chỗ vừa chữa (băm `2217732606
 `make check` lúc 07:52 đỏ `tests/mot-lan-luu/doors.test.ts`: phần ghi mẫu gọi lệnh ghi ở hai chỗ, sổ của bài khai một. Nay một chỗ gọi; bài và sổ giữ nguyên.
 
 Đo lại sau khi gỡ (băm `acad6cb8ba315e87`): 60 lượt nạp giống bảng trên từng dòng. Tên nằm trong ghi chú của tin không có trong chữ «Chép cho khách» và thẻ căn Zalo, đo trên tám tin.
+
+## Lượt thử trên trình duyệt trước vòng ba
+
+Commit `b8bf4a8c8`, Mini M6, ngày 1/1/2027. Ca «cot la (4)» đỏ ở cả hai khổ với câu «a long choice runs out of the page»: nút của một
+lựa chọn 311 chữ rộng tới 2300 điểm. Trước hàng này cửa từ chối lựa chọn dài, nên chỗ tràn chưa từng lộ.
+
+Viết thêm ca «cot la (5)» quét mọi bước của màn nạp với tên cột 200 chữ và lựa chọn 2.000 chữ không dấu cách. Chạy trước khi sửa, ca đỏ
+ở ba chỗ nữa, khổ 1024 và 1440:
+
+| Chỗ | Mép phải của chữ ở khổ 1024 | Nay |
+|---|---|---|
+| Nút trả lời ở bước Giá trị | 2300 (ca 4) | xuống dòng trong nút |
+| Nút «hỏi lại» của cột đã bỏ | 1701 | xuống dòng trong nút |
+| Câu nêu tên cột còn chờ, khi bấm Áp | 2027 | xuống dòng |
+| Khung của câu hỏi về một ô lạ | 10595 | xuống dòng |
+
+Dòng của cột chờ, ô mẫu, bảng xem trước và trang kết quả không tràn. Sửa ở ba tệp `value-questions.tsx`, `column-mapping.tsx`,
+`import-wizard.tsx`, chỉ đổi lớp trình bày; câu đo của ca 4 giữ nguyên. Dưới 768 màn chỉ hiện câu mời mở trên máy tính.
+
+196 tệp `tests/db` đã xanh trọn trên `b8bf4a8c8` và không chạy lại: từ đó mã sản phẩm chỉ đổi lớp trình bày ở ba tệp trên.
+
+Phép phá «a field name is cut inside an emoji» không đỏ khi chỉ tắt lớp cắt tên, vì cửa vào cũng bỏ nửa ký tự. Nay phép ấy tắt cả hai lớp và
+đỏ đúng câu đã ghim. Số phép không đổi: 51 và 19.
+
+Mỗi bản phá Postgres nay chỉ chạy ca canh nó. Lượt 10:30 ngày 1/1: 17 trên 19 bản đỏ đúng câu; hai bản còn lại do chọn nhầm ca canh, đổi
+bộ lọc rồi chạy riêng thì đỏ đúng câu. Cả 19 bản mất khoảng 6 phút. Lượt chưa phá vẫn chạy trọn ba tệp bài ở phép `may-chu`.
+
+Ô sửa ở Bảng hàng, đo một lần ngoài bộ bài, bề rộng của danh sách lựa chọn (điểm), như nhau ở 1024 và 1440:
+
+| Lựa chọn dài nhất | Bề rộng | Ra ngoài màn |
+|---|---|---|
+| 3 chữ | 143 | không |
+| 41 chữ | 297 | không |
+| 311 chữ | 1.929 | có, mép trái ở -946 và -530 |
+| 2.000 chữ | 15.648 | có |

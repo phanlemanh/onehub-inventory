@@ -7,6 +7,8 @@
 //   cot la (3) — a file of headers the company imported before: the price column taken out and dropped writes no price.
 //   cot la (4) — a column of choices of 300 letters: it reads on the column step, is kept, and answers a strange cell of the
 //                next file with one of its choices (AC-2).
+//   cot la (5) — a header of 200 letters and choices of 2,000, none with a space: no step of the screen puts the words of the
+//                file out of the page; on a phone only the line that sends the person to a computer shows (AC-2).
 //   anh cot la — the pictures of the ui-check, only when COT_LA_ANH is set (rang/chay.sh anh); a grading run takes none.
 //   DB_LANE=cotla DB_PORT=5797 npx playwright test -c playwright.db.config.ts tests/e2e-db/nap-tep-cot-la.spec.ts
 import { mkdirSync } from "node:fs";
@@ -406,6 +408,109 @@ test("cot la (4): a column of long choices reads, is kept, and answers a strange
   // Six cells of the first file, two answered and four read in the second.
   const count = (text: string) => written.filter((r) => r.said === text).length;
   expect([written.length, count(long[0]!), count(long[1]!)]).toEqual([12, 7, 5]);
+});
+
+/** The texts on the screen that start in the page and end out of it, or are cut with nothing said: no «…», no scrolling. */
+const outOfPage = (page: Page) =>
+  page.evaluate(() => {
+    const said: string[] = [];
+    const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+      const own = n.parentElement!;
+      if (!n.textContent!.trim() || own.closest("nextjs-portal, script, style, .sr-only")) continue;
+      const range = document.createRange();
+      range.selectNodeContents(n);
+      const words = range.getBoundingClientRect();
+      if (words.width === 0 || words.height === 0) continue;
+      let limit = window.innerWidth;
+      let isReadable = false;
+      for (let e: HTMLElement | null = own; e; e = e.parentElement) {
+        const { overflowX, textOverflow } = getComputedStyle(e);
+        if (overflowX === "visible") continue;
+        // «…» says there is more, and a region that scrolls shows it.
+        if (textOverflow === "ellipsis" || overflowX === "auto" || overflowX === "scroll")
+          isReadable = true;
+        limit = Math.min(limit, e.getBoundingClientRect().right);
+        break;
+      }
+      if (!isReadable && words.right > limit + 1)
+        said.push(
+          `${own.tagName} ${Math.round(words.right)} > ${Math.round(limit)}: ${n.textContent!.trim().slice(0, 40)}`,
+        );
+    }
+    const wide = document.documentElement.scrollWidth - window.innerWidth;
+    return wide > 0 ? [...said, `the page scrolls sideways by ${wide}`] : said;
+  });
+
+test("cot la (5): a header of 200 letters and choices of 2,000 with no space stay in the page on every step", async ({
+  page,
+}) => {
+  const own = page.viewportSize()!;
+  computer();
+  await makeWorld();
+  await freshCompany();
+  const codes = await catalogCodes(ROWS * 2);
+  const HEADER = `Ghi${"chép".repeat(49)}x`;
+  const DROPPED = `Bỏ${"cột".repeat(66)}`;
+  const long = ["thô".repeat(666), "đủ".repeat(1000)];
+  const cells = {
+    ...CELLS,
+    [HEADER]: (k: number) => `${"lời".repeat(160)}${k}`,
+    [DROPPED]: (k: number) => `${"nháp".repeat(120)}${k}`,
+    "Bàn giao": (k: number) => long[k % 2]!,
+  };
+  const headers = [HEADER, DROPPED, "Bàn giao"];
+  const seen = async (where: string) =>
+    expect
+      .soft(await outOfPage(page), `words of the file run out of the page: ${where}`)
+      .toEqual([]);
+  await toColumnStep(page, codes.slice(0, ROWS), headers, cells);
+  await expect(waitingLines(page)).toHaveCount(3);
+  await seen("the columns that wait");
+  await toPreview(page);
+  await apply(page);
+  await expect(alert(page)).toContainText(HEADER);
+  await seen("the line that names them");
+  await page.getByRole("button", { name: C.blocked(3) }).click();
+  await waitingBlock(page)
+    .getByRole("button", { name: H.dropOf(DROPPED), exact: true })
+    .click();
+  await expect(waitingLines(page)).toHaveCount(2);
+  await togetherButton(page, "giu-ca").click();
+  await expect(waitingLines(page)).toHaveCount(0);
+  await seen("the columns answered");
+  await toPreview(page);
+  await seen("the preview");
+  await apply(page);
+  await expect(page.locator('[data-state="xong"]')).toBeVisible({ timeout: 180_000 });
+  await seen("the result");
+
+  const strange = {
+    ...cells,
+    "Bàn giao": (k: number) => (k < 2 ? "lạ".repeat(900) : long[k % 2]!),
+  };
+  await toColumnStep(page, codes.slice(ROWS), headers, strange);
+  await seen("the column step of the next file");
+  await next(page).click();
+  const choice = page.getByRole("button", { name: long[0]!, exact: true });
+  await expect(choice).toBeVisible();
+  await seen("the question about a strange cell");
+  await choice.click();
+  await expect(choice).toHaveAttribute("aria-pressed", "true");
+  await next(page).click();
+  await expect(page.locator('[data-state="dem-dau"]')).toBeVisible({ timeout: 60_000 });
+  await apply(page);
+  await expect(page.locator('[data-state="xong"]')).toBeVisible({ timeout: 180_000 });
+  await seen("the result of the next file");
+  // On a phone the screen is one line that sends the person to a computer, and none of the file.
+  for (const width of [360, 414]) {
+    await page.setViewportSize({ width, height: own.height });
+    const line = page.locator('[data-state="dien-thoai"]');
+    await expect(line).toBeVisible();
+    const box = (await line.boundingBox())!;
+    expect(box.x + box.width, `the line for a phone, ${width}`).toBeLessThanOrEqual(width);
+    await expect(page.getByText(long[0]!).first()).toBeHidden();
+  }
 });
 
 test("anh cot la: the pictures of the ui-check", async ({ page }) => {

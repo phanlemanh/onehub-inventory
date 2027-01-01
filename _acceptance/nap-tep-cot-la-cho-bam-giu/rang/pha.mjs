@@ -31,13 +31,14 @@ const asMain = unit("nap-tep-cot-la-so-main.test.ts");
 const samples = unit("nap-tep-cot-la-tep-mau.test.ts");
 const texts = unit("nap-tep-cot-la-loi-luat.test.ts");
 const screen = unit("nap-tep-cot-la-man.test.tsx");
-const doors = ["npx", "vitest", "run", "-c", "vitest.db.config.ts", "tests/db/nap-tep-cot-la.db.test.ts"];
-/** The cases of what the block offers, made one letter under and over every limit: the long half of the file, for its own breaks. */
-const OFFERS = "what the block offers goes in through the door";
-const offers = [...doors, "-t", OFFERS];
-const others = [...doors, "-t", `^(?!${OFFERS})`];
+/**
+ * The cases of a Postgres file whose red a break pins, and no others: every case makes a company of its own, five seconds, and the
+ * whole file for each of nineteen breaks is over an hour. A pattern that fits no case leaves the run green, which is an error here.
+ */
+const cases = (file) => (pattern) => ["npx", "vitest", "run", "-c", "vitest.db.config.ts", `tests/db/${file}.db.test.ts`, "-t", pattern];
+const doors = cases("nap-tep-cot-la");
 /** What the company remembers of a file, import after import and undo after undo. */
-const remembers = [...doors.slice(0, -1), "tests/db/nap-tep-cot-la-nho.db.test.ts"];
+const remembers = cases("nap-tep-cot-la-nho");
 
 /** [which run, what is broken, the texts its red has to say, the edits [file, from, to], the check]. */
 const BREAKS = [
@@ -92,25 +93,27 @@ const BREAKS = [
   ["don-vi", "an empty twin follows its name into the field of the other", ["AssertionError: asked or sent elsewhere the second time: expected"], [[MARK, "!told.has(JSON.stringify(c.target))", "told.size >= 0"]], rules],
   ["don-vi", "a file of columns with no name does not know itself", ["AssertionError: the named column of such a file asked again: expected"], [[MARK, "if ((isSameFile || hits * 2 >= signature.length)", "if (hits * 2 >= signature.length"]], rules],
   ["don-vi", "a name among numbers leaves a column of numbers", ["AssertionError: a person's cell among cells of a kind: expected"], [[HELD, "      redactCell(v).includes(REDACT_MARKS.name),\n", "      cells.length < 0,\n"]], rules],
-  ["may-chu", "an import of the older code writes on", ["AssertionError: a batch of an import opened before the row: expected [ 200, undefined ]"], [[STORE, '  if (isOpenedUnasked(run.columns)) return { ok: false, problem: "table-changed" };\n', ""]], others],
-  ["may-chu", "a column nobody answered becomes a field", ["AssertionError: expected [ 201, undefined ] to deeply equal [ 400, 'blocked-cells' ]"], [[MARK, WAITS, '    target: proposed,\n    mark: "fixed",\n    why: as.why,\n']], others],
-  ["may-chu", "another floor and another tower go into the units of the first", ["AssertionError: a unit of the first file taken for one of the second: expected ["], [[MARK, "      if (code) hold(code,", "      if (code && rows.length < 0) hold(code,"]], others],
-  ["may-chu", "the writing door lets a waiting column by", ["AssertionError: expected [ 200, undefined ] to deeply equal [ 400, 'blocked-cells' ]"], [[STORE, '  if (marked.counts.block > 0) return { ok: false, problem: "blocked-cells" };\n  const agentFullName', "  const agentFullName"]], others],
-  ["may-chu", "a kept cell goes round the gate", ["AssertionError: cells past the gate: expected [ 'dấu-ba', 'dấu-bốn' ]"], [[STORE, 'const out = cellOut({ place: "kept", row, header, raw, value: cell.value });', "const out = { raw, value: cell.value };"]], others],
-  ["may-chu", "a field goes round the gate", ["AssertionError: cells past the gate: expected [ 'dấu-một', 'dấu-hai' ]"], [[STORE, 'cellOut({ place: "field", row, header, raw, value })?.value ?? undefined;', "(void row, void header, void raw, value);"]], others],
-  ["may-chu", "the note goes round the gate", ["AssertionError: cells past the gate: expected [ 'dấu-ba' ] to deeply equal []"], [[STORE, 'cellOut({ place: "note", row, raw: note, value: null })?.raw;', "(void row, note);"]], others],
-  ["may-chu", "an answer longer than eighty letters is refused", ["AssertionError: the door refuses a choice of the field: expected [ 400,"], [[HTTP, "value: z.string().max(CELL_LIMIT).nullable(),\n            remember", "value: z.string().max(80).nullable(),\n            remember"]], offers],
-  ["may-chu", "a long choice is sent to the dictionary", ["AssertionError: the choice cannot be remembered: expected [ 500,"], [[STORE, "a.value.length <= NAME_LIMIT;", "a.value.length >= 0;"]], offers],
-  ["may-chu", "a field name is cut inside an emoji", ["AssertionError: a header cut inside an emoji: the open: expected [ 500,"], [[MARK, 'text.slice(0, length).replace(/[\\uD800-\\uDBFF]$/, "");', "text.slice(0, length);"]], offers],
-  ["may-chu", "half a character reaches the database", ["AssertionError: half an emoji: the open: expected [ 500,"], [[TARGET, '.transform((s) => s.replace(UNHELD, ""));', ".transform((s) => s);"]], offers],
-  ["may-chu", "the words of a formula's error go into the field", ["AssertionError: errors of a formula: not what the preview showed: expected ["], [[STORE, "if (m.value === null || isFormulaError(raw)) continue;", "if (m.value === null) continue;"]], offers],
-  ["may-chu", "a bare code in a column of whole ones goes into a unit", ['AssertionError: a bare code went into the unit of another floor: expected'], [[MARK, "      if (code) hold(code,", "      if (code && rows.length < 0) hold(code,"]], remembers],
-  ["may-chu", "a changed answer is not remembered", ['AssertionError: the first answer still stands: expected', 'AssertionError: what is remembered after'], [[LEARN, 'and columns <> $2::jsonb and retired_at is null returning', 'and columns <> $2::jsonb and retired_at < now() returning']], remembers],
-  ["may-chu", "a phone in a column of yes and no goes onto the listing", ["AssertionError: a person's cell on the listing, new fields: expected"], [[MARK, 'draft.kind === "text" || draft.kind === "boolean") return draft;', 'draft.kind === "text") return draft;']], others],
-  ["may-chu", "the note of a listing goes out to a customer", ["AssertionError: a name goes out to a customer: expected"], [[PUBLIC, "project: ({ listing }) => text(listing.subdivisionName),", 'project: ({ listing }) => text([listing.subdivisionName, ...Object.values(listing.customFields ?? {})].join(" ")),']], others],
-  ["may-chu", "an undo leaves the company with no memory", ['AssertionError: what is remembered after'], [[LEARN, 'if (w.ok && ids.replacedTemplateId)', 'if (!w.ok && ids.replacedTemplateId)']], remembers],
-  ["may-chu", "an undone import's answer comes back", ['AssertionError: what is remembered after', 'AssertionError: the answer of an undone import: expected'], [[STORE, 'replacedTemplateId && (await templateBefore(c, replacedTemplateId));', 'replacedTemplateId;']], remembers],
-  ["may-chu", "an answer nobody gave is written down as the person's", ['AssertionError: cells left out and nobody told: expected false to be true'], [[STORE, 'if (!t || isUnanswered(col)) return { skip: true, auto: true };', 'if (!t || isUnanswered(col)) return { skip: true };']], remembers],
+  ["may-chu", "an import of the older code writes on", ["AssertionError: a batch of an import opened before the row: expected [ 200, undefined ]"], [[STORE, '  if (isOpenedUnasked(run.columns)) return { ok: false, problem: "table-changed" };\n', ""]], doors("an import opened by the code before this row")],
+  ["may-chu", "a column nobody answered becomes a field", ["AssertionError: expected [ 201, undefined ] to deeply equal [ 400, 'blocked-cells' ]"], [[MARK, WAITS, '    target: proposed,\n    mark: "fixed",\n    why: as.why,\n']], doors("columns past the twenty fields wait")],
+  ["may-chu", "another floor and another tower go into the units of the first", ["AssertionError: a unit of the first file taken for one of the second: expected ["], [[MARK, "      if (code) hold(code,", "      if (code && rows.length < 0) hold(code,"]], doors("the unit code column remembered from a file")],
+  ["may-chu", "the writing door lets a waiting column by", ["AssertionError: expected [ 200, undefined ] to deeply equal [ 400, 'blocked-cells' ]"], [[STORE, '  if (marked.counts.block > 0) return { ok: false, problem: "blocked-cells" };\n  const agentFullName', "  const agentFullName"]], doors("the writing door refuses a column")],
+  ["may-chu", "a kept cell goes round the gate", ["AssertionError: cells past the gate: expected [ 'dấu-ba', 'dấu-bốn' ]"], [[STORE, 'const out = cellOut({ place: "kept", row, header, raw, value: cell.value });', "const out = { raw, value: cell.value };"]], doors("a cell the gate of cell-out.ts refuses")],
+  ["may-chu", "a field goes round the gate", ["AssertionError: cells past the gate: expected [ 'dấu-một', 'dấu-hai' ]"], [[STORE, 'cellOut({ place: "field", row, header, raw, value })?.value ?? undefined;', "(void row, void header, void raw, value);"]], doors("a cell the gate of cell-out.ts refuses")],
+  ["may-chu", "the note goes round the gate", ["AssertionError: cells past the gate: expected [ 'dấu-ba' ] to deeply equal []"], [[STORE, 'cellOut({ place: "note", row, raw: note, value: null })?.raw;', "(void row, note);"]], doors("a cell the gate of cell-out.ts refuses")],
+  ["may-chu", "an answer longer than eighty letters is refused", ["AssertionError: the door refuses a choice of the field: expected [ 400,"], [[HTTP, "value: z.string().max(CELL_LIMIT).nullable(),\n            remember", "value: z.string().max(80).nullable(),\n            remember"]], doors("a choice of \\d+ letters answers")],
+  ["may-chu", "a long choice is sent to the dictionary", ["AssertionError: the choice cannot be remembered: expected [ 500,"], [[STORE, "a.value.length <= NAME_LIMIT;", "a.value.length >= 0;"]], doors("a choice of \\d+ letters answers")],
+  // The door drops half a character too (the next break), so the cut is seen only with the door open: a door alone broken
+  // leaves the case of this header green, and the words pinned here are that case's.
+  ["may-chu", "a field name is cut inside an emoji", ["AssertionError: a header cut inside an emoji: the open: expected [ 500,"], [[MARK, 'text.slice(0, length).replace(/[\\uD800-\\uDBFF]$/, "");', "text.slice(0, length);"], [TARGET, '.transform((s) => s.replace(UNHELD, ""));', ".transform((s) => s);"]], doors("whatever its header and its cells")],
+  ["may-chu", "half a character reaches the database", ["AssertionError: half an emoji: the open: expected [ 500,"], [[TARGET, '.transform((s) => s.replace(UNHELD, ""));', ".transform((s) => s);"]], doors("whatever its header and its cells")],
+  ["may-chu", "the words of a formula's error go into the field", ["AssertionError: errors of a formula: not what the preview showed: expected ["], [[STORE, "if (m.value === null || isFormulaError(raw)) continue;", "if (m.value === null) continue;"]], doors("whatever its header and its cells")],
+  ["may-chu", "a bare code in a column of whole ones goes into a unit", ['AssertionError: a bare code went into the unit of another floor: expected'], [[MARK, "      if (code) hold(code,", "      if (code && rows.length < 0) hold(code,"]], remembers("eight whole codes and two bare ones")],
+  ["may-chu", "a changed answer is not remembered", ['AssertionError: the first answer still stands: expected', 'AssertionError: what is remembered after'], [[LEARN, 'and columns <> $2::jsonb and retired_at is null returning', 'and columns <> $2::jsonb and retired_at < now() returning']], remembers("the last answer still standing")],
+  ["may-chu", "a phone in a column of yes and no goes onto the listing", ["AssertionError: a person's cell on the listing, new fields: expected"], [[MARK, 'draft.kind === "text" || draft.kind === "boolean") return draft;', 'draft.kind === "text") return draft;']], doors("a cell of a person, read back from the listing")],
+  ["may-chu", "the note of a listing goes out to a customer", ["AssertionError: a name goes out to a customer: expected"], [[PUBLIC, "project: ({ listing }) => text(listing.subdivisionName),", 'project: ({ listing }) => text([listing.subdivisionName, ...Object.values(listing.customFields ?? {})].join(" ")),']], doors("a name the machine does not know")],
+  ["may-chu", "an undo leaves the company with no memory", ['AssertionError: what is remembered after'], [[LEARN, 'if (w.ok && ids.replacedTemplateId)', 'if (!w.ok && ids.replacedTemplateId)']], remembers("the last answer still standing")],
+  ["may-chu", "an undone import's answer comes back", ['AssertionError: what is remembered after', 'AssertionError: the answer of an undone import: expected'], [[STORE, 'replacedTemplateId && (await templateBefore(c, replacedTemplateId));', 'replacedTemplateId;']], remembers("the last answer still standing|undoes their own")],
+  ["may-chu", "an answer nobody gave is written down as the person's", ['AssertionError: cells left out and nobody told: expected false to be true'], [[STORE, 'if (!t || isUnanswered(col)) return { skip: true, auto: true };', 'if (!t || isUnanswered(col)) return { skip: true };']], remembers("filled in the next file")],
 ];
 
 /** The file with the break in it; words that stand nowhere, or twice, break nothing and are an error. */

@@ -695,7 +695,11 @@ export function ImportWizard({
                   </div>
                 ) : null}
                 {applyPressed && applyBlocked ? (
-                  <p role="alert" data-slot="form-missing" className="text-sm text-destructive">
+                  <p
+                    role="alert"
+                    data-slot="form-missing"
+                    className="text-sm wrap-anywhere text-destructive"
+                  >
                     {applyBlocked}
                   </p>
                 ) : null}

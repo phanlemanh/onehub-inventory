@@ -49,7 +49,13 @@ import { TARGET_CONCEPT } from "../targets";
 import { IMPORT_COPY as C } from "./copy";
 
 const BOX = "flex min-w-0 flex-col gap-2 rounded-xl border px-4 py-3";
-const LEGEND = "px-1 text-sm wrap-break-word";
+const LEGEND = "px-1 text-sm wrap-anywhere";
+/**
+ * On the parent of buttons that say the words of a file. A choice may be as long as a cell (CELL_LIMIT), and none has to hold
+ * a space: the words take more lines, and the button never leaves the page.
+ */
+export const LONG_WORDS =
+  "*:[button]:h-auto *:[button]:min-h-7 *:[button]:max-w-full *:[button]:py-0.5 *:[button]:text-left *:[button]:wrap-anywhere *:[button]:whitespace-normal";
 /** A unit on more rows than this shows the first ones and the one taken; a word typed in the code column can have 200. */
 const ROWS_SHOWN = 8;
 
@@ -669,7 +675,7 @@ function GroupButtons({
     });
   const pressed = (value: string | null) => current !== undefined && current.value === value;
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className={`flex flex-wrap gap-2 ${LONG_WORDS}`}>
       {options.map((o) => (
         <AnswerButton key={o.value} pressed={pressed(o.value)} onClick={() => answer(o.value)}>
           {o.label}

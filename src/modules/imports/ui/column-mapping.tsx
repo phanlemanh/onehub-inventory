@@ -40,6 +40,7 @@ import {
 } from "../targets";
 import { HELD_COPY as H, IMPORT_COPY as C, MAPPING_COPY as M } from "./copy";
 import { HeldColumnsBlock } from "./held-columns-block";
+import { LONG_WORDS } from "./value-questions";
 
 /** The fields the step always shows, answered or not: no listing without a unit, and a price is what a listing is for. */
 const ALWAYS: readonly StandardTarget[] = STANDARD_TARGETS.filter(
@@ -662,7 +663,10 @@ export function ColumnMapping({
         />
       ) : null}
       {dropped.length > 0 ? (
-        <div data-slot="cot-da-bo" className="flex flex-wrap items-center gap-2 text-sm">
+        <div
+          data-slot="cot-da-bo"
+          className={`flex flex-wrap items-center gap-2 text-sm ${LONG_WORDS}`}
+        >
           <span className="text-muted-foreground">{H.dropped(dropped.length)}</span>
           {dropped.map((c) => (
             <Button
