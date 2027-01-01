@@ -15,6 +15,7 @@ import {
   WORD_GROUPS,
 } from "./known-words";
 import { isFormulaError } from "./mark";
+import { isSignLetter, plainFigure, plainForms } from "./odd-forms";
 import { REDACT_MARKS, redactCell, redactText } from "./redact";
 import { heldCells, maskHeaderNumbers } from "./short-numbers";
 
@@ -157,10 +158,78 @@ const PLAIN_HEADER_WORDS = new Set(HEADER_PLAIN_WORDS);
 const isPlainHeaderWord = (run: string) =>
   !/\s/.test(run.trim()) && PLAIN_HEADER_WORDS.has(fold(run));
 
-/** A column's header as it may leave the machine. */
+/** The marks of the rule only: a person types «[at]» too. */
+const RULE_MARK = new RegExp(
+  `(${Object.values<string>(REDACT_MARKS)
+    .map((mark) => mark.replace(/[[\]]/g, "\\$&"))
+    .join("|")})`,
+  "u",
+);
+const isShown = (character: string) =>
+  /^[\p{L}\p{N}]$/u.test(character) && !isSignLetter(character);
+/** The letters and figures a text lets through. */
+const shownIn = (text: string) =>
+  [
+    ...text
+      .split(RULE_MARK)
+      .filter((_, i) => i % 2 === 0)
+      .join(""),
+  ].filter(isShown);
+
+/** A mark that the cut at 60 characters broke off: «[S» is no letter a person typed. */
+const BROKEN_MARK = /\[(?:S(?:Đ|ĐT|T|TK)?|T(?:ê|ên)?|e(?:m(?:a(?:il?)?)?)?)?$/u;
+
+/** Where `run` stands whole in `keys` from `from` on, or else where `keys` ends in the middle of it; -1 when neither. */
+function placeOf(run: readonly string[], keys: readonly string[], from: number): number {
+  for (let at = from; at < keys.length; at += 1)
+    if (run.slice(0, keys.length - at).every((key, i) => keys[at + i] === key)) return at;
+  return -1;
+}
+
+/**
+ * The name as `read` masks it, every letter and figure written as `typed` has it. A stretch that `typed` does not show is left
+ * out, so the plain form opens nothing that was cut off and makes no number easier to read; a name with nothing left is still
+ * a column.
+ */
+function asTyped(read: string, typed: string): string {
+  const shown = shownIn(typed);
+  const keys = shown.map(plainFigure);
+  let from = 0;
+  const out = read
+    .replace(BROKEN_MARK, "")
+    .split(RULE_MARK)
+    .map((stretch, i) => {
+      if (i % 2 === 1) return stretch;
+      const run = [...stretch].filter(isShown).map(plainFigure);
+      if (run.length === 0) return stretch;
+      const at = placeOf(run, keys, from);
+      if (at < 0) return " ";
+      from = Math.min(at + run.length, shown.length);
+      const letters = shown.slice(at, from);
+      return [...stretch].map((c) => (isShown(c) ? (letters.shift() ?? "") : c)).join("");
+    });
+  let text = out.join("").trim();
+  // A mathematical letter is two units long, and the plain one it was read as is one.
+  if (text.length > EXAMPLE_LENGTH) {
+    while (text.length > EXAMPLE_LENGTH) text = [...text].slice(0, -1).join("");
+    text = text.replace(BROKEN_MARK, "").trim();
+  }
+  return text === "" ? TEXT_MARK : text;
+}
+
+/** A column's header as it may leave the machine. Typed in an odd form, it is read in the plain one when that hides more. */
 export function headerToSend(header: string): string {
   if (header.length > READ_LIMIT) return TEXT_MARK;
   if (isKnownHeader(header)) return header.slice(0, EXAMPLE_LENGTH);
+  const typed = maskedHeader(header);
+  const plain = plainForms(header);
+  if (plain === header) return typed;
+  const read = asTyped(maskedHeader(plain), typed);
+  const shownBy = (text: string) => shownIn(plainForms(text)).length;
+  return shownBy(read) < shownBy(typed.replace(BROKEN_MARK, "")) ? read : typed;
+}
+
+function maskedHeader(header: string): string {
   const named = redactText(header, { plainAfterHonorific: isPlainHeaderWord }).replace(
     AFTER_BARE_HONORIFIC,
     (found, honorific: string) =>
