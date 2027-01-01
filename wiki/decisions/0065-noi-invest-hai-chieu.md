@@ -13,6 +13,7 @@ links:
 sources:
   [
     "user, 2026-12-06 (sau bản tư vấn KT-1 và sơ đồ mô hình: «Ghi trang quyết định và hai khuôn v1»)",
+    "user, 2026-12-22 (phiên ZL-1, về tên người dùng thấy)",
     "onehub-invest docs/adr/0017-quy-hang-saas-rieng.md",
     "onehub-invest docs/adr/0016-danh-ba-vat-the-va-nguoi.md",
     "onehub-invest docs/superpowers/specs/2026-11-03-danh-ba-xac-nhan-toan-quoc-design.md",
@@ -89,6 +90,17 @@ phẩm thu tiền. Chín điểm dưới đây chặn năm chỗ ấy.
      thương mại. Đối tượng mang trạng thái gộp, tách, ngừng.
    - [`catalog-confirmation/v1`](../../docs/contracts/catalog-confirmation/v1.schema.json): một trang sự kiện Invest kéo,
      gồm bốn loại: thuộc tính căn, khung toà, báo sai, rút lại.
+
+### Tên người dùng thấy (lời ngày 22/12, ghi ngày 23/12/2026)
+
+Ngày 22/12, ở phiên ZL-1, khi bàn một nơi giữ kết nối Zalo chung cho Invest và Inventory, chủ kho nói, nguyên văn:
+
+> «Tên thương mại phần này sẽ không thấy OneHub Invest mà là vnre.io. Đối với ngừoi dùng chỉ là thoả thuận với vnre.»
+
+Câu sau nói về thoả thuận nên trang này áp cho cả vòng hai chiều: mọi chữ người dùng thấy gọi bên kia là VNRE (vnre.io), và với sàn đây là
+thoả thuận với VNRE. Viết «VNRE» hay «vnre.io» ở từng chỗ do màn đầu tiên cần nó chọn. «OneHub Invest» chỉ còn là tên nội bộ, trong
+mã, khuôn và sổ quyết định như trang này. Chưa màn thật nào hiện tên ấy; trang thử nội bộ «Ghi cuộc gọi» còn ghi tên cũ, đổi khi dựng màn
+thật. Chữ hiện ra lấy từ `ontology/labels.yaml`, thêm cùng màn đầu tiên cần nó.
 
 ### Còn mở
 

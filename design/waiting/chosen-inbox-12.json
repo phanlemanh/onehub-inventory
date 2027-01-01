@@ -1,0 +1,27 @@
+{
+  "id": "chosen-inbox-12",
+  "kind": "chosen",
+  "item": "chosen:inbox",
+  "choices": [
+    {
+      "kind": "words",
+      "what": "«Tin này có căn. Bạn soạn lại từ tin cũ.» answers a person who types the words of a message with units again: the approved state table has no such sentence",
+      "where": "src/modules/messaging/ui/inbox/copy.ts:129",
+      "basis": "the approved button «Soạn lại» of the same message"
+    },
+    {
+      "kind": "states",
+      "what": "Under a message that did not go, the first true reason is the one said: the unit asked about is gone, then a unit of the message has changed, then somebody else holds what was asked",
+      "where": "src/modules/messaging/ui/inbox/entry.tsx:130",
+      "basis": "the states of rows ZL-5, ZL-7 and ZL-8 meet on one line, and none of the three tables says which comes first"
+    },
+    {
+      "kind": "states",
+      "what": "A message with units shows no «Gửi lại» to a reader who may not send units; the reason it did not go still stands",
+      "where": "src/modules/messaging/ui/inbox/entry.tsx:135",
+      "basis": "section 4 of the design of gui-can-qua-zalo-cua-san: no greyed button"
+    }
+  ],
+  "chosen_on": "2026-12-29",
+  "filed": "5081c02297325172"
+}

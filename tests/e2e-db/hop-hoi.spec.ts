@@ -890,7 +890,8 @@ test.describe("cho-dung: where the notices that stay stand", () => {
           if (width < 768) {
             expect(await covered(bar()), "covers the bottom bar").toBe(0);
             const items = bar().locator("a, button");
-            expect(await items.count()).toBe(4);
+            // Row ZL-8 (AC-7): «Đã gửi» is back in the bar of whoever may read it; this person is a team lead too.
+            expect(await items.count()).toBe(5);
             expect(await unreachable(items), "covers the bottom bar").toEqual([]);
           }
         }

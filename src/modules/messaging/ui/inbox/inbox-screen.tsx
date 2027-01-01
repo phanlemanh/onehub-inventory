@@ -55,6 +55,13 @@ import { useInbox } from "./use-inbox";
 const HOME = "/inbox";
 /** What was open, kept to say how it was this person's once it no longer is. */
 type Open = { at: string; id: string; was: "keeper" | "given" | "buyer" };
+/**
+ * A record beside the conversation takes the room of both columns, and what is said has to stay readable while a call is
+ * written down (row hop-thu-canh-ho-so). They are out of sight and out of reach but keep their size, so that each is where it
+ * was scrolled to once the record is closed.
+ */
+const AWAY_BESIDE_RECORD =
+  "md:in-data-record-beside:invisible md:in-data-record-beside:absolute md:in-data-record-beside:inset-y-0";
 /** Where the units have their own column (Tailwind `xl`). */
 const WIDE = "(min-width: 80rem)";
 
@@ -136,13 +143,13 @@ function Inbox({ me, units }: { me: string; units?: ListRecordUnits }) {
           // Whoever opened it takes the focus back (reply-block.tsx).
           returnFocus={() => true}
         >
-          <div className="flex min-h-0 flex-1 bg-background">
+          <div className="relative flex min-h-0 flex-1 bg-background">
             <div
               ref={list}
               className={cn(
                 "flex w-full min-w-0 flex-col",
                 !nothingYet && "md:w-80 md:shrink-0 md:border-e",
-                both && at !== null && "max-md:hidden",
+                both && at !== null && ["max-md:hidden", AWAY_BESIDE_RECORD, "start-0"],
               )}
             >
               <Title />
@@ -230,7 +237,10 @@ function Inbox({ me, units }: { me: string; units?: ListRecordUnits }) {
             unitsOpen ? (
               <aside
                 aria-label={INBOX_COPY.unitsTitle}
-                className="hidden w-80 shrink-0 flex-col gap-3 overflow-y-auto border-s p-3 xl:flex"
+                className={cn(
+                  "end-0 hidden w-80 shrink-0 flex-col gap-3 overflow-y-auto border-s p-3 xl:flex",
+                  AWAY_BESIDE_RECORD,
+                )}
               >
                 <h2 className="text-sm font-medium">{INBOX_COPY.unitsTitle}</h2>
                 <KeptUnits units={conversation.keptUnits} now={now} tasks={unitTasks} />

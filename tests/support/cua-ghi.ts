@@ -59,12 +59,14 @@ export const CHECKED: readonly string[] = [
 /** The inbox compares by itself and answers 409 `another-owner`: its screens act on that word (row ZL-2). */
 export const INBOX: readonly string[] = [
   "POST messaging/asks/[listing]",
+  "POST messaging/buyers",
   "PATCH messaging/conversations/[id]",
   "POST messaging/conversations/[id]/assignment",
   "POST messaging/conversations/[id]/contact",
   "PATCH messaging/conversations/[id]/contact",
   "PATCH messaging/conversations/[id]/entries/[entry]",
   "POST messaging/conversations/[id]/here",
+  "POST messaging/conversations/[id]/listings",
   "POST messaging/conversations/[id]/messages",
   "POST messaging/conversations/[id]/notes",
   "POST messaging/conversations/[id]/reply",

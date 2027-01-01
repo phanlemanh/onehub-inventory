@@ -126,7 +126,14 @@ async function shownLinks(page: Page): Promise<string[]> {
     );
 }
 
-/** What is wrong with what a real company's Sent shows; empty when it is only its own links. */
+/** The ids of the links this person reads at their door. */
+async function linksOf(page: Page): Promise<string[]> {
+  const res = await page.request.get("/api/v1/share-links");
+  expect(res.status(), await res.text()).toBe(200);
+  return ((await res.json()) as { links: { id: string }[] }).links.map((link) => link.id);
+}
+
+/** What is wrong with the links a real company reads; empty when it is only its own. */
 function realProblems(shown: readonly string[], written: readonly string[]): string[] {
   const problems: string[] = [];
   if (shown.some((id) => id.startsWith(SAMPLE_PREFIX)))
@@ -139,52 +146,30 @@ function realProblems(shown: readonly string[], written: readonly string[]): str
 const AT = (sizes: string[]) => () =>
   test.skip(!sizes.includes(test.info().project.name), `measured at ${sizes.join(" and ")}`);
 
+// Row ZL-8 (gui-can-qua-zalo-cua-san, AC-7): «Đã gửi» lists what went to buyers from the brokerage's own Zalo, and no link any more. The
+// links are still in the company, so what each role reads of them is asked of their door; the screen shows none.
 test.describe("gui-link · Sent on the database", () => {
   test("da gui doc that", async ({ browser }, info) => {
     AT(["360", "1440"])();
     test.setTimeout(120_000);
     const w = await world(info, "doc");
     const page = await signedIn(browser, info, w.people.BuyerAgent.email);
-
-    // No link yet: the empty state says so and leads to Inventory, where units are picked.
-    await openSent(page);
-    const empty = page
-      .locator('[data-slot="data-region"]:visible')
-      .getByText("Bạn chưa gửi link nào cho khách");
-    await expect(empty).toBeVisible();
-    // Row NQ-C: an empty state offers at most one link inside its words; the button stays in the page header.
-    const region = page.locator('[data-slot="data-region"]:visible');
-    const start = region.getByRole("link", { name: label("Inventory"), exact: true });
-    await expect(start).toHaveAttribute("href", "/inventory");
-    await expect(region.getByRole("button", { name: SEND_COPY.title(UNIT) })).toHaveCount(0);
-
-    // Two links through the write door: two rows, never opened, nothing from the sample company.
     const written = [
       await send(page, [w.listing(0), w.listing(1)], "[Tên] khách một"),
       await send(page, [w.listing(2)], "[Tên] khách hai"),
     ];
+    expect(realProblems(await linksOf(page), written)).toEqual([]);
+
+    // Nothing went through the brokerage's Zalo: the empty state says so and leads to Inventory, where units are picked.
     await openSent(page);
-    await expect.poll(() => shownLinks(page)).toHaveLength(2);
-    expect(realProblems(await shownLinks(page), written)).toEqual([]);
-    const opens = await page
-      .locator('[data-slot="data-region-body"] tbody tr[data-row-id]')
-      .evaluateAll(
-        (rows, names) => {
-          const heads = [
-            ...document.querySelectorAll('[data-slot="data-region-body"] thead th'),
-          ].map((th) => th.textContent?.trim() ?? "");
-          const at = (name: string) => heads.indexOf(name);
-          return rows.map((tr) => {
-            const cells = [...tr.querySelectorAll("td")].map((td) => td.textContent?.trim() ?? "");
-            return { opens: cells[at(names.opens)] ?? "?", last: cells[at(names.last)] ?? "?" };
-          });
-        },
-        { opens: label("OpenCount"), last: label("LastOpenedAt") },
-      );
-    expect(opens).toEqual([
-      { opens: "0", last: "—" },
-      { opens: "0", last: "—" },
-    ]);
+    const region = page.locator('[data-slot="data-region"]:visible');
+    await expect(region.getByText("Chưa gửi căn nào qua Zalo của sàn.")).toBeVisible();
+    expect(await shownLinks(page), "a link is on the screen").toEqual([]);
+    await expect(page.locator("body")).not.toContainText("[Tên] khách một");
+    // Row NQ-C: an empty state offers at most one link inside its words; the button stays in the page header.
+    const start = region.getByRole("link", { name: "Mở Bảng hàng", exact: true });
+    await expect(start).toHaveAttribute("href", "/inventory");
+    await expect(region.getByRole("button", { name: SEND_COPY.title(UNIT) })).toHaveCount(0);
     await page.context().close();
   });
 
@@ -205,25 +190,26 @@ test.describe("gui-link · Sent on the database", () => {
     ];
     const b = await signedIn(browser, info, w.people.ListAgent.email);
     const fromB = [await send(b, [w.listing(3)], "[Tên] khách của B")];
-
-    // Own scope: each sender reads only their links; the team lead reads the company's.
-    await openSent(a);
-    await expect.poll(() => shownLinks(a)).toHaveLength(2);
-    expect(realProblems(await shownLinks(a), fromA)).toEqual([]);
-    await openSent(b);
-    await expect.poll(() => shownLinks(b)).toHaveLength(1);
-    expect(realProblems(await shownLinks(b), fromB)).toEqual([]);
     const lead = await signedIn(browser, info, w.people.TeamLead.email);
-    await openSent(lead);
-    await expect.poll(() => shownLinks(lead)).toHaveLength(3);
-    expect(realProblems(await shownLinks(lead), [...fromA, ...fromB])).toEqual([]);
-
-    // The company admin may not read share links: the page says «not allowed», with no grid.
     const admin = await signedIn(browser, info, w.people.CompanyAdmin.email);
-    await openSent(admin);
-    await expect(admin.locator('[data-slot="page-state"][data-kind="forbidden"]')).toBeVisible();
-    await expect(admin.locator('[data-slot="data-region"]')).toHaveCount(0);
-    for (const p of [a, b, lead, admin]) await p.context().close();
+
+    // Own scope: each sender reads only their links; the team lead reads the company's; the company admin may not read them.
+    expect(realProblems(await linksOf(a), fromA)).toEqual([]);
+    expect(realProblems(await linksOf(b), fromB)).toEqual([]);
+    expect(realProblems(await linksOf(lead), [...fromA, ...fromB])).toEqual([]);
+    expect((await admin.request.get("/api/v1/share-links")).status()).toBe(403);
+
+    // The screen is of whoever sends to buyers: for the others the page says «not allowed», with no grid.
+    for (const page of [a, lead]) {
+      await openSent(page);
+      await expect(page.locator('[data-slot="data-region"]:visible')).toHaveCount(1);
+    }
+    for (const page of [b, admin]) {
+      await openSent(page);
+      await expect(page.locator('[data-slot="page-state"][data-kind="forbidden"]')).toBeVisible();
+      await expect(page.locator('[data-slot="data-region"]')).toHaveCount(0);
+    }
+    for (const page of [a, b, lead, admin]) await page.context().close();
   });
 });
 

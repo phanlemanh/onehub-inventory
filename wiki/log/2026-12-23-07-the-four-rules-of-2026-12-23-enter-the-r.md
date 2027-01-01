@@ -1,0 +1,1 @@
+the four rules of 2026-12-23 enter the roadmap on the owner's word of 09:30: rows DTH5, DTH6, DTH7, DT-14 and NT-T, waiting items DTH8 and DTH9; the split is a proposal and no row has passed the worth gate — PR #386

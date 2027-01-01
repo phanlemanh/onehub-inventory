@@ -138,6 +138,12 @@ export const REASONS: readonly {
   },
   {
     check: "typed",
+    file: "src/modules/messaging/ui/send/buyer-picker.tsx",
+    what: "chosen?.name ?? typed",
+    why: "a search among the buyers: choosing one is the answer, the letters save nothing",
+  },
+  {
+    check: "typed",
     file: `${INBOX}/write-box.tsx`,
     what: "draft",
     why: "kept for its conversation through another screen and another conversation; when the session runs out here it is shown to be copied, and the screen says to copy it before signing in; lost when the page is loaded again, because it is never written to the device; dropped unasked when another tab signs out or moves to another company, or the session is another person's, so that whoever sits down next never reads it",
@@ -363,6 +369,12 @@ export const REASONS: readonly {
   },
   {
     check: "openers",
+    file: "src/modules/messaging/ui/send/send-to-customers.tsx",
+    what: 'window.history.replaceState(null, "", `${pathname}${query.size > 0 ? `?${query}` : ""}${hash}`)',
+    why: "takes the message to compose again out of the address only; the open record stays (row ZL-8)",
+  },
+  {
+    check: "openers",
     file: "src/modules/company-config/ui/match-address.ts",
     what: 'window.history.replaceState(null, "", url)',
     why: "writes the filter only; no record opens on this screen",
@@ -447,6 +459,12 @@ export const REASONS: readonly {
     file: "src/modules/imports/ui/import-wizard.tsx",
     what: "agentsLoading",
     why: "busy under another name: the list is being read again",
+  },
+  {
+    check: "locked",
+    file: "src/modules/imports/ui/import-wizard.tsx",
+    what: "held !== null",
+    why: "the file is being written, or was written half way and waits for «Try again»: the foot of the screen says so",
   },
   {
     check: "locked",

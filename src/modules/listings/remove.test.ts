@@ -64,6 +64,8 @@ describe("xoá căn", () => {
       [{ code: "ok", reason: null }, 204, null],
       [{ code: "blocked", reason: "closed" }, 409, { error: "blocked", reason: "closed" }],
       [{ code: "blocked", reason: "shared" }, 409, { error: "blocked", reason: "shared" }],
+      // Row ZL-8 (migration 086): in a message to a buyer that is going, went or may have gone.
+      [{ code: "blocked", reason: "sent" }, 409, { error: "blocked", reason: "sent" }],
       [{ code: "conflict", reason: null }, 409, { error: "conflict", latest: { version: 3 } }],
       [{ code: "not-found", reason: null }, 404, { error: "not-found" }],
       [{ code: "forbidden", reason: null }, 403, { error: "forbidden" }],

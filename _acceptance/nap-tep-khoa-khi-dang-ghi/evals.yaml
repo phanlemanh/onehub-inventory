@@ -1,0 +1,102 @@
+schema_version: 1
+feature_slug: nap-tep-khoa-khi-dang-ghi
+# Draft. No separate `make e2e` eval (owner, 2026-12-22). Every eval has a red direction on a copy; the pinned message is the string the assert prints.
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: test
+    cmd: bash _acceptance/nap-tep-khoa-khi-dang-ghi/rang/chay.sh E1
+    paths: ["src/modules/imports/ui/**", "src/components/reui/stepper.tsx", "tests/nap-tep-khoa-khi-dang-ghi.test.tsx", "_acceptance/nap-tep-khoa-khi-dang-ghi/rang/**"]
+    expected: "exit 0; ImportWizard thật, giữ câu trả lời lúc mở lần nạp, lúc ghi lượt đầu, giữa, cuối; mỗi lúc thử thanh bước bằng chuột, mũi tên, Enter, phím cách, «Quay lại», «Bỏ dòng», ô chọn Đầu chủ: bước, tệp và số lần đọc xem trước không đổi. Bốn ca của Soát viết lại thành ca này; «Quay lại» và «Thử lại» của băng không còn trên màn. Chiều đỏ: bỏ cả chặn trong go() lẫn bước tắt → 'the step moved while rows were being written'; bỏ chặn trong choose() → 'the preview was read again while rows were being written'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2
+    criterion: AC-2
+    executor: test
+    cmd: bash _acceptance/nap-tep-khoa-khi-dang-ghi/rang/chay.sh E1
+    paths: ["src/modules/imports/ui/**", "tests/nap-tep-khoa-khi-dang-ghi.test.tsx", "_acceptance/nap-tep-khoa-khi-dang-ghi/rang/**"]
+    expected: "exit 0; cùng lần chạy E1, nhìn từ AC-2: lượt thứ hai của ba lượt hỏng vì lỗi máy chủ, mất mạng, đang có lần nạp khác, hết phiên, mất quyền, hoặc ném lỗi; thử đổi bước thì câu báo dở còn nguyên; «Thử lại» gửi lại đúng lượt ấy, tổng cộng một lần mở. Lần nạp không ghi tiếp được: khoá, không có «Thử lại», câu cũ. Chiều đỏ thứ hai: lỗi ném ra mà nhả khoá → 'an import that was opened is forgotten'. Chiều đỏ: nhả khoá khi ghi dở → 'a half-written import was left without a word'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3
+    criterion: AC-3
+    executor: test
+    cmd: bash _acceptance/nap-tep-khoa-khi-dang-ghi/rang/chay.sh E1
+    paths: ["src/modules/imports/ui/**", "tests/nap-tep-khoa-khi-dang-ghi.test.tsx", "_acceptance/nap-tep-khoa-khi-dang-ghi/rang/**"]
+    expected: "exit 0; cùng lần chạy E1, nhìn từ AC-3: giữ câu trả lời hoàn tác, thử mọi bước, màn đứng ở «Xong»; thả ra thì về bước một, không còn tệp nào. Chiều đỏ: hoàn tác không khoá → 'the step moved while the import was being undone'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E4
+    criterion: AC-4
+    executor: test
+    cmd: bash _acceptance/nap-tep-khoa-khi-dang-ghi/rang/chay.sh E4
+    paths: ["src/modules/imports/ui/**", "tests/nap-tep-khoa-khi-dang-ghi.test.tsx", "_acceptance/nap-tep-khoa-khi-dang-ghi/rang/**"]
+    expected: "exit 0; chữ trên nút và câu cạnh nút đúng bảng chữ của hợp đồng, đọc từ contract.md; tiêu điểm ở lại nút khi đang ghi, đang ghi tiếp, đang hoàn tác; ghi dở thì sang «Thử lại», xong thì sang câu «Đã thêm», không bao giờ «Hoàn tác»; mở hỏng rồi bấm lại thì băng cũ mất; mỗi lần chỉ một vùng status đổi chữ. Chiều đỏ: tắt hẳn nút → 'the keyboard lost its place'; bỏ câu → 'nothing says why the steps are held'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E5
+    criterion: AC-5
+    executor: test
+    cmd: bash _acceptance/nap-tep-khoa-khi-dang-ghi/rang/chay.sh E1
+    paths: ["src/modules/imports/ui/**", "tests/nap-tep-khoa-khi-dang-ghi.test.tsx", "_acceptance/nap-tep-khoa-khi-dang-ghi/rang/**"]
+    expected: "exit 0; cùng lần chạy E1, nhìn từ AC-5: năm câu trả lời «chưa ghi gì» và ba câu hoàn tác không được, thêm một lỗi ném ra trước khi có mã lần nạp: sau mỗi câu đổi được bước. Chiều đỏ: không nhả khoá khi mở lần nạp bị từ chối → 'the screen stayed held after nothing was written'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E6
+    criterion: AC-6
+    executor: test
+    cmd: bash _acceptance/nap-tep-khoa-khi-dang-ghi/rang/chay.sh E6
+    chay_rieng: true
+    paths: ["src/modules/imports/**", "tests/nap-tep*", "tests/nhap-tep*", "tests/nhap-excel*", "tests/fixtures/nhap-excel/**", "_acceptance/nap-tep-khoa-khi-dang-ghi/rang/**"]
+    expected: "exit 0; trọn bài nạp tệp và hộp dán đang có xanh. Tệp bài cũ chỉ được thêm đúng một thứ: chờ quá 600 ms trước khi bấm «Áp», «Hoàn tác», «Thử lại» (câu chờ đứng ngay sau một cú bấm khác thì trước nó có thêm câu đợi chính nút ấy hiện ra); một bài so diff với main canh rằng không câu expect nào bị bỏ, sửa hay nới, trừ đúng một ca kê nguyên văn ở rang/ca-cu-doi.json (ca ấy bấm «Bỏ dòng» giữa lúc đang ghi, điều AC-1 cấm; tên ca và câu đo cuối giữ nguyên, câu chờ xem trước đọc lại với skipRows [0] bị bỏ, và điều ấy khi không ghi thì tests/nhap-excel-man.test.tsx canh); chọn tệp mới khi tệp cũ còn đang đọc vẫn được. Chiều đỏ: khoá theo busy thay vì theo lúc ghi → 'another file could not be chosen while one was being read'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E7
+    criterion: AC-7
+    executor: test
+    layer: backend-effect
+    cmd: bash _acceptance/nap-tep-khoa-khi-dang-ghi/rang/chay.sh E7
+    chay_rieng: true
+    long_running: 30
+    paths: ["src/modules/imports/**", "src/app/api/v1/imports/**", "tests/e2e-db/**", "_acceptance/nap-tep-khoa-khi-dang-ghi/rang/**"]
+    expected: "exit 0; trình duyệt thật ở 1024 và 1440 trên Postgres: giữ lượt đầu của tệp 450 dòng, bấm mọi bước, thả; đọc bằng vai chủ bảng: một dòng import_runs đã xong, đủ căn, mỗi căn một tin. Hỏng lượt hai rồi «Thử lại»: vẫn một dòng import_runs. Hoàn tác theo cùng cách: gỡ đủ. Ghi dở tệp A, tải lại trang, nạp tệp B: B ghi đủ, các dòng A đã ghi còn nguyên; nạp lại A: căn đang có tin mở không có tin thứ hai. Chiều đỏ: bỏ cả chặn trong go() lẫn bước tắt → 'the step moved while rows were being written'; quên chỗ đã ghi khi hỏng rồi bấm «Áp» → 'the import was opened twice'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E10
+    criterion: AC-8
+    executor: test
+    cmd: bash _acceptance/nap-tep-khoa-khi-dang-ghi/rang/chay.sh E10
+    chay_rieng: true
+    long_running: 30
+    paths: ["src/modules/imports/ui/**", "src/components/candidate/own-press.ts", "src/components/candidate/second-press.ts", "tests/e2e/**", "_acceptance/nap-tep-khoa-khi-dang-ghi/rang/**"]
+    expected: "exit 0; trình duyệt thật ở 768, 1024, 1440: ghi toạ độ «Tiếp», «Áp», «Hoàn tác»; bấm hai lần cách 80 và 157 ms tại đúng điểm của nút trước, máy chủ giả trả lời sau 0, 80 và 2.000 ms, và giữ phím Enter; thêm hai kiểu: nhấn xuống trước rồi thả sau khi nút hiện, và bấm 300 ms sau khi nút hiện với máy chủ chậm 2.000 ms: không lượt mở, không lượt gỡ nào được gửi; chờ 700 ms rồi bấm lại thì chạy. Chiều đỏ: bỏ khoá ở «Áp» → 'a second press wrote the file'; bỏ khoá ở «Hoàn tác» → 'a second press undid the import'; mỗi khoá trong hai khoá chung bị bỏ riêng thì ít nhất một ca đỏ. Đo ra các nút không trùng chỗ thì ca bấm đúp bằng chuột ghi đúng như vậy, hai kiểu bấm muộn vẫn phải đỏ được."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E8
+    criterion: AC-4
+    executor: ui-check
+    ref: config:executors.design.ui_check
+    cmd: config:executors.design.ui_check
+    layer: ui-observed
+    paths: ["src/modules/imports/ui/**", "_acceptance/nap-tep-khoa-khi-dang-ghi/rang/**"]
+    steps:
+      - "Open the pictures of the three moments (writing, stopped half way, undoing) at 768 and 1440 in evidence/."
+      - "Answer from the pictures only."
+    question: "Người nạp có đọc được máy đang làm gì, vì sao chưa đổi bước được, và khi ghi dở thì bấm gì không? Ở 768 có chữ nào bị cắt, hay nút chính có nhảy chỗ không?"
+    expected: "Hai câu đầu trả lời có, câu cuối trả lời không."
+    evidence_required: [run_id, verifier, verified_at, screenshot, observed]
+  - id: E11
+    criterion: AC-6
+    executor: script
+    ref: config:executors.design.khuon
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/luong-nhieu-buoc.md", "src/app/(app)/nhap-tep/**/*.tsx", "src/modules/imports/ui/**/*.tsx"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm luong-nhieu-buoc. Chiều đỏ có sẵn trong bộ kiểm của khuôn."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E12
+    criterion: AC-9
+    executor: test
+    cmd: bash _acceptance/nap-tep-khoa-khi-dang-ghi/rang/chay.sh E1
+    paths: ["src/modules/imports/ui/**", "tests/nap-tep-khoa-khi-dang-ghi.test.tsx", "_acceptance/nap-tep-khoa-khi-dang-ghi/rang/**"]
+    expected: "exit 0; cùng lần chạy E1, nhìn từ AC-9: ở «Xong» bước hai, ba, bốn tắt, chuột và phím không đi đâu, «Hoàn tác» còn nguyên; bước một mở lại chỗ chọn tệp. Chiều đỏ: để bước bốn mở → 'a file already written can be applied again'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E9
+    criterion: AC-6
+    executor: script
+    ref: config:executors.script.check
+    cmd: make check
+    paths: ["src/**", "tests/**", "ontology/**", "design/**"]
+    expected: "exit 0. Chiều đỏ có sẵn trong bộ kiểm của kho."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]

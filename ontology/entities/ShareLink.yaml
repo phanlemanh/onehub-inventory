@@ -19,7 +19,7 @@ rules:
     description: listingCount is the number of listings the link includes (relation ShareLink includes Listing); nobody types it.
     implemented_in: src/modules/sharing/sample.ts
   - id: recipient-is-a-name-only
-    description: The recipient is a display name only; whether it links to a Contact is decided by roadmap row ZL-8 (sends from the Zalo inbox).
+    description: The recipient is a display name only and never becomes a Contact. What goes to a contact is a message with units in it (row ZL-8, decision 0108), not a link.
   - id: interest-once-per-listing
     description: The customer marks interest at most once per listing of a link, so interestCount never exceeds listingCount.
     implemented_in: src/modules/sharing/sample.ts

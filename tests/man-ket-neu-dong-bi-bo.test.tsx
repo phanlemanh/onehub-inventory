@@ -35,7 +35,7 @@ import { SessionRoles } from "@/modules/identity/ui";
 import type { BatchAnswer, LeftOutRow, LeftOutWhy } from "@/modules/imports/left-out";
 import { ImportWizard } from "@/modules/imports/ui";
 import { IMPORT_COPY as C } from "@/modules/imports/ui/copy";
-import { LeftOutRows, type LeftOutShown } from "@/modules/imports/ui/import-wizard";
+import { ApplyBatches, LeftOutRows, type LeftOutShown } from "@/modules/imports/ui/import-wizard";
 import { PasteAddDialog } from "@/modules/imports/ui/paste-add-dialog";
 
 import { xlsxOf } from "./fixtures/nhap-excel/xlsx-sinh";
@@ -369,11 +369,29 @@ describe("(4) the promised rows sent", () => {
       if (batchNo === 0) await held;
       return wrote(1, []);
     });
-    // The last row says the code of the first: left out while the first stands, promised once the first is dropped.
-    await importFile([...codes(201), "A-1"]);
+    // The last row says the code of the first: left out while the first stands, promised once the first is dropped. The import
+    // screen changes nothing while it writes (row nap-tep-khoa-khi-dang-ghi), so the promise changes under the writer itself.
+    const rows = [...codes(201), "A-1"].map((code) => [code]);
+    const writer = (from: number, to: number) => (
+      <ApplyBatches
+        busy={false}
+        blocked={false}
+        onBlocked={() => {}}
+        words="Áp"
+        table={{ headers: ["Mã căn"], rows, sheet: null, otherSheets: [], fileName: "bang.csv" }}
+        choices={{ columns: {}, values: {}, units: {} }}
+        promised={rows.slice(from, to).map(([code], i) => ({ row: from + i, code: code! }))}
+        newFieldColumns={[]}
+        open={async () => "run-1"}
+        onBusy={() => {}}
+        onBanner={() => {}}
+        onDone={() => {}}
+      />
+    );
+    const shown = render(writer(0, 201));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Áp" })));
     await waitFor(() => expect(s.batches).toHaveLength(1));
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: `${C.skipRow} 1` })));
-    await waitFor(() => expect(s.previews.at(-1)!.choices?.skipRows).toEqual([0]));
+    shown.rerender(writer(1, 202));
     await act(async () => release());
     await waitFor(() => expect(s.batches).toHaveLength(2));
     expect(s.batches[1]!.promised, "the rows sent follow the screen, not the press").toEqual([200]);
