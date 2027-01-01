@@ -62,9 +62,14 @@ rules:
   - id: who-keeps-a-unit
     description: >-
       A list agent reads, looks up and invites only an owner of a unit they keep. A team lead does all of it for everybody
-      of the brokerage who does not only buy (row ZL-3). Nobody else does any of it: not whoever was given the conversation,
-      nor a company admin.
-    implemented_in: db/migrations/077_noi_hop_thu_voi_quan_he.sql
+      of the brokerage (rows ZL-3 and ZL-8a). Nobody does it because the conversation was given to them, and a company admin
+      does none of it.
+    implemented_in: db/migrations/083_dau_khach_trong_hop_thu.sql
+  - id: who-looks-after-a-buyer
+    description: >-
+      A buyer's agent reads, looks up and invites only a buyer they look after, and only while that person owns no unit
+      (row ZL-8a). While the person owns one, the answer is the same as for somebody else's buyer.
+    implemented_in: db/migrations/083_dau_khach_trong_hop_thu.sql
   - id: thirty-days
     description: >-
       After an invitation that went, the same owner is not invited again through day 30, whoever presses and whichever
@@ -114,7 +119,7 @@ not_set:
       confirmedAt,
     ]
 
-# The owner's answer of 25/12: in row ZL-4 only the agent who keeps the unit sees any of it.
+# The owner's answer of 25/12: in row ZL-4 only the agent who keeps the unit sees any of it. Row ZL-8a added the buyer's agent.
 vong_doi:
   them:
     {
@@ -124,9 +129,6 @@ vong_doi:
   xem:
     co: viewConversations
     chan:
-      BuyerAgent:
-        khong: "Chỉ Đầu chủ giữ căn thấy phần Zalo của chủ nhà."
-        duyet: "so-co-zalo-va-ket-ban#d-20261225T063116Z-141"
       TeamLead: { hang: ZL-3, ly_do: "Trưởng nhóm tìm và mời chủ nhà trên Zalo ở hàng ZL-3." }
       CompanyAdmin:
         khong: "Chỉ Đầu chủ giữ căn thấy phần Zalo của chủ nhà."

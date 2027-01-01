@@ -1,0 +1,8 @@
+// A file opened from disk has no cookie jar and maybe no storage; and the inbox asks its doors: made-up answers here.
+import { answer } from "./data";
+const jar = new Map<string, string>();
+try { Object.defineProperty(document, "cookie", { configurable: true, get: () => [...jar].map(([k, v]) => `${k}=${v}`).join("; "), set: (s: string) => { const [p] = s.split(";"); const i = p!.indexOf("="); jar.set(p!.slice(0, i), p!.slice(i + 1)); } }); } catch {}
+const RealDate = Date; const NOW = Date.parse("2026-12-24T05:20:00Z");
+// @ts-expect-error the clock of the prototype stands still
+window.Date = class extends RealDate { constructor(...a: []) { if (a.length) super(...a); else super(NOW); } static now() { return NOW; } };
+window.fetch = (async (url: string) => new Response(JSON.stringify(answer(String(url))), { status: 200, headers: { "content-type": "application/json" } })) as typeof fetch;

@@ -4,7 +4,8 @@
 // diff: what the patch agreed is checked on the job itself, and the job sits in the heavy tier, behind `quick`. `check`
 // does not wait for it (owner, 2026-11-18): a run that reaches its ceiling does not hold a merge.
 // Row 1w (_acceptance/bo-thu-dang-nhap-duoi-tran, owner 2026-12-05): e2e-db is split into e2e-db-khoa (key and
-// shortcuts), e2e-db-phan (ten parts at once, eleven since row ci-bai-db-ba-luong) and e2e-db (the total). Each block below reads the job its assertion moved
+// shortcuts), e2e-db-phan (ten parts at once, eleven since row ci-bai-db-ba-luong, fifteen since
+// ci-e2e-db-muoi-lam-phan) and e2e-db (the total). Each block below reads the job its assertion moved
 // to, as rang/doi-cho.txt of that record lists; no assertion is dropped.
 import { execFileSync, spawnSync } from "node:child_process";
 import {
@@ -77,6 +78,9 @@ function inOrder(have: string[], want: string[]): boolean {
 
 /** The three jobs of e2e-db since row 1w, in the order they run. */
 const E2E_DB_JOBS = ["e2e-db-khoa", "e2e-db-phan", "e2e-db"];
+
+/** Minutes a part of e2e-db may run (owner, 2026-12-27); the key job and the total keep 90 (owner, 2026-12-02). */
+const PART_CEILING = "150";
 
 const AGREED_STEPS = [
   "- uses: actions/checkout@v7",
@@ -514,29 +518,34 @@ describe("main luon chay e2e-db, PR nhap van bo qua (AC-4)", () => {
   });
 });
 
-describe("tran cua e2e-db 90 phut (AC-5)", () => {
-  /** Why the ceiling of an e2e-db job is not 90 minutes, or "" (row 1w: every one of the three jobs). */
+describe("tran cua e2e-db: cac phan 150 phut, hai viec kia 90 (AC-5)", () => {
+  /** Why the ceiling of an e2e-db job is not the agreed one, or "" (row 1w: every one of the three jobs). */
   function ceilingProblem(text: string): string {
     for (const name of E2E_DB_JOBS) {
+      const want = name === "e2e-db-phan" ? PART_CEILING : "90";
       const m = /^ {4}timeout-minutes: (\d+)$/m.exec(job(text, name));
-      if (m?.[1] !== "90") return `AC-5 HONG: ${name} ceiling ${m?.[1] ?? "none"}, want 90`;
+      if (m?.[1] !== want) return `AC-5 HONG: ${name} ceiling ${m?.[1] ?? "none"}, want ${want}`;
     }
     return "";
   }
 
-  it("ci.yml mang tran 90; ban va da ky cua ci-co-postgres van 60", () => {
+  it("ci.yml mang tran da chot; ban va da ky cua ci-co-postgres van 60", () => {
     expect(ceilingProblem(workflow)).toBe("");
     expect(agreed(/^ +timeout-minutes: *(\d+) *$/)).toBe("60");
   });
 
-  it("pha: ban sao tran 60 thi bat duoc", () => {
-    const block = job(workflow, "e2e-db-phan");
+  it.each([
+    ["e2e-db-khoa", "90", "150"],
+    ["e2e-db-phan", PART_CEILING, "90"],
+    ["e2e-db", "90", "150"],
+  ])("pha: %s doi tran %s thanh %s thi bat duoc", (name, want, other) => {
+    const block = job(workflow, name);
     const copy = workflow.replace(
       block,
-      block.replace("    timeout-minutes: 90\n", "    timeout-minutes: 60\n"),
+      block.replace(`    timeout-minutes: ${want}\n`, `    timeout-minutes: ${other}\n`),
     );
     expect(copy).not.toBe(workflow);
-    expect(ceilingProblem(copy)).toBe("AC-5 HONG: e2e-db-phan ceiling 60, want 90");
+    expect(ceilingProblem(copy)).toBe(`AC-5 HONG: ${name} ceiling ${other}, want ${want}`);
   });
 });
 
@@ -898,16 +907,20 @@ describe("main luon chay tron: buoc so voi main chi o pull_request (PH-6)", () =
 // total e2e-db. Blocks «(1W-n)» map to that record's evals.
 
 /**
- * The eleven parts, as the scope gates agreed them: name, steps of make ci-db, size and half of the signed-in step. Row
- * ci-bai-db-ba-luong (owner, 2026-12-23) moved half of the database tests out of cach-ly-bai-db into bai-db-1.
+ * The fifteen parts, as the scope gates agreed them: name, steps of make ci-db, size and share of the signed-in step. Row
+ * ci-bai-db-ba-luong (owner, 2026-12-23) moved half of the database tests out of cach-ly-bai-db into bai-db-1; row
+ * ci-e2e-db-muoi-lam-phan deals them out over four parts, and the test files of 1440 as well.
  */
 const AGREED_PARTS = [
   ["bai-db-1", "chuan-bi bai-db-1", "", ""],
   ["cach-ly-bai-db", "chuan-bi cach-ly bai-db-2", "", ""],
+  ["bai-db-3", "chuan-bi bai-db-3", "", ""],
+  ["bai-db-4", "chuan-bi bai-db-4", "", ""],
   ["khong-phien", "chuan-bi khong-phien", "", ""],
-  ...["360", "414", "1024", "1440"].flatMap((k) =>
+  ...["360", "414", "1024"].flatMap((k) =>
     ["1", "2"].map((n) => [`co-phien-${k}-${n}`, "chuan-bi co-phien", k, `${n}/2`]),
   ),
+  ...["1", "2", "3", "4"].map((n) => [`co-phien-1440-${n}`, "chuan-bi co-phien", "1440", `${n}/4`]),
 ];
 
 /** The `include` entries of the e2e-db-phan matrix: [phan, buoc, kho, nua]. */
@@ -919,11 +932,11 @@ function partsOf(text: string): string[][] {
   ].map((m) => m.slice(1, 5));
 }
 
-/** Why e2e-db-phan is not the eleven agreed parts run as agreed, or "". */
+/** Why e2e-db-phan is not the fifteen agreed parts run as agreed, or "". */
 function partsProblem(text: string): string {
   const block = job(text, "e2e-db-phan");
   if (JSON.stringify(partsOf(text)) !== JSON.stringify(AGREED_PARTS))
-    return "1W-1 HONG: parts are not the eleven agreed";
+    return "1W-1 HONG: parts are not the fifteen agreed";
   // The sizes are the sizes db/scripts/ci-db.sh selects a part by.
   const sizes = /^KHO_CO=\(([^)]*)\)$/m.exec(
     readFileSync(join(ROOT, "db/scripts/ci-db.sh"), "utf8"),
@@ -932,7 +945,7 @@ function partsProblem(text: string): string {
   const want: [RegExp, string][] = [
     [/^ {4}needs: e2e-db-khoa$/m, "needs"],
     [/^ {4}if: needs\.e2e-db-khoa\.outputs\.chay == 'true'$/m, "condition"],
-    [/^ {4}timeout-minutes: 90$/m, "ceiling"],
+    [new RegExp(`^ {4}timeout-minutes: ${PART_CEILING}$`, "m"), "ceiling"],
     [/^ {6}fail-fast: false$/m, "fail-fast"],
     [/^ {8}image: postgres:16$/m, "postgres"],
     [
@@ -948,16 +961,16 @@ function partsProblem(text: string): string {
   return "";
 }
 
-describe("muoi mot phan cua e2e-db (1W-1)", () => {
-  it("e2e-db-phan la ma tran dung muoi mot phan da chot, moi phan mot Postgres, tai bao cao ca khi do", () => {
-    expect(partsOf(workflow)).toHaveLength(11);
+describe("muoi lam phan cua e2e-db (1W-1) (ML-3)", () => {
+  it("e2e-db-phan la ma tran dung muoi lam phan da chot, moi phan mot Postgres, tai bao cao ca khi do", () => {
+    expect(partsOf(workflow)).toHaveLength(15);
     expect(partsProblem(workflow)).toBe("");
   });
 
   it("pha: ban sao bo co-phien-1024-2 thi bat duoc", () => {
     const copy = workflow.replace(/^ {10}- \{ phan: co-phien-1024-2, .*\n/m, "");
     expect(copy).not.toBe(workflow);
-    expect(partsProblem(copy)).toBe("1W-1 HONG: parts are not the eleven agreed");
+    expect(partsProblem(copy)).toBe("1W-1 HONG: parts are not the fifteen agreed");
   });
 
   it("pha: ban sao tai bao cao chi khi xanh thi bat duoc", () => {
@@ -1115,7 +1128,7 @@ function namesProblem(text: string, names: string[]): string {
   return gone ? `HP-3 HONG: a signed record reads part ${gone}` : "";
 }
 
-describe("muoi mot phan, tran va ten giu nguyen (HP-3)", () => {
+describe("muoi lam phan, tran va ten giu nguyen (HP-3) (ML-3)", () => {
   it("the parts, their ceiling, Postgres and reports, and the total are as agreed", () => {
     expect(partsProblem(workflow)).toBe("");
     expect(totalProblem(workflow)).toBe("");
@@ -1128,16 +1141,25 @@ describe("muoi mot phan, tran va ten giu nguyen (HP-3)", () => {
     expect(namesProblem(workflow, names)).toBe("");
   });
 
-  it("break: a copy without bai-db-1 is caught", () => {
-    const copy = workflow.replace(/^ {10}- \{ phan: bai-db-1, .*\n/m, "");
+  it.each(["bai-db-1", "bai-db-4", "co-phien-1440-3"])(
+    "break: a copy without %s is caught",
+    (phan) => {
+      const copy = workflow.replace(new RegExp(`^ {10}- \\{ phan: ${phan}, .*\\n`, "m"), "");
+      expect(copy).not.toBe(workflow);
+      expect(partsProblem(copy)).toBe("1W-1 HONG: parts are not the fifteen agreed");
+    },
+  );
+
+  it("break: a copy whose third quarter of 1440 runs the first one again is caught", () => {
+    const copy = workflow.replace('kho: "1440", nua: "3/4"', 'kho: "1440", nua: "1/4"');
     expect(copy).not.toBe(workflow);
-    expect(partsProblem(copy)).toBe("1W-1 HONG: parts are not the eleven agreed");
+    expect(partsProblem(copy)).toBe("1W-1 HONG: parts are not the fifteen agreed");
   });
 
   it("break: a copy whose cach-ly-bai-db runs every database test again is caught", () => {
     const copy = workflow.replace('"chuan-bi cach-ly bai-db-2"', '"chuan-bi cach-ly bai-db"');
     expect(copy).not.toBe(workflow);
-    expect(partsProblem(copy)).toBe("1W-1 HONG: parts are not the eleven agreed");
+    expect(partsProblem(copy)).toBe("1W-1 HONG: parts are not the fifteen agreed");
   });
 
   it("break: a copy that renames cach-ly-bai-db is caught", () => {
@@ -1145,6 +1167,118 @@ describe("muoi mot phan, tran va ten giu nguyen (HP-3)", () => {
     expect(copy).not.toBe(workflow);
     expect(namesProblem(copy, namesInRecords())).toBe(
       "HP-3 HONG: a signed record reads part cach-ly-bai-db",
+    );
+  });
+});
+
+// Row ci-e2e-db-muoi-lam-phan, AC-2 (found by the review of the row): the split, the count and tests/ci-db.test.ts all read
+// `tests/e2e-db/*.spec.ts`, so none of them sees a test file with another name or a new screen size. Playwright's own listing
+// does. It loads every test file: about 10 seconds on a busy machine, hence the limit of this file on the hook.
+describe("phep chia so voi danh sach cua Playwright (ML-2)", () => {
+  interface Listed {
+    size: string;
+    file: string;
+  }
+  interface Part {
+    size: string;
+    files: string[];
+  }
+
+  /** Every sized test Playwright finds, as size and file; the two sign-in setups have no size. */
+  function listing(): Listed[] {
+    const out = join(tempDir("ci-db-liet-ke-"), "ds.json");
+    const env: NodeJS.ProcessEnv = {
+      ...process.env,
+      DB_LANE: "khong-co",
+      DB_PORT: "1",
+      PLAYWRIGHT_JSON_OUTPUT_NAME: out,
+      PLAYWRIGHT_JSON_OUTPUT_FILE: out,
+    };
+    for (const k of Object.keys(env)) if (k.startsWith("VITEST")) delete env[k];
+    const r = spawnSync(
+      "npx",
+      ["playwright", "test", "-c", "playwright.db.config.ts", "--list", "--reporter=json"],
+      { cwd: ROOT, encoding: "utf8", env, maxBuffer: 1 << 28 },
+    );
+    expect(r.status, r.stderr).toBe(0);
+    interface Suite {
+      file?: string;
+      title: string;
+      specs?: { tests: { projectName: string }[] }[];
+      suites?: Suite[];
+    }
+    const found = new Map<string, Listed>();
+    const walk = (s: Suite, file: string) => {
+      for (const t of (s.specs ?? []).flatMap((x) => x.tests)) {
+        const size = /(?:^|-)(\d+)$/.exec(t.projectName)?.[1];
+        if (size) found.set(`${size} ${file}`, { size, file });
+      }
+      for (const c of s.suites ?? []) walk(c, file);
+    };
+    for (const top of (JSON.parse(readFileSync(out, "utf8")) as { suites: Suite[] }).suites)
+      walk(top, `tests/e2e-db/${(top.file ?? top.title).replace(/^.*tests\/e2e-db\//, "")}`);
+    return [...found.values()];
+  }
+
+  /** The signed-in parts of the CI matrix, each with the files ci-db.sh picks for it. */
+  function matrix(): Part[] {
+    const ci = readFileSync(join(ROOT, ".github/workflows/ci.yml"), "utf8");
+    return [...ci.matchAll(/^ {10}- \{ phan: co-phien-.*kho: "(\d+)", nua: "([^"]+)" \}$/gm)].map(
+      ([, size, share]) => {
+        const r = spawnSync("bash", ["db/scripts/ci-db.sh", "--lua-chon", size!, share!], {
+          cwd: ROOT,
+          encoding: "utf8",
+        });
+        expect(r.status, r.stderr).toBe(0);
+        return { size: size!, files: r.stdout.split("\n").filter((a) => a.endsWith(".spec.ts")) };
+      },
+    );
+  }
+
+  /** Why the parts do not run each listed test file once at each of its sizes, or "". */
+  function problem(listed: Listed[], parts: Part[]): string {
+    const lost = listed.find((l) => !parts.some((p) => p.size === l.size));
+    if (lost) return `ML-2 HONG: no part of size: ${lost.size}`;
+    for (const { size, file } of listed) {
+      const n = parts.filter((p) => p.size === size && p.files.includes(file)).length;
+      if (n !== 1) return `ML-2 HONG: ${n} parts run at ${size}: ${file}`;
+    }
+    return "";
+  }
+
+  let listed: Listed[];
+  let parts: Part[];
+  beforeAll(() => {
+    listed = listing();
+    parts = matrix();
+  }, 120_000);
+
+  it("every test file Playwright finds, at every size it has, is run by exactly one part of ci.yml", () => {
+    expect(new Set(listed.map((l) => l.size))).toEqual(new Set(["360", "414", "1024", "1440"]));
+    expect(listed.length).toBeGreaterThan(400);
+    expect(problem(listed, parts)).toBe("");
+  });
+
+  it.each(["con/moi.spec.ts", "duoi-khac.test.ts"])(
+    "break: a test file %s, which the split does not see, is caught by name",
+    (name) => {
+      const file = `tests/e2e-db/${name}`;
+      expect(problem([...listed, { size: "1440", file }], parts)).toBe(
+        `ML-2 HONG: 0 parts run at 1440: ${file}`,
+      );
+    },
+  );
+
+  it("break: a screen size no part of ci.yml has is caught by name", () => {
+    expect(problem([...listed, { ...listed[0]!, size: "768" }], parts)).toBe(
+      "ML-2 HONG: no part of size: 768",
+    );
+  });
+
+  it("break: a file two parts of one size run is caught by name", () => {
+    const { size, file } = listed[0]!;
+    expect(problem(listed, [...parts, { size, files: [file] }])).toBe(
+      `ML-2 HONG: 2 parts run at ${size}: ${file}`,
     );
   });
 });

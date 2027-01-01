@@ -24,44 +24,73 @@ import { Button } from "@/components/ui/button";
 import { LABELS } from "@/generated/labels";
 
 import { usePermitted } from "@/modules/identity/ui";
+import { ListingListRecord, useLastCalls, type ListRecordUnits } from "@/modules/listings/ui";
 
-import type { Place } from "../../places";
-import { PERSON_COPY } from "../person/copy";
+import { BUYER_COPY } from "../../buyer-copy";
+import { isOfBuyer, isOnlyBuyer, type Place } from "../../places";
 import { ASSIGN_COPY, personName } from "./assign-copy";
-import { ConversationList, conversationHref, type Named } from "./conversation-list";
+import { ConversationList } from "./conversation-list";
 import { BackButton, ConversationPane } from "./conversation-pane";
-import { INBOX_COPY, notConnectedSentence, talkWith } from "./copy";
-import { useDrafts, useLeftDrafts, type Place as Written } from "./drafts";
+import { CARD_WORDS } from "./card-copy";
+import { BUYER_INBOX, INBOX_COPY, notConnectedSentence, talkWith } from "./copy";
+import { useAnyLostCard, useDrafts, useLeftDrafts, type Place as Written } from "./drafts";
 import type { Problem } from "./inbox-api";
 import { InvitableOwners } from "./invite";
-import { LeftWords } from "./left-words";
+import { LeftResults, LeftWords, WRITTEN } from "./left-words";
 import { useLookups } from "./lookup";
-import { inboxHref, placeHref, placeOf, withPlace } from "./places";
+import { tasksByUnit, useNextTasks, type TaskKind } from "./next-task";
+import {
+  conversationHref,
+  inboxHref,
+  placeHref,
+  placeOf,
+  taskKindOf,
+  withPlace,
+  withTask,
+  type Named,
+} from "./places";
 import { KeptUnits } from "./units";
 import { useInbox } from "./use-inbox";
 
 const HOME = "/inbox";
 /** What was open, kept to say how it was this person's once it no longer is. */
-type Open = { at: string; id: string; given: boolean };
+type Open = { at: string; id: string; was: "keeper" | "given" | "buyer" };
+/**
+ * A record beside the conversation takes the room of both columns, and what is said has to stay readable while a call is
+ * written down (row hop-thu-canh-ho-so). They are out of sight and out of reach but keep their size, so that each is where it
+ * was scrolled to once the record is closed.
+ */
+const AWAY_BESIDE_RECORD =
+  "md:in-data-record-beside:invisible md:in-data-record-beside:absolute md:in-data-record-beside:inset-y-0";
 /** Where the units have their own column (Tailwind `xl`). */
 const WIDE = "(min-width: 80rem)";
 
 /** With other drafts there is another person, another company, or nobody: nothing of the screen before stays. */
-export function InboxScreen({ me }: { me: string }) {
+export function InboxScreen({
+  me,
+  units,
+}: {
+  me: string;
+  /** The units this person keeps, whose records take a call beside the conversation; a sheet takes it without them. */
+  units?: ListRecordUnits;
+}) {
   // Around all of it: «Gửi», «Gửi lại», and what is pressed on the way to them (second-press.ts).
   return (
     <div className="contents" data-sends-out>
-      <Inbox key={useDrafts().id} me={me} />
+      <Inbox key={useDrafts().id} me={me} units={units} />
     </div>
   );
 }
 
-function Inbox({ me }: { me: string }) {
+function Inbox({ me, units }: { me: string; units?: ListRecordUnits }) {
+  const calls = useLastCalls();
   const contact = usePathname().split("/")[2] ?? null;
   const search = useSearchParams();
   const named = search.get("conversation");
   const mayAssign = usePermitted()("assignConversation");
   const place = mayAssign ? placeOf(search.get("place"), true) : null;
+  const tasks = useNextTasks();
+  const kind = tasks ? taskKindOf(search.get("task")) : null;
   const feed = useInbox(contact, named);
   const { inbox, conversation, problem } = feed;
   const lookups = useLookups(feed.find, feed.findHere, inbox?.owners);
@@ -71,16 +100,20 @@ function Inbox({ me }: { me: string }) {
   const [sheet, setSheet] = useState<string | null>(null);
   /** What the address opens: a contact, or by its own id a conversation with somebody unknown. */
   const at = contact ?? named;
-  const { list, pane, open, back } = useAddress(at, place);
+  const { list, pane, open, back } = useAddress(at, place, kind);
   // What was being written is still there after the conversation is not.
   const [last, setLast] = useState<Open | null>(null);
   if (at && conversation) {
     const { id, inCharge } = conversation;
-    const given = !inCharge.some((person) => person.userId === me && person.how === "unit");
-    if (id !== last?.id || given !== last.given) setLast({ at, id, given });
+    const keeps = inCharge.some((person) => person.userId === me && person.how === "unit");
+    const was = keeps ? "keeper" : isOfBuyer(conversation) ? "buyer" : "given";
+    if (id !== last?.id || was !== last.was) setLast({ at, id, was });
   }
 
-  const here = inboxHref(contact, named, place);
+  const here = withTask(inboxHref(contact, named, place), kind);
+  const listBy = (next: TaskKind | null) =>
+    window.history.replaceState(null, "", withTask(inboxHref(contact, named, place), next));
+  const unitTasks = tasksByUnit(tasks);
   useProblemBanner(problem, inbox !== null || problem === "offline", feed.refresh);
 
   if (problem === "forbidden") return <PageState kind="forbidden" />;
@@ -92,6 +125,7 @@ function Inbox({ me }: { me: string }) {
   const both = inbox !== null && !nothingYet;
   // One place for the title in every one of these, so that it is the same heading from the first answer on.
 
+  const onlyBuyers = inbox?.buyers?.mine === "only";
   const showUnits = (on: boolean) => {
     if (window.matchMedia(WIDE).matches) setUnitsOpen(on);
     else setSheet(on && conversation ? conversation.id : null);
@@ -99,93 +133,121 @@ function Inbox({ me }: { me: string }) {
   return (
     <InvitableOwners inbox={inbox}>
       <FillFrame covers={both && at !== null}>
-        <div className="flex min-h-0 flex-1 bg-background">
-          <div
-            ref={list}
-            className={cn(
-              "flex w-full min-w-0 flex-col",
-              !nothingYet && "md:w-80 md:shrink-0 md:border-e",
-              both && at !== null && "max-md:hidden",
-            )}
-          >
-            <Title />
-            {!inbox ? (
-              <PaneWaiting />
-            ) : nothingYet ? (
-              <PaneState icon={UnplugIcon} title={INBOX_COPY.notConnected}>
-                {notConnectedSentence(inbox.channel)} {INBOX_COPY.willShow}
-              </PaneState>
-            ) : (
-              <ConversationList
-                inbox={inbox}
-                now={now}
-                active={conversation?.id ?? null}
-                place={place}
-                me={me}
-                onOpen={open}
-                lookups={lookups}
-                onSearch={feed.search}
-                onRetry={() => void feed.refresh()}
-              />
-            )}
-          </div>
-          {both ? (
-            <section
-              ref={pane}
-              tabIndex={-1}
-              aria-label={
-                conversation ? talkWith(personName(conversation)) : LABELS.Conversation.pref
-              }
+        <ListingListRecord
+          units={units}
+          callsOnly
+          fill
+          ids={[]}
+          calls={calls}
+          onCallSaved={() => undefined}
+          // Whoever opened it takes the focus back (reply-block.tsx).
+          returnFocus={() => true}
+        >
+          <div className="relative flex min-h-0 flex-1 bg-background">
+            <div
+              ref={list}
               className={cn(
-                "flex min-w-0 flex-1 flex-col outline-none",
-                at === null && "max-md:hidden",
+                "flex w-full min-w-0 flex-col",
+                !nothingYet && "md:w-80 md:shrink-0 md:border-e",
+                both && at !== null && ["max-md:hidden", AWAY_BESIDE_RECORD, "start-0"],
               )}
             >
-              {conversation ? (
-                <ConversationPane
-                  key={conversation.id}
-                  me={me}
-                  view={conversation}
-                  inbox={inbox}
-                  now={now}
-                  actions={feed}
-                  lookups={lookups}
-                  onBack={back}
-                  unitsOpen={unitsOpen}
-                  onUnits={showUnits}
-                />
-              ) : at === null ? (
-                <PaneState icon={MessagesSquareIcon} title={INBOX_COPY.choose} />
-              ) : feed.gone && last?.at === at ? (
-                <NoLongerMine key={last.id} open={last} onBack={back} />
-              ) : feed.missing ? (
-                <PaneState
-                  icon={MessagesSquareIcon}
-                  title={INBOX_COPY.noSuch}
-                  action={<ToList onBack={back} />}
-                >
-                  {mayAssign ? null : INBOX_COPY.noSuchWhy}
+              <Title />
+              {!inbox ? (
+                <PaneWaiting />
+              ) : nothingYet ? (
+                <PaneState icon={UnplugIcon} title={INBOX_COPY.notConnected}>
+                  {notConnectedSentence(inbox.channel)} {INBOX_COPY.willShow}
                 </PaneState>
               ) : (
-                <>
-                  <div className="p-3 md:hidden">
-                    <BackButton onBack={back} />
-                  </div>
-                  <PaneWaiting />
-                </>
+                <ConversationList
+                  inbox={inbox}
+                  now={now}
+                  active={conversation?.id ?? null}
+                  place={place}
+                  me={me}
+                  onOpen={open}
+                  lookups={lookups}
+                  onSearch={feed.search}
+                  todo={tasks && { tasks, kind, onKind: listBy }}
+                  onRetry={() => void feed.refresh()}
+                />
               )}
-            </section>
-          ) : null}
-          {both && conversation && !conversation.sender && unitsOpen ? (
-            <aside
-              aria-label={INBOX_COPY.unitsTitle}
-              className="hidden w-80 shrink-0 flex-col gap-3 overflow-y-auto border-s p-3 xl:flex"
-            >
-              <h2 className="text-sm font-medium">{INBOX_COPY.unitsTitle}</h2>
-              <KeptUnits units={conversation.keptUnits} now={now} />
-            </aside>
-          ) : null}
-        </div>
+            </div>
+            {both ? (
+              <section
+                ref={pane}
+                tabIndex={-1}
+                aria-label={
+                  conversation ? talkWith(personName(conversation)) : LABELS.Conversation.pref
+                }
+                className={cn(
+                  "flex min-w-0 flex-1 flex-col overflow-y-auto outline-none",
+                  at === null && "max-md:hidden",
+                )}
+              >
+                {conversation ? (
+                  <ConversationPane
+                    key={conversation.id}
+                    me={me}
+                    view={conversation}
+                    inbox={inbox}
+                    now={now}
+                    actions={feed}
+                    lookups={lookups}
+                    onBack={back}
+                    unitsOpen={unitsOpen}
+                    onUnits={showUnits}
+                  />
+                ) : at === null ? (
+                  <PaneState
+                    icon={MessagesSquareIcon}
+                    title={onlyBuyers ? BUYER_INBOX.choose : INBOX_COPY.choose}
+                  />
+                ) : feed.gone && last?.at === at ? (
+                  <NoLongerMine key={last.id} open={last} paused={feed.paused} onBack={back} />
+                ) : feed.missing ? (
+                  <PaneState
+                    icon={MessagesSquareIcon}
+                    title={
+                      feed.paused
+                        ? BUYER_COPY["assignment-paused"]
+                        : onlyBuyers
+                          ? FRAME_COPY.forbidden.title
+                          : INBOX_COPY.noSuch
+                    }
+                    action={<ToList onBack={back} />}
+                  >
+                    {mayAssign || onlyBuyers || feed.paused ? null : INBOX_COPY.noSuchWhy}
+                  </PaneState>
+                ) : (
+                  <>
+                    <div className="p-3 md:hidden">
+                      <BackButton onBack={back} />
+                    </div>
+                    <PaneWaiting />
+                  </>
+                )}
+              </section>
+            ) : null}
+            {both &&
+            conversation &&
+            !conversation.sender &&
+            !isOnlyBuyer(conversation) &&
+            unitsOpen ? (
+              <aside
+                aria-label={INBOX_COPY.unitsTitle}
+                className={cn(
+                  "end-0 hidden w-80 shrink-0 flex-col gap-3 overflow-y-auto border-s p-3 xl:flex",
+                  AWAY_BESIDE_RECORD,
+                )}
+              >
+                <h2 className="text-sm font-medium">{INBOX_COPY.unitsTitle}</h2>
+                <KeptUnits units={conversation.keptUnits} now={now} tasks={unitTasks} />
+              </aside>
+            ) : null}
+          </div>
+        </ListingListRecord>
         {both && conversation ? (
           <PaneSheet
             open={sheet === conversation.id}
@@ -193,7 +255,7 @@ function Inbox({ me }: { me: string }) {
             title={INBOX_COPY.unitsTitle}
             about={personName(conversation)}
           >
-            <KeptUnits units={conversation.keptUnits} now={now} />
+            <KeptUnits units={conversation.keptUnits} now={now} tasks={unitTasks} />
           </PaneSheet>
         ) : null}
       </FillFrame>
@@ -236,8 +298,21 @@ function ToList({ onBack }: { onBack: () => void }) {
   );
 }
 
+const LOST: Record<Open["was"], string> = {
+  keeper: INBOX_COPY.noLongerMine,
+  given: ASSIGN_COPY.noLongerMine,
+  buyer: BUYER_COPY["no-longer-read"],
+};
 /** Nothing of the conversation stays but what this person was writing in it. */
-function NoLongerMine({ open, onBack }: { open: Open; onBack: () => void }) {
+function NoLongerMine({
+  open,
+  paused,
+  onBack,
+}: {
+  open: Open;
+  paused: boolean;
+  onBack: () => void;
+}) {
   const all = useLeftDrafts();
   const left = (place: Written, why: string) => {
     const one = all.find(({ key }) => key === `${place} ${open.id}`);
@@ -253,7 +328,7 @@ function NoLongerMine({ open, onBack }: { open: Open; onBack: () => void }) {
     <div role="status" className="flex flex-1 flex-col justify-center">
       <PaneState
         icon={UnplugIcon}
-        title={open.given ? ASSIGN_COPY.noLongerMine : INBOX_COPY.noLongerMine}
+        title={paused ? BUYER_COPY["assignment-paused"] : LOST[open.was]}
         action={
           <>
             {left("reply", INBOX_COPY.leftWords)}
@@ -261,6 +336,7 @@ function NoLongerMine({ open, onBack }: { open: Open; onBack: () => void }) {
             {left("greeting", INBOX_COPY.leftWords)}
             {left("sender-name", WRITTEN["sender-name"])}
             {left("sender-phone", WRITTEN["sender-phone"])}
+            <LeftResults conversationId={open.id} />
             <ToList onBack={onBack} />
           </>
         }
@@ -269,18 +345,11 @@ function NoLongerMine({ open, onBack }: { open: Open; onBack: () => void }) {
   );
 }
 
-const WRITTEN: Record<Written, string> = {
-  reply: INBOX_COPY.message,
-  note: LABELS.InternalNote.pref,
-  greeting: PERSON_COPY.greeting,
-  "sender-name": LABELS.ContactFullName.pref,
-  "sender-phone": LABELS.ContactPhones.pref,
-};
-
 /** Nothing that was read stays: a person who was locked out of the company comes here too. Signing in loads the page anew, so
  * what was being written has to be copied first. */
 function SignedOut({ here }: { here: string }) {
   const left = useLeftDrafts();
+  const lost = useAnyLostCard();
   return (
     <div className="m-auto flex w-full max-w-sm flex-col gap-4 py-6">
       <div role="alert">
@@ -296,6 +365,7 @@ function SignedOut({ here }: { here: string }) {
           })}
         </div>
       ) : null}
+      {lost ? <p className="px-6">{CARD_WORDS.lostSignedOut}</p> : null}
     </div>
   );
 }
@@ -311,7 +381,7 @@ function useNow(): Date {
 }
 
 /** Opening a conversation and coming back: the address changes without asking the server for the page again. */
-function useAddress(at: string | null, place: Place | null) {
+function useAddress(at: string | null, place: Place | null, kind: TaskKind | null) {
   const list = useRef<HTMLDivElement>(null);
   const pane = useRef<HTMLElement>(null);
   const opened = useRef<{ row: string | null; fromList: boolean }>({ row: null, fromList: false });
@@ -339,11 +409,11 @@ function useAddress(at: string | null, place: Place | null) {
     pane,
     open: (row: Named) => {
       opened.current = { row: row.id, fromList: at === null };
-      window.history.pushState(null, "", withPlace(conversationHref(row), place));
+      window.history.pushState(null, "", withTask(withPlace(conversationHref(row), place), kind));
     },
     back: () => {
       if (opened.current.fromList) window.history.back();
-      else window.history.pushState(null, "", place ? placeHref(place) : HOME);
+      else window.history.pushState(null, "", withTask(place ? placeHref(place) : HOME, kind));
       opened.current.fromList = false;
     },
   };

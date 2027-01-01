@@ -20,6 +20,11 @@ const WHOLE_PAGE = "a whole page with no way to close it; leaving by the menu is
 
 const PANEL = "src/components/candidate/record-panel.tsx";
 const FRAME_TEST = "tests/mot-khoi-mot-kieu/frame.test.tsx";
+const LEAVE_PAGE = "src/components/candidate/leave-page.ts";
+const LIST_ADDRESS = "src/components/candidate/list-address.ts";
+const UNIT_LIST = "src/modules/listings/ui/listing-list-record.tsx";
+const LIST_TEST = "tests/hom-nay-dung-khung-chung/list-record.test.tsx";
+const TODAY_TEST = "tests/hom-nay-dung-khung-chung/today-record.test.tsx";
 const INBOX = "src/modules/messaging/ui/inbox";
 const OTHER_CONVERSATION = "the address names a conversation, not a record; its draft is kept";
 
@@ -98,12 +103,6 @@ export const REASONS: readonly {
   {
     check: "typed",
     file: "src/modules/imports/ui/value-questions.tsx",
-    what: 'choices.values[q.key]?.value ?? ""',
-    why: WHOLE_PAGE,
-  },
-  {
-    check: "typed",
-    file: "src/modules/imports/ui/value-questions.tsx",
     what: "shown",
     why: WHOLE_PAGE,
   },
@@ -172,6 +171,13 @@ export const REASONS: readonly {
   },
   {
     check: "openers",
+    file: PANEL,
+    what: "openRecordAsked: replaceWithRecord",
+    why: "the way back to a box asks before it calls this; asked here as well, the question would come twice",
+    proof: [["tests/hop-hoi/bang-hang.test.tsx", "typing in another record: asked once"]],
+  },
+  {
+    check: "openers",
     file: "src/components/candidate/data-region.tsx",
     what: "useRecordAddress",
     why: "the region that draws the panel: its open buttons and the panel's own ways go through the panel's question",
@@ -194,15 +200,166 @@ export const REASONS: readonly {
   },
   {
     check: "openers",
+    file: LEAVE_PAGE,
+    what: "window.history.go(by)",
+    why: "the browser's own move, made again once the person agreed to the panel's question",
+    proof: [[LIST_TEST, "the browser's back asks first, and nobody hears of it"]],
+  },
+  {
+    check: "openers",
+    file: LEAVE_PAGE,
+    what: "window.history.go(-by)",
+    why: "back to the entry the browser just left: the record stays open while the panel asks",
+    proof: [[LIST_TEST, "the browser's back asks first, and nobody hears of it"]],
+  },
+  {
+    check: "openers",
+    file: LEAVE_PAGE,
+    what: "window.history.back()",
+    why: "the record beside the list is closed already: the entry it made is stepped back from, so back leaves the list",
+    proof: [[LIST_TEST, "leaves the list at once, however many rows were worked through"]],
+  },
+  {
+    check: "openers",
+    file: LIST_ADDRESS,
+    what: "useRecordAddress",
+    why: "the list that draws the panel: its rows open through the panel's question, and the screen closes it only once what was typed is saved",
+    proof: [
+      [LIST_TEST, "asks before typed words are dropped, whoever opens the next one"],
+      [TODAY_TEST, "a call saved there is a call of the unit; the record closes"],
+    ],
+  },
+  {
+    check: "openers",
+    file: LIST_ADDRESS,
+    what: 'window.history.pushState(stateOf(true), "", hrefOf(id))',
+    why: "a row opens over the list, through the panel's question: back closes it",
+    proof: [[LIST_TEST, "closes the record that is open, whichever row was walked to"]],
+  },
+  {
+    check: "openers",
+    file: LIST_ADDRESS,
+    what: 'window.history.replaceState(stateOf(true), "", hrefOf(was))',
+    why: "the record is closed already: the entry the page steps back from goes on naming it, for forward",
+    proof: [[LIST_TEST, "forward opens the record closed last again"]],
+  },
+  {
+    check: "openers",
+    file: LIST_ADDRESS,
+    what: 'window.history.replaceState(stateOf(isOver.current), "", hrefOf(id))',
+    why: "the record open already goes back into the address a new reading of the page took it from",
+    proof: [[LIST_TEST, "keeps the open record in the page address when the page is read again"]],
+  },
+  {
+    check: "openers",
+    file: LIST_ADDRESS,
+    what: 'window.history.replaceState(isOver.current ? { [OVER_LIST]: true } : null, "", hrefOf(id))',
+    why: "it writes the address that is there already, for the router to read the page again with the open record in it",
+    proof: [[LIST_TEST, "a new reading of the page is made %s"]],
+  },
+  {
+    check: "openers",
+    file: LIST_ADDRESS,
+    what: "rest.delete(RECORD_PARAM)",
+    why: "the record is closed already: a later reading of the page wrote its address back",
+    proof: [[LIST_TEST, "keeps the open record in the page address when the page is read again"]],
+  },
+  {
+    check: "openers",
+    file: UNIT_LIST,
+    what: "enterCallMode",
+    why: "runs as the record opens, after the panel's question; a call already begun there keeps its words",
+    proof: [
+      [TODAY_TEST, "asks before typed words are dropped for another row's call"],
+      [TODAY_TEST, "keeps the words when the button of the same row is pressed again"],
+    ],
+  },
+  ...[
+    "stands before a question to an owner, which keeps its words behind it",
+    "the button of the suggestion asked before it opens; the same unit goes back to its call",
+  ].map((why, n) => ({
+    check: "openers" as const,
+    file: UNIT_LIST,
+    what: "enterCallMode",
+    why,
+    proof: [
+      [
+        ["tests/goi-y-tra-loi-ho-so.test.tsx", "leaving untouched asks nothing; leaving with"],
+        [
+          "tests/goi-y-tra-loi-hop-thu.test.tsx",
+          "the call of another unit asks before it drops what is typed in this one",
+        ],
+      ][n] as [string, string],
+    ],
+  })),
+  {
+    check: "openers",
+    file: UNIT_LIST,
+    what: "router.replace(ADD_AT)",
+    why: "the menu that adds another unit asked before it moved the address; the inventory drafts it",
+    proof: [[TODAY_TEST, "in its menu goes to the inventory, which drafts one"]],
+  },
+  {
+    check: "openers",
     file: "src/app/(app)/inventory/page.tsx",
     what: "next.set(QUERY_WORD.record, opening.recordId)",
-    why: "the search of the top bar found one unit and the page loads with it open: going elsewhere does not ask yet, left out of this row's scope",
+    why: "the search of the top bar found one unit and the page loads with it open: the search asked before it went",
+    proof: [["tests/hom-nay-dung-khung-chung/leave-page.test.tsx", "ô tìm trên thanh đầu"]],
   },
   {
     check: "openers",
     file: "src/modules/listings/ui/use-filter-address.ts",
-    what: 'window.history.replaceState(null, "", url)',
+    what: 'window.history.replaceState(page?.state() ?? null, "", url)',
     why: "writes the filters only; the open record stays",
+  },
+  {
+    check: "openers",
+    file: "src/modules/listings/ui/grid-visit.tsx",
+    what: 'window.history.replaceState(state, "", url)',
+    why: "puts back the address of the grid that stays while the question is asked, and the one chosen once it is let go",
+    proof: [
+      [
+        "tests/bam-quay-lai/visit.test.tsx",
+        "asks, the grid and the whole address kept until the answer",
+      ],
+      ["tests/bam-quay-lai/visit.test.tsx", "let go: the grid of the address"],
+    ],
+  },
+  {
+    check: "openers",
+    file: "src/modules/listings/ui/grid-visit.tsx",
+    what: "window.history.go(back)",
+    why: "takes the person back to the step on show while a cell of the list still asks; the open unit is that step's own, so none is replaced",
+    proof: [
+      [
+        "tests/bam-quay-lai/page.test.tsx",
+        "Back while a cell still asks: the list waits, and the step come to keeps its filter",
+      ],
+    ],
+  },
+  {
+    check: "openers",
+    file: "src/modules/listings/ui/grid-visit.tsx",
+    what: 'history.replaceState(seen.state, "")',
+    why: "gives a step made by a link inside the page the state of the step it left; the address is the same",
+  },
+  {
+    check: "openers",
+    file: "src/modules/listings/ui/grid-visit.tsx",
+    what: 'window.history.replaceState({ ...window.history.state, [STRETCH]: name }, "")',
+    why: "writes the grid's mark on the step the person is at; the address is the same",
+  },
+  {
+    check: "openers",
+    file: "src/modules/listings/ui/addressed-grid.tsx",
+    what: 'window.history.pushState(null, "", `${window.location.pathname}${opened.step}`)',
+    why: "the open entry of the second column pressed again: its list opens afresh as before this row, which asks nothing there; the address goes on with the same unit",
+  },
+  {
+    check: "openers",
+    file: "src/modules/listings/ui/photos/photo-part.tsx",
+    what: 'window.history.replaceState(null, "", `${pathname}?${query}${hash}`)',
+    why: "takes the photo the link named out of the address only; the open record stays (row ZL-7)",
   },
   {
     check: "openers",
@@ -237,7 +394,7 @@ export const REASONS: readonly {
   {
     check: "openers",
     file: `${INBOX}/inbox-screen.tsx`,
-    what: 'window.history.pushState(null, "", withPlace(conversationHref(row), place))',
+    what: 'window.history.pushState(null, "", withTask(withPlace(conversationHref(row), place), kind))',
     why: OTHER_CONVERSATION,
     proof: [[`${INBOX}/inbox-screen.test.tsx`, "the box of each keeps its own words"]],
   },
@@ -251,9 +408,15 @@ export const REASONS: readonly {
   {
     check: "openers",
     file: `${INBOX}/inbox-screen.tsx`,
-    what: 'window.history.pushState(null, "", place ? placeHref(place) : HOME)',
+    what: 'window.history.pushState(null, "", withTask(place ? placeHref(place) : HOME, kind))',
     why: OTHER_CONVERSATION,
     proof: [[`${INBOX}/inbox-screen.test.tsx`, "the box of each keeps its own words"]],
+  },
+  {
+    check: "openers",
+    file: `${INBOX}/inbox-screen.tsx`,
+    what: 'window.history.replaceState(null, "", withTask(inboxHref(contact, named, place), next))',
+    why: "it changes only which conversations are listed: the address keeps the same conversation open",
   },
   {
     check: "locked",
@@ -284,6 +447,12 @@ export const REASONS: readonly {
     file: "src/modules/imports/ui/import-wizard.tsx",
     what: "agentsLoading",
     why: "busy under another name: the list is being read again",
+  },
+  {
+    check: "locked",
+    file: "src/modules/imports/ui/import-wizard.tsx",
+    what: "held !== null",
+    why: "the file is being written, or was written half way and waits for «Try again»: the foot of the screen says so",
   },
   {
     check: "locked",

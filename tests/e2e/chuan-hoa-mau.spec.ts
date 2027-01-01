@@ -264,7 +264,8 @@ test.describe("AC-2 · one colour per status everywhere", () => {
   // was red twice. No wait in them runs out: the trace of a local run has 345 actions, the longest 0.5 s. The cells
   // measured and the thresholds are not changed, and the cases are not retried. Carried here from #217 (42b5d3b6),
   // which left this file to row V-2.
-  test.describe.configure({ timeout: 60_000 });
+  // 120 s instead since 12-31: 50 and 54 s on a runner 1.5 times as slow as the day before.
+  test.describe.configure({ timeout: 120_000 });
 
   test("grid, phone card, record head and offer history agree, light and dark", async ({
     page,

@@ -327,6 +327,24 @@ relations:
     description: The messages and notes of a conversation, in the order they arrived; they leave only with it.
     lifecycle: { via: ConversationEntry }
 
+  - from: Conversation
+    name: has_sides
+    to: ConversationSide
+    cardinality: one-to-many
+    description: >-
+      The parts of a conversation, one for each side that has a line (row ZL-8a). A part comes with its first line and
+      leaves when its last line is placed on another side, or with the conversation.
+    lifecycle: { via: ConversationSide }
+
+  - from: ConversationEntry
+    name: asks_about
+    to: Listing
+    cardinality: many-to-one
+    description: >-
+      The unit a message to an owner asks about (row ZL-5), written with the message and never changed. A message of the owner
+      points at none: Zalo does not say what it is about.
+    lifecycle: { via: ConversationEntry }
+
   - from: ConversationEntry
     name: sent_by
     to: MessagingTask
@@ -336,6 +354,38 @@ relations:
       database refuses a task that points at one.
     lifecycle: { via: MessagingTask }
 
+  - from: ConversationEntry
+    name: carries_card
+    to: ConversationCard
+    cardinality: one-to-many
+    description: >-
+      The unit a message carried (row ZL-7). Written with the message by the same press and gone with it; a message to an
+      owner has one at most.
+    lifecycle: { via: ConversationCard }
+
+  - from: Listing
+    name: went_as
+    to: ConversationCard
+    cardinality: one-to-many
+    description: The messages this unit went in as a card (row ZL-7). What went stays as it went when the unit changes.
+    lifecycle: { via: ConversationCard }
+
+  - from: ConversationEntry
+    name: gave_photo
+    to: ConversationPhoto
+    cardinality: one-to-many
+    description: The photos of units taken from this message, one in use for each unit (row ZL-7).
+    lifecycle: { via: ConversationPhoto }
+
+  - from: ListingPhoto
+    name: came_from
+    to: ConversationPhoto
+    cardinality: one-to-one
+    description: >-
+      The message a photo of a unit was taken from (row ZL-7). Empty for a photo added from a device. The photo does not
+      know it; it only has a random key.
+    lifecycle: { via: ConversationPhoto }
+
   - from: Conversation
     name: is_known_as
     to: MessagingRelation
@@ -344,6 +394,45 @@ relations:
       What the brokerage knows of the person of a conversation: friends or not, who looked them up, who invited them (row
       ZL-4, decision 0102). Written by a lookup, and gone with the conversation.
     lifecycle: { via: MessagingRelation }
+
+  - from: Conversation
+    name: has_suggestions
+    to: OwnerReplySuggestion
+    cardinality: one-to-many
+    description: >-
+      What was understood of the replies in a conversation, one for each reply that was read (row ZL-6, decision 0107); gone
+      with the conversation.
+    lifecycle: { via: OwnerReplySuggestion }
+
+  - from: OwnerReplySuggestion
+    name: was_recorded_as
+    to: OwnerReplyRecord
+    cardinality: one-to-many
+    description: The units recorded from a suggestion, one record for each unit at most (row ZL-6).
+    lifecycle: { via: OwnerReplyRecord }
+
+  - from: OwnerReplySuggestion
+    name: was_set_aside_in
+    to: OwnerReplyDismissal
+    cardinality: one-to-many
+    description: Who set a suggestion aside, each for themselves (row ZL-6).
+    lifecycle: { via: OwnerReplyDismissal }
+
+  - from: OwnerCall
+    name: came_from
+    to: OwnerReplyRecord
+    cardinality: one-to-one
+    description: >-
+      The record a call from Zalo was made by (row ZL-6). It is erased with the conversation while the call stays, so the
+      call itself says only that it came from Zalo.
+    lifecycle: { via: OwnerReplyRecord }
+
+  - from: Company
+    name: lets_replies_be_read
+    to: OwnerReplyReading
+    cardinality: one-to-one
+    description: The switch of a company for reading what its owners reply; no row means off (row ZL-6).
+    lifecycle: { via: OwnerReplyReading }
 
   - from: Contact
     name: was_looked_up_in_vain

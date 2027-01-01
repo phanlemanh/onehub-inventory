@@ -2,6 +2,7 @@
 // real sign-in handlers of row 8 and calls the real members handlers of row 9; the database is this lane's Postgres.
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { PUBLIC_UNIT_WORDS } from "@/app/(app)/public-unit-words";
 import { ACTIONS, type ActionSpec } from "@/generated/ontology";
 import { createAuthHandlers } from "@/modules/identity/http";
 import { captureInviteSender } from "@/modules/identity/invite-mail";
@@ -45,11 +46,14 @@ import { newShareCode } from "@/modules/sharing/code";
 import { createShareLinksHandlers } from "@/modules/sharing/create-share-link";
 import { createListShareLinksHandler } from "@/modules/sharing/list-share-links";
 import { createChannelHandlers } from "@/modules/messaging/channel-http";
+import { createAskHandlers } from "@/modules/messaging/ask-http";
 import { createAssignHandlers } from "@/modules/messaging/assign-http";
 import { createSenderHandlers } from "@/modules/messaging/sender-http";
 import { createUnlockHandlers } from "@/modules/messaging/unlock-http";
 import { createInboxHandlers } from "@/modules/messaging/inbox-http";
 import { createPeopleHandlers } from "@/modules/messaging/people-http";
+import { createPhotosHandlers } from "@/modules/messaging/photos-http";
+import { createReplyHandlers } from "@/modules/messaging/reply-http";
 import { createWebVitalsHandlers } from "@/modules/metrics/web-vitals-http";
 
 import { savingFromNow } from "./fee-seen";
@@ -108,7 +112,14 @@ const ORIGIN = "http://127.0.0.1:3485";
 // 6 doors × 4 roles — 24.
 // Row ZL-3: assignConversation with two doors, who has a conversation open and one conversation by its own id
 // (viewConversations), saveSenderAsContact and unlockConversation with two doors each, 8 doors × 4 roles — 32.
-const API_CELLS = 372;
+// Row ZL-5: messages from Today, what is still to be done and the way to a conversation (viewConversations with four more
+// doors, sendMessage with one), 5 doors × 4 roles — 20.
+// Row ZL-7: a photo an owner sent (viewConversations), the card of a unit (attachUnitCard) and a photo into a unit
+// (addPhotoFromConversation), and the photos of a person before an erase (eraseContactPersonalData), 4 doors × 4 roles — 16.
+// Row ZL-8a: which side a line belongs to (setEntrySide), one door × 4 roles — 4.
+// Row ZL-6: reading an owner's reply, setting it aside and recording it (readOwnerReply with two doors, recordOwnerReply), and
+// the brokerage's switch (one more door of viewMessagingChannel, setReplyReading), 5 doors × 4 roles — 20.
+const API_CELLS = 432;
 
 const worlds: World[] = [];
 afterEach(async () => {
@@ -262,9 +273,20 @@ async function apiWorld(suffix: string) {
     door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
     withCompany,
   });
+  const asks = createAskHandlers({
+    door: (req, action) => openDoor(() => w.pool, tokenFrom(req), action),
+    withCompany,
+  });
   const people = createPeopleHandlers({
     door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
     withCompany,
+  });
+  const replies = createReplyHandlers({
+    door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
+    withCompany,
+    limits: () => ({ shut: null, perDay: 1 }),
+    ask: { client: () => null, log: () => undefined, timeoutMs: 1 },
+    now: () => new Date(),
   });
   // Row ZL-3: who looks after a conversation, on one that does not exist, in the same way.
   const assigning = createAssignHandlers({
@@ -278,6 +300,15 @@ async function apiWorld(suffix: string) {
   const unlocking = createUnlockHandlers({
     door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
     withCompany,
+  });
+  // Row ZL-7: the photos of a conversation, on a line that does not exist: 404 after the door, and nothing is fetched.
+  const sentPhotos = createPhotosHandlers({
+    door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
+    withCompany,
+    store: postgresPhotoStore,
+    load: async () => {
+      throw new Error("no photo is fetched here");
+    },
   });
   const messagingAt = `${ORIGIN}/api/v1/messaging`;
   // Row 2c: saved views through the identity module's shared door.
@@ -684,6 +715,44 @@ async function apiWorld(suffix: string) {
         return inbox.read(req(`${messagingAt}/x`, "GET", undefined, cookie), NO_VIEW);
       case "PATCH /api/v1/messaging/conversations/[id]":
         return inbox.mark(req(`${messagingAt}/x`, "PATCH", {}, cookie), NO_VIEW);
+      // Row ZL-5: 403 is the permission table's word; whoever has no Today, or keeps no such unit, is answered 404.
+      case "GET /api/v1/messaging/asks":
+        return asks.list(req(`${messagingAt}/asks`, "GET", undefined, cookie));
+      case "GET /api/v1/messaging/asks/[listing]":
+        return asks.open(req(`${messagingAt}/asks/x`, "GET", undefined, cookie), NO_VIEW);
+      case "POST /api/v1/messaging/asks/[listing]":
+        return asks.send(req(`${messagingAt}/asks/x`, "POST", {}, cookie), NO_VIEW);
+      case "GET /api/v1/messaging/next-tasks":
+        return asks.tasks(req(`${messagingAt}/next-tasks`, "GET", undefined, cookie));
+      case "GET /api/v1/messaging/talks":
+        return asks.talks(req(`${messagingAt}/talks?listing=${NO_VIEW}`, "GET", undefined, cookie));
+      // Row ZL-7: refused answers 403; allowed answers 404, or 400 for a body that is no form.
+      case "GET /api/v1/messaging/photos/[entry]/[size]":
+        return sentPhotos.picture(
+          req(`${messagingAt}/photos/x/small`, "GET", undefined, cookie),
+          NO_VIEW,
+          "small",
+        );
+      case "POST /api/v1/messaging/photos/[entry]/listings":
+        return sentPhotos.add(req(`${messagingAt}/photos/x/listings`, "POST", {}, cookie), NO_VIEW);
+      case "GET /api/v1/messaging/contacts/[id]/photos":
+        return sentPhotos.ofContact(
+          req(`${messagingAt}/contacts/x/photos`, "GET", undefined, cookie),
+          NO_VIEW,
+        );
+      case "GET /api/v1/messaging/conversations/[id]/cards/[listing]":
+        return inbox.card(
+          req(`${messagingAt}/conversations/x/cards/x`, "GET", undefined, cookie),
+          NO_VIEW,
+          NO_LISTING,
+          PUBLIC_UNIT_WORDS,
+        );
+      case "PATCH /api/v1/messaging/conversations/[id]/entries/[entry]":
+        return inbox.tag(
+          req(`${messagingAt}/x`, "PATCH", { side: "list" }, cookie),
+          NO_VIEW,
+          NO_VIEW,
+        );
       case "POST /api/v1/messaging/find":
         return inbox.find(req(`${messagingAt}/find`, "POST", {}, cookie));
       case "GET /api/v1/messaging/tasks/[id]":
@@ -715,6 +784,16 @@ async function apiWorld(suffix: string) {
       case "GET /api/v1/messaging/relations/[contact]":
         // No id at all: past the role, a contact that is not the caller's own answers 403 too.
         return people.relation(req(`${messagingAt}/x`, "GET", undefined, cookie), "x");
+      case "POST /api/v1/messaging/conversations/[id]/reply":
+        return replies.open(req(`${messagingAt}/x`, "POST", {}, cookie), NO_VIEW);
+      case "POST /api/v1/messaging/conversations/[id]/reply/dismiss":
+        return replies.dismiss(req(`${messagingAt}/x`, "POST", {}, cookie), NO_VIEW);
+      case "POST /api/v1/messaging/conversations/[id]/reply/record":
+        return replies.record(req(`${messagingAt}/x`, "POST", {}, cookie), NO_VIEW);
+      case "GET /api/v1/messaging/reading":
+        return replies.reading(req(`${messagingAt}/reading`, "GET", undefined, cookie));
+      case "PUT /api/v1/messaging/reading":
+        return replies.setReading(req(`${messagingAt}/reading`, "PUT", {}, cookie));
       default:
         throw new Error(`api-theo-bang: không biết gọi cửa ${door}`);
     }

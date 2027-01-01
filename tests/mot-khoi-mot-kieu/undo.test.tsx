@@ -15,13 +15,16 @@ vi.mock("server-only", () => ({}));
 vi.mock("sonner", () => ({
   toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn() }),
 }));
+vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: () => {}, refresh: () => {}, replace: () => {} }),
   usePathname: () => "/inventory",
   useSearchParams: () => new URLSearchParams(window.location.search),
   redirect: () => {},
 }));
-vi.mock("../../src/modules/listings/server", () => ({
+vi.mock("../../src/modules/listings/server", async () => ({
+  // The doors of the inbox are built from it when the App Shell loads them.
+  ReplyCallBody: (await import("zod")).z.unknown(),
   mySavedViews: async () => null,
   mySavedView: async () => null,
 }));

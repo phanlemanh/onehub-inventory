@@ -55,7 +55,9 @@ modules:
     description: Today queues, navigation and team views
     owns: []
     # Row 14 (decision 0074): Today reads the session's queue from listings and reveals an owner phone through contacts.
-    depends_on: [identity, company-config, listings, contacts]
+    # Row ZL-5 (decision 0104): a row of Today also shows what became of the message sent about its unit, and opens the drawer
+    # to write one. Messaging does not know Today: the inbox reads the queue from listings.
+    depends_on: [identity, company-config, listings, contacts, messaging]
   - name: metrics
     description: Operating measures — the speed numbers real people's browsers measure
     owns: [WebVitalSample]
@@ -68,13 +70,23 @@ modules:
         MessagingChannel,
         Conversation,
         ConversationEntry,
+        ConversationSide,
         MessagingTask,
         MessagingRelation,
+        OwnerReplySuggestion,
+        OwnerReplyRecord,
+        OwnerReplyDismissal,
+        OwnerReplyReading,
         NumberLookup,
         ConversationViewer,
+        ConversationCard,
+        ConversationPhoto,
       ]
     # Row ZL-1 (decision 0093): the doors ask identity for the permission door, withCompany and the names of members. The
     # process that holds the Zalo connection lives outside the app, in services/zalo.
     # Row ZL-2 (decision 0101): the inbox shows the owner's name and masked number from contacts, and the units the person
     # keeps, with status and price, from listings; neither of the two knows messaging.
-    depends_on: [identity, contacts, listings]
+    # Row ZL-7 (decision 0106): the card of a unit in a message is built by sharing's redaction rule, the one of the customer page.
+    # Row ZL-6 (decision 0107): a reply of the owner is read for the units of listings, and masked by the one redaction
+    # rule, which imports owns.
+    depends_on: [identity, contacts, listings, sharing, imports]

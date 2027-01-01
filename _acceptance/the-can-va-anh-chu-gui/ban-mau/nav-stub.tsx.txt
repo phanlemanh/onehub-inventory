@@ -1,0 +1,6 @@
+import type { ComponentProps } from "react";
+const at = new URL(new URLSearchParams(location.hash.slice(1)).get("ds") ? "/inbox" : "/inbox/a", "http://x");
+export const usePathname = () => at.pathname;
+export const useSearchParams = () => at.searchParams;
+export const useRouter = () => ({ push() {}, replace() {}, refresh() {}, back() {}, prefetch() {} });
+export default function Link({ prefetch: _p, replace: _r, scroll: _s, href: _h, ...rest }: ComponentProps<"a"> & { prefetch?: unknown; replace?: unknown; scroll?: unknown }) { return <a {...rest} href="#" onClick={(e) => e.preventDefault()} />; }

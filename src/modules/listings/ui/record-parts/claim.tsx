@@ -5,7 +5,6 @@
 // sends, the button is off and reads «Đang lưu…». A unit someone claimed a moment before says who, and the page reads
 // the new keeper again, so the foot becomes the ask button with that name.
 import { HandIcon } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 
 import { useActionPermission } from "@/components/candidate/action-permission";
@@ -17,6 +16,9 @@ import { failureOfStatus } from "@/lib/write-failure";
 import { PermittedAction } from "@/modules/identity/ui";
 
 import { KEEPER_COPY } from "./keeper-copy";
+import { useReadAgain } from "./read-again";
+
+export { useReadAgain };
 
 /** What a claim came back with. */
 export type ClaimOutcome =
@@ -76,19 +78,6 @@ export function claimWords(outcome: ClaimOutcome, unit: string): string {
       return KEEPER_COPY.claimFailed(unit);
     case "offline":
       return KEEPER_COPY.offline;
-  }
-}
-
-/**
- * The page's «read again»: the app router's refresh. A record drawn outside the app router (a check that renders the
- * inventory record alone) has none, and reads the whole page again instead.
- */
-export function useReadAgain(): () => void {
-  try {
-    const router = useRouter();
-    return () => router.refresh();
-  } catch {
-    return () => window.location.reload();
   }
 }
 

@@ -666,13 +666,14 @@ describe("why it did not go", () => {
     attached: true,
     held: true,
     "number-changed": true,
+    forbidden: true,
   };
   it.each(Object.keys(REASONS))("a lookup that ended with %s was answered", async (why) => {
     show(view());
     answers["GET /lookups/t1"] = { state: "ended", why };
     await press(LOOK);
     expect(block()!.textContent).toMatch(
-      /Chưa tìm được|Số này không có|Người này đang gắn|Gọi để kiểm/,
+      /Chưa tìm được|Số này không có|Người này đang gắn|Gọi để kiểm|không còn/,
     );
     expect(block()!.textContent, "a known reason called a silence").not.toContain(SILENT);
   });
@@ -1228,7 +1229,7 @@ describe("the places a page lends", () => {
     expect(names({ contactId: "stranger" })).toEqual([]);
     expect(names({ contactId: "stranger", kept: true })).toEqual([LOOK]);
   });
-  it("the column says six words, a dash for a stranger, nothing when unread", async () => {
+  it("the column says six words, a dash for a stranger, and that it could not be read", async () => {
     show(invited(), {}, <Take />);
     const value = (id: string) => slots!.column!.valueOf(id);
     const { valueLabels } = slots!.column!.column;
@@ -1246,7 +1247,7 @@ describe("the places a page lends", () => {
     act(() => slots!.onList({ offer: OFFER, relations: { a: view() } }));
     expect(valueLabels![value("a")!]).toBe("Chưa kết bạn");
     act(() => slots!.onList({ offer: OFFER, relations: null }));
-    expect(slots!.column!.column.valueLabels![value("a")!]!.trim()).toBe("");
+    expect(slots!.column!.column.valueLabels![value("a")!]).toBe("Chưa đọc được");
     // A page that lent nothing has none.
     cleanup();
     render(

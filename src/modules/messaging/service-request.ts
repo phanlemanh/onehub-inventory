@@ -99,16 +99,26 @@ const Result = z.union([
   z.strictObject({ taskId: z.uuid(), outcome: z.literal("unclear") }),
 ]);
 
+// The database holds neither a zero character nor half an emoji.
+const Text = z
+  .string()
+  .transform((text) => text.replaceAll("\u0000", "").replace(/\p{Cs}/gu, "\ufffd"));
+/** Only its shape: which hosts a picture is read from is asked when it is read. */
+const Address = Ref.max(LIMITS.pictureAddressChars).pipe(z.url({ protocol: /^https$/ }));
+/** One that is not as we know it is left out alone: the message is still a photo, and the report is still taken. */
+const Picture = z.strictObject({
+  small: Address,
+  large: Address,
+  caption: Text.pipe(z.string().min(1).max(LIMITS.captionChars)).optional().catch(undefined),
+  set: z
+    .strictObject({ id: ref(100), index: z.number().int().min(0).max(999) })
+    .optional()
+    .catch(undefined),
+});
 const Body = z.union([
-  z.strictObject({
-    kind: z.literal("text"),
-    // The database holds neither a zero character nor half an emoji.
-    text: z
-      .string()
-      .transform((text) => text.replaceAll("\u0000", "").replace(/\p{Cs}/gu, "\ufffd")),
-    cut: z.literal(true).optional(),
-  }),
-  z.strictObject({ kind: z.enum(["photo", "file", "voice", "sticker", "other"]) }),
+  z.strictObject({ kind: z.literal("text"), text: Text, cut: z.literal(true).optional() }),
+  z.strictObject({ kind: z.literal("photo"), picture: Picture.optional().catch(undefined) }),
+  z.strictObject({ kind: z.enum(["file", "voice", "sticker", "other"]) }),
 ]);
 const Message = z.strictObject({
   channelId: z.uuid(),

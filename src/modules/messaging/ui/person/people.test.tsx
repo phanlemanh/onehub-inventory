@@ -197,9 +197,29 @@ describe("the contacts", () => {
     expect(door.calls, "looked up without a press").toEqual([]);
   });
 
-  it("the relations could not be read: blank cells, and no word of it in a record", async () => {
+  it("opened, searched, sorted and left alone for ten minutes: nobody is looked up or invited", async () => {
+    await show({ [a.id]: invited(), [b.id]: NEVER });
+    const names = () =>
+      [...document.querySelectorAll("[data-record-open]")].map((e) => e.textContent);
+    const opened = names();
+    fireEvent.click(screen.getByRole("button", { name: WORDS.fullName }));
+    await pass();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Giảm dần" }));
+    await pass(500);
+    expect(names(), "the rows were not sorted").not.toEqual(opened);
+    const filter = screen.getByRole("textbox", { name: `Lọc cột ${WORDS.fullName}` });
+    fireEvent.change(filter, { target: { value: label("Buyer") } });
+    fireEvent.keyDown(filter, { key: "Enter" });
+    await pass(1_000);
+    expect(names().length, "the rows were not filtered").toBeLessThan(opened.length);
+    expect(names().length).toBeGreaterThan(0);
+    await pass(10 * 60_000);
+    expect(door.calls.filter((c) => c.method !== "GET")).toEqual([]);
+  });
+
+  it("the relations could not be read: the cells say so, and no word of it in a record", async () => {
     await show(null);
-    expect(cell(a.id)!.trim()).toBe("");
+    expect(cell(a.id), "a column that could not be read looks empty").toBe("Chưa đọc được");
     expect(await menuOf(row(a.id))).not.toContain(LOOK);
     fireEvent.keyDown(document.activeElement!, { key: "Escape" });
     await open(a.id);

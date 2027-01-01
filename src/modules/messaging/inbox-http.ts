@@ -4,7 +4,9 @@ import { z } from "zod";
 
 import type { ActionName } from "@/modules/identity";
 import type { DbClient, DbPool, DoorError, OpenedDoor } from "@/modules/identity/server";
+import type { PublicWords } from "@/modules/sharing";
 
+import { readCard, sendPressed } from "./card-store";
 import {
   addNote,
   findForConversation,
@@ -12,8 +14,9 @@ import {
   markConversation,
   readConversation,
   readInbox,
-  sendMessage,
+  setEntrySide,
 } from "./conversation-store";
+import type { OpenDeps } from "./reply/store";
 import { errorCode } from "./service-http";
 import { LIMITS } from "./service-protocol";
 import { ANOTHER_OWNER, TAB_OWNER, tabOwner } from "./tab-owner";
@@ -34,9 +37,14 @@ export type InboxHandlers = {
   open: OfOne;
   /** By its own id: the only address of a conversation with somebody unknown. */
   read: OfOne;
-  send: OfOne;
+  /** `words`: how a card names things; without them a message with a card fails (row ZL-7). */
+  send(req: Request, id: string, words?: PublicWords): Promise<Response>;
+  /** The card of one unit, to look at before it goes (row ZL-7). */
+  card(req: Request, id: string, listing: string, words: PublicWords): Promise<Response>;
   note: OfOne;
   mark: OfOne;
+  /** Which side of a deal one line of a conversation belongs to (row ZL-8a). */
+  tag(req: Request, id: string, entry: string): Promise<Response>;
   find(req: Request): Promise<Response>;
   task: OfOne;
 };
@@ -46,11 +54,17 @@ const STATUS = {
   forbidden: 403,
   "bad-request": 400,
   "not-found": 404,
+  "assignment-paused": 404,
   conflict: 409,
   "server-error": 500,
 } as const;
 type Problem = keyof typeof STATUS;
-const error = (code: Problem) => Response.json({ error: code }, { status: STATUS[code] });
+/** An assignment that stands still is no conversation to read, with the reason beside it (row ZL-8a). */
+const error = (code: Problem) =>
+  Response.json(
+    code === "assignment-paused" ? { error: "not-found", why: code } : { error: code },
+    { status: STATUS[code] },
+  );
 
 const refused = (why: unknown, more: object = {}) =>
   Response.json({ error: "conflict", why, ...more }, { status: 409 });
@@ -59,7 +73,7 @@ export const Id = z.uuid();
 const Seq = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
 /** Half of a pair of characters cannot be stored. */
 export const storable = (text: string) => text.replace(/\p{Surrogate}/gu, "\uFFFD");
-const Written = z.strictObject({
+export const Written = z.strictObject({
   requestId: Id,
   text: z
     .string()
@@ -67,7 +81,24 @@ const Written = z.strictObject({
     .refine((text) => text.trim() !== "" && !text.includes("\u0000"))
     .transform(storable),
 });
+/**
+ * Sent again, a message names the one it repeats: the unit it asks about is copied from there (row ZL-5). With the card of a
+ * unit it says which text was looked at, never the text, and needs no words of its own (row ZL-7).
+ */
+const Sent = z.union([
+  Written.extend({ again: Id.optional() }),
+  z.strictObject({
+    requestId: Id,
+    text: z
+      .string()
+      .max(LIMITS.sendChars)
+      .refine((text) => !text.includes("\u0000"))
+      .transform(storable),
+    card: z.strictObject({ listingId: Id, digest: z.string().regex(/^[0-9a-f]{64}$/) }),
+  }),
+]);
 const Marked = z.strictObject({ status: z.enum(["open", "done"]), seenSeq: Seq });
+const Side = z.strictObject({ side: z.enum(["list", "buyer"]) });
 const Find = z.union([
   z.strictObject({ requestId: Id, contactId: Id, phone: z.number().int().min(0) }),
   z.strictObject({ requestId: Id, conversationId: Id }),
@@ -81,18 +112,55 @@ const Listed = z.object({ owners: z.literal("all").optional().catch(undefined) }
 export const Nothing = z.unknown();
 
 export const json = (req: Request) => req.json().catch(() => undefined);
-const query = async (req: Request) => Object.fromEntries(new URL(req.url).searchParams);
+export const query = async (req: Request) => Object.fromEntries(new URL(req.url).searchParams);
 export const nothing = async () => undefined;
+
+/** Runs in one transaction of the person's brokerage, under the row rules. */
+export type Within = <T>(fn: (client: DbClient) => Promise<T>) => Promise<T>;
+
+/** Who asks, and from a tab of their own; or the answer that refuses them. */
+export async function entered(
+  deps: InboxDeps,
+  req: Request,
+  action: ActionName,
+  id: string | null,
+): Promise<OpenedDoor | Response> {
+  const door = await deps.door(req, action);
+  if (typeof door === "string") return error(door);
+  const drawnFor = req.headers.get(TAB_OWNER);
+  if (drawnFor !== null && drawnFor !== tabOwner(door.ctx.userId, door.ctx.companyId))
+    return refused(ANOTHER_OWNER);
+  return id !== null && !Id.safeParse(id).success ? error("not-found") : door;
+}
 
 /** One door of a person: who, then the body, then one transaction; `what` names it in the log. */
 export function personDoor(deps: InboxDeps, what: string) {
+  const apart = personDoorApart(deps, what);
+  return <Body>(
+    action: ActionName,
+    read: (req: Request) => Promise<unknown>,
+    body: z.ZodType<Body>,
+    run: (
+      client: DbClient,
+      id: string,
+      body: Body,
+      who: OpenedDoor["ctx"],
+    ) => Promise<object | Problem>,
+  ) =>
+    apart(action, read, body, (within, id, parsed, who) =>
+      within((client) => run(client, id, parsed, who)),
+    );
+}
+
+/** The same door for a call that waits for something outside between two transactions (row ZL-6). */
+export function personDoorApart(deps: InboxDeps, what: string) {
   const handler =
     <Body>(
       action: ActionName,
       read: (req: Request) => Promise<unknown>,
       body: z.ZodType<Body>,
       run: (
-        client: DbClient,
+        within: Within,
         id: string,
         body: Body,
         who: OpenedDoor["ctx"],
@@ -100,17 +168,12 @@ export function personDoor(deps: InboxDeps, what: string) {
     ) =>
     async (req: Request, id: string | null): Promise<Response> => {
       try {
-        const door = await deps.door(req, action);
-        if (typeof door === "string") return error(door);
-        const drawnFor = req.headers.get(TAB_OWNER);
-        if (drawnFor !== null && drawnFor !== tabOwner(door.ctx.userId, door.ctx.companyId))
-          return refused(ANOTHER_OWNER);
-        if (id !== null && !Id.safeParse(id).success) return error("not-found");
+        const door = await entered(deps, req, action, id);
+        if (door instanceof Response) return door;
         const parsed = body.safeParse(await read(req));
         if (!parsed.success) return error("bad-request");
-        const result = await deps.withCompany(door.pool, door.ctx, (client) =>
-          run(client, id ?? "", parsed.data, door.ctx),
-        );
+        const within: Within = (fn) => deps.withCompany(door.pool, door.ctx, fn);
+        const result = await run(within, id ?? "", parsed.data, door.ctx);
         if (typeof result === "string") return error(result);
         // Refused by a rule of the conversation or of the day: the screen says which one.
         if ("refused" in result) {
@@ -126,7 +189,12 @@ export function personDoor(deps: InboxDeps, what: string) {
   return handler;
 }
 
-export function createInboxHandlers(deps: InboxDeps): InboxHandlers {
+/** With `replies`, what row ZL-6 shows beside a conversation; without it nothing is read of the switch. */
+export type ConversationDeps = InboxDeps & {
+  replies?: () => Pick<OpenDeps, "limits" | "now">;
+};
+
+export function createInboxHandlers(deps: ConversationDeps): InboxHandlers {
   const handler = personDoor(deps, "inbox");
   const list = handler("viewConversations", query, Listed, (client, _id, of) =>
     readInbox(client, of),
@@ -134,7 +202,9 @@ export function createInboxHandlers(deps: InboxDeps): InboxHandlers {
   const find = handler("findOwnerOnZalo", json, Find, (client, _id, body) =>
     "conversationId" in body ? findForConversation(client, body) : findOwner(client, body),
   );
-  const open = handler("viewConversations", query, Page, readConversation);
+  const open = handler("viewConversations", query, Page, (client, contactId, page) =>
+    readConversation(client, contactId, page, deps.replies?.()),
+  );
   return {
     list: (req) => list(req, null),
     open: (req, id) => {
@@ -143,13 +213,26 @@ export function createInboxHandlers(deps: InboxDeps): InboxHandlers {
       return open(req, named === null || Id.safeParse(named).success ? id : named);
     },
     read: handler("viewConversations", query, Page.omit({ conversation: true }), (client, id, of) =>
-      readConversation(client, null, { ...of, conversation: id }),
+      readConversation(client, null, { ...of, conversation: id }, deps.replies?.()),
     ),
-    send: handler("sendMessage", json, Written, sendMessage),
+    send: (req, id, words) =>
+      handler("sendMessage", json, Sent, (client, talk, body, who) =>
+        sendPressed(client, who, talk, body, words),
+      )(req, id),
+    card: (req, id, listing, words) =>
+      handler("attachUnitCard", nothing, Nothing, async (client, talk, _body, who) =>
+        Id.safeParse(listing).success ? readCard(client, who, talk, listing, words) : "not-found",
+      )(req, id),
     note: handler("addInternalNote", json, Written, (client, id, body, who) =>
       addNote(client, who, id, body),
     ),
     mark: handler("changeConversationStatus", json, Marked, markConversation),
+    tag: (req, id, entry) =>
+      Id.safeParse(entry).success
+        ? handler("setEntrySide", json, Side, (client, of, { side }) =>
+            setEntrySide(client, of, entry, side),
+          )(req, id)
+        : Promise.resolve(error("not-found")),
     find: (req) => find(req, null),
     task: handler(
       "findOwnerOnZalo",

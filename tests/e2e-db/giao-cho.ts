@@ -3,17 +3,7 @@
 import { expect } from "@playwright/test";
 
 import { another, door, inboxReady, openInbox } from "./hop-thu-san";
-import {
-  hidden,
-  into,
-  letGo,
-  listOf,
-  pagesOf,
-  rowOfTalk,
-  type Scenes,
-  SEEN_MS,
-  writes,
-} from "./giao-san";
+import { hidden, into, letGo, listOf, pagesOf, rowOfTalk, type Scenes, writes } from "./giao-san";
 
 const PLACES = {
   "Của tôi": "/inbox?place=mine",
@@ -99,8 +89,15 @@ scene("E1 · mỗi vai đúng những chỗ của mình", 300_000, async (page, 
   expect(await listOf(page)).toEqual([talks["kept"]]);
 
   const buyers = await another(browser, page, K.email);
-  await expect(buyers.getByRole("link", { name: "Hộp thư" })).toHaveCount(0);
-  await buyers.goto("/inbox");
-  await expect(buyers.getByText("Không đủ quyền").first()).toBeVisible({ timeout: SEEN_MS });
-  expect((await door(buyers, "GET", "/inbox")).status).toBe(403);
+  // Row ZL-8a (AC-1): a buyer's agent has the inbox, for their own buyers. Nobody here is one of them, and they have no places.
+  await openInbox(buyers);
+  for (const name of Object.keys(PLACES))
+    await expect(buyers.getByRole("link", { name, exact: true }), "K has no places").toHaveCount(0);
+  expect(
+    await listOf(buyers),
+    "a buyer's agent has a conversation of an owner or a stranger",
+  ).toEqual([]);
+  const said = await door(buyers, "GET", "/inbox");
+  expect(said.status).toBe(200);
+  for (const talk of every) expect(said.text, `${talk} is told to K`).not.toContain(talks[talk]!);
 });

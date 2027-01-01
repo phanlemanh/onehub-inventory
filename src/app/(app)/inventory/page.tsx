@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
+import { headers as requestHeaders } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { PageHeader } from "@/components/templates/page-header";
 import { PageState, loginHref } from "@/components/templates/page-state";
-import { LABELS, type ConceptCode } from "@/generated/labels";
 import { TEXT_VALUE_LIMIT, customColumnsOf, label, labelOverrides } from "@/modules/company-config";
 import { myCompanyLayer, myFeeSchedule } from "@/modules/company-config/server";
 import { allowedScope } from "@/modules/identity";
@@ -12,6 +12,7 @@ import { SessionRoles } from "@/modules/identity/ui";
 import { OwnerDoorProvider, type OwnerWords } from "@/modules/contacts/ui";
 import { PasteAddProvider } from "@/modules/imports/ui";
 import { ZaloPeople } from "@/modules/messaging/ui";
+import { HELD_HEADER, wholeQuery } from "@/modules/listings";
 import { mySavedView, mySavedViews } from "@/modules/listings/server";
 import { sentListingIds } from "@/modules/sharing/server";
 import { InventorySend } from "@/modules/sharing/ui";
@@ -21,31 +22,34 @@ import { inventorySendInput } from "../inventory-send-input";
 import { inventorySource, standInRole } from "../inventory-source";
 import { catalogAttributesOf, placesOf, recordsOf, rowsOf } from "../inventory-view";
 import { entryAction, entryRefused, NAV } from "../nav";
+import {
+  ASK_WORDS,
+  EDIT_LABELS,
+  headersFor,
+  noActivateOf,
+  RECORD_LABELS,
+  recordWords,
+} from "../record-words";
 import { savedViewLabels } from "../saved-view-labels";
 import { samplePeople } from "../zalo-people";
 import {
   ENTRY_COPY,
   GridVisits,
-  InventoryGrid,
+  AddressedInventoryGrid,
+  InventoryWaysBack,
   InventoryHeadAction,
   MissingViewNote,
-  cellEditLabels,
   SAVED_VIEW_PARAM,
-  GEO_PARAM,
   QUERY_WORD,
   englishQuery,
-  geoFiltersFor,
   geoTree,
   inventoryAddress,
-  inventoryFiltersFrom,
-  inventoryOpeningFor,
+  inventoryOpening,
   inventoryParams,
   inventoryStateFrom,
   inventoryEdgeRowsFrom,
   keeperLabels,
   markLookFrom,
-  type InventoryHeaders,
-  type RecordLabels,
 } from "@/modules/listings/ui";
 
 import { ATTRIBUTE_WORDS } from "../unit-attribute-words";
@@ -65,32 +69,6 @@ const DRAFT_WORDS = {
   discard: label("DiscardDraft"),
 };
 
-/** Words of the record's AskListAgent and ReportUnitError buttons (row 3e), from the label table. */
-const ASK_WORDS = {
-  ask: label("AskListAgent"),
-  report: label("ReportUnitError"),
-  unit: label("Unit"),
-  listAgent: label("ListAgent"),
-};
-
-/**
- * Headers of the nine inventory columns, from the label table (approved at the scope gate, Hỏi-2; the complex of row
- * NT-G), with the company's own words where it chose some (row 7e).
- */
-function headersFor(overrides: Parameters<typeof label>[1]): InventoryHeaders {
-  return {
-    "Listing.unitNumber": label("Unit", overrides),
-    "Listing.buildingName": label("Building", overrides),
-    "Listing.subdivisionName": label("Subdivision", overrides),
-    "Listing.complexName": label("Complex", overrides),
-    "Listing.standardStatus": label("StandardStatus", overrides),
-    "Listing.listPrice": label("ListPrice", overrides),
-    "Unit.livingArea": label("LivingArea", overrides),
-    "Unit.bedroomsTotal": label("BedroomsTotal", overrides),
-    "Listing.lastConfirmedAt": label("LastConfirmedAt", overrides),
-  };
-}
-
 /** Words of the record's owner part (row 13), from the label table. */
 const OWNER_WORDS: OwnerWords = {
   title: label("OwnersOfListing"),
@@ -106,63 +84,6 @@ const OWNER_WORDS: OwnerWords = {
   unit: label("Unit"),
 };
 
-/** Labels of the full unit record (row 3b), from the label table. */
-/**
- * The words of the record's slots: every concept's label as this company shows it, and its lease variant under
- * `lease:<code>` when the label table has one (record-parts/types.ts, RecordWords). Plain data for the client record.
- */
-function recordWords(overrides: Partial<Record<ConceptCode, string>>): Record<string, string> {
-  const out: Record<string, string> = {};
-  for (const code of Object.keys(LABELS) as ConceptCode[]) {
-    out[code] = label(code, { overrides });
-    if ((LABELS[code] as { lease?: string }).lease)
-      out[`lease:${code}`] = label(code, { overrides, transaction: "lease" });
-  }
-  return out;
-}
-
-const RECORD_LABELS: RecordLabels = {
-  unit: label("Unit"),
-  unitKind: label("UnitKind"),
-  livingArea: label("LivingArea"),
-  bedrooms: label("BedroomsTotal"),
-  floor: label("UnitFloorLocation"),
-  direction: label("DirectionFaces"),
-  building: label("Building"),
-  subdivision: label("Subdivision"),
-  propertyType: label("PropertySubType"),
-  listPrice: label("ListPrice"),
-  completeness: label("Completeness"),
-  currentListing: label("CurrentListing"),
-  viewedListing: label("ViewedListing"),
-  listingsOfUnit: label("ListingsOfUnit"),
-  edit: label("Edit"),
-  parts: {
-    listPrice: label("ListPrice"),
-    furnished: label("Furnished"),
-    legalStatus: label("LegalStatus"),
-    financing: label("Financing"),
-    occupantType: label("OccupantType"),
-  },
-  furnishedValues: {
-    Furnished: label("FurnishedFull"),
-    Partially: label("FurnishedPartial"),
-    Unfurnished: label("FurnishedNone"),
-  },
-  occupantValues: {
-    Owner: label("OccupantOwner"),
-    Tenant: label("OccupantTenant"),
-    Vacant: label("OccupantVacant"),
-  },
-  propertyTypeValues: {
-    Condominium: label("SubTypeCondominium"),
-    Townhouse: label("SubTypeTownhouse"),
-    "Single Family Residence": label("SubTypeSingleFamily"),
-    "Unimproved Land": label("SubTypeLand"),
-  },
-  attributes: ATTRIBUTE_WORDS,
-};
-
 const FEE_HEADERS = feeHeaders();
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
@@ -173,7 +94,8 @@ const first = (value: string | string[] | undefined): string | undefined =>
 
 /** Inventory: the signed-in company's listings (row 10), or the sample company where no database is configured. */
 export default async function Page({ searchParams }: Props) {
-  const query = await searchParams;
+  // The address as the person opened it: the proxy holds some of its words back from Next (row BL-1).
+  const query = wholeQuery(await searchParams, (await requestHeaders()).get(HELD_HEADER));
   // An older link carries the Vietnamese words (row 1v, Hỏi-1): one redirect to the same address in English, before
   // the sign-in step, so the sign-in page brings the person back to the English address.
   const english = englishQuery(query);
@@ -194,8 +116,6 @@ export default async function Page({ searchParams }: Props) {
     if (entryRefused(NAV, "/inventory", roles)) return <PageState kind="forbidden" homeHref="/" />;
   }
   const data = source.kind === "ready" ? source.data : null;
-  // A status shortcut opens the grid filtered (row 2a).
-  const status = first(query.status);
   // A saved view opens by its own address (row 2c): gone, or someone else's, opens every unit with a sentence.
   const viewId = first(query[SAVED_VIEW_PARAM]);
   const looksUp = role && allowedScope([role], "findOwnerOnZalo");
@@ -241,11 +161,8 @@ export default async function Page({ searchParams }: Props) {
   );
   // The top-bar search (row 3f) opens the grid with its text in a column filter; one unit found opens its record
   // through the record's own address (row 3), so the back button and «Chép đường dẫn» work as usual.
-  const opening = inventoryOpeningFor(rows, {
-    code: first(query[QUERY_WORD.unit]),
-    building: first(query[QUERY_WORD.building]),
-    subdivision: first(query[QUERY_WORD.subdivision]),
-  });
+  const tree = geoTree(rows, data ? placesOf(data) : []);
+  const opening = inventoryOpening(inventoryParams(query), rows, tree);
   if (opening.recordId !== null && first(query[QUERY_WORD.record]) === undefined) {
     // Every value of every word stays: a repeated filter or place is not cut to its first value (row dang-nhap-giu-du-bo-loc).
     const next = inventoryParams(query);
@@ -255,13 +172,7 @@ export default async function Page({ searchParams }: Props) {
   // One way to open the grid arranged (row 2c's initial view): a saved view's own arrangement wins; otherwise the
   // status shortcut and the search's column filter fill the column filters the grid opens with.
   // A place of the geography tree (row 2d) fills the project and building filters with whole names.
-  const places = ([] as string[]).concat(query[GEO_PARAM] ?? []);
-  const tree = geoTree(rows, data ? placesOf(data) : []);
-  const geo = geoFiltersFor(tree, places);
-  const filters =
-    openView || missing
-      ? undefined
-      : { ...inventoryFiltersFrom(status), ...opening.filters, ...geo };
+  const filters = openView || missing ? undefined : opening.filters;
   // A shared link (row 3f) to a listing no longer on the inventory: the grid opens as usual and says why.
   const asked = first(query[QUERY_WORD.record]);
   const stale = asked !== undefined && !rows.some((row) => row.id === asked);
@@ -278,12 +189,7 @@ export default async function Page({ searchParams }: Props) {
       live ? ((await currentSession())?.roles ?? []) : (standIn ?? []),
       "createListing",
     ) !== null;
-  const noActivate =
-    activate === "company"
-      ? []
-      : listings
-          .filter((l) => activate === null || data?.keepers[l.id]?.kind === "other")
-          .map((l) => l.id);
+  const noActivate = data ? noActivateOf(data, activate) : [];
   // One button, chosen by one condition (VP10-4, Hỏi-2): import (ImportScreen) until the draft record's save slot is filled
   // (row 12, `record-parts/draft-save.tsx`; the showcase's stand-in on /proto/ho-so-can), then add a unit (CreateListing),
   // which opens the record panel as a draft on this same page. It stands in the page head and, in full screen, on the
@@ -299,77 +205,84 @@ export default async function Page({ searchParams }: Props) {
     <>
       <PageHeader title={openView ? openView.name : label("Inventory")} action={headAction} />
       <MissingViewNote openId={openView?.id ?? null} askedId={viewId ?? null} labels={viewLabels} />
-      <GridVisits filters={filters} readFailed={source.kind === "unreadable"}>
-        <InventoryGrid
-          headAction={headAction}
-          savedViews={savedViews}
-          openView={openView}
-          askedView={viewId ?? null}
-          viewLabels={viewLabels}
-          askWords={ASK_WORDS}
-          title={label("Listing")}
-          headers={headers}
-          customColumns={customColumns}
-          detailWords={{
-            furnished: RECORD_LABELS.parts.furnished,
-            legalStatus: RECORD_LABELS.parts.legalStatus,
-            financing: RECORD_LABELS.parts.financing,
-            occupantType: RECORD_LABELS.parts.occupantType,
-            furnishedValues: RECORD_LABELS.furnishedValues,
-            occupantValues: RECORD_LABELS.occupantValues,
-          }}
-          feeHeaders={FEE_HEADERS}
-          keeperColumn={{
-            header: label("ListAgent", { overrides }),
-            valueLabels: keeperLabels(listings, label("NoListAgent", { overrides })),
-          }}
-          rows={rows}
-          listings={listings}
-          editLabels={cellEditLabels((concept, transaction) => label(concept, { transaction }))}
-          state={
-            source.kind === "unreadable" ? "error" : inventoryStateFrom(state, process.env.NODE_ENV)
-          }
-          live={live}
-          // Row 12b: the add row under the grid adds the company's real listings only, never the sample's.
-          addRow={live}
-          readFailed={source.kind === "unreadable"}
-          noActivate={noActivate}
-          emptyWhy={`${label("Company")} chưa có ${label("Unit").toLocaleLowerCase("vi")} nào đang chào trên ${label("Inventory")}.`}
-          reloadLabel="Tải lại"
-          emptyLink={{
-            lead: "Có sẵn bảng trong Excel hay Google Sheet?",
-            word: label("ImportScreen"),
-            href: IMPORT_HREF,
-          }}
-          filters={filters}
-          addressFilters={
-            openView || missing ? [] : ([] as string[]).concat(query[QUERY_WORD.filter] ?? [])
-          }
-          geoTree={tree}
-          staleLinkNote={
-            stale ? ENTRY_COPY.staleLink(label("Unit"), label("Inventory")) : undefined
-          }
-          unitAttributes={{
-            words: ATTRIBUTE_WORDS,
-            headers: attributeHeaders(overrides),
-            catalog: data ? catalogAttributesOf(data) : {},
-            look: markLookFrom(first(query[QUERY_WORD.mark]), process.env.NODE_ENV),
-          }}
-          fullRecord={{
-            records: data ? recordsOf(data, new Date()) : {},
-            labels: RECORD_LABELS,
-            // The slots' words, the company's own kept (G-3011-27); none on the sample screen.
-            ...(data ? { words: recordWords(overrides) } : {}),
-            keepers: data?.keepers,
-            // Row 18b: removing a unit is not offered once it was sent in a link; the page joins sharing and listings. The
-            // earlier listings are asked about too: a record turns to them (AC-9).
-            ...(data
-              ? { sent: await sentListingIds([...listings, ...data.earlier].map((l) => l.id)) }
-              : {}),
-            ...(adds ? { draft: DRAFT_WORDS } : {}),
-          }}
-        />
-      </GridVisits>
+      <InventoryWaysBack
+        savedViews={savedViews}
+        viewLabels={viewLabels}
+        rows={source.kind === "unreadable" ? null : rows}
+      >
+        <GridVisits filters={filters} readFailed={source.kind === "unreadable"}>
+          <AddressedInventoryGrid
+            address={inventoryParams(query).toString()}
+            headAction={headAction}
+            savedViews={savedViews}
+            openView={openView}
+            askedView={viewId ?? null}
+            viewLabels={viewLabels}
+            askWords={ASK_WORDS}
+            title={label("Listing")}
+            headers={headers}
+            customColumns={customColumns}
+            detailWords={{
+              furnished: RECORD_LABELS.parts.furnished,
+              legalStatus: RECORD_LABELS.parts.legalStatus,
+              financing: RECORD_LABELS.parts.financing,
+              occupantType: RECORD_LABELS.parts.occupantType,
+              furnishedValues: RECORD_LABELS.furnishedValues,
+              occupantValues: RECORD_LABELS.occupantValues,
+            }}
+            feeHeaders={FEE_HEADERS}
+            keeperColumn={{
+              header: label("ListAgent", { overrides }),
+              valueLabels: keeperLabels(listings, label("NoListAgent", { overrides })),
+            }}
+            rows={rows}
+            listings={listings}
+            editLabels={EDIT_LABELS}
+            state={
+              source.kind === "unreadable"
+                ? "error"
+                : inventoryStateFrom(state, process.env.NODE_ENV)
+            }
+            live={live}
+            // Row 12b: the add row under the grid adds the company's real listings only, never the sample's.
+            addRow={live}
+            readFailed={source.kind === "unreadable"}
+            noActivate={noActivate}
+            emptyWhy={`${label("Company")} chưa có ${label("Unit").toLocaleLowerCase("vi")} nào đang chào trên ${label("Inventory")}.`}
+            reloadLabel="Tải lại"
+            emptyLink={{
+              lead: "Có sẵn bảng trong Excel hay Google Sheet?",
+              word: label("ImportScreen"),
+              href: IMPORT_HREF,
+            }}
+            filters={filters}
+            addressFilters={openView || missing ? [] : opening.addressFilters}
+            geoTree={tree}
+            staleLinkNote={
+              stale ? ENTRY_COPY.staleLink(label("Unit"), label("Inventory")) : undefined
+            }
+            unitAttributes={{
+              words: ATTRIBUTE_WORDS,
+              headers: attributeHeaders(overrides),
+              catalog: data ? catalogAttributesOf(data) : {},
+              look: markLookFrom(first(query[QUERY_WORD.mark]), process.env.NODE_ENV),
+            }}
+            fullRecord={{
+              records: data ? recordsOf(data, new Date()) : {},
+              labels: RECORD_LABELS,
+              // The slots' words, the company's own kept (G-3011-27); none on the sample screen.
+              ...(data ? { words: recordWords(overrides) } : {}),
+              keepers: data?.keepers,
+              // Row 18b: removing a unit is not offered once it was sent in a link; the page joins sharing and listings. The
+              // earlier listings are asked about too: a record turns to them (AC-9).
+              ...(data
+                ? { sent: await sentListingIds([...listings, ...data.earlier].map((l) => l.id)) }
+                : {}),
+              ...(adds ? { draft: DRAFT_WORDS } : {}),
+            }}
+          />
+        </GridVisits>
+      </InventoryWaysBack>
     </>
   );
   // The record's owner part (row 13): the real door over /api/v1 when the page reads the database; on the sample company

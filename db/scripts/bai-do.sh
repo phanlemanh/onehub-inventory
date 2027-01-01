@@ -9,7 +9,9 @@
 # (tools/rerun_red/red_list.mjs), and the report's name says which command runs them again:
 #   co-phien*.json   npx playwright test -c playwright.db.config.ts --project=<project> tests/e2e-db/<file>:<line>
 #   khong-phien.json npx playwright test --project=<project> tests/e2e/<file>:<line>          (the main configuration)
-#   bai-db.json, bai-db-1.json, bai-db-2.json   npx vitest run -c vitest.db.config.ts <file> -t <name>
+#   bai-db.json, bai-db-1.json … bai-db-4.json   npx vitest run -c vitest.db.config.ts <file> -t <name>
+# A co-phien test whose file takes its photos from the stand-in for Zalo runs behind `bash db/scripts/voi-anh-gia.sh`: without the
+# photos it is skipped, and a skipped test would count as green here.
 # A test declared in a shared module (tools/e2e_templates) has no <file>:<line> that selects it: it is named by the test
 # file that runs it and its title, `<test file> --grep '<title path>'`.
 #
@@ -57,18 +59,18 @@ re_of() { printf '%s' "$1" | sed 's/[][\.*^$?+(){}|/]/\\&/g'; }
 
 lenh=()
 co_bao_cao=0
-nua_co="" # the halves of the database tests that left a report
+nua_co="" # the parts of the database tests that left a report
 while IFS= read -r bao_cao; do
   ten="$(basename "$bao_cao")"
   case "$ten" in
     co-phien*.json) loai=co-phien ;;
     khong-phien.json) loai=khong-phien ;;
-    bai-db.json | bai-db-[12].json) loai=bai-db ;;
+    bai-db.json | bai-db-[1-4].json) loai=bai-db ;;
     *) continue ;;
   esac
   do_list="$(node tools/rerun_red/red_list.mjs "$bao_cao" 2>/dev/null)" || continue
   co_bao_cao=1
-  case "$ten" in bai-db-[12].json) nua_co="$nua_co ${ten//[!12]/}" ;; esac
+  case "$ten" in bai-db-[1-4].json) nua_co="$nua_co ${ten//[!1-4]/}" ;; esac
   while IFS=$'\037' read -r kind project tep_dong title top; do
     [ -n "$kind" ] || continue
     tep="${tep_dong%:*}"
@@ -77,6 +79,7 @@ while IFS= read -r bao_cao; do
         if [ "$loai" = co-phien ]; then
           dau="npx playwright test -c playwright.db.config.ts --project=$(q "$project")"
           goc=tests/e2e-db
+          grep -qE '^runWithPictures\(' "$goc/$top" 2>/dev/null && dau="bash db/scripts/voi-anh-gia.sh $dau"
         else
           dau="npx playwright test --project=$(q "$project")"
           goc=tests/e2e
@@ -100,15 +103,15 @@ if [ "$co_bao_cao" -eq 0 ]; then
   echo "bai-do: luot khong co bao cao tai duoc"
   exit 2
 fi
-# One half without the other: a part that ran out of time or died before its report. Its red tests are not known here.
+# Some parts without the others: a part that ran out of time or died before its report. Its red tests are not known here.
 thieu_nua=""
-case "$nua_co" in
-  "" | *1*2* | *2*1*) ;;
-  *1*) thieu_nua=2 ;;
-  *) thieu_nua=1 ;;
-esac
+if [ "$nua_co" != "" ]; then
+  for n in 1 2 3 4; do
+    case "$nua_co" in *"$n"*) ;; *) thieu_nua="${thieu_nua:+$thieu_nua, }bai-db-$n.json" ;; esac
+  done
+fi
 if [ "$thieu_nua" != "" ]; then
-  echo "bai-do: thieu bao cao bai-db-$thieu_nua.json" >&2
+  echo "bai-do: thieu bao cao $thieu_nua" >&2
   [ "${#lenh[@]}" -gt 0 ] || exit 2
 fi
 if [ "${#lenh[@]}" -eq 0 ]; then
@@ -138,9 +141,9 @@ for l in "${lenh[@]}"; do
   fi
 done
 echo "bai-do: $dat/${#lenh[@]} lenh dat"
-# The red tests of a half without a report were never run again: the last line says so, and the run is not a pass.
+# The red tests of a part without a report were never run again: the last line says so, and the run is not a pass.
 if [ "$thieu_nua" != "" ]; then
-  echo "bai-do: chua du: thieu bao cao bai-db-$thieu_nua.json"
+  echo "bai-do: chua du: thieu bao cao $thieu_nua"
 fi
 [ "$dat" -eq "${#lenh[@]}" ] || exit 1
 [ "$thieu_nua" = "" ] || exit 2

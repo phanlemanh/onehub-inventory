@@ -79,6 +79,11 @@ ghi đè người giữ mới. Căn đã bán, đã cho thuê hay ngừng hẳn 
 `taken` kèm tên người trước. Vai API không đổi thẳng được cột người giữ (trigger `listing_keeper_guard`): chỉ hai hàm của
 migration 054 đổi. Mỗi lần đổi thật ghi một việc `KeeperChanged` (mã người, không tên) vào Lịch sử của căn.
 
+Giá gõ tay (hàng `gia-chua-ro-don-vi`, `typed-price-with-two-readings-refused`, `big-price-change-asks`): số có cả dấu chấm lẫn
+dấu phẩy giữa các nhóm ba chữ số, như «4.650.000,500», có hai cách hiểu nên không ô nào nhận; chữ đã gõ còn nguyên và nơi ấy
+nói chưa hiểu; ô «thực nhận» của cuộc gọi: [owner-call](owner-call.md). Hồ sơ căn đọc lại giá ngay dưới ô; giá chào lệch quá 20% so với giá đang giữ thì hỏi lại với
+giá cũ và giá mới, chưa trả lời thì chưa lưu phần nào.
+
 ## Where in the code
 
 `src/modules/listings/`: luật sửa giá và trạng thái ở `edit-rules.ts`, cổng lưu ở `save-door.ts`, sửa trên ô của Bảng hàng ở
@@ -188,3 +193,10 @@ ngay, vì chọn lại chỉ mất một lần bấm; đã gõ hay đã trả l�
 trong bản nháp, không theo việc đã từng gõ: xoá hết thì đóng ngay. «Mở hồ sơ» của căn đã có đi thẳng khi bản nháp chỉ mang tên căn
 (mã, hay dự án, toà, số căn), có thứ khác thì hỏi trước. Luật ở `src/modules/listings/ui/record-parts/draft-rules.ts`: thêm một ô vào
 bản nháp thì phải khai ô ấy là tên căn, là chữ người gõ hay là của màn, không khai thì mã không biên dịch được.
+
+Hàng BL-1, 27/12/2026 (`_acceptance/bam-quay-lai-giu-bo-loc/`): Bảng hàng mở bằng bộ lọc của địa chỉ đang hiện
+(`src/modules/listings/ui/addressed-grid.tsx`), nên bấm quay lại thì danh sách, nút lọc và địa chỉ khớp nhau. Sang địa chỉ khác của Bảng
+hàng mà lưới không tự ghi thì lưới mở lại (`src/modules/listings/ui/grid-visit.tsx`); đang gõ dở trong hồ sơ thì hỏi trước.
+
+Hàng `gia-chua-ro-don-vi`, 27/12/2026 (`_acceptance/gia-chua-ro-don-vi/`): giá có hai cách hiểu không được lưu từ ô nào; hồ sơ căn
+nói máy hiểu giá là bao nhiêu và hỏi lại khi lệch quá 20%.

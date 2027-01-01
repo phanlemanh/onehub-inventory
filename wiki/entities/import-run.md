@@ -58,6 +58,9 @@ nhiêu căn, sàn học được gì từ lựa chọn của người, ô nào g
   gắn (`db/migrations/053_gan_can_tra_mot_tin.sql`); trước đó nó có lúc hỏi quyền lại cho mọi tin của sàn.
 - Mã căn dài quá 80 ký tự và trường riêng sàn không thêm được bị chặn ở bước xem trước; máy chủ không bao giờ bỏ lặng lẽ
   một dòng hay một cột đã hứa.
+- Màn Nạp tệp đứng yên ở bước của nó khi đang ghi, khi ghi dở và khi đang hoàn tác: `go()` và `choose()` trong
+  `src/modules/imports/ui/import-wizard.tsx` là hai cửa chặn, chuột hay phím đều qua đó. Ghi dở thì chỉ «Thử lại» trên đúng lần nhập ấy,
+  hoặc tải lại trang; ở «Xong» chỉ bước một còn mở. «Áp», «Thử lại» và «Hoàn tác» bỏ cú bấm thứ hai của một lần bấm đúp.
 - Hoàn tác gỡ các căn của lần nhập chưa ai sửa, ngừng dùng những gì chính lần nhập dạy, và liệt kê căn được giữ.
   Căn chờ lần nhập học được ngừng dùng bằng một câu lệnh cho cả lần nhập (hàng NT-K2, `undoImport` trong
   `src/modules/imports/store.ts`): chỉ căn chờ chưa khớp danh mục và không còn tin nào khác; mã không đúng dạng uuid
@@ -84,7 +87,9 @@ nhiêu căn, sàn học được gì từ lựa chọn của người, ô nào g
 - Cửa nhập từ chối (422 `owner-column`) mọi lời gửi đưa cột chủ nhà vào bất kỳ trường nào, chuẩn hay riêng.
 - Giá viết số trần (hàng NT-C): trên nửa số ô của cột giá là số từ 1 tới 100 thì các số ấy đọc là tỷ; số trần khác dưới
   một triệu thì hỏi người. Máy xét trên cả tệp và ghim vào cột lúc mở, nên lô sau đọc giống lô đầu
-  (`src/modules/imports/column-facts.ts`).
+  (`src/modules/imports/column-facts.ts`). Riêng dưới tiêu đề trơn, khi người chưa chọn đơn vị và máy chưa nhớ gì hoặc nhớ
+  Đồng, cột mà mọi số nhỏ đều viết một nhóm ba chữ số sau dấu phẩy («8,000») không tự nói là tỷ: các số ấy
+  được đọc hay được hỏi y như khi viết chấm (hàng `gia-chua-ro-don-vi`).
 - Đơn vị ghi ở tiêu đề cột giá (`src/modules/imports/price-header.ts`): dưới «nghìn đồng», số trần nhân 1.000 ra từ 1 tới
   100 tỷ được ghi luôn và Xem trước nói rõ; cột gõ đủ đồng dưới tiêu đề ấy vì thế bị đọc cao gấp 1.000 lần. Số trần từ 1 tới
   100 triệu dưới tiêu đề triệu, tỷ, ngoại tệ hay có chữ lạ thì hỏi; dưới tiêu đề mỗi m², số trần và ô
@@ -124,6 +129,10 @@ nhiêu căn, sàn học được gì từ lựa chọn của người, ô nào g
   chưa chắc (`src/modules/imports/send-rule.ts`, `src/modules/imports/redact.ts`); `named-number-column-measure` —
   cột số là giá hay diện tích chỉ khi tên cột có từ của phép đo ấy và mọi từ khác giữ nghĩa ấy, độ lớn của số không
   quyết (`src/modules/imports/guess.ts`).
+- Số dài không đi nguyên (hàng nap-tep-che-so-ngan): ô có từ 7 chữ số chỉ đi khi là ngày, hai năm liền nhau, một số tiền
+  kèm đơn vị, các số nhỏ kèm đơn vị, mã căn, hay giá tròn nghìn của một cột toàn giá tròn nghìn (từ ba giá khác nhau);
+  chữ O, I, l gõ thay số cũng được đếm, và số ngay sau ĐT, DT, DĐ, LH không phải mã căn. Một số máy ở bất kỳ dòng nào làm cả cột giá bị che. Tên cột có chuỗi từ 7 chữ số
+  thì chuỗi ấy thành «[STK]», trừ ngày và hai năm liền nhau. Luật chỉ che thêm (`src/modules/imports/short-numbers.ts`).
 - `owner-column-never-imported` (hàng nap-tep-giu-kin-chu-nha): cột mà tên nói về chủ nhà hay cách liên hệ chủ nhà thì
   không ô nào của nó vào sàn, kể cả ở dòng bị bỏ, và không thành trường nào; lời gửi ép nó vào một trường thì bị từ chối.
   Riêng tên cột vẫn nằm ở bản ghi lần nạp và mẫu nhập, để lần sau nhận ra cùng dạng tệp. Tên đọc được cả hai nghĩa thì coi
@@ -205,3 +214,8 @@ qua cửa server của `src/modules/listings/`; phần học qua `src/modules/co
   từ để ngoài bảng.
 - 2026-12-25 — Hàng `man-ket-neu-dong-bi-bo` (`_acceptance/man-ket-neu-dong-bi-bo/`): màn kết và hộp dán nêu từng dòng đã
   hứa mà chưa thêm được; trước đó người nạp chỉ thấy con số «Đã thêm» nhỏ hơn số đã hứa.
+- 2026-12-26 — Hàng `gia-chua-ro-don-vi` (`_acceptance/gia-chua-ro-don-vi/`): ô có cả dấu chấm lẫn dấu phẩy luôn được hỏi; số
+  viết một nhóm ba chữ số sau dấu phẩy mà chưa ai nói đơn vị thì hỏi như viết chấm; các số nhỏ của một cột giá hỏi một câu
+  chung, trả lời một lần cho cả cột.
+- 2026-12-31 — Hàng NT-Y (`_acceptance/nap-tep-khoa-khi-dang-ghi/`): khoá đường đổi bước lúc ghi và hoàn tác, nói vì sao, và cú bấm
+  thứ hai không ghi hay gỡ gì; trước đó câu trả lời của tệp cũ về muộn đè lên tệp mới chọn.

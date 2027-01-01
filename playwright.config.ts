@@ -63,6 +63,9 @@ export default defineConfig({
   // A failed test keeps its trace, in that folder, after the run has ended: the two pages that never hydrated on 12-06
   // left nothing to read once the next run had cleared the folder.
   use: { baseURL: URL, trace: "retain-on-failure" },
+  // GitHub's machines take up to 1.6 times as long from one day to the next, and the slowest day cut whole tests at the
+  // default 30 s with nothing wrong in them. Only the budget of a whole test: the 5 s of an expect stay as they are.
+  timeout: process.env["CI"] ? 90_000 : 30_000,
   projects: SIZES.map(({ name, width, height }) => ({
     name,
     use: { ...devices["Desktop Chrome"], viewport: { width, height } },

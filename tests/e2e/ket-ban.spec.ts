@@ -39,6 +39,7 @@ import {
   type Place,
   type State,
 } from "./ket-ban-trang-thai";
+import { buyersDeclared } from "./khach-trang-thai";
 import { regionReady } from "./phone-list";
 import { chupAnh, pageReady, suaTrang, themKieu } from "./sua-trang";
 
@@ -77,7 +78,7 @@ async function answer(page: Page, doors: Doors = {}, inbox?: Said, zalo = ""): P
     const path = new URL(request.url()).pathname.replace("/api/v1/messaging", "");
     if (
       inbox &&
-      /^\/(inbox|find|tasks\/k$)/.test(path) &&
+      /^\/(inbox|find|next-tasks|tasks\/k$)/.test(path) &&
       !(`${request.method()} ${path}` in doors)
     )
       return route.fallback();
@@ -217,6 +218,8 @@ test("every state a screen declares is reached here, and what is reached beside 
     ...all.filter(({ state }) => placesOf(state).includes(place)).map(({ row }) => row),
     ...(place === "inbox" ? Object.keys(ROW_ONLY) : []),
     ...ON_THEIR_OWN[place],
+    // The buyers' own (row ZL-8a) are measured by tests/e2e/khach.spec.ts, a scene for each name.
+    ...(place === "contacts" ? buyersDeclared("/contacts") : []),
   ];
   const declared = (place: Place) =>
     [
@@ -238,7 +241,7 @@ for (const [part, states] of PARTS.entries())
   test(`every state says the same words in every place, inside its record (${part + 1}/3)`, async ({
     page,
   }) => {
-    test.setTimeout(180_000);
+    test.setTimeout(360_000);
     const read: Record<string, string> = {};
     for (const [name, state] of states)
       for (const place of placesOf(state))
@@ -292,7 +295,7 @@ test("break: a request nobody pressed for is counted; saying that a conversation
   ]);
 });
 
-test("a brokerage that is not connected, and a role that may not look up, see nothing of it", async ({
+test("a brokerage that is not connected sees nothing of it, whatever the role", async ({
   page,
 }) => {
   for (const place of RECORDS) {
@@ -300,12 +303,15 @@ test("a brokerage that is not connected, and a role that may not look up, see no
     await expect(page.locator('[data-slot^="zalo-"]')).toHaveCount(0);
     await expect(record(page, place)).not.toContainText("Zalo");
   }
-  // The team lead has it since row ZL-3 (AC-2): the same page, so that the count of none below means something.
-  for (const [role, columns] of [
-    ["TeamLead", 1],
-    ["BuyerAgent", 0],
+  // The team lead looks up since row ZL-3 (AC-2), a buyer's agent since row ZL-8a: no role that opens the contacts is left
+  // without. The same page connected, so that the counts of none mean something.
+  for (const [role, zalo, columns] of [
+    ["TeamLead", "column", 1],
+    ["BuyerAgent", "buyers", 1],
+    ["TeamLead", "", 0],
+    ["BuyerAgent", "", 0],
   ] as const) {
-    await page.goto(`/contacts?role=${role}&zalo=column`);
+    await page.goto(`/contacts?role=${role}${zalo && `&zalo=${zalo}`}`);
     await regionReady(page);
     await pageReady(page);
     // «Zalo» may still be the lead source of a contact: a value of another column.
@@ -491,7 +497,7 @@ const axe = async (page: Page, place: Place) => {
 for (const colorScheme of ["light", "dark"] as const)
   for (const [part, states] of PARTS.entries())
     test(`axe, ${colorScheme} (${part + 1}/3)`, async ({ page }) => {
-      test.setTimeout(180_000);
+      test.setTimeout(360_000);
       await page.emulateMedia({ colorScheme });
       for (const [name, state] of states)
         for (const place of placesOf(state)) {
@@ -760,11 +766,18 @@ const FROM: Record<string, (page: Page) => Promise<[Call[], Locator]>> = {
 };
 const sent = (got: Call[]) => got.filter((c) => c.door === "POST /invitations");
 const greetingOf = (page: Page) => page.getByRole("textbox", { name: "Lời chào" });
-/** Moves a button, or the empty edge a finger may take for it, onto this point; says what a press there would press. */
+/**
+ * Moves a button, or the empty edge a finger may take for it, onto this point; says what a press there would press. On a real
+ * screen a button of the list of messages moves because something in the list got another size, and whoever watches the list hears
+ * it: so the list gets one pixel here, and the answer waits until that was told. With it comes the word of what changed just
+ * before: the browser tells of sizes once a frame of the real clock, which the held clock of the page does not wait for.
+ * «Gửi lại» counts its OWN_PRESS_MS from the last such word, not from the press before it: a test that counts from here counts
+ * from there. A press 0.6 s after another one is not promised to go when the list moved in between.
+ */
 const layUnder = (button: Locator, point: { x: number; y: number }, edge = false) =>
   suaTrang(
     button,
-    (el, { x, y, edge }) => {
+    async (el, { x, y, edge }) => {
       // Nothing around it cuts it off where it is laid.
       for (let up = el.parentElement; up; up = up.parentElement)
         Object.assign(up.style, {
@@ -778,6 +791,22 @@ const layUnder = (button: Locator, point: { x: number; y: number }, edge = false
       const top = edge ? r.y + 2 : r.y + r.height / 2;
       const move = `translate(${x - r.x - r.width / 2}px, ${y - top}px)`;
       Object.assign(around.style, { position: "relative", zIndex: 999, transform: move });
+      const list = el.closest<HTMLElement>('[data-slot="message-scroller-content"]');
+      if (list)
+        await new Promise<void>((told) => {
+          const before = list.getBoundingClientRect().height;
+          let first = true;
+          const sizes = new ResizeObserver(() => {
+            if (first) {
+              first = false;
+              list.style.minHeight = `${before + 1}px`;
+              return;
+            }
+            sizes.disconnect();
+            told();
+          });
+          sizes.observe(list);
+        });
       const there = document.elementFromPoint(x, y);
       return edge
         ? there === around && `edge of ${around.textContent}`
@@ -1020,7 +1049,7 @@ for (const over of Object.keys(OVER))
         test.skip(over === "a menu" && phone(page), "the menus of the frame are in its navigation");
         const [went, send] = await ready(page);
         await expect(send).toBeVisible();
-        const words = await send.innerText();
+        const words = await send.textContent();
         await dungYen(page);
         const own = await pointOf(send);
         const [top, beside] = await OVER[over]!(page);

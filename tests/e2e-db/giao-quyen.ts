@@ -5,6 +5,7 @@ import { randomUUID } from "node:crypto";
 import { expect, type Browser, type Page, type Locator } from "@playwright/test";
 
 import { findPerson, nowhereElse, typeKeys } from "../e2e/ban-phim";
+import { inFrame } from "../e2e/khung-tin";
 import { pageReady } from "../e2e/sua-trang";
 import {
   besideOf,
@@ -100,9 +101,13 @@ runs("E2 · mỗi việc ở cửa đúng bảng", 420_000, async (s) => {
     const words = `${work}-${who}-${talk}-${randomUUID().slice(0, 8)}`;
     const before = open ? null : await written(w);
     ran += 1;
-    // Whoever may do nothing in the inbox is refused as such; whoever may, but not here, is not told that it exists.
+    // Whoever may never do this is refused as such; whoever may, but not here, is not told that it exists. Since row ZL-8a a
+    // buyer's agent has an inbox of their own buyers, so of an owner's conversation they hear what a list agent hears.
     const refused = (status: number) =>
-      expect(who === "K" ? [403] : [403, 404], `${cell} went through`).toContain(status);
+      expect(
+        who === "K" && work === "assign" ? [403] : [403, 404],
+        `${cell} went through`,
+      ).toContain(status);
     switch (work) {
       case "view": {
         const [one, list] = [
@@ -153,7 +158,11 @@ runs("E2 · mỗi việc ở cửa đúng bảng", 420_000, async (s) => {
           if (!open) refused(said.status);
           else {
             expect(said.status, `${cell}: ${said.text}`).toBe(200);
-            const [now] = await w.rows("select status from conversations where id = $1", [id]);
+            // Row ZL-8a: «Xong» is of a side.
+            const [now] = await w.rows(
+              "select status from conversation_sides where conversation_id = $1 and transaction_side = 'list'",
+              [id],
+            );
             expect(now, cell).toEqual({ status });
           }
         }
@@ -441,9 +450,13 @@ runs("E2 · người gửi thấy kết cục của tin mình", 420_000, async (
         entryOf(page, `ket-cuc-${who}-${name}`),
         "outcome lost after reload",
       ).toContainText(said);
+    // The whole frame; the first message sent says that it was read at all.
+    const { words } = await inFrame(page);
+    expect(words, `${who}: the message frame was not read`).toContain(`ket-cuc-${who}-accept`);
     for (const seen of [
       (await door(page, "GET", contactId ? `/inbox/${contactId}` : `/conversations/${id}`)).text,
       await page.locator("body").innerText(),
+      words,
     ])
       expect(bare(seen), `${who}: a phone number`).not.toContain(phone.slice(1));
   }

@@ -299,19 +299,36 @@ const CONDITION =
   /(?:\b\w+\.)?company_id\s*=\s*(?:app\.current_company_id\(\)|(?:new|old|\w+|\(\w+\))\.company_id|p_company|v_company)/gi;
 const BESIDE = 130;
 
-/** Every one of them in what these migrations define, in the last version of it. */
+const ROOT = resolve("db/migrations");
+const DEFINES = /create (?:or replace )?function\s+app\.(\w+)/gi;
+const textOf = (files: string[]) =>
+  files.map((f) => readFileSync(resolve(ROOT, f), "utf8")).join("\n");
+/**
+ * What a migration after these writes again or drops. Those bodies are another row's: khach-hai-san.db.test.ts takes each condition of
+ * migrations 079 and 082 to 084 out in turn.
+ */
+export function writtenAgain(migrations: RegExp): Set<string> {
+  const files = readdirSync(ROOT).toSorted();
+  const last = files.findLast((f) => migrations.test(f))!;
+  const after = textOf(files.filter((f) => f > last));
+  return new Set(
+    [DEFINES, /drop function\s+(?:if exists\s+)?app\.(\w+)/gi].flatMap((re) =>
+      [...after.matchAll(re)].map((m) => m[1]!),
+    ),
+  );
+}
+
+/** Every one of them in what these migrations define and no later one writes again. */
 export async function conditions(w: World, migrations: RegExp): Promise<Condition[]> {
-  const root = resolve("db/migrations");
-  const text = readdirSync(root)
-    .filter((f) => migrations.test(f))
-    .map((f) => readFileSync(resolve(root, f), "utf8"))
-    .join("\n");
-  const named = (re: RegExp) => [...new Set([...text.matchAll(re)].map((m) => m[1]!))];
+  const text = textOf(readdirSync(ROOT).filter((f) => migrations.test(f)));
+  const again = writtenAgain(migrations);
+  const named = (re: RegExp) =>
+    [...new Set([...text.matchAll(re)].map((m) => m[1]!))].filter((name) => !again.has(name));
   const functions = await rows<{ name: string; body: string }>(
     w,
     `select proname as name, pg_get_functiondef(oid) as body from pg_proc
       where pronamespace = 'app'::regnamespace and proname = any ($1) order by oid::regprocedure::text`,
-    [named(/create (?:or replace )?function\s+app\.(\w+)/gi)],
+    [named(DEFINES)],
   );
   const policies = await rows<{ name: string; on: string; body: string }>(
     w,
@@ -365,6 +382,10 @@ export function probesOf(
     tasks: Record<string, string>;
     listings: Record<string, string>;
     requests: Record<string, string>;
+    /** Messages that ask about a unit (row ZL-5). */
+    questions: Record<string, string>;
+    /** The presses LA made for them. */
+    presses: Record<string, string>;
   },
 ): Probe[] {
   const both = (all: Record<string, string>) =>
@@ -596,6 +617,8 @@ export function probesOf(
       for (const [c, id] of both(has.contacts))
         acts(`ties ${name} to ${c}`, who, "select app.messaging_link_found($1, $2) as r", task, id);
     }
+    for (const [name, press] of both(has.presses))
+      asks(`stored ${name}`, who, "select * from app.messaging_stored($1)", [press]);
     for (const [name, talk] of both(has.talks)) {
       asks(`card ${name}`, who, "select app.messaging_call_card($1) as r", talk);
       for (const kind of ["send-text", "find-user", "ask-friend"])
@@ -622,6 +645,83 @@ export function probesOf(
         request(),
       );
   }
+  // Whoever keeps units at both brokerages asks about one of there from here, and about one of here.
+  for (const who of ["LA", "X", "TL"])
+    for (const [name, talk] of both(has.talks)) {
+      asks(`may send ${name}`, who, "select app.messaging_may_send($1) as r", talk);
+      for (const [l, listing] of both(has.listings)) {
+        asks(
+          `may ask ${name} about ${l}`,
+          who,
+          "select app.messaging_may_send($1, $2) as r",
+          talk,
+          listing,
+        );
+        acts(
+          `asks ${name} about ${l}`,
+          who,
+          "select app.messaging_place_task($1::jsonb) as r",
+          JSON.stringify({
+            kind: "send-text",
+            conversationId: talk,
+            listingId: listing,
+            requestId: request(),
+            author: "[Tên]",
+            text: "Chào",
+          }),
+        );
+      }
+      for (const [q, again] of both(has.questions))
+        acts(
+          `asks ${name} once more ${q}`,
+          who,
+          "select app.messaging_place_task($1::jsonb) as r",
+          JSON.stringify({
+            kind: "send-text",
+            conversationId: talk,
+            again,
+            requestId: request(),
+            author: "[Tên]",
+            text: "Chào",
+          }),
+        );
+    }
+  // The first message to an owner (row ZL-5): asked by the service for whoever pressed, and in a session about the person of it.
+  // The service works for every brokerage, and whoever has a message waiting in B is rightly told yes about that conversation: outside
+  // a session only the conversations of A are asked about.
+  for (const u of ["LA", "X", "K", "L"])
+    for (const [name, talk] of both(has.talks)) {
+      const id = w.id[u as "X"];
+      if (name in has.talks)
+        asks(
+          `${u} may go first in ${name}`,
+          null,
+          "select app.messaging_may_go_first($1, $2) as r",
+          talk,
+          id,
+        );
+      asks(
+        `${u} may go first in ${name}, in a session`,
+        null,
+        `select r from (with s as materialized (select set_config('app.user_id', $2, true) as u, set_config('app.company_id', $3, true) as c)
+                        select app.messaging_may_go_first($1, $2) as r from s where s.u <> '' and s.c <> '') q`,
+        talk,
+        id,
+        w.A,
+      );
+    }
+  for (const u of ["LA", "X", "K"])
+    for (const [c, contact] of both(has.contacts))
+      for (const [l, listing] of both(has.listings))
+        asks(
+          `${u} may ask ${c} about ${l}`,
+          null,
+          "select app.messaging_ask_refusal($1, $2, $3, $4) as r",
+          w.A,
+          w.id[u as "X"],
+          contact,
+          listing,
+        );
   // Asked for A about whoever it is: a contact of B is nobody.
   for (const [name, id] of both(has.contacts)) {
     asks(`kept ${name}`, null, "select app.messaging_kept($1, $2) as r", w.A, id);

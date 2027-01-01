@@ -15,6 +15,11 @@ export const FRAME_COPY = {
   brand: "OneHub",
   retry: "Thử lại",
   undo: "Hoàn tác",
+  /** A save that failed after its box was left: the button of its notice, the × of the notice, and what it was about is gone. */
+  reopen: "Mở lại",
+  closeNotice: "Đóng",
+  standingNotices: "Việc chưa lưu được",
+  reopenGone: (name: string) => `${name}: không còn ở đây nữa nên không mở lại được.`,
   /** Closing a form dialog with typed input not saved (ledger row leave-unsaved-asks). */
   discard: {
     title: `${LABELS.DiscardChanges.pref}?`,
@@ -65,6 +70,12 @@ export const FRAME_COPY = {
     title: "Phiên đăng nhập đã hết hạn",
     why: "Bạn đã rời ứng dụng quá lâu nên phiên đăng nhập kết thúc để giữ an toàn dữ liệu.",
     next: "Bạn đăng nhập lại, ứng dụng sẽ đưa bạn về đúng màn này.",
+  },
+  /** A write was refused because the browser now works as somebody else, or in another company; the one way on is a reload. */
+  tabOver: {
+    title: "Việc vừa bấm chưa được làm",
+    why: "Trình duyệt này đã đổi sàn hoặc đổi người đăng nhập sau khi bạn mở trang. Bạn tải lại trang rồi làm lại; chữ đang gõ ở đây sẽ mất.",
+    reload: "Tải lại trang",
   },
   offline: {
     title: "Mất kết nối mạng",

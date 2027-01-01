@@ -28,6 +28,9 @@ sources:
 Accepted, 2026-12-19. Chủ kho duyệt Cổng Phạm vi của hồ sơ `ghi-cuoc-goi-moi-trang-thai` (hàng DT-2) và kế hoạch thi công
 ở Cổng 1.5 («Hỏi-1.5: theo khuyến nghị; duyệt kế hoạch»).
 
+Bổ sung 2026-12-28 bởi [quyết định 0110](0110-hom-nay-mo-ho-so-trong-khung-chung.md): Hôm nay không còn bốn lựa chọn riêng. Cuộc gọi
+ghi ở đó đi qua cửa cuộc gọi như ở hồ sơ căn, nên dòng nói về danh sách Hôm nay dưới Consequences đã hết hiệu lực.
+
 ## Context
 
 Hàng 14a cho Đầu chủ ghi cuộc gọi chủ nhà, nhưng chỉ trên căn «Đang bán» và chỉ với sáu kết quả của căn đang chào. Đầu chủ

@@ -9,18 +9,26 @@ dữ liệu giữ nguyên, nên mọi migration đã áp vẫn còn — luật m
 đảm bản trước chạy được trên cơ sở dữ liệu ấy. Ngoại lệ là mật khẩu vai đăng nhập: vừa xoay nó thì đọc mục «Lùi bản sau khi xoay mật khẩu vai đăng nhập» của [xoay-khoa.md](xoay-khoa.md) trước
 khi lùi. Mục lục và bảng biến: [README.md](README.md).
 
-> **Lùi về bản trước hàng DT-5 (dự án sàn tự tạo)?** Bản cũ vẫn chạy và dữ liệu không sai, nhưng ở sàn đã có căn mang dự án
-> tự tạo, nút «Khớp với danh mục» và việc gán dự án cho các căn ấy có thể báo lỗi. Không sửa cơ sở dữ liệu bằng tay: dặn
-> sàn ấy tạm ngừng hai việc này; lên lại bản có DT-5 là hết, không phải làm lại gì. Lý do: quyết định
-> [0091](../../wiki/decisions/0091-du-an-cho-khop.md).
+> **Lùi về bản trước hàng DT-5 (dự án sàn tự tạo, migration 061)?** Bản thật `a668d8b89` là một bản như thế. Dữ liệu không
+> sai, nhưng ở bản cũ nút «Khớp với danh mục» hỏng cho **cả sàn**: chỉ cần một căn chờ khớp mang dự án sàn tự tạo mà mã
+> khớp danh mục là cả lượt khớp báo lỗi. Gán dự án cho căn chờ ấy cũng báo lỗi.
+>
+> - **Đã thử tới đâu:** 29/12/2026, ứng dụng `a668d8b89` trên cơ sở dữ liệu mẫu đã nâng: cả hai việc trả mã 500, nhật ký
+>   máy chủ ghi `violates check constraint "company_pending_units_one_project"`. Ứng dụng `26e7b28ff` thì khớp được.
+> - **Biết trước có mấy căn:** Supabase › dự án của môi trường › SQL Editor, câu chỉ đọc
+>   `select count(*) from company_pending_units where pending_subdivision_id is not null and retired_at is null;`. Ra `0` thì
+>   ngoại lệ này không chạm ai.
+> - **Buộc phải lùi:** dặn các sàn tạm ngừng khớp căn và gán dự án. Không sửa cơ sở dữ liệu bằng tay. Lên lại bản có DT-5 là
+>   hết, không phải làm lại gì. Lý do: quyết định [0091](../../wiki/decisions/0091-du-an-cho-khop.md).
 
 > **Lùi về bản chưa có việc nhận căn và đổi người giữ (hàng 18d, migration 054)?** Bản thật `a668d8b89` lên ngày 18/12/2026
 > là một bản như thế. Bản cũ không vẽ được dòng «đổi người giữ» trong lịch sử của căn: căn nào từng có người nhận hay
 > được đổi người giữ trên bản mới thì mở hồ sơ ở bản cũ sẽ ra trang lỗi. Dữ liệu không mất.
 >
-> - **Đã thử tới đâu:** đêm 24/12/2026 mới chạy riêng phần lịch sử căn của `a668d8b89` với một dòng như thế, và nó báo
->   `TypeError: DETAIL[e.kind] is not a function`. Trang lỗi là suy ra từ mã, vì không có chốt chặn nào gần hơn trang. Chưa
->   mở cả ứng dụng cũ trên cơ sở dữ liệu mới; các màn khác chưa thử.
+> - **Đã thử tới đâu:** 29/12/2026 đã mở cả ứng dụng `a668d8b89` trên cơ sở dữ liệu mẫu nâng lên `bcce9bece`: hồ sơ căn từng
+>   đổi người giữ báo `TypeError: DETAIL[e.kind] is not a function` (bản dựng thật rút gọn tên: `Z[e.kind] is not a
+function`), và trang lỗi thay **cả vùng Bảng hàng**, không chỉ hồ sơ. Các màn khác của bản ấy mở được, trừ ngoại lệ ở hai khối ngay trên và ngay dưới khối này. Đo trên dữ liệu mẫu ở máy
+>   dev, chưa đo trên Supabase và Vercel.
 > - **Nhận ra:** sau khi lùi, hồ sơ một căn hiện «Màn này chưa hiện được», bấm «Thử lại» vẫn vậy, còn căn chưa từng đổi
 >   người giữ mở bình thường. Sức khoẻ vẫn trả `"ok":true`, nên kiểm nhanh không thấy lỗi này.
 > - **Biết trước có mấy tin:** Supabase › dự án của môi trường › SQL Editor, câu chỉ đọc
@@ -31,6 +39,35 @@ khi lùi. Mục lục và bảng biến: [README.md](README.md).
 >   mở được, không phải làm lại gì. Không xoá hay sửa dòng nào trong `listing_events` để chữa.
 > - **Nhẹ hơn, cùng lần lùi:** cuộc gọi có kết quả mới thêm sau 18/12 (như «đã nói chuyện») vẫn còn trong lịch sử, nhưng bản
 >   cũ để trống phần kết quả.
+
+> **Lùi về bản chưa có căn không toà (migration 068) khi danh mục đã có căn thấp tầng?** **Đừng lùi:** ở bản cũ, sàn nào có tin
+> trên một căn danh mục không có toà thì **mọi trang** của sàn ấy báo lỗi. Bản thật `a668d8b89` là một bản như thế. Tới
+> 29/12/2026 danh mục của kho chưa có căn nào như vậy, nên chưa chạm ai; ngoại lệ bắt đầu có hiệu lực từ lần đầu nạp danh mục
+> thấp tầng.
+>
+> - **Đã thử tới đâu:** 29/12/2026, chèn tay một tin như thế vào cơ sở dữ liệu mẫu: mọi trang trả mã 500, nhật ký máy chủ ghi
+>   `Cannot read properties of null (reading 'trim')`. Căn không toà mà chưa có tin nào thì trang vẫn mở.
+> - **Biết trước có mấy căn:** cùng SQL Editor, câu chỉ đọc
+>   `select count(*) from catalog_units where building_key is null;`. Ra `0` thì lùi được.
+> - **Ra khác `0`:** sửa rồi đưa bản mới lên. Không xoá căn danh mục hay tin để lùi.
+
+> **Lùi về bản thử `26e7b28ff`?** Không sập. Cuộc trò chuyện Zalo đã giao cho một người hiện một bong bóng rỗng và dòng «Sàn:
+> null». Dữ liệu không sai; lên lại bản mới là hết.
+
+> **Trong lúc đang ở bản cũ, dặn các sàn những việc sau.** Diễn tập 30/12/2026 lùi từ `3e879ac22` về `a668d8b89` trên cơ sở dữ
+> liệu mẫu: không mất căn, tin hay liên hệ nào, không nhân đôi dòng nào. Nhưng có việc bản cũ báo xong mà kết quả không đủ,
+> và màn không báo gì.
+>
+> - **Chưa hoàn tác tệp đã nạp ở bản mới.** Căn có từ trước có thể giữ lại dự án và tên khu của tệp ấy, và lên lại bản mới
+>   thì không hoàn tác lại được nữa. Chờ lên lại bản mới rồi mới hoàn tác. Lỡ làm: gán lại dự án đúng cho từng căn.
+> - **Chưa lưu đè góc nhìn.** Bản cũ bỏ phần cột nó chưa biết. Danh sách mở từ góc nhìn ấy cũng có thể hiện nhiều dòng hơn
+>   đúng; đừng lấy số dòng ở bản cũ để làm việc. Lỡ làm: ở bản mới đặt lại lọc, sắp xếp và cột rồi lưu lại góc nhìn.
+> - **Chưa đổi dự án của căn chờ, chưa ghi chủ nhà và chưa hoàn tác bàn giao.** Bản cũ báo xong mà ghi thiếu hoặc không đổi
+>   gì. Lỡ làm: ở bản mới bỏ trống dự án rồi chọn lại; gỡ chủ nhà khỏi căn rồi ghi lại; đổi người giữ ở từng căn.
+> - **Xoá dữ liệu cá nhân thì vẫn làm được.** Tên, số và tin nhắn mất ngay, ảnh không mở được nữa. Tệp ảnh chỉ mất hẳn khi
+>   đã lên lại bản mới và lượt dọn chạy xong một lần: chưa trả lời khách là đã xoá hết trước lúc ấy.
+> - **Tệp đang nạp dở lúc lùi:** để yên. Lên lại bản mới thì ghi tiếp đủ, không trùng.
+> - **Ghi lại giờ lùi và giờ lên lại.** Không màn nào liệt kê các căn đã làm sai trong lúc ấy; hai mốc giờ giúp khoanh vùng.
 
 ## Khi nào dùng
 

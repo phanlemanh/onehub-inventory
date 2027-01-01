@@ -4,6 +4,7 @@
 import { randomUUID } from "node:crypto";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { person } from "./khach-world";
 
 vi.mock("server-only", () => ({}));
 
@@ -21,6 +22,7 @@ import {
   accountOf,
   as,
   bring,
+  type Company,
   connect,
   contact,
   conversationOf,
@@ -46,7 +48,6 @@ import {
   saw,
   settle,
   unit,
-  type Company,
 } from "./hop-thu-world";
 
 const worlds: World[] = [];
@@ -718,22 +719,37 @@ describe("doc hong", () => {
 
   it("sixty owners are one statement, whatever is known of them", async () => {
     const w = await make("sau_muoi");
-    for (let n = 1; n <= 60; n += 1) await owner(w, n);
-    const all = await rows<{ id: string }>(w, "select id from contacts order by phone_key");
-    await look(w, "LA", all[0]!.id, number(1), saw("u1", "none"));
-    await invite(w, "LA", (await conversationOf(w, "u1")).id);
-    await as(w, "LA", async (c) => {
-      const asked = vi.spyOn(c, "query");
-      const { relations } = (await readZaloPeople(c))!;
-      expect(Object.keys(relations!)).toHaveLength(60);
-      const reads = asked.mock.calls.map(([sql]) => String(sql));
-      expect(
-        reads.filter((sql) => sql.includes("messaging_relations")),
-        "one read per row",
-      ).toHaveLength(1);
-      // The connection, the name of the brokerage, the owners; the rest opens and closes the two savepoints.
-      expect(reads.filter((sql) => !sql.includes("savepoint")).length).toBeLessThanOrEqual(3);
-    });
+    /** What a page asks the database; the rest opens and closes the savepoints. */
+    const page = () =>
+      as(w, "LA", async (c) => {
+        const asked = vi.spyOn(c, "query");
+        const { relations } = (await readZaloPeople(c))!;
+        const all = asked.mock.calls.map(([sql]) => String(sql));
+        // The pool may lend this connection to the next page, which must count its own alone.
+        asked.mockRestore();
+        return {
+          owners: Object.keys(relations!).length,
+          reads: all.filter((sql) => !sql.includes("savepoint")),
+        };
+      });
+    const known = async (n: number) => {
+      await look(w, "LA", await owner(w, n), number(n), saw(`u${n}`, "none"));
+      await invite(w, "LA", (await conversationOf(w, `u${n}`)).id);
+    };
+    await known(1);
+    const one = await page();
+    // Three of the sixty were looked up and invited: a read for each of those is seen as well as one for each row.
+    for (let n = 2; n <= 60; n += 1) await (n <= 3 ? known(n) : owner(w, n));
+    const sixty = await page();
+    expect([one.owners, sixty.owners]).toEqual([1, 60]);
+    expect(
+      sixty.reads.filter((sql) => sql.includes("messaging_relations")),
+      "one read per row",
+    ).toHaveLength(1);
+    expect(sixty.reads, "a statement more for every owner").toHaveLength(one.reads.length);
+    // The connection, whether the person has to do with buyers (row ZL-8a), the name of the brokerage, and the owners with the
+    // conversation a record opens for each (row ZL-5).
+    expect(sixty.reads).toHaveLength(4);
   });
 
   it("the relations cannot be read, then not even the connection: the page's transaction goes on", async () => {
@@ -768,7 +784,7 @@ describe("beside the contacts", () => {
     return (await answer.json()) as ContactList & { beside: ZaloPeople | null };
   };
 
-  it("the list carries one's own owners and nobody else's; a team lead has every owner, and no buyer", async () => {
+  it("the list carries one's own owners and nobody else's; a team lead has everybody", async () => {
     const w = await make("canh_danh_sach");
     const mine = await owner(w, 11);
     const theirs = await owner(w, 12, "X");
@@ -776,17 +792,15 @@ describe("beside the contacts", () => {
     expect(got.contacts.map((c) => c.id)).toEqual(expect.arrayContaining([mine]));
     expect(Object.keys(got.beside!.relations!)).toEqual([mine]);
     expect(Object.keys((await list(w, "X", "own")).beside!.relations!)).toEqual([theirs]);
-    // Row ZL-3 (AC-2): a team lead has the owners of every unit. Somebody who only buys is in the list and not in the column.
-    const buyer = await contact(w, [number(13)]);
-    await as(w, "TL", (c) =>
-      c.query(
-        "update contacts set contact_types = '{Buyer}', updated_by = $2, version = version + 1 where id = $1",
-        [buyer, w.id.TL],
-      ),
-    );
+    // Row ZL-3 (AC-2): a team lead has the owners of every unit. Row ZL-8a: and every buyer, who is told apart; a list agent has none.
+    const buyer = await person(w, ["Buyer"]);
     const lead = await list(w, "TL", "company");
     expect(lead.contacts.map((c) => c.id).sort()).toEqual([mine, theirs, buyer].sort());
-    expect(Object.keys(lead.beside!.relations!).sort()).toEqual([mine, theirs].sort());
+    expect(Object.keys(lead.beside!.relations!).sort()).toEqual([mine, theirs, buyer].sort());
+    expect(
+      Object.entries(lead.beside!.relations!).flatMap(([id, seen]) => (seen.buyer ? [id] : [])),
+    ).toEqual([buyer]);
+    expect(Object.keys((await list(w, "LA", "own")).beside!.relations!)).toEqual([mine]);
     expect((await list(w, "CA", "company")).beside, "the company admin").toBeNull();
   });
 });

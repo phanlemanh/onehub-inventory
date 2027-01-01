@@ -101,12 +101,37 @@ describe("doc-giao-dien-mo-dun", () => {
 
 describe("khong-gan-ca-mo-dun", () => {
   // Row 14 (hom-nay) fills Today: «Ghi cuộc gọi» saves through updateListing and «Gọi» reveals through viewOwnerPhone.
-  it("today names exactly its three actions; the frame holds no saved-view menu, the inventory screen does", () => {
-    expect(section(ROOT, "today").actions.sort()).toEqual([
+  // Row hom-nay-dung-khung-chung (0110): it opens the unit's own record beside the list, which brings the inventory's record buttons.
+  it("today names exactly its eight actions and those of the unit record; the frame holds no saved-view menu, the inventory screen does", () => {
+    const its = [
+      // Row ZL-5: «Nhắn», and in its drawer the two buttons for an owner nobody can write to yet. Row ZL-6: under
+      // the owner's reply there, what was understood and its record.
+      "findOwnerOnZalo",
+      "readOwnerReply",
       "recordOwnerCall",
+      "recordOwnerReply",
+      "sendFriendInvitation",
+      "sendMessage",
       "updateListing",
       "viewOwnerPhone",
-    ]);
+    ];
+    const ofTheRecord = [
+      "activateListing",
+      "addListingOwner",
+      "addListingPhoto",
+      "changeListAgent",
+      "claimListing",
+      "readCatalog",
+      "removeListingOwner",
+      "removeListingPhoto",
+      "updateContact",
+      "updateListingPhoto",
+      "viewListings",
+    ];
+    expect(section(ROOT, "today").actions.sort()).toEqual([...its, ...ofTheRecord].sort());
+    // None that the inventory does not have: the record brings no right of its own.
+    const inventory = section(ROOT, "inventory").actions;
+    expect(ofTheRecord.filter((action) => !inventory.includes(action))).toEqual([]);
     // Row IA-3: the second column lists places only; the saved-view menu is on the inventory's «Góc nhìn» button.
     expect(section(ROOT, "khung").actions.sort()).toEqual([]);
   });
@@ -231,7 +256,7 @@ describe("nut-khong-co-trong-bang", () => {
   it("pha: a declared button outside the permission table is red", () => {
     const dir = copy();
     edit(dir, "design/screens.yaml", (t) =>
-      t.replace(/(- id: today[\s\S]*?nut: )\[/, "$1[khongCo, "),
+      t.replace(/(- id: today\n[\s\S]*?\n +nut:)\n( +- )/, "$1\n$2khongCo\n$2"),
     );
     const r = run(dir, "--check");
     expect(r.status).not.toBe(0);

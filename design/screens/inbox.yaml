@@ -7,6 +7,8 @@ family: inbox
 audience: staff
 status: built
 vao: viewConversations
+# activateListing and those after it: the unit record of the inventory, whose call mode «Sửa» opens beside the conversation
+# (row ZL-6, decision 0110). Its buttons and who may press them are the inventory's.
 nut:
   [
     sendMessage,
@@ -17,11 +19,43 @@ nut:
     assignConversation,
     saveSenderAsContact,
     unlockConversation,
+    readOwnerReply,
+    recordOwnerReply,
+    claimListing,
+    changeListAgent,
+    activateListing,
+    updateListing,
+    updateContact,
+    addListingOwner,
+    removeListingOwner,
+    viewOwnerPhone,
+    readCatalog,
+    viewListings,
+    addListingPhoto,
+    updateListingPhoto,
+    removeListingPhoto,
+    setEntrySide,
   ]
 nut_chung: []
 # The state of the brokerage's Zalo comes through a narrow door of this row (AC-8), not as a MessagingChannel.
 # MessagingRelation: how the Zalo of the brokerage stands with an owner nobody spoke with yet (row ZL-4).
-hien: [Conversation, ConversationEntry, Listing, Contact, MessagingRelation]
+# OwnerReplySuggestion, OwnerReplyRecord: what the machine understood of an owner's reply, and what a list agent
+# recorded from it (row ZL-6).
+hien:
+  [
+    Conversation,
+    ConversationEntry,
+    Listing,
+    Unit,
+    PendingUnit,
+    ListingOwner,
+    ListingPhoto,
+    Contact,
+    MessagingRelation,
+    OwnerReplySuggestion,
+    OwnerReplyRecord,
+  ]
+# A buyer's agent reads it too, for the buyers they look after (row ZL-8a).
 # The state tables of _acceptance/hop-thu-doc-va-tra-loi/design.md and, from none-unassigned on, hop-thu-giao-va-quyen/design.md.
 states:
   - loading
@@ -94,3 +128,47 @@ states:
   - zalo-still-unclear
   - zalo-lost
   - zalo-expired
+  # Row ZL-5 (the state table of _acceptance/nhan-chu-nha-tu-hom-nay/design.md).
+  - viec-ke
+  - dang-loc
+  - loc-rong
+  - hoi-can-nguoi-khac
+  # What the machine suggests of an owner's reply (row ZL-6, the state table of
+  # _acceptance/tra-loi-thanh-ket-qua-goi/design.md).
+  - suggest-kept
+  - suggest-price
+  - suggest-review
+  - suggest-pick
+  - suggest-saving
+  - suggest-saved
+  - suggest-unsure
+  - suggest-saved-before
+  - suggest-newer
+  - suggest-changed
+  - suggest-changed-other
+  - suggest-not-keeper
+  - suggest-locked
+  - suggest-unkept
+  - suggest-failed
+  - suggest-none
+  # The buyers of a buyer's agent, and lines the machine cannot place (row ZL-8a, the state table of
+  # _acceptance/ket-ban-va-nhan-tin-khach/design.md).
+  - buyers-empty
+  - buyers-lead-sees-first
+  - buyer-friend
+  - buyer-invited
+  - buyer-no-longer-mine
+  - buyer-not-gone
+  - side-unclear
+  - being-read
+  - assignment-paused
+  - buyer-not-given
+  - held-not-my-owner
+  - buyer-look-again
+  - buyer-merged
+  - buyer-locked
+  - buyer-second-zalo
+  - buyer-old-account
+  - number-of-a-buyer
+  - buyer-lookups-full
+  - buyer-invites-full

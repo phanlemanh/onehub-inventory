@@ -2,9 +2,9 @@
 // Slot of the unit record template (design/patterns/ho-so-can.md): the one button at the foot of the record, `record-footer`.
 // Filled by row 14 `hom-nay` (AC-8, Hỏi-4). Only that row edits this file; the record frame reads it through ./order.ts.
 // The list agent keeping the unit gets the call button (`RecordOwnerCall`) in every status of the listing (row DT-2,
-// AC-1); everyone else gets nothing here, and the frame keeps AskListAgent for them. Row 14a (AC-1): with a work area of
-// 800 or more at the press, the button turns the record to its call mode; narrower, it opens the same call result panel
-// as Today, with the outcomes of the listing's status, each saved as one call (`writes="call"`, Hỏi-3).
+// AC-1); everyone else gets nothing here, and the frame keeps AskListAgent for them. Row 14a (AC-1): where the record stands
+// beside its rows, the button turns it to its call mode, however narrow the rows are (row hom-nay-dung-khung-chung: no
+// second panel over the first, decision 0024); on a phone it opens the sheet Today opens there.
 import { PhoneIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useContext, useState } from "react";
@@ -24,6 +24,7 @@ import { DetailsEditContext } from "../listing-details-edit";
 import { CALL_COPY } from "./call-copy";
 import { enterCallMode } from "./call-mode-store";
 import { CallResultPanel, type CallListing } from "./call-result";
+import { CallSavedContext } from "./call-saved";
 
 export interface CallFooterProps {
   listing: CallListing & Pick<Listing, "standardStatus">;
@@ -43,16 +44,13 @@ export function callFooterShown(roles: readonly string[], keeper: SampleKeeper):
   return roles.includes("ListAgent") && keeper?.kind === "viewer";
 }
 
-/** The phone layout's edge, the stylesheet's `md` breakpoint (use-phone-layout.ts). */
-const PHONE_BELOW_PX = 768;
-
 export function RecordCallFooter({ listing, keeper, unitName, door }: CallFooterProps) {
   const roles = useSessionRoles();
   const router = useRouter();
   const calls = useContext(DetailsEditContext)?.calls;
+  const onSaved = useContext(CallSavedContext);
   const { ask, dialog } = useRecordAsk();
   const [open, setOpen] = useState(false);
-  const [side, setSide] = useState<"bottom" | "right">("right");
   if (!callFooterShown(roles, keeper)) return null;
   return (
     <PermittedAction action="updateListing">
@@ -64,10 +62,8 @@ export function RecordCallFooter({ listing, keeper, unitName, door }: CallFooter
           data-slot="record-call-open"
           onClick={() => {
             // The call takes the place of the record's body: what is typed there is asked about first (row NQ-B).
-            if (callAvailable(regionRoom())) return ask(() => enterCallMode(listing.id));
-            // Below 768 at the press the panel is the bottom sheet, as Today opens it: a side sheet there leaves the
-            // outcomes too narrow (E1U, round 1).
-            setSide(window.innerWidth < PHONE_BELOW_PX ? "bottom" : "right");
+            if (callAvailable(window.innerWidth, regionRoom()))
+              return ask(() => enterCallMode(listing.id));
             setOpen(true);
           }}
         >
@@ -81,15 +77,14 @@ export function RecordCallFooter({ listing, keeper, unitName, door }: CallFooter
           listing={listing}
           unitName={unitName}
           words={words}
-          writes="call"
-          side={side}
           {...(door ? { door } : {})}
           {...(calls ? { calls } : {})}
           open
           onClose={() => setOpen(false)}
-          onDone={(outcome) => {
+          onDone={(call, still) => {
+            if (onSaved) return onSaved(call, still);
             // A saved call may change the listing: the record reads it again.
-            if (outcome.kind !== "no-answer") router.refresh();
+            router.refresh();
           }}
         />
       ) : null}

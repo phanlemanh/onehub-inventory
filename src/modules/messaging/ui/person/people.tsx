@@ -7,10 +7,12 @@ import { use, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode
 import { PersonSlotsProvider, type PersonSlots, type SlotPerson } from "@/modules/contacts/ui";
 import { usePermitted } from "@/modules/identity/ui";
 
-import { standing, type ZaloPeople as Read } from "../../relation";
+import { fullFor, standing, type ZaloPeople as Read } from "../../relation";
 import { DraftsContext, useDrafts } from "../inbox/drafts";
+import { OpenInbox } from "../open-inbox";
 import { columnValue, zaloColumn } from "./column";
-import { PERSON_COPY } from "./copy";
+import { FULL, PERSON_COPY } from "./copy";
+import { MergedNumber } from "./merged-number";
 import { isTheirs, LookButton, TypedNumber, ZaloPerson } from "./person";
 import { People, PeopleContext } from "./use-people";
 
@@ -19,14 +21,13 @@ type State = ReturnType<People["snapshot"]>;
 /** `everyOwner`: the viewer may look up the owners of every unit, not only of those they keep. */
 function slotsOf(people: People, state: State, everyOwner: boolean): PersonSlots {
   const { offer, relations, spots, boxes } = state;
-  /** Why nobody of the brokerage can look anybody up now. */
-  const locked = !offer
-    ? undefined
-    : offer.state === "expired"
-      ? PERSON_COPY.expired(offer.admins)
-      : offer.lookRoom
-        ? undefined
-        : PERSON_COPY.lookFull;
+  /** Why this person cannot be looked up now, by anybody of the brokerage or by whoever looks after buyers. */
+  const lockedFor = (contactId: string): string | undefined => {
+    if (!offer) return undefined;
+    if (offer.state === "expired") return PERSON_COPY.expired(offer.admins);
+    const full = fullFor(offer, relations?.[contactId], "lookRoom");
+    return full ? FULL.lookRoom[full] : undefined;
+  };
   /** Theirs to look up, and not being looked up or written to already. */
   const theirs = ({ contactId, hasPhone, kept }: SlotPerson) =>
     offer !== null &&
@@ -40,8 +41,9 @@ function slotsOf(people: People, state: State, everyOwner: boolean): PersonSlots
       column: zaloColumn(relations),
       valueOf: (contactId) => columnValue(relations, contactId),
     },
-    actionsOf: (person) =>
-      theirs(person)
+    actionsOf: (person) => {
+      const locked = lockedFor(person.contactId);
+      return theirs(person)
         ? [
             {
               action: "findOwnerOnZalo",
@@ -52,15 +54,25 @@ function slotsOf(people: People, state: State, everyOwner: boolean): PersonSlots
               onSelect: () => void people.look(person.contactId),
             },
           ]
-        : [],
+        : [];
+    },
     beside: (person) => {
       const view = relations?.[person.contactId];
       // The block under the number has its own button to look again.
       const inBlock = view && (standing(view).offers === "look" || spots[person.contactId]?.failed);
-      if (locked || !theirs(person) || inBlock) return null;
+      if (lockedFor(person.contactId) || !theirs(person) || inBlock) return null;
       return <LookButton onClick={() => void people.look(person.contactId)} />;
     },
-    under: (person) => <ZaloPerson key={person.contactId} {...person} />,
+    under: (person) => {
+      const id = state.talks[person.contactId];
+      const { contactId, name, typed } = person;
+      const foot = id ? <OpenInbox talk={{ id, contactId }} name={name} typed={typed} /> : null;
+      return <ZaloPerson key={contactId} {...person} foot={foot} />;
+    },
+    underEdit: ({ contactId }) => {
+      const view = relations?.[contactId];
+      return view?.buyer && view.merged ? <MergedNumber /> : null;
+    },
     underDraft: (draft) => <TypedNumber {...draft} />,
     onSaved: people.saved,
     onList: (beside) => people.list((beside ?? null) as Read | null),
@@ -86,10 +98,10 @@ function PageOf(props: Props) {
 
 function Page({ people, children }: Props) {
   const drafts = useDrafts();
-  const [held] = useState(() => new People(people, drafts));
+  const everyOwner = usePermitted()("findOwnerOnZalo", false);
+  const [held] = useState(() => new People(people, drafts, everyOwner));
   useEffect(() => held.list(people), [held, people]);
   const state = useSyncExternalStore(held.subscribe, held.snapshot, held.snapshot);
-  const everyOwner = usePermitted()("findOwnerOnZalo", false);
   const slots = useMemo(
     () => (state.offer ? slotsOf(held, state, everyOwner) : null),
     [held, state, everyOwner],

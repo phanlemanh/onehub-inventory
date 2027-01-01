@@ -71,6 +71,28 @@ export function useInDialog(): boolean {
 }
 
 /**
+ * How a box answers, read from the source by tests/hop-hoi/canh.test.ts (row hop-hoi-mot-cach-tra-loi). `typed`: left while
+ * it saves, its words go to the screen (`onLeft`, way-back.ts). `answer`: nothing is typed, and its button waits until it
+ * can have been read (`irreversible`). `exempt`: neither, and why.
+ */
+export type HowABoxAnswers = "typed" | "answer" | { exempt: string };
+
+/**
+ * The two buttons of a dialog in one row on a phone too, each half of it; on a wide screen as in every dialog. Where half is too
+ * narrow the first gives way, down to its words; only then do the words of the second break over lines.
+ */
+function SideBySide({ first, second }: { first: ReactNode; second: ReactNode }) {
+  return (
+    <div className="flex gap-2">
+      <div className="flex shrink-99 grow basis-36 flex-col sm:grow-0 sm:basis-auto">{first}</div>
+      <div className="flex min-w-0 grow basis-36 flex-col *:h-auto *:min-h-8 *:whitespace-normal empty:hidden sm:grow-0 sm:basis-auto">
+        {second}
+      </div>
+    </div>
+  );
+}
+
+/**
  * A short form in a dialog (row 9, the one way a screen asks for a few fields): title, one sentence of what happens,
  * the fields, «Thôi» and the submit button. Enter submits, Esc closes and focus returns to the button that opened
  * it. The submit button is disabled only while `busy` (it then says `busyLabel`): pressed while `missing` returns
@@ -97,11 +119,15 @@ export function FormDialog({
   focusSubmit = false,
   focusCancel = false,
   askBeforeDiscard = true,
+  resumed = false,
   irreversible,
   closeLabel = FRAME_COPY.confirm.cancel,
   hideSubmit = false,
+  sideBySide = false,
   children,
 }: {
+  /** How it keeps what is typed and how it takes an answer; every use in the product says it (`HowABoxAnswers`). */
+  box?: HowABoxAnswers;
   /**
    * The button that opens the dialog (e.g. `<Button />`) and its label. Absent when something else opens it through
    * `open` (an item of a «…» menu, row 2c); focus then goes back to what had it before the dialog opened.
@@ -141,6 +167,11 @@ export function FormDialog({
    */
   askBeforeDiscard?: boolean;
   /**
+   * The box came back with words an earlier one could not save (way-back.ts): it opens on them, and they are unsaved all
+   * the same, so leaving asks though nothing was typed since (row hop-hoi-mot-cach-tra-loi).
+   */
+  resumed?: boolean;
+  /**
    * For a send that cannot be taken back and is ready as the dialog opens: what it is about, as a key. The submit button
    * takes no press that comes too soon for anyone to have read the dialog, such as the second one of a double click; the
    * pause begins again when the key changes (row NQ-B). Absent, the button takes every press.
@@ -151,8 +182,16 @@ export function FormDialog({
   /**
    * There is nothing to send now: the submit button goes and only the closing button stays. Enter in a field then sends
    * nothing and asks for nothing missing, though a browser still submits a form of one field without that button.
+   * `"room"`: it comes by itself in a moment, so its room is kept, empty, and the closing button does not move when it does: a
+   * press meant for that one never lands on this one (row ZL-7).
    */
-  hideSubmit?: boolean;
+  hideSubmit?: boolean | "room";
+  /**
+   * On a phone too the two buttons stand side by side, the one that sends on the right. For a send that cannot be taken back, in a
+   * dialog whose opener stands on the left there: a second tap where the opener was, however late, meets the button that closes.
+   * One above the other they reach across the screen, and the height of the window says which is under the finger (row ZL-3).
+   */
+  sideBySide?: boolean;
   children: ReactNode;
 }) {
   const submitRef = useRef<HTMLButtonElement>(null);
@@ -187,9 +226,10 @@ export function FormDialog({
     opened.current = form ? formState(form) : null;
   }, []);
   const changed = () =>
-    formRef.current !== null &&
-    opened.current !== null &&
-    formState(formRef.current) !== opened.current;
+    resumed ||
+    (formRef.current !== null &&
+      opened.current !== null &&
+      formState(formRef.current) !== opened.current);
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (busy || refused || hideSubmit) return;
@@ -228,6 +268,25 @@ export function FormDialog({
     setPressed(false);
     onOpenChange(false);
   }
+  const close = (
+    <DialogClose ref={cancelRef} render={<Button type="button" variant="outline" />}>
+      {closeLabel}
+    </DialogClose>
+  );
+  const send = (
+    <>
+      {!refused && hideSubmit === "room" ? (
+        <div aria-hidden className="invisible flex flex-col">
+          <Button type="button">{submitLabel}</Button>
+        </div>
+      ) : null}
+      {refused || hideSubmit ? null : (
+        <Button {...unread} ref={submitRef} type="submit" disabled={busy}>
+          {busy ? busyLabel : formError ? FRAME_COPY.retry : submitLabel}
+        </Button>
+      )}
+    </>
+  );
   return (
     <Dialog open={open} onOpenChange={changeOpen}>
       {trigger ? <DialogTrigger render={trigger.render}>{trigger.label}</DialogTrigger> : null}
@@ -293,13 +352,13 @@ export function FormDialog({
             />
           ) : null}
           <DialogFooter>
-            <DialogClose ref={cancelRef} render={<Button type="button" variant="outline" />}>
-              {closeLabel}
-            </DialogClose>
-            {refused || hideSubmit ? null : (
-              <Button {...unread} ref={submitRef} type="submit" disabled={busy}>
-                {busy ? busyLabel : formError ? FRAME_COPY.retry : submitLabel}
-              </Button>
+            {sideBySide ? (
+              <SideBySide first={close} second={send} />
+            ) : (
+              <>
+                {close}
+                {send}
+              </>
             )}
           </DialogFooter>
         </form>

@@ -10,6 +10,10 @@ export type RelationView = {
    * another contact, or a person of ours to speak of.
    */
   known: "never" | "number-changed" | "not-found" | "attached" | "person";
+  /** They buy and own nothing now (row ZL-8a): spoken of, greeted and counted as a buyer. */
+  buyer?: true;
+  /** With `buyer`: another contact was merged into this one, so a new number has to be found as a contact of its own first. */
+  merged?: true;
   /** Only with `person`. */
   conversationId?: string;
   /** The later of the last lookup and the last invitation that ended; `unknown` until the network said. */
@@ -23,7 +27,8 @@ export type RelationView = {
     /** `asked`: it went, or a later lookup said so. */
     state: "going" | "asked" | "unclear";
     at: string;
-    by: string;
+    /** Missing when this person may not know who invited (row ZL-8a). */
+    by?: string;
     mine: boolean;
     /** It went, and it is not past day 30. */
     held: boolean;
@@ -107,13 +112,30 @@ export type ZaloOffer = {
   inviteRoom: boolean;
   /** The text a greeting opens with. */
   greeting: string;
+  /** The same for a buyer, whose share lies inside the brokerage's (row ZL-8a); only for whoever may look a buyer up. */
+  buyers?: { lookRoom: boolean; inviteRoom: boolean; greeting: string };
 };
+
+/** Who has nothing left today: the whole brokerage, which is said first, or its buyers alone. Null: there is room. */
+export function fullFor(
+  offer: ZaloOffer,
+  view: RelationView | undefined,
+  room: "lookRoom" | "inviteRoom",
+): "brokerage" | "buyers" | null {
+  if (!offer[room]) return "brokerage";
+  return view?.buyer && offer.buyers?.[room] === false ? "buyers" : null;
+}
 
 /**
  * What a page of contacts reads beside its list. `relations` holds every contact the person may look up and no other;
- * null when they could not be read.
+ * null when they could not be read. `talks` names the conversation a record opens for a contact (row ZL-5): only those who
+ * have one with a message are in it.
  */
-export type ZaloPeople = { offer: ZaloOffer; relations: Record<string, RelationView> | null };
+export type ZaloPeople = {
+  offer: ZaloOffer;
+  relations: Record<string, RelationView> | null;
+  talks?: Record<string, string>;
+};
 
 /** A name and a picture are read for two minutes after the lookup ended, on the server and on the page alike (AC-8). */
 export const NAME_MS = 120_000;

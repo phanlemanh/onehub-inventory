@@ -34,6 +34,8 @@ const listing = (version: number) => ({
 
 let sent: number;
 beforeEach(() => {
+  // The pause counts from when the sentence is drawn: on a real clock a busy machine draws it late, or presses late.
+  vi.useFakeTimers();
   sent = 0;
   vi.stubGlobal("matchMedia", (media: string) => ({
     matches: false,
@@ -47,6 +49,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -64,7 +67,14 @@ const button = (place: Place) =>
 const priceBox = () =>
   q<HTMLInputElement>('[data-call-field="price"], [data-slot=call-result] input');
 const says = () => q("[data-slot=call-problem], [data-slot=call-failed]")?.textContent ?? "";
-const wait = (ms: number) => act(() => new Promise<void>((done) => setTimeout(done, ms)));
+/** What has come up is drawn first, however late: the pause counts from there. */
+const wait = (ms: number) =>
+  act(async () => {
+    let drawn = false;
+    requestAnimationFrame(() => (drawn = true));
+    while (!drawn) await vi.advanceTimersByTimeAsync(1);
+    await vi.advanceTimersByTimeAsync(ms);
+  });
 
 /** The first save is lost, and the unit is then read again at a newer version: the next press brings «look first» up. */
 async function afterLost(place: Place, pick = "keep") {
@@ -110,6 +120,15 @@ async function afterLost(place: Place, pick = "keep") {
   expect(sent).toBe(1);
   await wait(OWN_PRESS_MS + 50);
   await act(async () => view.rerender(at(5)));
+  // The very call pressed again goes under its press (row mot-lan-luu-mot-dong); other words are told to look first.
+  if (place === "the call mode")
+    await act(
+      async () =>
+        void fireEvent.change(q("[data-call-field=note]"), { target: { value: "[Ghi chú]" } }),
+    );
+  else if (pick === "lower")
+    await act(async () => void fireEvent.change(priceBox(), { target: { value: "2,85 tỷ" } }));
+  else await act(async () => void fireEvent.click(q('[data-call-choice="no-answer"]')));
 }
 
 const act1 = (does: () => void) => act(async () => does());

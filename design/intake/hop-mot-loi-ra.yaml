@@ -1,0 +1,9 @@
+ten: OneWayDialog
+tep: src/components/candidate/one-way-dialog.tsx
+nguon: tao-tay
+nhu_cau: hop-mot-loi-ra
+mo_ta: Hộp nói việc gì vừa xảy ra, vì sao, và một nút đi tiếp — không dấu ×, Esc hay bấm ra ngoài không đóng, cho màn không được quay lại
+ho_so: trang-cu-khong-ghi-nham
+duyet: 2026-12-30
+searched: alert dialog; blocking dialog; session expired; reload page
+nearest: c-alert-dialog-1

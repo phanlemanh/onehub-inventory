@@ -67,6 +67,13 @@ export function PlaceChangeProvider({ children }: { children: ReactNode }) {
   return <PlaceChangeContext.Provider value={value}>{children}</PlaceChangeContext.Provider>;
 }
 
+/** The same for what is inside, its open entry opened afresh `times` times more: a screen that does so itself. */
+export function PlaceReopened({ times, children }: { times: number; children: ReactNode }) {
+  const place = usePlaceChange();
+  const value = useMemo(() => ({ ...place, reopened: place.reopened + times }), [place, times]);
+  return <PlaceChangeContext.Provider value={value}>{children}</PlaceChangeContext.Provider>;
+}
+
 export function usePlaceChange(): PlaceChange {
   return useContext(PlaceChangeContext);
 }

@@ -5,8 +5,11 @@ import { label, labelOverrides } from "@/modules/company-config";
 import { OwnerDoorProvider, type OwnerWords } from "@/modules/contacts/ui";
 import { myCompanyLayer } from "@/modules/company-config/server";
 import { SessionRoles } from "@/modules/identity/ui";
+import { QUERY_WORD } from "@/modules/listings/ui";
+import { ZaloPeople } from "@/modules/messaging/ui";
 import { TodayScreen, type TodayState } from "@/modules/workspace/ui";
 
+import { listedOn, listUnits } from "./list-units";
 import { todaySource } from "./today/source";
 
 export const metadata: Metadata = { title: label("Today") };
@@ -28,10 +31,16 @@ const OWNER_WORDS: OwnerWords = {
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
-/** Today (row 14, hom-nay): the list agent's «Gọi chỉnh giá» list under the fresh-stock line. */
+const first = (value: string | string[] | undefined): string | undefined =>
+  Array.isArray(value) ? value[0] : value;
+
+/**
+ * Today (row 14, hom-nay): the list agent's «Gọi chỉnh giá» list under the fresh-stock line, and the record of its units beside
+ * it (row hom-nay-dung-khung-chung). «Gọi» and the record reveal an owner through row 13's door, in the inventory's words.
+ */
 export default async function Page({ searchParams }: Props) {
   const query = await searchParams;
-  const { source, standIn, owners } = await todaySource(query);
+  const { source, standIn, owners, asks, company, people } = await todaySource(query);
   // Signed out, «/» stays in the app frame with its title only, as before row 14: signing in sits in the account menu
   // at the foot of the rail (app-shell-khuon-dau-trang, tests/e2e-db/login.spec.ts «dang-xuat»). No list is read.
   if (source.kind === "signed-out") return <PageHeader title={label("Today")} />;
@@ -42,9 +51,28 @@ export default async function Page({ searchParams }: Props) {
         <PageState kind="forbidden" homeHref="/inventory" />
       </div>
     );
-  const layer = await myCompanyLayer();
+  const overrides = labelOverrides((await myCompanyLayer())?.labels ?? []);
   const state: TodayState = source;
-  const today = <TodayScreen state={state} overrides={labelOverrides(layer?.labels ?? [])} />;
+  const units =
+    source.kind === "ready"
+      ? await listUnits(
+          listedOn(source.data.queue),
+          first(query[QUERY_WORD.record]),
+          overrides,
+          standIn,
+        )
+      : undefined;
+  const today = (
+    <ZaloPeople people={people ?? null}>
+      <TodayScreen
+        state={state}
+        units={units}
+        asks={asks}
+        company={company}
+        overrides={overrides}
+      />
+    </ZaloPeople>
+  );
   const screen = owners ? (
     <OwnerDoorProvider
       live={owners.live}

@@ -19,6 +19,7 @@ import { findPart, pageParts } from "./support/page-tree";
 
 let source: { kind: string; data?: unknown; live?: boolean } = { kind: "signed-out" };
 
+vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("next/navigation", () => ({
   redirect: (to: string) => {
     throw Object.assign(new Error(`redirect ${to}`), { to });

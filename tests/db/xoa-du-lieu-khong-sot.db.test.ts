@@ -727,9 +727,16 @@ const SCAN_TABLES: readonly string[] = [
   "public.contacts",
   // The conversations with owners, what was written in them and the tasks for the messaging service (row ZL-2): erasing a
   // contact removes every row of theirs, by the trigger of migration 072, so the scan must find nothing left here.
+  // Row ZL-7 (migration 081): the public words of a unit that went with a message, and which photo of a unit came from which
+  // line; ids beside them. Both go with the line.
+  "public.conversation_cards",
   "public.conversation_entries",
+  "public.conversation_photos",
   // Only who of the company has a conversation open and when (row ZL-3); it goes with the conversation.
   "public.conversation_viewers",
+  // Which sides a conversation has, how far each was read and answered, and which waiting tasks are a buyer's (row ZL-8a,
+  // migration 082): no name, number or text, and the rows go with their conversation or task.
+  "public.conversation_sides",
   "public.conversations",
   // Only a company, a day and a count of AI calls: no name, number or text of a person, so the scan reads it and erasing
   // a contact has nothing to remove here (migration 052).
@@ -743,6 +750,7 @@ const SCAN_TABLES: readonly string[] = [
   "public.listings",
   "public.member_handover_items",
   "public.member_handovers",
+  "public.messaging_buyer_tasks",
   // The brokerage's own Zalo account and a scan of it: the account's name, never a contact's name or number, nor what a
   // message says (row ZL-1, migration 064), so the scan reads them and erasing a contact has nothing to remove here.
   "public.messaging_channel_codes",
@@ -756,6 +764,14 @@ const SCAN_TABLES: readonly string[] = [
   "public.owner_calls",
   "public.owner_floor_prices",
   "public.owner_phone_reveals",
+  // What was understood of an owner's reply (row ZL-6, migration 085): no name, number or word of theirs. Erasing a contact
+  // removes the readings, what was recorded from them and who set them aside, with the conversation; the count of a day and
+  // the switch say nothing of a contact.
+  "public.owner_reply_call_days",
+  "public.owner_reply_dismissals",
+  "public.owner_reply_records",
+  "public.owner_reply_suggestions",
+  "public.owner_reply_switches",
   "public.photo_bytes",
   "public.saved_view",
   "public.share_link",

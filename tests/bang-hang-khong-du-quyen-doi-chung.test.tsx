@@ -13,7 +13,10 @@ import { tallGridViewport } from "./virtual-viewport";
 let answer: "forbidden" | "unreadable" | "ready" = "forbidden";
 
 vi.mock("server-only", () => ({}));
-vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
+vi.mock("next/headers", () => ({
+  cookies: async () => ({ get: () => undefined }),
+  headers: async () => new Headers(),
+}));
 vi.mock("next/navigation", () => ({
   redirect: () => {
     throw new Error("redirect");
@@ -33,7 +36,9 @@ vi.mock("../src/modules/identity/server", () => ({
   }),
   databaseConfigured: () => true,
 }));
-vi.mock("../src/modules/listings/server", () => ({
+vi.mock("../src/modules/listings/server", async () => ({
+  // The doors of the inbox are built from it when the App Shell loads them.
+  ReplyCallBody: (await import("zod")).z.unknown(),
   myInventory: async () =>
     answer === "ready" ? { kind: "ready", data: sampleInventoryData() } : { kind: answer },
   mySavedViews: async () => null,

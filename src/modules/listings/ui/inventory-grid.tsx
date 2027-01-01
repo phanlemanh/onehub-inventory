@@ -22,7 +22,7 @@ import type { Listing, ListingPropertySubType } from "@/generated/ontology";
 import { allowedScope } from "@/modules/identity";
 import { PermittedAction, usePermitted, useSessionRoles } from "@/modules/identity/ui";
 
-import { unitBefore, type ListingSaveDoor } from "../save-door";
+import type { ListingSaveDoor } from "../save-door";
 import { effectiveAttributes, type CatalogAttributes } from "../unit-attributes";
 import {
   GRID_ATTRIBUTES,
@@ -35,8 +35,7 @@ import { AttributeDiffersMark, MARK_ROOM_CH, MarkLookProvider } from "./attribut
 import { attributeText, type MarkLook, type UnitAttributeWords } from "./unit-attribute-copy";
 import { httpSaveDoor } from "./http-save-door";
 import { detailCells, type DetailColumnWords } from "./detail-cells";
-import { useLastCalls } from "./record-parts/last-calls";
-import { DetailsEditProvider, type DetailsEditApi } from "./listing-details-edit";
+import { DetailsEditProvider } from "./listing-details-edit";
 import { samplePhotoSource } from "./photos/sample-source";
 import { PhotoSourceProvider } from "./photos/source";
 import type { SavedView } from "../saved-view";
@@ -66,10 +65,11 @@ import { useViewHere } from "./missing-view";
 import { gridView, sameAsStored, savedViewHref } from "./saved-view-api";
 import { savedViewCopy, type SavedViewLabels } from "./saved-view-copy";
 import type { CellEditLabels } from "./cell-edit-copy";
-import { useListingCellEdit } from "./use-listing-cell-edit";
+import { useRecordEdit } from "./use-record-edit";
 import { AddRow, newAddRowMemory } from "./add-row";
 import { pasteColumnsOf, usePasteAdd } from "./add-row-paste";
 import { geoHref, type GeoNode } from "./geo-tree";
+import { useOpenedInPlace } from "./grid-visit";
 import { litStatus } from "./status-strip";
 import { StatusMenu, countByStatus, focusStatusMenu } from "./status-menu";
 import {
@@ -283,12 +283,14 @@ export function InventoryGrid({
     return listingDraft ? { ...opened, draft: listingDraft } : opened;
   }, [headers, fullRecord, live, askWords, draftFilled, pickDraft]);
   // A shared link to a listing that left the inventory opens the grid as usual, and says why no record opened.
-  const staleSaid = useRef(false);
+  // Once for each address the grid opens, itself or with a new page (row BL-1).
+  const inPlace = useOpenedInPlace();
+  const staleSaid = useRef(-1);
   useEffect(() => {
-    if (!staleLinkNote || staleSaid.current) return;
-    staleSaid.current = true;
+    if (!staleLinkNote || staleSaid.current === inPlace) return;
+    staleSaid.current = inPlace;
     notifyResult({ message: staleLinkNote });
-  }, [staleLinkNote]);
+  }, [staleLinkNote, inPlace]);
   // The same columns on every render: this grid renders again on each change of arrangement (the «changed» mark), and
   // new columns would draw the header cells, with the filter box being typed in, again.
   const attrWords = unitAttributes?.words;
@@ -339,10 +341,10 @@ export function InventoryGrid({
   useEffect(() => () => setShown(null), [setShown]);
   // VP11-3: the address's filters, read once on the viewer's own columns; `filter=` wins over a ⌘K word for its column.
   // A filter the grid cannot apply is told in the strip until removed (AC-8). Reopening the lit entry drops them.
-  const [asked] = useState(() => addressFilters ?? []);
+  const [asked, setAsked] = useState(() => addressFilters ?? []);
   const [fromAddress, setFromAddress] = useState(() => readFilterAddress(asked, columns));
   const [unapplied, setUnapplied] = useState(fromAddress.dropped);
-  const [openedAt] = useState(place.reopened);
+  const [openedAt, setOpenedAt] = useState(place.reopened);
   const [fromAddressFilters, setFromAddressFilters] = useState(() =>
     openingFilters(filters, fromAddress, { tree: geoTree, rows, columns }),
   );
@@ -358,7 +360,18 @@ export function InventoryGrid({
       : freshChoices(firstHidden, tabOf(now ?? {}));
   const [choices, setChoices] = useState(() => openingWith(fromAddressFilters));
   const [openedAs, setOpenedAs] = useState(opensAs);
-  if (openedAs !== opensAs) {
+  // Row BL-1: another address opened by this same grid. Its filters are read as those of the first one were.
+  const [tookPlace, setTookPlace] = useState(inPlace);
+  if (tookPlace !== inPlace) {
+    setTookPlace(inPlace);
+    setOpenedAt(place.reopened);
+    const words = addressFilters ?? [];
+    const again = readFilterAddress(words, columns);
+    setAsked(words);
+    setFromAddress(again);
+    setUnapplied(again.dropped);
+    setFromAddressFilters(openingFilters(filters, again, { tree: geoTree, rows, columns }));
+  } else if (openedAs !== opensAs) {
     setOpenedAs(opensAs);
     setChoices(openingWith(opensWith));
   }
@@ -457,25 +470,7 @@ export function InventoryGrid({
         : undefined,
     [unitAttributes, listings],
   );
-  // The record also writes the unit's other listings, which the grid shows no row for (row 18b, S4-r6 t7).
-  const versionOf = useCallback(
-    (id: string) =>
-      Object.values(fullRecord?.records ?? {})
-        .flatMap((r) => r.listings)
-        .find((l) => l.id === id)?.version,
-    [fullRecord],
-  );
-  const projectReadOf = useCallback(
-    (id: string) => {
-      const waiting = Object.values(fullRecord?.records ?? {}).find((r) =>
-        r.listings.some((l) => l.id === id),
-      )?.unit.waiting;
-      return waiting && unitBefore(waiting).project;
-    },
-    [fullRecord],
-  );
-  const [detailsTick, setDetailsTick] = useState(0);
-  const edit = useListingCellEdit({
+  const { edit, tick, api } = useRecordEdit({
     rows: shownRows,
     listings,
     headers,
@@ -485,12 +480,9 @@ export function InventoryGrid({
     noActivate,
     feeEditable: feeHeaders !== undefined && live,
     onServerWork: live ? () => router.refresh() : undefined,
-    versionOf,
-    projectReadOf,
+    fullRecord,
     customFields,
     detailWords,
-    // Any saved write re-renders an open record, so a detail saved on a cell shows there too (row 3g).
-    onSaved: () => setDetailsTick((n) => n + 1),
     attributes: attributeEdit,
     canAdd,
   });
@@ -518,16 +510,7 @@ export function InventoryGrid({
         />
       )
     : undefined;
-  // The record edits the open listing's details through the same door (row 3g); a save re-renders the record.
-  const {
-    writeListing,
-    savedListing,
-    shownListing,
-    listingOnWay,
-    heldBefore,
-    refusalOf,
-    revertAttribute,
-  } = edit;
+  const { shownListing, revertAttribute } = edit;
   // Row 3h: the mark on a cell whose own value differs from the catalog's, with «Lấy lại» for a person who may edit.
   const listingOf = useMemo(() => new Map((listings ?? []).map((l) => [l.id, l])), [listings]);
   /** What a differing attribute cell's mark says (row 3h), or null when the row's value does not differ. */
@@ -549,7 +532,7 @@ export function InventoryGrid({
       };
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the tick moves on with every saved write, so the marks are drawn again when a save changes no value the row shows
-    [unitAttributes, shownListing, listingOf, detailsTick],
+    [unitAttributes, shownListing, listingOf, tick],
   );
   const cellMark = useCallback(
     (row: GridRow, field: FieldKey) => {
@@ -622,42 +605,6 @@ export function InventoryGrid({
     }),
     [headers, feeHeaders, inclusionOf, cardMark, pick, keeperColumn],
   );
-  const calls = useLastCalls();
-  const detailsApi = useMemo<DetailsEditApi | null>(
-    () =>
-      listings && editLabels
-        ? {
-            write: writeListing,
-            saved: savedListing,
-            onWay: listingOnWay,
-            before: heldBefore,
-            project: edit.projectOf,
-            projectBefore: edit.projectBefore,
-            calls,
-            refusal: refusalOf,
-            matched: edit.matchedBy,
-            changed: () => setDetailsTick((n) => n + 1),
-            tick: detailsTick,
-            editLabels,
-          }
-        : null,
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- sendsTick: `onWay` and `before` read a ref, so a save or an undo sent or answered must hand the open record a new value to start from
-    [
-      listings,
-      editLabels,
-      writeListing,
-      savedListing,
-      listingOnWay,
-      heldBefore,
-      edit.projectOf,
-      edit.projectBefore,
-      calls,
-      refusalOf,
-      edit.matchedBy,
-      detailsTick,
-      edit.sendsTick,
-    ],
-  );
   const status: RegionStatus = current === "empty" ? "ready" : current;
   const shown = useMemo(
     () =>
@@ -726,7 +673,7 @@ export function InventoryGrid({
   return (
     <MarkLookProvider value={look}>
       <PhotoSourceProvider source={photoSource}>
-        <DetailsEditProvider api={detailsApi}>
+        <DetailsEditProvider api={api}>
           {edit.dialogs}
           <DataRegion
             // Pressing the open entry of the second column again opens it afresh, its unsaved changes dropped.

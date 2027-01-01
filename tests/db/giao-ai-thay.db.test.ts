@@ -325,10 +325,11 @@ describe("vai", () => {
     const sorted = <T extends { action: string; role: string }>(list: T[]) =>
       [...list].sort((a, b) => key(a).localeCompare(key(b)));
     expect(sorted(got)).toEqual(sorted(want));
-    expect(got).toHaveLength(14);
+    // Fourteen, and one for a buyer's agent in each of the five (row ZL-8a).
+    expect(got).toHaveLength(19);
   });
 
-  it("still allowed: the whole company, one's own conversation, one's own owner, and no lookup of a buyer", async () => {
+  it("still allowed: the whole company, one's own conversation, one's own owner, and a buyer is given to nobody", async () => {
     const w = await make("con_duoc");
     const F = await invite(w, "F", "ListAgent");
     const { owner, conversation } = await talk(w);
@@ -357,7 +358,10 @@ describe("vai", () => {
     expect(await may("LA", owner, "findOwnerOnZalo")).toBe(true);
     expect(await may("X", owner, "sendMessage", conversation), "shared rule too wide").toBe(false);
     expect(await may("TL", owner, "findOwnerOnZalo")).toBe(true);
-    expect(await may("TL", buyer, "findOwnerOnZalo"), "a lookup of a buyer").toBe(false);
+    expect(await may("TL", buyer, "findOwnerOnZalo"), "a lookup of a buyer").toBe(true);
+    expect(await may("LA", buyer, "findOwnerOnZalo"), "somebody else's buyer").toBe(false);
+    expect(await may("TL", owner, "assignConversation")).toBe(true);
+    expect(await may("TL", buyer, "assignConversation"), "a buyer is given by hand").toBe(false);
     expect(await may("CA", owner, "sendMessage", conversation)).toBe(true);
     expect(await may("CA", owner, "findOwnerOnZalo"), "shared rule too wide").toBe(false);
     expect(await may("BA", owner, "sendMessage", conversation), "shared rule too wide").toBe(false);
@@ -371,10 +375,10 @@ describe("mat vai", () => {
     const w = await make("mat_vai");
     const { owner, conversation } = await talk(w);
     expect(await setRoles(w, "LA", "BuyerAgent")).toBe("ok");
-    // What row ZL-8a is to add: the role holds the actions on what is its own.
+    // What row ZL-8a adds: the role holds the actions on what is its own.
     await w.db.owner.query(
       `insert into app.permissions (action, role, scope)
-       select a, 'BuyerAgent', 'own' from unnest(array['viewConversations', 'sendMessage', 'findOwnerOnZalo']) a`,
+       select a, 'BuyerAgent', 'own' from unnest(array['viewConversations', 'sendMessage', 'findOwnerOnZalo']) a on conflict do nothing`,
     );
     const mayLookUp = async () =>
       (
@@ -397,7 +401,7 @@ describe("mat vai", () => {
 
     // The measure sees it: the two functions without the name of the role.
     expect(await setRoles(w, "LA", "BuyerAgent")).toBe("ok");
-    await without(w, "app.messaging_in_charge(uuid, uuid, uuid)", " and p.role <> 'BuyerAgent'");
+    await without(w, "app.messaging_stands(uuid, uuid, uuid)", " and p.role <> 'BuyerAgent'");
     await without(
       w,
       "app.messaging_right_holds(uuid, uuid, uuid, text, uuid)",
@@ -410,8 +414,9 @@ describe("mat vai", () => {
 
 describe("dich vu khong biet khach mua", () => {
   const PEOPLE: Person[] = ["LA", "X", "BA", "TL", "CA"];
-  /** What a team lead may do to an owner and not to a buyer: look up (074), invite (077). */
-  const TOLD = ["TL findOwnerOnZalo", "TL sendFriendInvitation"];
+  /** What a team lead may do to an owner and not to a buyer: give the conversation to somebody. A lookup and an invitation are
+   *  for both since row ZL-8a (083). */
+  const TOLD = ["TL assignConversation"];
   /** For each member and action: is the answer about a buyer another one than about an owner of no unit? */
   async function toldApart(w: World, buyer: string, seller: string, session: Person | null) {
     const out: string[] = [];
@@ -451,7 +456,8 @@ describe("dich vu khong biet khach mua", () => {
       "app.messaging_still_allowed(uuid, uuid, uuid, text, uuid, text)",
       "and coalesce(identity.session_user_id() = p_user, false)",
     );
-    expect(await toldApart(w, buyer, seller, null)).toEqual(TOLD);
+    // Whoever may assign: the team lead, and the admin.
+    expect(await toldApart(w, buyer, seller, null)).toEqual([...TOLD, "CA assignConversation"]);
   });
 
   it("who works here, and which conversation somebody looks after: nothing without a person", async () => {
@@ -544,33 +550,23 @@ describe("viec con duoc di", () => {
     return taskId;
   };
 
-  it("a lookup of a team lead stops when the contact becomes a buyer while it waits", async () => {
+  it("a lookup of a team lead goes on when the contact becomes a buyer while it waits, and stops when they are removed", async () => {
     const w = await make("viec_khach_mua");
     await connect(w);
     const { id, becomes } = await person(w, "0900000071");
     const task = await placed(w, "TL", "0900000071", id);
     expect(await stands(w, task)).toBe(true);
-    for (const type of ["Buyer", "Tenant"]) {
+    // Row ZL-8a: a team lead looks buyers up too, so what they are called changes nothing.
+    for (const type of ["Buyer", "Tenant", "Landlord"]) {
       await becomes(type);
-      expect(await stands(w, task), type).toBe(false);
+      expect(await stands(w, task), type).toBe(true);
     }
-    await becomes("Landlord");
-    expect(await stands(w, task)).toBe(true);
     // Whoever has ever stood as the owner of a unit is an owner, whatever their type says now.
     await becomes("Buyer");
     await unit(w, "LA", id);
     expect(await stands(w, task)).toBe(true);
-    // The measure sees it: a copy that does not ask about buyers.
-    const other = await person(w, "0900000075");
-    const second = await placed(w, "TL", "0900000075", other.id);
-    await other.becomes("Buyer");
-    expect(await stands(w, second)).toBe(false);
-    await without(
-      w,
-      STANDS,
-      "and (t.kind = 'send-text' or t.contact_id is null or not app.messaging_only_buys(t.company_id, t.contact_id))",
-    );
-    expect(await stands(w, second)).toBe(true);
+    await removeContact(w, id);
+    expect(await stands(w, task), "asks nothing at all").toBe(false);
   });
 
   it("what waits for a contact stops when they are removed: a message and a lookup, each with the reason every stop has", async () => {
@@ -646,7 +642,8 @@ describe("viec con duoc di", () => {
 
   // One way of leaving at a time, with the unit still in the name: a scene of two would hide which rule stops the task.
   const HOLDS = "app.messaging_right_holds(uuid, uuid, uuid, text, uuid)";
-  const CHARGE = "app.messaging_in_charge(uuid, uuid, uuid)";
+  // Who looks after a conversation, and why, is written here since row ZL-8a; app.messaging_in_charge reads it.
+  const CHARGE = "app.messaging_stands(uuid, uuid, uuid)";
   const pressed = async (w: World) => {
     const { conversation, owner } = await talk(w);
     const lookup = await placed(w, "LA", "0900000001", owner);
@@ -698,10 +695,10 @@ describe("viec con duoc di", () => {
     const go = await pressed(w);
     expect(await setRoles(w, "LA", "BuyerAgent")).toBe("ok");
     expect(await go()).toEqual(NOTHING);
-    // Also once their new role may write to people of their own (what row ZL-8a is to add).
+    // Also once their new role may write to people of their own (what row ZL-8a adds).
     await w.db.owner.query(
       `insert into app.permissions (action, role, scope)
-       select a, 'BuyerAgent', 'own' from unnest(array['sendMessage', 'findOwnerOnZalo']) a`,
+       select a, 'BuyerAgent', 'own' from unnest(array['sendMessage', 'findOwnerOnZalo']) a on conflict do nothing`,
     );
     expect(await go()).toEqual(NOTHING);
     await without(w, HOLDS, "s.beside_buyers and ");
@@ -753,7 +750,7 @@ describe("viec con duoc di", () => {
       as(w, "TL", (c) => c.query("select app.messaging_task_still_stands($1)", [task])),
     ).rejects.toMatchObject({ code: "42501" });
     for (const inner of [
-      `app.messaging_only_buys('${w.A}', '${task}')`,
+      `app.messaging_person_now('${w.A}', '${task}')`,
       `app.messaging_right_holds('${w.A}', '${w.id.TL}', null, 'findOwnerOnZalo', null)`,
     ])
       await expect(asService(w, null, `select ${inner}`), inner).rejects.toMatchObject({
@@ -851,7 +848,7 @@ describe("dong bao", () => {
 });
 
 describe("dung sau cot", () => {
-  it("the identity role reads seven columns of a conversation, writes none, and of a message no word", async () => {
+  it("the identity role reads and writes the columns listed here, and of a message no word", async () => {
     const w = await make("nam_cot");
     const columns = await rows<{ t: string; c: string; p: string }>(
       w,
@@ -859,19 +856,58 @@ describe("dung sau cot", () => {
          from pg_class c join pg_attribute a on a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped
         cross join unnest(array['SELECT', 'INSERT', 'UPDATE']) p
         where c.relnamespace = 'public'::regnamespace
-          and c.relname in ('conversations', 'conversation_entries', 'messaging_tasks', 'number_lookups', 'conversation_viewers')
+          and c.relname in ('conversations', 'conversation_entries', 'messaging_tasks', 'number_lookups', 'conversation_viewers',
+                            'messaging_channels')
           and has_column_privilege('quy_hang_identity', c.oid, a.attnum, p)
         order by c.relname, a.attnum`,
     );
-    const read = (t: string, list: string) => list.split(" ").map((c) => ({ t, c, p: "SELECT" }));
+    const may = (p: string) => (t: string, list: string) =>
+      list.split(" ").map((c) => `${t}.${c} ${p}`);
+    const [read, write] = [may("SELECT"), may("UPDATE")];
     // The number they gave of themselves is the one 076 adds: `messaging_pointed` reads it here, so that nobody hands it one.
-    expect(columns).toEqual([
-      ...read("conversation_entries", "id conversation_id"),
-      ...read(
-        "conversations",
-        "id company_id contact_id earlier_contact_ids assigned_to assigned_at saved_contact claimed_phone",
-      ),
-      ...read("messaging_tasks", "id company_id kind requested_by contact_id entry_id state"),
+    // Row ZL-8a adds what tells a side: never the words, a name, or whom a number finds. `id` is written only to hold the row.
+    expect(columns.map(({ t, c, p }) => `${t}.${c} ${p}`).sort()).toEqual(
+      [
+        ...read("conversation_entries", "id conversation_id"),
+        ...read(
+          "conversation_entries",
+          "company_id kind seq author_user_id delivery wrote_at arrived_at transaction_side side_set_by",
+        ),
+        ...write("conversation_entries", "transaction_side side_set_by side_set_at"),
+        // Row ZL-7 (081): the key of a photo, read as its conversation is erased; the right to change it holds the row still
+        // meanwhile, and nothing changes it (the owner's word of 2026-12-26, the-can-va-anh-chu-gui#d-20261226T005548Z-76).
+        ...read("conversation_entries", "photo_key"),
+        ...write("conversation_entries", "photo_key"),
+        ...read(
+          "conversations",
+          "id company_id contact_id earlier_contact_ids assigned_to assigned_at saved_contact claimed_phone",
+        ),
+        ...read("conversations", "last_in_seq assignment assignment_seen_at started_at"),
+        // Row ZL-8a (085): whether the conversation left a merge, for app.conversation_given. An hour, and nothing of whose.
+        ...read("conversations", "left_merge_at"),
+        ...write("conversations", "id"),
+        ...read("messaging_channels", "id company_id"),
+        ...write("messaging_channels", "id"),
+        ...read("messaging_tasks", "id company_id kind requested_by contact_id entry_id state"),
+        ...read("messaging_tasks", "why placed_at"),
+        ...read("number_lookups", "conversation_id number_id last_at"),
+      ].sort(),
+    );
+    // The two tables of row ZL-8a hold no word, name or number either, and nothing is deleted there but with its conversation.
+    const whole = await rows<{ t: string; p: string }>(
+      w,
+      `select t, p from unnest(array['conversation_sides', 'messaging_buyer_tasks']) t
+        cross join unnest(array['SELECT', 'INSERT', 'UPDATE', 'DELETE', 'TRUNCATE']) p
+        where has_table_privilege('quy_hang_identity', t, p) order by t, p`,
+    );
+    expect(whole.map(({ t, p }) => `${t} ${p}`)).toEqual([
+      "conversation_sides DELETE",
+      "conversation_sides INSERT",
+      "conversation_sides SELECT",
+      "conversation_sides UPDATE",
+      "messaging_buyer_tasks INSERT",
+      "messaging_buyer_tasks SELECT",
+      "messaging_buyer_tasks UPDATE",
     ]);
     const service = await rows<{ c: string }>(
       w,
@@ -944,8 +980,9 @@ describe("nhieu cuoc", () => {
       [w.A, w.id.TL],
     );
     await w.db.owner.query("analyze");
-    const list =
-      "select id, contact_id, assigned_to from conversations order by last_entry_at desc nulls last";
+    // The API role reads neither the hour of the last line nor who it was given to here since row ZL-8a; the whole inbox of two
+    // thousand conversations is timed in khach-nhieu.db.test.ts.
+    const list = "select id, contact_id from conversations order by zalo_user desc nulls last";
     for (const [who, least] of [
       ["LA", 40],
       ["TL", 2000],

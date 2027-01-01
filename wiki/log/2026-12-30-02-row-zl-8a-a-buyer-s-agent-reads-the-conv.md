@@ -1,0 +1,1 @@
+Row ZL-8a: a buyer's agent reads the conversations of the buyers they look after, and looks them up, invites and writes to them through the brokerage's Zalo; every line belongs to the owner's side, the buyer's, or to neither yet, and a team lead places the last kind (migrations 082 to 084, decision 0105) — _acceptance/ket-ban-va-nhan-tin-khach/contract.md

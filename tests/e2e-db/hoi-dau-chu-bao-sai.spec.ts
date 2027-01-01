@@ -160,8 +160,12 @@ async function footStuck(page: Page): Promise<string | null> {
     body.scrollTop = body.scrollHeight;
     const after = foot.getBoundingClientRect().top;
     if (Math.abs(after - before) > 1) return "footer scrolls with the body";
-    const last = body.lastElementChild?.getBoundingClientRect();
-    if (last && last.bottom > after + 1) return "footer covers the body";
+    // The body stands in layers with no box of their own (display: contents), whose rectangle is all zeros: measured,
+    // they would never be under the bar. Step through them to the last thing that is drawn.
+    let last = body.lastElementChild;
+    while (last && getComputedStyle(last).display === "contents") last = last.lastElementChild;
+    if (!last) return "nothing drawn in the body";
+    if (last.getBoundingClientRect().bottom > after + 1) return "footer covers the body";
     return null;
   });
 }
@@ -200,6 +204,18 @@ test("E1 break · a bar inside the body says «footer scrolls with the body»", 
       .append(panel.querySelector('[data-slot="record-footer"]')!);
   });
   expect(await footStuck(page)).toBe("footer scrolls with the body");
+});
+
+test("E1 break · a bar drawn over the end of the body says «footer covers the body»", async ({
+  page,
+}, info) => {
+  test.skip(!["1440", "360"].includes(info.project.name), "do o 1440 va 360");
+  await signIn(page, await person(info, "e1c", ["BuyerAgent"]));
+  await openRecord(page, rowKept("other").id);
+  await suaTrang(page, () => {
+    document.querySelector<HTMLElement>('[data-slot="record-footer"]')!.style.marginTop = "-96px";
+  });
+  expect(await footStuck(page)).toBe("footer covers the body");
 });
 
 // ---- E2b · the link opens the same unit ------------------------------------------------------------------------------

@@ -267,8 +267,8 @@ describe("mot phan co-phien (1W-8)", () => {
   });
 });
 
-// Row ci-bai-db-ba-luong (_acceptance/ci-bai-db-ba-luong): the database test files run in two halves, one CI part each.
-// Blocks «(HP-<n>)» map to that record's evals.
+// Row ci-bai-db-ba-luong (_acceptance/ci-bai-db-ba-luong): the database test files run in parts, one CI machine each; four
+// parts since row ci-e2e-db-muoi-lam-phan. Blocks «(HP-<n>)» map to the first record's evals, «(ML-<n>)» to the second's.
 const SCRIPT = readFileSync(join(ROOT, "db/scripts/ci-db.sh"), "utf8");
 
 /** Every database test file under a root, as vitest.db.config.ts includes them: sub-folders too. */
@@ -278,16 +278,17 @@ const dbTests = (root: string): string[] =>
     .map((f) => join("tests/db", f))
     .sort();
 
-/** Why the two halves are not the files on disk, each once, or "". */
-function halvesProblem(disk: string[], one: string[], two: string[]): string {
-  const ran = [...one, ...two];
+/** Why the parts are not the files on disk, each once, or "". */
+function partsProblem(disk: string[], parts: string[][], name = "ML-1"): string {
+  const ran = parts.flat();
   const missing = disk.find((f) => !ran.includes(f));
-  if (missing) return `HP-1 HONG: missing: ${missing}`;
+  if (missing) return `${name} HONG: missing: ${missing}`;
   const twice = ran.find((f, i) => ran.indexOf(f) !== i);
-  if (twice) return `HP-1 HONG: twice: ${twice}`;
+  if (twice) return `${name} HONG: twice: ${twice}`;
   const strange = ran.find((f) => !disk.includes(f));
-  return strange ? `HP-1 HONG: not on disk: ${strange}` : "";
+  return strange ? `${name} HONG: not on disk: ${strange}` : "";
 }
+const FOUR = ["1", "2", "3", "4"];
 
 const listHalf = (root: string, half: string, script = join(root, "db/scripts/ci-db.sh")) => {
   const r = spawnSync("bash", [script, "--tep-bai-db", half], { cwd: root, encoding: "utf8" });
@@ -316,21 +317,30 @@ const npxCalls = (d: string): string[] =>
     : [];
 const FIVE = ["b", "d", "f", "h", "k"].map((n) => `${n}.db.test.ts`);
 
-describe("hai nua cua bai co so du lieu (HP-1)", () => {
+describe("bon phan cua bai co so du lieu (HP-1) (ML-1)", () => {
   const problem = (d: string) =>
-    halvesProblem(dbTests(d), listHalf(d, "1").files, listHalf(d, "2").files);
+    partsProblem(
+      dbTests(d),
+      FOUR.map((n) => listHalf(d, n).files),
+    );
 
-  it("the repository: every database test file is in exactly one half, both halves have files", () => {
-    const one = listHalf(ROOT, "1");
-    const two = listHalf(ROOT, "2");
-    expect([one.code, two.code]).toEqual([0, 0]);
+  it("the repository: every database test file is in exactly one part, and the parts are even", () => {
+    const parts = FOUR.map((n) => listHalf(ROOT, n));
+    expect(parts.map((p) => p.code)).toEqual([0, 0, 0, 0]);
     expect(dbTests(ROOT).length).toBeGreaterThan(70);
-    expect(halvesProblem(dbTests(ROOT), one.files, two.files)).toBe("");
-    expect(Math.abs(one.files.length - two.files.length)).toBeLessThanOrEqual(1);
+    expect(
+      partsProblem(
+        dbTests(ROOT),
+        parts.map((p) => p.files),
+      ),
+    ).toBe("");
+    const sizes = parts.map((p) => p.files.length);
+    expect(Math.min(...sizes)).toBeGreaterThan(0);
+    expect(Math.max(...sizes) - Math.min(...sizes)).toBeLessThanOrEqual(1);
   });
 
   it.each(["a.db.test.ts", "e.db.test.ts", "z.db.test.ts", "nhom/c.db.test.ts"])(
-    "a new file %s finds its half by itself",
+    "a new file %s finds its part by itself",
     (name) => {
       const d = dbWorld([...FIVE, name]);
       expect(dbTests(d)).toHaveLength(6);
@@ -338,13 +348,14 @@ describe("hai nua cua bai co so du lieu (HP-1)", () => {
     },
   );
 
-  it("odd places go to half 1, even places to half 2; other files of the folder to neither", () => {
+  it("the files are dealt out in turn; other files of the folder go to no part", () => {
     const d = dbWorld([...FIVE, "helpers.ts", "c.test.ts"]);
-    expect(listHalf(d, "1").files).toEqual(["b", "f", "k"].map((n) => `tests/db/${n}.db.test.ts`));
-    expect(listHalf(d, "2").files).toEqual(["d", "h"].map((n) => `tests/db/${n}.db.test.ts`));
+    expect(FOUR.map((n) => listHalf(d, n).files)).toEqual(
+      [["b", "k"], ["d"], ["f"], ["h"]].map((ns) => ns.map((n) => `tests/db/${n}.db.test.ts`)),
+    );
   });
 
-  it.each([["3"], ["0"], [""], ["1/2"]])("half %j: exit 2, no file printed", (half) => {
+  it.each([["5"], ["0"], [""], ["1/4"]])("part %j: exit 2, no file printed", (half) => {
     const r = listHalf(ROOT, half);
     expect(r.code).toBe(2);
     expect(r.files).toEqual([]);
@@ -353,28 +364,30 @@ describe("hai nua cua bai co so du lieu (HP-1)", () => {
   it("break: a copy that loses the last file is caught, naming it", () => {
     const copy = SCRIPT.replace(/(find tests\/db [^|]*\| LC_ALL=C sort)/, "$1 | sed '$d'");
     expect(copy).not.toBe(SCRIPT);
-    expect(problem(dbWorld(FIVE, copy))).toBe("HP-1 HONG: missing: tests/db/k.db.test.ts");
+    expect(problem(dbWorld(FIVE, copy))).toBe("ML-1 HONG: missing: tests/db/k.db.test.ts");
   });
 
-  it("break: a copy whose half 2 takes the odd places too is caught, naming the file", () => {
+  it("break: a copy whose part 2 takes every file is caught, naming the file", () => {
     const copy = SCRIPT.replace(
-      '[ $((i % 2 + 1)) = "$nua" ] && echo "$f"',
-      '{ [ "$nua" = 2 ] || [ $((i % 2 + 1)) = "$nua" ]; } && echo "$f"',
+      '[ $((i % 4 + 1)) = "$nua" ] && echo "$f"',
+      '{ [ "$nua" = 2 ] || [ $((i % 4 + 1)) = "$nua" ]; } && echo "$f"',
     );
     expect(copy).not.toBe(SCRIPT);
-    expect(problem(dbWorld(FIVE, copy))).toBe("HP-1 HONG: twice: tests/db/b.db.test.ts");
+    expect(problem(dbWorld(FIVE, copy))).toBe("ML-1 HONG: twice: tests/db/b.db.test.ts");
   });
 });
 
-describe("buoc bai-db-1 va bai-db-2 (HP-2)", () => {
+describe("buoc bai-db-1 toi bai-db-4 (HP-2) (ML-1)", () => {
   /** "" when a red half turns its step and the run red, else the pinned message. */
   const redProblem = (r: { code: number | null; text: string }, step: string) =>
     r.code === 1 && r.text.includes(`ci-db: ${step} HỎNG`) ? "" : "HP-2 HONG: red half, green step";
 
   it.each([
-    ["bai-db-1", ["b", "f", "k"]],
-    ["bai-db-2", ["d", "h"]],
-  ])("%s runs vitest once on its half, with a report of its own", (step, names) => {
+    ["bai-db-1", ["b", "k"]],
+    ["bai-db-2", ["d"]],
+    ["bai-db-3", ["f"]],
+    ["bai-db-4", ["h"]],
+  ])("%s runs vitest once on its part, with a report of its own", (step, names) => {
     const d = dbWorld(FIVE);
     const r = run(d, {}, [step]);
     expect(r.code).toBe(0);
@@ -408,16 +421,19 @@ describe("buoc bai-db-1 va bai-db-2 (HP-2)", () => {
     ]);
   });
 
-  it.each(["bai-db-1", "bai-db-2"])("a red test in %s: the step and the run are red", (step) => {
-    const r = run(dbWorld(FIVE), { FAIL_BAI_DB: "1" }, [step]);
-    expect(redProblem(r, step)).toBe("");
-  });
+  it.each(["bai-db-1", "bai-db-2", "bai-db-3", "bai-db-4"])(
+    "a red test in %s: the step and the run are red",
+    (step) => {
+      const r = run(dbWorld(FIVE), { FAIL_BAI_DB: "1" }, [step]);
+      expect(redProblem(r, step)).toBe("");
+    },
+  );
 
   it("a half without files is red and runs nothing: vitest without a file would run them all", () => {
     const d = dbWorld(["b.db.test.ts"]);
     const r = run(d, {}, ["bai-db-2"]);
     expect(redProblem(r, "bai-db-2")).toBe("");
-    expect(r.text).toContain("ci-db: nửa 2 không có tệp bài nào");
+    expect(r.text).toContain("ci-db: phần 2 không có tệp bài nào");
     expect(npxCalls(d)).toEqual([]);
   });
 
@@ -429,5 +445,229 @@ describe("buoc bai-db-1 va bai-db-2 (HP-2)", () => {
     expect(copy).not.toBe(SCRIPT);
     const r = run(dbWorld(FIVE, copy), { FAIL_BAI_DB: "1" }, ["bai-db-1"]);
     expect(redProblem(r, "bai-db-1")).toBe("HP-2 HONG: red half, green step");
+  });
+});
+
+// Row ZL-7 (pull request 470, run 52541682061): six browser test files get their photos from the stand-in for Zalo and leave every
+// test out when nobody leads the product there, so the count found no passed test in them. One part of the signed-in step runs them
+// again, by themselves, through db/scripts/voi-anh-gia.sh.
+describe("tep bai co anh gia chay o mot phan (AG-1)", () => {
+  const PHOTO = "tests/e2e-db/b-anh.spec.ts";
+  /** Four test files, one of them with photos, and an npx that writes down each call: its photo log, its report, its arguments. */
+  function photoWorld(script = SCRIPT): string {
+    const d = world();
+    writeFileSync(join(d, "db/scripts/ci-db.sh"), script);
+    copyFileSync(join(ROOT, "db/scripts/voi-anh-gia.sh"), join(d, "db/scripts/voi-anh-gia.sh"));
+    for (const f of ["a", "c", "d"]) writeFileSync(join(d, `tests/e2e-db/${f}.spec.ts`), "");
+    writeFileSync(join(d, PHOTO), "// runWithPictures\nrunWithPictures(SCENES);\n");
+    exe(
+      join(d, "bin/npx"),
+      [
+        'anh="${PICTURES_LOG:+anh}"',
+        '[ -n "$anh" ] && [ -n "${PRODUCT_LOG:-}" ] || anh=-',
+        'case "${NODE_OPTIONS:-}" in *--import=file://*/tests/support/pictures-from-fake-zalo.mjs*) ;; *) anh=- ;; esac',
+        'echo "$anh $(basename "$PLAYWRIGHT_JSON_OUTPUT_NAME") $*" >> "$(dirname "$0")/../npx.log"',
+        '[ "$anh" = anh ] && exit "${FAIL_ANH:-0}"',
+        'exit "${FAIL_CO_PHIEN:-0}"',
+      ].join("\n"),
+    );
+    return d;
+  }
+  const part = (d: string, size: string, half: string, env: Record<string, string> = {}) =>
+    run(d, { CO_PHIEN_KHO: size, CO_PHIEN_NUA: half, ...env }, ["co-phien"]);
+  const PHOTO_CALL = `anh co-phien-1440-9.json playwright test -c playwright.db.config.ts --project=1440 ${PHOTO} --reporter=list,json,./tests/e2e/gac-hydration.ts`;
+
+  /** The ten signed-in parts of CI: size and share of the files. */
+  const TEN = [
+    ...["360", "414", "1024"].flatMap((size) => ["1/2", "2/2"].map((n) => [size, n] as const)),
+    ...FOUR.map((n) => ["1440", `${n}/4`] as const),
+  ];
+
+  /** Why the photo files do not run once, over the ten parts of CI, or "". */
+  function photoProblem(d: string): string {
+    for (const [size, n] of TEN) part(d, size, n);
+    const n = npxCalls(d).filter((call) => call === PHOTO_CALL).length;
+    return n === 1 ? "" : `AG-1 HONG: photo files run with photos in ${n} parts`;
+  }
+
+  it("over the ten parts the photo files run once with photos, in a report the count reads", () => {
+    const d = photoWorld();
+    expect(photoProblem(d)).toBe("");
+    const calls = npxCalls(d);
+    expect(calls).toHaveLength(11);
+    // The other tests of the part never see the preload: it would lead their photos to the stand-in as well.
+    expect(calls.filter((call) => call.startsWith("anh "))).toEqual([PHOTO_CALL]);
+  });
+
+  /** Why two runs over the ten parts write one report, or "". The call log names each run's report second. */
+  const reportProblem = (d: string): string => {
+    for (const [size, n] of TEN) part(d, size, n);
+    const names = npxCalls(d).map((call) => call.split(" ")[1]);
+    const twice = names.find((n, i) => names.indexOf(n) !== i);
+    return twice ? `ML-6 HONG: two runs write one report: ${twice}` : "";
+  };
+
+  it("eleven runs over the ten parts write eleven reports (ML-6)", () => {
+    const d = photoWorld();
+    expect(reportProblem(d)).toBe("");
+    expect(npxCalls(d)).toHaveLength(11);
+    expect(npxCalls(d).filter((call) => call.includes(" co-phien-1440-9.json "))).toHaveLength(1);
+  });
+
+  it("break: a copy whose photo run takes the report of the third quarter is caught (ML-6)", () => {
+    const copy = SCRIPT.replace("$OUT/co-phien-1440-9.json", "$OUT/co-phien-1440-3.json");
+    expect(copy).not.toBe(SCRIPT);
+    expect(reportProblem(photoWorld(copy))).toBe(
+      "ML-6 HONG: two runs write one report: co-phien-1440-3.json",
+    );
+  });
+
+  it("a red photo test turns the part red, and so does a red test beside a green photo run", () => {
+    const red = part(photoWorld(), "360", "2/2", { FAIL_ANH: "1" });
+    expect([red.code, red.last]).toEqual([1, "ci-db: 0/1 bước đạt — HỎNG: co-phien"]);
+    const d = photoWorld();
+    const beside = part(d, "360", "2/2", { FAIL_CO_PHIEN: "1" });
+    expect([beside.code, beside.last]).toEqual([1, "ci-db: 0/1 bước đạt — HỎNG: co-phien"]);
+    expect(npxCalls(d)).toHaveLength(2);
+  });
+
+  it("the whole signed-in step runs once, with photos: its one report may not stand beside parts", () => {
+    const d = photoWorld();
+    expect(run(d, {}, ["co-phien"]).code).toBe(0);
+    expect(npxCalls(d)).toEqual([
+      "anh co-phien.json playwright test -c playwright.db.config.ts --reporter=list,json,./tests/e2e/gac-hydration.ts",
+    ]);
+    const red = run(photoWorld(), { FAIL_ANH: "1" }, ["co-phien"]);
+    expect(red.last).toBe("ci-db: 0/1 bước đạt — HỎNG: co-phien");
+  });
+
+  it("without a photo file no run is added", () => {
+    const d = photoWorld();
+    rmSync(join(d, PHOTO));
+    expect(part(d, "360", "2/2").code).toBe(0);
+    expect(npxCalls(d)).toHaveLength(1);
+    expect(npxCalls(d)[0]).toMatch(/^- co-phien-360-2\.json /);
+  });
+
+  it("the repository: every file that leaves its tests out without photos is one ci-db.sh finds", () => {
+    const files = readdirSync(join(ROOT, "tests/e2e-db"))
+      .filter((f) => f.endsWith(".spec.ts"))
+      .filter((f) =>
+        readFileSync(join(ROOT, "tests/e2e-db", f), "utf8").includes("runWithPictures"),
+      )
+      .map((f) => `tests/e2e-db/${f}`)
+      .sort();
+    const r = spawnSync("bash", [join(ROOT, "db/scripts/ci-db.sh"), "--tep-anh"], {
+      cwd: ROOT,
+      encoding: "utf8",
+    });
+    expect(files.length).toBeGreaterThan(0);
+    expect(r.stdout.split("\n").filter(Boolean)).toEqual(files);
+  });
+
+  it("break: a copy whose parts never run the photo files is caught", () => {
+    const copy = SCRIPT.replace(/^PHAN_ANH=.*$/m, 'PHAN_ANH="khong phan nao"');
+    expect(copy).not.toBe(SCRIPT);
+    expect(photoProblem(photoWorld(copy))).toBe(
+      "AG-1 HONG: photo files run with photos in 0 parts",
+    );
+  });
+});
+
+// Row ci-e2e-db-muoi-lam-phan (_acceptance/ci-e2e-db-muoi-lam-phan, AC-2): 1440 runs in quarters; the other sizes keep halves.
+describe("kho 1440 chia bon phan (ML-2)", () => {
+  const FILES = ["a", "c", "e", "g", "i"].map((n) => `${n}.spec.ts`);
+  function specWorld(files: string[], script = SCRIPT): string {
+    const d = world();
+    writeFileSync(join(d, "db/scripts/ci-db.sh"), script);
+    for (const f of readdirSync(join(d, "tests/e2e-db")).filter((x) => x.endsWith(".spec.ts")))
+      rmSync(join(d, "tests/e2e-db", f));
+    for (const f of files) writeFileSync(join(d, "tests/e2e-db", f), "");
+    return d;
+  }
+  const select = (root: string, size: string, share: string) => {
+    const r = spawnSync("bash", [join(root, "db/scripts/ci-db.sh"), "--lua-chon", size, share], {
+      cwd: root,
+      encoding: "utf8",
+    });
+    const args = r.stdout.split("\n").filter(Boolean);
+    return {
+      code: r.status,
+      err: r.stderr,
+      files: args.filter((a) => a.endsWith(".spec.ts")),
+      projects: args.filter((a) => a.startsWith("--project=")),
+    };
+  };
+  const onDisk = (root: string) =>
+    readdirSync(join(root, "tests/e2e-db"))
+      .filter((f) => f.endsWith(".spec.ts"))
+      .map((f) => `tests/e2e-db/${f}`)
+      .sort();
+  const quarters = (root: string) => FOUR.map((n) => select(root, "1440", `${n}/4`));
+  const problem = (root: string) =>
+    partsProblem(
+      onDisk(root),
+      quarters(root).map((q) => q.files),
+      "ML-2",
+    );
+
+  it("the repository: every signed-in test file is in exactly one quarter, with the three projects of 1440", () => {
+    expect(onDisk(ROOT).length).toBeGreaterThan(100);
+    expect(problem(ROOT)).toBe("");
+    for (const q of quarters(ROOT)) {
+      expect(q.code).toBe(0);
+      expect(q.projects).toEqual([
+        "--project=1440",
+        "--project=co-phien-1440",
+        "--project=vai-1440",
+      ]);
+    }
+  });
+
+  it.each(["0.spec.ts", "d.spec.ts", "z.spec.ts"])(
+    "a new file %s finds its quarter by itself",
+    (f) => {
+      const d = specWorld([...FILES, f]);
+      expect(onDisk(d)).toHaveLength(6);
+      expect(problem(d)).toBe("");
+    },
+  );
+
+  it("the halves a signed record asks for still work at 1440: half 1 is quarters 1 and 3", () => {
+    const [q1, q2, q3, q4] = quarters(ROOT).map((q) => q.files) as [string[], ...string[][]];
+    expect(select(ROOT, "1440", "1/2").files).toEqual([...q1, ...q3!].sort());
+    expect(select(ROOT, "1440", "2/2").files).toEqual([...q2!, ...q4!].sort());
+  });
+
+  it.each([
+    ["360", "1/4"],
+    ["1024", "3/4"],
+    ["1440", "5/4"],
+    ["1440", "0/4"],
+    ["1440", "3/2"],
+    ["1440", "1/3"],
+  ])("%s %s: exit 2, no file printed", (size, share) => {
+    const r = select(ROOT, size, share);
+    expect([r.code, r.files]).toEqual([2, []]);
+    expect(r.err).toContain(`ci-db: nửa lạ: ${share}`);
+  });
+
+  it("break: a copy that loses the last file is caught, naming it", () => {
+    const copy = SCRIPT.replace(
+      /(ls tests\/e2e-db\/\*\.spec\.ts \| LC_ALL=C sort)\)\n {2}echo "--project/,
+      "$1 | sed '$d')\n  echo \"--project",
+    );
+    expect(copy).not.toBe(SCRIPT);
+    expect(problem(specWorld(FILES, copy))).toBe("ML-2 HONG: missing: tests/e2e-db/i.spec.ts");
+  });
+
+  it("break: a copy whose third quarter takes every file is caught, naming the file", () => {
+    const pick = '[ $((i % ${nua##*/} + 1)) = "${nua%%/*}" ] && echo "$f"';
+    const copy = SCRIPT.replace(
+      pick,
+      () => `{ [ "$nua" = 3/4 ] || ${pick.replace(" && echo", "; } && echo")}`,
+    );
+    expect(copy).not.toBe(SCRIPT);
+    expect(problem(specWorld(FILES, copy))).toBe("ML-2 HONG: twice: tests/e2e-db/a.spec.ts");
   });
 });

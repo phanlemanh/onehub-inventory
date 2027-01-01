@@ -1,0 +1,69 @@
+schema_version: 1
+feature_slug: nap-tep-che-so-ngan
+# Nháp, chưa có mã. Mọi phép đo bằng hàm thuần và khách giả: không Postgres, không trình duyệt, không gọi API thật. Số trong bài là số dựng.
+# Mỗi phép in số ca và đòi đủ; phép phá chạy trên bản sao, chỉ tính là đỏ khi lời đỏ đúng câu ghi trong nháy đơn.
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: test
+    cmd: bash _acceptance/nap-tep-che-so-ngan/rang/chay.sh E1
+    paths: ["src/modules/imports/send-rule.ts", "src/modules/imports/short-numbers.ts", "src/modules/imports/redact.ts", "src/modules/imports/known-words.ts", "tests/nap-tep-che-so-ngan.test.ts", "tests/support/so-ngan.ts", "tests/fixtures/che-so-ngan/**", "_acceptance/nap-tep-che-so-ngan/rang/**"]
+    expected: "exit 0; đọc lời gọi thật của suggestFrom với khách giả, không đọc hàm lẻ. Ma trận: số 7 và 8 chữ số × mọi cách chia từ 1 đến 4 nhóm × mọi dấu ngăn không phải chữ hay số trong ASCII cùng gạch, chấm, cách của Unicode; thêm «19001234», «1800-1090», «DT 38250012», «Tầng 38250012», «38250012 m2», «B1234567», chữ số toàn khổ. Ô thuộc một dạng D1 đến D5 thì bài tự xếp bằng bảng viết riêng, không gọi luật; mọi ô còn lại ra «[chữ]» hay dấu đã có. In số ô bị che và số ô được đi, một trong hai bằng 0 thì exit 2. Mọi ví dụ của bảng «Dạng được đi» trong hợp đồng, hai cột, ra đúng. Chiều đỏ: luật cũ chép ở tests/fixtures/che-so-ngan thì đỏ với 'so-dai: ô đi nguyên'; bỏ riêng nhánh từ chỉ trường thì đỏ với 'tu-chi-truong: ô đi nguyên'; đếm cả số 2 của «m2» thì đỏ với 'dang-duoc-di: DT 100.000 m2 bị che'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2
+    criterion: AC-2
+    executor: test
+    cmd: bash _acceptance/nap-tep-che-so-ngan/rang/chay.sh E2
+    paths: ["src/modules/imports/send-rule.ts", "src/modules/imports/short-numbers.ts", "src/modules/imports/redact.ts", "src/modules/imports/known-words.ts", "tests/nap-tep-che-so-ngan.test.ts", "tests/support/so-ngan.ts", "tests/fixtures/che-so-ngan/**", "_acceptance/nap-tep-che-so-ngan/rang/**"]
+    expected: "exit 0; ba thứ tự ngày × ba dấu, lấy cả biên: ngày 0, 1, 31, 32; tháng 0, 1, 12, 13; năm 1899, 1900, 2099, 2100, 3825; hai năm liền nhau, cách nhau 0, 2, và ngược thứ tự. Đáp án lấy từ định nghĩa D1, D2: chỉ xét khoảng, «31.02.2012» đi nguyên. Chiều đỏ: bỏ xét năm thì đỏ với 'ngay-gia: 28.12.3825 đi nguyên'; bỏ xét tháng và ngày thì đỏ với 'ngay-gia: 38.25.2012 đi nguyên'; che mọi ngày thì đỏ với 'ngay-that: 09/10/2026 bị che'; cho mọi cặp bốn chữ số thì đỏ với 'hai-nam: 3825-0012 đi nguyên'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3
+    criterion: AC-3
+    executor: test
+    cmd: bash _acceptance/nap-tep-che-so-ngan/rang/chay.sh E3
+    paths: ["src/modules/imports/send-rule.ts", "src/modules/imports/short-numbers.ts", "src/modules/imports/redact.ts", "src/modules/imports/known-words.ts", "tests/nap-tep-che-so-ngan.test.ts", "tests/support/so-ngan.ts", "tests/fixtures/che-so-ngan/**", "_acceptance/nap-tep-che-so-ngan/rang/**"]
+    expected: "exit 0; «B1234567», «C12345678», «O243825OO12», «O9I2345678», «38250OO», «82500OI», «3825oo12», và mọi tập vị trí của một số 7, 8 và 10 chữ số nơi chữ số là 0 hay 1 thay bằng O hay I, đều ra «[chữ]» hay dấu đã có. Nhóm toàn chữ O, I cũng là nhóm của số: sáu số 7, 8 và 10 chữ số, chia từ 1 đến 5 nhóm, năm dấu ngăn, nhóm nào có 0 hay 1 thì gõ bằng chữ, cùng «OO-382512», «OI.38.25.12», «O-382512», không ô nào đi nguyên. Mười hai mã căn viết sẵn có 7 đến 8 chữ số, và mọi mã của 141 tệp mẫu, đi qua luật cũ thì đi qua luật mới, trừ đúng một mã «S1.010501» có nhóm cuối sáu chữ số nên bị che theo D5; số đứng ngay sau ĐT, DT, DĐ, LH, năm cách viết × ba cách nối, đều bị che; bảy cách ghép dài hơn («SĐT38.25.0012», «S-ĐT38.25.0012», «TEL38.25.0012», …) cũng vậy và giữ cả ba giá tròn nghìn của cột lại; còn mã «DA5-12.0812» đi nguyên; in số mã có từ 7 chữ số. Chiều đỏ: không đếm O, I thì đỏ với 'chu-thay-so: 3825OO12 đi nguyên'; chỉ đếm O, I đứng cạnh chữ số thì đỏ với 'chu-thay-so: 38250OO đi nguyên'; không đếm nhóm toàn chữ thì đỏ với 'nhom-toan-chu: OO-382512 đi nguyên'; coi ĐT là tòa nhà thì đỏ với 'nhan-so-may: ĐT38.25.0012 đi nguyên'; nhận nhiều hơn hai chữ liền trước con số thì đỏ với 'nhan-so-may: cột có TEL38.25.0012 còn đi'; bỏ ngoại lệ mã căn thì đỏ với 'ma-can: S1.01-0905 bị che'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E4
+    criterion: AC-4
+    executor: test
+    cmd: bash _acceptance/nap-tep-che-so-ngan/rang/chay.sh E4
+    paths: ["src/modules/imports/send-rule.ts", "src/modules/imports/short-numbers.ts", "src/modules/imports/redact.ts", "src/modules/imports/known-words.ts", "tests/nap-tep-che-so-ngan.test.ts", "tests/support/so-ngan.ts", "tests/fixtures/che-so-ngan/**", "_acceptance/nap-tep-che-so-ngan/rang/**"]
+    expected: "exit 0; cột ba giá trị tròn nghìn khác nhau, viết liền, chấm, phẩy, cách, đi nguyên; cột có giá trên tỷ đã che kèm hai giá triệu tròn nghìn thì hai giá ấy đi nguyên, giá trên tỷ vẫn là dấu che; cột ấy thêm một ô «22.000.000 đ», «09/10/2026» hay «2025-2026» thì mọi giá vẫn đi nguyên; thêm một ô «28.000.000 VNĐ», «… đồng», «… đ/tháng», «… VNĐ/tháng» hay «Giá chào 28.000.000 VNĐ» thì các giá vẫn đi, còn chính ô ấy ra «[chữ]» như luật cũ. Chiều đỏ: bỏ «vnđ», «đồng» khỏi đơn vị tiền thì đỏ với 'tien-viet-du: «28.000.000 VNĐ» giữ cột giá'; bỏ đuôi «/tháng» thì đỏ với 'tien-viet-du: «28.000.000 đ/tháng» giữ cột giá'; che mọi số dài thì đỏ với 'gia: ô bị che'; cho ô D1 đến D5 tính vào điều kiện của cột thì đỏ với 'gia-kem-don-vi: ô bị che'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E5
+    criterion: AC-5
+    executor: test
+    cmd: bash _acceptance/nap-tep-che-so-ngan/rang/chay.sh E5
+    paths: ["src/modules/imports/send-rule.ts", "src/modules/imports/short-numbers.ts", "src/modules/imports/redact.ts", "src/modules/imports/known-words.ts", "tests/nap-tep-che-so-ngan.test.ts", "tests/support/so-ngan.ts", "tests/fixtures/che-so-ngan/**", "_acceptance/nap-tep-che-so-ngan/rang/**"]
+    expected: "exit 0; bảng cột viết sẵn: giá tròn nghìn lẫn «38250012» ở dòng đầu, dòng giữa và dòng thứ 200; lẫn lần lượt «0900 000 012», «0900-000-012», «(090) 000 0012», «Mẫu 0900 000 012», «LH 38250012», «O9I2345678», «38 25 OO 12», «LH 38 25 OO I2», «3825l0l2»; ba số «0825000», «0826000», «0827000»; lẫn «3825 0000»; ba số «3825-0000», «3826-0000», «3827-0000»; một số tổng đài tròn nghìn lặp 50 dòng; hai giá trị; một giá trị viết ba cách; đơn giá không tròn; cột giá có một ô tiền viết đủ, sáu cách, lẫn lần lượt «38250012», «LH 38250012», «0900 000 012», «38250012/tháng». Mọi số dài không đơn vị của các cột ấy ra «[chữ]» hay dấu đã có. Chiều đỏ: cho «/tháng» đứng sau số không đơn vị tiền thì đỏ với 'tien-lan-so: cột có «38250012/tháng» còn đi'; không đếm nhóm toàn chữ O, I thì đỏ với 'nhom-toan-chu: cột còn đi'; chỉ xét tám giá trị đầu thì đỏ với 'dong-200: cột còn đi'; đếm ô thay vì đếm giá trị thì đỏ với 'lap: cột còn đi'; đếm theo cách viết thì đỏ với 'ba-cach-viet: cột còn đi'; không tính ô đã che thì đỏ với 'di-dong: cột còn đi'; chỉ xét ô toàn chữ số thì đỏ với 'kem-chu: cột còn đi'; bỏ điều kiện tận cùng 000 thì đỏ với 'khong-tron: cột còn đi'; cho số bắt đầu bằng 0 thì đỏ với 'dau-khong: cột còn đi'; nhận mọi cách chia nhóm thì đỏ với 'nhom-bon: cột còn đi'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E6
+    criterion: AC-6
+    executor: test
+    cmd: bash _acceptance/nap-tep-che-so-ngan/rang/chay.sh E6
+    paths: ["src/modules/imports/send-rule.ts", "src/modules/imports/short-numbers.ts", "src/modules/imports/redact.ts", "src/modules/imports/known-words.ts", "tests/nap-tep-che-so-ngan.test.ts", "tests/support/so-ngan.ts", "tests/fixtures/che-so-ngan/**", "_acceptance/nap-tep-che-so-ngan/rang/**"]
+    expected: "exit 0; đọc tên cột trong lời gọi thật: «Sđt 38250012», «LH 3825 0012», «Hotline 1900 1234», «Giá 22000000», «Hộ chiếu B1234567», «Sđt O9I2345678», «Sđt 090O00O012», «Sđt O243825OO12», «LH 3825OO12», «Sđt 3825oo12», «Sđt 3825 / 0012», «Ghi chu 38250012» đi với «[STK]» thay con số, không dãy 7 chữ số nào còn đọc được sau khi đổi O, I; tên dài có số nằm ngang ký tự thứ 60, và tên dài có số ở giữa, không để lộ chữ nào quá đoạn luật cũ gửi. Nhóm toàn chữ O, I không cắt đôi con số: «Sđt 38 25 OO 12», «Sđt O9O OOO OO12», «Sđt 3825 OO OO», «Sđt OO 38 25 12», «Sđt 38-25-OO-I2» ra «Sđt [STK]», và cùng bảng số của E3 đặt sau «Sđt» không còn chữ số nào; «Sđt 3825l0012», «Sđt 38 25 ll 12», «Sđt O9l2345678» cũng vậy, còn «Tel 382501», «Tổng lô 382501» đi nguyên; «Quý I, II 2026», «Giai đoạn II 2025-2026», «Loại I 382501» đi nguyên. «Cập nhật 09/10/2026», «Tháng 10/2026», «2027-01-10», «Phí QL 2025-2026» và mọi tên cột của 141 tệp mẫu đi y như luật cũ. Tệp không có dòng tiêu đề mà ô đầu là «38250012» thì không có lời gọi. Chiều đỏ: để nhóm toàn chữ cắt con số thì đỏ với 'nhom-toan-chu: 38 25 OO 12 còn nguyên'; không đếm chữ l thì đỏ với 'chu-l: 3825l0012 còn nguyên'; đếm chữ số La Mã đứng đầu thì đỏ với 'so-la-ma: Quý I, II 2026 bị che'; bỏ nhánh tên cột thì đỏ với 'ten-cot: số còn nguyên'; đặt trần 8 chữ số thì đỏ với 'ten-cot-dai: O9I2345678 còn nguyên'; che sau khi cắt thì đỏ với 'cho-cat: còn đầu số'; che trước luật tên thì đỏ với 'ghi-chu: thành tên người'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E7
+    criterion: AC-7
+    executor: test
+    cmd: bash _acceptance/nap-tep-che-so-ngan/rang/chay.sh E7
+    paths: ["src/modules/imports/send-rule.ts", "src/modules/imports/short-numbers.ts", "src/modules/imports/redact.ts", "src/modules/imports/known-words.ts", "tests/nap-tep-che-so-ngan.test.ts", "tests/support/so-ngan.ts", "tests/fixtures/che-so-ngan/**", "_acceptance/nap-tep-che-so-ngan/rang/**", "src/modules/imports/suggest.ts", "tests/fixtures/nhap-excel/**", "evals/nap-tep-ai/**", "tests/support/siet-bai.ts", "tests/support/ask-call.ts", "tests/nap-tep-ai-*.test.ts", "tests/nap-tep-boi-canh-bang.test.ts", "tests/nhap-tep-loi-excel-moi.test.ts"]
+    expected: "exit 0; luật cũ chép nguyên ở tests/fixtures/che-so-ngan. So ba mức: từng ô, từng tên cột, và từng CỘT với đủ các ô của nó; lấy từ 141 tệp mẫu, mọi ca của các bài nap-tep-ai-*.test.ts, nap-tep-boi-canh-bang.test.ts và nhap-tep-loi-excel-moi.test.ts, và ít nhất 20.000 ô cùng 2.000 cột sinh theo hạt cố định, trong đó có cột tròn nghìn chứa số trên tỷ. Ô: giống hệt, hoặc luật mới ra «[chữ]». Tên cột: bỏ dấu che ra thì phần còn lại là chuỗi con theo thứ tự của bản cũ. In số cặp và số cặp khác nhau; số cặp khác nhau bằng 0 thì exit 2. Bài đã ký chỉ khác bản ở commit gốc của hàng, ghim bằng mã commit trong bài, ở đúng giá trị «12345678» của (b3). Chiều đỏ: cho «090 000 0012» đi nguyên thì đỏ với 'noi-long: ô đang che thành gửi'; cho «3.200.000.000» đi nguyên trong cột tròn nghìn thì đỏ với 'noi-long: cột đang che thành gửi'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E8
+    criterion: AC-8
+    executor: test
+    cmd: bash _acceptance/nap-tep-che-so-ngan/rang/chay.sh E8
+    paths: ["src/modules/imports/send-rule.ts", "src/modules/imports/short-numbers.ts", "src/modules/imports/redact.ts", "src/modules/imports/known-words.ts", "tests/nap-tep-che-so-ngan.test.ts", "tests/support/so-ngan.ts", "tests/fixtures/che-so-ngan/**", "_acceptance/nap-tep-che-so-ngan/rang/**", "src/modules/imports/suggest.ts", "tests/fixtures/nhap-excel/**", "evals/nap-tep-ai/**", "tests/support/siet-bai.ts", "tests/support/ask-call.ts"]
+    expected: "exit 0; dựng lời gọi thật của 141 tệp mẫu bằng luật cũ và luật mới, có đáp án cột mã căn như bài đã ký: số tệp và danh sách cột được hỏi trùng nhau từng cột; số cột được hỏi ít hơn 547 thì exit 2; tập cột đổi ô mẫu đúng bằng danh sách viết sẵn hai cột, so cả ô trước và sau. Chiều đỏ, đã thử trên luật nháp ngày 2026-12-26: đòi bảy giá trị thay vì ba thì thêm hai cột đổi, đỏ với 'cai-gia: cột đổi ngoài danh sách'; đòi hai giá trị thì đỏ với 'cai-gia: danh sách thừa cột'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E9
+    criterion: AC-1
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/nap-tep-che-so-ngan/rang/chay.sh E9
+    paths: ["ontology/entities/ImportRun.yaml", "src/generated/**", "src/modules/imports/send-rule.ts", "src/modules/imports/short-numbers.ts", "_acceptance/nap-tep-che-so-ngan/rang/**"]
+    expected: "exit 0; make ontology xanh; luật ai-send-allow-list của ImportRun.yaml kê đủ sáu dạng D1 đến D6 mà ô từ 7 chữ số được đi, và nói tên cột. Chiều đỏ: bỏ câu ấy hay bỏ một dạng thì đỏ với 'ontology: thiếu luật số ngắn'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]

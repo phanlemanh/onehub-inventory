@@ -29,8 +29,15 @@ vi.mock("@/modules/identity/server", () => ({ currentSession: async () => state.
 vi.mock("@/modules/messaging/ui", () => ({ InboxScreen: () => <p>inbox</p> }));
 vi.mock("../src/app/(app)/inventory-source", async (original) => ({
   ...(await original<object>()),
+  // The units of the sample company, which the page reads for their records beside a conversation (row ZL-6).
   inventorySource: async () =>
-    state.live ? { kind: "signed-out" } : { kind: "ready", live: false, data: null },
+    state.live
+      ? { kind: "signed-out" }
+      : {
+          kind: "ready",
+          live: false,
+          data: (await import("../src/app/(app)/inventory-sample-data")).sampleInventoryData(),
+        },
 }));
 
 const { default: InboxPage } = await import("../src/app/(app)/inbox/[[...contact]]/page");
@@ -59,13 +66,13 @@ describe("the inbox's address", () => {
     state.session = { userId: "u", company: null, roles: [] };
     await expect(open(undefined)).rejects.toThrow("redirect /login?next=%2Finbox");
   });
-  it("the list agent, the team lead and the company admin read it (row ZL-3); the buyer's agent does not", async () => {
-    for (const role of ["ListAgent", "TeamLead", "CompanyAdmin"] as const) {
+  it("every role reads it (rows ZL-3 and ZL-8a); a member without a role does not", async () => {
+    for (const role of ["ListAgent", "BuyerAgent", "TeamLead", "CompanyAdmin"] as const) {
       as(role);
       expect(await open(undefined), role).toBe("inbox");
       cleanup();
     }
-    as("BuyerAgent");
+    as();
     expect(await open(["a"])).toContain(FRAME_COPY.forbidden.title);
   });
   it("signing in leads back to the same conversation in the same place (row ZL-3)", async () => {
@@ -83,7 +90,7 @@ describe("the inbox's address", () => {
     state.live = false;
     expect(await open(undefined, { role: "ListAgent" })).toBe("inbox");
     cleanup();
-    expect(await open(undefined, { role: "BuyerAgent" })).toContain(FRAME_COPY.forbidden.title);
+    expect(await open(undefined, { role: "BuyerAgent" })).toBe("inbox");
     await expect(open(undefined)).rejects.toThrow("redirect");
   });
 });

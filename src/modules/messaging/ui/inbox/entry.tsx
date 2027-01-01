@@ -2,7 +2,7 @@
 
 // One entry of a conversation (row ZL-2). What the owner wrote is shown as text and nothing else: no markup, no link.
 import { CircleAlertIcon, LockIcon, RotateCcwIcon, StickyNoteIcon } from "lucide-react";
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 
 import type { OwnPress } from "@/components/candidate/own-press";
 import { Working } from "@/components/candidate/pane-state";
@@ -14,7 +14,15 @@ import { LABELS } from "@/generated/labels";
 import { formatTime } from "@/lib/format";
 
 import type { Words as WordsView } from "../../conversation";
-import { bodySentence, INBOX_COPY, notSentSentence, seeOnPhone } from "./copy";
+import { CARD_WORDS } from "./card-copy";
+import {
+  ASKED_ABOUT_GONE,
+  askedByHolder,
+  bodySentence,
+  INBOX_COPY,
+  notSentSentence,
+  seeOnPhone,
+} from "./copy";
 
 // A message that did not go keeps the look of the others: red words on the store's red bubble are too faint to read here, and the
 // sentence under it says what happened.
@@ -27,6 +35,7 @@ export function Entry({
   resent,
   own,
   onResend,
+  menu,
 }: {
   entry: WordsView;
   /** Whoever writes, where a message has no words of its own; an owner when nothing is said. */
@@ -37,8 +46,12 @@ export function Entry({
   resent: boolean;
   /** Of the whole list: what goes, or comes, moves the buttons of the others. */
   own: OwnPress["guard"];
+  /** «card-moved»: the unit it carried is not what it was when this was written, so nothing went (row ZL-7). */
   onResend: (text: string) => Promise<unknown>;
+  /** What else can be done with the line, beside its hour. */
+  menu?: ReactNode;
 }) {
+  const [moved, setMoved] = useState(false);
   const side = entry.kind === "in" ? "start" : "end";
   const failed =
     entry.kind === "out" && (entry.delivery === "not-sent" || entry.delivery === "unclear");
@@ -75,6 +88,7 @@ export function Entry({
               ? ` · ${INBOX_COPY.delivered}`
               : null}
           </span>
+          {menu}
         </MessageFooter>
         {failed ? (
           <div className="flex max-w-5/6 flex-wrap items-center justify-end self-end gap-2 px-3 text-xs">
@@ -82,9 +96,22 @@ export function Entry({
               <CircleAlertIcon className="mt-px size-3.5 shrink-0 text-destructive" aria-hidden />
               {entry.delivery === "unclear" ? INBOX_COPY.unclear : notSentSentence(entry.why)}
             </span>
-            {resent ? null : (
-              <Resend locked={locked} own={own} onPress={() => onResend(entry.text)} />
+            {resent ? null : entry.ask && "gone" in entry.ask ? (
+              <NotNow>{ASKED_ABOUT_GONE}</NotNow>
+            ) : entry.ask && "holder" in entry.ask ? (
+              <NotNow>{askedByHolder(entry.ask.holder)}</NotNow>
+            ) : (
+              <Resend
+                locked={locked}
+                own={own}
+                onPress={async () => setMoved((await onResend(entry.text)) === "card-moved")}
+              />
             )}
+            {moved && !resent ? (
+              <p role="status" className="w-full text-right">
+                {CARD_WORDS.stale}
+              </p>
+            ) : null}
           </div>
         ) : null}
       </MessageContent>
@@ -109,6 +136,15 @@ function Words({ entry, who }: { entry: WordsView; who: string | undefined }) {
   );
 }
 
+function NotNow({ children }: { children: string }) {
+  return (
+    <span className="flex items-start gap-1 text-muted-foreground">
+      <LockIcon className="mt-px size-3.5 shrink-0" aria-hidden />
+      {children}
+    </span>
+  );
+}
+
 function Resend({
   locked,
   own,
@@ -120,13 +156,7 @@ function Resend({
 }) {
   const pressed = useRef(false);
   const [busy, setBusy] = useState(false);
-  if (locked)
-    return (
-      <span className="flex items-center gap-1 text-muted-foreground">
-        <LockIcon className="size-3.5 shrink-0" aria-hidden />
-        {INBOX_COPY.cannotResend}
-      </span>
-    );
+  if (locked) return <NotNow>{INBOX_COPY.cannotResend}</NotNow>;
   const press = async () => {
     if (pressed.current) return;
     pressed.current = true;

@@ -1,0 +1,1 @@
+The dialog that unlocks sending: on a phone its two buttons stand side by side and the button that opens it goes under the sentence; the room of the button that confirms is kept while the number is read

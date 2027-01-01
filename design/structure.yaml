@@ -417,6 +417,45 @@ rows:
     entry:
       - screen
     decided: "«Duyệt trang mới» — Cổng Phạm vi hàng ZL-2, trang có bản mẫu ba vùng chủ kho chọn cùng ngày («Chốt như vậy»), 2026-12-24"
+  - entity: ConversationCard
+    task: create
+    actions:
+      - attachUnitCard
+    surface: page
+    mode: draft
+    screen: inbox
+    pattern: hop-thu
+    then: same-surface-read
+    save: whole
+    entry:
+      - screen
+    decided: "«/acceptance-gate:approve the-can-va-anh-chu-gui duyệt» — Cổng Phạm vi hàng ZL-7, trang có bản bấm được của thẻ căn và ảnh chủ nhà gửi trong Hộp thư, 2026-12-24"
+  - entity: ConversationPhoto
+    task: create
+    actions:
+      - addPhotoFromConversation
+    surface: page
+    mode: draft
+    screen: inbox
+    pattern: hop-thu
+    then: same-surface-read
+    save: whole
+    entry:
+      - screen
+    decided: "«/acceptance-gate:approve the-can-va-anh-chu-gui duyệt» — Cổng Phạm vi hàng ZL-7, trang có bản bấm được của thẻ căn và ảnh chủ nhà gửi trong Hộp thư, 2026-12-24"
+  - entity: ConversationEntry
+    task: edit
+    actions:
+      - setEntrySide
+    surface: page
+    mode: edit
+    screen: inbox
+    pattern: hop-thu
+    then: same-surface-read
+    save: whole
+    entry:
+      - screen
+    decided: "«duyệt; Cổng Đáng: làm» — Cổng Phạm vi hàng ZL-8a, bảng trạng thái của design.md: hai nút «Về căn đang bán», «Về việc mua» ngay dưới dòng tin chưa rõ phía, 2026-12-24"
   - entity: Conversation
     task: findOwnerOnZalo
     actions:
@@ -495,3 +534,40 @@ rows:
     entry:
       - screen
     decided: "«ZL-3 và ZL-5: có làm, duyệt phạm vi, không đổi câu nào» — Cổng Phạm vi hàng ZL-3, bảng trạng thái của design.md: nút đứng ở chỗ nút gửi mở hộp gọi xác nhận, 2026-12-24"
+  - entity: OwnerReplySuggestion
+    task: create
+    actions:
+      - readOwnerReply
+    surface: page
+    mode: edit
+    screen: inbox
+    pattern: hop-thu
+    then: same-surface-read
+    save: whole
+    entry:
+      - screen
+    decided: "«/acceptance-gate:approve tra-loi-thanh-ket-qua-goi duyệt; Hỏi-1: A», 2026-12-25"
+  - entity: OwnerReplyRecord
+    task: create
+    actions:
+      - recordOwnerReply
+    surface: page
+    mode: edit
+    screen: inbox
+    pattern: hop-thu
+    then: same-surface-read
+    save: whole
+    entry:
+      - screen
+    decided: "«/acceptance-gate:approve tra-loi-thanh-ket-qua-goi duyệt; Hỏi-1: A», 2026-12-25"
+  - entity: OwnerReplyReading
+    task: edit
+    actions:
+      - setReplyReading
+    surface: page
+    mode: edit
+    screen: company-zalo
+    pattern: trang-cai-dat
+    then: same-surface-read
+    save: whole
+    decided: "«/acceptance-gate:approve tra-loi-thanh-ket-qua-goi duyệt; Hỏi-1: A», 2026-12-25"

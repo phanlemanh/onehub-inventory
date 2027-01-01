@@ -1,0 +1,100 @@
+schema_version: 1
+feature_slug: mot-lan-luu-mot-dong
+evals:
+  - id: E1
+    criterion: AC-1
+    covers: [AC-1, AC-3, AC-6, AC-7, AC-10]
+    executor: test
+    layer: backend-effect
+    cmd: bash _acceptance/mot-lan-luu-mot-dong/rang/chay.sh server
+    long_running: 30
+    paths: ["src/modules/listings/owner-calls.ts", "src/modules/listings/owner-call-once.ts", "src/modules/listings/owner-call.ts", "src/modules/listings/listings-http.ts", "src/modules/listings/floor-price-write.ts", "src/modules/listings/save-door.ts", "db/migrations/089_*.sql", "tests/db/mot-lan-luu.db.test.ts"]
+    expected: "exit 0; Postgres thật. Mọi cặp trạng thái và kết quả lấy từ luật lúc chạy, in số cặp khác 0: gửi hai lần cùng một lần bấm → trọn dòng căn, sổ việc, cuộc gọi, giá sàn sau lần hai bằng hệt sau lần một, cả hai trả «đã lưu». Hai lần bấm khác nhau, cùng nội dung → hai cuộc. Bảng dùng lại mã: người khác, sàn khác, căn khác, và từng phần nội dung khác (kết quả, giá, giá chốt, ngày chốt, giá sàn, chi tiết, ghi chú), mỗi ô: câu trả lời không mang gì của cuộc cũ, cuộc cũ không đổi. Mất quyền giữ căn hay mất vai rồi gửi lại → bị từ chối, không dòng mới. Hỏng ở từng bước ghi rồi gửi lại → đúng một cuộc. Không mang mã → như trước hàng này, kể cả người không giữ căn gửi số bản cũ. Có dấu hỏi: cuộc giống trong 10 phút → không ghi, trả giờ của nó; 10 phút 1 giây, khác ghi chú, của người khác, hay ghi từ tin nhắn → ghi. Căn đã bị đổi mà lần đầu chưa ghi → báo xung đột. Chiều đỏ, thử trên bản chép, mỗi cách một câu riêng: bỏ bước tìm lần đã ghi → «<kết quả>: kept twice»; bỏ một phần khỏi khoá → «<phần>: another content answered as the first»; bỏ phép kiểm quyền trước bước tìm → «answered to a person who may no longer save»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2
+    criterion: AC-5
+    executor: test
+    layer: backend-effect
+    cmd: bash _acceptance/mot-lan-luu-mot-dong/rang/chay.sh together
+    long_running: 15
+    paths: ["src/modules/listings/owner-calls.ts", "src/modules/listings/owner-call-once.ts", "src/modules/listings/owner-call.ts", "src/modules/listings/listings-http.ts", "db/migrations/089_*.sql", "tests/db/mot-lan-luu-cung-luc.db.test.ts"]
+    expected: "exit 0; hai kết nối Postgres thật, lần đầu bị giữ trước khi hoàn tất và bài chứng minh lần hai đang chờ rồi mới thả: một cuộc, một giá sàn, cả hai trả «đã lưu» với cùng trạng thái của căn. Ca lần đầu bị huỷ thay vì hoàn tất: lần hai ghi, vẫn một cuộc. Làm với một kết quả chỉ ghi và một kết quả đổi căn. Chiều đỏ: tìm trước khi khoá căn → «two calls from one press»; bỏ chỉ mục duy nhất rồi ghi thẳng hai dòng cùng khoá → «the table took one press twice»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3
+    criterion: AC-2
+    covers: [AC-1, AC-2, AC-3, AC-4, AC-7, AC-8, AC-9, AC-10]
+    executor: test
+    cmd: bash _acceptance/mot-lan-luu-mot-dong/rang/chay.sh screen
+    long_running: 15
+    paths: ["src/modules/listings/ui/record-parts/call-*", "src/modules/listings/ui/http-save-door.ts", "src/modules/listings/ui/listing-details-edit.tsx", "src/modules/listings/ui/use-listing-cell-edit.tsx", "src/modules/listings/save-door.ts", "src/modules/workspace/ui/today-screen.tsx", "tests/mot-lan-luu/decide.test.ts", "tests/mot-lan-luu/hand-over.test.tsx", "tests/mot-lan-luu/screen.test.tsx"]
+    expected: "exit 0; bốn chỗ ghi cuộc gọi × năm dòng của bảng quyết định trong design.md, đọc mã và dấu hỏi của từng yêu cầu gửi đi. Ô không có thật (ghi chú, giá sàn, chi tiết ở ngăn kết quả) được khai, không bỏ im lặng. Bắt buộc có «Không nghe máy», «Hạ giá» và một kết quả đổi trạng thái, mỗi kết quả có và không đọc lại trang. Lần đầu còn đang gửi rồi mới có kết cục: mất, đã lưu, bị từ chối. Đồng hồ giả ở 9 phút 59 giây và 10 phút 1 giây. Câu trên màn đúng từng chữ, gọi đúng tên nút lưu của khối ấy («Lưu» ở ngăn, «Lưu cuộc gọi» ở trạng thái Gọi), cho mất mạng, máy chủ lỗi, mất mạng từ trước khi gửi, và câu sau khi đã rời. Câu hỏi AC-8: đồng ý → gửi một lần; «Thôi» → không gửi, chữ còn nguyên; hai lần chạm liền không trả lời câu hỏi; giá lệch quá 20% được hỏi trước. «Gọi chỉnh giá» ở Hôm nay: cùng mã, câu và câu hỏi như ba chỗ kia. Đổi người hay đổi sàn → quên. Ở Bảng hàng thật: mã của căn này không đi theo lần lưu của căn khác hay của một ô vừa sửa; gửi lại mà căn đã do người khác đổi thì lần sửa đang chờ không ghi đè. Thân yêu cầu chỉ có các trường mà bản trước nhận, nên máy chủ bản trước vẫn lưu được. Chiều đỏ: mỗi lần bấm một mã mới → «sent again as another call»; để mã sót lại cho lần lưu sau → «the press of one save left with another»; giữ mã sau khi đã lưu → «a second real call was taken for the first»; đổi nội dung mà giữ mã → «changed words sent under the old press»; bỏ dấu hỏi khi đã rời rồi mở lại → «a later call was taken for the lost one»; chọn mã lúc bấm khi lần trước còn đang gửi → «sent beside the one still on its way»; đổi mốc 10 phút → «<mốc>: wrong side of ten minutes»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E4
+    criterion: AC-1
+    covers: [AC-1, AC-2, AC-3, AC-8, AC-9]
+    executor: test
+    cmd: bash _acceptance/mot-lan-luu-mot-dong/rang/chay.sh browser
+    chay_rieng: true
+    long_running: 45
+    paths: ["src/modules/listings/owner-calls.ts", "src/modules/listings/owner-call-once.ts", "src/modules/listings/owner-call.ts", "src/modules/listings/listings-http.ts", "src/modules/listings/ui/record-parts/call-*", "src/modules/listings/ui/http-save-door.ts", "src/modules/listings/ui/use-listing-cell-edit.tsx", "src/modules/workspace/ui/today-screen.tsx", "db/migrations/089_*.sql", "tests/e2e-db/mot-lan-luu.spec.ts"]
+    expected: "exit 0; trình duyệt thật, đăng nhập thật, máy chủ thật ghi xong rồi mới mất câu trả lời; bài khẳng định bảng đã có một dòng trước khi bấm lại. Trạng thái Gọi ở 1440; ngăn ở hồ sơ căn ở 360; Hôm nay ở 1440 (trạng thái Gọi) và 360 (ngăn), từ khối nhắc và từ «Gọi chỉnh giá». Mỗi chỗ: «Không nghe máy», «Hạ giá» và một kết quả đổi trạng thái; ở trạng thái Gọi thêm một ca có giá sàn: bấm lại → đếm trong bảng đúng một cuộc, một giá sàn, và phần Lịch sử hiện đúng một dòng. Rời rồi mở lại, «Không nghe máy» → câu hỏi có giờ, chưa đồng ý thì vẫn một, đồng ý thì hai. Hạ giá, đọc lại trang, mở lại → màn bảo xem «Lịch sử», vẫn một. Hai cuộc thật liền nhau → hai, không câu hỏi. Tải lại trang rồi ghi như cũ → câu hỏi có đúng giờ Việt Nam; đồng ý → hai, «Thôi» → một. Chiều đỏ: bản chép không gửi mã → «<chỗ>: 2 calls in the table, not 1»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E5
+    criterion: AC-6
+    executor: script
+    cmd: bash _acceptance/mot-lan-luu-mot-dong/rang/chay.sh isolation
+    long_running: 15
+    paths: ["db/migrations/089_*.sql", "db/migrations/034_cuoc_goi_chu_nha.sql", "ontology/entities/OwnerCall.yaml"]
+    expected: "exit 0; bộ cách ly sàn của kho xanh, thêm hai ca: sàn B dùng đúng khoá của sàn A thì ghi được dòng của mình và không thấy dòng của A; vai ứng dụng không sửa được khoá của dòng đã ghi. Chiều đỏ: chỉ mục duy nhất không theo sàn → ca thứ nhất đỏ và gọi tên owner_calls"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E6
+    criterion: AC-10
+    executor: test
+    cmd: bash _acceptance/mot-lan-luu-mot-dong/rang/chay.sh doors
+    paths: ["tests/mot-lan-luu/doors.test.ts", "tests/mot-lan-luu/doors.yaml", "src/modules/listings/owner-calls.ts", "src/modules/listings/owner-call-once.ts", "src/modules/listings/listings-http.ts"]
+    expected: "exit 0; bài này nằm trong bộ bài thường của kho nên mọi PR đều chạy nó; phạm vi tệp ở đây chỉ để biết khi nào phải chấm lại hồ sơ. Đọc mọi câu tạo dòng trong src và trong hàm của db/migrations còn hiệu lực, in số đếm khác 0; mỗi câu khớp đúng một dòng trong bảng khai, thuộc một trong bốn loại, kèm lý do. Câu tạo dòng có nhiều nơi gọi thì khai từng nơi: cuộc gọi từ cửa lưu căn «có mã lần bấm», từ gợi ý trả lời tin nhắn «chống lặp bằng cách khác» khi lối ấy đã có trong main; ảnh căn và lần nạp tệp khai «chưa có, để lát sau»; ảnh lấy từ tin nhắn khai «chống lặp bằng cách khác» khi lối ấy đã có trong main. Chiều đỏ: thêm một câu tạo dòng, hay một nơi gọi mới, không khai → «undeclared: <tệp>»; dòng khai không còn câu nào khớp → «declared but gone: <tên>»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E7
+    criterion: AC-9
+    covers: [AC-1, AC-4, AC-9, AC-10]
+    executor: test
+    cmd: bash _acceptance/mot-lan-luu-mot-dong/rang/chay.sh old
+    long_running: 60
+    paths: ["src/modules/listings/ui/record-parts/call-*", "src/modules/listings/owner-calls.ts", "src/modules/listings/owner-call-once.ts", "src/modules/listings/owner-call.ts", "src/modules/listings/listings-http.ts", "tests/ghi-cuoc-goi-*", "tests/ngan-goi-hoi-truoc-khi-bo.test.tsx", "tests/nhac-coc-tam-ngung-man.test.tsx", "tests/cham-hai-lan-khong-doi-gia.test.tsx", "tests/gia-chua-ro-don-vi-man.test.tsx", "tests/ap-0312/nut-gui.test.tsx", "tests/don-mot-kieu/call*.test.tsx", "tests/mot-khoi-mot-kieu/page.test.tsx", "tests/db/ghi-cuoc-goi.db.test.ts", "tests/db/ghi-cuoc-goi-moi-trang-thai.db.test.ts", "tests/db/don-mot-kieu-goi.db.test.ts", "tests/db/nhac-coc-tam-ngung-gia.db.test.ts"]
+    expected: "exit 0; mọi bài có từ trước của cuộc gọi, liệt ở paths, xanh. Bài khác có nhắc tới cuộc gọi chạy trong bộ bài thường và ở CI. Bài nào hàng này sửa được kê từng ca, câu cũ, câu mới và dòng nào của bảng «Hành vi đã ký bị đổi»; số ca và số câu đòi của mỗi tệp không ít hơn ở base. tests/db/don-mot-kieu-goi.db.test.ts không đổi một ký tự. Chiều đỏ: bản chép bỏ một ca → «<tệp>: fewer cases than the base»; sửa một ca không kê → «<ca>: changed and not listed»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E8
+    criterion: AC-9
+    covers: [AC-8, AC-9]
+    executor: ui-check
+    layer: ui-observed
+    paths: ["src/modules/listings/ui/record-parts/call-*"]
+    steps:
+      - "Chạy bash _acceptance/mot-lan-luu-mot-dong/rang/chay.sh shots rồi mở từng ảnh"
+      - "Trạng thái Gọi, 1440 sáng: câu khi mất câu trả lời; câu hỏi khi đã có một cuộc như thế"
+      - "Ngăn kết quả, 360 tối: hai câu ấy"
+    expected: "câu đọc trọn, không bị cắt hay che; nút «Lưu» còn thấy cùng lúc với câu; câu hỏi đứng đúng chỗ và cùng cách bày nút với câu hỏi giá lệch; không nút nào nằm dưới chỗ vừa bấm «Lưu»"
+    evidence_required: [run_id, screenshot, observed, verifier, verified_at]
+
+  - id: E9
+    criterion: AC-9
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/ho-so-can.md", "src/modules/listings/ui/record-parts/call-*"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm ho-so-can"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E10
+    criterion: AC-9
+    executor: script
+    cmd: config:executors.design.floor
+    paths: ["src/modules/listings/ui/record-parts/call-*", "src/modules/listings/ui/http-save-door.ts"]
+    expected: "exit 0; không có mã màu thô trên tệp giao diện hàng chạm. Lưới chung của kho, không phải bằng chứng riêng cho AC-9"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]

@@ -3,15 +3,15 @@
 # Postgres of its own (postgres:16, password local-only) and calls `make ci-db`; a lane reproduces it with
 # `make ci-db DB_PORT=<port of a fresh container>`.
 #
-#   bash db/scripts/ci-db.sh [step…]      steps, in this order (default: all but the two halves, six):
+#   bash db/scripts/ci-db.sh [step…]      steps, in this order (default: all but the parts of bai-db, six):
 #     chuan-bi     wait for Postgres; migrate a scratch database so the login role quy_hang_login exists on the
 #                  cluster; give it the password local-only (this cluster lives for one run); drop the scratch database
 #     cach-ly      the isolation suite (db/scripts/cach-ly.sh), its session cases connected as quy_hang_login
 #     bai-db       every database test file (vitest -c vitest.db.config.ts), JSON report
-#     bai-db-1, bai-db-2   one half of those files, report bai-db-<half>.json; only when named, never in the default.
-#                  CI runs each half on a machine of its own (_acceptance/ci-bai-db-ba-luong): one part with every
-#                  file was at 88 of its 90 minutes. Sorted by name, odd places to 1, even places to 2, read from the
-#                  folder on every run: a new file finds its half by itself.
+#     bai-db-1 … bai-db-4   one part of those files, report bai-db-<part>.json; only when named, never in the default.
+#                  CI runs each part on a machine of its own (_acceptance/ci-e2e-db-muoi-lam-phan): with two parts a slow
+#                  machine reached the 150 minutes. Sorted by name, dealt out in turn to 1, 2, 3 and 4, read from the
+#                  folder on every run: a new file finds its part by itself.
 #     co-phien     every signed-in browser test file (playwright -c playwright.db.config.ts), JSON report
 #     khong-phien  the signed-out run of the register-driven suite (main configuration), JSON report, no slowed copy
 #     dem          hand-over count between the two runs and passed tests per file (tests/e2e-db/dem-giao-nhan.ts)
@@ -19,11 +19,19 @@
 #   CO_PHIEN_KHO, CO_PHIEN_NUA   one part of the signed-in step (row 1w, _acceptance/bo-thu-dang-nhap-duoi-tran): the
 #                  projects of one screen size (360, 414, 1024 or 1440 — `<size>`, `co-phien-<size>`, `vai-<size>`) on
 #                  one half of the test files (1/2 or 2/2: the files of tests/e2e-db, sorted, odd or even places). The
-#                  report is then co-phien-<size>-<half>.json. Playwright's own --shard is not used: it splits the test
+#                  report is then co-phien-<size>-<half>.json. At 1440, the longest size, CI takes quarters instead: 1/4 …
+#                  4/4, dealt out in turn, reports co-phien-1440-1.json … -4.json. The halves of 1440 still work, and
+#                  write the first two of those names: never both in one folder. Playwright's own sharding is not used: it splits the test
 #                  list with the sign-in setup tests in it, and one half ran without them. A file filter keeps the setup
 #                  tests a half needs. Both or neither; without them the step runs every project, as before.
+#                  The files whose photos come from the stand-in for Zalo (runWithPictures) leave every test out in those
+#                  runs, so the part PHAN_ANH runs them once more, alone and with the photos (voi-anh-gia.sh), at 1440, the
+#                  one size their scenes are measured at. Its report is co-phien-1440-9.json, a number no part of 1440
+#                  has: the count reads any co-phien-<size>-<number>.json. The part is a short one (18 minutes on
+#                  2026-12-29). The whole step has one report, so there every file runs with the photos.
+#   bash db/scripts/ci-db.sh --tep-anh   print those files, one per line, and stop.
 #   bash db/scripts/ci-db.sh --lua-chon <size> <half>   print that part's selection, one argument per line, and stop.
-#   bash db/scripts/ci-db.sh --tep-bai-db <1|2>   print the files of that half, one per line, and stop.
+#   bash db/scripts/ci-db.sh --tep-bai-db <1|2|3|4>   print the files of that part, one per line, and stop.
 #   DB_PORT        Postgres port (default 5432, the CI service).
 #   CI_DB_OUT      folder for the reports (default: a new temporary folder, printed).
 #   CI_DB_CONTAINER  run psql inside this container (a lane without psql); CI_DB_DOI  seconds to wait (default 60).
@@ -38,7 +46,8 @@ cd "$root" || exit 2
 
 KHO_CO=(360 414 1024 1440)
 
-# The selection of one part of the signed-in step: its half of the test files, then its three projects. The one
+# The selection of one part of the signed-in step: its half (at 1440 also: its quarter) of the test files, then its three
+# projects. The one
 # source of a part's selection; the grading of row 1w reads it through --lua-chon.
 lua_chon() {
   local kho="$1" nua="$2" i=0 f
@@ -47,13 +56,13 @@ lua_chon() {
     return 2
     ;;
   esac
-  case "$nua" in 1/2 | 2/2) ;; *)
-    echo "ci-db: nửa lạ: $nua (có: 1/2 2/2)" >&2
+  case "$kho:$nua" in *:1/2 | *:2/2 | 1440:[1-4]/4) ;; *)
+    echo "ci-db: nửa lạ: $nua (có: 1/2 2/2, riêng khổ 1440 thêm 1/4 2/4 3/4 4/4)" >&2
     return 2
     ;;
   esac
   while IFS= read -r f; do
-    [ $((i % 2 + 1)) = "${nua%%/*}" ] && echo "$f"
+    [ $((i % ${nua##*/} + 1)) = "${nua%%/*}" ] && echo "$f"
     i=$((i + 1))
   done < <(ls tests/e2e-db/*.spec.ts | LC_ALL=C sort)
   echo "--project=$kho"
@@ -70,23 +79,35 @@ if [ "${1:-}" = "--lua-chon" ]; then
   exit $?
 fi
 
-# The files of one half of the database tests, sub-folders too, as vitest.db.config.ts includes them.
+# The files of one of the four parts of the database tests, sub-folders too, as vitest.db.config.ts includes them.
 nua_bai_db() {
   local nua="$1" i=0 f
   while IFS= read -r f; do
-    [ $((i % 2 + 1)) = "$nua" ] && echo "$f"
+    [ $((i % 4 + 1)) = "$nua" ] && echo "$f"
     i=$((i + 1))
   done < <(find tests/db -name '*.db.test.ts' -type f | LC_ALL=C sort)
   return 0
 }
 
 if [ "${1:-}" = "--tep-bai-db" ]; then
-  case "$#:${2:-}" in 2:1 | 2:2) ;; *)
-    echo "cách dùng: bash db/scripts/ci-db.sh --tep-bai-db <1|2>" >&2
+  case "$#:${2:-}" in 2:[1-4]) ;; *)
+    echo "cách dùng: bash db/scripts/ci-db.sh --tep-bai-db <1|2|3|4>" >&2
     exit 2
     ;;
   esac
   nua_bai_db "$2"
+  exit 0
+fi
+
+# The test files that need the photos of the stand-in: found by the call, so a new one joins by itself.
+PHAN_ANH="360 2/2"
+tep_anh() {
+  grep -lE '^runWithPictures\(' tests/e2e-db/*.spec.ts 2>/dev/null | LC_ALL=C sort
+  return 0
+}
+
+if [ "${1:-}" = "--tep-anh" ]; then
+  tep_anh
   exit 0
 fi
 
@@ -104,7 +125,7 @@ fi
 
 ALL=(chuan-bi cach-ly bai-db co-phien khong-phien dem)
 # Every step that can be named, in the order they run.
-CO=(chuan-bi cach-ly bai-db bai-db-1 bai-db-2 co-phien khong-phien dem)
+CO=(chuan-bi cach-ly bai-db bai-db-1 bai-db-2 bai-db-3 bai-db-4 co-phien khong-phien dem)
 chon=()
 if [ "$#" -gt 0 ]; then
   chon=("$@")
@@ -175,20 +196,33 @@ else
   KHONG_PHIEN_TEP=(tests/e2e/screens/screens.spec.ts)
 fi
 
-# One half of the database tests. A half without files stops here: vitest without a file name would run every file.
+# One part of the database tests. A part without files stops here: vitest without a file name would run every file.
 chay_nua_bai_db() {
   local nua="$1" f
   local tep=()
   while IFS= read -r f; do tep+=("$f"); done < <(nua_bai_db "$nua")
   if [ "${#tep[@]}" -eq 0 ]; then
-    echo "ci-db: nửa $nua không có tệp bài nào trong tests/db" >&2
+    echo "ci-db: phần $nua không có tệp bài nào trong tests/db" >&2
     return 1
   fi
   npx vitest run -c vitest.db.config.ts "${tep[@]}" --reporter=default --reporter=json \
     --outputFile.json="$OUT/bai-db-$nua.json"
 }
 
+# The signed-in step of one part: its own files, then, in PHAN_ANH, the photo files. Either one red makes the step red.
+chay_phan_anh() { # <exit code of the part's own run>
+  local ma="$1" f
+  local tep=()
+  while IFS= read -r f; do tep+=("$f"); done < <(tep_anh)
+  if [ "$KHO $NUA" != "$PHAN_ANH" ] || [ "${#tep[@]}" -eq 0 ]; then return "$ma"; fi
+  echo "ci-db: co-phien, ${#tep[@]} tệp có ảnh từ Zalo giả"
+  PLAYWRIGHT_JSON_OUTPUT_NAME="$OUT/co-phien-1440-9.json" bash db/scripts/voi-anh-gia.sh \
+    npx playwright test -c playwright.db.config.ts --project=1440 "${tep[@]}" --reporter="list,json,$GAC_HYDRATION" || ma=1
+  return "$ma"
+}
+
 chay() {
+  local voi_anh=()
   case "$1" in
     chuan-bi) chuan_bi ;;
     cach-ly) bash db/scripts/cach-ly.sh ;;
@@ -196,12 +230,14 @@ chay() {
       npx vitest run -c vitest.db.config.ts --reporter=default --reporter=json \
         --outputFile.json="$OUT/bai-db.json"
       ;;
-    bai-db-1 | bai-db-2) chay_nua_bai_db "${1##*-}" ;;
+    bai-db-[1-4]) chay_nua_bai_db "${1##*-}" ;;
     co-phien)
       if [ -n "$KHO" ]; then
         PLAYWRIGHT_JSON_OUTPUT_NAME="$OUT/co-phien-$KHO-${NUA%%/*}.json" npx playwright test -c playwright.db.config.ts "${LUA_CHON[@]}" --reporter="list,json,$GAC_HYDRATION"
+        chay_phan_anh "$?"
       else
-        PLAYWRIGHT_JSON_OUTPUT_NAME="$OUT/co-phien.json" npx playwright test -c playwright.db.config.ts \
+        [ -z "$(tep_anh)" ] || voi_anh=(bash db/scripts/voi-anh-gia.sh)
+        PLAYWRIGHT_JSON_OUTPUT_NAME="$OUT/co-phien.json" ${voi_anh[@]+"${voi_anh[@]}"} npx playwright test -c playwright.db.config.ts \
           --reporter="list,json,$GAC_HYDRATION"
       fi
       ;;

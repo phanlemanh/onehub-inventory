@@ -336,13 +336,15 @@ async function until(page: Page, ok: () => Promise<boolean>, timeout: number): P
   while (Date.now() < deadline && !(await ok())) await page.waitForTimeout(50);
 }
 
+type Pressed = Locator | { press: Locator; waits: Locator };
+
 interface BusyCase {
   /** The button, as the messages name it: its words, then where it is. */
   name: string;
   widths: readonly Width[];
   who: "agent" | "admin";
-  /** Opens the surface and makes the change; returns the button, ready to press. */
-  open: (page: Page, w: World, width: Width) => Promise<Locator>;
+  /** Opens the surface and makes the change; returns the button, ready to press, or that and the button that then waits. */
+  open: (page: Page, w: World, width: Width) => Promise<Pressed>;
   /** Starts holding the button's write. */
   hold: (page: Page) => Promise<Hold>;
   /** Whether the surface closes once the write went through (a dialog, a sheet, an edit state). */
@@ -356,14 +358,15 @@ interface Press {
 }
 
 /** Presses the button, reads it while its write is held, presses again, lets the write go and reads it again. */
-async function busyProblems(page: Page, c: BusyCase, button: Locator, how: Press = {}) {
-  await expect(button).toBeEnabled();
-  const h = (await button.elementHandle())!;
+async function busyProblems(page: Page, c: BusyCase, button: Pressed, how: Press = {}) {
+  const { press, waits } = "waits" in button ? button : { press: button, waits: button };
+  await expect(press).toBeEnabled();
+  const h = (await waits.elementHandle())!;
   const words = (await readButton(h)).name;
   const hold = await c.hold(page);
   const out: string[] = [];
   try {
-    await h.click();
+    await press.click();
     await until(page, async () => (await hold.sent()) >= 1, AFTER_WAIT_MS);
     if ((await hold.sent()) === 0) return [`«${c.name}» sent no write`];
     await until(
@@ -399,13 +402,14 @@ async function busyProblems(page: Page, c: BusyCase, button: Locator, how: Press
 }
 
 const listingWrites = (page: Page) => holdRoute(page, "**/api/v1/listings/*", ["PATCH"]);
+/** What holds the results of a call: the record's frame on a computer, a sheet of its own on a phone. */
 const panelOf = (page: Page) =>
   page
-    .getByRole("dialog")
+    .locator('[role="dialog"], [data-slot="record-panel"]')
     .filter({ has: page.locator('[data-slot="call-result"]') })
     .last();
 
-/** «Ghi cuộc gọi» opens the call result panel: from Today on a computer, from the record's foot on a phone. */
+/** «Ghi cuộc gọi» opens the call: from Today in the record's frame on a computer, from the record's foot in a sheet on a phone. */
 async function openCallResult(page: Page, w: World, width: Width, phoneListing: string) {
   if (width >= PHONE_BELOW) {
     await gotoReady(page, "/");
@@ -421,6 +425,12 @@ async function openCallResult(page: Page, w: World, width: Width, phoneListing: 
   return phoneListing;
 }
 
+/** The button that saves the open call. */
+const callSave = (page: Page, width: Width) =>
+  width >= PHONE_BELOW
+    ? page.locator('[data-slot="call-save"]')
+    : panelOf(page).getByRole("button", { name: CALL_COPY.save, exact: true });
+
 async function priceOf(id: string): Promise<number> {
   return Number(
     (
@@ -429,6 +439,22 @@ async function priceOf(id: string): Promise<number> {
       ])
     ).rows[0]!.p,
   );
+}
+
+/**
+ * One of P's units on offer that P has not told of this outcome yet: the same call on the same unit within minutes is asked
+ * about, and its save would not close.
+ */
+async function notCalled(w: World, outcome: "PriceKept" | "PriceLowered"): Promise<string> {
+  const { rows } = await owner.query<{ id: string }>(
+    `select l.id from listings l
+      where l.id = any($1::uuid[]) and l.standard_status = 'Active'
+        and not exists (select 1 from owner_calls c where c.listing_id = l.id and c.outcome = $2)
+      order by l.id limit 1`,
+    [w.mine, outcome],
+  );
+  if (!rows[0]) throw new Error(`every unit of P has a call «${outcome}» already`);
+  return rows[0].id;
 }
 
 const money = (value: number) => new Intl.NumberFormat("vi-VN").format(value);
@@ -462,11 +488,11 @@ const CASES: readonly BusyCase[] = [
     closes: true,
     hold: listingWrites,
     open: async (page, w, width) => {
-      await openCallResult(page, w, width, w.mine[0]!);
+      await openCallResult(page, w, width, await notCalled(w, "PriceKept"));
       await panelOf(page)
         .getByRole("button", { name: /Giữ giá/ })
         .click();
-      return panelOf(page).getByRole("button", { name: CALL_COPY.save, exact: true });
+      return callSave(page, width);
     },
   },
   {
@@ -476,16 +502,17 @@ const CASES: readonly BusyCase[] = [
     closes: true,
     hold: listingWrites,
     open: async (page, w, width) => {
-      const id = await openCallResult(page, w, width, w.mine[1]!);
+      const id = await openCallResult(page, w, width, await notCalled(w, "PriceLowered"));
       const panel = panelOf(page);
       await panel.getByRole("button", { name: /Hạ giá/ }).click();
       // Half the price: more than 20 %, so the panel asks once more before it writes.
       await panel.getByLabel(CALL_COPY.newPrice).fill(String(Math.round((await priceOf(id)) / 2)));
-      await panel.getByRole("button", { name: CALL_COPY.save, exact: true }).click();
+      await callSave(page, width).click();
       const confirm = panel.getByRole("button", { name: CALL_COPY.confirmPrice });
       // A press right after the question came up is not its answer (row NQ-C): this one is made after reading it.
       await answerable(confirm);
-      return confirm;
+      // In the frame the question goes as it is answered, and the save button beside it is the one that waits.
+      return width >= PHONE_BELOW ? { press: confirm, waits: callSave(page, width) } : confirm;
     },
   },
   {
@@ -543,6 +570,7 @@ const CASES: readonly BusyCase[] = [
       }
       const dialog = page.locator('[data-slot="status-dialog"]');
       await expect(dialog).toBeVisible();
+      await answerable(dialog.locator('button[type="submit"]'));
       return dialog.locator('button[type="submit"]');
     },
   },
@@ -686,7 +714,7 @@ const CASES: readonly BusyCase[] = [
     closes: true,
     hold: listingWrites,
     open: async (page, w) => {
-      await openRecord(page, w.mine[0]!);
+      await openRecord(page, await notCalled(w, "PriceKept"));
       await visible(page.locator('[data-slot="record-call-open"]')).click();
       await expect(page.locator('[data-record-mode="call"]')).toBeVisible();
       await expect(page.locator('[data-slot="call-result"]')).toBeFocused();
@@ -807,6 +835,45 @@ test.describe("AC-5 · busy save", () => {
     expect(wordsKept).toContain(`«${details.name}» is disabled but reads «Lưu», wanted «${BUSY}»`);
     expect(enabled).toContain(`«${details.name}» stays enabled while saving`);
     expect(() => assertCount(13, 14, "save buttons")).toThrow("measured 13 of 14 save buttons");
+  });
+});
+
+// ─── the button that answered a question (row cham-hai-lan-khong-doi-gia, E7) ───────────────────────────────────────
+
+test.describe("busy answer", () => {
+  // Quick edit is a phone's, and its question is not one of the fourteen buttons above: measured on its own.
+  test("busy answer · the price sheet keeps the button that answered, off, until its write returns", async ({
+    page,
+  }, info) => {
+    test.setTimeout(300_000);
+    const w = await world(info, "tra-loi");
+    const id = w.mine[0]!;
+    const half = Math.round((await priceOf(id)) / 2);
+    await hideDevBadge(page);
+    await size(page, 1440);
+    await signInWithCode(page, w.agent.email);
+    await size(page, 360);
+    const answer: BusyCase = {
+      name: "Đổi giá · sửa nhanh",
+      widths: [360],
+      who: "agent",
+      closes: true,
+      hold: listingWrites,
+      open: async (on) => {
+        await openRecord(on, id);
+        await visible(on.locator('[data-slot="quick-edit-price-tap"]')).click();
+        const input = on.locator('[data-slot="quick-edit-price-input"]');
+        await expect(input).toBeFocused();
+        // Half the price: more than 20 %, so the sheet asks once more before it writes.
+        await input.fill(money(half));
+        await on.locator('[data-slot="quick-edit-save"]').click();
+        const confirm = on.locator('[data-slot="quick-edit-ask-confirm"]');
+        await answerable(confirm);
+        return confirm;
+      },
+    };
+    expect(await busyProblems(page, answer, await answer.open(page, w, 360))).toEqual([]);
+    await expect.poll(() => priceOf(id)).toBe(half);
   });
 });
 

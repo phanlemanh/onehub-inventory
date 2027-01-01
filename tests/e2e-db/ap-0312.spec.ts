@@ -226,7 +226,7 @@ test("tieu diem sau go: focus after a label is retired and the list reads again"
     const retired = page.waitForResponse(
       (r) => r.url().endsWith(`/labels/${encodeURIComponent(gone)}/retire`) && r.ok(),
     );
-    await confirm.getByRole("button").last().click();
+    await pressAnswer(confirm.getByRole("button").last());
     await retired;
     // The list read again: one row fewer on the page, and the server no longer lists the label.
     await expect(page.locator(`tr[data-row-id="${gone}"]`)).toHaveCount(0);
@@ -251,11 +251,11 @@ test("tieu diem sau go: focus after a label is retired and the list reads again"
 /**
  * Hand-written from Gate 1 Hỏi-1 and the permission table (ontology/actions.yaml): every role opens Hôm nay and Bảng
  * hàng, then the account. The company's admin screens and the import screen stay in the sheet. Row 16a (Hỏi-3): Đã gửi
- * left the menu for every role until row ZL-8 brings sends back; its address still opens. Hộp thư: not the buyer agent.
+ * left the menu for every role until row ZL-8 brings sends back; its address still opens. Hộp thư: every role.
  */
 const BAR_OF: Record<Role, string[]> = {
   ListAgent: ["Hôm nay", "Bảng hàng", "Hộp thư", LOGIN_COPY.account],
-  BuyerAgent: ["Hôm nay", "Bảng hàng", LOGIN_COPY.account],
+  BuyerAgent: ["Hôm nay", "Bảng hàng", "Hộp thư", LOGIN_COPY.account],
   TeamLead: ["Hôm nay", "Bảng hàng", "Hộp thư", LOGIN_COPY.account],
   CompanyAdmin: ["Hôm nay", "Bảng hàng", "Hộp thư", LOGIN_COPY.account],
 };

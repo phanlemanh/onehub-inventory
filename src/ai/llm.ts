@@ -24,8 +24,9 @@ export function modelName(): string {
   return process.env["CLAUDE_MODEL"] || DEFAULT_MODEL;
 }
 
+/** The library writes nothing of its own: at its debug level, which ANTHROPIC_LOG sets, it logs whole requests and answers. */
 export function makeClient(): Anthropic {
-  return new Anthropic();
+  return new Anthropic({ logLevel: "off" });
 }
 
 interface Checkable {

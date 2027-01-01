@@ -51,3 +51,21 @@ export async function eraseContact(
   if (r && REFUSALS.includes(r.code)) return { ok: false, code: r.code as EraseRefusal };
   throw new Error(`app.erase_contact answered an unknown code: ${r?.code ?? "none"}`);
 }
+
+/**
+ * How a contact stands for an erase (row ZL-7): «over» when there is nothing left to erase on it, since it was erased or merged
+ * into another; null when the company of the session has no such contact.
+ */
+export async function eraseStanding(
+  db: DbClient,
+  id: string,
+): Promise<"in-use" | "removed" | "over" | null> {
+  const { rows } = await db.query(
+    `select full_name is null or merged_into is not null as over, removed_at is not null as removed
+       from contacts where id = $1`,
+    [id],
+  );
+  const [held] = rows as { over: boolean; removed: boolean }[];
+  if (!held) return null;
+  return held.over ? "over" : held.removed ? "removed" : "in-use";
+}

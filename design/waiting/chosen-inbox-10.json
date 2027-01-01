@@ -1,0 +1,33 @@
+{
+  "id": "chosen-inbox-10",
+  "kind": "chosen",
+  "item": "chosen:inbox",
+  "choices": [
+    {
+      "kind": "components",
+      "what": "Trên máy tính, «Sửa» dưới câu trả lời của chủ nhà mở hồ sơ của căn trong khung chung của ứng dụng, ở chế độ gọi, điền sẵn kết quả và giá; cuộc trò chuyện vẫn thấy và bấm được. Điện thoại giữ ngăn đáy.",
+      "where": "src/modules/messaging/ui/reply/reply-block.tsx:505",
+      "basis": "Quyết định 0024 và 0110"
+    },
+    {
+      "kind": "actions",
+      "what": "Đang gõ trong khung mà bấm Quay lại, mở cuộc trò chuyện khác hay bấm một gợi ý khác thì khung hỏi trước; chọn «Bỏ thay đổi» thì chữ ấy mất. Điều này thay lựa chọn hai của tờ chosen-inbox-9 ở máy tính, nơi chữ từng nằm lại dưới tin.",
+      "where": "src/modules/messaging/ui/reply/reply-block.tsx:171",
+      "basis": "Câu hỏi trước khi bỏ của khung hồ sơ chung, quyết định 0110"
+    },
+    {
+      "kind": "states",
+      "what": "Chưa đọc được hồ sơ của căn thì khung vẫn mở với điều tin nhắn đã nói, vẫn ghi và lưu được, kèm một câu và nút «Thử lại»; không có ngăn dự phòng.",
+      "where": "src/modules/listings/ui/record-parts/call-mode.tsx:621",
+      "basis": "Quyết định 0024, điều 1: một khung cho cả ứng dụng"
+    },
+    {
+      "kind": "navigation",
+      "what": "Sang cuộc trò chuyện khác thì địa chỉ của cuộc mới không mang theo hồ sơ đang mở, và khung không lùi về cuộc cũ khi đóng.",
+      "where": "src/components/candidate/list-address.ts:123",
+      "basis": "Mỗi cuộc trò chuyện có địa chỉ riêng trong Hộp thư"
+    }
+  ],
+  "chosen_on": "2026-12-28",
+  "filed": "f3654bf6a74291c8"
+}

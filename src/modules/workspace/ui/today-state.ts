@@ -1,7 +1,49 @@
 // Row 14 (hom-nay): the Today list after one call result is saved, worked out again by the list's own rule
 // (`todayQueue`), so the list and the fresh-stock line never count by a second definition (AC-12).
-import type { Listing } from "@/generated/ontology";
-import { revealReminder, todayQueue, type TodayQueue } from "@/modules/listings";
+import type { Listing, OwnerCallOutcome } from "@/generated/ontology";
+import {
+  revealReminder,
+  todayQueue,
+  type TodayItem,
+  type TodayQueue,
+  type TodayReminder,
+} from "@/modules/listings";
+
+const reminds = (queue: TodayQueue, id: string) =>
+  queue.reminders?.items.some((i) => i.listing.id === id) ?? false;
+
+/**
+ * The queue once a call is saved, by the rule of the frame its unit stands in: the frames share one result list, and each keeps
+ * its own reason to call. A call nobody answered leaves the unit where it is in both.
+ */
+export function afterCall(
+  queue: TodayQueue,
+  { listing, outcome }: { listing: Listing; outcome: OwnerCallOutcome },
+  today: string,
+): TodayQueue {
+  return reminds(queue, listing.id)
+    ? afterReminderCall(queue, listing, outcome !== "NoAnswer", today)
+    : afterSave(queue, listing, today);
+}
+
+/**
+ * The row the person goes on with once a call about `id` is saved: its own while the unit stays, else the one that took its place in
+ * its frame, else the first of the other frame; null when nothing is left to call. `drawn`: the order the screen shows a frame in.
+ */
+export function rowAfter(
+  before: TodayQueue,
+  after: TodayQueue,
+  id: string,
+  drawn: (items: readonly (TodayItem | TodayReminder)[]) => readonly { listing: Listing }[],
+): string | null {
+  const reminder = reminds(before, id);
+  const ids = (queue: TodayQueue, own: boolean) =>
+    drawn(own === reminder ? (queue.reminders?.items ?? []) : queue.items).map((i) => i.listing.id);
+  const left = ids(after, true);
+  if (left.includes(id)) return id;
+  const at = ids(before, true).indexOf(id);
+  return left[Math.min(at, left.length - 1)] ?? ids(after, false)[0] ?? null;
+}
 
 /**
  * The queue once `saved` replaced its listing. M is counted again by the rule. N is a sum over listings and the page holds

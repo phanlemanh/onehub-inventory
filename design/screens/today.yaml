@@ -5,11 +5,64 @@ family: home
 audience: staff
 status: built
 vao: null
-nut: [updateListing, viewOwnerPhone, recordOwnerCall]
+# findOwnerOnZalo, sendFriendInvitation: the two buttons of row ZL-4 in the message box of «Nhắn» (row ZL-5).
+# readOwnerReply, recordOwnerReply: under the owner's reply in the same box (row ZL-6).
+# activateListing and those after it: the unit record of the inventory, which a call opens beside the list (row
+# hom-nay-dung-khung-chung, decision 0110). Its buttons and who may press them are the inventory's.
+nut:
+  - updateListing
+  - viewOwnerPhone
+  - recordOwnerCall
+  - sendMessage
+  - findOwnerOnZalo
+  - sendFriendInvitation
+  - readOwnerReply
+  - recordOwnerReply
+  - activateListing
+  - claimListing
+  - changeListAgent
+  - updateContact
+  - addListingOwner
+  - removeListingOwner
+  - readCatalog
+  - viewListings
+  - addListingPhoto
+  - updateListingPhoto
+  - removeListingPhoto
 nut_chung: []
-hien: [Listing, ListingOwner, OwnerCall]
+# ConversationEntry: what became of the question about a unit (row ZL-5). Unit, PendingUnit, ListingPhoto, Contact: the unit
+# record a call opens beside the list shows them, as it does on the inventory (row hom-nay-dung-khung-chung).
+# OwnerReplySuggestion, OwnerReplyRecord: what stands under the owner's reply in the message box (row ZL-6).
+hien:
+  - Listing
+  - Unit
+  - PendingUnit
+  - ListingPhoto
+  - ListingOwner
+  - Contact
+  - OwnerCall
+  - ConversationEntry
+  - Conversation
+  - MessagingRelation
+  - OwnerReplySuggestion
+  - OwnerReplyRecord
 # The call result panel's states (row NQ-A; the state table of _acceptance/ngan-goi-hoi-truoc-khi-bo/design.md): the
 # question before typed input is dropped, and «Lưu» pressed with something missing.
 states:
   - goi-bo-thay-doi
   - goi-con-thieu
+  # Row ZL-5 (the state table of _acceptance/nhan-chu-nha-tu-hom-nay/design.md).
+  - nhan-soan
+  - nhan-dang-gui
+  - nhan-cho
+  - nhan-tra-loi
+  - nhan-chua-di
+  - nhan-chua-ro
+  - nhan-mat-noi
+  - nhan-mat-can
+  - nhan-het-phien
+  # Row hom-nay-dung-khung-chung (the state table of its design.md): the unit record beside the list.
+  - ho-so-goi
+  - ho-so-doc
+  - ho-so-khong-doc-duoc
+  - ho-so-khong-con

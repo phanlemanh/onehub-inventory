@@ -5,6 +5,7 @@
 import { readSession } from "./login";
 import { actionSpec, type ActionName, type Scope } from "./permissions";
 import { requireAction } from "./require-action";
+import { writesForAnother } from "./tab-owner";
 import type { DbPool } from "./with-company";
 
 export type DoorError = "unauthenticated" | "forbidden" | "server-error";
@@ -18,12 +19,15 @@ export interface OpenedDoor {
 
 /**
  * Opens the door for `action` to the person behind `token`. `getPool` is resolved per call: null means the database
- * is not configured here (a development machine without DATABASE_URL).
+ * is not configured here (a development machine without DATABASE_URL). With `req`, a write from a tab drawn for somebody else
+ * finds the door shut as if nobody were signed in, before the rights are asked: the rights of the one now signed in say
+ * nothing to whoever sits at that tab.
  */
 export async function openDoor(
   getPool: () => DbPool | null,
   token: string | undefined,
   action: ActionName,
+  req?: Request,
 ): Promise<OpenedDoor | DoorError> {
   try {
     if (!actionSpec(action)) return "forbidden";
@@ -32,6 +36,7 @@ export async function openDoor(
     const session = await readSession({ pool }, token);
     if (!session?.company) return "unauthenticated";
     const ctx = { userId: session.userId, companyId: session.company.id };
+    if (req && writesForAnother(req, ctx)) return "unauthenticated";
     const scope = await requireAction({ pool }, ctx, action);
     if (scope === null) return "forbidden";
     return { pool, ctx, scope };

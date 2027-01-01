@@ -25,6 +25,7 @@ export function GreetingBox({
   conversationId,
   opened,
   sending,
+  from,
   problem,
   locked,
   main = false,
@@ -35,6 +36,8 @@ export function GreetingBox({
   /** The words it opened with: leaving asks only when something differs. */
   opened: string;
   sending: boolean;
+  /** Whom it goes from, and what they do not see. */
+  from: string;
   /** Why the last press did not go. */
   problem?: string | undefined;
   /** Nobody can be invited now: said in place of the button, the words stay. */
@@ -161,7 +164,7 @@ export function GreetingBox({
             {said}
           </p>
         ) : locked ? null : (
-          <p className="text-xs text-muted-foreground">{PERSON_COPY.from}</p>
+          <p className="text-xs text-muted-foreground">{from}</p>
         )}
       </div>
       {/* Beside the box, not in it: an Escape in the question is not an Escape in the box. */}

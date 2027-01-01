@@ -7,7 +7,8 @@
 import { createContext, createElement, useContext, type ReactNode } from "react";
 
 import type { WriteOutcome } from "@/components/candidate/use-change";
-import { failureOfStatus, writeFetch } from "@/lib/write-failure";
+import { failureOfStatus, writeFetch, WriteRefused } from "@/lib/write-failure";
+import { hearRefusal, isTabOver, markFor, TAB_OWNER } from "@/modules/identity";
 
 export type PhotoTab = "Public" | "Private";
 
@@ -48,11 +49,14 @@ export interface PhotoSource {
     parts: { full: Blob; thumb: Blob },
     progress: (share: number) => void,
   ): Promise<UploadOutcome>;
-  /** Changes one photo; on success, the listing's photos as the server keeps them now. */
+  /**
+   * Changes one photo; on success, the listing's photos as the server keeps them now. `again`: an undo found the same
+   * picture back in the listing, added again from where it came (row ZL-7).
+   */
   change(
     photoId: string,
     change: PhotoChange,
-  ): Promise<{ outcome: WriteOutcome; photos?: PhotoView[] }>;
+  ): Promise<{ outcome: WriteOutcome; photos?: PhotoView[]; again?: true }>;
 }
 
 const PHOTO_CODES: Readonly<
@@ -81,14 +85,19 @@ export const HTTP_PHOTO_SOURCE: PhotoSource = {
     form.append("thumb", parts.thumb, "thumb");
     // XMLHttpRequest, not fetch: it is the browser's one way to report how much of a body went up (the tile's bar).
     return new Promise<UploadOutcome>((resolve) => {
+      const address = `/api/v1/listings/${encodeURIComponent(listingId)}/photos`;
       const request = new XMLHttpRequest();
-      request.open("POST", `/api/v1/listings/${encodeURIComponent(listingId)}/photos`);
+      request.open("POST", address);
+      // The mark every other write gets from the frame, which sees fetch alone (record trang-cu-khong-ghi-nham).
+      const mark = markFor(address, "POST");
+      if (mark !== null) request.setRequestHeader(TAB_OWNER, mark);
       request.upload.onprogress = (event) => {
         if (event.lengthComputable && event.total > 0) progress(event.loaded / event.total);
       };
       request.onerror = () => resolve({ kind: "failed", why: "offline" });
       request.onabort = () => resolve({ kind: "failed", why: "offline" });
-      request.onload = () => {
+      request.onload = async () => {
+        if (mark !== null) await hearRefusal(request.status, mark);
         if (request.status === 201) {
           progress(1);
           resolve({ kind: "added" });
@@ -111,16 +120,24 @@ export const HTTP_PHOTO_SOURCE: PhotoSource = {
           why: why === "expired" || why === "refused" ? why : "fault",
         });
       };
-      request.send(form);
+      if (!isTabOver()) request.send(form);
     });
   },
   async change(photoId, change) {
     // One write door of the screens (src/lib/write-failure.ts): a thrown failure is read by the caller's door.
-    const response = await writeFetch(`/api/v1/listing-photos/${encodeURIComponent(photoId)}`, {
-      method: "PATCH",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(change),
-    });
+    let response: Response;
+    try {
+      response = await writeFetch(`/api/v1/listing-photos/${encodeURIComponent(photoId)}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(change),
+      });
+    } catch (failure) {
+      // 409 is «photo-again» alone here (photos-http.ts); a photo that is gone answers 404.
+      if (failure instanceof WriteRefused && failure.status === 409)
+        return { outcome: "conflict", again: true };
+      throw failure;
+    }
     const body = (await response.json().catch(() => null)) as { photos?: PhotoView[] } | null;
     return body?.photos ? { outcome: "saved", photos: body.photos } : { outcome: "fault" };
   },
