@@ -162,6 +162,7 @@ evals:
     ref: config:executors.design.ui_check
     steps:
       - "The pictures come from one run of `bash _acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh anh` at the graded commit, on the real app."
+      - "They stand in evidence/ of this tree: read them there. Make no tree and no copy to take them again: no git worktree, no clone, no copy of the repository or of node_modules. A picture that is missing, cannot be read or does not fit this code is said in the verdict."
       - "Open evidence/cot-cho-1440-sang.png and evidence/cot-cho-1024-toi.png: four columns wait, two of them asked by themselves."
       - "Open evidence/ap-con-cho-1440-sang.png and evidence/ap-con-cho-1024-toi.png: Áp pressed at the preview step while they wait."
       - "Open evidence/da-tra-loi-1440-sang.png and evidence/da-tra-loi-1024-toi.png: every column answered, one dropped."
