@@ -8,6 +8,8 @@ import type { Listing, ListingFurnished, ListingPropertySubType } from "@/genera
 import { formatArea, formatCount, formatMoney } from "@/lib/format";
 import { effectiveAttributes, type CatalogAttributes } from "@/modules/listings";
 
+import { carriesContact } from "./contact-check";
+
 /** Floor band of a unit, from the leading digits of its floor: low up to 10, middle 11–20, high from 21. */
 export type FloorBand = "low" | "middle" | "high";
 
@@ -77,16 +79,53 @@ const READERS = {
   price: ({ listing }) => num(listing.listPrice),
 } satisfies { [K in PublicUnitField]: (from: Source) => unknown };
 
-/** One unit as a customer may see it. Built only by publicUnit; every value may be missing. */
+/** One unit as a customer may see it. Built only by publicParts; every value may be missing. */
 export type PublicUnit = { [K in PublicUnitField]: ReturnType<(typeof READERS)[K]> };
 
+/** From here on a number has nine digits: no area and no count of rooms, but a phone typed in the wrong field. */
+const NINE_DIGITS = 100_000_000;
+const inText = (value: unknown) => typeof value === "string" && carriesContact(value);
+const inNumber = (value: unknown) => typeof value === "number" && value >= NINE_DIGITS;
+
 /**
- * The public part of a listing: the fields of PUBLIC_UNIT_FIELDS and no other, each read by name. The five unit
- * attributes are the listing's effective ones: its own value, else its catalog unit's.
+ * The fields a person types into, and how each may carry a way to reach somebody (ontology rule
+ * no-contact-in-customer-text). The others hold one word of a fixed list, or the price, which has nine digits by nature.
  */
-export function publicUnit(listing: Listing, catalogUnit?: CatalogAttributes | null): PublicUnit {
+const CARRIES: { readonly [K in PublicUnitField]?: (value: unknown) => boolean } = {
+  bedrooms: inNumber,
+  building: inText,
+  project: inText,
+  livingArea: inNumber,
+  directionFaces: inText,
+};
+
+/** The public part of a unit, and the names of the fields left out of it: never what those fields held. */
+export type PublicParts = { unit: PublicUnit; heldBack: readonly PublicUnitField[] };
+
+/**
+ * The fields of PUBLIC_UNIT_FIELDS and no other, each read by name and once, as they stand on the unit. The five unit
+ * attributes are the listing's effective ones: its own value, else its catalog unit's. For publicParts alone: what a
+ * person typed has not been asked yet.
+ */
+function readFields(listing: Listing, catalogUnit?: CatalogAttributes | null): PublicUnit {
   const from: Source = { listing, effective: effectiveAttributes(listing, catalogUnit) };
   return Object.fromEntries(PUBLIC_UNIT_FIELDS.map((f) => [f, READERS[f](from)])) as PublicUnit;
+}
+
+/**
+ * The public part of a listing. A field that carries a way to reach a person is left out whole, since a name often
+ * stands beside the number, and is named in `heldBack`.
+ */
+export function publicParts(listing: Listing, catalogUnit?: CatalogAttributes | null): PublicParts {
+  const read = readFields(listing, catalogUnit);
+  const heldBack = PUBLIC_UNIT_FIELDS.filter((field) => CARRIES[field]?.(read[field]));
+  const without = Object.fromEntries(heldBack.map((field) => [field, null]));
+  return { unit: { ...read, ...without }, heldBack };
+}
+
+/** The public part alone, for who only writes the text. */
+export function publicUnit(listing: Listing, catalogUnit?: CatalogAttributes | null): PublicUnit {
+  return publicParts(listing, catalogUnit).unit;
 }
 
 /**

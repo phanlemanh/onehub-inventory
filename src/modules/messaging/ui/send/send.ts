@@ -1,7 +1,7 @@
 // One press on «Gửi» for the units ticked, and every end it can have (row ZL-8, AC-3 and AC-6). The text of a unit is never sent: the ids
 // go in the order ticked with the person's own words, and the digest of the text they saw. The server builds that text again and stores
 // nothing when it differs.
-import { messageDigest } from "@/modules/sharing";
+import { messageDigest, type PublicUnitField } from "@/modules/sharing";
 
 import { ANOTHER_OWNER } from "../../tab-owner";
 import { ended, nobodyKnows, settle, type Ask } from "../inbox/press";
@@ -11,8 +11,8 @@ import type { UnitPresses, UnitsFor } from "./presses";
 export type UnitsToSend = UnitsFor & { conversationId: string; text: string };
 /** A unit that is not as it was shown: with its text of now, or no longer to be sent at all. */
 export type MovedUnit = { listingId: string } & (
-  | { copyText: string; gone?: never }
-  | { gone: "not-active" | "not-ready" | "removed"; copyText?: never }
+  | { copyText: string; heldBack?: readonly PublicUnitField[]; gone?: never }
+  | { gone: "not-active" | "not-ready" | "removed"; copyText?: never; heldBack?: never }
 );
 export type SendEnd =
   /** The chat app took it. */
