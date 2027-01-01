@@ -156,6 +156,8 @@ async function importFile(page: Page, list: readonly string[][]): Promise<void> 
   await expect(page.locator('[data-tep="da-doc"]')).toBeVisible();
   const next = page.getByRole("button", { name: new RegExp(`^${C.next}`) });
   for (let i = 0; i < 3; i += 1) await next.click();
+  await page.getByRole("button", { name: C.apply(list.length, 0) }).waitFor();
+  await page.waitForTimeout(700); // longer than OWN_PRESS_MS: a press on a button that came up just now is dropped
   await page.getByRole("button", { name: C.apply(list.length, 0) }).click();
 }
 

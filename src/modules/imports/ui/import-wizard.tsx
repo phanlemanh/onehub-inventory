@@ -1,10 +1,19 @@
 "use client";
 // The import screen (row 11, nhap-excel): five steps across the top as ReUI solution-crm-6 lays them out (owner's
 // answer to Hỏi-3). The file is read in the browser; every count shown is the count the server answered.
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type Ref,
+} from "react";
 
 import { DataRegion } from "@/components/candidate/data-region";
 import type { TypedColumn } from "@/components/candidate/column-kind";
+import { useOwnPress } from "@/components/candidate/own-press";
 import { Badge } from "@/components/reui/badge";
 import {
   Frame,
@@ -84,6 +93,12 @@ type Table = {
 };
 type Banner = "offline" | "changed" | "failed" | "busy" | "projectRefused" | null;
 
+/**
+ * Row nap-tep-khoa-khi-dang-ghi: what keeps the screen on its step. The rows are being written, the writing stopped part way
+ * and «Thử lại» is the only way on, or the import is being undone. Told by the part that does it, never guessed here.
+ */
+type Held = "writing" | "stopped" | "undoing" | null;
+
 /** Another import of the company held the units longer than the server waits: nothing is wrong, and a later press goes through. */
 const isBusy = (r: { status: number; body: unknown }) =>
   r.status === 503 && (r.body as { error?: string } | null)?.error === "matches-busy";
@@ -110,6 +125,10 @@ const WAIT_COLUMNS: readonly TypedColumn[] = [C.columnHead, C.targetHead, C.mark
     widthCh: 16,
   }),
 );
+
+/** The keyboard stands nowhere, as when the button it was on is gone: nobody has gone on to something else. */
+const isFocusFree = (): boolean =>
+  document.activeElement === null || document.activeElement === document.body;
 
 /** The one panel every step tab controls: the body shows the active step. */
 const STEP_PANEL = "nhap-tep-buoc";
@@ -139,6 +158,7 @@ export function ImportWizard({
   const [about, setAbout] = useState<About | null>(null);
   const [banner, setBanner] = useState<Banner>(null);
   const [busy, setBusy] = useState(false);
+  const [held, setHeld] = useState<Held>(null);
   const [result, setResult] = useState<Applied | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   // A team lead imports for one list agent of the company, chosen here (Hỏi-7); a list agent imports for itself.
@@ -236,6 +256,7 @@ export function ImportWizard({
   );
 
   const choose = (next: Choices) => {
+    if (held) return;
     setChoices(next);
     if (table) void refresh(table, next, about);
   };
@@ -246,9 +267,28 @@ export function ImportWizard({
     document.documentElement.scrollTop = 0;
   }, [step]);
 
+  // The button that wrote the rows is gone, and «Hoàn tác» stands there: the keyboard goes to what was written instead. A
+  // person who went on to something else meanwhile, the search of the page for one, is left there.
+  const doneWords = useRef<HTMLParagraphElement>(null);
+  useLayoutEffect(() => {
+    if (step === 5 && isFocusFree()) doneWords.current?.focus({ preventScroll: true });
+  }, [step]);
+
+  /** What ApplyBatches says of itself. A write that starts leaves nothing behind of the press before it. */
+  function hold(next: Held) {
+    setHeld(next);
+    if (next !== "writing") return;
+    setBanner(null);
+    // A preview still on its way would change the marks over rows that are being written.
+    asked.current += 1;
+  }
+
   /** «Tiếp» and the step bar: leaving the first step settles what the file is about; coming back opens it again. */
   async function go(to: number) {
-    if (!table) return;
+    // The one door of the step bar, for the mouse and the keys: a trigger hears Enter by itself, drawn disabled or not.
+    if (!table || held) return;
+    // A file that was written is not opened again: the first step asks for another one.
+    if (step === 5) return to === 1 ? (forgetFile(), setResult(null), setStep(1)) : undefined;
     if (step === 1 && to > 1) {
       if (busy) return;
       if (about?.lines) {
@@ -295,8 +335,9 @@ export function ImportWizard({
     await refresh(tab, NO_CHOICES, start);
   }
 
-  async function onFile(file: File) {
-    const mine = ++reading.current;
+  /** Nothing of the file on the screen stays, the reads and answers on their way included. */
+  function forgetFile() {
+    reading.current += 1;
     asked.current += 1;
     forgetGuess();
     guessAsked.current = false;
@@ -309,6 +350,12 @@ export function ImportWizard({
     setBook(null);
     setShape(null);
     setAbout(null);
+    setPicked(null);
+  }
+
+  async function onFile(file: File) {
+    forgetFile();
+    const mine = reading.current;
     setPicked({ name: file.name, size: file.size });
     setBusy(true);
     // Whatever the reader throws, the step says the file cannot be read and is never left busy (row 11b).
@@ -341,7 +388,7 @@ export function ImportWizard({
   }
 
   /** Open the import (importListings); the batches are written by ApplyBatches under continueImport. */
-  async function openImport(): Promise<string | null> {
+  async function openRun(): Promise<string | null> {
     if (!table || !marked) return null;
     const expected = { ...marked.counts, createCount: marked.createCount };
     const open = await answer<{ id: string; error?: string }>(
@@ -385,12 +432,19 @@ export function ImportWizard({
           ? C.fixBlocksFirst(blocks)
           : C.nothingToApply
       : null;
+  const heldWords =
+    held === "writing" ? C.writingHolds : held === "undoing" ? C.undoingHolds : null;
   return (
     <>
       <p className="text-muted-foreground md:hidden" data-state="dien-thoai">
         {C.phone}
       </p>
       <div className="hidden md:block">
+        {/* Always there, so that a screen reader hears the words come; the foot of the frame shows them to the eye. Not in
+            the foot: at rest it holds only buttons (ledger row form-field-layout). */}
+        <p role="status" data-state="vi-sao-khoa" className="sr-only">
+          {heldWords}
+        </p>
         <Frame stacked className="w-full">
           <FrameHeader>
             <FrameTitle>{STEP_WORDS[step - 1]}</FrameTitle>
@@ -412,6 +466,7 @@ export function ImportWizard({
                   <StepperItem
                     key={w}
                     step={i + 1}
+                    disabled={step !== i + 1 && (held !== null || (step === 5 && i > 0))}
                     // Row NT-A, AC-9: the last step keeps its own width (the stepper's own not-last rule), and the
                     // others share the room by their content, so the four connectors come out the same length.
                     className="relative not-last:flex-auto"
@@ -437,7 +492,7 @@ export function ImportWizard({
             >
               <span>{C[banner]}</span>
               {/* «Thử lại» here reads the preview again; a busy company is met by pressing «Áp», which stays where it is. */}
-              {table && banner !== "busy" ? (
+              {table && banner !== "busy" && !held ? (
                 <Button
                   variant="outline"
                   size="sm"
@@ -584,6 +639,7 @@ export function ImportWizard({
                       <FieldLabel htmlFor="chon-dau-chu">{C.pickAgent}</FieldLabel>
                       <Select
                         value={agent}
+                        disabled={held !== null}
                         onValueChange={(v) => setAgent(v ? String(v) : null)}
                         items={agents.map((a) => ({ value: a.userId, label: a.name }))}
                       >
@@ -680,6 +736,7 @@ export function ImportWizard({
                           <Button
                             size="sm"
                             variant="ghost"
+                            disabled={held !== null}
                             aria-pressed={skipped.includes(i)}
                             aria-label={`${C.skipRow} ${i + 1}`}
                             onClick={() =>
@@ -773,7 +830,11 @@ export function ImportWizard({
             ) : null}
             {step === 5 && result ? (
               <div className="flex flex-col gap-2" data-state="xong">
-                <ImportDone {...result} joined={(about?.origin.sheets.length ?? 0) > 1} />
+                <ImportDone
+                  {...result}
+                  joined={(about?.origin.sheets.length ?? 0) > 1}
+                  wordsRef={doneWords}
+                />
                 {marked && marked.notCreatedCount > 0 ? (
                   <p className="text-muted-foreground text-sm" data-state="chua-nhap">
                     {C.notCreated(marked.notCreatedCount)}
@@ -801,7 +862,13 @@ export function ImportWizard({
             ) : null}
           </FramePanel>
           <FrameFooter className="flex-row flex-wrap items-center justify-end gap-2">
-            {step > 1 && step < 5 ? (
+            {/* Where «Quay lại» stood. Read out by the region above, once. */}
+            {heldWords ? (
+              <p aria-hidden className="text-muted-foreground min-w-0 flex-1 text-end text-sm">
+                {heldWords}
+              </p>
+            ) : null}
+            {step > 1 && step < 5 && !held ? (
               <Button variant="outline" onClick={() => void go(step - 1)}>
                 {C.back}
               </Button>
@@ -829,8 +896,8 @@ export function ImportWizard({
             ) : null}
             {step === 4 && marked ? (
               <>
-                {blocks > 0 ? (
-                  <Button variant="outline" onClick={() => setStep(2)}>
+                {blocks > 0 && !held ? (
+                  <Button variant="outline" onClick={() => void go(2)}>
                     {C.blocked(blocks)}
                   </Button>
                 ) : null}
@@ -849,9 +916,11 @@ export function ImportWizard({
                     promised={promisedRows(marked, table?.rows ?? [])}
                     about={settledAbout}
                     newFieldColumns={sentAtEnd(marked.columns)}
-                    open={openImport}
+                    // Whatever is thrown before the import has its id, nothing was opened that the screen knows of.
+                    open={() => openRun().catch(() => (setBanner("failed"), null))}
                     onBusy={setBusy}
                     onBanner={setBanner}
+                    onHeld={hold}
                     onDone={(r) => (setResult(r), setStep(5))}
                   />
                 </PermittedAction>
@@ -862,11 +931,10 @@ export function ImportWizard({
                 <PermittedAction action="undoImport">
                   <UndoImport
                     id={result.id}
+                    onUndoing={(undoing) => setHeld(undoing ? "undoing" : null)}
                     onDone={(keptCodes) => (
+                      forgetFile(),
                       setResult(null),
-                      setTable(null),
-                      setMarked(null),
-                      setAbout(null),
                       setStep(1),
                       setProblem(keptCodes.length ? C.undoneKept(keptCodes) : C.undone)
                     )}
@@ -921,8 +989,16 @@ export const leftOutSays = (
   leftOut.length > 0 ? C.leftOut(leftOut.length) : leftOutUnread ? C.leftOutUnread(of) : null;
 
 /** The first words of the finish screen. Read out with the sentence of the rows left out, never with the rows. */
-function ImportDone({ joined, ...applied }: Applied & { joined: boolean }) {
-  const done = <p className="font-medium">{C.done(applied.created)}</p>;
+function ImportDone({
+  joined,
+  wordsRef,
+  ...applied
+}: Applied & { joined: boolean; wordsRef: Ref<HTMLParagraphElement> }) {
+  const done = (
+    <p ref={wordsRef} tabIndex={-1} className="font-medium outline-none">
+      {C.done(applied.created)}
+    </p>
+  );
   const says = leftOutSays(applied, "file");
   if (!says) return done;
   return (
@@ -1015,6 +1091,11 @@ export function ApplyBatches(props: {
   open: () => Promise<string | null>;
   onBusy: (b: boolean) => void;
   onBanner: (b: null) => void;
+  /**
+   * Given by a screen the person could leave: it is told when it must hold still. The button then says that it writes, keeps
+   * the focus, and hears no second press of a double one. The paste dialog holds itself and gives none.
+   */
+  onHeld?: (held: "writing" | "stopped" | null) => void;
   onDone: (r: Applied) => void;
 }) {
   // The import opened and how far it got: a batch that fails keeps both, so «Thử lại» sends that very batch again on
@@ -1026,12 +1107,37 @@ export function ApplyBatches(props: {
   // One write loop at a time: a second press while one runs does nothing (S4-r3 t9).
   const running = useRef(false);
   const [writing, setWriting] = useState(false);
+  const holds = props.onHeld !== undefined;
+  const own = useOwnPress(holds && !writing ? (failed ?? "apply") : null);
+  // «Áp» and «Thử lại» are two buttons, one in the place of the other: whoever pressed the one goes on from the other. A
+  // person who went on to something else on the screen is left there.
+  const button = useRef<HTMLButtonElement>(null);
+  const hasRun = useRef(false);
+  useLayoutEffect(() => {
+    if (!holds || !hasRun.current) return;
+    if (isFocusFree()) button.current?.focus();
+  }, [holds, writing, failed]);
+  /** How far the import is as it runs: what an error thrown in the middle must not lose. */
+  const reached = useRef<typeof progress>(null);
   async function run() {
     if (running.current) return;
     running.current = true;
+    hasRun.current = true;
+    reached.current = progress;
     setWriting(true);
+    props.onHeld?.("writing");
     try {
       await write();
+      props.onHeld?.(reached.current ? "stopped" : null);
+    } catch (error) {
+      if (!holds) throw error;
+      // Opened, the import is there with the rows written so far: it is said and gone on with, never opened again.
+      if (reached.current) {
+        setProgress(reached.current);
+        setFailed("server");
+      }
+      props.onHeld?.(reached.current ? "stopped" : null);
+      props.onBusy(false);
     } finally {
       running.current = false;
       setWriting(false);
@@ -1047,6 +1153,7 @@ export function ApplyBatches(props: {
       const { promised } = props;
       const none = { created: 0, learned: [], leftOut: [], leftOutUnread: false };
       at = { id, next: 0, promised, ...none };
+      reached.current = at;
     }
     const codeOf = new Map(at.promised.map(({ row, code }) => [row, code]));
     const { table, choices, about } = props;
@@ -1102,7 +1209,10 @@ export function ApplyBatches(props: {
         ],
         leftOutUnread: at.leftOutUnread || leftOut === null,
       };
+      reached.current = at;
     }
+    reached.current = null;
+    props.onHeld?.(null);
     setProgress(null);
     setFailed(null);
     props.onBusy(false);
@@ -1110,6 +1220,16 @@ export function ApplyBatches(props: {
     const { next: _next, promised: _promised, ...applied } = at;
     props.onDone(applied);
   }
+  const guarded = (what: ReactNode) =>
+    holds ? (
+      // The mark is there for the second press (second-press.ts): a whole file is written, or an import undone, by one that
+      // was meant for the button before.
+      <span className="contents" data-sends-out {...own.guard}>
+        {what}
+      </span>
+    ) : (
+      what
+    );
   if (failed === "reopen" && progress)
     return (
       <div role="alert" data-state="mo-lai-lan-nap" className="flex items-center gap-3">
@@ -1121,42 +1241,56 @@ export function ApplyBatches(props: {
         </p>
       </div>
     );
-  if (failed && progress)
+  if (failed && progress && !(holds && writing))
     return (
       <div role="alert" data-state="ghi-do-dang" className="flex items-center gap-3">
-        <p>
-          {C.batchStopped(
-            Math.min(progress.next * BATCH, props.table.rows.length),
-            props.table.rows.length,
-            failed === "offline",
-            failed === "busy",
-          )}
-        </p>
-        <Button variant="outline" disabled={writing} onClick={() => void run()}>
-          {C.retry}
-        </Button>
+        <div className="flex flex-col gap-1">
+          <p>
+            {C.batchStopped(
+              Math.min(progress.next * BATCH, props.table.rows.length),
+              props.table.rows.length,
+              failed === "offline",
+              failed === "busy",
+            )}
+          </p>
+          {holds ? <p>{C.stoppedHolds}</p> : null}
+        </div>
+        {guarded(
+          <Button ref={button} variant="outline" disabled={writing} onClick={() => void run()}>
+            {C.retry}
+          </Button>,
+        )}
       </div>
     );
-  return (
+  return guarded(
     <Button
+      ref={button}
       disabled={props.busy || writing}
+      focusableWhenDisabled={holds && writing}
       onClick={() => (props.blocked ? props.onBlocked() : void run())}
     >
-      {props.words}
-    </Button>
+      {holds && writing ? C.writing : props.words}
+    </Button>,
   );
 }
 
 /** Undo a whole import. */
-function UndoImport(props: { id: string; onDone: (keptCodes: string[]) => void }) {
+function UndoImport(props: {
+  id: string;
+  onUndoing: (undoing: boolean) => void;
+  onDone: (keptCodes: string[]) => void;
+}) {
   // The undo is one transaction: when it fails nothing was removed, and the screen says so with «Thử lại» right here.
   const [failed, setFailed] = useState<"offline" | "server" | "busy" | null>(null);
   // It waits its turn beside another import of the company: said in words, one press at a time, the focus kept.
   const [undoing, setUndoing] = useState(false);
   const waiting = { disabled: undoing, focusableWhenDisabled: true, onClick: () => void run() };
   const words = (idle: string) => <span aria-live="polite">{undoing ? C.undoing : idle}</span>;
+  // It comes up where «Áp» stood, under a finger that may still be pressing.
+  const own = useOwnPress(undoing ? null : (failed ?? "undo"));
   async function run() {
     setUndoing(true);
+    props.onUndoing(true);
     const r = await answer<{ keptCodes?: string[] }>(
       fetch(`/api/v1/imports/${props.id}/undo`, {
         method: "POST",
@@ -1165,10 +1299,11 @@ function UndoImport(props: { id: string; onDone: (keptCodes: string[]) => void }
       }),
     );
     setUndoing(false);
+    props.onUndoing(false);
     if (r.status === 200) return (setFailed(null), props.onDone(r.body?.keptCodes ?? []));
     setFailed(r.status === 0 ? "offline" : isBusy(r) ? "busy" : "server");
   }
-  return failed ? (
+  const button = failed ? (
     <div role="alert" data-state="hoan-tac-loi" className="flex items-center gap-3">
       <p>{{ offline: C.undoOffline, busy: C.undoBusy, server: C.undoFailed }[failed]}</p>
       <Button variant="outline" size="sm" {...waiting}>
@@ -1179,6 +1314,11 @@ function UndoImport(props: { id: string; onDone: (keptCodes: string[]) => void }
     <Button variant="outline" {...waiting}>
       {words(C.undo)}
     </Button>
+  );
+  return (
+    <span className="contents" data-sends-out {...own.guard}>
+      {button}
+    </span>
   );
 }
 
