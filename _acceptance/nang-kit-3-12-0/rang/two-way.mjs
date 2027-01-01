@@ -107,16 +107,19 @@ const without = (list, item) => {
 
 // ---- Trees for the real gate: the records of main but one are left out, so a run takes seconds, not minutes ---------
 // The one kept is the first signed record that main left stale only outside its `paths`, by the kit's own rule: stale
-// under the scope «all», sound under «paths».
+// under the scope «all», sound under «paths». Leaving the other records out moves their files too, so a record that
+// names a file of another one does not fit.
 const kept = once(() => {
   const { dungCayPaths, staleByPaths } = createRequire(import.meta.url)(join(coreOf(NEW_KIT), "lib/evidence-core.cjs"));
-  const tree = dungCayPaths(gitList(ROOT, "ls-tree", "-r", "--name-only", BASE));
+  const files = gitList(ROOT, "ls-tree", "-r", "--name-only", BASE);
+  const tree = dungCayPaths(files);
   const found = gitList(ROOT, "ls-tree", "-d", "--name-only", `${BASE}:_acceptance`).find((slug) => {
     try {
       const report = base(`_acceptance/${slug}/evidence-report.md`);
       const pin = report.match(/^verified_commit: *"?([0-9a-f]{40})/m)[1];
       const moved = gitList(ROOT, "diff-tree", "-r", "--name-only", "--no-renames", pin, BASE).filter((f) => !f.startsWith("_acceptance/"));
-      const r = staleByPaths(moved, base(`_acceptance/${slug}/evals.yaml`), { prefix: "", cay: tree });
+      const leftOut = files.filter((f) => f.startsWith("_acceptance/") && !f.startsWith(`_acceptance/${slug}/`));
+      const r = staleByPaths([...moved, ...leftOut], base(`_acceptance/${slug}/evals.yaml`), { prefix: "", cay: tree });
       return /^human_signoff: *\S/m.test(report) && r.apply && r.kept.length === 0 && moved.some((f) => f.startsWith("src/"));
     } catch {
       return false;
@@ -382,14 +385,16 @@ describe("both ways", { concurrency: 3 }, () => {
 
     // ---- E10 ----
     // The list and the log GitHub gives for the nearest commit of main, from where this branch leaves it, whose CI run has
-    // ended and was not cancelled: the run on main takes hours, and these breaks need a real run, not the newest one.
+    // ended green: the run on main takes hours, and these breaks need a real run, not the newest one.
     const mainRun = once(() => {
       for (const sha of gitList(ROOT, "rev-list", "--first-parent", "-n", "20", BASE)) {
-        const runs = ciRun.listRuns(sha).filter((r) => r.conclusion !== "cancelled");
+        const runs = ciRun.listRuns(sha).filter((r) => r.conclusion === "success");
         const { run } = ciRun.pickRun(runs, sha);
-        if (run) return { sha, runs, run };
+        if (!run) continue;
+        console.log(`two-way: the ci-run breaks start from CI run ${run.databaseId} of main on ${short(sha)}`);
+        return { sha, runs, run };
       }
-      assert.fail("fixture: none of the last 20 commits of main has a finished CI run");
+      assert.fail("fixture: none of the last 20 commits of main has a green CI run");
     });
     const mainLog = once(() => ciRun.readLog(mainRun().run.databaseId));
     const movedLog = once(() => mainLog().replace(/^(gate\t[^\n]*\sKIT_TAG:\s*)v3\.10\.0\s*$/gm, `$1${NEW_KIT.tag}`));
