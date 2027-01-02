@@ -50,7 +50,7 @@ import { callHref, maskedPhone, readPhone, showPhone } from "../phone";
 import { CONTACTS_COPY } from "./contacts-copy";
 import { OWNER_COPY as C, type OwnerWords } from "./owner-copy";
 import { useOwnerDoor, useOwnerWords, type OwnerDoor } from "./owner-door";
-import { LENT_PLACE, ownerKey } from "./owner-keys";
+import { LENT_PLACE, ownerKey, pressOnce, useQuestionPressOnce } from "./owner-keys";
 import { usePersonSlots, useTellDrawn } from "./person-slots";
 
 type Read = "loading" | "failed" | OwnersRead;
@@ -164,12 +164,12 @@ function OwnerLine({
   const row = "flex min-h-11 items-center gap-2 md:min-h-9";
   if (!slots || owner.erased)
     return (
-      <li data-slot="owner-line" data-owner={owner.id} className={row}>
+      <li data-slot="owner-line" data-owner={owner.id} className={row} onKeyDown={pressOnce}>
         {line}
       </li>
     );
   return (
-    <li data-slot="owner-line" data-owner={owner.id}>
+    <li data-slot="owner-line" data-owner={owner.id} onKeyDown={pressOnce}>
       <div className={row}>{line}</div>
       <div className="pb-2 empty:hidden has-[>.hidden]:hidden">{slots.under(person)}</div>
     </li>
@@ -576,6 +576,7 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
   };
   useRecordLeave(draft || edit ? { ...bothLeave, typed: typedOwners } : null);
   const { ask, dialog } = useRecordAsk();
+  useQuestionPressOnce(draft !== null || edit !== null);
 
   // The page read what it knows of them before the owners were read here: somebody may have been edited in between.
   useTellDrawn(typeof read === "object" ? read.owners : null, drawnOf, false);
@@ -869,6 +870,7 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
       variant="outline"
       size="sm"
       data-action="addListingOwner"
+      onKeyDown={pressOnce}
       onClick={() => {
         draftOpenings.turn();
         // An edit was chosen and its numbers are still on their way: this is the job now, and they open nothing.
@@ -890,7 +892,11 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
     );
   else if (read === "failed")
     body = (
-      <div data-slot="owner-failed" className="flex items-center gap-2 text-sm">
+      <div
+        data-slot="owner-failed"
+        className="flex items-center gap-2 text-sm"
+        onKeyDown={pressOnce}
+      >
         <span className="text-muted-foreground">{C.loadFailed}</span>
         <Button variant="link" size="sm" onClick={() => void load(door)}>
           {C.retry}
