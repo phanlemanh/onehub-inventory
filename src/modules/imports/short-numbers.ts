@@ -13,9 +13,9 @@ const ROUND_PRICES = 3;
 /** Nothing with a shape is longer; a longer cell is only counted, never matched. */
 const SHAPE_LENGTH = 60;
 
-// Letters people type for digits: «O9I2345678», «38 25 OO 12».
-const LETTERS_FOR_0 = "OoＯｏ";
-const LETTERS_FOR_1 = "IiＩｉlｌ";
+/** Letters people type for digits: «O9I2345678», «38 25 OO 12». odd-forms.ts adds the ones of other alphabets. */
+export const LETTERS_FOR_0 = "OoＯｏ";
+export const LETTERS_FOR_1 = "IiＩｉlｌ";
 const DIGIT_LIKE = `0-9${LETTERS_FOR_0}${LETTERS_FOR_1}`;
 const DIGIT_LIKE_RUN = new RegExp(`[${DIGIT_LIKE}]+`, "gu");
 const asDigits = (run: string) =>

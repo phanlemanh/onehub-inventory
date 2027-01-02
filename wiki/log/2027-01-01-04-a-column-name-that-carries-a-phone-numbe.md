@@ -1,0 +1,1 @@
+a column name that carries a phone number, an account number or a mail address in an unusual form is masked before the import asks Claude what the column means — _acceptance/nap-tep-ten-cot-kieu-la/contract.md
