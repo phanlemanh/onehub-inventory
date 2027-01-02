@@ -1,0 +1,1 @@
+Holding Enter in the owner part presses one button once: «Thôi», «Lưu», the leave question, the menu, the removal question and «Thử lại» (giu-phim-chi-tinh-mot-lan, row NQ-R); checked in a real browser before and after

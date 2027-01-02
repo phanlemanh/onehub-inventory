@@ -1,7 +1,7 @@
 // The keys that save an owner and a contact (row NQ-F). In the owner part (`so-chu-nha` design §4) Enter in a field is «Lưu»
 // and Esc is «Thôi»; a key taken there goes no further, so the unit's own edit does not save with it and the record around it
 // does not close. A contact has many fields for one «Lưu»: Ctrl or Cmd+Enter saves it, as it saves the unit.
-import type { KeyboardEvent } from "react";
+import { useEffect, type KeyboardEvent } from "react";
 
 /** What another module places in either form keeps its own Enter: a greeting has lines and buttons of its own. */
 export const LENT_PLACE = "owner-lent";
@@ -35,6 +35,32 @@ function onceUntilLetGo(key: string): void {
 const composing = (event: KeyboardEvent) => event.nativeEvent.isComposing || event.keyCode === 229;
 const lent = (from: Element) => from.closest(`[data-slot="${LENT_PLACE}"]`) !== null;
 
+/**
+ * Enter on a button or a menu item of the owner part (row NQ-R): the browser presses it, once. Left alone, the repeats would
+ * press whatever button has the focus next: show a number nobody asked for, open the box again. A text field is not a button:
+ * a greeting another module placed under an owner keeps its lines.
+ */
+export function pressOnce(event: KeyboardEvent<HTMLElement>): void {
+  if (event.key !== "Enter" || event.repeat || composing(event)) return;
+  if ((event.target as Element).closest('button, [role="menuitem"]')) onceUntilLetGo("Enter");
+}
+
+/**
+ * The same for the question before typed words are dropped, which the record's frame draws: its keys do not come through the
+ * owner part. Heard as the key goes down, not as the box closes: Esc closes the box too, and its own hold must stay.
+ */
+export function useQuestionPressOnce(asked: boolean): void {
+  useEffect(() => {
+    if (!asked) return;
+    const down = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== "Enter" || event.repeat || !(event.target instanceof Element)) return;
+      if (event.target.closest('[data-slot="record-leave"] button')) onceUntilLetGo("Enter");
+    };
+    window.addEventListener("keydown", down, true);
+    return () => window.removeEventListener("keydown", down, true);
+  }, [asked]);
+}
+
 /** `null`: the button is not there, or it is off. The key is taken all the same, and does nothing. */
 export function ownerKey(
   event: KeyboardEvent<HTMLElement>,
@@ -43,7 +69,9 @@ export function ownerKey(
   const from = event.target as HTMLElement;
   // A list opened from here is drawn elsewhere on the page and answers its own keys; its Enter is not the unit's either.
   if (!event.currentTarget.contains(from)) {
-    if (event.key === "Enter") event.stopPropagation();
+    if (event.key !== "Enter") return;
+    event.stopPropagation();
+    if (!event.repeat) onceUntilLetGo("Enter");
     return;
   }
   if (composing(event)) return event.stopPropagation();
@@ -55,8 +83,11 @@ export function ownerKey(
   } else if (event.key === "Enter") {
     event.stopPropagation();
     if (lent(from)) return;
-    // Alone, Enter saves from a field; on a button or on the list of roles it does what it does there.
-    if (!(event.ctrlKey || event.metaKey || from.matches("input"))) return;
+    // Alone, Enter saves from a field; on a button or on the list of roles it does what it does there, once.
+    if (!(event.ctrlKey || event.metaKey || from.matches("input"))) {
+      if (!event.repeat) onceUntilLetGo("Enter");
+      return;
+    }
     event.preventDefault();
     if (event.repeat) return;
     onceUntilLetGo("Enter");
