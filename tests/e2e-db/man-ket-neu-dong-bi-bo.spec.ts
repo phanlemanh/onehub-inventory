@@ -32,6 +32,7 @@ import {
   type World,
 } from "./them-can-san";
 import { pasteDialog, pasteText, reachAddRow, toast, tsv } from "./them-can-tren-luoi-san";
+import { keepWaiting } from "./giu-cot";
 
 /**
  * The catalog is every company's: a unit made here must not be one another test picks as a unit of the sample. Its source
@@ -155,7 +156,9 @@ async function importFile(page: Page, list: readonly string[][]): Promise<void> 
     .setInputFiles({ name: "bang-hang.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
   await expect(page.locator('[data-tep="da-doc"]')).toBeVisible();
   const next = page.getByRole("button", { name: new RegExp(`^${C.next}`) });
-  for (let i = 0; i < 3; i += 1) await next.click();
+  await next.click();
+  await keepWaiting(page);
+  for (let i = 0; i < 2; i += 1) await next.click();
   await page.getByRole("button", { name: C.apply(list.length, 0) }).waitFor();
   await page.waitForTimeout(700); // longer than OWN_PRESS_MS: a press on a button that came up just now is dropped
   await page.getByRole("button", { name: C.apply(list.length, 0) }).click();

@@ -1,0 +1,1 @@
+Sổ vận hành: bản thử được đặt khoá dịch vụ Zalo (MESSAGING_SERVICE_KEY) để thử từ ngày 3/1/2027, trước khi ZL-10 xong và chỉ nhắn người nhà, theo lời chủ kho ngày 2/1/2027; bước tạo khoá có thêm lệnh không hiện chuỗi; bản thật giữ nguyên điều kiện của dòng ngày 30/12 — docs/van-hanh/zalo.md

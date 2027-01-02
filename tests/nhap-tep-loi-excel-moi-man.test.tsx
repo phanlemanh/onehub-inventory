@@ -12,6 +12,7 @@ import { ImportWizard } from "@/modules/imports/ui";
 import { IMPORT_COPY as C } from "@/modules/imports/ui/copy";
 
 import { xlsxOf } from "./fixtures/nhap-excel/xlsx-sinh";
+import { heldRow, keepEveryColumn } from "./cot-cho-man";
 
 beforeAll(() => {
   globalThis.ResizeObserver ??= class {
@@ -229,7 +230,7 @@ describe("nap-tep-loi-excel-moi (E2)", () => {
     expect(document.body.textContent).not.toContain(C.againstCell);
   });
 
-  it("(7) an error in «STT»: dropped, and a folded line says so; in an area that counts up: kept, and one press drops it", async () => {
+  it("(7) an error in «STT»: dropped, and a folded line says so; in an area that counts up: asked, kept on a press, and one press drops it", async () => {
     const rows = rowsWith([]).map((r, i) => [
       i === 0 ? "STT" : i === 6 ? "#REF!" : String(i),
       ...r,
@@ -241,7 +242,10 @@ describe("nap-tep-loi-excel-moi (E2)", () => {
     await press(new RegExp(`^${C.next}`));
     await press(/^1 cột số thứ tự/);
     expect(document.body.textContent).toContain("STT (1 · 2 · 3) — Số thứ tự của dòng — bỏ.");
-    // Nothing asks about the other one: the person learns of it from its folded line alone.
+    // The other one waits for «Giữ» (row nap-tep-cot-la-cho-bam-giu); kept, it stands on its folded line alone.
+    expect(heldRow("Tim tường")).toBeDefined();
+    await keepEveryColumn();
+    await waitFor(() => expect(heldRow("Tim tường")).toBeUndefined());
     expect(screen.queryByRole("button", { name: "Bỏ cột" })).toBeNull();
     await press(/^1 cột giữ làm trường riêng của sàn/);
     expect(document.querySelector('[data-slot="truong-rieng"]')!.textContent).toContain(

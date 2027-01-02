@@ -15,6 +15,8 @@ import {
   type LayerView,
 } from "@/modules/imports";
 
+import { matchKept } from "./cot-cho";
+
 const EMPTY: LayerView = { labels: [], fields: [], aliases: [], templates: [] };
 const fieldsOf = (n: number) =>
   Array.from({ length: n }, (_, i) => ({
@@ -34,8 +36,12 @@ const run = (
   layer: LayerView = EMPTY,
   choices: Choices = NO_CHOICES,
 ): ColumnMatch[] => matchColumns(headers, layer, choices, rows);
-const kindOf = (c: ColumnMatch) =>
-  c.target && "newField" in c.target ? c.target.newField.kind : null;
+/** The field a column goes into: at once, or once «Giữ» is pressed (row nap-tep-cot-la-cho-bam-giu). */
+const goesInto = (c: ColumnMatch) => c.target ?? c.proposed;
+const kindOf = (c: ColumnMatch) => {
+  const to = goesInto(c);
+  return to && "newField" in to ? to.newField.kind : null;
+};
 const standardOf = (c: ColumnMatch) =>
   c.target && "standard" in c.target ? c.target.standard : null;
 
@@ -53,8 +59,14 @@ const MATRIX: Case[] = [
       const rows = codes(40).map((code) => [code, code.split("-")[0]!]);
       const c = run(["Mã căn", ""], rows)[1]!;
       expect(c.why, "header-only match").toBe("code-part");
-      expect(c.mark).toBe("fixed");
+      expect(c.mark).toBe("block");
       expect(kindOf(c)).toBe("single_select");
+      const pressed = matchKept(["Mã căn", ""], EMPTY, NO_CHOICES, rows)[1]!;
+      expect([pressed.why, pressed.mark, kindOf(pressed)]).toEqual([
+        "code-part",
+        "fixed",
+        "single_select",
+      ]);
     },
   },
   {
@@ -114,12 +126,8 @@ const MATRIX: Case[] = [
         table(40, (k) => String((k % 4) + 1)),
       )[1]!;
       expect(kindOf(c)).toBe("single_select");
-      expect(c.target && "newField" in c.target ? c.target.newField.options : []).toEqual([
-        "1",
-        "2",
-        "3",
-        "4",
-      ]);
+      const to = goesInto(c);
+      expect(to && "newField" in to ? to.newField.options : []).toEqual(["1", "2", "3", "4"]);
     },
   },
   {
@@ -214,7 +222,7 @@ const MATRIX: Case[] = [
   },
   {
     id: "12",
-    name: "18 fields in use and 4 unknown columns: two new fields, two columns keep their text",
+    name: "18 fields in use and 4 unknown columns: all four wait, none is kept outside a field",
     check: () => {
       const cols = run(
         ["Mã căn", "Lạ 1", "Lạ 2", "Lạ 3", "Lạ 4"],
@@ -230,10 +238,12 @@ const MATRIX: Case[] = [
       expect(cols.slice(1).map((c) => c.why)).toEqual([
         "new-field",
         "new-field",
-        "field-overflow",
-        "field-overflow",
+        "new-field",
+        "new-field",
       ]);
-      expect(cols[3]!.mark).toBe("keep");
+      expect(cols.slice(1).map((c) => [c.mark, c.target])).toEqual(
+        Array.from({ length: 4 }, () => ["block", null]),
+      );
     },
   },
   {
@@ -383,7 +393,7 @@ const MATRIX: Case[] = [
   },
   {
     id: "22",
-    name: "20 fields in use and 2 unknown columns: both keep their text",
+    name: "20 fields in use and 2 unknown columns: both wait",
     check: () => {
       const cols = run(
         ["Mã căn", "Lạ 1", "Lạ 2"],
@@ -395,8 +405,8 @@ const MATRIX: Case[] = [
         { ...EMPTY, fields: fieldsOf(20) },
       );
       expect(cols.slice(1).map((c) => [c.mark, c.why])).toEqual([
-        ["keep", "field-overflow"],
-        ["keep", "field-overflow"],
+        ["block", "new-field"],
+        ["block", "new-field"],
       ]);
     },
   },

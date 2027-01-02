@@ -8,7 +8,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   keptCellsOf,
-  markTable,
   NO_CHOICES,
   readTable,
   valueKey,
@@ -18,6 +17,8 @@ import {
   type Target,
   type UnitFound,
 } from "@/modules/imports";
+
+import { asBeforeTheWait, markKept as markTable } from "./cot-cho";
 
 const LAYER: LayerView = {
   labels: [],
@@ -444,6 +445,8 @@ describe("the files of the row against their hand-written key", () => {
 
   it("the clean file reads byte for byte as before the change", async () => {
     const before = JSON.parse(readFileSync(join(DIR, "sach-truoc.json"), "utf8")) as unknown;
-    expect(JSON.stringify(mark(await open("sach.csv")))).toBe(JSON.stringify(before));
+    expect(JSON.stringify(asBeforeTheWait(mark(await open("sach.csv"))))).toBe(
+      JSON.stringify(before),
+    );
   });
 });

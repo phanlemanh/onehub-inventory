@@ -114,12 +114,16 @@ describe("the choices of a suggested field come from the file", () => {
 
 describe("the door takes every choice a press can make", () => {
   const words = (n: number) => "nhìn ra hồ lớn ".repeat(10).slice(0, n - 1) + "x";
-  it("control: the door refuses an option of 41 characters and takes one of 40", async () => {
+  // Row nap-tep-cot-la-cho-bam-giu, AC-2: what the block offers goes in, so the door takes an option as long as a cell.
+  it("control: the door refuses an option longer than a cell and takes one as long", async () => {
     const choice = (o: string) => ({
       newField: { name: "Hạng", kind: "single_select", options: [o] },
     });
     const at = (o: string) => doorAnswer(["Mã căn"], [["A-1"]], choice(o));
-    expect([await at(words(41)), await at(words(40))]).toEqual([400, 200]);
+    const long = (n: number) => "nhìn ra hồ lớn ".repeat(200).slice(0, n - 1) + "x";
+    expect([await at(long(2001)), await at(long(2000)), await at(words(41))]).toEqual([
+      400, 200, 200,
+    ]);
   });
   it("a value longer than the door takes drops the guess; at the limit it is kept", async () => {
     const of = (n: number) =>

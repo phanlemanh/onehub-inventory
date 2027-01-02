@@ -48,7 +48,8 @@ const wantOf = (s: Sheet, index: number): string[] => [KEYS[s.file]![String(inde
 const isSayable = (m: string) =>
   m.startsWith("new:") || (SUGGESTABLE_TARGETS as readonly string[]).includes(m);
 const say = (index: number, meant: string, tier?: ColumnMatch): RawMeaning => {
-  const own = tier?.target && "newField" in tier.target ? tier.target.newField : null;
+  const to = tier?.target ?? tier?.proposed;
+  const own = to && "newField" in to ? to.newField : null;
   const custom = own
     ? { name: own.name, kind: own.kind }
     : {

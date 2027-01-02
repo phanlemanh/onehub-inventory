@@ -24,6 +24,7 @@ import { previewImport } from "@/modules/imports/store";
 import { createAddListingHandlers } from "@/modules/listings/add-listing";
 
 import { asPerson, dropWorld, world, type Person } from "./bang-quyen-world";
+import { keepingAll } from "./cot-cho-cua";
 
 const ORIGIN = "http://127.0.0.1:3486";
 const SONG = "mau-song";
@@ -65,7 +66,7 @@ async function office(suffix: string) {
   const deps: LoginDeps = { pool: w.pool, secret: "test-secret-bi-bo", sender: mail.sender };
   const auth = createAuthHandlers(() => deps);
   const door = (r: Request, action: ActionName) => openDoor(() => w.pool, tokenFrom(r), action);
-  const imports = createImportsHandlers({ door, withCompany });
+  const imports = keepingAll(createImportsHandlers({ door, withCompany }));
   const adding = createAddListingHandlers({ door, withCompany });
   const layer = createCompanyLayerHandlers({ door, withCompany });
   const sql = async <T extends Record<string, unknown>>(text: string, values: unknown[] = []) =>

@@ -11,13 +11,14 @@ import {
   formulaErrorsOf,
   isFormulaError,
   keptCellsOf,
-  markTable,
   NO_CHOICES,
   readTable,
   type Choices,
   type LayerView,
   type UnitFound,
 } from "@/modules/imports";
+
+import { markKept as markTable } from "./cot-cho";
 
 const LAYER: LayerView = { labels: [], fields: [], aliases: [], templates: [] };
 const HEADERS = ["Mã căn", "Giá", "SĐT chủ", "DT"];

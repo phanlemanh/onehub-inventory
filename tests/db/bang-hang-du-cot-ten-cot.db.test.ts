@@ -17,6 +17,7 @@ import { listingIdOf } from "@/modules/imports/server";
 
 import { dropWorld, world, type Person, type World } from "./bang-quyen-world";
 import { cookie, doorOf, offer, send } from "./can-cu-tra-gia-world";
+import { keepingAll } from "./cot-cho-cua";
 
 // The imports' server door guards itself with "server-only"; outside Next.js there is nothing to guard.
 vi.mock("server-only", () => ({}));
@@ -157,7 +158,7 @@ describe("truong-co-tu-truoc", () => {
 
   /** One file through the real import, as the list agent: where each column went, and the listing it made. */
   async function importFile(w: World, columns: Choices["columns"]) {
-    const h = createImportsHandlers({ door: doorOf(w), withCompany });
+    const h = keepingAll(createImportsHandlers({ door: doorOf(w), withCompany }));
     const c = await cookie(w, "LA");
     const at = "http://127.0.0.1:3492/api/v1/imports";
     const file = {

@@ -43,6 +43,7 @@ import { effectiveAttributes, effectiveStories } from "@/modules/listings/unit-a
 
 import { asPerson, dropWorld, world, type Person, type World } from "./bang-quyen-world";
 import { migrate } from "./helpers";
+import { keepingAll } from "./cot-cho-cua";
 
 vi.mock("server-only", () => ({}));
 
@@ -471,7 +472,8 @@ async function office(suffix: string) {
   };
   const auth = createAuthHandlers(() => deps);
   const door = (r: Request, action: ActionName) => openDoor(() => w.pool, tokenFrom(r), action);
-  const importsAs = (as: typeof withCompany) => createImportsHandlers({ door, withCompany: as });
+  const importsAs = (as: typeof withCompany) =>
+    keepingAll(createImportsHandlers({ door, withCompany: as }));
   const h = importsAs(withCompany);
   const listings = createListingsHandlers({
     door,

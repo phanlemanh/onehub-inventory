@@ -40,9 +40,9 @@ nhiêu căn, sàn học được gì từ lựa chọn của người, ô nào g
   ghi `#VALUE!` vào ô rồi để lỗi thật ở phần khác của tệp; máy đọc phần ấy và hiện đúng chữ Excel hiện
   (`src/modules/imports/rich-errors.ts`), thiếu hay lạ thì giữ `#VALUE!`. Một trong các cột ghép thành
   mã căn có ô lỗi thì dòng ấy không thành tin.
-- Khi đoán cột, ô lỗi tính như ô trống, trừ một chỗ: cột chạy liền số mà có ô lỗi thì máy xét tên cột. Tên là STT, Số TT,
-  Số thứ tự, Thứ tự, No. hoặc # thì cột tự bỏ, chữ lỗi trong cột ấy không giữ; tên khác thì giữ đủ giá trị và chữ lỗi
-  (chủ kho chốt 23/12, hàng NT-H).
+- Khi đoán cột, ô lỗi tính như ô trống, trừ ở cột chạy liền số. Cột ấy tự bỏ khi tên là STT, Số TT, Số thứ tự, Thứ tự,
+  No. hoặc #, chữ lỗi trong cột không giữ (chủ kho chốt 23/12, hàng NT-H); hoặc khi cột không tên và không có ô lỗi. Tên
+  khác thì cột chờ người giữ hay bỏ, dù có ô lỗi hay không (hàng nap-tep-cot-la-cho-bam-giu).
 - Năm chỗ ghép: cột, tên cột, giá trị, căn, dạng tệp; mỗi ô đúng một dấu (giữ nguyên · máy sửa · cần người · chặn) và
   một đích; còn ô chặn thì không áp được.
 - Áp theo gói 200 dòng; gửi lại một gói không ghi trùng; sàn học một lần sau gói cuối.
@@ -75,15 +75,24 @@ nhiêu căn, sàn học được gì từ lựa chọn của người, ô nào g
 - Mỗi ô giữ chữ gốc (`kept`) mang `row`, `header`, `raw` (chữ như trong tệp), `why` (lý do giữ) và, khi màn xem trước
   đã hiện một giá trị cho ô ấy, `value` (giá trị máy đọc ra hay đáp án người gõ), để không mất điều màn đã hứa.
 - Giá trị người chọn cho một ô của trường chọn-một mới tạo khi nhập được ghi lên căn dù người không bấm «nhớ».
-- Bước Ghép cột đi theo trường chuẩn (hàng NT-B): mỗi trường sản phẩm cần biết một dòng, cột lạ gom về trường riêng.
+- Bước Ghép cột đi theo trường chuẩn (hàng NT-B): mỗi trường sản phẩm cần biết một dòng, cột lạ chờ người giữ hay bỏ.
   Máy tự quyết khi tên cột gợi ý và giá trị ô cùng chỉ một trường; chỉ hỏi người khi hai nguồn lệch.
 - Mẫu nhập khớp một phần: tệp có ít nhất một nửa tên cột trùng mẫu cũ thì các cột trùng lấy theo mẫu, cột đổi tên đi
   qua luật thường; lần áp sau ghi mẫu mới cho dòng tiêu đề mới.
 - Tên cột hỏng (trống hay là một con số, như «11.5») mượn tên cùng vị trí của trang khác cùng dạng trong tệp; màn ghi
   «tên lấy từ trang …». Trang khác số cột thì không mượn.
 - Mã căn ghép từ ba cột Toà · Tầng · Căn khi tệp không có cột mã căn: chỉ nhận khi đúng một dạng mã của danh mục chung
-  đọc lại được cả ba phần trên mười dòng đầu; không thì hỏi người chọn cột mã căn.
-- Quá 20 trường riêng (ADR-0018): cột vượt trần giữ chữ gốc ở mọi dòng (`kept`, lý do `field-overflow`).
+  đọc lại được cả ba phần trên mười dòng đầu; không thì hỏi người chọn cột mã căn. Lần nạp có mẫu nhập nhớ
+  sẵn thì câu trả lời không đưa cột khác vào thay cột mã căn đã nhớ mà tệp có và đọc ra được mã, để «01» của tầng 14 không vào căn «01»
+  của tầng 12 (`codeAgainstMemory`, `src/modules/imports/held-columns.ts`).
+- Cột không vào trường chuẩn nào thì chờ, chưa thành trường riêng (hàng `nap-tep-cot-la-cho-bam-giu`,
+  `src/modules/imports/held-columns.ts`): người nạp bấm giữ hay bỏ từng cột hoặc cả nhóm, còn cột chờ thì cửa mở lần nhập
+  từ chối. Cột trông như của người (theo tên hoặc theo ô) được hỏi riêng, trừ cột sẽ vào trường sàn đã có: ở đó chỉ số máy hay email mới làm nó hỏi riêng. Cột trùng tên trường sàn đã có vào thẳng trường
+  ấy, trừ khi trong ô có số máy hay email mà tên trường không nói tới. Lần nhập mở ở mã cũ, chưa có dấu bấm giữ
+  (`pressed`), thì gói sau bị trả 409 như bảng đã đổi.
+- Quá 20 trường riêng (ADR-0018): cột vượt trần cũng chờ; màn nói còn chỗ cho mấy trường và phải bỏ ít nhất mấy cột. Lần
+  nhập trước hàng này giữ chữ gốc của cột vượt trần ở `kept`, lý do `field-overflow`; lý do ấy nay chỉ còn ở bản ghi cũ.
+- Mọi chữ của ô ghi vào trường riêng, ghi chú hay `kept` đi qua một cửa, `cellOut` (`src/modules/imports/cell-out.ts`).
 - Cửa nhập từ chối (422 `owner-column`) mọi lời gửi đưa cột chủ nhà vào bất kỳ trường nào, chuẩn hay riêng.
 - Giá viết số trần (hàng NT-C): trên nửa số ô của cột giá là số từ 1 tới 100 thì các số ấy đọc là tỷ; số trần khác dưới
   một triệu thì hỏi người. Máy xét trên cả tệp và ghim vào cột lúc mở, nên lô sau đọc giống lô đầu
@@ -141,6 +150,32 @@ nhiêu căn, sàn học được gì từ lựa chọn của người, ô nào g
   chứa chữ của số máy («Officetel», «Stella», «USDT», «HSĐT»), trừ khi tên cột có chữ chỉ chủ ở bất cứ đâu hoặc có chữ chỉ
   người khác đứng sát từ ấy (`src/modules/imports/targets.ts`); và 52 tên cột thường viết đúng dấu dưới một ô gộp, có
   hay không kèm đơn vị đo («Montela · Giá bán (tỷ)», `src/modules/imports/standard-columns.ts`).
+  Luật này chỉ đọc tên cột, không đọc ô, nên không nhận ra hết cột về chủ nhà: «Người bán», «Email chủ», «CCCD chủ» hay
+  «Chủ Trung» không bị nó chặn. Các cột ấy chờ người theo `unknown-column-waits`, và vào sàn khi người nạp bấm giữ.
+- `unknown-column-waits` (hàng nap-tep-cot-la-cho-bam-giu): không trường riêng nào sinh ra từ tệp khi chưa có người bấm giữ.
+  Ô có số máy thì nhận bằng `personalIn` (`src/modules/imports/personal-cell.ts`), kể cả số chỉ có thể là số máy; vì vậy cột
+  trùng tên một trường chữ mà ô ghi giá trần như `8500000000` cũng bị hỏi.
+- `remembered-code-column-stays`: tệp có cột mã căn mà mẫu nhập đã nhớ, và cột ấy đọc ra được mã, thì câu trả lời của người
+  nạp không đưa cột khác vào thay; cột được chọn chờ, dù mã của nó ghi đủ hay thiếu (`codeAgainstMemory`,
+  `src/modules/imports/held-columns.ts`). Tệp không có cột đã nhớ thì nhận cột người nạp chọn, trừ cột mà mẫu nhập đã nhớ là
+  trường khác hay đã bỏ. Còn hai lối đi vòng: cột đã nhớ chỉ ghi số căn trong tầng («Trục», «Căn») mà không ghép được với
+  Tòa, Tầng của tệp thì máy nhận cột người nạp chọn, kể cả mã trần; và khi người nạp bỏ cột đã nhớ thì máy ghép mã từ ba
+  cột Tòa, Tầng, Căn.
+- `person-cells-are-no-choices`: cột có ô mang dữ liệu người thì thành trường chữ, không có danh sách lựa chọn, dù các ô
+  khác là số hay ngày. Cột đọc ra là có/không thì vẫn là có/không, kể cả cột toàn «Cô Mẫu» vì «Cô» đọc thành «có»: ô của
+  người trong đó bị hỏi và không ghi vào tin. Một phép xét quyết cả hai việc, cột có bị hỏi riêng không và giữ thành kiểu gì:
+  máy nghi vì chữ trong ô thì cột thành trường chữ, kể cả khi nghi nhầm, và không đổi lại được; máy không nghi thì cột giữ
+  kiểu mà các giá trị nói lên. Số tiền có đơn vị, có dấu ngăn hay tròn nghìn, số lẻ và ngày giờ không bị coi là dãy số của
+  người, trừ khi có hình số máy, hay là số từ chín chữ số ngăn bằng chấm hoặc phẩy mà không tròn trăm và không có chữ «đ»; cột toàn số lẻ chỉ bị nghi khi mọi ô đều có hình số máy. Cột số có ô như `012` hoặc dài hơn mười lăm chữ số cũng là trường chữ, để không mất chữ số, trừ số lẻ mà máy đọc rồi viết
+  lại y nguyên, như kết quả phép chia của Excel. Máy chỉ xét chữ trong ô: tên
+  trơ («Lan», «Mẫu») không phân biệt được với từ khác, nên vẫn có thể thành lựa chọn khi người nạp giữ cột.
+- `learn-on-success`, phần mẫu nhập: câu trả lời mới của người nạp cho cùng các tên cột thay mẫu cũ của cả sàn, chỉ khi lần
+  nạp ghi xong; hoàn tác thì mẫu trước đó trở lại (`src/modules/company-config/import-learn.ts`). Cột chưa ai
+  trả lời, vì trống hay vì câu hỏi còn để mở, được ghi riêng (`auto`): tệp sau đọc lại cột ấy từ đầu, các câu khác vẫn nhớ. Cột không
+  có tên không bao giờ được nhớ: lần nào cũng đọc và hỏi lại. Tệp rộng hơn 200 cột, mức một mẫu chứa được, hay có hàng tên cột quá dài để làm khoá của mẫu, ghi như thường và
+  không để lại mẫu.
+- `only-a-row-number-drops-itself`: máy chỉ tự bỏ cột số tăng đều khi cột không tên hoặc tên nói là số thứ tự. Dưới tên do
+  máy đặt («Column1», «Cột 1») thì cột chờ, không bị đoán là giá hay diện tích theo độ lớn của số.
 - Tên cột gửi đi qua luật che tên; riêng một từ thường của tiêu đề đứng sau kính ngữ thì giữ nguyên chữ, như «Ghi chú /
   Note» (`HEADER_PLAIN_WORDS` trong `src/modules/imports/known-words.ts`). Ngoại lệ chỉ ở tên cột, không bao giờ ở ô:
   `redactCell` che như trước (Hỏi-3 của hàng NT-K2).
@@ -217,5 +252,7 @@ qua cửa server của `src/modules/listings/`; phần học qua `src/modules/co
 - 2026-12-26 — Hàng `gia-chua-ro-don-vi` (`_acceptance/gia-chua-ro-don-vi/`): ô có cả dấu chấm lẫn dấu phẩy luôn được hỏi; số
   viết một nhóm ba chữ số sau dấu phẩy mà chưa ai nói đơn vị thì hỏi như viết chấm; các số nhỏ của một cột giá hỏi một câu
   chung, trả lời một lần cho cả cột.
+- 2026-12-31 — Hàng `nap-tep-cot-la-cho-bam-giu` (`_acceptance/nap-tep-cot-la-cho-bam-giu/`): cột lạ chờ người bấm giữ hay
+  bỏ, thay cho tự thành trường riêng; cột có tên mà số tăng đều thôi tự bỏ, trừ tên nói là số thứ tự.
 - 2026-12-31 — Hàng NT-Y (`_acceptance/nap-tep-khoa-khi-dang-ghi/`): khoá đường đổi bước lúc ghi và hoàn tác, nói vì sao, và cú bấm
   thứ hai không ghi hay gỡ gì; trước đó câu trả lời của tệp cũ về muộn đè lên tệp mới chọn.

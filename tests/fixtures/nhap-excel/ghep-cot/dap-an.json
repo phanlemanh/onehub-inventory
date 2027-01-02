@@ -1,5 +1,5 @@
 {
-  "_doc": "Row NT-B answer key, written by hand from the design and the approved contract, not from the machine. Target keys: a standard target, new:<kind> (a new custom field of that kind), compose:<tower|floor|stack> (a part of the composed unit code), owner, sequence, overflow (text kept past the 20 custom fields), skip. allowedQuestions: columns that may be a question without counting as the machine deciding wrong. yellowRows and folded: what the column step shows the first time (E8 compares the pictures with them).",
+  "_doc": "Row NT-B answer key, written by hand from the design and the approved contract, not from the machine. Target keys: a standard target, new:<kind> (a new custom field of that kind), compose:<tower|floor|stack> (a part of the composed unit code), owner, sequence, skip (dropped by the person: past the 20 custom fields a company holds nothing is kept, row nap-tep-cot-la-cho-bam-giu). allowedQuestions: columns that may be a question without counting as the machine deciding wrong. yellowRows and folded: what the column step shows the first time (E8 compares the pictures with them).",
   "dang-that.xlsx": {
     "template": null,
     "columns": {
@@ -128,10 +128,10 @@
       "19": "new:text",
       "20": "new:text",
       "21": "new:text",
-      "22": "overflow",
-      "23": "overflow",
-      "24": "overflow",
-      "25": "overflow"
+      "22": "skip",
+      "23": "skip",
+      "24": "skip",
+      "25": "skip"
     },
     "allowedQuestions": [],
     "maxQuestions": 0
