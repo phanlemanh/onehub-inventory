@@ -429,6 +429,8 @@ export function SecondColumnNav({
       // comes alive opens the same place as one after it.
       href={linkHref(link, pathname, search)}
       aria-current={link === activeLink ? "true" : undefined}
+      // The address may keep the open record, but the list is drawn anew: words typed there are asked about first.
+      data-opens-afresh=""
       title={link.trailing ? link.title : undefined}
       onClick={(event) => {
         // A modified or non-primary click opens the entry elsewhere (new tab, window): this screen stays as it is.
