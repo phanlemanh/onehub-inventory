@@ -66,12 +66,17 @@ evals:
   - id: E7
     criterion: AC-4
     executor: ui-check
-    chay_rieng: true
-    ref: tests/e2e-db/nap-tep-gia-kbp-giu-nghia-phi.spec.ts
-    cmd: KBP_ANH=1 bash _acceptance/nap-tep-gia-kbp-giu-nghia-phi/rang/chay.sh E7
+    layer: ui-observed
+    ref: config:executors.design.ui_check
+    steps:
+      - "The pictures come from one run of `KBP_ANH=1 bash _acceptance/nap-tep-gia-kbp-giu-nghia-phi/rang/chay.sh E7` on the product code of the graded commit, by a person signed in through the real sign-in screen."
+      - "They stand in evidence/ of this tree: read them there. Make no tree and no copy to take them again: no git worktree, no clone, no copy of the repository or of node_modules. A picture that is missing, cannot be read or does not fit this code is said in the verdict."
+      - "Open evidence/E7-ghep-cot-1024-light.png, evidence/E7-ghep-cot-1024-dark.png, evidence/E7-ghep-cot-1440-light.png and evidence/E7-ghep-cot-1440-dark.png: the step «Ghép cột» of a file with «Mã căn» and «Giá KBP», nothing pressed."
+      - "Open evidence/E7-bang-hang-1024-light.png, evidence/E7-bang-hang-1024-dark.png, evidence/E7-bang-hang-1440-light.png and evidence/E7-bang-hang-1440-dark.png: the board after that file went in; at 1024 it is scrolled to the two price columns."
+    cmd: config:executors.design.ui_check
     paths: ["src/modules/imports/**", "tests/e2e-db/nap-tep-gia-kbp-giu-nghia-phi.spec.ts"]
     expected: "Ảnh bước Ghép cột và Bảng hàng ở 1024 và 1440, sáng và tối: ô của «Giá KBP» để trống, câu cạnh ô đọc được trọn; cột giá tên «Giá chào», cột «Về tay» có số."
-    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+    evidence_required: [run_id, verifier, verified_at, screenshot, observed]
   - id: E8
     criterion: AC-3
     executor: test

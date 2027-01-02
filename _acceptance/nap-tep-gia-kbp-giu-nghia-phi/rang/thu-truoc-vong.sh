@@ -26,6 +26,7 @@ nhom() {
   local e cmd from ma
   for e in "$@"; do
     cmd="$(awk -v id="$e" '$1 == "-" && $2 == "id:" { on = ($3 == id) } on && $1 == "cmd:" { sub(/^ *cmd: /, ""); print; exit }' "$R/../evals.yaml")"
+    case "$cmd" in config:*) cmd="KBP_ANH=1 bash $R/chay.sh $e" ;; esac # the pictures an eye reads
     from=$SECONDS
     env -u DB_LANE -u DB_PORT bash -c "${cmd:?no command for $e}" >"$NHAT/$e.log" 2>&1; ma=$?
     echo "$e=$ma ($((SECONDS - from)) s)" | tee "$NHAT/$e.ma"
