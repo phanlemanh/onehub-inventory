@@ -69,7 +69,6 @@ evals:
     chay_rieng: true
     ref: tests/e2e-db/nap-tep-gia-kbp-giu-nghia-phi.spec.ts
     cmd: KBP_ANH=1 bash _acceptance/nap-tep-gia-kbp-giu-nghia-phi/rang/chay.sh E7
-    long_running: 20
     paths: ["src/modules/imports/**", "tests/e2e-db/nap-tep-gia-kbp-giu-nghia-phi.spec.ts"]
     expected: "Ảnh bước Ghép cột và Bảng hàng ở 1024 và 1440, sáng và tối: ô của «Giá KBP» để trống, câu cạnh ô đọc được trọn; cột giá tên «Giá chào», cột «Về tay» có số."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
