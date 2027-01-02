@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [api, ui]
 screens: [nhap-tep]
-status: verified
+status: signed-off
 design_doc: _acceptance/nap-tep-cot-la-cho-bam-giu/design.md
 approved_by: phanlemanh@gmail.com
 approved_at: 2026-12-31T10:10:43Z
@@ -126,3 +126,4 @@ Không đổi quyền hay đường vào của vai nào, không màn mới.
   - Ngoài-10: phép kiểm «cột vượt giới hạn không để lại chữ trong lịch sử nạp» cũng vậy.
   - Ngoài-11: lời nói điện thoại không hiện nội dung tệp chưa thật sự được kiểm.
   - Ngoài-12: mô tả phép kiểm ghi 128 lần bấm; số đo được là 126.
+  - Ngoài-13: số máy viết theo ba nhóm ở phần «Known limits» thì máy không hỏi riêng; chưa sàn nào nạp tệp thật trước khi NT-C4 lên bản thật.
