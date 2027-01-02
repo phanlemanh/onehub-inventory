@@ -1,0 +1,24 @@
+{
+  "id": "plug-content",
+  "kind": "question",
+  "group": "plugs",
+  "question": "Which plug works the content socket in this repository?",
+  "recommendation": "ux-copy: A skill that writes and reviews the words of an interface.",
+  "basis": "decision d0188, and the owner's word \"tôi muốn đưa /design:ux-copy vào kiểm tra khi các màn\" on 2026-12-07",
+  "hard_to_undo": false,
+  "where": "the content socket; references/plugs/ux-copy.json of the plugin",
+  "if_refused": "the content socket stays empty",
+  "item": "decision:plug-content",
+  "asked_on": "2026-12-12",
+  "candidates": [
+    {
+      "name": "ux-copy",
+      "about": "A skill that writes and reviews the words of an interface."
+    },
+    {
+      "name": "none",
+      "about": "The socket stays empty, as today."
+    }
+  ],
+  "filed": "0c7ec82da9af85ff"
+}
