@@ -1,0 +1,45 @@
+schema_version: 1
+feature_slug: khoi-phuc-thu-khong-do-oan
+# Own commands: bash _acceptance/khoi-phuc-thu-khong-do-oan/rang/chay.sh <E1|E2|E3|E4>. E1 to E3 run their tests as they are, ask for
+# their number, then break a copy of the commands and ask for the pinned message (rang/pha-bai.mjs). Made-up data only: E1 starts a
+# Postgres of its own (tests/db/rieng-cum.ts) and takes no lane's port; E4 picks its own lane.
+evals:
+  - id: E1
+    criterion: AC-1
+    covers: [AC-1, AC-2, AC-3, AC-4, AC-5, AC-6]
+    executor: script
+    layer: backend-effect
+    chay_rieng: true
+    cmd: bash _acceptance/khoi-phuc-thu-khong-do-oan/rang/chay.sh E1
+    long_running: 30
+    paths: [db/scripts/sao-luu.sh, db/scripts/khoi-phuc-thu.sh, db/scripts/cach-ly-dich.sh, db/scripts/dia-chi-kin.sh, tests/db/khoi-phuc-thu-khong-do-oan.db.test.ts, tests/db/rieng-cum.ts]
+    expected: "exit 0; Postgres riêng đòi mật khẩu, vai chủ không phải siêu vai. 8 ca khi chưa phá, rồi bảy phép phá: không bỏ lược đồ public trống, bỏ nó cả khi tệp không mang, bỏ kèm mọi thứ trong đó, không cho mượn quyền tạo, không thu lại, thiếu bảng mà không nói, đưa trọn địa chỉ lên dòng lệnh; mỗi phép đỏ đúng câu ghim"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2
+    criterion: AC-7
+    covers: [AC-6, AC-7, AC-8]
+    executor: script
+    cmd: bash _acceptance/khoi-phuc-thu-khong-do-oan/rang/chay.sh E2
+    paths: [db/scripts/dia-chi-kin.sh, db/scripts/sao-luu.sh, db/scripts/khoi-phuc-thu.sh, db/scripts/cach-ly-dich.sh, tests/dia-chi-kin.test.ts, docs/van-hanh/khoi-phuc.md]
+    expected: "exit 0; 41 ca khi chưa phá, bốn phép phá. Không xét địa chỉ trước khi gọi công cụ thì đỏ ở «an address nobody can split reached a tool»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3
+    criterion: AC-8
+    executor: script
+    cmd: bash _acceptance/khoi-phuc-thu-khong-do-oan/rang/chay.sh E3
+    paths: [db/scripts/khoi-phuc-thu.sh, docs/van-hanh/khoi-phuc.md, tests/van-hanh.test.ts]
+    expected: "exit 0; 34 ca của sổ vận hành; bỏ một dòng dừng khỏi sổ thì hai ca đỏ, mỗi ca đếm đúng một dòng thiếu"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E4
+    criterion: AC-9
+    executor: script
+    layer: backend-effect
+    chay_rieng: true
+    cmd: bash _acceptance/khoi-phuc-thu-khong-do-oan/rang/chay.sh E4
+    long_running: 30
+    paths: [db/scripts/sao-luu.sh, db/scripts/khoi-phuc-thu.sh, db/scripts/cach-ly-dich.sh, db/scripts/dia-chi-kin.sh, tests/db/sao-luu.db.test.ts, tests/db/chu-khong-sieu-cap.db.test.ts, tests/db/cach-ly-dich.db.test.ts]
+    expected: "exit 0; ba bài sẵn có của ba lệnh xanh, không sửa bài nào"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
