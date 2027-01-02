@@ -201,6 +201,9 @@ khai một dòng kèm lý do; chỗ lệch chưa sửa là một dòng nợ mang
 - **Hộp xác nhận chờ 0,6 giây:** nút làm việc không lấy lại được, kể cả ở hộp xác nhận chung của `useChange`, chỉ nhận cú bấm
   sau khi hộp đã hiện 0,6 giây; «Thôi» nhận ngay, hộp nhập thường nhận «Lưu» ngay. Dựng ở
   `src/components/candidate/own-press.ts`.
+- **Hộp «Đã bán», «Đã cho thuê» tránh chỗ vừa chạm:** mở bằng chạm hay chuột thì nút «Đổi trạng thái» không đứng dưới chỗ vừa chạm;
+  hộp dời xuống trước, hết chỗ mới dời lên, luôn trọn trong màn. Mở bằng phím thì ở giữa màn. Dựng ở
+  `src/components/candidate/away-from-press.ts`.
 - **Hộp mới phải khai:** mỗi `FormDialog` khai `box`: giữ chữ khi lưu hỏng (`typed`), nhận câu trả lời (`answer`), hoặc miễn kèm
   lý do. Quên khai thì `tests/hop-hoi/canh.test.ts` đỏ, gọi tên tệp.
 - **Chỗ của lời báo có nút «Mở lại»:** trên thanh dưới và chân hồ sơ, tối đa hai cái, dấu × chạm được 44 × 44; hộp mở thì ẩn,

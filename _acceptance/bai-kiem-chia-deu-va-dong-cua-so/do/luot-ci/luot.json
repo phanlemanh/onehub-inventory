@@ -1,0 +1,104 @@
+{
+ "lan_chay": 53186578992,
+ "lan_thu": 1,
+ "nhanh": "dfbe786d788507ad2b09d4269486f01556f5fcfd",
+ "main": "49c68b745d997f8566076c743d65694407f124f1",
+ "phan": [
+  {
+   "ten": "bai-db-1",
+   "viec": 164720061019,
+   "ket_luan": "success",
+   "giay": 5661
+  },
+  {
+   "ten": "bai-db-3",
+   "viec": 164720061033,
+   "ket_luan": "success",
+   "giay": 5006
+  },
+  {
+   "ten": "bai-db-4",
+   "viec": 164720061040,
+   "ket_luan": "success",
+   "giay": 5421
+  },
+  {
+   "ten": "cach-ly-bai-db",
+   "viec": 164720061054,
+   "ket_luan": "success",
+   "giay": 4164
+  },
+  {
+   "ten": "co-phien-1024-1",
+   "viec": 164720060969,
+   "ket_luan": "success",
+   "giay": 1454
+  },
+  {
+   "ten": "co-phien-1024-2",
+   "viec": 164720061026,
+   "ket_luan": "success",
+   "giay": 1454
+  },
+  {
+   "ten": "co-phien-1440-1",
+   "viec": 164720061010,
+   "ket_luan": "success",
+   "giay": 3838
+  },
+  {
+   "ten": "co-phien-1440-2",
+   "viec": 164720060956,
+   "ket_luan": "success",
+   "giay": 4513
+  },
+  {
+   "ten": "co-phien-1440-3",
+   "viec": 164720060952,
+   "ket_luan": "success",
+   "giay": 4219
+  },
+  {
+   "ten": "co-phien-1440-4",
+   "viec": 164720061044,
+   "ket_luan": "success",
+   "giay": 3380
+  },
+  {
+   "ten": "co-phien-1440-5",
+   "viec": 164720061032,
+   "ket_luan": "success",
+   "giay": 3682
+  },
+  {
+   "ten": "co-phien-360-1",
+   "viec": 164720061009,
+   "ket_luan": "success",
+   "giay": 2568
+  },
+  {
+   "ten": "co-phien-360-2",
+   "viec": 164720060957,
+   "ket_luan": "success",
+   "giay": 1542
+  },
+  {
+   "ten": "co-phien-414-1",
+   "viec": 164720061120,
+   "ket_luan": "success",
+   "giay": 1301
+  },
+  {
+   "ten": "co-phien-414-2",
+   "viec": 164720060955,
+   "ket_luan": "success",
+   "giay": 701
+  },
+  {
+   "ten": "khong-phien",
+   "viec": 164720060995,
+   "ket_luan": "success",
+   "giay": 1957
+  }
+ ]
+}
