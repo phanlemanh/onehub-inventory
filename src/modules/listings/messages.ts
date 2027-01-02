@@ -12,6 +12,10 @@ export function recordPath(id: string): string {
 export const photoPath = (listingId: string, photoId: string): string =>
   `${recordPath(listingId)}&${QUERY_WORD.photo}=${encodeURIComponent(photoId)}`;
 
+/** Inventory with the send drawer open on the buyer and the units of a message (row ZL-8). It names the message, none of its words. */
+export const composePath = (entryId: string): string =>
+  `/inventory?${QUERY_WORD.compose}=${encodeURIComponent(entryId)}`;
+
 /** The same address, absolute so it can be pasted. */
 export function recordLink(id: string, origin: string): string {
   return new URL(recordPath(id), origin).toString();

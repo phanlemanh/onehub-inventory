@@ -3567,6 +3567,28 @@
       "ghi_chu": "Đứng sau BH-5 vì hai hàng cùng sửa data-region.tsx và display-menu.tsx (giám sát đợt macbook xếp ngày 19/12, G-1912-71). Sau ra mắt, hàng đầu tiên; không gắn mốc (chủ kho duyệt ở Cổng Phạm vi ngày 19/12, nhận khuyến nghị của Hỏi-1). Kéo giãn cột: sổ đợt ngày 19/12 ghi lời chủ kho «Mọi bảng, cùng BH-7» — BH-5 dựng khung chung và bật Bảng hàng, hàng này bật bảy bảng còn lại."
     },
     {
+      "ma": "BH-8",
+      "cau_giao": "Đầu chủ mở hồ sơ một căn trên điện thoại thì luôn biết đang ở căn nào, kể cả khi mã dài và khi bấm Trước, Sau",
+      "vai": "Đầu chủ",
+      "tieu_chi": 5,
+      "vi_sao": "Ở 360 và 414, đầu hồ sơ một dòng cắt mã dài («MauTh…») và phần đang thấy của màn không ghi đủ mã ở chỗ nào khác; ở 1024 và 1440 mã hiện trọn. Lộ ra ở hàng DT-9, vì mã của căn không có dãy dài hơn mã dãy-số. Ngày 23/12, được hỏi «DT-9: anh chọn chấm ngay rồi hiện đủ mã ở hàng riêng, hay sửa trước rồi mới chấm?», chủ kho trả lời: «Chấm ngay»",
+      "hang": "T2",
+      "dung_tren": [
+        "DT-9"
+      ],
+      "slug": "du-ma-trong-ho-so-dien-thoai",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: ở 360 và 414 đọc được đủ mã căn ngay khi mở hồ sơ và sau mỗi lần bấm Trước, Sau; đầu hồ sơ vẫn một dòng, trừ khi chủ kho đổi luật ở Cổng Phạm vi; mã ngắn và khổ 1024, 1440 không đổi; Cổng Phạm vi trình bằng hình, mỗi lối một ảnh trên màn thật",
+      "nhom": "bang-hang",
+      "dot": "bo-cuc-bang-hang",
+      "vung": [
+        "src/modules/listings/ui/**",
+        "src/components/candidate/**",
+        "design/behaviors.md",
+        "tests/**"
+      ],
+      "ghi_chu": "Hai luật chi phối ở design/behaviors.md: đầu hồ sơ một dòng ở mọi khổ (chủ kho 27/11, «Chốt một dòng») và «Mỗi điều nói một lần: đầu hồ sơ có mã căn»; hiện thêm mã ở thân thì luật sau có thể cần một ngoại lệ, hỏi chủ kho ở Cổng Phạm vi. Dòng dự án, loại hình của thân hồ sơ (record-place) bị bốn tệp bài ghim: tests/ho-so-du-thong-tin.test.tsx, tests/tin-rao-giu-gia-tri-rieng.test.tsx, tests/e2e/ho-so-can.spec.ts, tests/e2e-db/them-can.spec.ts. Cùng vùng src/modules/listings với các hàng BH và DT nên chạy lần lượt, không song song. Mốc 27/12, không thuộc mốc 25/12. Dưới mục tiêu 8–10 tiêu chí vì chưa có hàng Bảng hàng nào cùng nghĩa để gộp: BHH2 chia thẻ loại hình, 3i thêm cột"
+    },
+    {
       "ma": "DT-1",
       "cau_giao": "Đầu chủ đưa căn mình giữ lên «Đang bán» và thấy nút «Ghi cuộc gọi» ngay ở chân hồ sơ, không phải tải lại trang",
       "vai": "Đầu chủ",
@@ -3746,7 +3768,7 @@
         "src/modules/listings/**",
         "src/modules/catalog/**"
       ],
-      "ghi_chu": "Thay bề mặt mà hàng 12 và 12b dựng: đổi lời các hồ sơ them-can và them-can-tren-luoi, soát khi mở hàng. Hỏi một lần cho cả mẻ dán (TC7) tách sang hàng DT-13: chủ kho ở Cổng Phạm vi 22/12, «Hỏi-3: tách hàng riêng». Giáp BH-2: ô tìm ở thanh trên và ô lọc Căn nhận mã đầy đủ là việc của BH-2. Tìm bằng địa chỉ không thuộc hàng này (mục chờ DTH1). Hỏi ở Cổng 1: bố cục màn, trình bằng ảnh từng lối trên màn thật. Cùng vùng src/modules/listings với bốn hàng BH-1, BH-2, BH-4, BH-5, hàng 18d và các hàng DT khác nên chạy lần lượt, không song song. Mốc «Ra mắt» 21/12, cụm Mac Studio và Mac mini: chủ kho 18/12 chọn «Ép cả 13 vào 21/12» khi giám sát đề xuất chỉ đưa BH-1, BH-2 và DT-1 vào mốc này. Vùng tệp hẹp của hai cụm ở luật 28 của docs/plan/dot-macbook/LUAT-rieng.md. Rời mốc «Ra mắt» 21/12 cùng DT-5 vì đứng trên DT-5: chủ kho duyệt 19/12, lối a của Hỏi-1 ở _acceptance/du-an-cho-khop, thay lựa chọn 18/12 cho hàng này"
+      "ghi_chu": "Thay bề mặt mà hàng 12 và 12b dựng: đổi lời các hồ sơ them-can và them-can-tren-luoi, soát khi mở hàng. Hỏi một lần cho cả mẻ dán (TC7) tách sang hàng DT-13: chủ kho ở Cổng Phạm vi 22/12, «Hỏi-3: tách hàng riêng». Giáp BH-2: ô tìm ở thanh trên và ô lọc Căn nhận mã đầy đủ là việc của BH-2. Tìm bằng địa chỉ không thuộc hàng này (hàng DT-12). Hỏi ở Cổng 1: bố cục màn, trình bằng ảnh từng lối trên màn thật. Cùng vùng src/modules/listings với bốn hàng BH-1, BH-2, BH-4, BH-5, hàng 18d và các hàng DT khác nên chạy lần lượt, không song song. Mốc «Ra mắt» 21/12, cụm Mac Studio và Mac mini: chủ kho 18/12 chọn «Ép cả 13 vào 21/12» khi giám sát đề xuất chỉ đưa BH-1, BH-2 và DT-1 vào mốc này. Vùng tệp hẹp của hai cụm ở luật 28 của docs/plan/dot-macbook/LUAT-rieng.md. Rời mốc «Ra mắt» 21/12 cùng DT-5 vì đứng trên DT-5: chủ kho duyệt 19/12, lối a của Hỏi-1 ở _acceptance/du-an-cho-khop, thay lựa chọn 18/12 cho hàng này"
     },
     {
       "ma": "DT-7",
@@ -3797,7 +3819,7 @@
         "db/migrations/**",
         "tests/db/**"
       ],
-      "ghi_chu": "Cần migration. Danh mục thấp tầng do NT-G nạp chưa có đất và đường, nên danh mục phải nạp bổ sung sau; hàng này chạy được khi danh mục còn trống các trường ấy. Không gồm tên đường và cột Đường (mục chờ BHH1), đất nền (DTH2, DTH3). Cùng vùng src/modules/listings với bốn hàng BH-1, BH-2, BH-4, BH-5, hàng 18d và các hàng DT khác nên chạy lần lượt, không song song. Mốc «Ra mắt» 21/12, cụm Mac Studio và Mac mini: chủ kho 18/12 chọn «Ép cả 13 vào 21/12» khi giám sát đề xuất chỉ đưa BH-1, BH-2 và DT-1 vào mốc này. Vùng tệp hẹp của hai cụm ở luật 28 của docs/plan/dot-macbook/LUAT-rieng.md"
+      "ghi_chu": "Cần migration. Danh mục thấp tầng do NT-G nạp chưa có đất và đường, nên danh mục phải nạp bổ sung sau; hàng này chạy được khi danh mục còn trống các trường ấy. Không gồm tên đường và cột Đường (mục chờ BHH1), đất nền (hàng DT-12, mục chờ DTH3). Cùng vùng src/modules/listings với bốn hàng BH-1, BH-2, BH-4, BH-5, hàng 18d và các hàng DT khác nên chạy lần lượt, không song song. Mốc «Ra mắt» 21/12, cụm Mac Studio và Mac mini: chủ kho 18/12 chọn «Ép cả 13 vào 21/12» khi giám sát đề xuất chỉ đưa BH-1, BH-2 và DT-1 vào mốc này. Vùng tệp hẹp của hai cụm ở luật 28 của docs/plan/dot-macbook/LUAT-rieng.md"
     },
     {
       "ma": "DT-9",
@@ -3869,6 +3891,141 @@
         "tests/db/**"
       ],
       "ghi_chu": "Chưa gắn mốc nào, sau ra mắt; ô Cổng Đáng để trống cho chủ kho. Chỉ nhận hai vế DA3, DA4 khi chủ kho nhận lối khuyên ở Hỏi-3 của DT-5. Cần từ VNRE: (1) cửa trả danh sách dự án, có phân trang và tìm theo tên; (2) mã dự án không đổi, tên chính, các tên gọi khác, tỉnh hay khu vực; (3) ngày cập nhật, và dự án bị gộp thì chỉ sang mã mới; (4) lời cho phép lưu danh sách trong sản phẩm và hiện tên dự án cho khách. Tài liệu VNRE bản 0.2.0, đọc 19/12, mới có mã số của dự án, chưa có cửa trả danh sách hay tìm dự án. Khoá VNRE do chủ kho tạo và giữ. Giới hạn DT-5 để lại, xét ở Cổng 1 của hàng này: mã căn mà danh mục đã có ở một dự án khác thì chưa thêm tay được vào dự án sàn tự tạo"
+    },
+    {
+      "ma": "DT-12",
+      "cau_giao": "Đầu chủ thêm, tìm và nhóm nhà đất ngoài dự án bằng địa chỉ (phường, đường hoặc ngõ, số nhà hay thửa đất), và được báo khi sàn đã có căn ấy",
+      "vai": "Đầu chủ",
+      "tieu_chi": 12,
+      "vi_sao": "Chủ kho nêu ngày 22/12 tại phiên DT-9: căn thấp tầng không có dãy giống phần lớn nhà phố ngoài thị trường, dãy là cách đặt của quy hoạch dự án, nên cần giải pháp phủ các trường hợp thay vì bắt căn trực thuộc dự án. Được hỏi có duyệt kế hoạch DT-9 và mở hàng «Nhà ngoài dự án» sau DT-9 và DT-6 không, chủ kho trả lời: «Duyệt theo khuyến nghị». Gộp hai mục chờ DTH1 (tìm bằng địa chỉ) và DTH2 (nhà lẻ ngoài dự án) của issue #327 mục 5. Từ 23/12 hàng này đứng thêm trên DTH5 (tỉnh, phường), vì địa chỉ cần phường mà chưa hàng nào làm ra phường; DT-12 giữ đường, số nhà, thửa và nhà ngoài dự án (đề xuất, wiki/decisions/0097-luat-xep-cap-du-an.md)",
+      "hang": "T3",
+      "dung_tren": [
+        "DT-9",
+        "DT-6",
+        "DTH5",
+        "DTH6"
+      ],
+      "slug": "nha-ngoai-du-an",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: thêm được nhà mặt phố, nhà trong ngõ và đất nền không thuộc dự án nào bằng địa chỉ, không phải bịa ra dự án hay dãy; tìm bằng địa chỉ ra đúng căn, cả căn trong dự án; máy suy địa chỉ từ dự án và dãy, người chỉ gõ số nhà; tệp nạp hiểu cả địa chỉ hai cấp lẫn địa chỉ cũ còn quận, huyện; thêm trùng nhà trong cùng sàn thì được báo trước khi lưu; nhà ngoài dự án là dữ liệu riêng của từng sàn, sàn khác không thấy và không suy ra được; trang khách chỉ hiện địa chỉ tới mức chủ kho chốt; căn trong dự án không đổi; bộ kiểm cách ly xanh",
+      "nhom": "dua-hang",
+      "dot": "dung-thu-1512",
+      "phu": [
+        "DC1",
+        "DC2",
+        "DC3",
+        "DC4",
+        "NN1",
+        "NN2"
+      ],
+      "vung": [
+        "src/modules/catalog/**",
+        "src/modules/listings/**",
+        "src/modules/imports/**",
+        "src/modules/sharing/**",
+        "db/migrations/**",
+        "tests/**"
+      ],
+      "ghi_chu": "Chưa gắn mốc nào, ngoài mốc 25/12. Địa chỉ là một tên gọi của căn, có thể đổi, nên không làm khoá. Nhà ngoài dự án không vào danh mục dùng chung: đưa vào thì sàn khác có thể biết sàn này đang có căn nào. Hỏi ở Cổng 1: trang khách hiện địa chỉ tới mức nào (issue #327 đề xuất chỉ đường và phường, số nhà chỉ trong sàn). 12 tiêu chí là ước lượng, nằm ở mức trên của cỡ cho phép vì chủ kho duyệt gộp hai mục; Cổng 1 thấy từ 13 trở lên thì tách phần nạp tệp hiểu địa chỉ (DC3) thành hàng riêng. Đứng sau DT-6 vì cùng màn Thêm căn. Đất nền trong dự án vẫn ở mục chờ DTH3. Câu hỏi về mức hiện địa chỉ trên trang khách: luật chủ kho chốt ngày 23/12 (wiki/decisions/0097-luat-xep-cap-du-an.md, ý 6) đã trả lời là khách thấy tới đường và phường, số nhà chỉ dùng trong sàn; Cổng 1 chỉ cần xác nhận. Đứng thêm trên DTH6 (ô Đất), vì hàng này đưa đất nền thật vào. Theo ý 4 của luật ấy, ô Dự án có ba câu trả lời: tên dự án, «Ngoài dự án», «Chưa rõ»"
+    },
+    {
+      "ma": "DTH5",
+      "cau_giao": "Đầu chủ thấy mỗi nhà thuộc tỉnh, phường nào và lọc được Bảng hàng theo tỉnh, phường, còn nhà chưa rõ phường nằm ở một mục riêng",
+      "vai": "Đầu chủ",
+      "tieu_chi": 9,
+      "vi_sao": "Luật phân vùng hành chính và đường, chủ kho chốt ngày 23/12 («Chốt luôn hai luật dự án và phân vùng địa lý»), rồi dặn lúc 09:30 «Đưa bốn luật này vào lộ trình»: wiki/decisions/0097-luat-xep-cap-du-an.md. Hôm nay kho chưa có tỉnh, phường nào ngoài tên phường của dự án mà DT-11 lấy từ VNRE, nên không lọc được theo khu vực. Tách khỏi DT-12 vì căn trong dự án cũng cần lọc theo phường, và gộp vào thì DT-12 từ 12 lên khoảng 16 tiêu chí",
+      "hang": "T3",
+      "dung_tren": [
+        "DT-11"
+      ],
+      "slug": "tinh-phuong-cua-nha",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: danh bạ tỉnh, phường, xã dùng chung với VNRE, nối bằng mã nhà nước, có tên cũ trỏ sang tên mới, lấy lại không sinh trùng; dự án có đúng một phường thì toà, dãy và căn theo đó, toà hay dãy có phường riêng thì căn theo toà; không ra đúng một nơi (dự án nhiều phường, tên phường trùng ở nhiều tỉnh) thì ghi «Chưa rõ phường», máy không đoán; hồ sơ căn hiện tỉnh, phường, và Đầu chủ sửa được cho căn mình giữ; Bảng hàng lọc theo tỉnh rồi phường, «Chưa rõ phường» là một mục chọn được; dự án nhiều phường thì chọn phường chỉ ra căn ở phường ấy, chọn dự án ra mọi căn; bộ lọc và góc nhìn đã lưu giữ mã phường, phường đổi tên thì mở lại vẫn đúng; mã căn và trang khách không đổi; phường sàn tự ghi là dữ liệu riêng của sàn, sàn khác không thấy; bộ kiểm cách ly xanh",
+      "nhom": "dua-hang",
+      "dot": "dung-thu-1512",
+      "vung": [
+        "src/modules/catalog/**",
+        "src/modules/listings/**",
+        "src/app/(app)/inventory/**",
+        "ontology/entities/**",
+        "db/migrations/**"
+      ],
+      "ghi_chu": "Chưa gắn mốc nào, ngoài mốc 25/12 và 27/12. Chủ kho duyệt ở Cổng Đáng lúc 11:05 ngày 23/12, trả lời thẻ trình cả năm hàng của bốn luật: «Làm cả năm». Lời ấy nhận giới hạn trên thẻ: một vòng làm, tối đa ba lượt chấm, chưa đạt thì dừng và trình lại; không gồm mốc, thứ tự trong đợt hay Cổng Phạm vi. Xong trước DT-12. Chỉ cần nửa đầu của DT-11 (dự án VNRE vào danh mục), kể cả khi DT-11 tách làm hai. Kho này không tự dựng danh bạ riêng; lời chủ kho lúc 09:29 ngày 23/12: «Nên dùng chung danh bạ phường xã để khi đồng bộ nhất quán.» Đề xuất, chưa phải lời chủ kho: VNRE giữ bản gốc và trả qua API, kho này giữ bản đồng bộ kèm ngày và mã băm; API chưa có thì lấy đúng tệp VNRE đang giữ làm bản đồng bộ đầu tiên. Nơi đặt và cách nối do Cổng Phạm vi chọn. Đo ngày 23/12: ba tệp danh bạ của VNRE trùng từng byte với Quỹ hàng, 3.321 mã; mã 06325 sai tên ở cả hai nơi. Không phần nào của hàng phải chờ VNRE mới dựng được: danh bạ, ô tỉnh và phường, lọc và sửa tay làm trước. VNRE trả thêm thì máy tự điền được nhiều hơn: (1) tỉnh của dự án (https://github.com/phanlemanh/onehub-invest/pull/843, đang chờ nghiệm thu) thì tên phường nối được mã, vì tên phường không trùng trong cùng một tỉnh; trước đó chỉ nối được tên có đúng một nơi trong cả nước (2.540 trên 3.321); tỉnh ấy là mã ISO nên cần bảng nối sang mã nhà nước, và DT-11 chưa lưu tỉnh nên hàng này tự đọc thêm; (2) danh sách mã phường cho dự án nhiều phường (https://github.com/phanlemanh/onehub-invest/pull/844, mục 7, chưa có trả lời), chưa có thì ghi «Chưa rõ phường»; (3) danh bạ qua API, chưa có thì dùng tệp. Không chạy song song với DTH6, DTH7: cùng sửa hồ sơ căn, bộ lọc Bảng hàng, bảng tin rao và ontology Unit; giữa DTH5 và DTH6, hàng nào đủ nền trước đi trước. Câu giao bỏ vế «nhà ngoài dự án» vì nhà ấy chỉ có từ DT-12. Tên ô phường (đề xuất giữ ward) do Cổng Phạm vi định. Đề xuất gộp thêm hai việc, chưa phải lời chủ kho, Cổng Phạm vi quyết: (a) viết lại câu định nghĩa của dự án, phân khu, toà, căn trong ontology và từ điển theo sáu câu hỏi của 0097, vì luật dự án không có hàng dựng riêng; (b) thống nhất ô ward kiểu chữ mà DT-11 đang thêm vào Subdivision (https://github.com/phanlemanh/onehub-inventory/pull/420) với ô phường mới nối bằng mã nhà nước, để không có hai ô cùng nghĩa. Số tiêu chí ước chưa tính hai việc này. Khách thấy tới đường và phường là việc của DT-12. Mục chờ DTH5 thành hàng, giữ mã. Chín tiêu chí là ước"
+    },
+    {
+      "ma": "DTH6",
+      "cau_giao": "Đầu chủ ghi và lọc được đất nền là Đất đúng nghĩa, không lẫn với đất thương mại hay căn chưa rõ loại hình",
+      "vai": "Đầu chủ",
+      "tieu_chi": 9,
+      "vi_sao": "Luật loại hình nhà, câu 4, chủ kho chốt ngày 23/12 («Chốt»), rồi dặn lúc 09:30 «Đưa bốn luật này vào lộ trình»: wiki/decisions/0098-luat-loai-hinh-nha.md. Hôm nay mọi lô đất ghi là Unimproved Land, mà RESO chỉ dành từ ấy cho đất thương mại chưa xây. Càng để càng đắt: có đất nền thật rồi mới sửa thì phải đổi cả dữ liệu của sàn lẫn khuôn trao đổi với VNRE",
+      "hang": "T3",
+      "dung_tren": [
+        "NT-D",
+        "3i"
+      ],
+      "slug": "dat-dung-nghia",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: ghi Đất ở Thêm căn, hồ sơ và ô trên Bảng hàng thì tin thuộc nhóm Đất của RESO, không kèm tên loại con mượn sai; lọc Đất ra đúng đất, căn chưa rõ loại hình là mục khác; mọi tin, căn danh mục và vùng làm việc đang ghi đất vẫn là đất sau khi nâng, lịch sử vẫn đọc được; góc nhìn đã lưu và đường dẫn đang lọc Đất mở lại vẫn đúng; nạp tệp, từ điển và mẫu nhập của sàn vẫn hiểu chữ đất; bộ trường và mức đủ thông tin của đất không đổi; trang khách và bản chép vẫn hiện «Đất»; hai khuôn trao đổi với VNRE có bản mới, tệp theo bản cũ không làm hỏng dữ liệu; bộ kiểm cách ly xanh",
+      "nhom": "dua-hang",
+      "dot": "dung-thu-1512",
+      "vung": [
+        "src/modules/catalog/**",
+        "src/modules/listings/**",
+        "src/modules/imports/**",
+        "src/modules/company-config/**",
+        "src/modules/sharing/**",
+        "src/app/(app)/inventory/**",
+        "docs/contracts/**",
+        "ontology/**",
+        "db/migrations/**"
+      ],
+      "ghi_chu": "Chưa gắn mốc nào, ngoài mốc 25/12 và 27/12. Chủ kho duyệt ở Cổng Đáng lúc 11:05 ngày 23/12, trả lời thẻ trình cả năm hàng của bốn luật: «Làm cả năm». Lời ấy nhận giới hạn trên thẻ: một vòng làm, tối đa ba lượt chấm, chưa đạt thì dừng và trình lại; không gồm mốc, thứ tự trong đợt hay Cổng Phạm vi. Xong trước DT-12, vì hàng ấy đưa đất nền thật vào, và trước DTH7, vì đất không dùng ô tình trạng xây. Đứng trên 3i vì lọc theo loại hình là cột của 3i, và góc nhìn lưu từ 3i giữ giá trị cũ. Không chạy song song với DTH5 (hồ sơ căn, bộ lọc, bảng tin rao, ontology Unit), BHH2 (bộ lọc loại hình trên Bảng hàng) và NT-Q (loại hình ở nạp tệp). Các chỗ phải đổi cùng lúc: ba bảng (db/migrations/007_danh_muc_nhu_invest.sql, 020_tin_rao_gia_tri_rieng.sql, 066_boi_canh_va_vung_lam_viec.sql của NT-D), bằng migration mới; hai khuôn docs/contracts/catalog-source và docs/contracts/catalog-confirmation, báo VNRE trước; ontology Unit, Listing, CompanyWorkArea và labels.yaml; mã đọc giá trị ấy ở nạp tệp, cài đặt sàn, tin rao và trang khách. Tin rao chưa có ô nhóm nhà hay đất, nên để trống loại con thôi thì không phân biệt được với căn chưa rõ loại hình. Shophouse đang lệch: VNRE tự lệch trong kho của họ, chỗ xếp vào mặt bằng (chủ kho duyệt 18/11), chỗ xếp là nhà (https://github.com/phanlemanh/onehub-invest/pull/844, mục 6 dòng 5; việc sửa bên ấy chưa làm); kho này xếp shophouse có đất riêng vào nhà phố (duyệt 10/12); phải khớp trước khi lấy loại hình từ VNRE. Mục chờ DTH6 thành hàng, giữ mã. Chín tiêu chí là ước"
+    },
+    {
+      "ma": "DTH7",
+      "cau_giao": "Đầu chủ ghi được nhà đã xây xong hay chưa cho cả toà hoặc từng căn, và khách được báo rõ khi nhà chưa hình thành",
+      "vai": "Đầu chủ",
+      "tieu_chi": 9,
+      "vi_sao": "Luật nhà đã hình thành, chưa hình thành, chủ kho chốt ngày 23/12 («Chốt»), rồi dặn lúc 09:30 «Đưa bốn luật này vào lộ trình»: wiki/decisions/0099-luat-nha-da-chua-hinh-thanh.md. Hôm nay không ô nào nói nhà đã xây xong chưa. Thiếu Hiện trạng thì căn không gửi cho khách được, nên căn đang xây phải ghi tạm «Để trống» và lẫn với căn trống thật; trang khách cũng không báo nhà chưa xây xong",
+      "hang": "T3",
+      "dung_tren": [
+        "DTH6"
+      ],
+      "slug": "tinh-trang-xay",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: hồ sơ căn ghi được «Đã hình thành», «Chưa hình thành» hoặc để trống, không biết thì để trống và máy không đoán; ghi một lần cho cả toà hay dãy thì mọi căn của sàn ở đó lấy theo, căn ghi riêng giữ giá trị riêng; nhà chưa hình thành hỏi ngày dự kiến nhận nhà và thôi hỏi Hiện trạng, nên Sẵn sàng bán và mức đủ thông tin không đòi Hiện trạng; đất không có ô này; Bảng hàng lọc được theo tình trạng, căn để trống là một mục riêng; trang khách và bản chép nói rõ nhà chưa hình thành, kèm ngày dự kiến khi có; giấy tờ và người bán không bị suy từ ô này, và ngược lại; không chỗ nào gọi nhà chưa hình thành là «dự án»; tình trạng sàn ghi là dữ liệu riêng của sàn, sàn khác không thấy; bộ kiểm cách ly xanh",
+      "nhom": "dua-hang",
+      "dot": "dung-thu-1512",
+      "vung": [
+        "src/modules/catalog/**",
+        "src/modules/listings/**",
+        "src/modules/sharing/**",
+        "src/app/(app)/inventory/**",
+        "ontology/**",
+        "db/migrations/**"
+      ],
+      "ghi_chu": "Chưa gắn mốc nào, ngoài mốc 25/12 và 27/12. Chủ kho duyệt ở Cổng Đáng lúc 11:05 ngày 23/12, trả lời thẻ trình cả năm hàng của bốn luật: «Làm cả năm». Lời ấy nhận giới hạn trên thẻ: một vòng làm, tối đa ba lượt chấm, chưa đạt thì dừng và trình lại; không gồm mốc, thứ tự trong đợt hay Cổng Phạm vi. Đưa lên trước DT-12 khi có sàn sắp đưa hàng đang xây vào. Ba câu để dành cho Cổng Phạm vi: (1) chưa có ngày dự kiến thì có được gửi cho khách không; (2) sàn đặt tình trạng cho cả toà ở màn nào; (3) chữ trên trang khách là gì. Hai đề xuất cũng quyết ở đó: máy tự điền «Đã hình thành» khi căn đã bàn giao, đang có người ở hoặc căn hộ đã có sổ; quá ngày dự kiến thì nhắc hỏi lại, không tự đổi. Dùng lại khuôn đường của dãy, căn chỉ ghi khi khác (street-of-row). VNRE có chỗ ghi tình trạng ở cấp toà nhưng cửa dự án mới trả ở cấp dự án; đã xin trả theo toà kèm ngày dự kiến ngày 23/12 (https://github.com/phanlemanh/onehub-invest/pull/844, mục 7), chưa có trả lời, và hàng này không phải chờ: sàn tự ghi. Phần nạp tệp tách sang hàng NT-T. Mục chờ DTH7 thành hàng, giữ mã. Chín tiêu chí là ước, nhận cả hai đề xuất thì khoảng 11"
+    },
+    {
+      "ma": "DT-14",
+      "cau_giao": "Quản trị sàn đặt tên gọi riêng cho từng loại hình một lần, và mọi màn của sàn hiện đúng tên ấy, còn khách vẫn thấy chữ chung",
+      "vai": "Quản trị sàn",
+      "tieu_chi": 8,
+      "vi_sao": "Luật loại hình nhà, câu 5, chủ kho chốt ngày 23/12 («Chốt»), rồi dặn lúc 09:30 «Đưa bốn luật này vào lộ trình»: wiki/decisions/0098-luat-loai-hinh-nha.md. Lời chủ kho lúc 07:52: «về từ nhãn để hiển thị thì có thể thiết lập trong ứng dụng để hiển thị theo cách gọi ngôn ngữ riêng của mỗi sàn, địa phương». Hôm nay sàn đổi được tám tên, chưa có «Loại hình» và tên từng loại",
+      "hang": "T3",
+      "dung_tren": [
+        "3i",
+        "DTH6"
+      ],
+      "slug": "ten-loai-hinh-theo-san",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: ở Cài đặt, phần Nhãn riêng, đặt, sửa và bỏ được tên riêng cho «Loại hình», bốn loại chuẩn và năm tên thấp tầng; Bảng hàng, hồ sơ căn, Thêm căn, Nạp tệp và lịch sử hiện tên của sàn; trang khách và bản chép giữ chữ chung; tên trùng tên chung hay tên đang dùng của loại khác thì bị từ chối và nói trùng với gì; đổi tên thì dữ liệu căn, bộ lọc, góc nhìn đã lưu và đường dẫn không đổi; nạp tệp hiểu cả chữ chung lẫn chữ của sàn; ai được sửa thì theo quyền lớp riêng đang có, sàn khác không thấy; bộ kiểm cách ly xanh",
+      "nhom": "cau-hinh",
+      "dot": "dung-thu-1512",
+      "vung": [
+        "src/modules/company-config/**",
+        "src/app/(app)/settings/company-layer/**",
+        "src/app/(app)/unit-attribute-words.ts",
+        "src/app/(app)/inventory/**",
+        "src/app/(app)/nhap-tep/**",
+        "ontology/entities/CompanyLabel.yaml"
+      ],
+      "ghi_chu": "Chưa gắn mốc nào, ngoài mốc 25/12 và 27/12. Chủ kho duyệt ở Cổng Đáng lúc 11:05 ngày 23/12, trả lời thẻ trình cả năm hàng của bốn luật: «Làm cả năm». Lời ấy nhận giới hạn trên thẻ: một vòng làm, tối đa ba lượt chấm, chưa đạt thì dừng và trình lại; không gồm mốc, thứ tự trong đợt hay Cổng Phạm vi. Đứng trên DTH6 vì «Đất» là một trong bốn loại, và DTH6 đổi cách lưu loại ấy; đứng trên 3i với điều kiện 3i giữ mã loại chuẩn trong ô. Bảng nhãn nhận sẵn mọi khái niệm (db/migrations/010_lop_rieng_cua_san.sql) nên có lẽ không cần migration; hạng T3 vì luật company-label-one-per-concept của ontology mới cho đặt tên trường và thực thể, chưa cho đặt tên giá trị. Mỗi sàn một bộ chữ. Nên sau BHH2, vì thẻ loại hình cũng phải hiện tên của sàn, và không chạy song song với NT-Q (từ điển và mẫu nhập của sàn). Hỏi ở Cổng Phạm vi: lượt này có thêm hai tên ngõ («Ngõ ô tô», «Ngõ xe máy») và chữ gợi ý theo miền không; chữ gợi ý chưa có nguồn, người ở sàn phải soát. Mục chờ H4 vẫn giữ màn cấu hình đầy đủ và trạng thái riêng. Tám tiêu chí là ước"
     },
     {
       "ma": "DT-13",
@@ -4086,7 +4243,7 @@
         "ontology/labels.yaml",
         "tests/**"
       ],
-      "ghi_chu": "Đứng sau NT-D để cột Loại hình có dữ liệu thật: tệp đầu tiên của sàn ghi loại hình ở bối cảnh tệp, và NT-D mới đưa bối cảnh ấy vào từng căn. Cùng sửa src/modules/listings/inventory-read.ts và các cột của lưới với NT-G; mở sau khi NT-G đã vào nhánh chính, hoặc báo máy kia trước. Dự kiến cho dãy B của MacBook. Chưa gắn mốc nào"
+      "ghi_chu": "Đứng sau NT-D để cột Loại hình có dữ liệu thật: tệp đầu tiên của sàn ghi loại hình ở bối cảnh tệp, và NT-D mới đưa bối cảnh ấy vào từng căn. Cùng sửa src/modules/listings/inventory-read.ts và các cột của lưới với NT-G; mở sau khi NT-G đã vào nhánh chính, hoặc báo máy kia trước. Dự kiến cho dãy B của MacBook. Chưa gắn mốc nào. Theo luật loại hình (wiki/decisions/0098-luat-loai-hinh-nha.md): cột Loại hình giữ mã loại chuẩn, chữ qua bảng nhãn của cột, như cột Đầu chủ của BH-6; để chữ trong ô thì góc nhìn đã lưu ra trống khi chữ đổi"
     },
     {
       "ma": "BHH2",
@@ -4113,7 +4270,7 @@
         "src/app/(app)/inventory/**",
         "design/patterns/luoi.md"
       ],
-      "ghi_chu": "Bản thử 16/12 không giữ được cột Về tay trong khung nhìn đầu ở ba trong bốn thẻ (mục 3a của docs/tri-thuc/raw/2026-12-17-bo-cuc-bang-hang/dau-bai.md, đo ở 1440), nên cột Loại hình đứng sau Về tay. Hỏi ở Cổng 1: cột nào ẩn ở từng thẻ. Cột Đường không thuộc hàng này (mục chờ BHH1). Giao dãy U trên Studio. Mốc 31/12. Phạm vi đã duyệt ngày 25/12. Loại nào vào thẻ nào thì theo luật loại hình chủ kho chốt ngày 23/12 (quyết định 0098, nằm ở PR #386, chưa vào nhánh chính), Cổng Phạm vi chỉ xác nhận: liền kề và shophouse vào thẻ Nhà phố; song lập, tứ lập và đơn lập vào thẻ Biệt thự. Đã ký ngày 27/12, vào nhánh chính ngày 27/12 (PR #458)"
+      "ghi_chu": "Bản thử 16/12 không giữ được cột Về tay trong khung nhìn đầu ở ba trong bốn thẻ (mục 3a của docs/tri-thuc/raw/2026-12-17-bo-cuc-bang-hang/dau-bai.md, đo ở 1440), nên cột Loại hình đứng sau Về tay. Hỏi ở Cổng 1: cột nào ẩn ở từng thẻ. Cột Đường không thuộc hàng này (mục chờ BHH1). Giao dãy U trên Studio. Mốc 31/12. Phạm vi đã duyệt ngày 25/12. Loại nào vào thẻ nào thì theo luật loại hình chủ kho chốt ngày 23/12 (wiki/decisions/0098-luat-loai-hinh-nha.md), Cổng Phạm vi chỉ xác nhận: liền kề và shophouse vào thẻ Nhà phố; song lập, tứ lập và đơn lập vào thẻ Biệt thự. Đã ký ngày 27/12, vào nhánh chính ngày 27/12 (PR #458)"
     },
     {
       "ma": "CM-1",
@@ -4395,7 +4552,7 @@
     },
     {
       "ma": "NQ-D",
-      "cau_giao": "Máy tự báo khi một màn đặt khối chung khác các màn còn lại, và khi một hàng sửa khối chung mà không kê các màn dùng cùng khối, để người dùng không gặp hai kiểu cho một việc",
+      "cau_giao": "Máy tự báo khi một màn đặt khối dùng chung khác các màn còn lại, hay mở một thiết lập mới cho riêng mình, để người dùng không gặp hai kiểu cho một việc",
       "vai": "nen",
       "tieu_chi": 6,
       "vi_sao": "Phạm vi NQ-B duyệt 24/12/2026: chủ kho «Bỏ, chờ công cụ», không tự dựng ở kho này hai phép canh mà công cụ chung đã nhận làm cho mọi kho",
@@ -4404,16 +4561,14 @@
         "NQ-B"
       ],
       "slug": "nhan-hai-phep-canh-khoi-chung",
-      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: nhận phép so thiết lập khối chung giữa các màn khi design assembly có phần báo đỏ của đặc tả 0038, và phép kê «Màn cùng khối» ở Cổng Phạm vi khi kit nhận đề nghị D1; nâng bản hai công cụ, khai trang loại màn, thử trên kho này: làm lệch một thiết lập thì đỏ, bỏ mục «Màn cùng khối» thì đỏ; dòng one-block-one-look của sổ thiết kế thôi ghi hai phép này là chưa có máy giữ",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: phép so thiết lập khối chung giữa các màn chạy trên kho này cho hai khối, bảng (DataRegion) và khung danh sách (FramedList): khai khuon.props ở design/patterns/luoi.md và design/patterns/danh-sach-khung.md. Thử ở cả hai khối: làm lệch một thiết lập ở một chỗ thì đỏ; mở một thiết lập mới cho riêng một màn thì đỏ, kể cả khi xếp nó vào nhóm màn tự điền (content). Dòng one-block-one-look của sổ thiết kế thôi ghi phép so này là chưa có máy giữ. Ngoài phạm vi: kê «Màn cùng khối» ở Cổng Phạm vi, chờ Kit ở mục NQH1",
       "nhom": "nen",
       "dot": "phat-sinh-1612",
       "vung": [
-        "tools/design-assembly/**",
-        "tools/proof_gate/**",
         "design/**",
         "tests/mot-khoi-mot-kieu/**"
       ],
-      "ghi_chu": "Chưa gắn mốc: chờ hai công cụ chung ra bản có hai phép này, ngày 24/12/2026 cả hai chưa có ngày. Đầu vào: hai mươi thiết lập lệch đếm ngày 24/12, ở design.md của canh-mot-khoi-mot-kieu"
+      "ghi_chu": "Chưa gắn mốc: chủ kho xếp khi cắt mốc kế. Bắt đầu được khi kho này đã lên Design Assembly 0.145.0, bản có phép so báo đỏ, ra ngày 31/12/2026 (phanlemanh/design-assembly#357); việc nâng bản do phiên khác làm, không thuộc hàng này. Thôi chờ phần của Kit: chủ kho ngày 2026-12-31 gõ «Duyệt thứ tự», đáp câu «Duyệt thứ tự: bản đang dựng, khối chung tự giữ luật, luật kê chỗ, rồi so các màn?»; lời ấy duyệt thứ tự, chưa duyệt phạm vi hàng này. Thẻ phạm vi phải kê một lượt: (1) năm chỗ được miễn ở bảng, thành năm câu cho chủ kho, đếm khi chạy thử trên bản sao của kho ngày 31/12, đếm lại lúc làm; (2) hai mươi thiết lập đang lệch đếm ngày 24/12, ở design.md của canh-mot-khoi-mot-kieu, vì lần khai đầu máy không hỏi về thiết lập xếp vào content. Trong hai mươi, mười sáu ở hai khối này (bảng 15, khung danh sách 1); bốn ở ngăn đáy, hộp thoại và ô theo kiểu, chưa trang kiểu nào khai nên phép so chưa tới. Cách hỏi, chủ kho ngày 31/12: «Chốt luồng này», tức mở thiết lập cho riêng một màn thì nhánh đỏ tới khi có lời chủ kho, câu hỏi là một dòng trên thẻ vốn phải ký. Không phải thu hẹp cách nhận màn hồ sơ căn và nạp tệp, theo lời «Chỉ trang đã khai» cùng ngày; chỉ phải làm việc ấy trước khi khai design/patterns/ho-so-can.md (phiếu #370) hay design/patterns/luong-nhieu-buoc.md. Lúc sửa sổ thì sửa cả câu «Chưa có máy giữ» ở design/behaviors.md và bài tests/mot-khoi-mot-kieu/debt.test.ts, nơi còn đòi hai phép nằm chung một hàng. Hạng và số tiêu chí là dự kiến"
     },
     {
       "ma": "NQ-E",
@@ -4430,11 +4585,257 @@
       "nhom": "bang-hang",
       "dot": "phat-sinh-1612",
       "vung": [
-        "src/components/candidate/record-panel.tsx",
-        "src/components/candidate/data-region.tsx",
-        "src/modules/listings/ui/inventory-grid.tsx"
-      ],
+          "src/app/(app)/inventory/page.tsx",
+          "src/components/candidate/bottom-sheet.tsx",
+          "src/components/candidate/data-region.tsx",
+          "src/components/candidate/leave-page.ts",
+          "src/components/candidate/record-panel.tsx",
+          "src/components/templates/app-shell/second-column.tsx",
+          "src/modules/listings/ui/inventory-grid.tsx",
+          "src/modules/listings/ui/record-parts/call-footer.tsx",
+          "src/modules/listings/ui/record-parts/call-result.tsx",
+          "src/modules/listings/ui/record-parts/quick-edit.tsx",
+          "src/modules/listings/ui/status-menu.tsx",
+          "src/modules/listings/ui/status-strip.tsx",
+          "src/modules/listings/ui/use-geo-place.ts"
+        ],
       "ghi_chu": "Chưa gắn mốc: chủ kho xếp khi cắt mốc kế. Sau NQ-B vì cùng sửa khung hồ sơ"
+    },
+    {
+      "ma": "NT-L",
+      "slug": "nap-tep-xong-mo-bang-hang",
+      "vai": "Đầu chủ",
+      "hang": "T2",
+      "tieu_chi": 9,
+      "dung_tren": [
+        "NT-A"
+      ],
+      "phu": [
+        "XN1",
+        "XN2",
+        "XN3",
+        "XN4"
+      ],
+      "cau_giao": "Đầu chủ nạp xong một tệp thì thấy một bản tóm tắt ngắn và nút chính «Mở Bảng hàng» dẫn tới đúng các căn vừa nạp; muốn gỡ cả lần nạp thì phải qua hộp hỏi lại nói số căn sẽ gỡ, từ màn Xong hay từ «Lần nạp tệp gần đây»",
+      "vi_sao": "Chủ kho tự đi năm bước Nạp tệp trên bản main 847db93a ngày 21/12, rồi trả lời «Chốt cả gói» cho câu «Chốt gói bảy đề xuất cuối để đưa vào lộ trình?», và gõ «Yêu cầu GS cắt lượt và đồng bộ cùng với Mac Studio» (trang tri thức wiki/dot/thu-nap-tep-2112.md). Việc 1 của gói: màn Xong dài khoảng 29 màn hình, nút duy nhất là «Hoàn tác lần nạp tệp» đứng chỗ hành động chính và gỡ ngay không hỏi, không có lối sang Bảng hàng. Hỏi lại là luật X1 của design/behaviors.md, không cần quyết thêm",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: màn Xong tóm tắt (đã thêm N căn, M căn chờ khớp, K trường riêng mới, nhãn đã đổi), danh sách chi tiết gập; hành động chính «Mở Bảng hàng» mở Bảng hàng lọc theo lần nạp vừa xong (bộ lọc theo import_run_id, xoá được như mọi bộ lọc); «Hoàn tác lần nạp» là nút phụ, qua hộp xác nhận nói số căn sẽ gỡ; dòng của lần nạp trong «Lần nạp tệp gần đây» có hoàn tác với cùng hộp; đường dán vào Bảng hàng và đường Nạp tệp báo kết quả và hoàn tác cùng một cách",
+      "nhom": "dua-hang",
+      "vung": [
+        "src/modules/imports/ui/import-wizard.tsx",
+        "src/modules/listings/ui/**",
+        "src/app/(app)/inventory/**"
+      ],
+      "ghi_chu": "«Chốt cả gói» chốt «Mở Bảng hàng» là hành động chính của riêng màn Xong; câu decision:primary-action cho cả kho vẫn mở. Hộp dán của 12b (src/modules/imports/ui/paste-add-provider.tsx) đã ở main, Studio xác nhận 21/12 không hàng nào đang sửa nó.",
+      "dot": "thu-nap-tep-2112"
+    },
+    {
+      "ma": "NT-M",
+      "slug": "nap-tep-ghep-cot-lo-thay-doi",
+      "vai": "Đầu chủ",
+      "hang": "T2",
+      "tieu_chi": 6,
+      "dung_tren": [
+        "NT-B",
+        "NT-E",
+        "NT-C3"
+      ],
+      "phu": [
+        "GK1",
+        "GK2",
+        "GK3"
+      ],
+      "cau_giao": "Đầu chủ ở bước Ghép cột thấy ngay những gì lần nạp này sẽ đổi lâu dài cho cả sàn — trường riêng mới trên trần 20, nhãn sẽ đổi — và nhãn chỉ đổi khi chính mình tích chọn",
+      "vi_sao": "Chủ kho tự đi năm bước Nạp tệp trên bản main 847db93a ngày 21/12, rồi trả lời «Chốt cả gói» cho câu «Chốt gói bảy đề xuất cuối để đưa vào lộ trình?», và gõ «Yêu cầu GS cắt lượt và đồng bộ cùng với Mac Studio» (trang tri thức wiki/dot/thu-nap-tep-2112.md). Việc 2 của gói: ô «Gọi cột này là … trên bảng» tích sẵn nên một lần nạp đổi nhãn của cả sàn; tệp thật tạo 18 trường riêng trên trần 20 của ADR-0018 mà các thay đổi nằm trong ô dày chữ hay nhóm gập; quay lại bước này gọi AI lại 6–10 giây",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: khối «Sàn sẽ thay đổi» luôn mở ở bước Ghép cột, nêu số trường riêng mới trên trần 20 và các nhãn sẽ đổi; ô đổi nhãn mặc định không tích; quay lại bước Ghép cột với cùng tệp và cùng lựa chọn không gọi AI lại",
+      "nhom": "dua-hang",
+      "vung": [
+        "src/modules/imports/ui/column-mapping.tsx"
+      ],
+      "ghi_chu": "Thi công sau khi NT-C3 vào main: NT-C3 đang sửa ui/import-wizard.tsx và ui/copy.ts (Studio, 21/12).",
+      "dot": "thu-nap-tep-2112"
+    },
+    {
+      "ma": "NT-N",
+      "slug": "nap-tep-gia-tri-gon",
+      "vai": "Đầu chủ",
+      "hang": "T2",
+      "tieu_chi": 9,
+      "dung_tren": [
+        "NT-C",
+        "NT-C2",
+        "NT-C3"
+      ],
+      "phu": [
+        "GV1",
+        "GV2",
+        "GV3",
+        "GV4"
+      ],
+      "cau_giao": "Đầu chủ ở bước Giá trị và mã thấy câu hỏi gom theo cột, có số đếm, cột ảnh hưởng nhiều nhất lên trước, trả lời một lần cho cả cột được, và câu đã trả lời ở lại để đổi",
+      "vi_sao": "Chủ kho tự đi năm bước Nạp tệp trên bản main 847db93a ngày 21/12, rồi trả lời «Chốt cả gói» cho câu «Chốt gói bảy đề xuất cuối để đưa vào lộ trình?», và gõ «Yêu cầu GS cắt lượt và đồng bộ cùng với Mac Studio» (trang tri thức wiki/dot/thu-nap-tep-2112.md). Việc 3 và việc 6 của gói: tệp thật hỏi 89 câu trên khoảng 10 màn hình, không tiêu đề hay số đếm, câu của hai cột xen nhau, thẻ dưới trượt vào chỗ con trỏ; chủ kho ở bước này bảy phút và không trả lời câu nào. Số trên nút «Tiếp» lệch số câu còn lại",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: tiêu đề và số câu còn lại; câu gom theo cột, xếp theo số ô bị ảnh hưởng; câu đã trả lời ở lại dạng thu gọn, đổi được, không làm thẻ khác nhảy chỗ; «Giữ chữ gốc cho cả cột»; một câu cho cả cột về cách viết số; khi máy mời gõ cách viết đúng thì có ô gõ thật; nút «Tiếp» không mang số lệch",
+      "nhom": "dua-hang",
+      "vung": [
+        "src/modules/imports/ui/value-questions.tsx",
+        "src/modules/imports/ui/asked-reasons.tsx"
+      ],
+      "ghi_chu": "Thi công sau khi NT-C3 vào main: NT-C3 đang sửa ui/value-questions.tsx và ui/import-wizard.tsx (Studio, 21/12). Chữ môi giới trong câu hỏi (LT4) đi với NT-Q.",
+      "dot": "thu-nap-tep-2112"
+    },
+    {
+      "ma": "NT-O",
+      "slug": "nap-tep-xem-truoc-theo-can",
+      "vai": "Đầu chủ",
+      "hang": "T2",
+      "tieu_chi": 6,
+      "dung_tren": [
+        "NT-A"
+      ],
+      "phu": [
+        "XT1",
+        "XT2",
+        "XT3"
+      ],
+      "cau_giao": "Đầu chủ ở bước Xem trước thấy lần nạp đếm theo căn — bao nhiêu căn sẽ thêm, bao nhiêu thành căn chờ khớp, bao nhiêu cần xem — và không bấm Áp được khi chưa chọn Đầu chủ",
+      "vi_sao": "Chủ kho tự đi năm bước Nạp tệp trên bản main 847db93a ngày 21/12, rồi trả lời «Chốt cả gói» cho câu «Chốt gói bảy đề xuất cuối để đưa vào lộ trình?», và gõ «Yêu cầu GS cắt lượt và đồng bộ cùng với Mac Studio» (trang tri thức wiki/dot/thu-nap-tep-2112.md). Việc 4 của gói: Xem trước đếm theo ô (gần 4.000 ô «Cần người») mà vẫn cho Áp; Đầu chủ chỉ báo thiếu sau khi bấm Áp; ô số điện thoại chủ nhà ghi «Giữ nguyên» dù cột ấy bị bỏ",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: số đếm theo căn; Đầu chủ là ô bắt buộc và nút Áp chặn trước khi bấm; cột của bảng xem trước mang tên sản phẩm; cột bị bỏ ghi «Không nhập»",
+      "nhom": "dua-hang",
+      "vung": [
+        "src/modules/imports/ui/import-wizard.tsx"
+      ],
+      "ghi_chu": "Có thể gộp với NT-P ở Cổng Phạm vi nếu hai hàng cùng dãy (cả hai dưới mục tiêu cỡ).",
+      "dot": "thu-nap-tep-2112"
+    },
+    {
+      "ma": "NT-P",
+      "slug": "nap-tep-chon-tep-ro",
+      "vai": "Đầu chủ",
+      "hang": "T2",
+      "tieu_chi": 5,
+      "dung_tren": [
+        "NT-A"
+      ],
+      "phu": [
+        "CF1",
+        "CF2",
+        "CF3"
+      ],
+      "cau_giao": "Đầu chủ ở bước Chọn tệp thấy nút «Chọn tệp», xem nhanh mười dòng đầu thành bảng, và hiểu ngay vì sao một ô hiện lỗi của bảng tính",
+      "vi_sao": "Chủ kho tự đi năm bước Nạp tệp trên bản main 847db93a ngày 21/12, rồi trả lời «Chốt cả gói» cho câu «Chốt gói bảy đề xuất cuối để đưa vào lộ trình?», và gõ «Yêu cầu GS cắt lượt và đồng bộ cùng với Mac Studio» (trang tri thức wiki/dot/thu-nap-tep-2112.md). Việc 5 của gói: chủ kho «hình dung một nút upload nhưng không thấy»; xem nhanh nối dòng bằng dấu chấm; «#VALUE!» bày trần nên chủ kho đoán sai nguyên nhân (lỗi công thức hay quyền)",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: nút «Chọn tệp» bên cạnh ô thả; chọn xong ô thả thu thành dòng tên tệp kèm «Đổi tệp»; xem nhanh dạng bảng; ô lỗi của bảng tính và tiêu đề hỏng có lời giải thích tại chỗ",
+      "nhom": "dua-hang",
+      "vung": [
+        "src/modules/imports/ui/read-from-file.tsx"
+      ],
+      "ghi_chu": "Có thể gộp với NT-O ở Cổng Phạm vi nếu hai hàng cùng dãy.",
+      "dot": "thu-nap-tep-2112"
+    },
+    {
+      "ma": "NT-C4",
+      "slug": "nap-tep-so-dien-thoai-trong-o",
+      "vai": "Đầu chủ",
+      "hang": "T3",
+      "tieu_chi": 7,
+      "dung_tren": [
+        "NT-C",
+        "NT-C3"
+      ],
+      "phu": [
+        "SD1",
+        "SD2",
+        "SD3",
+        "SD4"
+      ],
+      "cau_giao": "Đầu chủ nạp tệp có số điện thoại nằm trong ô chữ và thấy ô ấy được hỏi lại, không vào căn như chữ thường",
+      "vi_sao": "Chủ kho tự đi năm bước Nạp tệp trên bản main 847db93a ngày 21/12, rồi trả lời «Chốt cả gói» cho câu «Chốt gói bảy đề xuất cuối để đưa vào lộ trình?», và gõ «Yêu cầu GS cắt lượt và đồng bộ cùng với Mac Studio» (trang tri thức wiki/dot/thu-nap-tep-2112.md). Việc 7 của gói, phần dữ liệu cá nhân: bộ dò số điện thoại trong ô (AC-5 của NT-C) tách khỏi NT-C ngày 18/12 thành hàng này (_acceptance/nap-tep-doc-dung-gia-tri/tach-bo-do.md) nhưng chưa vào lộ trình; số điện thoại trong ô chữ vào tin như chữ thường. Đứng trước NT-R vì NT-R mở ô chữ cho AI",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: AC-5 của NT-C (bắt đầu từ commit a056343ea); keptCell và markValue đọc cùng một cách (lỗi HIGH t3 của vòng 3 NT-C); chữ theo labels.yaml; ca 2147483647 của G-2811-91 không bị hỏi nhầm; bộ kiểm cách ly xanh",
+      "nhom": "dua-hang",
+      "vung": [
+        "src/modules/imports/mark.ts",
+        "src/modules/imports/table.ts",
+        "src/modules/imports/store.ts",
+        "src/modules/imports/column-facts.ts",
+        "src/modules/imports/ui/value-questions.tsx"
+      ],
+      "ghi_chu": "Hàng đã nằm trong hàng chờ của đợt Studio, chờ NT-C3 gộp (trùng tệp); lượt cắt này chỉ đưa nó vào lộ trình, không chuyển dãy.",
+      "dot": "thu-nap-tep-2112"
+    },
+    {
+      "ma": "NT-Q",
+      "slug": "nap-tep-theo-loai-hinh",
+      "vai": "Đầu chủ",
+      "hang": "T3",
+      "tieu_chi": 10,
+      "dung_tren": [
+        "NT-D",
+        "DT-7",
+        "DT-8"
+      ],
+      "phu": [
+        "LT1",
+        "LT2",
+        "LT3",
+        "LT4"
+      ],
+      "cau_giao": "Đầu chủ nạp tệp của dự án thấp tầng và thấy loại hình viết theo chữ môi giới (Liền kề…), dãy, vị trí lô, đất, đường và giá gốc hợp đồng vào đúng trường chuẩn của loại hình ấy, không thành trường riêng",
+      "vi_sao": "Chủ kho tự đi năm bước Nạp tệp trên bản main 847db93a ngày 21/12, rồi trả lời «Chốt cả gói» cho câu «Chốt gói bảy đề xuất cuối để đưa vào lộ trình?», và gõ «Yêu cầu GS cắt lượt và đồng bộ cùng với Mac Studio» (trang tri thức wiki/dot/thu-nap-tep-2112.md). Việc 7 của gói, gốc lớn nhất của buổi thử: Nạp tệp chưa có khung theo loại hình; cột «dãy» rơi vào trường riêng theo quyết định tạm 11/12 và 16/12 đã hết điều kiện khi NT-G giao; rào chặn đề xuất Toà cho cột dãy (isHouseRowHeader, src/modules/imports/suggest.ts) vẫn đứng; câu hỏi đặt ở tầng chuẩn (Nhà phố) thay vì tầng môi giới (Liền kề). Nối NT-D (bối cảnh tệp), DT-7 (bộ trường theo loại hình), DT-8 (đất và đường)",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: Nạp tệp dùng bộ trường của loại hình đã biết; chữ môi giới của loại thấp tầng đưa về loại chuẩn và câu hỏi dùng chữ ấy; dãy vào cấp dãy, gỡ quyết định tạm và rào chặn Toà, «dãy» vào từ điển tên cột; vị trí lô, đất, đường, giá gốc hợp đồng vào trường chuẩn; căn hộ không đổi; bộ kiểm cách ly xanh",
+      "nhom": "dua-hang",
+      "vung": [
+        "src/modules/imports/suggest.ts",
+        "src/modules/imports/guess.ts",
+        "src/modules/imports/targets.ts",
+        "src/modules/catalog/**",
+        "src/modules/company-config/**"
+      ],
+      "dot": "thu-nap-tep-2112"
+    },
+    {
+      "ma": "NT-R",
+      "slug": "nap-tep-ai-doc-chu-tu-do",
+      "vai": "Đầu chủ",
+      "hang": "T3",
+      "tieu_chi": 8,
+      "dung_tren": [
+        "NT-C4",
+        "NT-Q",
+        "NT-J"
+      ],
+      "phu": [
+        "AT1",
+        "AT2"
+      ],
+      "cau_giao": "Đầu chủ nạp tệp có ghi chú và cột chữ tự do mang pháp lý, tài chính, và thấy máy đề xuất các trường chuẩn rút từ chữ ấy, mang dấu «máy đoán», để người xác nhận",
+      "vi_sao": "Chủ kho tự đi năm bước Nạp tệp trên bản main 847db93a ngày 21/12, rồi trả lời «Chốt cả gói» cho câu «Chốt gói bảy đề xuất cuối để đưa vào lộ trình?», và gõ «Yêu cầu GS cắt lượt và đồng bộ cùng với Mac Studio» (trang tri thức wiki/dot/thu-nap-tep-2112.md). Việc 7 của gói, phần AI: thông tin nằm trong chữ tự do mà AI không được đọc vì luật gửi che cả ô thành «[chữ]». Cách mở — chỉ che từng mẩu cá nhân thay vì cả ô — KHÔNG nằm trong «Chốt cả gói»: đây là câu dữ liệu cá nhân của chủ kho",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định, sau khi chủ kho trả lời câu dữ liệu cá nhân về cách che. Tối thiểu: đề xuất từ chữ tự do không có đường áp thẳng; phần cá nhân không ra khỏi sàn; bộ kiểm rò rỉ của NT-E và NT-K2 xanh; mỗi tệp vẫn trong giới hạn gọi của NT-K",
+      "nhom": "dua-hang",
+      "vung": [
+        "src/modules/imports/redact.ts",
+        "src/modules/imports/send-rule.ts",
+        "src/ai/**",
+        "evals/**"
+      ],
+      "ghi_chu": "Câu hỏi bắt buộc ở Cổng Phạm vi: che từng mẩu cá nhân hay giữ che cả ô (chạm SP-3 nếu sai). Đứng sau NT-C4. Phần nạp tệp hiểu chữ bàn giao và ngày nhận nhà (hàng NT-T; wiki/decisions/0099-luat-nha-da-chua-hinh-thanh.md) nên xong trước hàng này, để tách «HĐMB, chưa bàn giao» vào hai ô: giấy tờ và tình trạng xây",
+      "dot": "thu-nap-tep-2112"
+    },
+    {
+      "ma": "NT-T",
+      "slug": "nap-tep-tinh-trang-xay",
+      "vai": "Đầu chủ",
+      "hang": "T2",
+      "tieu_chi": 7,
+      "dung_tren": [
+        "DTH7"
+      ],
+      "cau_giao": "Đầu chủ nạp tệp có chữ bàn giao hay ngày nhận nhà và thấy máy đưa đúng vào tình trạng xây và ngày dự kiến nhận nhà, không lẫn với Hoàn thiện hay Pháp lý",
+      "vi_sao": "Luật nhà đã hình thành, chưa hình thành, câu 1 và câu 4, chủ kho chốt ngày 23/12 («Chốt»), rồi dặn lúc 09:30 «Đưa bốn luật này vào lộ trình»: wiki/decisions/0099-luat-nha-da-chua-hinh-thanh.md. Chữ «bàn giao» trong tệp của môi giới mang ba nghĩa: đã nhận nhà, nhận thô hay hoàn thiện, và ngày sẽ nhận. Tách khỏi DTH7 vì gộp thì từ 13 tiêu chí trở lên",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: phân biệt theo chữ trong ô, không theo tên cột; «đã bàn giao» vào «Đã hình thành»; ngày nhận nhà chưa tới («quý 3/2027», «12/2027») vào ngày dự kiến nhận nhà, còn tình trạng xây thì máy đề xuất và người xác nhận; «bàn giao thô» vào Hoàn thiện; ô ghép như «HĐMB, chưa bàn giao» tách giấy tờ ra riêng, không suy tình trạng xây từ «HĐMB», «chờ sổ» hay «chưa bàn giao»; chữ mơ hồ hỏi một lần cho cả nhóm và câu trả lời vào từ điển của sàn; giá trị mang nguồn «nhập từ tệp», hoàn tác lần nạp thì gỡ sạch; cột khác không đổi",
+      "nhom": "dua-hang",
+      "vung": [
+        "src/modules/imports/**"
+      ],
+      "ghi_chu": "Chưa gắn mốc nào, ngoài mốc 25/12 và 27/12. Chủ kho duyệt ở Cổng Đáng lúc 11:05 ngày 23/12, trả lời thẻ trình cả năm hàng của bốn luật: «Làm cả năm». Lời ấy nhận giới hạn trên thẻ: một vòng làm, tối đa ba lượt chấm, chưa đạt thì dừng và trình lại; không gồm mốc, thứ tự trong đợt hay Cổng Phạm vi. Chữ nào vào ô nào là đề xuất của 0099, chủ kho chưa quyết từng chữ; Cổng Phạm vi xác nhận. Nên sau NT-Q và trước NT-R, không chạy song song: cả ba sửa cách nạp tệp đoán cột và đọc giá trị. Trước NT-R còn để AI đọc chữ tự do tách được hai ô giấy tờ và tình trạng xây. Dưới mục tiêu 8–10 tiêu chí: gộp vào DTH7 thì từ 13 trở lên, gộp vào NT-Q cũng vậy vì NT-Q đã 10. Bảy tiêu chí và hạng T2 là ước (cỡ việc như NT-S)",
+      "dot": "dung-thu-1512"
     },
     {
       "ma": "NQ-F",
@@ -4526,6 +4927,43 @@
         "tests/mot-lan-luu/**"
       ],
       "ghi_chu": "Phạm vi đã duyệt ngày 29/12, đang làm (PR #468). Để ngoài mốc 31/12: làm trước khi phát hành nếu kịp, không kịp thì không chặn bản chính thức. Căn cứ: ngày 2026-12-29 chủ kho gõ «Đồng ý, làm theo tất cả khuyến nghị đã điền sẵn», trong đó có dòng «PR 459 và hàng chống ghi trùng, không kịp 12:00 ngày 31/12 thì bản thật vẫn lên: đồng ý». Lát này chỉ có cuộc gọi; ảnh căn và lần nạp tệp để lát sau"
+    },
+    {
+      "ma": "NQ-L",
+      "cau_giao": "Người dùng mở màn nào, kể cả màn làm sau này, cũng gặp một kiểu trang Cài đặt, danh sách nhãn và giá trị, trang báo lỗi, nút «…» và ô chọn tệp",
+      "vai": "Đầu chủ",
+      "tieu_chi": 8,
+      "vi_sao": "Phân tích gốc 41 lỗi giao diện của tháng 12, ngày 2026-12-31: các màn dùng chung một khối mà vẫn khác nhau vì màn còn tự làm phần khối đáng ra phải giữ. Chủ kho cùng ngày gõ «Duyệt thứ tự», đáp câu «Duyệt thứ tự: bản đang dựng, khối chung tự giữ luật, luật kê chỗ, rồi so các màn?»; hàng này là «khối chung tự giữ luật». Lời ấy duyệt việc thêm hàng và thứ tự, chưa duyệt phạm vi, hạng hay chữ ký của hàng",
+      "hang": "T3",
+      "dung_tren": [
+        "NQ-C"
+      ],
+      "slug": "khoi-chung-tu-giu-luat",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Dự kiến, nhóm chắc: khung trang Cài đặt quyết bề rộng (B7); một khối danh sách nhãn và giá trị (B10); trang báo lỗi mời bấm «Thử lại» thì có nút (B13); một nút «…» (B18); một ô chọn tệp, trình duyệt không tự viết chữ (C6). Nhóm có thể, Cổng Phạm vi chọn: tên căn đi qua một kiểu dữ liệu (B8); chữ chờ là một thuộc tính của nút (B16); cột khai là trạng thái thì vẽ nhãn màu (B17); màn trống nhận lý do trống và tự quyết có nút hay không (C3). Kèm một dòng sổ thiết kế: hộp thoại về một người thì mang tên người ấy (B15), và sửa ba hộp còn thiếu: gộp liên hệ, xoá theo yêu cầu, lưu người gửi. Xong khi mỗi mã của nhóm chắc có một phép kiểm đã từng đỏ trên mã cũ, và không còn chỗ tự làm nào ngoài danh sách khai lý do",
+      "nhom": "bang-hang",
+      "dot": "phat-sinh-1612",
+      "vung": [
+        "src/components/candidate/**",
+        "src/components/templates/**",
+        "src/app/(app)/settings/**",
+        "src/app/(app)/sent/page.tsx",
+        "src/modules/contacts/ui/contacts-grid.tsx",
+        "src/modules/contacts/ui/erase-dialog.tsx",
+        "src/modules/listings/ui/listing-record-full.tsx",
+        "src/modules/listings/ui/listing-record.tsx",
+        "src/modules/listings/ui/record-parts/call-mode.tsx",
+        "src/modules/listings/ui/record-parts/compare-compact.tsx",
+        "src/modules/listings/ui/record-parts/compare-tab.tsx",
+        "src/modules/listings/ui/record-parts/compare-parts.tsx",
+        "src/modules/listings/ui/photos/**",
+        "src/modules/messaging/ui/inbox/units.tsx",
+        "src/modules/messaging/ui/inbox/side-tag.tsx",
+        "src/modules/messaging/ui/inbox/save-sender.tsx",
+        "src/modules/imports/ui/file-pick.tsx",
+        "design/**",
+        "tests/**"
+      ],
+      "ghi_chu": "Phạm vi, hạng và số tiêu chí là dự kiến, chưa duyệt. Chưa gắn mốc: dự kiến cùng mốc với NQ-F, chủ kho xếp khi cắt mốc kế; hai hàng cùng sửa contacts-grid.tsx nên không chạy cùng lúc. Chỗ còn tự làm, dò trên nhánh chính b1417f4db ngày 31/12/2026, dò lại lúc soạn phạm vi. B7: không trang nào còn tự thu hẹp, nhưng chưa gì cấm trang mới. B10: tám chỗ trong bảy tệp: contacts-grid.tsx, listing-record-full.tsx, listing-record.tsx (hai chỗ), call-mode.tsx, compare-compact.tsx, compare-tab.tsx, inbox/units.tsx. B13: hai chỗ: settings/zalo/page.tsx:63, người dùng gặp khi đọc kênh lỗi; sent/page.tsx:79, chỉ hiện khi bản chạy thật thiếu cơ sở dữ liệu; trang mẫu nội bộ bang-quyen-va-nhat-ky.tsx có hai chỗ cùng cách viết, không ra bản chạy thật. B18: photos/photo-grid.tsx, inbox/side-tag.tsx. C6: imports/ui/file-pick.tsx, photos/photo-upload.tsx, mỗi tệp tự giấu ô của trình duyệt một cách. B8: còn hai thứ tự, đầu hồ sơ là mã trước toà, tên ở phần Gọi và ở Hôm nay là toà trước mã. B16: không thấy nút nào còn thiếu dấu «…». B17 và C3 chưa đếm. Bẫy: không dò chữ «Thử lại», vì sổ cho phép không có nút khi không tải lại được; không dò chữ «Đang…», vì phần lớn chỗ không có dấu «…» là tên trạng thái. Chủ kho cùng ngày nhận không canh rộng hơn ba lỗi hiếm đã sửa, C2, C8 và C10, trong lời «Duyệt thứ tự» (docs/tri-thuc/raw/2026-12-31-thu-tu-chua-loi-giao-dien/loi-chu-kho.md); hàng này chép ba lỗi ấy vào design/escapes.md, vì sửa sổ lỗi lọt phải đi cùng một hồ sơ"
     },
     {
       "ma": "BL-1",
@@ -4713,7 +5151,7 @@
       "ma": "H4",
       "dot": "mvp-dot-1",
       "cau_giao": "Quản trị sàn có màn Cài đặt đầy đủ để tự đặt cách gọi, trạng thái và trường riêng",
-      "ly_do": "Đợt 3. Từ 2026-11-12 phần lưu và đọc lớp riêng của sàn đã vào MVP ở hàng 7e (chủ kho nhận Hỏi-5 của hàng 7d); ở đây chỉ còn màn cấu hình đầy đủ và trạng thái riêng",
+      "ly_do": "Đợt 3. Từ 2026-11-12 phần lưu và đọc lớp riêng của sàn đã vào MVP ở hàng 7e (chủ kho nhận Hỏi-5 của hàng 7d); ở đây chỉ còn màn cấu hình đầy đủ và trạng thái riêng. Tên gọi riêng cho từng loại hình đã tách ra hàng DT-14 (chủ kho chốt luật loại hình ngày 23/12)",
       "phu": [
         "L4"
       ],
@@ -4900,30 +5338,6 @@
       "mo_lai_khi": "Hàng DT-4 đã giao, và chủ kho trả lời Hỏi 1 (tên đường lấy từ danh mục dùng chung hay từ sàn, ghi theo căn hay theo dãy, ai đưa bảng tên đường của dự án đầu tiên) và Hỏi 2 (chưa có tên đường nào thì cột Đường có hiện không); hai câu ở mục 2 của docs/tri-thuc/raw/2026-12-17-bo-cuc-bang-hang/dau-bai.md"
     },
     {
-      "ma": "DTH1",
-      "dot": "dung-thu-1512",
-      "cau_giao": "Đầu chủ tìm một căn thấp tầng bằng địa chỉ, và tệp nạp hiểu cả địa chỉ hai cấp lẫn địa chỉ cũ còn quận, huyện",
-      "ly_do": "Issue #327 mục 5. Địa chỉ là một tên gọi của căn, có thể đổi, nên không làm khoá; khái niệm nằm ở DT-4 (MH4). Số nhà ra trang khách chạm bất biến dữ liệu nội bộ không tới trang khách (SP-3), nên chưa cắt khi chưa có lời chủ kho",
-      "phu": [
-        "DC1",
-        "DC2",
-        "DC3",
-        "DC4"
-      ],
-      "mo_lai_khi": "Hàng DT-4 đã giao, và chủ kho chốt trang khách hiện địa chỉ tới mức nào (issue đề xuất: chỉ đường và phường, số nhà chỉ trong sàn)"
-    },
-    {
-      "ma": "DTH2",
-      "dot": "dung-thu-1512",
-      "cau_giao": "Đầu chủ thêm nhà phố lẻ hoặc đất nền không thuộc dự án nào",
-      "ly_do": "Issue #327 ghi không làm ở MVP: cần danh mục bắt đầu từ địa chỉ thay vì từ dự án",
-      "phu": [
-        "NN1",
-        "NN2"
-      ],
-      "mo_lai_khi": "Có sàn thật cần đưa nhà phố lẻ hay đất nền ngoài dự án, và mục DTH1 đã làm"
-    },
-    {
       "ma": "DTH3",
       "dot": "dung-thu-1512",
       "cau_giao": "Đầu chủ thêm và xem đất nền trong dự án với bộ trường của đất nền",
@@ -4931,7 +5345,31 @@
       "phu": [
         "NN3"
       ],
-      "mo_lai_khi": "Hàng DT-8 đã giao và có sàn thật có hàng đất nền trong dự án"
+      "mo_lai_khi": "Hàng DT-8 và DTH6 (ô Đất) đã giao, và có sàn thật có hàng đất nền trong dự án"
+    },
+    {
+      "ma": "DTH4",
+      "dot": "dung-thu-1512",
+      "cau_giao": "Đầu chủ tìm và lọc được căn theo mọi tên gọi của dự án và phân khu, theo dự án mẹ, và toà lấy từ VNRE nằm đúng phân khu của nó",
+      "ly_do": "Luật xếp cấp dự án chủ kho chốt ngày 23/12 («Chốt luôn hai luật dự án và phân vùng địa lý»), chưa chốt việc dựng: wiki/decisions/0097-luat-xep-cap-du-an.md. Ba việc: tên gọi khác cho dự án và phân khu; dự án mẹ, để lọc «Smart City» ra cả Imperia Smart City; nhận toà từ VNRE về đúng phân khu, như S1.05 về The Sapphire. Cả ba còn thiếu dữ liệu: tên gọi khác của dự án đang chờ nghiệm thu bên VNRE (https://github.com/phanlemanh/onehub-invest/pull/843), chưa chạy thật; chưa dự án nào có dự án mẹ, và toà của Ocean Park 1 về không kèm dự án, phân khu ghi theo cụm «S1»; hai thứ ấy đã xin VNRE ngày 23/12 (https://github.com/phanlemanh/onehub-invest/pull/844, mục 7), chưa có trả lời. Dự án mẹ đổi luật «dự án không có cha» của ontology. Mục này do lượt ghi luật tạo, không lấy từ mã nào của bản phạm vi. Không đổi phạm vi của DT-9, DT-11 và NT-D. Khi chủ kho dặn lúc 09:30 ngày 23/12 «Đưa bốn luật này vào lộ trình», mục này vẫn để chờ vì chưa đủ dữ liệu để dựng và chứng minh",
+      "phu": [],
+      "mo_lai_khi": "VNRE trả dự án mẹ, loại và tên gọi khác của dự án, phân khu; và phải xong trước lần nạp căn thật đầu tiên vào danh mục dùng chung, vì mã nối của căn chứa mã dự án. Đề xuất: lần nạp ấy tới trước khi VNRE trả đủ thì mở luôn, ghi tay dự án mẹ, tên gọi khác và phân khu của toà cho đúng các dự án sắp nạp"
+    },
+    {
+      "ma": "DTH8",
+      "dot": "dung-thu-1512",
+      "cau_giao": "Đầu chủ ghi và lọc được căn là officetel hay condotel, đứng dưới Căn hộ",
+      "ly_do": "Luật loại hình nhà, câu 2 (wiki/decisions/0098-luat-loai-hinh-nha.md): tên Việt Nam mà RESO không có nằm ở tầng dưới, mỗi tên gắn một loại chuẩn. Năm tên thấp tầng đã có, hai tên này để tới khi có sàn bán. Không gộp im lặng vào Căn hộ: căn lỡ ghi là căn hộ thì sau phải hỏi lại từng căn. Mục này do lượt đưa bốn luật vào lộ trình tạo, không lấy từ mã nào của bản phạm vi",
+      "phu": [],
+      "mo_lai_khi": "Có sàn thật có hàng officetel hoặc condotel"
+    },
+    {
+      "ma": "DTH9",
+      "dot": "dung-thu-1512",
+      "cau_giao": "Đầu chủ ghi và lọc được căn mua thẳng của chủ đầu tư hay mua lại của người khác",
+      "ly_do": "Luật nhà đã hình thành, chưa hình thành, câu 4 (wiki/decisions/0099-luat-nha-da-chua-hinh-thanh.md): người bán là ai là chuyện riêng, không suy từ tình trạng xây hay giấy tờ. Hôm nay chưa ô nào ghi điều này. Mục này do lượt đưa bốn luật vào lộ trình tạo, không lấy từ mã nào của bản phạm vi",
+      "phu": [],
+      "mo_lai_khi": "Có sàn bán hàng của chủ đầu tư"
     },
     {
       "ma": "NTH1",
@@ -5042,6 +5480,14 @@
         "CM6"
       ],
       "mo_lai_khi": "Kit phát hành phần tách lượt chấm, và CM-2 đã giao"
+    },
+    {
+      "ma": "NQH1",
+      "dot": "phat-sinh-1612",
+      "cau_giao": "Khi một hàng sửa khối dùng chung, thẻ ở Cổng Phạm vi kê sẵn các màn khác đang dùng khối ấy, thiếu mục «Màn cùng khối» thì đỏ",
+      "ly_do": "Tách từ NQ-D ngày 2026-12-31 để nửa kia không phải chờ. Đây là đề nghị D1 gửi Kit; Kit 3.12.0 chưa có. Vẫn không tự dựng ở kho này, theo lời chủ kho ngày 24/12 «Bỏ, chờ công cụ». Không lỗi nào trong 41 lỗi giao diện của tháng 12 cần riêng phép này",
+      "phu": [],
+      "mo_lai_khi": "Kit phát hành bản có đề nghị D1, và kho này đã lên bản ấy"
     }
   ],
   "da_bac": [

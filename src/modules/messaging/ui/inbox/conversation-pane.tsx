@@ -60,6 +60,7 @@ import { Face } from "./face";
 import { InChargeBox } from "./in-charge";
 import { confirmedLine, lockSentence, STILL_THEM } from "./lock-copy";
 import { InviteFoot, useInviting } from "./invite";
+import { useKeptNames } from "./kept-names";
 import { LeftWords } from "./left-words";
 import type { Lookups } from "./lookup";
 import { MergeNotice } from "./merge-notice";
@@ -67,7 +68,7 @@ import { Notice } from "./notice";
 import { PhotoDoorsContext, type PhotoDoors } from "./photo-doors";
 import { PhotoGroup } from "./photo-group";
 import { nobodyKnows, type Ask } from "./press";
-import type { Done } from "./use-inbox";
+import type { Carried, Done } from "./use-inbox";
 import { SenderStrip } from "./sender-strip";
 import { SideMenu, SideTag, type Placed } from "./side-tag";
 import type { ChosenCard } from "./unit-card";
@@ -81,8 +82,7 @@ export type TalkActions = {
   send: (text: string, card?: ChosenCard) => Promise<Done>;
   readCard: Cards["read"];
   photos: PhotoDoors;
-  /** `again`: the message asked about a unit from Today (row ZL-5) or carried the card of one, and so does this one. */
-  resend: (entryId: string, text: string, again: boolean) => Promise<Done>;
+  resend: (entryId: string, text: string, carried?: Carried) => Promise<Done>;
   saveNote: (text: string) => Promise<Done>;
   /** Which side of a deal a line belongs to (row ZL-8a). */
   place: (entryId: string, side: Placed) => Promise<Done>;
@@ -145,7 +145,7 @@ export function ConversationPane({
         {/* «Xong» is of the lines this person reads (row ZL-8a): without one there is nothing to be done with. */}
         {view.entries.length > 0 ? <MarkButton view={view} actions={actions} /> : null}
         {view.sender || isOnlyBuyer(view) ? null : (
-          <span className="hidden xl:block">
+          <span className="hidden xl:block xl:in-data-record-beside:hidden">
             <Button
               variant="ghost"
               size="icon-sm"
@@ -158,7 +158,8 @@ export function ConversationPane({
           </span>
         )}
       </header>
-      <div className={unitsOpen ? "xl:hidden" : undefined}>
+      {/* The column these two open is away while a record stands beside the conversation (inbox-screen.tsx). */}
+      <div className={unitsOpen ? "xl:hidden" : "xl:in-data-record-beside:hidden"}>
         <UnitStrip view={view} onOpen={() => onUnits(true)} />
       </div>
       <SenderStrip me={me} view={view} inbox={inbox} actions={actions} lookups={lookups} />
@@ -237,6 +238,15 @@ function UnitStrip({ view, onOpen }: { view: ConversationView; onOpen: () => voi
 
 /** As they came: a group is drawn in the order its photos were picked. */
 const inOrder = (lines: readonly PhotoLine[]) => lines.toSorted((a, b) => a.seq - b.seq);
+
+const carriedBy = (entry: EntryView): Carried | undefined =>
+  entry.kind !== "out"
+    ? undefined
+    : entry.cards?.length
+      ? "units"
+      : entry.ask || entry.card
+        ? "again"
+        : undefined;
 const isPlaced = (side: EntryView["side"]): side is Placed => side === "list" || side === "buyer";
 const writtenAt = (entry: EntryView) => (entry.kind === "in" ? entry.wroteAt : entry.at);
 
@@ -328,14 +338,14 @@ function Said({ view, now, actions }: { view: ConversationView; now: Date; actio
     },
   };
   const resend = async (entry: EntryView, text: string) => {
-    const asked = entry.kind === "out" && entry.ask !== undefined;
     own.shown();
-    const carried = entry.kind === "out" && entry.card !== undefined;
-    const end = await actions.resend(entry.id, text, asked || carried);
+    const end = await actions.resend(entry.id, text, carriedBy(entry));
     own.shown();
-    // What the message carried reads otherwise now: said under it (row ZL-7).
+    // What the message carried reads otherwise now: said under it (rows ZL-7 and ZL-8).
     if (end.ok) return undefined;
-    if (end.why === "card-moved" || end.why === "has-units") return "card-moved";
+    if (end.units) return end.units;
+    const attaches = (entry.kind === "out" && entry.card) || view.myUnits?.length;
+    if (end.why === "card-moved" || (end.why === "has-units" && attaches)) return "card-moved";
     notifyResult({
       message: nobodyKnows(end)
         ? unsureSentence(end.why, INBOX_COPY.resentUnsure)
@@ -384,6 +394,7 @@ function Said({ view, now, actions }: { view: ConversationView; now: Date; actio
   // Sent again, or written again: the same words went out after it, and the last of them says what became of them.
   const last = new Map(view.entries.map((entry) => [entry.kind === "out" && entry.text, entry.id]));
   const drawn = groupPhotos(view.entries);
+  const names = useKeptNames(drawn);
   const days = drawn.map((one) =>
     dayName(one.kind === "photos" ? one.lines[0]!.wroteAt : writtenAt(one.entry), now),
   );
@@ -398,7 +409,7 @@ function Said({ view, now, actions }: { view: ConversationView; now: Date; actio
           <MessageScrollerContent aria-relevant="additions text">
             {view.more ? <Older onPress={actions.older} /> : null}
             {drawn.map((one, n) => (
-              <Fragment key={one.id}>
+              <Fragment key={names[n]}>
                 {n === 0 || days[n] !== days[n - 1] ? (
                   <MessageScrollerItem>
                     <Centred>{days[n]}</Centred>

@@ -80,6 +80,8 @@ export function RecordCallFooter({ listing, keeper, unitName, door }: CallFooter
           {...(door ? { door } : {})}
           {...(calls ? { calls } : {})}
           open
+          // By name: a browser that gives a pressed button no focus (Safari) would send the keyboard to the record's name.
+          returnFocus={() => document.querySelector('[data-slot="record-call-open"]')}
           onClose={() => setOpen(false)}
           onDone={(call, still) => {
             if (onSaved) return onSaved(call, still);

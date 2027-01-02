@@ -1,0 +1,21 @@
+{
+  "id": "chosen-inventory-17",
+  "kind": "chosen",
+  "item": "chosen:inventory",
+  "choices": [
+    {
+      "kind": "words",
+      "what": "Sentences the approved state table does not have: «Đang tìm…», «Còn khách khác. Gõ thêm để thấy.», «Chưa đọc được danh sách khách.», and the name of the button that takes one unit out, «Bỏ căn … khỏi lần gửi»",
+      "where": "src/modules/messaging/ui/send/send-copy.ts:22",
+      "basis": "design/language.md, and the sentences other lists of the product use for the same moments"
+    },
+    {
+      "kind": "words",
+      "what": "A team lead reads «Sàn chưa có khách nào.» and the sentence of no match without «bạn phụ trách»: they reach the buyers of the whole brokerage",
+      "where": "src/modules/messaging/ui/send/send-copy.ts:25",
+      "basis": "the approved sentences of ST-inventory-zalo-no-customer and ST-inventory-zalo-no-match, true for a buyer's agent alone"
+    }
+  ],
+  "chosen_on": "2026-12-29",
+  "filed": "463992205d8306b2"
+}

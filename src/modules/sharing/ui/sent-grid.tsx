@@ -73,7 +73,6 @@ export function SentGrid({
   return (
     <DataRegion
       title={title}
-      resizeName="sent"
       columns={sentColumns(headers)}
       rows={shown}
       status={status}

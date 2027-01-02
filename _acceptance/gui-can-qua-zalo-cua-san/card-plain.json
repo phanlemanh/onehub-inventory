@@ -1,0 +1,109 @@
+{
+  "feature_plain": "Đầu khách tích căn trên Bảng hàng rồi gửi thẳng cho một khách bằng Zalo của sàn, ngay trong ngăn «Gửi cho khách», và xem lại các lần gửi ở «Đã gửi». Tin gửi bằng chữ; phần kèm ảnh làm sau. Bảy mục «Ngoài hợp đồng» dưới đây đã được chữa trước lượt chấm này mà máy vẫn mang sang: Ngoài-4, Ngoài-5, Ngoài-7, Ngoài-9, Ngoài-15, Ngoài-16, Ngoài-18. Mục đáng đọc nhất là Ngoài-1: khách có thể nhận trùng căn.",
+  "will_do": [
+    {
+      "id": "AC-1",
+      "p": "Sẽ chỉ cho khách thấy chín điều: loại hình, phòng ngủ, diện tích, toà, dự án, hướng, nội thất, tầng cao hay thấp, giá chào. Máy không tự đưa ra mã căn, số tầng, giá đáy, chủ nhà hay ghi chú. Phép đo soi đúng thứ tới máy Zalo, không soi màn."
+    },
+    {
+      "id": "AC-2",
+      "p": "Sẽ gửi các căn đã chọn cho đúng một khách bằng một lần bấm: khách nhận một tin, các căn đánh số, đúng từng chữ đã xem trước. Đổi khách thì lời nhắn về câu có sẵn, để tên người này không sang máy người kia."
+    },
+    {
+      "id": "AC-3",
+      "p": "Sẽ dừng cả tin khi một căn vừa đổi giá, thôi chào hay bị xoá sau lúc xem: nói căn nào đổi, đưa chữ mới, bấm lại thì đi."
+    },
+    {
+      "id": "AC-4",
+      "p": "Sẽ cho chọn khách mình phụ trách ngay trong ngăn; khách chưa là bạn thì tìm và kết bạn tại chỗ, các căn đã chọn còn nguyên."
+    },
+    {
+      "id": "AC-5",
+      "p": "Sẽ cho lưu một khách mới ngay trong ngăn, người lưu là người phụ trách, rồi chọn luôn khách ấy để gửi."
+    },
+    {
+      "id": "AC-7",
+      "p": "Sẽ cho Đã gửi có dữ liệu thật: gửi khách nào, mấy căn, lúc nào, tới chưa, khách trả lời lúc nào; mở ra thấy nguyên văn tin và «căn 2» là căn nào."
+    },
+    {
+      "id": "AC-8",
+      "p": "Sẽ giữ đúng quyền: Đầu khách gửi cho khách của mình, Trưởng nhóm cho mọi khách mua của sàn; Đầu chủ và Quản trị sàn không gửi qua lối này. Sàn này không chạm căn hay khách của sàn khác. Căn đã gửi cho khách thì không xoá khỏi sàn được."
+    },
+    {
+      "id": "AC-9",
+      "p": "Sẽ chạy tốt trên điện thoại và máy tính, sáng và tối, dùng được bằng bàn phím."
+    },
+    {
+      "id": "AC-10",
+      "p": "Sẽ thử với Zalo thật: anh gửi ba căn rồi mười căn tới một số thử, đếm đúng một tin mỗi lần."
+    }
+  ],
+  "wont_do": [
+    {
+      "id": "AC-6",
+      "p": "Sẽ KHÔNG gửi quá 10 căn hay quá 2.000 ký tự, KHÔNG gửi hai lần khi mất mạng rồi bấm lại, KHÔNG lặng lẽ bỏ căn: ngăn nói căn nào không gửi được, vì sao, và tin đã chuyển, chưa đi hay chưa rõ. Sàn chưa nối Zalo thì ngăn y như hôm nay."
+    },
+    {
+      "id": "OOS-1",
+      "p": "Chưa kèm ảnh: đó là ZL-8b. Tới lúc ấy muốn gửi ảnh thì dùng «Chép hoặc chia sẻ»."
+    },
+    {
+      "id": "OOS-2",
+      "p": "Không gửi cho nhiều khách một lần, không gửi nhóm, không hẹn giờ."
+    },
+    {
+      "id": "OOS-3",
+      "p": "Đang trò chuyện ở Hộp thư thì chưa kèm căn được; phải sang Bảng hàng."
+    },
+    {
+      "id": "OOS-4",
+      "p": "Không dò chữ tự gõ: người gõ mã căn hay số điện thoại vào lời nhắn, hay gõ số nhà vào ô Toà, thì khách đọc được."
+    },
+    {
+      "id": "OOS-5",
+      "p": "Không ghi lại lần chép và lần chia sẻ bằng Zalo riêng."
+    },
+    {
+      "id": "OOS-6",
+      "p": "Không nhắc «căn này đã gửi khách ấy», không báo khách khi căn đổi giá, không thống kê."
+    }
+  ],
+  "coverage_plain": [
+    {
+      "i": 0,
+      "p": "Sáu loại trường của căn: gửi được, nội bộ, từ danh mục, của chủ nhà, thiếu, mới thêm sau này (AC-1)."
+    },
+    {
+      "i": 1,
+      "p": "Bảy kiểu nội dung tin: lời sẵn, sửa, trống, một căn, nhiều căn, thứ tự, bỏ căn (AC-2)."
+    },
+    {
+      "i": 2,
+      "p": "Từng phần khách thấy của căn có thể đổi, trước và sau lúc bấm, cùng lần gửi lại (AC-3)."
+    },
+    {
+      "i": 3,
+      "p": "Chín kiểu người nhận, từ khách nhắn được tới khách đổi người phụ trách đúng lúc đang gửi (AC-4, AC-5)."
+    },
+    {
+      "i": 4,
+      "p": "Sáu kiểu số khi lưu khách: mới, của khách mình, của khách người khác, của chủ nhà, sai, trống (AC-5)."
+    },
+    {
+      "i": 5,
+      "p": "Đúng ở trần và quá trần một đơn vị; bốn kết cục của tin; ba tình trạng kết nối (AC-6)."
+    },
+    {
+      "i": 6,
+      "p": "Tám chuyện trong đời một lần gửi ở Đã gửi, gồm khách trả lời, giá đổi và xoá dữ liệu (AC-7)."
+    },
+    {
+      "i": 7,
+      "p": "Bốn vai, người hai vai và sàn khác, ở màn, ở cửa và ở cơ sở dữ liệu (AC-8)."
+    },
+    {
+      "i": 8,
+      "p": "Bốn khổ màn, mọi trạng thái, sáng và tối; Zalo giả cho máy, Zalo thật cho lần thử cuối (AC-9, AC-10)."
+    }
+  ]
+}

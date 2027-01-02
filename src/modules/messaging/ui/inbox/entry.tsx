@@ -13,8 +13,13 @@ import { Message, MessageContent, MessageFooter, MessageHeader } from "@/compone
 import { LABELS } from "@/generated/labels";
 import { formatTime } from "@/lib/format";
 
+import { usePermitted } from "@/modules/identity/ui";
+
 import type { Words as WordsView } from "../../conversation";
 import { CARD_WORDS } from "./card-copy";
+import { CardLines, ComposeAgain, movedCodes } from "../sent/card-lines";
+import { SENT_COPY } from "../sent/sent-copy";
+import { useKnownPresses } from "../send/known-presses";
 import {
   ASKED_ABOUT_GONE,
   askedByHolder,
@@ -46,15 +51,31 @@ export function Entry({
   resent: boolean;
   /** Of the whole list: what goes, or comes, moves the buttons of the others. */
   own: OwnPress["guard"];
-  /** «card-moved»: the unit it carried is not what it was when this was written, so nothing went (row ZL-7). */
-  onResend: (text: string) => Promise<unknown>;
+  /**
+   * The units of the message that are others now, when that kept it from going again (row ZL-8); «card-moved»: the unit an owner's
+   * message carried is not what it was when this was written, so nothing went (row ZL-7).
+   */
+  onResend: (text: string) => Promise<readonly string[] | "card-moved" | undefined>;
   /** What else can be done with the line, beside its hour. */
   menu?: ReactNode;
 }) {
-  const [moved, setMoved] = useState(false);
+  const [cardMoved, setCardMoved] = useState(false);
   const side = entry.kind === "in" ? "start" : "end";
+  useKnownPresses(entry.kind === "out" ? [entry] : []);
   const failed =
     entry.kind === "out" && (entry.delivery === "not-sent" || entry.delivery === "unclear");
+  const cards = (entry.kind === "out" && entry.cards) || [];
+  const [others, setOthers] = useState<readonly string[]>([]);
+  const asNow = cards.map((card) =>
+    others.includes(card.listingId) ? { ...card, moved: "unit-changed" as const } : card,
+  );
+  // Nobody knows whether an unclear one went: its units are named only once the press found them changed.
+  const moved = failed
+    ? movedCodes(
+        entry.delivery === "not-sent" ? asNow : asNow.filter((c) => others.includes(c.listingId)),
+      )
+    : [];
+  const permitted = usePermitted();
   return (
     <Message align={side} data-kind={entry.kind}>
       <MessageContent>
@@ -90,24 +111,39 @@ export function Entry({
           </span>
           {menu}
         </MessageFooter>
+        {cards.length > 0 ? (
+          <CardLines cards={cards} className="flex flex-col items-end gap-0.5 px-3 text-xs" />
+        ) : null}
         {failed ? (
           <div className="flex max-w-5/6 flex-wrap items-center justify-end self-end gap-2 px-3 text-xs">
             <span className="flex items-start gap-1">
               <CircleAlertIcon className="mt-px size-3.5 shrink-0 text-destructive" aria-hidden />
-              {entry.delivery === "unclear" ? INBOX_COPY.unclear : notSentSentence(entry.why)}
+              {[
+                entry.delivery === "unclear" && INBOX_COPY.unclear,
+                moved.length > 0 && SENT_COPY.moved(moved),
+              ]
+                .filter(Boolean)
+                .join(" ") || notSentSentence(entry.why)}
             </span>
             {resent ? null : entry.ask && "gone" in entry.ask ? (
               <NotNow>{ASKED_ABOUT_GONE}</NotNow>
+            ) : moved.length > 0 ? (
+              // It would go with words that are no longer so: it is composed from what the units are now.
+              <ComposeAgain entryId={entry.id} size="xs" />
             ) : entry.ask && "holder" in entry.ask ? (
               <NotNow>{askedByHolder(entry.ask.holder)}</NotNow>
-            ) : (
+            ) : cards.length > 0 && !permitted("sendListings") ? null : (
               <Resend
                 locked={locked}
                 own={own}
-                onPress={async () => setMoved((await onResend(entry.text)) === "card-moved")}
+                onPress={async () => {
+                  const end = await onResend(entry.text);
+                  setCardMoved(end === "card-moved");
+                  setOthers(end && end !== "card-moved" ? end : []);
+                }}
               />
             )}
-            {moved && !resent ? (
+            {cardMoved && !resent ? (
               <p role="status" className="w-full text-right">
                 {CARD_WORDS.stale}
               </p>

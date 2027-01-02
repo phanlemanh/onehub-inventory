@@ -17,6 +17,7 @@ import { onSessionChanged } from "@/modules/identity";
 import { SetAside } from "./set-aside";
 
 import type { EntryView } from "../../conversation";
+import { UnitPresses } from "../send/presses";
 import { forgetPresses, keepPress, keptPress, pressDigest } from "./kept-press";
 import type { ChosenCard } from "./unit-card";
 
@@ -72,7 +73,11 @@ export class Drafts {
   constructor(
     /** The person and the company they are written for. */
     readonly owner: string,
-  ) {}
+  ) {
+    this.units = new UnitPresses(owner);
+  }
+  /** The presses on «Gửi» for units (row ZL-8): they outlive the drawer and the page they were made on. */
+  readonly units: UnitPresses;
   private readonly texts = new Map<string, string>();
   /** The card a person chose beside the words of a box. */
   private readonly cards = new Map<string, ChosenCard>();
@@ -275,6 +280,7 @@ export class Drafts {
   /** Someone else is signed in. */
   clear() {
     this.held = false;
+    this.units.clear();
     this.texts.clear();
     this.cards.clear();
     this.coming.clear();

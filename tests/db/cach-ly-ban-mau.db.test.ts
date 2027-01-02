@@ -26,7 +26,7 @@ const RUNNER_TEXT = readFileSync(RUNNER, "utf8");
 /** A runner of before this row: it applies every migration to every break database. */
 const RUNNER_BEFORE = join(ROOT, "tests/fixtures/cach-ly-83d1764.sh");
 const FILES = readdirSync(MIGRATIONS).filter((f) => /^\d{3}_.*\.sql$/.test(f));
-/** Up to three whole runs in one case. */
+/** One whole run in a case, or up to three side by side. */
 const CASE_TIMEOUT = 480_000;
 /** A run that never reaches what a case waits for ends the case with its output, not with a bare timeout. */
 const RUN_DEADLINE = 280_000;
@@ -773,35 +773,61 @@ describe("database level (E6)", () => {
       expect(guard(at, "chup_vai")).toEqual(before);
     });
 
-    it(
-      "a break file that leaves a role changed is named; without the second look nothing says so",
-      async () => {
+    describe("a break file that leaves a role changed", () => {
+      const roleLines = (r: RunResult) => faults(r).filter((l) => l.startsWith("HỎNG vai-cum-doi"));
+      /** The break files, one of them leaving quy_hang_app past row security. */
+      const testsThatChange = (): string => {
         const tests = join(tempDir("cach-ly-doi-vai-"), "tests");
         cpSync(TESTS, tests, { recursive: true });
         const file = join(tests, "pha-thu/bang-moi-luat-mo.sql");
         writeFileSync(file, `${readFileSync(file, "utf8")}\nalter role quy_hang_app bypassrls;\n`);
-        const restore = () => query(at, "postgres", "alter role quy_hang_app nobypassrls");
-        const roleLines = (r: RunResult) =>
-          faults(r).filter((l) => l.startsWith("HỎNG vai-cum-doi"));
+        return tests;
+      };
+      /** One run on them; the role is as it was before anything is expected, so a red case spoils no other. */
+      const changedRun = async (tag: string, runner?: string): Promise<RunResult> => {
+        try {
+          return await runRunner(tag, {
+            at,
+            tests: testsThatChange(),
+            ...(runner ? { runner } : {}),
+          });
+        } finally {
+          await query(at, "postgres", "alter role quy_hang_app nobypassrls");
+        }
+      };
 
-        const clean = await runRunner(`${MARK}p`, { at });
-        expect([clean.code, roleLines(clean)], faults(clean).join("\n")).toEqual([0, []]);
+      it(
+        "the break files as they are leave every role as it was",
+        async () => {
+          const clean = await runRunner(`${MARK}p`, { at });
+          expect([clean.code, roleLines(clean)], faults(clean).join("\n")).toEqual([0, []]);
+        },
+        CASE_TIMEOUT,
+      );
 
-        const changed = await runRunner(`${MARK}q`, { at, tests });
-        await restore();
-        expect(changed.code).toBe(1);
-        expect(roleLines(changed)).toEqual(["HỎNG vai-cum-doi: quy_hang_app"]);
+      it(
+        "the role is named",
+        async () => {
+          const changed = await changedRun(`${MARK}q`);
+          expect(changed.code).toBe(1);
+          expect(roleLines(changed)).toEqual(["HỎNG vai-cum-doi: quy_hang_app"]);
+        },
+        CASE_TIMEOUT,
+      );
 
-        const blind = brokenRunner(
-          `vai_sau=$(chup_vai) || vai_sau=$'(không đọc được)\\t'`,
-          `vai_sau="$vai_truoc"`,
-        );
-        const red = await runRunner(`${MARK}r`, { at, tests, runner: blind });
-        await restore();
-        expect(red.out).toContain("  [pha-thu bang-moi-luat-mo] ");
-        expect(roleLines(red)).toEqual([]);
-      },
-      CASE_TIMEOUT,
-    );
+      it(
+        "red direction: without the second look nothing says so",
+        async () => {
+          const blind = brokenRunner(
+            `vai_sau=$(chup_vai) || vai_sau=$'(không đọc được)\\t'`,
+            `vai_sau="$vai_truoc"`,
+          );
+          const red = await changedRun(`${MARK}r`, blind);
+          expect(red.out).toContain("  [pha-thu bang-moi-luat-mo] ");
+          expect(roleLines(red)).toEqual([]);
+        },
+        CASE_TIMEOUT,
+      );
+    });
   });
 });

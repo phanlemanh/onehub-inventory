@@ -15,6 +15,7 @@ import { describe, expect, it } from "vitest";
 import { GIAO as RUNNER_GIAO } from "../tools/e2e_templates/runner";
 import { lostAtSize, GIAO, handOver, type PwReport, rows } from "./e2e-db/dem-giao-nhan";
 import { testFiles } from "./e2e-db/dem-giao-nhan";
+import { readLate } from "./support/read-late";
 import { tempDir } from "./support/temp-dir";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -235,6 +236,53 @@ describe("phep dem giao nhan tren bao cao that (AC-4)", () => {
     expect(r.stdout.match(/^tep: .*$/gm)?.map((l) => l.replace(/ dat \d+$/, ""))).toEqual(onDisk);
   });
 
+  describe("a slow reader gets every line", () => {
+    const READ_AFTER_MS = 3_000;
+    /** Far more than a pipe holds, on Linux and on macOS. */
+    const MANY = Array.from({ length: 2_000 }, (_, i) => `${E2E_DB}/khong-co-${i}.spec.ts`);
+
+    async function countReadLate(count: string, readAfterMs?: number) {
+      const dir = tempDir("dem-doc-cham-");
+      try {
+        writeFileSync(join(dir, "khong-phien.json"), JSON.stringify(out));
+        writeFileSync(join(dir, "co-phien.json"), JSON.stringify(inn));
+        writeFileSync(join(dir, "tep-bai.txt"), MANY.join("\n") + "\n");
+        const args = [count, dir, "--tep-bai", join(dir, "tep-bai.txt")];
+        const { status, text } = await readLate(args, ROOT, readAfterMs);
+        return { files: text.match(/^tep: .* dat \d+$/gm)?.length ?? 0, text, status };
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    }
+
+    it("the command: every file line, the total line and its exit code", async () => {
+      const r = await countReadLate(COUNT, READ_AFTER_MS);
+      expect(r.files).toBe(MANY.length);
+      expect(r.text).toMatch(/^giao: \d+ · nhan: \d+ · roi: \d+ · do nham: \d+$/m);
+      expect(r.status).toBe(1);
+    }, 30_000);
+
+    it("break: ended with process.exit, the same command loses the total line", async () => {
+      const dir = tempDir("dem-pha-");
+      try {
+        const source = readFileSync(COUNT, "utf8");
+        const broken = source.replace(
+          "process.exitCode = main(folder, list);",
+          "process.exit(main(folder, list));",
+        );
+        expect(broken).not.toBe(source);
+        writeFileSync(join(dir, "dem-giao-nhan.ts"), broken);
+        const r = await countReadLate(join(dir, "dem-giao-nhan.ts"));
+        expect(r.files).toBeGreaterThan(0);
+        expect(r.text).not.toMatch(/^giao: /m);
+        // The code was right all along: only the text was cut.
+        expect(r.status).toBe(1);
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    }, 30_000);
+  });
+
   it("lenh tu choi --tep-bai thieu duong dan hay doi so la: ma 2", () => {
     for (const extra of [["--tep-bai"], ["--khac", "x"]]) {
       const r = spawnSync(process.execPath, [COUNT, FIX, ...extra], {
@@ -246,8 +294,8 @@ describe("phep dem giao nhan tren bao cao that (AC-4)", () => {
   });
 });
 
-// Row 1w (_acceptance/bo-thu-dang-nhap-duoi-tran, AC-5, E5): CI runs the signed-in suite in ten parts (one screen
-// size, one half of the files; at 1440 one quarter) and downloads each part's report into a folder of its own. The stored report of a whole
+// Row 1w (_acceptance/bo-thu-dang-nhap-duoi-tran, AC-5, E5): CI runs the signed-in suite in eleven parts (one
+// screen size, one half of the files; at 1440 one fifth) and downloads each part's report into a folder of its own. The stored report of a whole
 // run, split with the very selection db/scripts/ci-db.sh builds (`--lua-chon <size> <half>`), must count the same as
 // the one file.
 describe("doc nhieu bao cao (1W-5) (ML-4) (ML-5)", () => {
@@ -308,7 +356,7 @@ describe("doc nhieu bao cao (1W-5) (ML-4) (ML-5)", () => {
         testResults: [],
       } as unknown as PwReport;
     for (const size of SIZES) {
-      const of = size === "1440" ? 4 : 2;
+      const of = size === "1440" ? 5 : 2;
       for (let n = 1; n <= of; n++)
         all[`e2e-db-co-phien-${size}-${n}/co-phien-${size}-${n}.json`] = part(size, `${n}/${of}`);
     }
@@ -323,14 +371,14 @@ describe("doc nhieu bao cao (1W-5) (ML-4) (ML-5)", () => {
       expect([halves[0]!.has(f), halves[1]!.has(f)].filter(Boolean), f).toHaveLength(1);
   });
 
-  it("ten part reports count the same as the one file", () => {
+  it("eleven part reports count the same as the one file", () => {
     const one = countFolder({ "khong-phien.json": out, "co-phien.json": inn });
-    const ten = countFolder(parts());
+    const eleven = countFolder(parts());
     expect(one.status).toBe(0);
-    expect(ten.status).toBe(0);
-    expect(ten.stdout).toContain("co-phien: 10 phan");
-    expect(counted(ten.stdout)).toEqual(counted(one.stdout));
-    expect(counted(ten.stdout).some((l) => /^giao: [1-9]/.test(l))).toBe(true);
+    expect(eleven.status).toBe(0);
+    expect(eleven.stdout).toContain("co-phien: 11 phan");
+    expect(counted(eleven.stdout)).toEqual(counted(one.stdout));
+    expect(counted(eleven.stdout).some((l) => /^giao: [1-9]/.test(l))).toBe(true);
   });
 
   it("break: without the two parts of 414 the count is red with 'roi: 414'", () => {
@@ -405,7 +453,7 @@ describe("doc nhieu bao cao (1W-5) (ML-4) (ML-5)", () => {
 
   it.each([
     ...["360", "414", "1024"].flatMap((size) => ["1", "2"].map((n) => [size, n])),
-    ...["1", "2", "3", "4"].map((n) => ["1440", n]),
+    ...["1", "2", "3", "4", "5"].map((n) => ["1440", n]),
   ])(
     "break: without the report of size %s, part %s, the count is red and names the size",
     (size, n) => {
@@ -413,7 +461,7 @@ describe("doc nhieu bao cao (1W-5) (ML-4) (ML-5)", () => {
       // The stored report has few files, and ci-db.sh deals out those of today: one part could be empty. Here its own
       // files are dealt out, so that every part has one to lose.
       const own = inn.suites.map((s) => s.file ?? s.title).filter((f) => f.endsWith(".spec.ts"));
-      const of = size === "1440" ? 4 : 2;
+      const of = size === "1440" ? 5 : 2;
       const { projects } = selection(size!, `1/${of}`);
       const key = (i: number) => `e2e-db-co-phien-${size}-${i}/co-phien-${size}-${i}.json`;
       for (let i = 1; i <= of; i++) {

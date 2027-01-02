@@ -1,213 +1,214 @@
 ---
 schema_version: 2
 feature_slug: nap-tep-khoa-khi-dang-ghi
-verdict: REJECT
-failed_evals: [E7]
+verdict: PASS
+failed_evals: []
 reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 38b60ca3a1aed8c5476eaa365cc4d67e8e1ed3a1
-human_signoff:
+verified_commit: e00e29cc4588830fb7d5e9a9b6a0ce6048e9d818
+human_signoff: Phan Le Manh 2027-01-01
 ---
 
 # Evidence Report: nap-tep-khoa-khi-dang-ghi
 
 | Eval | Criterion | Executor | Verdict |
 |---|---|---|---|
-| E1 | AC-1 | test | PASS |
-| E2 | AC-2 | test | PASS |
-| E3 | AC-3 | test | PASS |
-| E4 | AC-4 | test | PASS |
-| E5 | AC-5 | test | PASS |
-| E6 | AC-6 | test | PASS |
-| E7 | AC-7 | test | FAIL |
-| E8 | AC-4 | ui-check | PASS |
-| E9 | AC-6 | script | PASS |
-| E10 | AC-8 | test | PASS |
-| E11 | AC-6 | script | PASS |
-| E12 | AC-9 | test | PASS |
+| E1 | AC-1 | test | PASS (mang từ vòng 2) |
+| E2 | AC-2 | test | PASS (mang từ vòng 2) |
+| E3 | AC-3 | test | PASS (mang từ vòng 2) |
+| E4 | AC-4 | test | PASS (mang từ vòng 2) |
+| E5 | AC-5 | test | PASS (mang từ vòng 2) |
+| E6 | AC-6 | test | PASS (mang từ vòng 2) |
+| E7 | AC-7 | test | PASS |
+| E8 | AC-4 | ui-check | PASS (mang từ vòng 2) |
+| E9 | AC-6 | script | PASS (mang từ vòng 2) |
+| E10 | AC-8 | test | PASS (mang từ vòng 2) |
+| E11 | AC-6 | script | PASS (mang từ vòng 2) |
+| E12 | AC-9 | test | PASS (mang từ vòng 2) |
 
 ## Evidence
 
 - eval: E1
-  run_id: minted-nap-tep-khoa-khi-dang-ghi-E1-r1
+  run_id: minted-nap-tep-khoa-khi-dang-ghi-E1-r2
   exit_code: 0
-  baseline: n-a
   verifier: _acceptance/nap-tep-khoa-khi-dang-ghi/rang/chay.sh
-  verified_at: 2026-12-31T15:24:35Z
+  verified_at: 2026-12-31T18:54:12Z
+  carried_from_round: 2
   output: |
-    bash _acceptance/nap-tep-khoa-khi-dang-ghi/rang/chay.sh E1
-    __EXIT=0
+    carry-forward từ round 2 — delta không chạm paths của eval
 
 - eval: E2
-  run_id: minted-nap-tep-khoa-khi-dang-ghi-E2-r1
+  run_id: minted-nap-tep-khoa-khi-dang-ghi-E2-r2
   exit_code: 0
-  baseline: n-a
   verifier: _acceptance/nap-tep-khoa-khi-dang-ghi/rang/chay.sh
-  verified_at: 2026-12-31T15:24:35Z
+  verified_at: 2026-12-31T18:54:12Z
+  carried_from_round: 2
   output: |
-    cùng lần chạy với E1
-    __EXIT=0
+    carry-forward từ round 2 — delta không chạm paths của eval
 
 - eval: E3
-  run_id: minted-nap-tep-khoa-khi-dang-ghi-E3-r1
+  run_id: minted-nap-tep-khoa-khi-dang-ghi-E3-r2
   exit_code: 0
-  baseline: n-a
   verifier: _acceptance/nap-tep-khoa-khi-dang-ghi/rang/chay.sh
-  verified_at: 2026-12-31T15:24:35Z
+  verified_at: 2026-12-31T18:54:12Z
+  carried_from_round: 2
   output: |
-    cùng lần chạy với E1
-    __EXIT=0
+    carry-forward từ round 2 — delta không chạm paths của eval
 
 - eval: E4
-  run_id: minted-nap-tep-khoa-khi-dang-ghi-E4-r1
+  run_id: minted-nap-tep-khoa-khi-dang-ghi-E4-r2
   exit_code: 0
-  baseline: n-a
   verifier: _acceptance/nap-tep-khoa-khi-dang-ghi/rang/chay.sh
-  verified_at: 2026-12-31T15:24:35Z
+  verified_at: 2026-12-31T18:54:12Z
+  carried_from_round: 2
   output: |
-    bash _acceptance/nap-tep-khoa-khi-dang-ghi/rang/chay.sh E4
-    __EXIT=0
+    carry-forward từ round 2 — delta không chạm paths của eval
 
 - eval: E5
-  run_id: minted-nap-tep-khoa-khi-dang-ghi-E5-r1
+  run_id: minted-nap-tep-khoa-khi-dang-ghi-E5-r2
   exit_code: 0
-  baseline: n-a
   verifier: _acceptance/nap-tep-khoa-khi-dang-ghi/rang/chay.sh
-  verified_at: 2026-12-31T15:24:35Z
+  verified_at: 2026-12-31T18:54:12Z
+  carried_from_round: 2
   output: |
-    cùng lần chạy với E1
-    __EXIT=0
+    carry-forward từ round 2 — delta không chạm paths của eval
 
 - eval: E6
-  run_id: minted-nap-tep-khoa-khi-dang-ghi-E6-r1
+  run_id: minted-nap-tep-khoa-khi-dang-ghi-E6-r2
   exit_code: 0
-  baseline: n-a
   verifier: _acceptance/nap-tep-khoa-khi-dang-ghi/rang/chay.sh
-  verified_at: 2026-12-31T15:24:35Z
+  verified_at: 2026-12-31T18:54:12Z
+  carried_from_round: 2
   output: |
-    may-phu-xuat-xu: Mini M6 phu
-    __EXIT=0
+    carry-forward từ round 2 — delta không chạm paths của eval
 
 - eval: E7
-  run_id: minted-nap-tep-khoa-khi-dang-ghi-E7-r1
-  exit_code: 1
+  run_id: b9k9uthwl
+  exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-khoa-khi-dang-ghi/rang/chay.sh
-  verified_at: 2026-12-31T15:24:35Z
+  verified_at: 2026-12-31T20:35:01Z
   output: |
-    [WebServer] (node:86482) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
-    [WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
-    Error: connect ECONNREFUSED 127.0.0.1:5589
-    Error: connect ECONNREFUSED 127.0.0.1:5589
-    may-phu-xuat-xu: Mac-Studio-cua-Phan chinh
-    __EXIT=1
+    bash _acceptance/nap-tep-khoa-khi-dang-ghi/rang/chay.sh E7
+    may-phu-xuat-xu: Mini M6-01 phu-2
+    __EXIT=0
 
 - eval: E8
-  run_id: minted-nap-tep-khoa-khi-dang-ghi-E8-r1
+  run_id: ui-E8-20261231185412
   exit_code: 0
-  baseline: n-a
   verifier: config:executors.design.ui_check
-  verified_at: 2026-12-31T15:24:35Z
+  verified_at: 2026-12-31T18:54:12Z
+  carried_from_round: 2
   screenshot: evidence/E8-step1.png
   observed: |
-    Đã mở từng tệp bằng Read; đây là bản chép byte-giống-hệt (shasum khớp) của sáu ảnh trong evidence/.
-
-    step1 (đang ghi, 768×2273): bước 4 «Xem trước» đang đứng, bảng 50 dòng LK1-1..LK1-50. Chân màn có câu «Đang ghi tệp này. Ghi xong mới đổi bước được; đừng đóng trang.» trên một dòng, cạnh nút xanh «Đang ghi…» ở mép phải. «Bỏ dòng» vẽ xám, không có «Quay lại». Không chữ nào bị cắt.
-
-    step2 (đang ghi, 1440×2273): cùng nội dung, câu và nút «Đang ghi…» nằm ở mép phải chân màn, không chữ bị cắt.
-
-    step3 (ghi dở, 768×2341): vẫn ở bước 4. Chân màn: «Đã ghi 0/450 dòng; phần còn lại chưa ghi — lỗi máy chủ. Bấm Thử lại để ghi tiếp.» và «Vẫn không được, hoặc muốn nạp tệp khác, thì tải lại trang; dòng nào đã ghi vẫn ở lại Bảng hàng và không hoàn tác được từ màn này.», cạnh nút viền «Thử lại» ở mép phải. Hai câu xuống dòng đủ chữ, không bị cắt.
-
-    step4 (ghi dở, 1440×2293): cùng hai câu, mỗi câu một dòng, nút «Thử lại» ở mép phải, không chữ bị cắt.
-
-    step5 (đang hoàn tác, 768×900): bước 5 «Xong», «Đã thêm 450 dòng», chân màn «Đang gỡ lần nạp tệp này. Xong mới đổi bước được.», nút «Đang hoàn tác…» ở mép phải, không chữ bị cắt.
-
-    step6 (đang hoàn tác, 1440×900): cùng nội dung, không chữ bị cắt.
-
-    Trả lời ba câu. (1) Máy đang làm gì: có (đang ghi, ghi dở 0/450 do lỗi máy chủ, đang gỡ). (2) Vì sao chưa đổi bước được và ghi dở thì bấm gì: có (đang ghi và đang hoàn tác nói rõ «xong mới đổi bước được»; ghi dở chỉ «Bấm Thử lại», muốn nạp tệp khác thì tải lại trang). (3) Ở 768 chữ bị cắt hay nút chính nhảy chỗ: không. Nút giữ cột mép phải (mép phải khoảng x=723).
-
-    Ghi chú cho người duyệt: (a) ở 768, từ ảnh đang ghi sang ảnh ghi dở, tâm nút dời xuống khoảng 34 px (y≈2220 thành ≈2254) vì chân màn cao thêm cho hai câu (1440: khoảng 10 px); tôi coi là canh giữa lại trong cùng chân màn, không phải nhảy chỗ. (b) Ảnh ghi dở không có câu nói thẳng «chưa đổi bước được», đúng bảng chữ đã duyệt trong contract. (c) Nhìn ảnh, thanh bước không cho thấy rõ các bước đang bị tắt; người dùng dựa vào câu cạnh nút.
+    Đã mở cả 6 ảnh bằng Read.
+    step1 (đang ghi, 768): bước 4 «Xem trước», bảng 450 dòng; chân thẻ có câu «Đang ghi tệp này. Ghi xong mới đổi bước được; đừng đóng trang.» và nút «Đang ghi…» bên phải, cùng một hàng. Không chữ nào bị cắt.
+    step2 (đang ghi, 1440): cùng câu và cùng nút, nằm góc phải chân thẻ.
+    step3 (ghi dở, 768): «Đã ghi 0/450 dòng; phần còn lại chưa ghi — lỗi máy chủ. Bấm Thử lại để ghi tiếp.» và «Vẫn không được, hoặc muốn nạp tệp khác, thì tải lại trang; dòng nào đã ghi vẫn ở lại Bảng hàng và không hoàn tác được từ màn này.», nút «Thử lại» bên phải. Chữ xuống dòng đủ, không bị cắt.
+    step4 (ghi dở, 1440): cùng hai câu, mỗi câu một dòng, nút «Thử lại» bên phải.
+    step5 (đang hoàn tác, 768): bước 5 «Xong», «Đã thêm 450 dòng», câu «Đang gỡ lần nạp tệp này. Xong mới đổi bước được.» và nút «Đang hoàn tác…». Không bị cắt.
+    step6 (đang hoàn tác, 1440): giống step5.
+    Đối chiếu với Expected, trả lời từ ảnh:
+    (1) Đọc được máy đang làm gì và vì sao chưa đổi bước được: CÓ ở lúc đang ghi và đang hoàn tác.
+    (2) Ghi dở thì bấm gì: CÓ, câu nói «Bấm Thử lại» và có đúng nút đó.
+    (3) Ở 768 chữ bị cắt hay nút chính nhảy chỗ: KHÔNG. Nút vẫn ở cùng ô bên phải chân thẻ, giữa theo chiều dọc.
+    Lưu ý cho người ký: ở 768, khi chuyển từ đang ghi sang ghi dở, chân thẻ cao thêm vì câu dài, nên tâm nút thấp xuống khoảng 34 px trên trang (ở 1440 khoảng 10 px), mép phải không đổi. Tôi coi đây là chân thẻ giãn theo chữ, không phải nút nhảy chỗ.
+    Lưu ý khác: ở ảnh ghi dở, chân thẻ không có câu riêng nói «chưa đổi bước được»; ở các ảnh đang khoá, bước 1–3 trên thanh bước không trông như bị tắt.
   network_observed: n-a (driver)
   output: |
-    Nguồn ảnh: commit a05fb575c (đang ghi) và a8c8c5072 (ghi dở, đang hoàn tác); mã UI src/modules/imports/ui đổi lần cuối ở a8c8c5072. HEAD 38b60ca3a.
-    Giới hạn: ảnh tĩnh, nên không kiểm được việc trình đọc màn đọc câu hay vị trí tiêu điểm bàn phím (ngoài câu hỏi của E8). Không có ảnh trước khi bấm «Áp», nên không so được vị trí nút trước và sau cú bấm.
-    Frame đã lưu trong /Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/u-cham-15-phan/_acceptance/nap-tep-khoa-khi-dang-ghi/evidence/: E8-step1.png (đang ghi 768), E8-step2.png (đang ghi 1440), E8-step3.png (ghi dở 768), E8-step4.png (ghi dở 1440), E8-step5.png (hoàn tác 768), E8-step6.png (hoàn tác 1440).
+    carry-forward từ round 2 — delta không chạm paths của eval
+    Độ mới của ảnh (ghi ở round 2): ảnh không chụp lại, cũ hơn commit 0915d57a6 có sửa src/modules/imports/ui/import-wizard.tsx; kết luận ba lúc này không đổi chữ hay bố cục là từ đọc mã, không phải từ ảnh chụp ở commit đang chấm.
+    Ảnh «ghi dở» hiện «0/450 dòng» (lượt ghi đầu lỗi), không phải dở ở giữa chừng.
 
 - eval: E9
-  run_id: minted-nap-tep-khoa-khi-dang-ghi-E9-r1
+  run_id: minted-nap-tep-khoa-khi-dang-ghi-E9-r2
   exit_code: 0
-  baseline: n-a
   verifier: config:executors.script.check
-  verified_at: 2026-12-31T15:24:35Z
+  verified_at: 2026-12-31T18:54:12Z
+  carried_from_round: 2
   output: |
-    make check
-    may-phu-xuat-xu: Mini M6 phu
-    __EXIT=0
+    carry-forward từ round 2 — delta không chạm paths của eval
 
 - eval: E10
-  run_id: minted-nap-tep-khoa-khi-dang-ghi-E10-r1
+  run_id: minted-nap-tep-khoa-khi-dang-ghi-E10-r2
   exit_code: 0
-  baseline: n-a
   verifier: _acceptance/nap-tep-khoa-khi-dang-ghi/rang/chay.sh
-  verified_at: 2026-12-31T15:24:35Z
+  verified_at: 2026-12-31T18:54:12Z
+  carried_from_round: 2
   output: |
-    may-phu-xuat-xu: Mac-Studio-cua-Phan chinh
-    __EXIT=0
+    carry-forward từ round 2 — delta không chạm paths của eval
 
 - eval: E11
-  run_id: minted-nap-tep-khoa-khi-dang-ghi-E11-r1
+  run_id: minted-nap-tep-khoa-khi-dang-ghi-E11-r2
   exit_code: 0
-  baseline: green
   verifier: config:executors.design.khuon
-  verified_at: 2026-12-31T15:24:35Z
+  verified_at: 2026-12-31T18:54:12Z
+  carried_from_round: 2
   output: |
-    2 tệp giao diện ngoài bản đồ
-    __EXIT=0
+    carry-forward từ round 2 — delta không chạm paths của eval
 
 - eval: E12
-  run_id: minted-nap-tep-khoa-khi-dang-ghi-E12-r1
+  run_id: minted-nap-tep-khoa-khi-dang-ghi-E12-r2
   exit_code: 0
-  baseline: n-a
   verifier: _acceptance/nap-tep-khoa-khi-dang-ghi/rang/chay.sh
-  verified_at: 2026-12-31T15:24:35Z
+  verified_at: 2026-12-31T18:54:12Z
+  carried_from_round: 2
   output: |
-    cùng lần chạy với E1
-    __EXIT=0
+    carry-forward từ round 2 — delta không chạm paths của eval
 
 ### Lệnh suite (hồi quy)
 
-- cmd: npm run build
-  run_id: minted-nap-tep-khoa-khi-dang-ghi-SUITE-build-r1
+- cmd: make check
+  run_id: minted-nap-tep-khoa-khi-dang-ghi-SUITE-make_check-r3
   exit_code: 0
-  verified_at: 2026-12-31T15:24:35Z
+  verified_at: 2026-12-31T20:35:01Z
+
+- cmd: npm run build
+  run_id: minted-nap-tep-khoa-khi-dang-ghi-SUITE-build-r3
+  exit_code: 0
+  verified_at: 2026-12-31T20:35:01Z
 
 - cmd: DATABASE_URL= make e2e
-  run_id: minted-nap-tep-khoa-khi-dang-ghi-SUITE-DATABASE_URL_make_e2e-r1
+  run_id: minted-nap-tep-khoa-khi-dang-ghi-SUITE-DATABASE_URL_make_e2e-r3
   exit_code: 0
-  verified_at: 2026-12-31T15:24:35Z
+  verified_at: 2026-12-31T20:35:01Z
 
 ## Known limits
 
+Chỗ bằng chứng còn yếu:
+
+- **Phép so khuôn màn (E11) báo đạt nhưng không xem được tệp chính của màn này,** vì nó đọc nhầm một chữ trong chú thích. Phần «mọi việc khác vẫn như cũ» (AC-6) vì thế dựa vào các bài chạy thử màn, không dựa vào phép ấy.
+- **Phép trên cơ sở dữ liệu thật (E7) qua ba lần mới có bằng chứng:** trong vòng hai thì không đo được vì máy chấm chưa bật cơ sở dữ liệu; chạy riêng ngoài vòng thì 6/6; chạy lại qua bộ chấm thì 6/6. Giám sát quyết lần cuối là chạy lại của vòng hai, không phải vòng ba. Vòng một cũng mất phép này vì cùng lý do.
+- **Chín tệp bài cũ trên cơ sở dữ liệu chạy ngoài bộ chấm.** Chạy lại ở bản được chấm lúc 5:01 ngày 01/01: 51 ca đạt, 0 đỏ, 35 ca bỏ qua (`evidence/chin-tep-bai-cu.md`).
+- **Ba ca đo AC-6 được thêm sau khi duyệt phạm vi,** để đo trọn tiêu chí ấy; không đổi chữ nào của tiêu chí.
+- Bài bấm đúp dựng bốn bước cao bằng nhau để hai nút trùng chỗ. Với tệp ba dòng ở chiều cao thật thì hai nút không trùng chỗ.
+
+Người dùng còn có thể gặp:
+
+- **Chạm lại muộn vẫn gỡ được lần nạp, như trước.** Khi nạp xong mà có nhiều mục vừa học (khoảng 18 mục ở cửa sổ 1024 × 768), «Hoàn tác» hiện đúng chỗ «Áp» vừa bấm. Chạm lại sau 0,7 giây thì đã chặn; sau 1,2 hay 2 giây thì lần nạp bị gỡ. AC-8 chỉ hứa cho bấm đúp và cú bấm ngay khi màn vừa đổi. Sẽ chữa ở một hàng nhỏ sau hàng này.
+- Khi lần nạp không ghi tiếp được nữa, con trỏ bàn phím rơi về đầu trang.
+- Hoàn tác hỏng lần đầu thì con trỏ bàn phím mất chỗ, như trước hàng này.
+
+Bài và tệp cũ có đổi:
+
+- Một ca cũ được viết lại theo ngoại lệ chủ kho cho ngày 31/12: nó bấm «Bỏ dòng» giữa lúc đang ghi, điều nay bị khoá. Ca mới bớt một câu đo; việc ấy vẫn được đo ở bài khác.
+- Chín tệp bài cũ có thêm 28 lượt chờ 0,7 giây trước khi bấm nút ghi hay nút gỡ. Không câu đo nào khác đổi.
+- Danh sách nút được phép khoá có thêm một dòng cho màn này, kèm lý do.
+- Nhánh mang nguyên một bản chữa bài của hàng khác: bài Khách đỏ khi sang năm 2027. Không có mã sản phẩm.
+
 ## Ngoài hợp đồng
 
-10 mục ngoài hợp đồng, người quyết ở Gate 2; xem review-findings.md.
+8 mục ngoài hợp đồng từ round trước, round này không chấm lại; người quyết ở Gate 2, xem review-findings.md.
 
 ## Analyst
 
-Eval không phân biệt (đạt cả trên HEAD lẫn baseline):
-
-- E11 (`R="${CLAUDE_PLUGIN_ROOT:-$(node tools/kit-root.mjs)}" && node "$R/scripts/design-floor-khuon.mjs" --kiem --root .`): chứng minh bộ chấm khuôn, không chứng minh tính năng; cần viết lại để đo hành vi mới hoặc xác nhận đây là rào hồi quy có chủ ý.
+Eval không phân biệt trong lượt này: none. Lượt này chỉ chạy E7 và E7 không có baseline, nên không kết luận được eval nào đỏ trên code cũ. E11 (carry-forward) đã được round 2 ghi là xanh cả trên code cũ: nó chứng minh bộ chấm khuôn, không chứng minh tính năng.
 
 ### Baseline không đo
 
-- bash _acceptance/nap-tep-khoa-khi-dang-ghi/rang/chay.sh E1: bo qua baseline: tep _acceptance/nap-tep-khoa-khi-dang-ghi/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 514cce87d4104305fc6b840d81ddb569684878bd — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/nap-tep-khoa-khi-dang-ghi/rang/chay.sh E4: bo qua baseline: tep _acceptance/nap-tep-khoa-khi-dang-ghi/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 514cce87d4104305fc6b840d81ddb569684878bd — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/nap-tep-khoa-khi-dang-ghi/rang/chay.sh E6: bo qua baseline: tep _acceptance/nap-tep-khoa-khi-dang-ghi/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 514cce87d4104305fc6b840d81ddb569684878bd — eval moi, chay tren code cu khong phan biet gi
 - bash _acceptance/nap-tep-khoa-khi-dang-ghi/rang/chay.sh E7: bo qua baseline: tep _acceptance/nap-tep-khoa-khi-dang-ghi/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 514cce87d4104305fc6b840d81ddb569684878bd — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/nap-tep-khoa-khi-dang-ghi/rang/chay.sh E10: bo qua baseline: tep _acceptance/nap-tep-khoa-khi-dang-ghi/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 514cce87d4104305fc6b840d81ddb569684878bd — eval moi, chay tren code cu khong phan biet gi
-- make check: baseline vuot tran 180 giay/lenh — da dung ca cay tien trinh; BLOCKED ha tang, khong phai ket qua cua code cu
 
 ## Variance
 
@@ -215,4 +216,12 @@ none — không eval nào chạy nhiều lần.
 
 ## Iterations
 
-Round 1: E7 failed — lệnh chạy trên Mac Studio, phần cuối đầu ra báo bị từ chối kết nối tới 127.0.0.1:5589 (cổng Postgres mà lệnh E7 đặt mặc định) và không có kết quả ca kiểm nào; nguyên nhân chưa được điều tra, nên lượt này chưa cho biết AC-7 đúng hay sai. Returned to implementation.
+Round 1: E7 failed — lệnh chạy trên Mac Studio, phần cuối đầu ra báo bị từ chối kết nối tới cổng 5589 và không có kết quả ca kiểm nào; AC-7 chưa được đo. Returned to implementation.
+Round 2: E7 failed — lệnh tự báo «NOT MEASURED» vì Postgres trên máy phụ chưa được bật, không ca nào chạy; lượt chạy riêng sau đó, ngoài vòng, không đổi phán quyết (evidence/vong-2-e7-chay-rieng.md). Returned to implementation.
+Round 3: E7 đạt trên Mini M6-01 (khe phu-2); make check, npm run build và make e2e đạt; các eval còn lại carry-forward từ round 2.
+
+Ghi chú về giờ: verified_at của E7 và ba lệnh suite ở round 3 chỉ ghi ngày, vì kết quả được giao không kèm giờ chạy.
+
+### Re-pin lần 1 — 2027-01-01, do gop main, 486 va 487 sau chu ky
+run_id: repin-20270101T023609Z-47026
+sha: e00e29cc4588830fb7d5e9a9b6a0ce6048e9d818 · suites: 3 lệnh exit 0 · evals: 11/11 eval máy đạt kỳ vọng · ngoài làn máy: E8 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · giữ theo phần đổi từ 276c0db (paths không giao phần đổi, không chạy lại): E1←minted-nap-tep-khoa-khi-dang-ghi-E1-r2, E2←minted-nap-tep-khoa-khi-dang-ghi-E2-r2, E3←minted-nap-tep-khoa-khi-dang-ghi-E3-r2, E4←minted-nap-tep-khoa-khi-dang-ghi-E4-r2, E5←minted-nap-tep-khoa-khi-dang-ghi-E5-r2, E6←minted-nap-tep-khoa-khi-dang-ghi-E6-r2, E12←minted-nap-tep-khoa-khi-dang-ghi-E12-r2 · chạy lại theo phần đổi: E7 (vùng bị chạm: tests/e2e-db/bam-quay-lai.spec.ts), E10 (vùng bị chạm: tests/e2e/nut-luu-dung-cho.spec.ts), E11 (lệnh mang biến shell — không biết lệnh đọc tệp nào), E9 (lệnh trùng một suite chung — suite luôn chạy)

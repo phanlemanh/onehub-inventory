@@ -1,0 +1,1 @@
+the sixteen-part row: first CI run stored, sixteen parts green, the longest 97 minutes; browser memory on one machine 11.2 GB before, 1.7 GB after — https://github.com/phanlemanh/onehub-inventory/pull/491

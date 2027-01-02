@@ -7,6 +7,7 @@ import {
   useContext,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -33,6 +34,7 @@ import {
 } from "@/components/ui/dialog";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
 import { usePanelRef } from "react-resizable-panels";
+import { groupedSearch } from "@/components/templates/app-shell/second-column";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Dialog } from "@base-ui/react/dialog";
 
@@ -103,9 +105,12 @@ export const DRAFT_SEED_PARAM = "code";
 /** Said on the window when the page itself moved the record's address, so every reader of it reads again. */
 const ADDRESS_EVENT = "record-address";
 
-/** The address of the same page with the draft open: the page's other parameters kept, no record open. */
+/**
+ * The address of the same page with the draft open: the page's other parameters kept, no record open. A parameter that
+ * repeats is gathered (`groupedSearch`), so the add button's link is the same on the server and in the page (row BL-1).
+ */
 export function draftHref(pathname: string, search: string): string {
-  const next = new URLSearchParams(search);
+  const next = new URLSearchParams(groupedSearch(new URLSearchParams(search)));
   next.delete(RECORD_PARAM);
   next.delete(SEND_PARAM);
   next.delete(DRAFT_SEED_PARAM);
@@ -179,6 +184,22 @@ function subscribeAddress(change: () => void): () => void {
   };
 }
 
+/** The panel's own moves between records; apart from ADDRESS_EVENT, which makes the panel read the address again. */
+const MOVE_EVENT = "record-move";
+
+/**
+ * Calls `change` after each address the panel writes, and returns what stops it. The router does not hear of these: the
+ * panel writes them with the router's own state, so `useSearchParams` still tells the address without the record.
+ */
+export function onRecordAddress(change: () => void): () => void {
+  window.addEventListener(ADDRESS_EVENT, change);
+  window.addEventListener(MOVE_EVENT, change);
+  return () => {
+    window.removeEventListener(ADDRESS_EVENT, change);
+    window.removeEventListener(MOVE_EVENT, change);
+  };
+}
+
 /**
  * `read` of the page's address, for whoever draws from it. What is drawn while the browser is only on its way back to the
  * page's own entry (leave-page.ts) would read the address of another page, so until it is there the last one read holds.
@@ -221,7 +242,7 @@ const draftOpenNow = (): boolean =>
   !sendOpenIn(window.location.search);
 
 /** What an address opens: its page, and the record, the draft or the send panel it names there. */
-const placeOf: PlaceOf = ({ pathname, search }) => {
+export const placeOf: PlaceOf = ({ pathname, search }) => {
   const named = new URLSearchParams(search);
   return [pathname, ...[RECORD_PARAM, DRAFT_PARAM, SEND_PARAM].map((it) => named.get(it))].join(
     " ",
@@ -392,9 +413,20 @@ interface RecordFrame {
   ask: (go: () => void, leave?: RecordLeave | null) => void;
   /** What is typed in every part and not saved, as words to copy. */
   typed: () => string;
+  /** One more sheet stands over the record, until the answer is called. */
+  hold: () => () => void;
 }
 
 const RecordFrameContext = createContext<RecordFrame | null>(null);
+
+/**
+ * While a sheet stands over the record, the record keeps the frame it has: past 768 px the other frame was drawn after the
+ * sheet, over it, and out of reach went what was typed there (row NQ-E). It changes frame once the sheet is gone.
+ */
+export function useHoldsRecordFrame(open: boolean): void {
+  const hold = useContext(RecordFrameContext)?.hold;
+  useLayoutEffect(() => (open ? hold?.() : undefined), [open, hold]);
+}
 
 /**
  * Tells the panel what leaving the record now would drop from this part of it; null when nothing. The part calls it on
@@ -614,6 +646,7 @@ export function useRecordAddress(
     const url = `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`;
     if (replace) window.history.replaceState(window.history.state, "", url);
     else window.history.pushState(window.history.state, "", url);
+    window.dispatchEvent(new Event(MOVE_EVENT));
   }, []);
   /**
    * Opens `id` (null closes). A new history entry, so the browser's back goes to where the person was; with `replace`
@@ -819,7 +852,24 @@ export function RecordPanel({
   useEffect(() => {
     returnFocusRef.current = returnFocus;
   });
-  const isPhone = useIsMobile();
+  const narrow = useIsMobile();
+  const [sheets, setSheets] = useState(0);
+  const hold = useCallback(() => {
+    setSheets((n) => n + 1);
+    // A frame later: the sheet first gives the focus back to what opened it, and that is what the other frame carries on.
+    return () => void requestAnimationFrame(() => setSheets((n) => n - 1));
+  }, []);
+  // Which of the two frames: the one of the screen's width, but never changed under an open sheet (useHoldsRecordFrame).
+  // The width is read after the first drawing only, and a sheet may be open by then: that first reading always counts.
+  const [read, setRead] = useState(false);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setRead(true));
+    return () => cancelAnimationFrame(frame);
+  }, []);
+  const [layout, setLayout] = useState({ isPhone: narrow, read });
+  const { isPhone } = layout;
+  if ((sheets === 0 || !layout.read) && (isPhone !== narrow || layout.read !== read))
+    setLayout({ isPhone: narrow, read });
   // On a phone the record fills the screen: the App Shell's bottom bar steps aside while it is open (navigation-in-frame).
   const fullScreen = isPhone && shownKey !== null;
   useEffect(() => {
@@ -929,8 +979,9 @@ export function RecordPanel({
       setLeave,
       ask: askFor,
       typed,
+      hold,
     }),
-    [foot, setLeave, askFor, typed],
+    [foot, setLeave, askFor, typed, hold],
   );
   const focusRow = useCallback(() => {
     if (lastWasDraft.current) {
@@ -958,13 +1009,34 @@ export function RecordPanel({
     };
     attempt();
   }, []);
+  /** The button of the foot that has the focus, by its slot: the other frame draws the foot anew, and gives it back. */
+  const inFoot = useRef<{ record: string | null; slot: string } | null>(null);
+  // A record that closes takes the focused button along with no blur to hear: opened again, it starts at its name.
+  useEffect(() => () => void (inFoot.current = null), [shownKey]);
+  const standing = useCallback(
+    () =>
+      typedIn() ??
+      (inFoot.current?.record === shownKey
+        ? document.querySelector<HTMLElement>(
+            `[data-slot="record-panel-foot"] [data-slot="${inFoot.current.slot}"]`,
+          )
+        : null),
+    [typedIn, shownKey],
+  );
   /** The record's foot: its own footer, unless a state of its body drew its own there (VP10-4, the edit state). */
   const footer = (
     <div
       ref={setFoot}
       data-slot="record-panel-foot"
       className="contents"
-      onFocusCapture={(event) => leaveAsk.noteField(event.target)}
+      onFocusCapture={(event) => {
+        leaveAsk.noteField(event.target);
+        const own = event.target.dataset["slot"];
+        inFoot.current = own ? { record: shownKey, slot: own } : null;
+      }}
+      onBlurCapture={(event) => {
+        if (event.target.isConnected) inFoot.current = null;
+      }}
     >
       {view?.footer && !footTaken ? <RecordFooter>{view.footer}</RecordFooter> : null}
     </div>
@@ -1027,7 +1099,7 @@ export function RecordPanel({
       onClose={close}
       focusRow={focusRow}
       slot={slot}
-      typedIn={typedIn}
+      typedIn={standing}
       footer={footer}
       leaveDialog={leaveAsk.dialog}
     />
@@ -1062,7 +1134,7 @@ export function RecordPanel({
               // «tiêu điểm vào tên căn, chưa phím tắt Trước/Sau»); a draft opens on its first field (VP10-4).
               // A field typed in while the screen went narrow keeps the focus.
               initialFocus={() =>
-                typedIn() ??
+                standing() ??
                 (draftOpen
                   ? document.querySelector<HTMLElement>(
                       `[data-slot="record-panel-body"] :is(${FIELD_SELECTOR})`,
