@@ -23,6 +23,7 @@ import { captureSender } from "@/modules/identity/sender";
 import { withCompany } from "@/modules/identity/with-company";
 
 import { dropWorld, world, type World } from "./bang-quyen-world";
+import { keepingAll } from "./cot-cho-cua";
 
 const worlds: World[] = [];
 afterEach(async () => {
@@ -92,7 +93,7 @@ describe("Áp writes a batch per batch, not per row", () => {
     const deps: LoginDeps = { pool: w.pool, secret: "test-secret-ap-theo-lo", sender: sent.sender };
     const auth = createAuthHandlers(() => deps);
     const door = (r: Request, action: ActionName) => openDoor(() => w.pool, tokenFrom(r), action);
-    const h = createImportsHandlers({ door, withCompany });
+    const h = keepingAll(createImportsHandlers({ door, withCompany }));
     const email = w.email.X;
     await auth.requestCode(req(`${ORIGIN}/api/v1/auth/code`, "POST", { email }));
     const otp = [...sent.sent]

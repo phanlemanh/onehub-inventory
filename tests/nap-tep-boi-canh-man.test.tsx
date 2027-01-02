@@ -20,6 +20,8 @@ import {
 import { ImportWizard } from "@/modules/imports/ui";
 import { IMPORT_COPY as C } from "@/modules/imports/ui/copy";
 
+import { heldRows, keepEveryColumn } from "./cot-cho-man";
+
 // The project field of the screen must be the company's own: the spy is the real component, counted.
 vi.mock("@/modules/company-config/ui", { spy: true });
 
@@ -137,9 +139,15 @@ async function choose(name = FILE, content = CSV) {
   });
   await waitFor(() => expect(block()).not.toBeNull());
 }
+/** «Tiếp» past the first step; what the company does with a column nobody knows is not this row's, so it is kept. */
 async function goOn() {
   await press(next());
   await waitFor(() => expect(block()).toBeNull());
+  if (heldRows().length > 0) {
+    const n = previews().length;
+    await keepEveryColumn();
+    await waitFor(() => expect(previews().length).toBeGreaterThan(n));
+  }
 }
 async function pickProject(words: string, name: string) {
   await act(async () => {

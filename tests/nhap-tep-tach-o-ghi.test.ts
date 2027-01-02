@@ -12,7 +12,6 @@ import { fold, TEXT_VALUE_LIMIT } from "@/modules/company-config";
 import {
   cellKey,
   depositCount,
-  markTable,
   matchColumns,
   markValue,
   NO_CHOICES,
@@ -31,6 +30,8 @@ import {
   sentAtEnd,
   withFileNote,
 } from "@/modules/imports/split-write";
+
+import { markKept as markTable } from "./cot-cho";
 
 const TODAY = "2026-12-20";
 const BASE: LayerView = { labels: [], fields: [], aliases: [], templates: [] };

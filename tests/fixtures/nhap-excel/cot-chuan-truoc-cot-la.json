@@ -1,0 +1,857 @@
+{
+  "ban-2.xlsx": [
+    "unitCode fixed header-dictionary",
+    "Unit.buildingName fixed header-dictionary",
+    "Unit.livingArea fixed header-dictionary",
+    "Unit.bedroomsTotal fixed header-dictionary",
+    "Listing.listPrice block same-target",
+    "Listing.listPrice block same-target",
+    "Listing.standardStatus fixed header-dictionary",
+    "own",
+    "skip owner-column"
+  ],
+  "ban.xlsx": [
+    "unitCode fixed header-dictionary",
+    "Unit.buildingName fixed header-dictionary",
+    "Unit.livingArea fixed header-dictionary",
+    "Unit.bedroomsTotal fixed header-dictionary",
+    "Listing.listPrice block same-target",
+    "Listing.listPrice block same-target",
+    "Listing.standardStatus fixed header-dictionary",
+    "own",
+    "skip owner-column"
+  ],
+  "chon-tep/nhieu-cot.csv": [
+    "unitCode fixed header-dictionary",
+    "Unit.buildingName keep standard-label",
+    "Unit.floor keep standard-label",
+    "Unit.livingArea keep standard-label",
+    "Listing.listPrice fixed header-dictionary",
+    "own",
+    "Unit.directionFaces keep standard-label",
+    "Unit.bedroomsTotal keep standard-label",
+    "Listing.standardStatus fixed header-dictionary",
+    "own",
+    "Unit.propertySubType fixed header-dictionary",
+    "own",
+    "own",
+    "own",
+    "Listing.lastConfirmedAt fixed header-dictionary",
+    "own",
+    "skip owner-column",
+    "Listing.legalStatus keep standard-label",
+    "Listing.furnished keep standard-label",
+    "own",
+    "own",
+    "own",
+    "own",
+    "own",
+    "own",
+    "own",
+    "own",
+    "own"
+  ],
+  "excel-vn.csv": [
+    "unitCode fixed header-dictionary",
+    "Unit.buildingName keep standard-label",
+    "Listing.listPrice keep standard-label",
+    "Listing.standardStatus keep standard-label",
+    "Listing.lastConfirmedAt fixed header-dictionary"
+  ],
+  "ghep-cot/dang-that-lan-hai.xlsx": [
+    "skip sequence",
+    "own",
+    "own",
+    "unitCode fixed header-dictionary",
+    "Unit.propertySubType fixed header-dictionary",
+    "Unit.livingArea keep standard-label",
+    "own",
+    "Listing.listPrice fixed header-dictionary",
+    "Listing.feeInclusion fixed value-guess",
+    "ask header-hint",
+    "Listing.legalStatus fixed value-guess",
+    "own",
+    "own",
+    "own",
+    "skip owner-column",
+    "skip owner-column",
+    "skip owner-column",
+    "own",
+    "skip owner-column"
+  ],
+  "ghep-cot/dang-that.xlsx": [
+    "skip sequence",
+    "own",
+    "own",
+    "unitCode fixed header-dictionary",
+    "Unit.propertySubType fixed header-dictionary",
+    "Unit.livingArea keep standard-label",
+    "own",
+    "Listing.listPrice fixed header-dictionary",
+    "Listing.feeInclusion fixed value-guess",
+    "ask header-hint",
+    "Listing.legalStatus fixed value-guess",
+    "own",
+    "own",
+    "own",
+    "skip owner-column",
+    "skip owner-column",
+    "skip owner-column",
+    "own",
+    "skip owner-column"
+  ],
+  "ghep-cot/doi-ten-hai-cot.xlsx": [
+    "skip sequence",
+    "own",
+    "own",
+    "unitCode fixed header-dictionary",
+    "Unit.propertySubType fixed header-dictionary",
+    "Unit.livingArea fixed header-dictionary",
+    "ask header-hint",
+    "own",
+    "Listing.feeInclusion fixed value-guess",
+    "ask header-hint",
+    "Listing.legalStatus fixed value-guess",
+    "own",
+    "own",
+    "own",
+    "skip owner-column",
+    "skip owner-column",
+    "skip owner-column",
+    "own",
+    "skip owner-column",
+    "Unit.directionFaces keep standard-label"
+  ],
+  "ghep-cot/ten-chuan-sach.xlsx": [
+    "unitCode fixed header-dictionary",
+    "Unit.livingArea keep standard-label",
+    "Unit.bedroomsTotal keep standard-label",
+    "Unit.directionFaces keep standard-label",
+    "Unit.floor keep standard-label",
+    "Listing.listPrice fixed header-dictionary"
+  ],
+  "ghep-cot/toa-tang-can.xlsx": [
+    "Unit.buildingName keep standard-label",
+    "Unit.floor keep standard-label",
+    "unitCode fixed composed",
+    "Unit.livingArea keep standard-label",
+    "Listing.listPrice fixed header-dictionary",
+    "Unit.directionFaces keep standard-label"
+  ],
+  "ghep-cot/vuot-tran.xlsx": [
+    "unitCode fixed header-dictionary",
+    "Listing.listPrice fixed header-dictionary",
+    "own",
+    "own",
+    "own",
+    "own",
+    "own",
+    "own",
+    "own",
+    "own",
+    "own",
+    "own",
+    "own",
+    "own",
+    "own",
+    "own",
+    "own",
+    "own",
+    "own",
+    "own",
+    "own",
+    "own",
+    "own",
+    "own",
+    "own",
+    "own"
+  ],
+  "gia-tri-nhom/nguon.csv": [
+    "unitCode fixed header-dictionary",
+    "Listing.legalStatus keep standard-label",
+    "own"
+  ],
+  "gia-tri-nhom/phap-ly-hoan-thien.xlsx": [
+    "unitCode fixed header-dictionary",
+    "Listing.legalStatus keep standard-label",
+    "own"
+  ],
+  "gia-tri/nhieu-lo.xlsx": [
+    "unitCode fixed header-dictionary",
+    "Listing.listPrice keep standard-label",
+    "Unit.livingArea keep standard-label",
+    "Unit.bedroomsTotal keep standard-label",
+    "Listing.lastConfirmedAt fixed header-dictionary",
+    "own"
+  ],
+  "gia-tri/sach.csv": [
+    "unitCode fixed header-dictionary",
+    "Listing.listPrice keep standard-label",
+    "Unit.livingArea keep standard-label",
+    "Unit.bedroomsTotal keep standard-label",
+    "Listing.lastConfirmedAt fixed header-dictionary",
+    "own",
+    "own"
+  ],
+  "gia-tri/viet.csv": [
+    "unitCode fixed header-dictionary",
+    "Listing.listPrice keep standard-label",
+    "Unit.livingArea keep standard-label",
+    "Unit.bedroomsTotal keep standard-label",
+    "Listing.lastConfirmedAt fixed header-dictionary",
+    "own",
+    "own"
+  ],
+  "gon.xlsx": [
+    "unitCode fixed header-dictionary",
+    "Unit.buildingName keep standard-label",
+    "Listing.listPrice keep standard-label",
+    "Listing.standardStatus keep standard-label",
+    "Listing.lastConfirmedAt fixed header-dictionary"
+  ],
+  "hinh-dang/nhieu-trang.xlsx": [
+    "unitCode fixed header-dictionary",
+    "Unit.buildingName keep standard-label",
+    "Unit.floor keep standard-label",
+    "Unit.propertySubType fixed header-dictionary",
+    "Unit.bedroomsTotal fixed header-dictionary",
+    "own",
+    "Unit.directionFaces keep standard-label",
+    "own",
+    "ask header-hint",
+    "own",
+    "Listing.listPrice fixed value-guess",
+    "own",
+    "own",
+    "Listing.standardStatus keep standard-label",
+    "Listing.lastConfirmedAt fixed header-dictionary",
+    "own",
+    "skip owner-column",
+    "own",
+    "own"
+  ],
+  "o-nhieu-nghia/nguon.csv": [
+    "unitCode fixed header-dictionary",
+    "own",
+    "Unit.buildingName keep standard-label",
+    "Unit.propertySubType fixed header-dictionary",
+    "Listing.legalStatus keep standard-label",
+    "own",
+    "Listing.standardStatus keep standard-label",
+    "own"
+  ],
+  "o-nhieu-nghia/o-nhieu-nghia.xlsx": [
+    "unitCode fixed header-dictionary",
+    "own",
+    "Unit.buildingName keep standard-label",
+    "Unit.propertySubType fixed header-dictionary",
+    "Listing.legalStatus keep standard-label",
+    "own",
+    "Listing.standardStatus keep standard-label",
+    "own"
+  ],
+  "sheet.csv": [
+    "unitCode fixed header-dictionary",
+    "Unit.buildingName keep standard-label",
+    "Listing.listPrice keep standard-label",
+    "Listing.standardStatus keep standard-label",
+    "Listing.lastConfirmedAt fixed header-dictionary"
+  ],
+  "tieu-de/dot-1-co-01.csv": [
+    "unitCode fixed header-dictionary",
+    "own",
+    "Unit.buildingName keep standard-label",
+    "Unit.floor keep standard-label",
+    "ask header-hint",
+    "Listing.listPrice fixed header-dictionary",
+    "Unit.directionFaces keep standard-label",
+    "Listing.legalStatus keep standard-label",
+    "own"
+  ],
+  "tieu-de/dot-1-co-02.csv": [
+    "unitCode fixed header-dictionary",
+    "own",
+    "Unit.livingArea keep standard-label",
+    "Unit.bedroomsTotal fixed header-dictionary",
+    "Listing.listPrice fixed header-dictionary",
+    "Unit.directionFaces keep standard-label",
+    "Listing.standardStatus fixed header-dictionary"
+  ],
+  "tieu-de/dot-1-co-03.csv": [
+    "block no-unit-column",
+    "block no-unit-column",
+    "Unit.livingArea block no-unit-column",
+    "Unit.bedroomsTotal block no-unit-column",
+    "block no-unit-column",
+    "Listing.listPrice block no-unit-column",
+    "Unit.directionFaces block no-unit-column",
+    "block no-unit-column",
+    "Listing.standardStatus block no-unit-column",
+    "block no-unit-column"
+  ],
+  "tieu-de/dot-1-co-04.csv": [
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column"
+  ],
+  "tieu-de/dot-1-co-05.csv": [
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "Listing.listPrice block no-unit-column",
+    "Listing.legalStatus block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column"
+  ],
+  "tieu-de/dot-1-co-06.csv": [
+    "unitCode fixed header-dictionary",
+    "own",
+    "own",
+    "own",
+    "Unit.livingArea fixed header-dictionary",
+    "Unit.bedroomsTotal fixed header-dictionary",
+    "own",
+    "own",
+    "own",
+    "own",
+    "own",
+    "own"
+  ],
+  "tieu-de/dot-1-co-07.csv": [
+    "block no-unit-column",
+    "Listing.listPrice block no-unit-column",
+    "block no-unit-column"
+  ],
+  "tieu-de/dot-1-co-08.csv": [
+    "unitCode keep standard-label",
+    "Unit.livingArea fixed header-dictionary",
+    "Listing.listPrice fixed header-dictionary",
+    "Unit.directionFaces keep standard-label"
+  ],
+  "tieu-de/dot-1-co-09.csv": [
+    "unitCode fixed header-dictionary",
+    "own",
+    "own",
+    "Unit.buildingName keep standard-label",
+    "Unit.floor keep standard-label",
+    "own",
+    "Unit.propertySubType keep standard-label",
+    "ask header-hint",
+    "own",
+    "Unit.bedroomsTotal fixed header-dictionary",
+    "own",
+    "ask header-hint",
+    "own",
+    "own",
+    "Listing.furnished keep standard-label",
+    "Listing.legalStatus keep standard-label",
+    "Listing.listPrice fixed value-guess",
+    "own",
+    "own"
+  ],
+  "tieu-de/dot-1-co-10.csv": [
+    "unitCode fixed header-dictionary",
+    "skip owner-column",
+    "own",
+    "own",
+    "Listing.furnished keep standard-label",
+    "own",
+    "own"
+  ],
+  "tieu-de/dot-1-co-11.csv": [
+    "unitCode fixed header-dictionary",
+    "Unit.floor keep standard-label",
+    "Unit.livingArea fixed header-dictionary",
+    "Unit.bedroomsTotal fixed header-dictionary",
+    "own",
+    "Listing.listPrice fixed header-dictionary",
+    "own",
+    "own",
+    "own",
+    "own"
+  ],
+  "tieu-de/dot-1-co-12.csv": [
+    "unitCode fixed header-dictionary",
+    "own",
+    "Unit.livingArea keep standard-label",
+    "Listing.listPrice fixed header-dictionary",
+    "Listing.standardStatus fixed header-dictionary"
+  ],
+  "tieu-de/dot-1-co-13.csv": [
+    "unitCode fixed header-dictionary",
+    "ask header-hint",
+    "own",
+    "own",
+    "own",
+    "own"
+  ],
+  "tieu-de/dot-1-co-14.csv": [
+    "unitCode fixed header-dictionary",
+    "own",
+    "own",
+    "own",
+    "own",
+    "own"
+  ],
+  "tieu-de/dot-1-co-15.csv": [
+    "unitCode fixed header-dictionary",
+    "own",
+    "Unit.livingArea fixed header-dictionary",
+    "Listing.listPrice fixed header-dictionary",
+    "Listing.standardStatus fixed header-dictionary"
+  ],
+  "tieu-de/dot-1-co-16.csv": [
+    "unitCode fixed header-dictionary",
+    "own",
+    "Listing.listPrice fixed value-guess",
+    "own",
+    "own",
+    "Unit.directionFaces keep standard-label"
+  ],
+  "tieu-de/dot-1-co-17.csv": [
+    "unitCode fixed header-dictionary",
+    "own",
+    "Unit.livingArea fixed header-dictionary",
+    "Unit.bedroomsTotal fixed header-dictionary",
+    "Listing.listPrice fixed header-dictionary"
+  ],
+  "tieu-de/dot-1-khong-01.csv": [
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "Listing.legalStatus block no-unit-column"
+  ],
+  "tieu-de/dot-1-khong-02.csv": [
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "Listing.listPrice block no-unit-column"
+  ],
+  "tieu-de/dot-1-khong-03.csv": [
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column"
+  ],
+  "tieu-de/dot-1-khong-04.csv": [
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "Listing.legalStatus block no-unit-column",
+    "skip owner-column"
+  ],
+  "tieu-de/dot-1-khong-05.csv": [
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column"
+  ],
+  "tieu-de/dot-1-khong-06.csv": [
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column"
+  ],
+  "tieu-de/dot-1-khong-07.csv": [
+    "unitCode fixed header-dictionary",
+    "own",
+    "own",
+    "ask header-hint",
+    "own"
+  ],
+  "tieu-de/dot-1-khong-08.csv": [
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "Listing.listPrice block no-unit-column",
+    "skip owner-column"
+  ],
+  "tieu-de/dot-1-khong-09.csv": [
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "Listing.listPrice block no-unit-column"
+  ],
+  "tieu-de/dot-1-khong-10.csv": [
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "Listing.legalStatus block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column"
+  ],
+  "tieu-de/dot-1-khong-11.csv": [
+    "block no-unit-column",
+    "skip no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "Listing.listPrice block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column"
+  ],
+  "tieu-de/dot-1-khong-13.csv": [
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "Listing.listPrice block no-unit-column",
+    "block no-unit-column",
+    "Listing.legalStatus block no-unit-column"
+  ],
+  "tieu-de/dot-1-khong-14.csv": [
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "Listing.listPrice block no-unit-column",
+    "block no-unit-column"
+  ],
+  "tieu-de/dot-1-khong-15.csv": [
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "Listing.listPrice block no-unit-column",
+    "block no-unit-column"
+  ],
+  "tieu-de/dot-1-khong-16.csv": [
+    "block no-unit-column",
+    "block no-unit-column",
+    "Listing.listPrice block no-unit-column"
+  ],
+  "tieu-de/dot-2-co-01.csv": [
+    "unitCode fixed header-dictionary",
+    "own",
+    "Unit.livingArea keep standard-label",
+    "Listing.listPrice fixed header-dictionary",
+    "Unit.directionFaces keep standard-label",
+    "Listing.standardStatus fixed header-dictionary"
+  ],
+  "tieu-de/dot-2-co-02.csv": [
+    "skip sequence",
+    "unitCode fixed header-dictionary",
+    "own",
+    "Unit.livingArea keep standard-label",
+    "Listing.listPrice fixed header-dictionary",
+    "own"
+  ],
+  "tieu-de/dot-2-co-03.csv": [
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column"
+  ],
+  "tieu-de/dot-2-co-04.csv": [
+    "unitCode keep standard-label",
+    "Unit.buildingName fixed header-dictionary",
+    "Unit.floor keep standard-label",
+    "Unit.livingArea fixed header-dictionary",
+    "Unit.bedroomsTotal fixed header-dictionary",
+    "ask header-hint",
+    "own",
+    "own"
+  ],
+  "tieu-de/dot-2-co-05.csv": [
+    "unitCode fixed header-dictionary",
+    "own",
+    "Unit.propertySubType fixed value-guess",
+    "own",
+    "Unit.directionFaces keep standard-label",
+    "Listing.listPrice keep standard-label",
+    "own",
+    "own"
+  ],
+  "tieu-de/dot-2-co-06.csv": [
+    "skip no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "Unit.bedroomsTotal block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column"
+  ],
+  "tieu-de/dot-2-co-07.csv": [
+    "unitCode fixed header-dictionary",
+    "skip sequence",
+    "skip sequence",
+    "skip sequence",
+    "own"
+  ],
+  "tieu-de/dot-2-co-08.csv": [
+    "block no-unit-column",
+    "block no-unit-column",
+    "Listing.listPrice block no-unit-column",
+    "block no-unit-column"
+  ],
+  "tieu-de/dot-2-co-09.csv": [
+    "unitCode fixed header-dictionary",
+    "own",
+    "Unit.buildingName keep standard-label",
+    "Unit.floor keep standard-label",
+    "own",
+    "own",
+    "Unit.bedroomsTotal fixed header-dictionary",
+    "own",
+    "ask header-hint",
+    "own",
+    "Listing.furnished keep standard-label",
+    "Listing.legalStatus keep standard-label",
+    "Listing.listPrice fixed header-dictionary",
+    "skip sequence",
+    "Listing.standardStatus fixed header-dictionary",
+    "skip owner-column",
+    "skip owner-column",
+    "own",
+    "skip empty-column"
+  ],
+  "tieu-de/dot-2-co-10.csv": ["unitCode fixed header-dictionary", "skip owner-column", "own"],
+  "tieu-de/dot-2-co-11.csv": [
+    "block no-unit-column",
+    "block no-unit-column",
+    "Listing.listPrice block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column"
+  ],
+  "tieu-de/dot-2-co-12.csv": [
+    "block no-unit-column",
+    "block no-unit-column",
+    "Unit.propertySubType block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column"
+  ],
+  "tieu-de/dot-2-khong-01.csv": [
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column"
+  ],
+  "tieu-de/dot-2-khong-02.csv": ["block no-unit-column", "block no-unit-column"],
+  "tieu-de/dot-2-khong-03.csv": [
+    "block no-unit-column",
+    "Unit.propertySubType block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "Listing.listPrice block no-unit-column"
+  ],
+  "tieu-de/dot-2-khong-04.csv": [
+    "block no-unit-column",
+    "block no-unit-column",
+    "Unit.propertySubType block no-unit-column",
+    "block no-unit-column",
+    "Listing.legalStatus block no-unit-column",
+    "block no-unit-column",
+    "skip owner-column"
+  ],
+  "tieu-de/dot-2-khong-05.csv": [
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column"
+  ],
+  "tieu-de/dot-2-khong-06.csv": [
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "Listing.listPrice block no-unit-column",
+    "Listing.feeInclusion block no-unit-column"
+  ],
+  "tieu-de/dot-2-khong-07.csv": [
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column"
+  ],
+  "tieu-de/dot-2-khong-08.csv": [
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "Listing.listPrice block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column"
+  ],
+  "tieu-de/dot-2-khong-09.csv": [
+    "block no-unit-column",
+    "Listing.listPrice block no-unit-column",
+    "block no-unit-column"
+  ],
+  "tieu-de/dot-2-khong-10.csv": [
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "Listing.listPrice block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column"
+  ],
+  "tieu-de/dot-2-khong-11.csv": [
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "skip owner-column",
+    "block no-unit-column"
+  ],
+  "tieu-de/dot-2-khong-12.csv": [
+    "block no-unit-column",
+    "block no-unit-column",
+    "Listing.listPrice block no-unit-column",
+    "block no-unit-column"
+  ],
+  "tieu-de/dot-2-khong-13.csv": [
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "Listing.feeInclusion block no-unit-column",
+    "block no-unit-column"
+  ],
+  "tieu-de/dot-2-khong-14.csv": [
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "Listing.listPrice block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column"
+  ],
+  "tieu-de/dot-2-khong-16.csv": [
+    "block no-unit-column",
+    "block no-unit-column",
+    "skip no-unit-column",
+    "block no-unit-column"
+  ],
+  "tieu-de/dot-2-khong-17.csv": [
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "Listing.legalStatus block no-unit-column",
+    "block no-unit-column"
+  ],
+  "tieu-de/dot-2-khong-18.csv": [
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "Listing.listPrice block no-unit-column",
+    "block no-unit-column"
+  ],
+  "tieu-de/dot-2-khong-19.csv": [
+    "block no-unit-column",
+    "block no-unit-column",
+    "Unit.propertySubType block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column"
+  ],
+  "tieu-de/dot-2-khong-20.csv": [
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column"
+  ],
+  "tieu-de/dot-2-khong-21.csv": [
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "skip no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "Listing.legalStatus block no-unit-column",
+    "block no-unit-column",
+    "Listing.listPrice block no-unit-column",
+    "block no-unit-column",
+    "skip no-unit-column"
+  ],
+  "tieu-de/dot-2-khong-22.csv": [
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "Listing.listPrice block no-unit-column",
+    "block no-unit-column"
+  ],
+  "tieu-de/dot-2-khong-23.csv": [
+    "block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column",
+    "Listing.listPrice block no-unit-column",
+    "block no-unit-column",
+    "block no-unit-column"
+  ],
+  "tieu-de/dot-2-khong-24.csv": ["skip owner-column"]
+}

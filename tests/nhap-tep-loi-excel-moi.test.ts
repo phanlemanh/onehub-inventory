@@ -14,7 +14,6 @@ import {
   formulaErrorsOf,
   guessContexts,
   keptCellsOf,
-  markTable,
   matchColumns,
   NO_CHOICES,
   readTable,
@@ -31,6 +30,8 @@ import { FILE_WORDS } from "@/modules/imports/ui/file-words";
 import { pasteVerdicts } from "@/modules/imports/ui/paste-add-plan";
 
 import { xlsxOf } from "./fixtures/nhap-excel/xlsx-sinh";
+
+import { markKept as markTable, matchKept } from "./cot-cho";
 
 const TABLE: [code: number, error: string][] = [
   [4, "#NAME?"],
@@ -426,7 +427,7 @@ describe("E1 (7): an error says nothing about what a column holds", () => {
   const column = (header: string, cells: string[]) => {
     const headers = ["Mã căn", header];
     const rows = codes.map((c, i) => [c, cells[i]!]);
-    return { headers, rows, column: matchColumns(headers, LAYER, NO_CHOICES, rows)[1]! };
+    return { headers, rows, column: matchKept(headers, LAYER, NO_CHOICES, rows)[1]! };
   };
   const readAs = (c: ReturnType<typeof column>["column"]) => [c.target, c.mark, c.why];
 
@@ -510,13 +511,20 @@ describe("E1 (7): an error says nothing about what a column holds", () => {
     const guessed = (cell: (i: number) => string) => {
       const headers = ["Mã căn", "Pháp lý", "Giá chào", "Diện tích", header];
       const rows = codes.map((c, i) => [c, "Sổ hồng", "4650000000", "70,5", cell(i)]);
-      return { m: markOf({ headers, rows }), rows };
+      // Before the press the column says why it waits; after it, `m` holds what the press makes of it.
+      const waits = matchColumns(headers, LAYER, NO_CHOICES, rows)[4]!;
+      return { m: markOf({ headers, rows }), rows, waits };
     };
     const upTo = (i: number) => String(i + 54);
     const mixed = (i: number) => String((i * 37) % 101);
 
-    it("counting up, no error: dropped", () => {
-      expect(guessed(upTo).m.columns[4]!.why).toBe("sequence");
+    // Row nap-tep-cot-la-cho-bam-giu (AC-9): a column whose name says something else is asked, not dropped, though its
+    // numbers count up.
+    const isDropped = named || header === "";
+    it(`counting up, no error: ${isDropped ? "dropped" : "asked, and kept once pressed"}`, () => {
+      const { m, waits } = guessed(upTo);
+      expect(waits.why).toBe(isDropped ? "sequence" : "new-field");
+      expect(m.cells.filter((r) => r[4]!.value !== null)).toHaveLength(isDropped ? 0 : 20);
     });
     it.each(["#CALC!", "#REF!"])(`counting up, one %s: ${named ? "dropped" : "kept"}`, (e) => {
       const { m, rows } = guessed((i) => (i === 5 ? e : upTo(i)));
@@ -529,13 +537,15 @@ describe("E1 (7): an error says nothing about what a column holds", () => {
     });
     it("not counting up: a field, with an error in it or not", () => {
       for (const e of [undefined, "#CALC!", "#REF!"]) {
-        const { m } = guessed((i) => (i === 5 && e ? e : mixed(i)));
-        expect(m.columns[4]!.why).toBe("new-field");
+        const { m, waits } = guessed((i) => (i === 5 && e ? e : mixed(i)));
+        expect(waits.why).toBe("new-field");
+        expect(m.columns[4]!.target).toMatchObject({ newField: { kind: "number" } });
       }
     });
     it("nothing but errors: a field, every error kept", () => {
-      const { m, rows } = guessed(() => "#SPILL!");
-      expect(m.columns[4]!.why).toBe("new-field");
+      const { m, rows, waits } = guessed(() => "#SPILL!");
+      expect(waits.why).toBe("new-field");
+      expect(m.columns[4]!.target).toMatchObject({ newField: expect.anything() });
       expect(formulaErrorsOf(m, rows).cells).toBe(20);
     });
   });

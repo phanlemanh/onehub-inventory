@@ -66,8 +66,13 @@ export interface LayerPendingProject {
   /** The catalog has a project of this name; nothing links the two until a person does. */
   sameNameInCatalog: boolean;
 }
-/** Where one column of a sheet goes: a standard field, a custom field, or out on purpose. */
-export type TemplateTarget = { standard: string } | { custom: string } | { skip: true };
+/**
+ * Where one column of a sheet goes: a standard field, a custom field, or out. `auto`: nobody
+ * answered for it (it was empty, or its question was still open), so the next file is read afresh; without it a person
+ * left it out, or nobody wrote down who.
+ */
+export type TemplateTarget =
+  { standard: string } | { custom: string } | { skip: true; auto?: true };
 export interface LayerTemplate {
   id: string;
   name: string;

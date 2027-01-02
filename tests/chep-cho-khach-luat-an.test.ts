@@ -14,7 +14,7 @@ import { catalogAttributesOf } from "@/app/(app)/inventory-view";
 import { PUBLIC_UNIT_WORDS } from "@/app/(app)/public-unit-words";
 import type { Listing } from "@/generated/ontology";
 import { fold } from "@/modules/company-config";
-import { markTable, NO_CHOICES } from "@/modules/imports";
+import { NO_CHOICES } from "@/modules/imports";
 import { NOTE_HEADER } from "@/modules/imports/known-words";
 import { withFileNote } from "@/modules/imports/split-write";
 import type { CatalogAttributes } from "@/modules/listings";
@@ -26,6 +26,8 @@ import {
   publicUnitText,
   type PublicWords,
 } from "@/modules/sharing";
+
+import { markKept } from "./cot-cho";
 
 const ROOT = join(import.meta.dirname, "..");
 
@@ -279,7 +281,8 @@ describe("unit control: ghi chú tách từ ô nhiều nghĩa không tới trang
       ),
       listed: new Set<string>(),
     };
-    const table = markTable({ headers: ["Mã căn", "Pháp lý", NOTE_HEADER], rows }, ctx, NO_CHOICES);
+    // The note column waits for «Giữ» (row nap-tep-cot-la-cho-bam-giu): the note has its field once a person kept it.
+    const table = markKept({ headers: ["Mã căn", "Pháp lý", NOTE_HEADER], rows }, ctx, NO_CHOICES);
     const note = table.rows[0]!.note ?? "";
     const listing = {
       ...PUBLIC_VALUES,

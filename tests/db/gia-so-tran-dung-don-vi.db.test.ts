@@ -19,6 +19,7 @@ import { captureSender } from "@/modules/identity/sender";
 import { withCompany } from "@/modules/identity/with-company";
 
 import { dropWorld, world, type World } from "./bang-quyen-world";
+import { keepingAll } from "./cot-cho-cua";
 
 const worlds: World[] = [];
 afterEach(async () => {
@@ -42,7 +43,7 @@ async function setUp(suffix: string) {
   const deps: LoginDeps = { pool: w.pool, secret: "test-secret-gia-so-tran", sender: sent.sender };
   const auth = createAuthHandlers(() => deps);
   const door = (r: Request, action: ActionName) => openDoor(() => w.pool, tokenFrom(r), action);
-  const h = createImportsHandlers({ door, withCompany });
+  const h = keepingAll(createImportsHandlers({ door, withCompany }));
   const email = w.email.LA;
   await auth.requestCode(req(`${ORIGIN}/api/v1/auth/code`, "POST", { email }));
   const otp = [...sent.sent]

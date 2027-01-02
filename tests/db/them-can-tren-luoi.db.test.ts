@@ -51,6 +51,7 @@ import {
 } from "@/modules/listings/unit-search";
 
 import { asPerson, dropWorld, world, type Person, type World } from "./bang-quyen-world";
+import { keepingAll } from "./cot-cho-cua";
 
 const worlds: World[] = [];
 afterEach(async () => {
@@ -82,7 +83,7 @@ async function addWorld(suffix: string) {
   const door = (r: Request, action: ActionName) => openDoor(() => w.pool, tokenFrom(r), action);
   const search = createUnitSearchHandlers({ door, withCompany });
   const adds = createAddListingHandlers({ door, withCompany });
-  const imports = createImportsHandlers({ door, withCompany });
+  const imports = keepingAll(createImportsHandlers({ door, withCompany }));
 
   // Units of the sample catalog with their original code, handed out one at a time to the adds of a block.
   const spare = (

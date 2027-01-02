@@ -19,6 +19,8 @@ import { NOTE_HEADER } from "@/modules/imports/known-words";
 import { ImportWizard } from "@/modules/imports/ui";
 import { IMPORT_COPY as C } from "@/modules/imports/ui/copy";
 
+import { keepOnTheWay } from "./cot-cho-man";
+
 /** The company has its note field (Task 5, route d′), so a sheet with no note column still splits its cells. */
 const NOTE_LAYER: LayerView = {
   labels: [],
@@ -107,6 +109,7 @@ async function open(file: File, step: number, layer: LayerView = NOTE_LAYER) {
     fireEvent.change(screen.getByLabelText(C.drop), { target: { files: [file] } });
   });
   await waitFor(() => expect(s.previews()).toHaveLength(1));
+  await keepOnTheWay();
   await goTo(step);
   return s;
 }

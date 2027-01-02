@@ -52,6 +52,7 @@ import {
 } from "@/modules/listings/server";
 
 import { markCatalogDiffers } from "./catalog-differs";
+import { cellOut } from "./cell-out";
 import { composedRows } from "./compose";
 import { saysDealt } from "./deal-words";
 import {
@@ -64,9 +65,13 @@ import {
   type ImportContext,
 } from "./file-context";
 import { aboutOf, type FileAbout, type TableAbout } from "./group-rows";
+import { isOpenedUnasked } from "./held-columns";
 import type { LearnedConcept, LearnedItem } from "./learned";
 import type { Supplied } from "./supplement";
 import {
+  cutTo,
+  isUnanswered,
+  isFormulaError,
   importableStatus,
   cellsAt,
   markValue,
@@ -111,6 +116,16 @@ import {
 } from "./targets";
 
 export const BATCH_ROWS = 200;
+/** The most columns a template may have (migration 010): a wider file is written like any other, and leaves none. */
+const TEMPLATE_COLUMNS = 200;
+/**
+ * The header row is the key of a template, and Postgres refuses a key past its size (54000, program_limit_exceeded): the
+ * file is written like any other, and leaves no template. Any other error is thrown again.
+ */
+const unlessTooLong = (err: unknown): null => {
+  if ((err as { code?: string }).code === "54000") return null;
+  throw err;
+};
 
 export interface ImportTable {
   headers: string[];
@@ -131,12 +146,26 @@ export interface Kept {
   value?: string | number | boolean;
 }
 
-/** A kept cell, with the preview's value when the cell has one. */
-function keptCell(row: number, header: string, raw: string, why: string, cell: CellMark): Kept {
-  return cell.value === null
-    ? { row, header, raw, why }
-    : { row, header, raw, why, value: cell.value };
+/** A kept cell, with the preview's value when the cell has one; none when nothing of it may be written (cell-out.ts). */
+function keptCell(row: number, header: string, raw: string, why: string, cell: CellMark): Kept[] {
+  const out = cellOut({ place: "kept", row, header, raw, value: cell.value });
+  if (!out) return [];
+  const base = { row, header, raw: out.raw, why };
+  return [out.value === null ? base : { ...base, value: out.value }];
 }
+
+/** The value a cell gives a custom field, as it is written; undefined writes nothing. */
+const fieldOut = (
+  row: number,
+  header: string,
+  raw: string,
+  value: NonNullable<CellMark["value"]>,
+): NonNullable<CellMark["value"]> | undefined =>
+  cellOut({ place: "field", row, header, raw, value })?.value ?? undefined;
+
+/** The note of a row, as it is written after the company's own note; undefined writes nothing. */
+const noteOut = (row: number, note: string): string | undefined =>
+  cellOut({ place: "note", row, raw: note, value: null })?.raw;
 
 interface AwaitedUnits {
   catalog: string[];
@@ -173,7 +202,11 @@ export function savepointRun(c: Queryable): RunAs {
   return async (fn) => {
     const name = `nhap_${(n += 1)}`;
     await c.query(`savepoint ${name}`);
-    const result = await fn(c as never);
+    const result = await fn(c as never).catch(async (err: unknown) => {
+      // Thrown, not answered: taken back to the savepoint too, or the caller could not go on without this write.
+      await c.query(`rollback to savepoint ${name}`);
+      throw err;
+    });
     try {
       await c.query(`release savepoint ${name}`);
     } catch {
@@ -794,6 +827,9 @@ export async function writeBatch(
     };
   }
   if (run.status !== "open") return { ok: false, problem: "closed" };
+  // An import opened by the rules before «cột chờ» made new fields nobody pressed for (row nap-tep-cot-la-cho-bam-giu,
+  // AC-1): it writes no more. A batch it wrote already still answers above, so a finished file is not sent twice.
+  if (isOpenedUnasked(run.columns)) return { ok: false, problem: "table-changed" };
   // The last batch closes the import and runs what it teaches, so it waits for every earlier batch (AC-8, S4-r11 t5):
   // sent before them, it is refused and writes nothing; the import stays open and has learned nothing.
   if (
@@ -847,7 +883,7 @@ export async function writeBatch(
   const keptHere = keptCellsOf(marked, input.rows);
   for (const k of keptHere)
     kept.push(
-      keptCell(
+      ...keptCell(
         input.rowOffset + k.row,
         marked.columns[k.col]!.header,
         input.rows[k.row]![k.col] ?? "",
@@ -867,7 +903,7 @@ export async function writeBatch(
         !keptHere.some((k) => k.row === r && k.col === buildingAt)
       )
         kept.push(
-          keptCell(
+          ...keptCell(
             input.rowOffset + r,
             marked.columns[buildingAt]!.header,
             buildingRaw,
@@ -968,8 +1004,10 @@ export async function writeBatch(
       // A cell that asked writes nothing; a contested status cell writes the status the file wrote (Q11).
       const value = writtenValueOf(cell);
       if (!col.target || value === null) return;
-      if ("custom" in col.target) l.customFields[col.target.custom] = value;
-      else if ("standard" in col.target) {
+      if ("custom" in col.target) {
+        const out = fieldOut(input.rowOffset + r, col.header, input.rows[r]![j] ?? "", value);
+        if (out !== undefined) l.customFields[col.target.custom] = out;
+      } else if ("standard" in col.target) {
         // Row 3h (AC-7): a unit attribute read from the file is the listing's own value from a file; the cell is also
         // kept as written above, as before. A cell that asked (an unread «2PN») is not a value.
         const own = FILE_VALUE_OF[col.target.standard];
@@ -981,12 +1019,13 @@ export async function writeBatch(
     });
     // Row NT-C3: the note goes to the company's own field after what the file wrote in it; a status only when a person
     // said yes to the row's proposal (AC-3).
-    if (home.kind === "field" && outcome.note) {
+    const note =
+      home.kind === "field" && outcome.note
+        ? noteOut(input.rowOffset + r, outcome.note)
+        : undefined;
+    if (home.kind === "field" && note !== undefined) {
       const written = l.customFields[home.code];
-      l.customFields[home.code] = withFileNote(
-        typeof written === "string" ? written : "",
-        outcome.note,
-      );
+      l.customFields[home.code] = withFileNote(typeof written === "string" ? written : "", note);
     }
     if (outcome.statusTaken) {
       l.standardStatus = outcome.statusTaken.standardStatus;
@@ -1270,6 +1309,9 @@ function rememberable(raw: string): boolean {
   return spelling.length > 0 && spelling.length <= NAME_LIMIT && redactCell(spelling) === spelling;
 }
 
+/** Whether the dictionary holds a value: a choice may be as long as a cell, a remembered one no longer than a name. */
+const isLearnable = (a: { value: string }): boolean => a.value.length <= NAME_LIMIT;
+
 /**
  * The spelling of a folded key the dictionary may keep, as the file wrote it: the first candidate that folds to it, and
  * only when every candidate that does is rememberable; null when none does or one does not (S4-r1 t4).
@@ -1306,7 +1348,7 @@ async function learnAtEnd(
     .filter((col) => col.learnLabel && col.target && "standard" in col.target)
     .map((col) => ({
       concept: conceptOf((col.target as { standard: StandardTarget }).standard),
-      label: col.header.trim().slice(0, 40),
+      label: cutTo(col.header.trim(), NAME_LIMIT),
     }));
   const aliases: { field: string; raw: string; value: string; insteadOf?: string }[] = [];
   // The cells of each new field's column by folded spelling, built once for the two loops that read them (S4-r2 t3).
@@ -1359,7 +1401,7 @@ async function learnAtEnd(
     if (ids.labelIds.length) items.CompanyLabel.push(`«${l.label}»`);
   }
   for (const a of aliases.filter(
-    (a) => !a.field.startsWith("Unit.") || REMEMBERED_UNIT_FIELDS.has(a.field),
+    (a) => isLearnable(a) && (!a.field.startsWith("Unit.") || REMEMBERED_UNIT_FIELDS.has(a.field)),
   )) {
     const ids = await learnFromImport(run, { ...none, aliases: [a] }, standardHeaders);
     learned.aliasIds.push(...ids.aliasIds);
@@ -1370,7 +1412,8 @@ async function learnAtEnd(
   // Aliases of single choice fields this import created, now that their codes exist.
   for (const [key, v] of Object.entries(input.choices.values)) {
     const t = marked.columns[Number(key.split("|")[0])]?.target;
-    if (!v.remember || v.value === null || !t || !("newField" in t)) continue;
+    if (!v.remember || v.value === null || !isLearnable({ value: v.value })) continue;
+    if (!t || !("newField" in t)) continue;
     const code = newCodes.get(fold(t.newField.name));
     if (!code) continue;
     // The column's cells of the whole file come with the last batch: the spelling is read from them, never folded.
@@ -1398,6 +1441,7 @@ async function learnAtEnd(
     const option = t.newField.options.find((o) => groupKey(o) === groupKey(raw));
     const once = `${col}|${fold(raw)}`;
     if (!code || !option || fold(option) === fold(raw) || spellingsDone.has(once)) continue;
+    if (!isLearnable({ value: option })) continue;
     spellingsDone.add(once);
     // Every cell of the column with this spelling must pass the rule, not the first one met (S4-r2 t3, as S4-r1 t4).
     const written = writtenSpelling(fold(raw), newFieldCells.get(once) ?? [raw]);
@@ -1447,9 +1491,12 @@ async function learnAtEnd(
           choice: input.choices.values[key],
         })
       : markWhole(t as Target, raw, { ...read, choice: input.choices.values[key] });
-    if (m.value === null) continue;
+    // A formula's error is no value: the preview left the cell empty, and the import's record keeps the words.
+    if (m.value === null || isFormulaError(raw)) continue;
+    const out = fieldOut(row!, column.header, raw, m.value);
+    if (out === undefined) continue;
     const id = listingIdOf(runId, row!);
-    newValues.set(id, { ...newValues.get(id), [code]: m.value });
+    newValues.set(id, { ...newValues.get(id), [code]: out });
   }
   writeFileNotes(runId, input, file, { newCodes, newValues });
   if (newValues.size)
@@ -1471,32 +1518,34 @@ async function learnAtEnd(
         items.CompanyCatalogAlias.push(raw);
       }
     }
-  if (marked.columns.every((col) => col.target)) {
-    const columns: TemplateTarget[] = marked.columns.map((col) => {
-      const t = col.target!;
-      if ("skip" in t) return { skip: true };
-      if ("custom" in t) return { custom: t.custom };
-      if ("newField" in t) return { custom: newCodes.get(fold(t.newField.name)) ?? "" };
-      return { standard: TEMPLATE_FIELD[t.standard] };
-    });
-    if (columns.every((x) => !("custom" in x) || x.custom !== "")) {
-      const run0 = (await c.query(`select file_name from import_runs where id::text = $1`, [runId]))
-        .rows[0] as { file_name: string };
-      const t = await learnFromImport(
-        run,
-        {
-          template: { name: run0.file_name.slice(0, 60), headers: input.headers, columns },
-          labels: [],
-          fields: [],
-          aliases: [],
-          pendingUnits: [],
-        },
-        [],
-      );
-      if (t.templateId) {
-        learned.templateId = t.templateId;
-        items.ImportTemplate.push(run0.file_name);
-      }
+  // A question left open («có phải Giá không?») takes no answer with it: the kept and the dropped are remembered.
+  const columns: TemplateTarget[] = marked.columns.map((col) => {
+    const t = col.target;
+    if (!t || isUnanswered(col)) return { skip: true, auto: true };
+    if ("skip" in t) return { skip: true };
+    if ("custom" in t) return { custom: t.custom };
+    if ("newField" in t) return { custom: newCodes.get(fold(t.newField.name)) ?? "" };
+    return { standard: TEMPLATE_FIELD[t.standard] };
+  });
+  const isKeepable = columns.length <= TEMPLATE_COLUMNS;
+  if (isKeepable && columns.every((x) => !("custom" in x) || x.custom !== "")) {
+    const run0 = (await c.query(`select file_name from import_runs where id::text = $1`, [runId]))
+      .rows[0] as { file_name: string };
+    const t = await learnFromImport(
+      run,
+      {
+        template: { name: run0.file_name.slice(0, 60), headers: input.headers, columns },
+        labels: [],
+        fields: [],
+        aliases: [],
+        pendingUnits: [],
+      },
+      [],
+    ).catch(unlessTooLong);
+    if (t?.templateId) {
+      learned.templateId = t.templateId;
+      if (t.replacedTemplateId) learned.replacedTemplateId = t.replacedTemplateId;
+      items.ImportTemplate.push(run0.file_name);
     }
   }
   // A unit matched as the import wrote it waits no more, so it is not named; `learned` keeps it, for an undo.
@@ -1531,7 +1580,12 @@ function writeFileNotes(
     layer: file.layer,
     today: today(),
   });
-  const ids = new Map([...notes].map(([row, note]) => [listingIdOf(runId, row), note]));
+  const ids = new Map(
+    [...notes].flatMap(([row, note]) => {
+      const out = noteOut(row, note);
+      return out === undefined ? [] : [[listingIdOf(runId, row), out] as const];
+    }),
+  );
   if (ids.size === 0) return;
   const t = file.columns.find((x) => x.index === at)?.target;
   const code = t && "newField" in t ? out.newCodes.get(fold(t.newField.name)) : undefined;
@@ -1576,6 +1630,25 @@ export async function listAgents(c: Queryable): Promise<{ userId: string; name: 
   return rows as { userId: string; name: string }[];
 }
 
+/**
+ * The template that stands once an import that replaced `id` is undone: `id` itself, or, where the import that taught it
+ * was undone as well, the one before it, and so on; null when no import still standing taught one.
+ */
+async function templateBefore(c: Queryable, id: string): Promise<string | null> {
+  const { rows } = await c.query(
+    `with recursive back as (
+       select $1::text as id
+       union
+       select r.learned ->> 'replacedTemplateId' from back b
+         join import_runs r on r.learned ->> 'templateId' = b.id and r.status = 'undone')
+     select b.id from back b
+      where b.id is not null and not exists (
+        select from import_runs r where r.learned ->> 'templateId' = b.id and r.status = 'undone')`,
+    [id],
+  );
+  return (rows[0] as { id: string } | undefined)?.id ?? null;
+}
+
 /** Undo a whole import: its untouched listings, what it taught, the pending units no listing sits on any more. */
 export async function undoImport(c: Queryable, runId: string, by: string): Promise<UndoResult> {
   const run = await lockRun(c, runId);
@@ -1586,7 +1659,9 @@ export async function undoImport(c: Queryable, runId: string, by: string): Promi
   const runAs = savepointRun(c);
   const { removed, kept, keptCodes } = await removeImportListings(c, runId);
   const l = run.learned;
-  await retireLearned(runAs, l);
+  const { replacedTemplateId, ...taught } = l;
+  const before = replacedTemplateId && (await templateBefore(c, replacedTemplateId));
+  await retireLearned(runAs, before ? { ...taught, replacedTemplateId: before } : taught);
   for (const id of l.unitCodeIds ?? []) await retireCompanyUnitCode(c, id);
   let retired =
     l.labelIds.length +

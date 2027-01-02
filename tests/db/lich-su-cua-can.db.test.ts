@@ -25,6 +25,7 @@ import { createEventsHandlers, HISTORY_LIMIT } from "@/modules/listings/server";
 import { setFileValues } from "@/modules/listings/server";
 
 import { asPerson, dropWorld, world, type Person, type World } from "./bang-quyen-world";
+import { keepingAll } from "./cot-cho-cua";
 
 // The catalog's server door is imported by the handlers; outside Next.js its "server-only" guard has nothing to guard.
 vi.mock("server-only", () => ({}));
@@ -279,7 +280,7 @@ async function apiWorld(suffix: string) {
         id,
       ])
     ).rows[0]!.version;
-  const imports = createImportsHandlers({ door, withCompany });
+  const imports = keepingAll(createImportsHandlers({ door, withCompany }));
   const importAs = (who: Person) => async (path: string, body: unknown, id?: string) => {
     const r = send(`${ORIGIN}/api/v1/imports${path}`, "POST", body, await cookie(who));
     const res =

@@ -36,6 +36,7 @@ import { savingFromNow } from "./fee-seen";
 import { asPerson, dropWorld, world, type Person, type World } from "./bang-quyen-world";
 import { seedSampleInventory } from "./can-mau";
 import { migrate } from "./helpers";
+import { keepingAll } from "./cot-cho-cua";
 
 /** One listing as the conversion case reads it, from the table itself. */
 interface DbListing {
@@ -633,7 +634,7 @@ async function listingWorld(suffix: string) {
   const auth = createAuthHandlers(() => deps);
   const door = (r: Request, action: ActionName) => openDoor(() => w.pool, tokenFrom(r), action);
   const listings = createListingsHandlers({ door, withCompany });
-  const imports = createImportsHandlers({ door, withCompany });
+  const imports = keepingAll(createImportsHandlers({ door, withCompany }));
   const adds = createAddListingHandlers({ door, withCompany });
   const send = (url: string, method: string, body: unknown, c?: string) =>
     new Request(url, {
