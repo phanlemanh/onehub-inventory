@@ -25,6 +25,14 @@ async function gate(dir) {
   return { rules: rulesRan(out), said: said.sort() };
 }
 
+// The check reads two lists: the files changed since the record was graded, then every file. This measure is about the
+// second, so the record it asks about has a first list that stays far under the limit once the padding is added. A record
+// graded long ago stops the old kit at the first list, with another exit code.
+const changedBytes = (dir, report) => {
+  const pin = /^verified_commit: *"?([0-9a-f]{40})/m.exec(report)?.[1];
+  return pin ? gitList(dir, "diff", "--name-only", pin, "HEAD").reduce((n, f) => n + Buffer.byteLength(f) + 1, 0) : Infinity;
+};
+
 // The first signed record, by name, whose evidence the new kit calls fresh on `dir`.
 async function freshRecord(newDir, dir) {
   for (const slug of gitList(dir, "ls-tree", "-d", "--name-only", "HEAD:_acceptance")) {
@@ -34,9 +42,10 @@ async function freshRecord(newDir, dir) {
     } catch {
       continue;
     }
-    if (/^human_signoff: *\S/m.test(report) && (await ask(NEW_KIT, newDir, dir, slug)).status === 0) return slug;
+    if (!/^human_signoff: *\S/m.test(report) || changedBytes(dir, report) > LIMIT / 2) continue;
+    if ((await ask(NEW_KIT, newDir, dir, slug)).status === 0) return slug;
   }
-  throw new Error("long-list: no signed record of main has fresh evidence");
+  throw new Error("long-list: no signed record of main has fresh evidence and a short list of changes");
 }
 
 // Empty files with long names, in a folder no measure of the record names, until the list is `bytes` long.
