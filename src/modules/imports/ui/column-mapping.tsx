@@ -1,9 +1,10 @@
 "use client";
 // The column step by what the product needs to know (row NT-B, GH1; option C of the owner's clickable mock-up, 09/12):
 // one row per standard field the file answers, the column it comes from, three examples, and how the machine knows.
-// Columns no standard field takes are bundled below as the company's custom fields; owner and running-number columns
-// are bundled apart and never imported. Every row reads the server's marks: the screen decides nothing itself.
-import { useRef, useState } from "react";
+// Columns no standard field takes wait in a block of their own (held-columns-block.tsx) and are bundled below as the
+// company's custom fields once a person kept them; owner and running-number columns are bundled apart and never
+// imported. Every row reads the server's marks: the screen decides nothing itself, and never answers for the person.
+import { useEffect, useRef, useState } from "react";
 
 import { Badge } from "@/components/reui/badge";
 import { Button } from "@/components/ui/button";
@@ -15,14 +16,31 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { label } from "@/modules/company-config";
+import { FIELD_LIMIT, label } from "@/modules/company-config";
 
 import { examplesOf } from "../guess";
-import { ownFieldName, stuckInField, type Choices, type ColumnMatch } from "../mark";
+import { heldQuestions, isHeld } from "../held-columns";
+import {
+  isOwnerHeader,
+  ownFieldName,
+  stuckInField,
+  type Choices,
+  type ColumnMatch,
+  type HeldTarget,
+} from "../mark";
 import { targetOf, type SuggestedMeaning, type Suggestion } from "../suggestion";
+import type { MarkedTable } from "../table";
 import { composedRows } from "../compose";
-import { STANDARD_TARGETS, TARGET_CONCEPT, type StandardTarget, type Target } from "../targets";
-import { IMPORT_COPY as C, MAPPING_COPY as M } from "./copy";
+import {
+  isUnitCode,
+  STANDARD_TARGETS,
+  TARGET_CONCEPT,
+  type StandardTarget,
+  type Target,
+} from "../targets";
+import { HELD_COPY as H, IMPORT_COPY as C, MAPPING_COPY as M } from "./copy";
+import { HeldColumnsBlock } from "./held-columns-block";
+import { LONG_WORDS } from "./value-questions";
 
 /** The fields the step always shows, answered or not: no listing without a unit, and a price is what a listing is for. */
 const ALWAYS: readonly StandardTarget[] = STANDARD_TARGETS.filter(
@@ -69,7 +87,6 @@ function howOf(c: ColumnMatch): { tag: Tag; source: string; why: string } {
 /** Why a column waits for the person in a row of its own: what happened and what is left to do (design/language.md §5). */
 function whyStuck(c: ColumnMatch): string {
   if (c.why === "owner-column") return M.ownerBlocked;
-  if (c.why === "target-retired") return M.retired;
   if (c.why === "same-target")
     return c.problems?.includes("field-limit") ? M.sharedFieldFull : M.sharedField;
   if (c.why !== "field-refused") return M.unsure;
@@ -133,6 +150,7 @@ export function ColumnMapping({
   suggestions = [],
   dismissed = new Set<number>(),
   onDismiss = () => {},
+  customFields = { room: FIELD_LIMIT, names: {} },
 }: {
   columns: readonly ColumnMatch[];
   rows: readonly (readonly string[])[];
@@ -145,6 +163,8 @@ export function ColumnMapping({
   /** Row NT-E: the columns whose guess the person turned down with «Không phải». */
   dismissed?: ReadonlySet<number>;
   onDismiss?: (index: number) => void;
+  /** The places the company has left for new fields, and the names of its own fields the columns go into. */
+  customFields?: MarkedTable["customFields"];
 }) {
   const root = useRef<HTMLDivElement>(null);
   // A guess shows until the person answers its column: by a press here, or by any choice of their own. A guess whose
@@ -204,17 +224,63 @@ export function ColumnMapping({
       </span>,
     ]);
   };
-  const setColumns = (patch: Choices["columns"]) =>
-    choose({ ...choices, columns: { ...choices.columns, ...patch } });
+  const setColumns = (patch: Choices["columns"], returned: readonly number[] = []) => {
+    // A column taken out of a standard field loses its answer and waits: only a press of «Giữ» keeps it.
+    const left = Object.entries({ ...choices.columns, ...patch }).filter(
+      ([index]) => !returned.includes(Number(index)),
+    );
+    // One answered with something else is taken out too, or the company's memory would put it back.
+    const moved = columns.filter((c) => {
+      const next = patch[c.index]?.target;
+      return !!next && !!c.target && "standard" in c.target && !sameTarget(next, c.target);
+    });
+    const out = [...returned, ...moved.map((c) => c.index)];
+    choose({
+      ...choices,
+      columns: Object.fromEntries(left),
+      ...(out.length > 0 ? { returned: [...new Set([...(choices.returned ?? []), ...out])] } : {}),
+    });
+  };
   const asCustom = (c: ColumnMatch): Target => ({
     newField: { name: c.freeName ?? ownFieldName(c), kind: "text", options: [] },
   });
 
-  const bundled = columns.filter(
-    (c) => c.why === "owner-column" || c.why === "sequence" || c.why === "empty-column",
+  const leftOutAs = (c: ColumnMatch) => c.nothingToAsk ?? c.why;
+  const bundled = columns.filter((c) =>
+    ["owner-column", "sequence", "empty-column"].includes(leftOutAs(c)),
   );
   const owners = bundled.filter((c) => c.why === "owner-column");
   const sequences = bundled.filter((c) => c.why !== "owner-column");
+  // An answer leaves the block at once; the preview it starts confirms it. Not the unit code: its cells may make none, and
+  // then the column goes on waiting here, or the file would be blocked by a column no line asks about.
+  const held = columns.filter((c) => {
+    const answer = choices.columns[c.index]?.target;
+    return isHeld(c) && (!answer || isUnitCode(answer));
+  });
+  // «hỏi lại» goes with its answer, and the column comes back with the next preview: the keyboard goes to it then.
+  const askedAgain = useRef<number | null>(null);
+  useEffect(() => {
+    const index = askedAgain.current;
+    if (index === null || !held.some((c) => c.index === index)) return;
+    askedAgain.current = null;
+    if (document.activeElement === document.body) refocus(index);
+  });
+  const isNew = (t: Target | null | undefined) => !!t && "newField" in t;
+  const keptNew = columns.filter((c) => isNew(c.target) && !stuckInField(c));
+  const answering = columns.filter((c) => isHeld(c) && isNew(choices.columns[c.index]?.target));
+  const dropped = columns.filter((c) => {
+    const answer = choices.columns[c.index]?.target;
+    const isSkipped = answer
+      ? "skip" in answer
+      : c.why === "template" && !c.nothingToAsk && !!c.target && "skip" in c.target;
+    return isSkipped && !isOwnerHeader(c.header);
+  });
+  // Once a person answered here the block stays, so the keyboard keeps its place after the last answer.
+  const [answered, setAnswered] = useState(false);
+  const answerHeld = (list: readonly ColumnMatch[], targetFor: (c: ColumnMatch) => Target) => {
+    setAnswered(true);
+    setColumns(Object.fromEntries(list.map((c) => [c.index, { target: targetFor(c) }])));
+  };
   const pickable = columns.filter((c) => c.why !== "owner-column");
 
   const standardAnswered = STANDARD_TARGETS.filter((t) => columns.some((c) => isStandard(c, t)));
@@ -226,7 +292,7 @@ export function ColumnMapping({
     (t) => ALWAYS.includes(t) || standardAnswered.includes(t) || tieTargets.has(t),
   );
   const missing = STANDARD_TARGETS.filter((t) => !shown.includes(t));
-  const codeParts = columns.filter((c) => c.why === "code-part");
+  const codeParts = columns.filter((c) => c.why === "code-part" && !isHeld(c));
   // A column the server keeps out of the custom fields: refused as a new one, or sharing one with another column. It
   // is blocked, so it never stands among the columns «Giữ nguyên»; it has its own row above with the reason.
   const stuck = columns.filter(stuckInField);
@@ -234,25 +300,32 @@ export function ColumnMapping({
     (c) =>
       c.why !== "code-part" &&
       !stuck.includes(c) &&
-      ((c.target && ("newField" in c.target || "custom" in c.target)) ||
-        c.why === "field-overflow"),
+      c.target &&
+      ("newField" in c.target || "custom" in c.target),
   );
-  const overflow = custom.filter((c) => c.why === "field-overflow");
   const customOpen =
     open.custom ?? custom.some((c) => suggestions.some((s) => s.index === c.index));
 
-  /** Move a standard field to another column: the column it leaves goes back to the custom fields. */
+  /**
+   * Move a standard field to another column: the column it leaves waits for «Giữ» or «Bỏ cột». So does one that was
+   * picked for the field and still waits: its answer would stand beside the new one, and both columns would block.
+   */
   const moveTo = (t: StandardTarget, value: string) => {
-    const patch: Choices["columns"] = {};
-    for (const c of columns) if (isStandard(c, t)) patch[c.index] = { target: asCustom(c) };
-    if (value !== NONE) patch[Number(value)] = { target: { standard: t } };
-    setColumns(patch);
+    const isPicked = (c: ColumnMatch) => {
+      const answer = choices.columns[c.index]?.target;
+      return !!answer && sameTarget(answer, { standard: t });
+    };
+    const left = columns.filter(
+      (c) => (isStandard(c, t) || isPicked(c)) && String(c.index) !== value,
+    );
+    setColumns(
+      value === NONE ? {} : { [Number(value)]: { target: { standard: t } } },
+      left.map((c) => c.index),
+    );
   };
 
   // Row NT-B, S4-r1 t5: columns no row above takes, which would otherwise wait with no control to answer them.
-  const unsure = columns.filter(
-    (c) => !c.target && c.mark !== "block" && (c.why === "unknown" || c.why === "target-retired"),
-  );
+  const unsure = columns.filter((c) => !c.target && c.mark !== "block" && c.why === "unknown");
   const ownerBlocked = columns.filter((c) => c.why === "owner-column" && c.mark === "block");
 
   const unitBlocked = !columns.some((c) => isStandard(c, "unitCode"));
@@ -270,7 +343,7 @@ export function ColumnMapping({
   // The rows below the fields that wait on a person: one per column, blocked or not.
   const waiting = [...unsure, ...ownerBlocked, ...stuck];
   // «Còn N câu» counts the rows drawn as waiting, from the same two lists that draw them, so N is the tinted rows.
-  const asks = shown.filter(asksAt).length + waiting.length;
+  const asks = shown.filter(asksAt).length + waiting.length + heldQuestions(held);
 
   /**
    * The presses of a tie row: the value tier's answer first, its other answer second. With a guess (Hỏi-3) the press of
@@ -279,17 +352,18 @@ export function ColumnMapping({
   const tieAnswers = (tie: ColumnMatch, guess: Suggestion | undefined) => {
     const [first, second] = tie.candidates!;
     const named = (x: StandardTarget) => M.otherIs(label(TARGET_CONCEPT[x]));
-    const tier: { word: string; target: Target }[] = [
+    // Without a target the column is no standard field, and waits.
+    const tier: { word: string; target: Target | null }[] = [
       { word: M.yes, target: { standard: first! } },
       second !== undefined
         ? { word: named(second), target: { standard: second } }
-        : { word: M.notThis, target: asCustom(tie) },
+        : { word: M.notThis, target: null },
     ];
     if (!guess) return tier;
     const wanted = targetOf(guess.meaning);
-    if (sameTarget(wanted, tier[0]!.target)) return tier;
-    const rest = tier.filter((a) => !sameTarget(a.target, wanted));
-    const words = (a: { word: string; target: Target }) =>
+    if (sameTarget(wanted, { standard: first! })) return tier;
+    const rest = tier.filter((a) => !a.target || !sameTarget(a.target, wanted));
+    const words = (a: { word: string; target: Target | null }) =>
       a.word === M.yes ? { ...a, word: named(first!) } : a;
     return [
       {
@@ -444,7 +518,11 @@ export function ColumnMapping({
                         key={a.word}
                         size="sm"
                         variant={i === 0 ? "outline" : "ghost"}
-                        onClick={() => setColumns({ [tie.index]: { target: a.target } })}
+                        onClick={() =>
+                          a.target
+                            ? setColumns({ [tie.index]: { target: a.target } })
+                            : setColumns({}, [tie.index])
+                        }
                       >
                         {a.word}
                       </Button>
@@ -498,6 +576,13 @@ export function ColumnMapping({
               <span className="text-xs text-muted-foreground">{M.source.values}</span>
               <span className="text-muted-foreground">{M.why["code-part"]}</span>
               {borrowedNote(c.index)}
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => setColumns({ [c.index]: { target: { skip: true } } })}
+              >
+                {M.dropColumn}
+              </Button>
               {guessOf(c)}
             </span>
           </div>
@@ -563,6 +648,42 @@ export function ColumnMapping({
         })}
       </div>
 
+      {held.length > 0 || answered ? (
+        <HeldColumnsBlock
+          held={held}
+          room={customFields.room - answering.length}
+          kept={keptNew.length + answering.length}
+          names={customFields.names}
+          examples={exampleCell}
+          guess={(c) =>
+            guessOf(c, "col-span-5 col-start-2 flex flex-wrap items-center gap-x-2.5 gap-y-1.5")
+          }
+          onKeep={(list) => answerHeld(list, (c) => c.proposed as HeldTarget)}
+          onDrop={(list) => answerHeld(list, () => ({ skip: true }))}
+        />
+      ) : null}
+      {dropped.length > 0 ? (
+        <div
+          data-slot="cot-da-bo"
+          className={`flex flex-wrap items-center gap-2 text-sm ${LONG_WORDS}`}
+        >
+          <span className="text-muted-foreground">{H.dropped(dropped.length)}</span>
+          {dropped.map((c) => (
+            <Button
+              key={c.index}
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                askedAgain.current = c.index;
+                setColumns({}, [c.index]);
+              }}
+            >
+              {H.askAgain(c.header.trim() || ownFieldName(c))}
+            </Button>
+          ))}
+        </div>
+      ) : null}
+
       <Folded
         open={open.others}
         onToggle={() => setOpen({ ...open, others: !open.others })}
@@ -582,9 +703,8 @@ export function ColumnMapping({
       <Folded
         open={customOpen}
         onToggle={() => setOpen({ ...open, custom: !customOpen })}
-        head={M.customHead(custom.length - overflow.length)}
-        // One hint at a time: both on one line made the page wider than a 1024 window.
-        hint={overflow.length ? M.overflow(overflow.length) : M.customHint}
+        head={M.customHead(custom.length)}
+        hint={M.customHint}
       >
         {custom.map((c) => {
           const draft = c.target && "newField" in c.target ? c.target.newField : null;
@@ -598,10 +718,10 @@ export function ColumnMapping({
             >
               <span className="font-medium">{c.header || `Cột ${c.index + 1}`}</span>
               <span className="col-span-2 text-muted-foreground">
-                {c.why === "field-overflow"
-                  ? M.overflowTag
-                  : kind
-                    ? M.kinds[kind]
+                {kind
+                  ? M.kinds[kind]
+                  : c.target && "custom" in c.target && customFields.names[c.target.custom]
+                    ? H.into(customFields.names[c.target.custom]!, true)
                     : label("CustomField")}
                 {draft && draft.name !== c.header.trim() ? ` · ${M.savedAs(draft.name)}` : null}
               </span>
@@ -642,7 +762,7 @@ export function ColumnMapping({
           {sequences.map((c) => (
             <p key={c.index}>
               {c.header || `Cột ${c.index + 1}`} ({examples(c.index)}) —{" "}
-              {c.why === "sequence" ? M.seqLine : M.emptyLine}
+              {leftOutAs(c) === "sequence" ? M.seqLine : M.emptyLine}
             </p>
           ))}
         </Folded>

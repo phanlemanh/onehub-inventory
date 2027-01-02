@@ -172,6 +172,14 @@ rules:
       The customer page never shows a unit's street number; it may show the street name. The redaction rule applies it
       when a row brings the address to the customer page; the public field list does not carry streetNumber.
     implemented_in: src/modules/sharing/public-unit.ts
+  - id: no-contact-in-customer-text
+    description: >-
+      The text built for a customer never carries a phone number, a run of nine digits or more, or a mail address. A
+      building, a project name, a living area, a number of bedrooms or a direction that holds one is left out whole,
+      never cut down to the rest of its words. The person who sends is told which fields were left out before they send,
+      never what the fields held. The stored value does not change. A person's name standing alone is not recognised by
+      this rule.
+    implemented_in: src/modules/sharing/public-unit.ts
   - id: unit-code-shown
     description: >-
       A unit shows one whole code to a company (RESO UnitNumber read as the unit's code): the company's newest active

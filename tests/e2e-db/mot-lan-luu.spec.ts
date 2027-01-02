@@ -220,6 +220,12 @@ async function loseOne(page: Page, where: Where, id: string, what: What): Promis
 
 /** One line of a call in the history of the unit's record. */
 async function historyShowsOne(page: Page, id: string, outcome: OwnerCallOutcome): Promise<void> {
+  // Beside Today's list the record closes with its call and the browser steps back to the list: until it is there the address
+  // still names a record that is no longer on the page.
+  if (new URL(page.url()).pathname !== "/inventory") {
+    await expect(page.locator('[data-slot="record-panel"]')).toHaveCount(0);
+    await expect(page).not.toHaveURL(/[?&]record=/);
+  }
   if (!page.url().includes(`record=${id}`)) await openInventory(page, `?record=${id}`);
   const lines = page.locator('[data-slot="record-panel"] [data-history-item^="c-"]');
   await expect(lines).toHaveCount(1);

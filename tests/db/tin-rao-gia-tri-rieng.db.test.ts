@@ -33,6 +33,7 @@ import {
 } from "@/modules/listings/unit-attributes";
 
 import { asPerson, dropWorld, world, type Person, type World } from "./bang-quyen-world";
+import { keepingAll } from "./cot-cho-cua";
 
 // The catalog's server door is imported by the read; outside Next.js its "server-only" guard has nothing to guard.
 vi.mock("server-only", () => ({}));
@@ -142,7 +143,7 @@ async function apiWorld(suffix: string) {
       )
     ).rows[0]!;
   // Row 3h, tasks 6–7: the import's real handlers (row 11), with the same sign-in.
-  const imports = createImportsHandlers({ door, withCompany });
+  const imports = keepingAll(createImportsHandlers({ door, withCompany }));
   const importAs = (who: Person) => async (path: string, body: unknown, id?: string) => {
     const r = send(`${ORIGIN}/api/v1/imports${path}`, "POST", body, await cookie(who));
     const res =

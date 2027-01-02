@@ -15,6 +15,7 @@ import {
   type RowContext,
 } from "./file-context";
 import { wordsIn } from "./guess";
+import { willCreate } from "./held-columns";
 import type { Mark } from "./mark";
 import type { MarkedTable } from "./table";
 
@@ -208,7 +209,7 @@ export function fillsOf(
   const finishAt = finishColumnOf(marked.columns);
   const lines = new Map<string, Fill>();
   marked.rows.forEach((row, r) => {
-    if (row.fate !== "create") return;
+    if (!willCreate(row)) return;
     const cells = rows[r]!;
     const own = rowCellsOf(cells, marked.cells[r]!, kindAt, finishAt);
     const waiting = !!row.unit && !("unitKey" in row.unit);

@@ -4,7 +4,7 @@ import { APIConnectionError } from "@anthropic-ai/sdk";
 
 import { askColumnMeaning, MeaningInvalidError, type RawMeaning } from "@/ai/column-meaning";
 import { LLMRefusedError, type LLMClient } from "@/ai/llm";
-import type { ColumnMatch } from "@/modules/imports";
+import { isHeld, type ColumnMatch } from "@/modules/imports";
 import { FIELD_MEANINGS } from "@/modules/imports/field-meanings";
 import { ASK_TIMEOUT_MS, guardSuggestions, type AskColumn } from "@/modules/imports/suggest";
 
@@ -44,11 +44,14 @@ export interface Score {
 const meant = (m: RawMeaning["meaning"]): string | null =>
   "standard" in m ? m.standard : "custom" in m ? `new:${m.custom.kind}` : null;
 
-/** What the three tiers leave a column as, in the words of the answer key. */
+/**
+ * What the three tiers leave a column as, in the words of the answer key: a column that waits for «Giữ» (row
+ * nap-tep-cot-la-cho-bam-giu) reads as the field it waits to go into.
+ */
 export function tierEnd(c: ColumnMatch): string {
   if (c.why === "owner-column") return "owner";
   if (c.why === "sequence" || c.why === "empty-column") return c.why;
-  const t = c.target;
+  const t = c.target ?? c.proposed;
   if (!t) return "none";
   if ("standard" in t) return t.standard;
   return "newField" in t ? `new:${t.newField.kind}` : "none";
@@ -105,8 +108,10 @@ export function scoreAnswer(
     } else if (agreed && right(c)) score.right += 1;
     else score.none += 1;
   }
+  // Questions about what a column means. «Giữ hay bỏ» is asked whatever the machine guessed, so it is not one of them.
   for (const c of met.columns)
     if (
+      !isHeld(c) &&
       (c.mark === "ask" || c.mark === "block") &&
       c.why !== "owner-column" &&
       !guesses.some((g) => g.index === c.index)

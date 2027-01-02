@@ -35,6 +35,7 @@ import { chupAnh, suaTrang } from "../e2e/sua-trang";
 
 import { manyNumbers, xlsxOf } from "../fixtures/nhap-excel/xlsx-sinh";
 import { signInWithCode } from "./dang-nhap-vai";
+import { keepWaiting } from "./giu-cot";
 import { laneVar } from "../support/lane";
 
 // A namespace import, so the NT-B case loads on the code before the row (red before) and fails at the step, not at a
@@ -123,7 +124,9 @@ const fileRead = (page: Page) =>
   expect(page.locator('[data-tep="da-doc"]')).toBeVisible({ timeout: 10_000 });
 
 async function toPreview(page: Page) {
-  for (let i = 0; i < 3; i += 1) await next(page).click();
+  await next(page).click();
+  await keepWaiting(page);
+  for (let i = 0; i < 2; i += 1) await next(page).click();
   await expect(page.locator('[data-state="dem-dau"]')).toBeVisible();
 }
 
@@ -1344,7 +1347,8 @@ test("ghep cot theo chuan: dang-that.xlsx through the column step by keyboard to
   const step = page.locator('[data-slot="ghep-cot-chuan"]');
   await expect(step).toBeVisible({ timeout: 10_000 });
   await expect(step.getByRole("columnheader")).toHaveText([...M.heads]);
-  const yellow = step.locator('[data-state="can-nguoi"]');
+  // The questions of the table; the columns that wait for «Giữ» have a block of their own under it.
+  const yellow = step.locator('[data-state="can-nguoi"]:not([data-slot="cot-chua-vao"] *)');
   expect(await yellow.count()).toBeLessThanOrEqual(key.yellowRows!);
   const asks = async () =>
     Number(/\d+/.exec((await step.locator('[data-slot="con-cau"]').textContent()) ?? "")?.[0] ?? 0);
@@ -1371,6 +1375,7 @@ test("ghep cot theo chuan: dang-that.xlsx through the column step by keyboard to
   await owner.focus();
   await page.keyboard.press("Enter");
   await expect(owner).toHaveAttribute("aria-expanded", "true");
+  await keepWaiting(page);
   await next(page).click();
   await next(page).click();
   await expect(page.locator('[data-state="dem-dau"]')).toBeVisible({ timeout: 60_000 });

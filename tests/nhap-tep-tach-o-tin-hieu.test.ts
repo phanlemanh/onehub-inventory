@@ -6,13 +6,14 @@ import { describe, expect, it } from "vitest";
 import { fold } from "@/modules/company-config";
 import {
   depositCount,
-  markTable,
   NO_CHOICES,
   type CellMark,
   type Choices,
   type LayerView,
 } from "@/modules/imports";
 import { NOTE_HEADER } from "@/modules/imports/known-words";
+
+import { markKept as markTable } from "./cot-cho";
 
 const TODAY = "2026-12-20";
 /**
@@ -210,7 +211,7 @@ describe("a new choice field takes the text its cells read (Q8)", () => {
     ]);
   });
 
-  it("control: a masked cell stays whole and keeps its own option", () => {
+  it("control: a masked cell stays whole, and a column with one is a text field: no choice says a name", () => {
     const masked = [
       ...rows,
       ["TO-7", "Nguyễn Văn Mẫu, đã bán"],
@@ -220,8 +221,10 @@ describe("a new choice field takes the text its cells read (Q8)", () => {
     const target = t.columns[1]!.target;
     const options = target && "newField" in target ? target.newField.options : [];
     expect([options.includes("Nguyễn Văn Mẫu, đã bán"), t.cells[6]![1]!.split]).toEqual([
-      true,
+      false,
       undefined,
     ]);
+    expect(target).toMatchObject({ newField: { kind: "text", options: [] } });
+    expect(t.cells[6]![1]!.value).toBe("Nguyễn Văn Mẫu, đã bán");
   });
 });

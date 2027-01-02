@@ -366,6 +366,9 @@ const APPROVED_DEPENDENCIES = new Set([
   // (wiki/decisions/0072-goi-dua-vao-quyen-va-tin-can.md).
   "sharing → identity",
   "sharing → listings",
+  // Row chep-1-o-gui-khach (owner's approval 2027-01-01): the text built for a customer is checked by the one redaction rule,
+  // which imports owns; imports does not know sharing (wiki/decisions/0117-chu-gui-khach-hoi-luat-nhan-so.md).
+  "sharing → imports",
   // Row 14 (hom-nay): Today reads the list agent's queue from listings, reveals an owner phone through contacts, and
   // opens the identity and company-config doors for the session and the company's words
   // (wiki/decisions/0074-workspace-dua-vao-hang-va-lien-he.md).

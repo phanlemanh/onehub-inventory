@@ -9,6 +9,7 @@ import { askColumnMeaning, MeaningInvalidError, type RawMeaning } from "@/ai/col
 import { LLMRefusedError, makeClient, type LLMClient } from "@/ai/llm";
 import {
   FIELD_KINDS,
+  FIELD_LIMIT,
   checkFieldDraft,
   fold,
   label,
@@ -50,7 +51,7 @@ export function columnsToAsk(
       header: headerToSend(c.header),
       why: c.why,
       ...(c.candidates?.length ? { candidates: [...c.candidates] } : {}),
-      ...(c.target && "newField" in c.target ? { kind: c.target.newField.kind } : {}),
+      ...(newFieldAt(c) ? { kind: newFieldAt(c)!.kind } : {}),
       values: isPersonHeader(c.header) ? [] : valuesToSend(c.index, rows),
     }));
 }
@@ -70,17 +71,33 @@ const isKind = (k: string): k is FieldKind => (FIELD_KINDS as readonly string[])
 const isSuggestable = (t: string): t is StandardTarget =>
   (SUGGESTABLE_TARGETS as readonly string[]).includes(t);
 
-/** The columns the import will make new fields of, as the three tiers leave them. */
-function newFieldColumns(columns: readonly ColumnMatch[]): { index: number; name: string }[] {
-  return columns.flatMap((c) =>
-    c.target && "newField" in c.target && c.why !== "field-refused"
-      ? [{ index: c.index, name: c.target.newField.name }]
-      : [],
+/** The new field of a column: the one a person kept, or the one it would go into once kept. */
+function newFieldAt(c: ColumnMatch): { name: string; kind: FieldKind } | undefined {
+  const to = c.target ?? c.proposed;
+  return to && "newField" in to ? to.newField : undefined;
+}
+
+/**
+ * The columns the import may make new fields of, as the three tiers leave them: the kept ones, then the waiting ones in
+ * the file's order while the company has room. One past the limit takes no place from a guess (AC-6 of
+ * nap-tep-ai-gioi-han-goi).
+ */
+function newFieldColumns(
+  columns: readonly ColumnMatch[],
+  layer: LayerView,
+): { index: number; name: string }[] {
+  const made = columns.flatMap((c) => {
+    const field = c.why === "field-refused" ? undefined : newFieldAt(c);
+    return field ? [{ index: c.index, name: field.name, isKept: c.target !== null }] : [];
+  });
+  return [...made.filter((c) => c.isKept), ...made.filter((c) => !c.isKept)].slice(
+    0,
+    Math.max(0, FIELD_LIMIT - layer.fields.length),
   );
 }
 
 function sameAsOutcome(meaning: SuggestedMeaning, column: ColumnMatch): boolean {
-  const t = column.target;
+  const t = column.target ?? column.proposed;
   if (!t) return false;
   if ("standard" in meaning) return "standard" in t && t.standard === meaning.standard;
   return (
@@ -135,7 +152,7 @@ function customOf(
   const own = kept.flatMap((s) =>
     "custom" in s.meaning ? [{ index: s.index, name: s.meaning.custom.name }] : [],
   );
-  const besides = newFieldColumns(ctx.columns).filter((c) => c.index !== index);
+  const besides = newFieldColumns(ctx.columns, ctx.layer).filter((c) => c.index !== index);
   const isRenamed = (c: { index: number }) => own.some((o) => o.index === c.index);
   const others = [...besides.filter((c) => !isRenamed(c)), ...own].map((c) => c.name);
   const oldNames = besides.filter(isRenamed).map((c) => c.name);

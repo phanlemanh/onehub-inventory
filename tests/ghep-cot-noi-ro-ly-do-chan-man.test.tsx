@@ -21,7 +21,10 @@ import {
 } from "@/modules/imports";
 import { ImportWizard } from "@/modules/imports/ui";
 import { ColumnMapping } from "@/modules/imports/ui/column-mapping";
-import { IMPORT_COPY as C, MAPPING_COPY as M } from "@/modules/imports/ui/copy";
+import { HELD_COPY as H, IMPORT_COPY as C, MAPPING_COPY as M } from "@/modules/imports/ui/copy";
+
+import { matchKept } from "./cot-cho";
+import { heldRow, heldRows, keepEveryColumn, pressTogether } from "./cot-cho-man";
 
 const PRICE = label("ListPrice");
 const EMPTY: LayerView = { labels: [], fields: [], aliases: [], templates: [] };
@@ -146,7 +149,11 @@ async function open(headers: string[], layer: LayerView, unit?: (k: number) => s
   return s;
 }
 
-/** The person moves the price to «Giá gốc»: the old column goes to the custom fields. */
+/** What the buttons of a waiting row say. */
+const pressesOf = (row: HTMLElement) =>
+  [...row.querySelectorAll("button")].map((b) => b.textContent);
+
+/** The person moves the price to «Giá gốc»: the old column waits for «Giữ» or «Bỏ cột». */
 async function movePrice(s: Server) {
   const n = s.previews.length;
   const trigger = screen.getByRole("combobox", {
@@ -208,20 +215,27 @@ describe("ghep-cot-noi-ro-ly-do-chan — the column step says what is blocked an
     const s = await open(BASE, EMPTY);
     const before = asksLeft();
     await movePrice(s);
+    // Row nap-tep-cot-la-cho-bam-giu: it joins the columns one press answers, under the name it will be kept by.
+    await waitFor(() =>
+      expect(heldRow(PRICE)?.textContent).toContain(H.into(`${PRICE} (tệp)`, false)),
+    );
+    expect(asksLeft()).toBe(before);
+    await keepEveryColumn();
     await waitFor(() =>
       expect(customRows().find((r) => r.startsWith(PRICE))).toContain(M.savedAs(`${PRICE} (tệp)`)),
     );
     expect(stuckRow(PRICE), "a free name was refused").toBeUndefined();
-    expect(asksLeft()).toBe(before);
+    expect([before, asksLeft()]).toEqual([1, 0]);
   });
 
-  it("(2) three columns «Lưu ý»: one «Giữ làm trường riêng» answers the last question", async () => {
+  it("(2) three columns «Lưu ý»: one «Giữ cả N cột» answers the last question", async () => {
     await open(BASE, EMPTY);
-    const row = stuckRows().find((r) => r.firstElementChild?.textContent === "Lưu ý")!;
+    expect(heldRows().filter((r) => r.firstElementChild?.textContent === "Lưu ý")).toHaveLength(3);
     expect(asksLeft()).toBe(1);
-    await press(row, M.keepAsCustom);
+    await pressTogether("giu-ca");
     await waitFor(() => expect(step().textContent).toContain(M.open(0)));
     expect(stuckRows()).toHaveLength(0);
+    expect(heldRows()).toHaveLength(0);
   });
 
   it("(3) «Không phải» on a suggested row whose name is taken keeps the column", () => {
@@ -232,11 +246,15 @@ describe("ghep-cot-noi-ro-ly-do-chan — the column step says what is blocked an
     );
     fireEvent.click(screen.getByRole("button", { name: M.notThis }));
     const sent = choose.mock.calls[0]![0];
-    const after = matchColumns(tie.headers, fields(["Diện tích"]), sent);
+    const layer = fields(["Diện tích"]);
+    const waits = matchColumns(tie.headers, layer, sent, tie.rows)[1]!;
+    expect(waits.proposed, "the column neither waits nor is kept").toEqual({ custom: "f0" });
+    const after = matchKept(tie.headers, layer, sent, tie.rows);
     expect(after[1]!.mark, "a free name was refused").not.toBe("block");
+    expect(after[1]!.target).toEqual({ custom: "f0" });
   });
 
-  it("(4) a company at 20 custom fields: the old column has a blocked row with one way out", async () => {
+  it("(4) a company at 20 custom fields: the old column waits with one way out", async () => {
     const s = await open(["Mã căn", PRICE, "Giá gốc"], full());
     const before = asksLeft();
     await movePrice(s);
@@ -244,29 +262,30 @@ describe("ghep-cot-noi-ro-ly-do-chan — the column step says what is blocked an
       customRows().some((r) => r.startsWith(PRICE)),
       "a refused column is shown as kept",
     ).toBe(false);
-    const row = await waitFor(() => stuckRow(PRICE)!);
-    expect(row.textContent).toContain(M.refused.full);
-    expect(buttonsOf(row)).toEqual([M.dropColumn]);
-    expect(asksLeft()).toBe(before + 1);
-    await noButtonBlocksAgain(s);
-    await press(row, M.dropColumn);
-    await waitFor(() => expect(stuckRow(PRICE)).toBeUndefined());
-    expect(asksLeft()).toBe(before);
+    await waitFor(() => expect(heldRow(PRICE)).toBeDefined());
+    expect(step().textContent).toContain(H.full(false));
+    expect(pressesOf(heldRow(PRICE)!), "the one way out").toEqual([H.dropAll(1)]);
+    expect(asksLeft()).toBe(1);
+    await pressTogether("bo-ca");
+    await waitFor(() => expect(heldRow(PRICE)).toBeUndefined());
+    expect(asksLeft()).toBe(0);
+    expect(before, "«Giá gốc» was the one column that waited").toBe(1);
   });
 
   it("(5) the company takes the free name between two previews: the row offers the next one", async () => {
     const s = await open(["Mã căn", PRICE, "Giá gốc"], EMPTY);
     s.layer = fields([`${PRICE} (tệp)`]);
     await movePrice(s);
-    const row = await waitFor(() => {
-      const r = stuckRow(PRICE);
-      if (!r) throw new Error("a refused column is shown as kept");
-      return r;
-    });
-    expect(row.textContent).toContain(M.refused.taken(`${PRICE} (tệp)`));
-    await noButtonBlocksAgain(s);
-    await press(row, M.keepNamed(`${PRICE} (tệp 2)`));
-    await waitFor(() => expect(stuckRow(PRICE)).toBeUndefined());
+    await waitFor(() =>
+      expect(heldRow(PRICE)?.textContent).toContain(H.into(`${PRICE} (tệp 2)`, false)),
+    );
+    await pressTogether("giu-ca");
+    await waitFor(() =>
+      expect(customRows().find((r) => r.startsWith(PRICE))).toContain(
+        M.savedAs(`${PRICE} (tệp 2)`),
+      ),
+    );
+    expect(stuckRow(PRICE), "a refused column is shown as kept").toBeUndefined();
   });
 
   it("(6) two columns into one live field: keeping one under another name unblocks both", async () => {
@@ -299,8 +318,9 @@ describe("ghep-cot-noi-ro-ly-do-chan — the column step says what is blocked an
     expect(t.opened).toHaveLength(0);
   });
 
-  it("(8) a company at 20: «Không phải» on a suggested row leads to one way out", () => {
+  it("(8) a company at 20: «Không phải» on a suggested row leads to one way out", async () => {
     const tie = suggested(full());
+    const again = vi.fn<(next: Choices) => void>();
     const choose = vi.fn<(next: Choices) => void>();
     render(
       <ColumnMapping columns={tie.columns} rows={tie.rows} choices={NO_CHOICES} choose={choose} />,
@@ -310,16 +330,18 @@ describe("ghep-cot-noi-ro-ly-do-chan — the column step says what is blocked an
     cleanup();
     render(
       <ColumnMapping
-        columns={matchColumns(tie.headers, full(), sent)}
+        columns={matchColumns(tie.headers, full(), sent, tie.rows)}
         rows={tie.rows}
         choices={sent}
-        choose={vi.fn()}
+        choose={again}
+        customFields={{ room: 0, names: {} }}
       />,
     );
-    const row = stuckRow("Diện tích");
-    expect(row, "a refused column is shown as kept").toBeDefined();
-    expect(row!.textContent).toContain(M.refused.full);
-    expect(buttonsOf(row!)).toEqual([M.dropColumn]);
+    expect(heldRow("Diện tích"), "a refused column is shown as kept").toBeDefined();
+    expect(step().textContent).toContain(H.full(false));
+    expect(pressesOf(heldRow("Diện tích")!), "the one way out").toEqual([H.dropAll(1)]);
+    await pressTogether("bo-ca");
+    expect(again.mock.calls[0]![0].columns[1]).toEqual({ target: { skip: true } });
   });
 
   it("(9) a company at 20 and two columns in one live field: drop one, both unblock", async () => {
@@ -341,13 +363,13 @@ describe("ghep-cot-noi-ro-ly-do-chan — the column step says what is blocked an
   it("(10) three columns «Lưu ý»: «Áp» sends each column with the name the server gave it", async () => {
     const s = await open(BASE, EMPTY);
     const given = s.marks.at(-1)!.columns.filter((c) => c.header === "Lưu ý");
-    const asked = given.find((c) => c.mark === "ask") as ColumnMatch & { freeName?: string };
-    await press(stuckRows()[0]!, M.keepAsCustom);
+    await pressTogether("giu-ca");
     await waitFor(() => expect(step().textContent).toContain(M.open(0)));
     await toPreviewAndApply(s);
     await waitFor(() => expect(s.opened).toHaveLength(1));
-    const sent = s.opened[0]!.choices.columns[asked.index]!.target;
-    expect("newField" in sent && sent.newField.name).toBe(asked.freeName ?? "Lưu ý");
+    expect(given).toHaveLength(3);
+    for (const c of given)
+      expect(s.opened[0]!.choices.columns[c.index]!.target).toEqual(c.proposed);
     const kept = matchColumns(
       s.opened[0]!.headers,
       s.layer,
@@ -515,7 +537,7 @@ const KINDS: {
     rows: rowsOf(code, price, (k) => `lời dặn số ${k}`),
     layer: EMPTY,
     before: 1,
-    answer: () => pressIn(LONG, M.keepAsCustom),
+    answer: () => keepEveryColumn(),
     after: 0,
   },
   {
@@ -532,10 +554,10 @@ const KINDS: {
     headers: ["Mã căn", PRICE, "Giá gốc"],
     rows: rowsOf(code, price, (k) => String(2500 + k * 7)),
     layer: full(),
-    // The price moves to «Giá gốc»: the column it leaves would be a 21st custom field, which the layer refuses.
+    // The price moves to «Giá gốc»: the column it leaves would be a 21st custom field, so dropping it is the way out.
     setup: () => pick(PRICE, "Giá gốc"),
     before: 1,
-    answer: () => pressIn(PRICE, M.dropColumn),
+    answer: () => pressTogether("bo-ca"),
     after: 0,
   },
   {
@@ -567,7 +589,12 @@ const KINDS: {
     rows: rowsOf(code, price, (k) => String(3100 + k)),
     layer: EMPTY,
     before: 1,
-    answer: () => pick(PRICE, PRICE),
+    // Naming the price column leaves the other one waiting: its answer is the person's too.
+    answer: async () => {
+      await pick(PRICE, PRICE);
+      expect([waitingRows(), asksLeft()]).toEqual([1, 1]);
+      await pressTogether("giu-ca");
+    },
     after: 0,
   },
 ];

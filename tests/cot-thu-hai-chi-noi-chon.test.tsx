@@ -2,11 +2,13 @@
 // Row IA-3 — the inventory's second column lists places only: «Tất cả hàng», then one group per project with its
 // buildings (_acceptance/cot-thu-hai-chi-noi-chon/evals.yaml E1). Each check has a twin that feeds it a wrong column and
 // must fail with the pinned message, so a check that never runs cannot pass silently.
-import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { NAV, navFor } from "../src/app/(app)/nav";
+import type { GridRow } from "../src/components/candidate/data-region";
 import { TouchTarget } from "../src/components/candidate/touch-target";
+import { filtersWithState } from "../src/components/candidate/state-menu";
 import type { NavSection } from "../src/components/templates/app-shell";
 import { groupedSearch } from "../src/components/templates/app-shell/second-column";
 import { flattenLinks, linkHref, type NavLink } from "../src/components/templates/nav-items";
@@ -19,12 +21,11 @@ import { statusLabel } from "../src/lib/format";
 import type { ListingStandardStatus } from "../src/generated/ontology";
 import { StatusMenu } from "../src/modules/listings/ui/status-menu";
 import { label } from "../src/modules/company-config";
-import {
-  filtersWithStatus,
-  litStatus,
-  type LitStatus,
-} from "../src/modules/listings/ui/status-strip";
-import { useGeoPlace } from "../src/modules/listings/ui/use-geo-place";
+import { litStatus, type LitStatus } from "../src/modules/listings/ui/status-strip";
+import { INVENTORY_FIELDS, InventoryGrid } from "../src/modules/listings/ui";
+import { savedViewLabels } from "../src/app/(app)/saved-view-labels";
+import type { SavedView } from "../src/modules/listings";
+import { tallGridViewport } from "./virtual-viewport";
 
 /** A place entry opens the inventory with no parameter, or with the place it names (row 2d's `place=`). */
 const PLACE_PARAMS = new Set(["place"]);
@@ -101,6 +102,28 @@ afterEach(() => {
   router.replace.mockReset();
 });
 
+// What jsdom lacks and the grid asks for.
+beforeAll(() => {
+  tallGridViewport();
+  window.matchMedia ??= ((query: string) => ({
+    matches: false,
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+    onchange: null,
+    dispatchEvent: () => false,
+  })) as unknown as typeof window.matchMedia;
+  globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  } as unknown as typeof ResizeObserver;
+  Element.prototype.getAnimations ??= () => [];
+  Element.prototype.scrollIntoView ??= () => {};
+});
+
 const STATUS = "Listing.standardStatus";
 /**
  * Written ahead: «Mọi trạng thái», then the statuses in the order of the label file (row BH-4). Built from the label
@@ -150,20 +173,24 @@ function assertPlaceKept(status: string, before: ColumnFilters, after: ColumnFil
   }
 }
 
+/** What the grid shows: its groups, its rows in their order, its columns and the status its button says is picked. */
+interface OnShow {
+  groups: (string | null)[];
+  rows: (string | undefined)[];
+  columns: (string | null)[];
+  lit: string | undefined;
+}
+
 /** AC-2: a chip taken while a saved view is open keeps that view's arrangement; only the status filter changes. */
-function assertViewKept(status: string, open: GridView, after: GridView | undefined): void {
-  const rest = (v: GridView) => {
-    const { [STATUS]: _status, ...filters } = v.filters;
-    void _status;
-    return JSON.stringify({ ...v, filters });
-  };
-  if (after === undefined || rest(after) !== rest(open))
-    throw new Error(`chip ${status} dropped the open view`);
+function assertViewKept(status: string, kept: OnShow, after: OnShow): void {
+  const arranged = ({ groups, rows, columns }: OnShow) => JSON.stringify({ groups, rows, columns });
+  if (arranged(after) !== arranged(kept)) throw new Error(`chip ${status} dropped the open view`);
 }
 
 /** AC-5 (round 4): a saved view opened from the «Góc nhìn» button opens its own arrangement, no pick of another view. */
-function assertOpensOwnView(id: string, carried: GridView | undefined): void {
-  if (carried !== undefined) throw new Error(`saved view ${id} opened with another view's pick`);
+function assertOpensOwnView(id: string, own: OnShow, shown: OnShow): void {
+  if (JSON.stringify(shown) !== JSON.stringify(own))
+    throw new Error(`saved view ${id} opened with another view's pick`);
 }
 
 describe("status strip", () => {
@@ -211,84 +238,144 @@ describe("status strip", () => {
       "Listing.listPrice": ">2000000000",
       [STATUS]: ["Hold"],
     };
-    const active = filtersWithStatus(before, "Active");
+    const active = filtersWithState(before, STATUS, "Active");
     expect(active[STATUS]).toEqual(["Active"]);
     assertPlaceKept("Active", before, active);
-    const all = filtersWithStatus(before, null);
+    const all = filtersWithState(before, STATUS, null);
     expect(STATUS in all).toBe(false);
     assertPlaceKept(ALL, before, all);
     expect(litStatus(all)).toBeNull();
   });
 
-  it("a chip taken while a saved view is open keeps the view's arrangement, nothing navigates", () => {
-    // A stand-in saved view: the sample company keeps none (saved views need the database).
+  // Row NQ-E: the pick filters the grid that is open instead of reopening it from a remembered arrangement, so these
+  // three are read off the grid itself (the same with a saved view of the page: tests/giu-chu-dang-go/page.test.tsx).
+  const FIELDS = Object.fromEntries(INVENTORY_FIELDS.map((f) => [f, f])) as Record<
+    (typeof INVENTORY_FIELDS)[number],
+    string
+  >;
+  const UNITS = STATUS_ORDER.flatMap((status, i) =>
+    ["Toà A", "Toà B"].map((building, j) => ({
+      id: `${status}-${j}`,
+      "Listing.unitNumber": `A-${i}${j}`,
+      "Listing.subdivisionName": "Dự án A",
+      "Listing.buildingName": building,
+      "Listing.standardStatus": status,
+      "Listing.listPrice": 2_000_000_000 + i * 1_000_000_000,
+    })),
+  ) as GridRow[];
+  const saved = (id: string, view: GridView) =>
+    ({ id, name: `[MAU] ${id}`, screen: "inventory", view }) as unknown as SavedView;
+  const PLACE_A: ColumnFilters = {
+    "Listing.subdivisionName": ["Dự án A"],
+    "Listing.buildingName": ["Toà A"],
+  };
+  const gridOf = (view: GridView, openViewId: string) => (
+    <InventoryGrid
+      title="Bảng hàng"
+      headers={FIELDS}
+      rows={UNITS}
+      state="ready"
+      emptyWhy="x"
+      reloadLabel="Tải lại"
+      savedViews={[saved(openViewId, view)]}
+      openView={saved(openViewId, view)}
+      viewLabels={savedViewLabels()}
+    />
+  );
+  const onShow = (): OnShow => ({
+    groups: [...document.querySelectorAll('[data-slot="group-label"] > .font-medium')].map(
+      (name) => name.textContent,
+    ),
+    // A group's own line has an id too: it is no unit.
+    rows: [...document.querySelectorAll<HTMLElement>("tr[data-row-id]")]
+      .map((tr) => tr.dataset.rowId)
+      .filter((id) => UNITS.some((unit) => unit.id === id)),
+    columns: [...document.querySelectorAll("thead tr:first-child th[data-col-id]")].map((th) =>
+      th.getAttribute("data-col-id"),
+    ),
+    lit: document.querySelector<HTMLElement>('[data-slot="status-menu"]')!.dataset.lit,
+  });
+  async function pickOnGrid(name: string) {
+    const button = document.querySelector<HTMLElement>('[data-slot="status-menu"]')!;
+    await act(async () => {
+      fireEvent.pointerDown(button, { button: 0, pointerType: "mouse" });
+      fireEvent.mouseDown(button, { button: 0 });
+      fireEvent.click(button);
+    });
+    const line = await screen.findByRole("menuitemradio", { name: new RegExp(`^${name}`) });
+    await act(async () => void fireEvent.click(line));
+  }
+
+  it("a chip taken while a saved view is open keeps the view's arrangement, nothing navigates", async () => {
     const open: GridView = {
-      filters: { ...PLACE, "Listing.listPrice": ">2000000000", [STATUS]: ["Hold"] },
+      filters: { ...PLACE_A, "Listing.listPrice": ">2,5", [STATUS]: ["Hold"] },
       sort: [{ field: "Listing.listPrice", direction: "desc" }],
       grouped: true,
-      hidden: ["Listing.unitNumber"],
+      hidden: ["Listing.buildingName"],
     };
-    const { result } = renderHook(() =>
-      useGeoPlace({ tree: undefined, rows: [], columns: [], view: open, active: false }),
+    render(gridOf(open, "A"));
+    const { columns, groups } = onShow();
+    expect(groups, "control: the view groups its rows").toHaveLength(1);
+    expect(columns).not.toContain("Listing.buildingName");
+    const dear = UNITS.filter((u) => (u["Listing.listPrice"] as number) > 2_500_000_000);
+    const inA = dear.filter((u) => u["Listing.buildingName"] === "Toà A").map((u) => u.id);
+    const taken = STATUS_ORDER.find((s) => s !== "Hold" && inA.includes(`${s}-0`))!;
+    await pickOnGrid(statusLabel(taken));
+    assertViewKept(
+      statusLabel(taken),
+      { groups, rows: [`${taken}-0`], columns, lit: taken },
+      onShow(),
     );
-    act(() => result.current.pickStatus("Active"));
-    expect(result.current.view?.filters[STATUS]).toEqual(["Active"]);
-    assertViewKept(statusLabel("Active"), open, result.current.view);
-    act(() => result.current.pickStatus(null));
-    expect(STATUS in (result.current.view?.filters ?? {})).toBe(false);
-    assertViewKept(ALL, open, result.current.view);
+    expect(onShow().lit).toBe(taken);
+    await pickOnGrid(ALL);
+    // Every other filter, the order (dearest first) and the columns are the view's still.
+    assertViewKept(ALL, { groups, rows: [...inA].reverse(), columns, lit: "all" }, onShow());
+    expect(onShow().lit).toBe("all");
     expect(router.push).not.toHaveBeenCalled();
     expect(router.replace).not.toHaveBeenCalled();
   });
 
-  it("a chip taken on saved view A does not follow the user into saved view B", () => {
+  it("a chip taken on saved view A does not follow the user into saved view B", async () => {
     // Round 4, in-contract finding (AC-5): B opened with A's arrangement and the chip's status, marked «đã đổi».
-    const a: GridView = { filters: { ...PLACE }, sort: [], grouped: false, hidden: [] };
+    const a: GridView = { filters: { ...PLACE_A }, sort: [], grouped: false, hidden: [] };
     const b: GridView = {
-      filters: { "Listing.listPrice": ">5000000000" },
+      filters: { "Listing.listPrice": ">5" },
       sort: [{ field: "Listing.listPrice", direction: "asc" }],
       grouped: true,
       hidden: [],
     };
-    const { result, rerender } = renderHook(
-      ({ view, openId }: { view: GridView; openId: string }) =>
-        useGeoPlace({ tree: undefined, rows: [], columns: [], view, active: false, openId }),
-      { initialProps: { view: a, openId: "A" } },
-    );
-    act(() => result.current.pickStatus("Active"));
-    expect(result.current.view?.filters[STATUS]).toEqual(["Active"]);
-    rerender({ view: b, openId: "B" });
-    assertOpensOwnView("B", result.current.view);
-    // Round 5, in-contract finding (AC-5): back on A, the pick made there came back with «đã đổi». The grid is not
-    // remounted between saved views, so A, then B, then A again must open A's own saved arrangement.
-    rerender({ view: a, openId: "A" });
-    assertOpensOwnView("A", result.current.view);
+    const own = async (view: GridView, id: string) => {
+      const alone = render(gridOf(view, id));
+      const shown = onShow();
+      alone.unmount();
+      return shown;
+    };
+    const [ownA, ownB] = [await own(a, "A"), await own(b, "B")];
+    expect(ownA.rows).not.toEqual(ownB.rows);
+    expect([ownA.groups.length, ownB.groups.length], "control: one view groups").toEqual([0, 2]);
+    const { rerender } = render(gridOf(a, "A"));
+    await pickOnGrid(statusLabel("Active"));
+    expect(onShow()).toMatchObject({ rows: ["Active-0"], lit: "Active" });
+    await act(async () => rerender(gridOf(b, "B")));
+    assertOpensOwnView("B", ownB, onShow());
+    // Round 5, in-contract finding (AC-5): A, then B, then A again must open A's own saved arrangement.
+    await act(async () => rerender(gridOf(a, "A")));
+    assertOpensOwnView("A", ownA, onShow());
   });
 
   it("the view check fails when a pick of another view is carried over", () => {
-    expect(() => assertOpensOwnView("B", undefined)).not.toThrow();
+    const own: OnShow = { groups: [], rows: ["Active-0", "Hold-0"], columns: ["a"], lit: "all" };
+    expect(() => assertOpensOwnView("B", own, { ...own })).not.toThrow();
     expect(() =>
-      assertOpensOwnView("B", {
-        filters: { [STATUS]: ["Active"] },
-        sort: [],
-        grouped: false,
-        hidden: [],
-      }),
+      assertOpensOwnView("B", own, { ...own, rows: ["Active-0"], lit: "Active" }),
     ).toThrow("saved view B opened with another view's pick");
   });
 
-  it("a chip pressed before the grid has reported its arrangement is taken once it has", () => {
+  it("a chip pressed as soon as the page is drawn is taken", async () => {
     // Pressed right after the page opened, the press was dropped: the address kept no status (three e2e cases).
-    const { result, rerender } = renderHook(
-      ({ view }: { view: GridView | null }) =>
-        useGeoPlace({ tree: undefined, rows: [], columns: [], view, active: false }),
-      { initialProps: { view: null as GridView | null } },
-    );
-    act(() => result.current.pickStatus("Active"));
-    const opened: GridView = { filters: { ...PLACE }, sort: [], grouped: false, hidden: [] };
-    rerender({ view: opened });
-    expect(result.current.view?.filters[STATUS]).toEqual(["Active"]);
-    assertPlaceKept("Active", opened.filters, result.current.view?.filters ?? {});
+    render(gridOf({ filters: { ...PLACE_A }, sort: [], grouped: false, hidden: [] }, "A"));
+    await pickOnGrid(statusLabel("Active"));
+    expect(onShow()).toMatchObject({ rows: ["Active-0"], lit: "Active" });
   });
 
   it("the checks fail on a count, a dropped place", () => {
@@ -296,13 +383,17 @@ describe("status strip", () => {
     expect(() =>
       assertPlaceKept("Active", { ...PLACE, [STATUS]: ["Hold"] }, { [STATUS]: ["Active"] }),
     ).toThrow("chip Active dropped the place");
-    const open: GridView = { filters: { ...PLACE }, sort: [], grouped: false, hidden: [] };
-    expect(() => assertViewKept("Đang bán", open, undefined)).toThrow(
+    const kept: OnShow = { groups: ["g"], rows: ["Active-0"], columns: ["a", "b"], lit: "Active" };
+    expect(() => assertViewKept("Đang bán", kept, { ...kept })).not.toThrow();
+    expect(() =>
+      assertViewKept("Đang bán", kept, { ...kept, rows: ["Active-0", "Active-1"] }),
+    ).toThrow("chip Đang bán dropped the open view");
+    expect(() => assertViewKept("Đang bán", kept, { ...kept, groups: [] })).toThrow(
       "chip Đang bán dropped the open view",
     );
-    expect(() =>
-      assertViewKept("Đang bán", open, { ...open, filters: { [STATUS]: ["Active"] } }),
-    ).toThrow("chip Đang bán dropped the open view");
+    expect(() => assertViewKept("Đang bán", kept, { ...kept, columns: ["a"] })).toThrow(
+      "chip Đang bán dropped the open view",
+    );
   });
 });
 

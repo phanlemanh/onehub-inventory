@@ -7,6 +7,7 @@ import type { LockView } from "./lock";
 import type { InCharge } from "./places";
 import type { RelationView, ZaloOffer } from "./relation";
 import type { RecordedLine } from "./reply/view";
+import type { SentCard } from "./sent";
 import type { NotDone } from "./service-protocol";
 
 /**
@@ -83,6 +84,8 @@ export type EntryView = {
       ask?: AskOf;
       /** It carried the card of a unit; which one is said to its keeper alone (row ZL-7). */
       card?: { listingId?: string; code?: string };
+      /** The units a buyer was sent (row ZL-8); only for whoever may open them. */
+      cards?: readonly SentCard[] | undefined;
     })
 );
 

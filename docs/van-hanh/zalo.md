@@ -24,9 +24,14 @@ Sổ này không ghi giá trị khoá, tên người dùng của máy hay địa
 
 - Một số Zalo riêng của sàn. Số ấy **chưa nối ở hệ thống nào khác**: mỗi số chỉ giữ được một kết nối kiểu này, nối thêm chỗ
   thứ hai thì hai bên đá nhau ra.
-- **Các hàng hoàn thiện phần Zalo (ZL-9, ZL-10 và phần còn lại do giám sát giữ) đã vào `main`, và buổi thử với Zalo thật đã
-  đạt.** Trước lúc ấy chưa đặt `MESSAGING_SERVICE_KEY` ở môi trường nào, cả bản thử lẫn bản thật. Các hàng đã ký chưa đủ để
-  đặt khoá; hỏi giám sát trước khi đặt. Buổi thử chạy trên sàn do máy dựng ở máy chủ kho, không cần khoá của môi trường nào.
+- **Ở bản thật: các hàng hoàn thiện phần Zalo (ZL-9, ZL-10 và phần còn lại do giám sát giữ) đã vào `main`, và buổi thử với
+  Zalo thật đã đạt.** Trước lúc ấy chưa đặt `MESSAGING_SERVICE_KEY` ở bản thật. Các hàng đã ký chưa đủ để đặt khoá; hỏi giám
+  sát trước khi đặt. Buổi thử chạy trên sàn do máy dựng ở máy chủ kho, không cần khoá của môi trường nào.
+- **Ở bản thử: đặt được khoá từ ngày 3/1/2027, chỉ để thử và chỉ nhắn người nhà.** Đây là ngoại lệ, không áp cho bản thật.
+  Ngày 2/1/2027, được hỏi «Cho bản thử nối Zalo trước khi ZL-10 xong không?», chủ kho trả lời: «Cho, chỉ người nhà». Câu ấy
+  mở riêng cho bản thử điều đã ký ngày 1/1/2027, rằng ZL-10 xong trước khi nối Zalo thật. Khi mở, ZL-9, ZL-10 và phần còn lại
+  do giám sát giữ đều chưa vào `main`. Giữ đúng mục «Giới hạn khi thử ở bản thử». Thử ở bản thử không thay cho buổi thử mà bản
+  thật đòi.
 - Bản sản phẩm đã có màn «Zalo của sàn», và môi trường của nó có `MESSAGING_SERVICE_KEY`.
 - Máy có Node 24 (`node --version`) và lệnh `git`.
 
@@ -38,6 +43,16 @@ Mọi thứ của dịch vụ nằm trong một thư mục ngoài kho làm việ
 | `~/zalo-san/bien.env`    | Năm biến của dịch vụ, chỉ chủ máy đọc được                                            |
 | `~/zalo-san/du-lieu`     | Tên của bản dịch vụ này và tệp chìa phiên đã mã hoá. **Không chép sang máy khác**     |
 | `~/zalo-san/nhat-ky.log` | Nhật ký: mỗi dòng một sự kiện và giờ, không có chìa phiên, nội dung tin hay tên người |
+
+## Giới hạn khi thử ở bản thử
+
+- **Nối ở một sàn không phải sàn mẫu.** Danh bạ của sàn mẫu không dùng để nhắn tin thật. Người quét mã tự xem
+  tên sàn trước khi bấm **Nối Zalo**.
+- **Không mời kết bạn.**
+- **Chỉ nhắn người nhà. Không khách thật, không tệp thật.** Nói trước với người nhận: đây là bản thử, có thể nhận vài
+  tin lạ.
+- **So Hộp thư với điện thoại của người nhà** sau mỗi lượt nhắn, đừng chỉ tin màn hình.
+- **Bấm «Ngắt» trước khi dùng số ấy ở nơi khác**, rồi chờ nhật ký có dòng `key-removed`: mỗi số chỉ giữ được một kết nối.
 
 ## Các bước
 
@@ -51,10 +66,30 @@ Mọi thứ của dịch vụ nằm trong một thư mục ngoài kho làm việ
 
 ### 2. Tạo hai khoá (chỉ chủ kho)
 
-- **Ở đâu:** Terminal của máy chạy dịch vụ.
-- **Gõ hay bấm:** chạy `openssl rand -base64 32` hai lần, được hai chuỗi khác nhau. Mở tệp `~/zalo-san/bien.env` bằng trình
-  soạn thảo, ghi năm dòng dưới đây, dán chuỗi thứ nhất sau `MESSAGING_SERVICE_KEY=` và chuỗi thứ hai sau
-  `ZALO_SESSION_KEY=`. Lưu rồi chạy `chmod 600 ~/zalo-san/bien.env`.
+- **Ở đâu:** Terminal của máy chạy dịch vụ. Chỉ chủ kho chạy, cả hai lối dưới đây.
+- **Gõ hay bấm, lối khuyên dùng:** thay địa chỉ ở dòng cuối bằng địa chỉ https của sản phẩm, rồi chạy cả khối. Lệnh tự tạo hai
+  chuỗi và ghi thẳng vào `~/zalo-san/bien.env`, không hiện chuỗi nào. Tệp đã có thì lệnh từ chối, không ghi đè.
+
+  ```bash
+  bash -c '
+  umask 077
+  set -o noclobber
+  dung() { echo "DỪNG: $1"; exit 1; }
+  tep="$HOME/zalo-san/bien.env"
+  case "$1" in *"<"* | *[[:space:]]*) dung "chưa thay địa chỉ sản phẩm" ;; https://?*) ;; *) dung "địa chỉ phải bắt đầu bằng https://" ;; esac
+  [ -d "$HOME/zalo-san" ] || dung "chưa có thư mục zalo-san, làm bước 1 trước"
+  [ -e "$tep" ] && dung "bien.env đã có, không ghi đè"
+  mot=$(openssl rand -base64 32) && hai=$(openssl rand -base64 32) || dung "không tạo được chuỗi, chưa ghi gì"
+  [ ${#mot} -eq 44 ] && [ ${#hai} -eq 44 ] && [ "$mot" != "$hai" ] || dung "chuỗi tạo ra sai, chưa ghi gì"
+  printf "MESSAGING_PRODUCT_URL=%s\nMESSAGING_SERVICE_KEY=%s\nZALO_SESSION_KEY=%s\nZALO_DATA_DIR=%s\nPRODUCT_BYPASS_SECRET=\n" \
+    "$1" "$mot" "$hai" "$HOME/zalo-san/du-lieu" > "$tep" || dung "không ghi được bien.env"
+  echo "ĐẠT: đã ghi năm dòng vào bien.env"
+  ' ghi-bien "https://<địa chỉ sản phẩm>"
+  ```
+
+- **Lối làm tay,** khi lệnh trên không chạy được hay khi đổi một khoá đang dùng: chạy `openssl rand -base64 32` hai lần, được
+  hai chuỗi khác nhau. Mở tệp `~/zalo-san/bien.env` bằng trình soạn thảo, ghi năm dòng dưới đây, dán chuỗi thứ nhất sau
+  `MESSAGING_SERVICE_KEY=` và chuỗi thứ hai sau `ZALO_SESSION_KEY=`. Lưu rồi chạy `chmod 600 ~/zalo-san/bien.env`.
 
   ```text
   MESSAGING_PRODUCT_URL=<địa chỉ https của sản phẩm>
@@ -66,18 +101,35 @@ Mọi thứ của dịch vụ nằm trong một thư mục ngoài kho làm việ
 
   `PRODUCT_BYPASS_SECRET` để trống, trừ khi bản thử bật lớp bảo vệ của Vercel. Đừng dán khoá vào chat, issue hay kho.
 
-- **Đạt khi:** `ls -l ~/zalo-san/bien.env` hiện `-rw-------`.
-- **Đỏ thì:** lỡ dán khoá vào nơi khác — bỏ chuỗi ấy, tạo chuỗi mới.
+- **Đạt khi:** lối khuyên dùng in `ĐẠT`; ở cả hai lối, `ls -l ~/zalo-san/bien.env` hiện `-rw-------`.
+- **Đỏ thì:** lệnh in `DỪNG: <lý do>` — sửa đúng chỗ ấy rồi chạy lại; `bien.env đã có` thì đừng xoá tệp, hỏi giám sát.
+  Lỡ dán khoá vào nơi khác — bỏ chuỗi ấy, tạo chuỗi mới.
 
 ### 3. Đặt khoá chung cho sản phẩm (chỉ chủ kho)
 
-> **Chưa làm bước này khi các hàng Zalo chưa vào `main` hết hay buổi thử với Zalo thật chưa đạt** (mục «Cần có trước»), ở cả
-> bản thử lẫn bản thật: có khoá thì lần đưa bản kế tiếp mở cửa cho dịch vụ. Chạy `make dat-khoa` để đặt khoá khác mà lệnh
-> hỏi tới `MESSAGING_SERVICE_KEY` thì bấm Enter để bỏ qua.
+> **Ở bản thật, chưa làm bước này khi các hàng Zalo chưa vào `main` hết hay buổi thử với Zalo thật chưa đạt** (mục «Cần có
+> trước»): có khoá thì lần đưa bản kế tiếp mở cửa cho dịch vụ. Chạy `make dat-khoa` để đặt khoá khác mà lệnh hỏi tới
+> `production · MESSAGING_SERVICE_KEY` thì bấm Enter để bỏ qua.
+>
+> Ở bản thử thì làm được, trong mục «Giới hạn khi thử ở bản thử». Luôn gõ kèm `ENV=staging`: thiếu nó, lệnh hỏi cả bản thật.
 
 - **Ở đâu:** máy của chủ kho, trong bản sao của kho.
+- **Lấy chuỗi thứ nhất mà không hiện nó:** chép vào bảng tạm bằng một trong hai lệnh, đừng gửi chuỗi qua tin nhắn hay tệp.
+  Dịch vụ chạy trên chính máy của chủ kho:
+
+  ```bash
+  sed -n 's/^MESSAGING_SERVICE_KEY=//p' ~/zalo-san/bien.env | tr -d '\n' | pbcopy
+  ```
+
+  Dịch vụ chạy trên máy khác: gõ ở máy của chủ kho, thay tên máy trước khi chạy.
+
+  ```bash
+  ssh "<tên máy chạy dịch vụ>" "sed -n 's/^MESSAGING_SERVICE_KEY=//p' ~/zalo-san/bien.env" | tr -d '\n' | pbcopy
+  ```
+
 - **Gõ hay bấm:** `make dat-khoa ENV=staging`, dán chuỗi thứ nhất khi lệnh hỏi `MESSAGING_SERVICE_KEY`, Enter ở mọi câu
-  khác. Khoá tới bản đang chạy ở lần đưa bản kế tiếp. Chuỗi thứ hai không rời máy chạy dịch vụ.
+  khác. Xong thì chạy `pbcopy < /dev/null` để xoá bảng tạm. Khoá tới bản đang chạy ở lần đưa bản kế tiếp.
+  Chuỗi thứ hai không rời máy chạy dịch vụ.
 - **Đạt khi:** lệnh in `dat-khoa staging: đặt MESSAGING_SERVICE_KEY` và `dat-khoa staging: xong`.
 - **Đỏ thì:** `ngắn hơn 32 ký tự` hay `có khoảng trắng` — dán lại trọn chuỗi.
 

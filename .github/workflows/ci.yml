@@ -196,7 +196,7 @@ jobs:
   # runs after every merge; a pull request that changes only E2E_DB_NOT_INPUTS reuses the green run of the same
   # inputs. Ceiling 90 minutes for each of its jobs (owner, 2026-12-02).
   # Row 1w (_acceptance/bo-thu-dang-nhap-duoi-tran, owner 2026-12-05: way (b)): three jobs instead of one.
-  # e2e-db-khoa holds the key and the two shortcuts and says whether the parts run; e2e-db-phan runs fifteen parts at
+  # e2e-db-khoa holds the key and the two shortcuts and says whether the parts run; e2e-db-phan runs sixteen parts at
   # once, each on its own runner and Postgres, and uploads its JSON report, red or green; e2e-db, the total, keeps
   # the old name for every reader of it: red unless every part is green, then the hand-over count over every
   # report, then the green run is recorded. "Re-run failed jobs" runs the red part and the total again, no more.
@@ -277,7 +277,7 @@ jobs:
             printf 'chay=false\ntom-tat=%s\n' "$MAIN" >> "$GITHUB_OUTPUT"
           else
             echo "chay=true" >> "$GITHUB_OUTPUT"
-            echo "e2e-db runs: fifteen parts"
+            echo "e2e-db runs: sixteen parts"
           fi
 
   e2e-db-phan:
@@ -302,10 +302,11 @@ jobs:
           - { phan: co-phien-414-2, buoc: "chuan-bi co-phien", kho: "414", nua: "2/2" }
           - { phan: co-phien-1024-1, buoc: "chuan-bi co-phien", kho: "1024", nua: "1/2" }
           - { phan: co-phien-1024-2, buoc: "chuan-bi co-phien", kho: "1024", nua: "2/2" }
-          - { phan: co-phien-1440-1, buoc: "chuan-bi co-phien", kho: "1440", nua: "1/4" }
-          - { phan: co-phien-1440-2, buoc: "chuan-bi co-phien", kho: "1440", nua: "2/4" }
-          - { phan: co-phien-1440-3, buoc: "chuan-bi co-phien", kho: "1440", nua: "3/4" }
-          - { phan: co-phien-1440-4, buoc: "chuan-bi co-phien", kho: "1440", nua: "4/4" }
+          - { phan: co-phien-1440-1, buoc: "chuan-bi co-phien", kho: "1440", nua: "1/5" }
+          - { phan: co-phien-1440-2, buoc: "chuan-bi co-phien", kho: "1440", nua: "2/5" }
+          - { phan: co-phien-1440-3, buoc: "chuan-bi co-phien", kho: "1440", nua: "3/5" }
+          - { phan: co-phien-1440-4, buoc: "chuan-bi co-phien", kho: "1440", nua: "4/5" }
+          - { phan: co-phien-1440-5, buoc: "chuan-bi co-phien", kho: "1440", nua: "5/5" }
     services:
       postgres:
         image: postgres:16

@@ -10,6 +10,7 @@ import type { LLMClient } from "@/ai/llm";
 import { FIELD_KINDS, checkFieldDraft, fold } from "@/modules/company-config";
 import { matchColumns, NO_CHOICES, type Choices } from "@/modules/imports";
 import { createImportsHandlers, type ImportsDeps } from "@/modules/imports/imports-http";
+import { isHeld } from "@/modules/imports/held-columns";
 import { isOwnerHeader, type LayerView } from "@/modules/imports/mark";
 import { suggestFrom } from "@/modules/imports/suggest";
 import { targetOf, type Suggestion } from "@/modules/imports/suggestion";
@@ -255,16 +256,14 @@ async function problemsOf(w: Drawn, pressed: readonly Suggestion[]): Promise<str
     );
   const before = marksOf(NO_CHOICES);
   const table = marksOf({ ...NO_CHOICES, columns });
-  // The press never costs another column its place: none is blocked, and a pressed new field takes no other column's
-  // room under the cap of twenty.
-  const onlyNew = pressed.every((s) => "custom" in s.meaning);
+  // The press never costs another column its place: none is blocked that was not. Room under the cap of twenty is counted
+  // when a person keeps a column (row nap-tep-cot-la-cho-bam-giu), so no column falls out of it by itself.
   table.columns.forEach((c, i) => {
     if (c.index in columns) return;
     const was = before.columns[i]!;
-    const blocked = c.mark === "block" && was.mark !== "block";
-    const outOfRoom = c.why === "field-overflow" && was.why !== "field-overflow";
-    if (blocked || (onlyNew && outOfRoom))
-      out.push(`column ${c.index} was ${was.why}, now ${c.why}`);
+    // A column whose hint went to another column waits for «Giữ» where it was a question before: still one question.
+    const blocked = c.mark === "block" && !isHeld(c) && was.mark !== "block";
+    if (blocked) out.push(`column ${c.index} was ${was.why}, now ${c.why}`);
   });
   for (const s of pressed) {
     const column = table.columns.find((c) => c.index === s.index)!;

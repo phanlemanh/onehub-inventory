@@ -286,13 +286,15 @@ export interface Conversation {
   earlierContactIds: Record<string, unknown> | unknown[];
 }
 
-/** The unit a list agent attached to a message to its owner: which unit, the words about it that went with the message, and what the unit was at that press. The owner reads words only, built from the redaction rule. Our own (row ZL-7, decision 0106). */
+export type ConversationCardMoved = "unit-not-active" | "unit-not-ready" | "unit-changed";
+
+/** A unit a message from the brokerage's Zalo carried: which unit, the words about it that went with the message, and what the unit was at that press. A list agent attaches one to a message to its owner (row ZL-7, decision 0106); a message to a buyer carries up to ten (row ZL-8, decision 0108). Whoever gets the message reads words only, built from the redaction rule. Our own. */
 export interface ConversationCard {
   /** id of Company */
   companyId: string;
   /** id of ConversationEntry */
   entryId: string;
-  /** Which card of the message it is. A message to an owner has one. */
+  /** Which card of the message it is. A message to an owner has one; in a message to a buyer it is the number the buyer sees in front of the unit, from 1. */
   position: number;
   /** id of Listing */
   listingId: string;
@@ -300,6 +302,10 @@ export interface ConversationCard {
   text: string;
   /** Two digests of the unit at the press, only to tell whether it is still the same. No door gives it out and no screen shows it. */
   mark: string;
+  /** Whether the message went to a buyer or tenant (row ZL-8). Who may write the card and what is compared follow from it. */
+  forBuyer: boolean;
+  /** On a card to a buyer, why this unit kept the message from going (row ZL-8). Written by the database as it refuses the message; the people of the brokerage read it, the Zalo service is not told. */
+  moved?: ConversationCardMoved;
 }
 
 export type ConversationEntryKind = "in" | "out" | "note" | "assign" | "confirm";
@@ -499,7 +505,7 @@ export interface ImportRun {
   batchHashes?: Record<string, unknown> | unknown[];
   /** When the file's unit attribute values of this import became the listings' own values from a file (row 3h): an import made since then is marked when it is made; an older one when the one-time reading reads it, so a run again skips it (migration 021).; ISO datetime */
   fileValuesReadAt?: string;
-  /** The columns as the whole file was marked when the import was opened: every batch writes by them instead of guessing its columns again from its own 200 rows, so a custom field made at the end has the options and values of the whole file (row NT-B, S4-r1 t1/t3, migration 036). Each column carries its facts too: the unit of its bare prices, its middle price and the rows left out for a repeated unit code (row NT-C). Empty on an import opened before: its batches are refused as a changed table and the person opens the file again. */
+  /** The columns as the whole file was marked when the import was opened: every batch writes by them instead of guessing its columns again from its own 200 rows, so a custom field made at the end has the options and values of the whole file (row NT-B, S4-r1 t1/t3, migration 036). A column that makes a new field says a person pressed keep on it (pressed); a batch of an import without that mark is refused as a changed table. Each column carries its facts too: the unit of its bare prices, its middle price and the rows left out for a repeated unit code (row NT-C). Empty on an import opened before: its batches are refused as a changed table and the person opens the file again. */
   columns?: Record<string, unknown> | unknown[];
   /** What the file is about, settled when the import was opened (row NT-D, migration 067): a list of import contexts (ImportContext of the glossary), each with how far it reaches, its group rows among them. Every batch reads its rows by them. Empty when nothing was settled. A context may also carry the price unit of the last import of the same project beside the file's own (priceBefore, row gia-chua-ro-don-vi): no price is read by it, it only tells a file that follows another from a first import, and it goes when the person leaves the unit empty. */
   contexts: Record<string, unknown> | unknown[];
@@ -1473,6 +1479,12 @@ export interface SendMessageInput {
 export interface AttachUnitCardInput {
 }
 
+export interface SendListingsInput {
+}
+
+export interface ListSentListingsInput {
+}
+
 export interface AddPhotoFromConversationInput {
 }
 
@@ -1643,6 +1655,10 @@ export interface ActionHandlers {
   sendMessage(input: SendMessageInput, ctx: ActionContext): Promise<void>;
   /** Attach one unit one keeps to a message to its owner, as words built from the redaction rule. */
   attachUnitCard(input: AttachUnitCardInput, ctx: ActionContext): Promise<void>;
+  /** Send up to ten units to one buyer in one message from the brokerage's Zalo, by pressing send; the text is built by the redaction rule. */
+  sendListings(input: SendListingsInput, ctx: ActionContext): Promise<void>;
+  /** See what was sent to buyers from the brokerage's Zalo, how each message ended and when the buyer first answered. */
+  listSentListings(input: ListSentListingsInput, ctx: ActionContext): Promise<void>;
   /** Put a photo an owner sent into the Private photos of a unit one keeps. */
   addPhotoFromConversation(input: AddPhotoFromConversationInput, ctx: ActionContext): Promise<void>;
   /** Write a note in a conversation that only the brokerage reads. */
@@ -3387,6 +3403,56 @@ export const ACTIONS: readonly ActionSpec[] = [
     },
   },
   {
+    name: "sendListings",
+    description: "Send up to ten units to one buyer in one message from the brokerage's Zalo, by pressing send; the text is built by the redaction rule.",
+    entity: "ConversationEntry",
+    kind: "create",
+    roles: ["BuyerAgent", "TeamLead"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      BuyerAgent: "own",
+      TeamLead: "company",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: ["POST /api/v1/messaging/conversations/[id]/listings", "POST /api/v1/messaging/buyers"],
+      db: ["function app.messaging_place_task(jsonb)", "table conversation_cards insert (company_id)", "table conversation_cards insert (entry_id)", "table conversation_cards insert (position)", "table conversation_cards insert (listing_id)", "table conversation_cards insert (text)", "table conversation_cards insert (mark)", "table conversation_cards insert (for_buyer)"],
+    },
+  },
+  {
+    name: "listSentListings",
+    description: "See what was sent to buyers from the brokerage's Zalo, how each message ended and when the buyer first answered.",
+    entity: "ConversationEntry",
+    kind: "query",
+    roles: ["BuyerAgent", "TeamLead"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      BuyerAgent: "own",
+      TeamLead: "company",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: ["GET /api/v1/messaging/sent", "GET /api/v1/messaging/sent/[entry]"],
+      db: ["table conversations select (id)", "table conversations select (contact_id)", "table conversation_entries select (id)", "table conversation_entries select (seq)", "table conversation_entries select (conversation_id)", "table conversation_entries select (kind)", "table conversation_entries select (author_user_id)", "table conversation_entries select (author_name)", "table conversation_entries select (text)", "table conversation_entries select (wrote_at)", "table conversation_entries select (delivery)", "table conversation_entries select (why)", "table conversation_entries select (request_id)", "table conversation_cards select"],
+    },
+  },
+  {
     name: "addPhotoFromConversation",
     description: "Put a photo an owner sent into the Private photos of a unit one keeps.",
     entity: "ConversationPhoto",
@@ -3767,6 +3833,11 @@ export const PERMISSION_EXEMPT: readonly ExemptDoor[] = [
   {
     door: "function app.listing_kept_by_me(uuid)",
     reason: "Reads whether the person of the session keeps a listing — the one «own» rule of the owner tables (row 13), run by their row rules and by the owners door as the caller, so the row rules of listings still apply.",
+    reads: ["table listings select"],
+  },
+  {
+    door: "function app.listing_read_by_me(uuid)",
+    reason: "Reads whether the person of the session may read a listing — asked by the row rule of the units a buyer is sent (row ZL-8) as the caller, so the row rules of listings still apply.",
     reads: ["table listings select"],
   },
   {

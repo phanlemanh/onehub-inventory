@@ -3,7 +3,9 @@
 import { describe, expect, it } from "vitest";
 
 import { fold, label } from "@/modules/company-config";
-import { markTable, NO_CHOICES, type LayerView } from "@/modules/imports";
+import { NO_CHOICES, type LayerView } from "@/modules/imports";
+
+import { markKept as markTable } from "./cot-cho";
 
 const TODAY = "2026-12-18";
 const BASE: LayerView = { labels: [], fields: [], aliases: [], templates: [] };

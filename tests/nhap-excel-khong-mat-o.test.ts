@@ -8,7 +8,6 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
-  markTable,
   NO_CHOICES,
   readTable,
   type Choices,
@@ -16,6 +15,8 @@ import {
   type Mark,
   type UnitFound,
 } from "@/modules/imports";
+
+import { markKept as markTable } from "./cot-cho";
 
 const DIR = join(import.meta.dirname, "fixtures", "nhap-excel");
 const KEY = JSON.parse(readFileSync(join(DIR, "dap-an.json"), "utf8")) as {

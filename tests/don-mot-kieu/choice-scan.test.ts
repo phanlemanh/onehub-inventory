@@ -32,9 +32,10 @@ describe("the shared answer button", () => {
     console.info([JSON.stringify(now.counts), ...now.listed.map((l) => `  ${l}`)].join("\n"));
     expect(now.problems).toEqual([]);
     expect(now.counts["files"]).toBeGreaterThan(0);
-    // The eight files' groups of AC-1; the import's four calls go through its one button. The tenth is row ZL-8a's: which
-    // side a line of somebody who sells and buys is about (src/modules/messaging/ui/inbox/side-tag.tsx).
-    expect(now.counts["shared"]).toBe(10);
+    // The eight files' groups of AC-1; the import's four calls go through its one button. The tenth is row ZL-8's: the
+    // buyer or tenant of a contact saved in place (src/modules/contacts/ui/save-buyer.tsx). The eleventh
+    // is row ZL-8a's: which side a line of somebody who sells and buys is about (src/modules/messaging/ui/inbox/side-tag.tsx).
+    expect(now.counts["shared"]).toBe(11);
     expect(now.counts["exempt"]).toBe(CHOICES.reasons.length);
   });
 

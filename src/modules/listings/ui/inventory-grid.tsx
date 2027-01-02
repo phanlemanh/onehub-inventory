@@ -68,9 +68,10 @@ import type { CellEditLabels } from "./cell-edit-copy";
 import { useRecordEdit } from "./use-record-edit";
 import { AddRow, newAddRowMemory } from "./add-row";
 import { pasteColumnsOf, usePasteAdd } from "./add-row-paste";
+import { RecordGone } from "./record-parts/record-gone";
 import { geoHref, type GeoNode } from "./geo-tree";
 import { useOpenedInPlace } from "./grid-visit";
-import { litStatus } from "./status-strip";
+import { STATUS_FIELD, litStatus } from "./status-strip";
 import { StatusMenu, countByStatus, focusStatusMenu } from "./status-menu";
 import {
   TYPE_FIELD,
@@ -113,6 +114,13 @@ function withMarkRoom(columns: TypedColumn[], roomCh: number): TypedColumn[] {
   });
 }
 
+/** The record of a unit that left the inventory while it was open: its code, why, and the words typed in it. */
+const goneView = (row: GridRow) => ({
+  title: String(row["Listing.unitNumber"] ?? ""),
+  body: <RecordGone />,
+});
+const GONE = '[data-slot="record-gone"]';
+
 /** The inventory grid: the screen declares columns, rows, its empty reason and what one listing's record shows. */
 export function InventoryGrid({
   title,
@@ -145,6 +153,7 @@ export function InventoryGrid({
   unitAttributes,
   addRow = false,
   keeperColumn: keeperGiven,
+  owner = "",
 }: {
   title: string;
   /** The page head's main button, shown on the toolbar in full screen. */
@@ -219,6 +228,12 @@ export function InventoryGrid({
   addRow?: boolean;
   /** Row BH-6: the keeper column after the net-to-seller column, by the keeper's name; absent, the grid has no keeper column. */
   keeperColumn?: KeeperColumnWords;
+  /**
+   * Row NQ-E: the person and the brokerage the page was read for, as one mark; empty when it names none. What was typed
+   * in a unit somebody took off is shown again only while the page is still the same person's: with another mark the
+   * grid is drawn anew. With none the session could not be read just then: the grid stays, and a unit gone leaves no words.
+   */
+  owner?: string;
 }) {
   // Row BH-6, AC-4: the names of the keepers seen since the page opened. A read that fails, or one after the keeper
   // filtered on gave up their last unit, no longer names them; the filter stays on, so the strip and the address still
@@ -249,6 +264,10 @@ export function InventoryGrid({
     setGivenState(state);
     setCurrent(state);
   }
+  // Row NQ-E: whom the grid is drawn for. A reading that names nobody is not another person, so the last one named stands.
+  const [drawn, setDrawn] = useState({ owner, times: 0 });
+  if (owner !== "" && owner !== drawn.owner)
+    setDrawn({ owner, times: drawn.owner === "" ? drawn.times : drawn.times + 1 });
   const [realDoor] = useState(() => (live && !door ? httpSaveDoor() : undefined));
   // Row 15: the record's photos come from /api/v1 when live, from the sample photos on the sample company.
   const [photoSource] = useState(() => (live ? null : samplePhotoSource()));
@@ -273,7 +292,10 @@ export function InventoryGrid({
   const pick = useRowPick();
   const pickDraft = pick?.draft ?? null;
   const record = useMemo(() => {
-    const opened = listingRecord(headers, recordInputFor(fullRecord, live), askWords);
+    const opened = {
+      ...listingRecord(headers, recordInputFor(fullRecord, live), askWords),
+      ...(owner === "" ? {} : { gone: goneView }),
+    };
     const words = fullRecord?.draft;
     const listingDraft =
       draftFilled && fullRecord && words
@@ -281,7 +303,7 @@ export function InventoryGrid({
         : undefined;
     if (pickDraft) return { ...opened, draft: () => pickDraft };
     return listingDraft ? { ...opened, draft: listingDraft } : opened;
-  }, [headers, fullRecord, live, askWords, draftFilled, pickDraft]);
+  }, [headers, fullRecord, live, askWords, draftFilled, pickDraft, owner]);
   // A shared link to a listing that left the inventory opens the grid as usual, and says why no record opened.
   // Once for each address the grid opens, itself or with a new page (row BL-1).
   const inPlace = useOpenedInPlace();
@@ -289,6 +311,8 @@ export function InventoryGrid({
   useEffect(() => {
     if (!staleLinkNote || staleSaid.current === inPlace) return;
     staleSaid.current = inPlace;
+    // The record that was open says it in its own place, with the words typed there (row NQ-E).
+    if (document.querySelector(GONE)) return;
     notifyResult({ message: staleLinkNote });
   }, [staleLinkNote, inPlace]);
   // The same columns on every render: this grid renders again on each change of arrangement (the «changed» mark), and
@@ -324,14 +348,6 @@ export function InventoryGrid({
     active: viewHere === null,
     openId: viewHere,
   });
-  // BH-4 AC-9: a status pick reopens the region (its key holds `geo.picked`), and the button the keyboard was on goes
-  // with the old one. The new button takes the keyboard once the new region stands, however late that is.
-  const statusPicked = useRef(false);
-  useEffect(() => {
-    if (!statusPicked.current) return;
-    statusPicked.current = false;
-    focusStatusMenu();
-  }, [geo.picked]);
   // BH-1 AC-5: a saved view's address carries the view only; the second column opens the branch of the place it shows.
   const { setShown } = place;
   const shownHref = openView && geo.place ? geoHref(geo.place) : null;
@@ -348,8 +364,8 @@ export function InventoryGrid({
   const [fromAddressFilters, setFromAddressFilters] = useState(() =>
     openingFilters(filters, fromAddress, { tree: geoTree, rows, columns }),
   );
-  // Row BHH2: whose choice hides a column, the person's or the type tab's. Kept here, outside the region, so it outlives
-  // a status pick, which draws the region anew; it starts again with what the region opens with.
+  // Row BHH2: whose choice hides a column, the person's or the type tab's. Kept here, outside the region,
+  // which another person's session draws anew; it starts again with what the region opens with.
   const firstHidden: readonly FieldKey[] = feeHeaders ? HIDDEN_AT_FIRST : NONE_HIDDEN;
   // Named as the region's own key is: a view removed while it was open leaves both as they are (row NQ-B).
   const opensAs = `${viewHere ?? ""}:${place.reopened}`;
@@ -376,14 +392,11 @@ export function InventoryGrid({
     setChoices(openingWith(opensWith));
   }
   // «Tất cả hàng» pressed from a place (use-geo-place.ts) reopens the region with no filter but the arrangement it had:
-  // the columns start again too, as they do when the entry was lit already. The status button may leave no filter as
-  // well, and keeps them.
-  const [statusAsked, setStatusAsked] = useState(false);
+  // the columns start again too, as they do when the entry was lit already.
   const [pickSeen, setPickSeen] = useState({ picked: geo.picked, left: false });
   if (pickSeen.picked !== geo.picked) {
-    const left = !statusAsked && Object.keys(geo.view?.filters ?? { none: "" }).length === 0;
+    const left = Object.keys(geo.view?.filters ?? { none: "" }).length === 0;
     setPickSeen({ picked: geo.picked, left });
-    setStatusAsked(false);
     if (left) setChoices(freshChoices(firstHidden, null));
   }
   // Row BH-6, AC-4: a page whose read failed knows no keeper, so a keeper filter cannot be judged yet. The first read
@@ -606,14 +619,18 @@ export function InventoryGrid({
     [headers, feeHeaders, inclusionOf, cardMark, pick, keeperColumn],
   );
   const status: RegionStatus = current === "empty" ? "ready" : current;
+  // The rows with their edits over them come one drawing after the reading. A unit the reading no longer has leaves with
+  // it at once: drawn once more without its record, the open record would lose the words typed in it (row NQ-E).
+  const heldRows = useMemo(() => {
+    const read = new Set(rows.map((row) => row.id));
+    return edit.rows.every((row) => read.has(row.id))
+      ? edit.rows
+      : edit.rows.filter((row) => read.has(row.id));
+  }, [rows, edit.rows]);
   const shown = useMemo(
     () =>
-      current === "empty"
-        ? []
-        : current === "partial"
-          ? edit.rows.slice(0, PARTIAL_ROWS)
-          : edit.rows,
-    [current, edit.rows],
+      current === "empty" ? [] : current === "partial" ? heldRows.slice(0, PARTIAL_ROWS) : heldRows,
+    [current, heldRows],
   );
   // Row BH-4, AC-2: how many units each status holds in the rows the grid draws, under every filter but the status one;
   // «Mọi trạng thái» is their whole. The footer then counts the same rows the picked entry promised.
@@ -664,9 +681,16 @@ export function InventoryGrid({
       lit={lit}
       counts={statusCounts}
       onPick={(picked) => {
-        statusPicked.current = true;
-        setStatusAsked(true);
-        geo.pickStatus(picked);
+        // In the grid that is open, as a type tab does (row NQ-E): drawn anew, it took the open record and the words
+        // typed in it along.
+        gridDoor.current?.narrow({
+          field: STATUS_FIELD,
+          value: picked === null ? undefined : [picked],
+          hidden: hiddenNow(choices, columns),
+          overEditor: true,
+          // A cell editor that closed to let this through gives the keyboard to the grid a frame later: take it back.
+          onDone: () => requestAnimationFrame(focusStatusMenu),
+        });
       }}
     />
   );
@@ -677,7 +701,7 @@ export function InventoryGrid({
           {edit.dialogs}
           <DataRegion
             // Pressing the open entry of the second column again opens it afresh, its unsaved changes dropped.
-            key={`${viewHere ?? ""}:${place.reopened}:${geo.picked}:${judged}`}
+            key={`${viewHere ?? ""}:${place.reopened}:${geo.picked}:${judged}:${drawn.times}`}
             title={title}
             // Hỏi-8 of row VP10-3 (AC-6): the unit code column stays pinned; its header only sorts.
             lockFirstColumn

@@ -58,9 +58,9 @@ const SENT_STATES: SentState[] = [
     id: "ST-sent-empty",
     open: (page) => openAt(page, "/sent?state=empty"),
     shown: (page) => [
-      stateBlock(page, "empty").getByText("Bạn chưa gửi link nào cho khách"),
-      stateBlock(page, "empty").getByText(SEND_COPY.startsAt(UNIT)),
-      stateBlock(page, "empty").getByRole("link", { name: label("Inventory"), exact: true }),
+      // Row ZL-8 (AC-7): the screen lists what went to buyers from the brokerage's own Zalo.
+      stateBlock(page, "empty").getByText("Chưa gửi căn nào qua Zalo của sàn."),
+      stateBlock(page, "empty").getByRole("link", { name: "Mở Bảng hàng", exact: true }),
     ],
   },
   {
@@ -74,7 +74,7 @@ const SENT_STATES: SentState[] = [
       await openAt(page, "/sent");
       await regionReady(page);
       await region(page)
-        .getByRole("textbox", { name: `Lọc cột ${label("RecipientName")}` })
+        .getByRole("textbox", { name: "Lọc cột Khách", exact: true })
         .fill("không có người nhận nào như thế");
     },
     shown: (page) => [stateBlock(page, "no-match").getByText(GRID_COPY.noMatch.title)],

@@ -10,7 +10,7 @@ import { assertCardsNotTable, isPhone, regionReady, rowsShown } from "../phone-l
 import { themKieu } from "../sua-trang";
 
 const SIZES = new Set(["1440", "360"]);
-const LONG_NAME_ROW = "4d415500-0010-4000-8000-000000000003";
+const LONG_NAME_ROW = "4d415500-0011-4000-8000-000000000003";
 
 async function openGrid(page: Page, route: string): Promise<void> {
   await page.goto(route);

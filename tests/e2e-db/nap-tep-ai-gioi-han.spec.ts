@@ -27,6 +27,7 @@ import { waitReady } from "../../tools/e2e_templates/runner";
 import { regionReady } from "../e2e/phone-list";
 import { laneVar } from "../support/lane";
 import { signInWithCode } from "./dang-nhap-vai";
+import { keepWaiting } from "./giu-cot";
 
 const RUN = process.env["E2E_DB_RUN"] ?? `${process.pid}`;
 const ownerUrl = () =>
@@ -156,9 +157,10 @@ test(`het luot${WAY}: the first file gets its guesses, the second meets 429 and 
   const { step, answer } = await columnStep(page, "het-luot.csv", SECOND);
   expect(answer.status(), "E4: the second file did not meet the limit").toBe(429);
   expect(await answer.json()).toEqual({ error: "rate-limited" });
-  // The person answers the one question of the step by hand, as before there were guesses.
+  // The person answers the one question of the step by hand, as before there were guesses, and keeps what waits.
   const hint = step.locator('[data-col="6"]');
   await hint.getByRole("button", { name: M.yes }).click();
+  await keepWaiting(page);
   await expect(step.locator('[data-slot="con-cau"]')).toHaveText(M.open(0));
   // After a preview came back, so after the screen took the 429 in: no guess, no banner, no alert with words (Next's own
   // route announcer is an empty alert).

@@ -43,6 +43,7 @@ const TABLE: MarkedTable = {
   keptCount: 0,
   notCreatedCount: 0,
   canApply: true,
+  customFields: { room: 20, names: {} },
   questions: [],
 };
 

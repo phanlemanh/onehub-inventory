@@ -349,5 +349,6 @@ if (process.argv[1] && /dem-giao-nhan\.ts$/.test(process.argv[1])) {
         .map((l) => l.trim())
         .filter((l) => l !== "")
     : undefined;
-  process.exit(main(folder, list));
+  // Not process.exit: it drops the lines a full pipe has not taken yet, so a slow reader loses the end of the count.
+  process.exitCode = main(folder, list);
 }

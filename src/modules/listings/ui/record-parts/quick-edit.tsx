@@ -12,9 +12,15 @@
 import { PencilIcon } from "lucide-react";
 import { useContext, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
+import { pressPlace, type PressPlace } from "@/components/candidate/away-from-press";
 import { BottomSheet, BottomSheetFoot } from "@/components/candidate/bottom-sheet";
 import { useChoiceKeys } from "@/components/candidate/cell-editor";
-import { useLeaveAsk, type GridRow, type RecordLeave } from "@/components/candidate/data-region";
+import {
+  useLeaveAsk,
+  useRecordLeave,
+  type GridRow,
+  type RecordLeave,
+} from "@/components/candidate/data-region";
 import { useOpenings } from "@/components/candidate/late-answer";
 import { usePhoneLayout } from "@/components/candidate/use-phone-layout";
 import { runDoorChange, type WriteOutcome } from "@/components/candidate/use-change";
@@ -236,12 +242,12 @@ export function useQuickEdit({ data, listing, isNewest, keeper }: RecordPartProp
     return null;
   };
 
-  const pick = async (to: ListingStandardStatus): Promise<string | null> => {
+  const pick = async (to: ListingStandardStatus, at?: PressPlace): Promise<string | null> => {
     if (statusNeeds(to, {}).length === 0) return moveTo(to);
     // A move that needs more: row 4's dialog in the middle of the screen, as on the grid (Hỏi-2).
     toDialog.current = true;
     setOpen(null);
-    setAsk({ row: rowOf(listing.id, statusNow, priceNow, tx), to });
+    setAsk({ row: rowOf(listing.id, statusNow, priceNow, tx), to, ...(at && { at }) });
     return null;
   };
 
@@ -453,17 +459,22 @@ function PriceSheet({
     }
   };
   const locked = priceLocked(status);
+  const leaveWords: RecordLeave = {
+    dirty: text.trim() !== stored && !locked,
+    letGo: () => busy || refused,
+    question: FRAME_COPY.discard.title,
+    why: FRAME_COPY.discard.why,
+    confirm: FRAME_COPY.discard.discard,
+    stay: FRAME_COPY.discard.stay,
+    settle: true,
+    typed: () => `${word(labels, "ListPrice", tx)}: ${text.trim()}`,
+  };
   useEffect(() => {
-    report({
-      dirty: text.trim() !== stored && !busy && !refused && !locked,
-      question: FRAME_COPY.discard.title,
-      why: FRAME_COPY.discard.why,
-      confirm: FRAME_COPY.discard.discard,
-      stay: FRAME_COPY.discard.stay,
-      settle: true,
-    });
+    report(leaveWords);
     return () => report(null);
   });
+  // The record's frame hears of it too, as of the call's sheet (row NQ-E).
+  useRecordLeave(leaveWords);
   const submit = () => {
     if (inFlight.current) return;
     if (typed === null && price !== null) return onDone();
@@ -584,7 +595,7 @@ function StatusSheet({
   status: ListingStandardStatus;
   tx: GridRow["transaction"];
   canActivate: boolean;
-  onPick: (to: ListingStandardStatus) => Promise<string | null>;
+  onPick: (to: ListingStandardStatus, at?: PressPlace) => Promise<string | null>;
   onCancel: () => void;
 }) {
   const [picked, setPicked] = useState<ListingStandardStatus | null>(null);
@@ -594,6 +605,8 @@ function StatusSheet({
   const keys = useChoiceKeys();
   const [error, setError] = useState<string | null>(null);
   const inFlight = useRef(false);
+  /** Where the step was pressed, read before the step hears it; none for a key. */
+  const pressedPlace = useRef<PressPlace | undefined>(undefined);
   if (statusLocked(status))
     return (
       <Locked text={COPY.lockedFinal(statusLabel(status, tx))} error={error} onCancel={onCancel} />
@@ -606,7 +619,7 @@ function StatusSheet({
     setPressedAt(status);
     setError(null);
     try {
-      setError(await onPick(to));
+      setError(await onPick(to, pressedPlace.current));
     } finally {
       inFlight.current = false;
       setPressedAt(null);
@@ -616,6 +629,9 @@ function StatusSheet({
     <div data-slot="quick-edit-status" className="flex flex-col gap-4">
       <div
         className="flex flex-col gap-1 px-4 [&>button]:min-h-11 [&>button]:justify-start"
+        onClickCapture={(e) => {
+          pressedPlace.current = pressPlace(e);
+        }}
         {...keys}
       >
         {nextStatuses(status)

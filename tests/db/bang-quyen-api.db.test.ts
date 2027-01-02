@@ -54,6 +54,7 @@ import { createInboxHandlers } from "@/modules/messaging/inbox-http";
 import { createPeopleHandlers } from "@/modules/messaging/people-http";
 import { createPhotosHandlers } from "@/modules/messaging/photos-http";
 import { createReplyHandlers } from "@/modules/messaging/reply-http";
+import { createSendUnitsHandlers } from "@/modules/messaging/send-units-http";
 import { createWebVitalsHandlers } from "@/modules/metrics/web-vitals-http";
 
 import { savingFromNow } from "./fee-seen";
@@ -67,6 +68,7 @@ import {
   type World,
 } from "./bang-quyen-world";
 import { count } from "./helpers";
+import { keepingAll } from "./cot-cho-cua";
 
 // The fee store (row 19) reads the editor's name through identity's server door; outside Next.js its "server-only"
 // guard has nothing to guard.
@@ -119,7 +121,9 @@ const ORIGIN = "http://127.0.0.1:3485";
 // Row ZL-8a: which side a line belongs to (setEntrySide), one door × 4 roles — 4.
 // Row ZL-6: reading an owner's reply, setting it aside and recording it (readOwnerReply with two doors, recordOwnerReply), and
 // the brokerage's switch (one more door of viewMessagingChannel, setReplyReading), 5 doors × 4 roles — 20.
-const API_CELLS = 432;
+// Row ZL-8: units to a buyer and whom they can go to (sendListings), what was sent and one message of it (listSentListings),
+// 4 doors × 4 roles — 16.
+const API_CELLS = 448;
 
 const worlds: World[] = [];
 afterEach(async () => {
@@ -191,10 +195,12 @@ async function apiWorld(suffix: string) {
   });
   // Row 11: the import doors. Each handler opens its door before it reads the body, so an empty body answers 403 when
   // refused and 400 (or 404 for an import that does not exist) when allowed — nothing is written either way.
-  const imports = createImportsHandlers({
-    door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
-    withCompany,
-  });
+  const imports = keepingAll(
+    createImportsHandlers({
+      door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
+      withCompany,
+    }),
+  );
   const NO_IMPORT = "00000000-0000-4000-8000-0000000000fd";
   // Row 13: the owners of a listing that does not exist. Each handler opens its door first, so refused answers 403 and
   // allowed answers 404 (or 400 for an empty body) — nothing is written either way.
@@ -287,6 +293,11 @@ async function apiWorld(suffix: string) {
     limits: () => ({ shut: null, perDay: 1 }),
     ask: { client: () => null, log: () => undefined, timeoutMs: 1 },
     now: () => new Date(),
+  });
+  // Row ZL-8: units sent to a buyer, in a conversation and of a message that do not exist.
+  const sendUnits = createSendUnitsHandlers({
+    door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
+    withCompany,
   });
   // Row ZL-3: who looks after a conversation, on one that does not exist, in the same way.
   const assigning = createAssignHandlers({
@@ -753,6 +764,18 @@ async function apiWorld(suffix: string) {
           NO_VIEW,
           NO_VIEW,
         );
+      case "POST /api/v1/messaging/conversations/[id]/listings":
+        return sendUnits.send(
+          req(`${messagingAt}/x`, "POST", {}, cookie),
+          NO_VIEW,
+          PUBLIC_UNIT_WORDS,
+        );
+      case "POST /api/v1/messaging/buyers":
+        return sendUnits.buyers(req(`${messagingAt}/buyers`, "POST", {}, cookie));
+      case "GET /api/v1/messaging/sent":
+        return sendUnits.sent(req(`${messagingAt}/sent`, "GET", undefined, cookie));
+      case "GET /api/v1/messaging/sent/[entry]":
+        return sendUnits.one(req(`${messagingAt}/sent/x`, "GET", undefined, cookie), NO_VIEW);
       case "POST /api/v1/messaging/find":
         return inbox.find(req(`${messagingAt}/find`, "POST", {}, cookie));
       case "GET /api/v1/messaging/tasks/[id]":

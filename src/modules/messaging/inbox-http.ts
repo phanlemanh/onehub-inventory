@@ -59,12 +59,11 @@ const STATUS = {
   "server-error": 500,
 } as const;
 type Problem = keyof typeof STATUS;
+const problem = (code: Problem, why?: Problem) =>
+  Response.json({ error: code, ...(why && { why }) }, { status: STATUS[code] });
 /** An assignment that stands still is no conversation to read, with the reason beside it (row ZL-8a). */
-const error = (code: Problem) =>
-  Response.json(
-    code === "assignment-paused" ? { error: "not-found", why: code } : { error: code },
-    { status: STATUS[code] },
-  );
+const plain = (code: Problem) =>
+  code === "assignment-paused" ? problem("not-found", code) : problem(code);
 
 const refused = (why: unknown, more: object = {}) =>
   Response.json({ error: "conflict", why, ...more }, { status: 409 });
@@ -126,11 +125,11 @@ export async function entered(
   id: string | null,
 ): Promise<OpenedDoor | Response> {
   const door = await deps.door(req, action);
-  if (typeof door === "string") return error(door);
+  if (typeof door === "string") return plain(door);
   const drawnFor = req.headers.get(TAB_OWNER);
   if (drawnFor !== null && drawnFor !== tabOwner(door.ctx.userId, door.ctx.companyId))
     return refused(ANOTHER_OWNER);
-  return id !== null && !Id.safeParse(id).success ? error("not-found") : door;
+  return id !== null && !Id.safeParse(id).success ? plain("not-found") : door;
 }
 
 /** One door of a person: who, then the body, then one transaction; `what` names it in the log. */
@@ -154,6 +153,11 @@ export function personDoor(deps: InboxDeps, what: string) {
 
 /** The same door for a call that waits for something outside between two transactions (row ZL-6). */
 export function personDoorApart(deps: InboxDeps, what: string) {
+  // The screens take a reason for «nothing is stored», also of a press before this one whose answer was lost. A body refused
+  // unread does not say that, so it goes without one. The screen of a photo counts each add by itself, and has to know that this
+  // one is not in (row ZL-7).
+  const error = (code: Problem) =>
+    what === "photo" && code === "bad-request" ? problem(code, code) : plain(code);
   const handler =
     <Body>(
       action: ActionName,
@@ -232,7 +236,7 @@ export function createInboxHandlers(deps: ConversationDeps): InboxHandlers {
         ? handler("setEntrySide", json, Side, (client, of, { side }) =>
             setEntrySide(client, of, entry, side),
           )(req, id)
-        : Promise.resolve(error("not-found")),
+        : Promise.resolve(plain("not-found")),
     find: (req) => find(req, null),
     task: handler(
       "findOwnerOnZalo",
