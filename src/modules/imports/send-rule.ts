@@ -15,7 +15,7 @@ import {
   WORD_GROUPS,
 } from "./known-words";
 import { isFormulaError } from "./mark";
-import { isSignLetter, plainFigure, plainForms } from "./odd-forms";
+import { GLUE, isSignLetter, plainFigure, plainForms } from "./odd-forms";
 import { REDACT_MARKS, redactCell, redactText } from "./redact";
 import { heldCells, maskHeaderNumbers } from "./short-numbers";
 
@@ -192,15 +192,18 @@ function placeOf(run: readonly string[], keys: readonly string[], from: number):
  * a column.
  */
 function asTyped(read: string, typed: string): string {
+  // Without its marks: a mathematical letter keeps its mark beside it, and the plain one it was read as takes it in.
+  const keyOf = (character: string) =>
+    plainFigure(character).normalize("NFD").replace(/\p{M}/gu, "");
   const shown = shownIn(typed);
-  const keys = shown.map(plainFigure);
+  const keys = shown.map(keyOf);
   let from = 0;
   const out = read
     .replace(BROKEN_MARK, "")
     .split(RULE_MARK)
     .map((stretch, i) => {
       if (i % 2 === 1) return stretch;
-      const run = [...stretch].filter(isShown).map(plainFigure);
+      const run = [...stretch].filter(isShown).map(keyOf);
       if (run.length === 0) return stretch;
       const at = placeOf(run, keys, from);
       if (at < 0) return " ";
@@ -208,7 +211,7 @@ function asTyped(read: string, typed: string): string {
       const letters = shown.slice(at, from);
       return [...stretch].map((c) => (isShown(c) ? (letters.shift() ?? "") : c)).join("");
     });
-  let text = out.join("").trim();
+  let text = out.join("").replaceAll(GLUE, "").trim();
   // A mathematical letter is two units long, and the plain one it was read as is one.
   if (text.length > EXAMPLE_LENGTH) {
     while (text.length > EXAMPLE_LENGTH) text = [...text].slice(0, -1).join("");
@@ -222,9 +225,12 @@ export function headerToSend(header: string): string {
   if (header.length > READ_LIMIT) return TEXT_MARK;
   if (isKnownHeader(header)) return header.slice(0, EXAMPLE_LENGTH);
   const typed = maskedHeader(header);
-  const plain = plainForms(header);
+  const plain = plainForms(header, "masked");
   if (plain === header) return typed;
-  const read = asTyped(maskedHeader(plain), typed);
+  const masked = maskedHeader(plain);
+  // The plain form that hides nothing tells nothing: the name goes out as the signed rules leave it.
+  if (masked === plain.slice(0, EXAMPLE_LENGTH) && !RULE_MARK.test(masked)) return typed;
+  const read = asTyped(masked, typed);
   const shownBy = (text: string) => shownIn(plainForms(text)).length;
   return shownBy(read) < shownBy(typed.replace(BROKEN_MARK, "")) ? read : typed;
 }

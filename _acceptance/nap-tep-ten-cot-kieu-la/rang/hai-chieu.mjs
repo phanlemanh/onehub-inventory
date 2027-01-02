@@ -7,7 +7,7 @@ export const BREAKS = {
   "luat-cu": {
     of: "E1",
     says: "kieu-la: còn đi nguyên",
-    edits: [[SEND, "const plain = plainForms(header);", "const plain = header;"]],
+    edits: [[SEND, 'const plain = plainForms(header, "masked");', "const plain = header;"]],
   },
   "bo-chu-lam-dau": {
     of: "E1",
@@ -32,17 +32,57 @@ export const BREAKS = {
   "chi-nhan-di-dong": {
     of: "E1",
     says: "so-khac: còn đọc được",
-    edits: [[FORMS, "if (figures < SHORTEST_ACCOUNT ||", "if (figures !== 10 ||"]],
+    edits: [[FORMS, "if (digitsIn(run) < LONG_DIGITS ||", "if (digitsIn(run) !== 10 ||"]],
   },
   "bo-chu-toan-kho": {
     of: "E1",
     says: "dia-chi-khac: còn đi",
-    edits: [[FORMS, '.replace(STYLED, (character) => character.normalize("NFKC"))\n    .replace(NUMBER_RUN', ".replace(NUMBER_RUN"]],
+    edits: [[FORMS, "(/\\p{N}/u.test(character) ? character : unstyled(character))", "character"]],
+  },
+  "bo-chu-i": {
+    of: "E1",
+    says: "chu-giong-so: ",
+    edits: [[FORMS, "`[${LETTERS_FOR_0}${LETTERS_FOR_1}${LIKE_O}", "`[${LETTERS_FOR_0}Il${LIKE_O}"]],
+  },
+  "bo-luat-tai-khoan": {
+    of: "E1",
+    says: "tai-khoan: ",
+    edits: [[FORMS, "if (isAccountBehind(words, digits))", "if (!run)"]],
+  },
+  "nhan-phai-sat-so": {
+    of: "E1",
+    says: "tai-khoan: ",
+    edits: [[FORMS, "const end = signsBefore(all, all.length);", "const end = all.length;"]],
+  },
+  "dau-giua-nhan": {
+    of: "E1",
+    says: "so-khac: còn đọc được",
+    edits: [[FORMS, '.replace(EACH_SIGN_LETTER, " ")', ""]],
+  },
+  "chu-dau-tu-la-so": {
+    of: "E2",
+    says: "doi-chu: «",
+    edits: [[FORMS, "const [start, end] = numberIn(found, text[at - 1] ?? \"\", next);", "const [start, end] = [0, found.length];"]],
+  },
+  "nhan-tay-sau-so": {
+    of: "E1",
+    says: "hai-cua: ",
+    edits: [[FORMS, '"1".repeat(Math.min(digits, LONG_DIGITS))', '"1".repeat(LONG_DIGITS)']],
+  },
+  "email-dinh-chu": {
+    of: "E1",
+    says: "dia-chi-khac: còn đi",
+    edits: [[FORMS, "plainMails(letters).replace(", "letters.replace("]],
+  },
+  "bo-chu-cai-cua-nhan": {
+    of: "E1",
+    says: "tai-khoan: ",
+    edits: [[FORMS, "for (let taken = 0; taken <= most;", "for (let taken = 0; taken <= 0 * most;"]],
   },
   "luon-lay-dang-doi": {
     of: "E2",
     says: "doi-chu: «",
-    edits: [[SEND, 'return shownBy(read) < shownBy(typed.replace(BROKEN_MARK, "")) ? read : typed;', "return maskedHeader(plain);"]],
+    edits: [[SEND, 'return shownBy(read) < shownBy(typed.replace(BROKEN_MARK, "")) ? read : typed;', "return masked;"]],
   },
   "chu-han-la-dau": {
     of: "E2",
@@ -57,7 +97,7 @@ export const BREAKS = {
   "chu-sau-cho-cat": {
     of: "E3",
     says: "cho-cat: chữ sau chỗ cắt đi theo",
-    edits: [[SEND, "const read = asTyped(maskedHeader(plain), typed);", "const read = maskedHeader(plain);"]],
+    edits: [[SEND, "const read = asTyped(masked, typed);", "const read = masked;"]],
   },
   "gui-chu-da-doi": {
     of: "E3",
@@ -92,16 +132,21 @@ export const BREAKS = {
     says: "o-trong-tep: ",
     edits: [[SEND, "out.add(known ? text.slice(0, EXAMPLE_LENGTH) : TEXT_MARK);", "out.add(raw);"]],
   },
-  "chu-x-la-dau": {
+  "chu-nam-la-dau": {
     of: "E4",
     says: "da-khai: đổi",
-    edits: [[FORMS, '"\\\\p{Lm}\\\\u115F', '"\\\\p{Lm}x\\\\u115F']],
+    edits: [[FORMS, '"\\\\p{Lm}\\\\u115F', '"\\\\p{Lm}年\\\\u115F']],
   },
   // A rule that reads a long run again from each of its letters: about a second, never without end.
   "doc-lai-nhieu-lan": {
     of: "E5",
     says: "cham: ",
-    edits: [[FORMS, ".replace(NUMBER_RUN, plainNumber)", '.replace(/О*О*x@/gu, "").replace(NUMBER_RUN, plainNumber)']],
+    edits: [[FORMS, ".replace(UNSEEN, \"\")", '.replace(/О*О*x@/gu, "").replace(UNSEEN, "")']],
+  },
+  "doc-dau-tu-dau": {
+    of: "E5",
+    says: "cham: ",
+    edits: [[FORMS, "if (digitsIn(whole) === 0) return null;", "if (new RegExp(`${BETWEEN}*$`, \"u\").test(text.slice(0, at)) && digitsIn(whole) === 0) return null;"]],
   },
   "doc-cham": {
     of: "E5",
@@ -109,8 +154,8 @@ export const BREAKS = {
     edits: [
       [
         SEND,
-        "const plain = plainForms(header);",
-        "for (const stop = performance.now() + 1100; performance.now() < stop; );\n  const plain = plainForms(header);",
+        'const plain = plainForms(header, "masked");',
+        "for (const stop = performance.now() + 1100; performance.now() < stop; );\n  const plain = plainForms(header, 'masked');",
       ],
     ],
   },

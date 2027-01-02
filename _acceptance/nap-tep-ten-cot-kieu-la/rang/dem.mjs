@@ -1,5 +1,5 @@
 // Runs one measure of the record: its cases, counted by name (vitest ends with exit 0 when a name filter meets no case),
-// then its breaks of hai-chieu.mjs, three at a time. Exit 1 when a case is not green or a break is not red as written.
+// then its breaks of hai-chieu.mjs, a few at a time. Exit 1 when a case is not green or a break is not red as written.
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 
@@ -7,8 +7,10 @@ import { BREAKS } from "./hai-chieu.mjs";
 
 const RECORD = "_acceptance/nap-tep-ten-cot-kieu-la";
 const TEST = "tests/nap-tep-ten-cot-kieu-la.test.ts";
+/** How many breaks, and files of signed tests, run side by side; a busy machine asks for one. */
+const AT_ONCE = Math.max(1, Number(process.env.LUONG) || 3);
 /** How many cases of the test file each measure has. */
-const CASES = { E1: 26, E2: 2, E3: 12, E4: 21, E5: 1 };
+const CASES = { E1: 59, E2: 2, E3: 12, E4: 21, E5: 1 };
 
 const id = process.argv[2] ?? "";
 if (!Object.hasOwn(CASES, id)) {
@@ -66,7 +68,7 @@ async function worker() {
     console.log(`${id}: break ${name}: ${hit ? "red as written" : "NOT red as written"}`);
   }
 }
-await Promise.all([worker(), worker(), worker()]);
+await Promise.all(Array.from({ length: AT_ONCE }, worker));
 console.log(`${id}: ${red}/${total} breaks red`);
 
 // The signed tests of what an import sends, run whole on this code.
@@ -79,7 +81,7 @@ if (id === "E3") {
   const report = `${OUT}/${id}-da-ky-${process.pid}.json`;
   spawnSync(
     "npx",
-    ["vitest", "run", ...signed, "--coverage.enabled=false", "--maxWorkers=3", "--reporter=json", `--outputFile.json=${report}`],
+    ["vitest", "run", ...signed, "--coverage.enabled=false", `--maxWorkers=${AT_ONCE}`, "--reporter=json", `--outputFile.json=${report}`],
     { stdio: ["ignore", "ignore", "inherit"] },
   );
   const run = existsSync(report) ? JSON.parse(readFileSync(report, "utf8")) : {};

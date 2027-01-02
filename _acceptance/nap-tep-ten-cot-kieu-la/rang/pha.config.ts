@@ -1,6 +1,5 @@
 // The vitest configuration of a break: the edits of hai-chieu.mjs named by PHA are made to the module's text as it loads,
 // in memory, so no file of the tree changes and several breaks run side by side.
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -26,7 +25,6 @@ export default mergeConfig(base, {
         const mine = edits.filter(([file]) => id === join(ROOT, file));
         if (mine.length === 0) return undefined;
         return mine.reduce((text, [file, from, to]) => {
-          if (from === "*") return readFileSync(join(ROOT, to), "utf8");
           if (text.split(from).length !== 2)
             throw new Error(`the break ${process.env.PHA} does not fit ${file}: ${from}`);
           return text.replace(from, () => to);

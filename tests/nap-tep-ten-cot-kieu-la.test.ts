@@ -6,6 +6,7 @@ import { basename, join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
 import { readTable } from "@/modules/imports";
+import { redactText } from "@/modules/imports/redact";
 import { headerToSend, valuesToSend } from "@/modules/imports/send-rule";
 
 import { sentFor } from "./support/ask-call";
@@ -119,6 +120,31 @@ for (let cuts = 0; cuts < 1 << 9; cuts += 1) {
 const inGroups = (digits: string, at: readonly number[]) =>
   [0, ...at].map((from, i) => digits.slice(from, at[i] ?? digits.length));
 
+/** The letters of the contract that stand for 0 and for 1: Latin, Cyrillic, Greek, Armenian, and mathematical ones. */
+const LIKE_0 = [..."0OoОоӦӧΟοΌόՕօ𝐎𝐨ℴＯ〇"];
+const LIKE_1 = [..."1IilІіЇїӀӏΙιΊίլ𝐈𝐥ℐℓ𝚤Ｉ一"];
+/** The words redact.ts takes for the name of an account, and the ways people place their marks. */
+const ACCOUNT_LABELS = [
+  ..."STK|stk|TK|Tài khoản|Tài khỏan|Taì khoản|TÀI KHOẢN|tai khoan|Tài khoản số|STK số|STK so|stk no|Acct no|Account|acc".split(
+    "|",
+  ),
+  "Tài khoản".normalize("NFD"),
+];
+/** Letters that only stand for a sign, and may stand between that word and its number. */
+const SIGN_LETTERS = [
+  0x318d, 0x30fc, 0xff70, 0x3161, 0x640, 0x2d7, 0x2c9, 0x2d1, 0x2bc, 0x1c0,
+].filter((c) => /\p{L}/u.test(ch(c)));
+const BEHIND_A_LABEL = [
+  ...[" ", ": ", ". ", " - ", " (", " – ", " = ", "  "],
+  ...[...UNSEEN, ...SPACES, ...SIGN_LETTERS].map((c) => ch(c)),
+];
+const ODD_ACCOUNTS = [
+  ...LIKE_0.slice(1).map((o) => `12${o}${o}34`),
+  ...LIKE_0.slice(1).map((o) => `${o}12${o} 34`),
+  ...LIKE_1.slice(1).map((i) => `${i}2003${i}`),
+  ..."12ー00ー34|12ㅤ0034|一二三四五六|①②③④⑤⑥|⑫О⑭1|𝟏𝟐𝟎𝟎𝟑𝟒|12О034".split("|"),
+];
+
 const withoutMarks = (text: string) => text.replace(/\[(?:SĐT|STK|Tên|email)\]/g, " ");
 const AS_A_FIGURE = /[\p{N}OoОоΟοØlI一二三四五六七八九]|\u{1D40E}/gu;
 const figuresLeft = (text: string) => withoutMarks(text).match(AS_A_FIGURE)?.length ?? 0;
@@ -155,7 +181,67 @@ describe("E1 · a column name with an odd form", () => {
           const out = headerToSend(`Sđt ${typed}`);
           expect(figuresLeft(out), `kieu-tron: ${typed}: ${out}`).toBeLessThan(4);
         }
-    expect(tried, "so-tron: quá ít cách trộn").toBeGreaterThan(40_000);
+    expect(tried, "so-tron: thiếu cách trộn").toBe(86_016);
+  });
+  it("E1 · every letter for 0 with every letter for 1 leaves no phone", () => {
+    let tried = 0;
+    for (const zero of LIKE_0)
+      for (const one of LIKE_1)
+        for (const by of [" ", "", ".", "ー"])
+          for (const groups of GROUPINGS.filter((_, i) => i % 8 === 0)) {
+            const typed = inGroups(NUMBER, groups).join(by).replace(/0/g, zero).replace(/1/g, one);
+            tried += 1;
+            expect(headerToSend(`Sđt ${typed}`), `chu-giong-so: ${typed}`).toMatch(
+              /^Sđt \[(?:SĐT|STK)\]$/,
+            );
+          }
+    expect(tried, "so-tron: thiếu cách trộn").toBe(LIKE_0.length * LIKE_1.length * 4 * 32);
+  });
+  it("E1 · an account of six digits in an odd form leaves behind no word that names an account", () => {
+    let tried = 0;
+    for (const label of ACCOUNT_LABELS)
+      for (const by of BEHIND_A_LABEL)
+        for (const typed of ODD_ACCOUNTS) {
+          const out = headerToSend(`${label}${by}${typed}`);
+          tried += 1;
+          expect(out.endsWith("[STK]"), `tai-khoan: ${label}${by}${typed}: ${out}`).toBe(true);
+          expect(out.normalize("NFC").startsWith(label.normalize("NFC")), `mat-nhan: ${out}`).toBe(
+            true,
+          );
+        }
+    expect(tried, "so-tron: thiếu cách trộn").toBe(
+      ACCOUNT_LABELS.length * BEHIND_A_LABEL.length * ODD_ACCOUNTS.length,
+    );
+  });
+  it("E1 · an odd number is an account wherever the signed rule takes the plain one for one", () => {
+    const words =
+      "Lô|Mã|Số|xtk|Atk|STK VCB|Ngân hàng|Bank acc|khoản|STK|Số TK|Tài khoản|acct".split("|");
+    let accounts = 0;
+    for (const word of words)
+      for (const by of [" ", ": ", "-", ". "])
+        for (const digits of ["12003", "120034"])
+          for (const zero of LIKE_0.slice(3)) {
+            const signed = redactText(`${word}${by}${digits}`).includes("[STK]");
+            const out = headerToSend(`${word}${by}${digits.replace(/0/g, zero)}`);
+            if (signed) accounts += 1;
+            expect(out.includes("[STK]"), `hai-cua: ${word}${by}${digits}: ${out}`).toBe(signed);
+          }
+    expect(accounts, "hai-cua: không có số nào là tài khoản").toBeGreaterThan(200);
+  });
+  it("E1 · what nobody sees behind an address does not let it out", () => {
+    for (const next of ["\u200bxin", "\u3164Gọi"])
+      expect(
+        isReadable("mail", headerToSend(`mau @ example.com${next}`)),
+        "dia-chi-khac: còn đi",
+      ).toBe(false);
+  });
+  it("E1 · a plain account behind an odd sign does not leave", () => {
+    for (const label of ACCOUNT_LABELS)
+      for (const sign of [...UNSEEN, ...SIGN_LETTERS].map((c) => ch(c)))
+        for (const by of [sign, ` ${sign} `, `: ${sign}`]) {
+          const out = headerToSend(`${label}${by}120034`);
+          expect(out.endsWith("[STK]"), `tai-khoan: ${label}${by}120034: ${out}`).toBe(true);
+        }
   });
   it.each([
     "О9ОО ООО О12 О9ОО ООО О13",
@@ -164,6 +250,26 @@ describe("E1 · a column name with an odd form", () => {
     "О24 3825 ОО12",
     "+84 9ОО ООО О12",
     "STK 1234ー56",
+    "Tàiㅤkhoản 12ОО34",
+    "Tàiㅤkhoản 120034",
+    "STK 12 34 ОО\ufe0f",
+    "STK 12 34 ОО\u0301",
+    "STK soІ 20034",
+    "stk noО 12034",
+    `STK${" ".repeat(45)}12О034`,
+    "STKㅤ120034 khách",
+    "STKー12 00 34",
+    "0900ￚ000ￚ012",
+    "О9О￣ОООО￣О12",
+    "Sđt 3825 ОО II",
+    "3825ー00ーII",
+    "0900ーOOOーOOOkhách",
+    "STK 1234 ООkhách",
+    "STKー12-00-34",
+    "0900ㅣ000ㅣ012",
+    "MẫuО 9ОО ООО О12",
+    "ĐT: 零23I2.8.零9一期",
+    "Giá О899ОllОơi",
     "Tài khoản 1OОО 2ООО 3ООО",
     "STK 一二三四五六七八九",
     "〇九〇〇 〇〇〇 〇一二",
@@ -185,6 +291,14 @@ describe("E1 · a column name with an odd form", () => {
     "mau (at)\u200bexample.com",
     "mau@example [dot] dev",
     "mau @\u2800example.com",
+    "mau @ example1\u200b2.com",
+    "mau@example.  com",
+    "mau @ gmail.сom",
+    "mau﹫gmail｡io",
+    "mau﹫example.dev",
+    "mau(at)example.cоm",
+    "mau@example·com",
+    "mau <at> example <dot> com",
   ])("E1 · other addresses · «%s»", (typed) => {
     expect(headerToSend(`Email ${typed} chủ nhà`), "dia-chi-khac: còn đi").toBe(
       "Email [email] chủ nhà",
@@ -198,6 +312,8 @@ async function ruleBefore(): Promise<typeof headerToSend> {
   vi.doMock("@/modules/imports/odd-forms", () => ({
     plainForms: (text: string) => text,
     plainFigure: (figure: string) => figure,
+    isSignLetter: () => false,
+    GLUE: "\uE000",
   }));
   const before = (await import("@/modules/imports/send-rule")).headerToSend;
   vi.doUnmock("@/modules/imports/odd-forms");
@@ -211,6 +327,10 @@ const PLAIN = [
     "|",
   ),
   ..."Số 12 lô 3456789|Căn A·B|75\u200b5|Giá @ 2.5 tỷ|mail (at) cửa|www.example.com|3楼12室|12月1208 75平|2026年12月31日|2025ー2026|2026ー10ー09|二〇二六年|Ｇｉá ｂáｎ|Общая площадь 12".split(
+    "|",
+  ),
+  // A word that names an account, and no number of six digits behind it: the letter that starts the next word is no figure.
+  ..."STK 12345 oanh|TK 12345 in|STK 12345 loại|STK so 12345|stk no 12345|TK – 12/2025|Tài khoản (2025-2026)|Tài khoản 12ОО|Mai 12345 một|TK 2025 II|Tài khoản 2025 II|Số TK 2025 (II)|TK 12345 I|TKー12/2025|Tài khoản\u200b (2025-2026)|TK\u200b(125.000đ)|2025-2026 一期|第一 2025-2026|2025-2026 Общая|2026ㆍ10ㆍ09|TK II/2026|TK II 2026|Tài khoản II/2026|TK II (2026)|TK O1-1205|Tài khoản O1-1205|TK I1.1205|TK lo 1205|TK I.1, I.2, I.3|Studio三 / 2026|TK 12/2025 O|Kho 12/10/2026 oanh|Kho: 2025-2026 II|Loại 12/10/2026|Hội 2025-2026 Общая|𝐆𝐢𝐚\u0301 𝐛𝐚\u0301𝐧|Giá 𝐛𝐚\u0301𝐧|x-[at]ㅤ·STK  (at) Ghi chú".split(
     "|",
   ),
 ];
@@ -321,6 +441,8 @@ describe("E3 · nothing that was hidden is let through", () => {
   });
   it("E3 · a bracket a person typed is no broken mark", () => {
     expect(headerToSend("Ｇｉá [T"), "cho-cat: mất chữ đã gõ").toBe("Ｇｉá [T");
+    // A styled digit goes out plain, by the signed rule; that alone hides nothing.
+    expect(headerToSend("Ｇｉá ① [T"), "cho-cat: mất chữ đã gõ").toBe("Ｇｉá 1 [T");
   });
   it("E3 · what stands behind the cut stays behind it", () => {
     const name = `Liên hệ 0900ー000ー012 ${"khu đô thị mẫu ".repeat(3)}cổng sau`;
@@ -375,14 +497,35 @@ describe("E5 · the time a name takes", () => {
           return performance.now() - start;
         }),
       );
-    for (const unit of units)
-      for (const end of ["", "a", "@"]) {
-        const ofLength = (n: number) => unit.repeat(n).slice(0, n - end.length) + end;
-        const [half, whole] = [best(ofLength(500)), best(ofLength(1000))];
-        // Twice the length may cost four times as much, not eight. Below 50 ms the clock says too little to compare.
-        const grows = whole > 50 && whole > 6 * half;
-        if (grows || whole > 1000)
-          expect.fail(`cham: ${unit}…${end}: ${half.toFixed(1)} ms, ${whole.toFixed(1)} ms`);
-      }
+    /** Names of one piece again and again, and names of many signs and then many short numbers. */
+    const shapes = [
+      ...units.flatMap((unit) =>
+        ["", "a", "@"].map((end) => ({
+          name: `${unit}…${end}`,
+          ofLength: (n: number) => unit.repeat(n).slice(0, n - end.length) + end,
+        })),
+      ),
+      ...["ㅤ|a1", "-|bО", " |хІ", "ー|STK 12ОО34 ", "\u200b|12ОО34a", "О |楼"].map((pair) => {
+        const [signs, run] = pair.split("|") as [string, string];
+        return {
+          name: pair,
+          ofLength: (n: number) => (signs.repeat(n).slice(0, n / 2) + run.repeat(n)).slice(0, n),
+        };
+      }),
+    ];
+    // One character again and again behind a sign «at», or in the middle of a name: read two ways, it would never end.
+    for (const sign of [...UNSEEN, ...SPACES, ...SIGN_LETTERS, 0x115f, 0x1160].map((c) => ch(c)))
+      for (const start of ["a@", "a (at) ", "Giá @ căn", "STK "])
+        shapes.push({
+          name: `${start}${sign.codePointAt(0)!.toString(16)}`,
+          ofLength: (n) => `${start}${sign.repeat(n)}`.slice(0, n - 4) + "1bán",
+        });
+    for (const { name, ofLength } of shapes) {
+      const [half, whole] = [best(ofLength(500)), best(ofLength(1000))];
+      // Twice the length may cost four times as much, not eight. Below 50 ms the clock says too little to compare.
+      const grows = whole > 50 && whole > 6 * half;
+      if (grows || whole > 1000)
+        expect.fail(`cham: ${name}: ${half.toFixed(1)} ms, ${whole.toFixed(1)} ms`);
+    }
   });
 });
