@@ -14,7 +14,8 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
-import { describe, expect, it } from "vitest";
+import type { Page } from "@playwright/test";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   FRAME,
@@ -45,7 +46,7 @@ import { SAMPLE_COMPANY, buildSampleListings } from "../../src/modules/listings"
 import { inventoryRows } from "../../src/modules/listings/ui/inventory-rows";
 import { checkRecipes, regionStates } from "./structure";
 import { unlisted, untagged, waitCopies, waitingTests, type SpecFile } from "./cho-scan";
-import { CHO_TESTS } from "./settle";
+import { CHO_TESTS, blocksGone } from "./settle";
 
 const STATES_MD = readFileSync(join(REPO_ROOT, "design/states.md"), "utf8");
 const SLOW = 60_000;
@@ -603,6 +604,22 @@ describe("ca pha moi cua cho-tai (CM-5)", () => {
       (b) => b.name === "khoi an khong mat",
     );
     expect(stays?.withinMs).toBe(15_000);
+  });
+
+  it("the check waits 5 seconds for a hidden block and no longer", async () => {
+    // The block of the break never leaves by itself, so the break alone would not notice a longer wait.
+    vi.useFakeTimers();
+    try {
+      const began = Date.now();
+      const stuck = { locator: () => ({ count: () => Promise.resolve(1) }) } as unknown as Page;
+      const said = blocksGone(stuck).catch(
+        (error: Error) => `${error.message} after ${Date.now() - began} ms`,
+      );
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(await said).toBe("trang chua thay xong after 5000 ms");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

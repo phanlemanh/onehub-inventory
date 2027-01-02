@@ -262,8 +262,9 @@ export async function runBreak(
   brk: Break,
   base: Base,
 ): Promise<Outcome | "mo"> {
-  const started = Date.now();
   const ctx = await open(page, url, recipe, base, brk);
+  // `withinMs` counts from the page opened (types: Break), not from the slowing of the machine before it.
+  const started = Date.now();
   const handed = handOver(ctx, url, recipe, base);
   if (handed) return handed;
   if (recipe.id === SESSION_ID && !sentToSignIn(page, url)) return "mo";
