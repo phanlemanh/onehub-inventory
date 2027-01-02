@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [api, ui]
 screens: [nhap-tep]
-status: signed-off
+status: verified
 design_doc: _acceptance/nap-tep-cot-la-cho-bam-giu/design.md
 approved_by: phanlemanh@gmail.com
 approved_at: 2026-12-31T10:10:43Z
@@ -68,10 +68,20 @@ Không đổi quyền hay đường vào của vai nào, không màn mới.
 ## Known limits
 
 - Bấm giữ một cột có số máy thì số ấy vẫn vào, cho tới khi NT-C4 lên.
+- Trái AC-10 và AC-3 ở ba nhóm cách viết số máy, tìm thấy sáng 2/1/2027, sau chữ ký 05:09:50. Máy không hỏi riêng cột có số viết như vậy.
+  - Nhóm 1, số máy bàn đủ mã vùng, tận cùng 000, phần sau viết như tiền: như «024-30.120.000», «(024) 30.120.000», «0305 123.000». Cột trùng tên một trường chữ sàn đã có thì cả ô vào tin, cả sàn đọc được.
+  - Nhóm 2, số viết kiểu mũ của bảng tính hay bị chen ký hiệu lạ: như «LH 9.0000001E+8», «9.0000001E+008», «900.00001E+6», «1,900000011», «90,000,001,100.00%», «0900&nbsp;000&nbsp;011». Trường chữ sàn đã có thì cả ô vào tin. Riêng «9.0000001E+8» đứng một mình, đúng dạng bảng tính hay ghi, thì máy có hỏi.
+  - Nhóm 3, chỉ ở cột trùng tên một trường **số** sàn đã có: số có phần thập phân và ngăn hàng nghìn hay kèm dấu, như «900.000.011,00», «(900000011.0)»; số máy bàn mất số 0 đầu và ngăn hàng nghìn, như «2.839.000.011»; số viết liền không đủ dạng mười số, như «01690000011», «00900000011», «090000011», «0305123.000». Có dạng vào thẳng tin, có dạng không vào mà nằm ở mục «Cần người».
+  - Ở cột mới, nhóm 1 và nhóm 2 vẫn chờ người bấm, nhưng máy không báo là có số máy. Cột nằm trong nút giữ cả nhóm, và ô ấy có thể thành lựa chọn khi được giữ. Ở trường số và trường chọn một, hai nhóm này thường không vào tin mà nằm ở mục «Cần người»; riêng «1,900000011» thì vào trường số.
+  - Email viết rời («abc ＠example.com», «abc%40example.com») cũng không bị nhận ra, như hạn chế về email ở dưới.
+  - Các cách viết thường gặp thì máy có hỏi ở mọi loại cột: «0900000011», «0900 000 011», «900000011», «900.000.011», «024 3012 0000».
+  - Bản đang chạy (`main` `49c68b745`) không hỏi cách viết nào trong các nhóm này.
+  - Đo bằng hàm tính: 26.048 ca, và các dạng mà tác tử phá của hàng NT-C4 tìm ra. Chưa qua màn hay cơ sở dữ liệu. Có thể còn cách viết khác cùng nhóm.
+  - Ai chữa: mã của hàng NT-C4 nay hỏi ở nhóm 1, nhóm 3, số viết kiểu mũ và số thành phần trăm («90,000,001,100.00%»); đã đo bằng hàm tính, chưa qua lượt chấm của hàng ấy. NT-C4 không chữa bốn loại hiếm. Email viết rời: hàng «Che số, phần hai» nhận, chưa viết mã. Ba loại kia chưa hàng nào nhận: số nhỏ, dấu phẩy rồi chín chữ số ở trường số («1,900000011»); ký hiệu trang web chen giữa («0900&nbsp;000&nbsp;011», «0900<br>000<br>011»); vài cách viết mũ hiếm («9.0000011D+8»). Số chen ký hiệu trang web thì cửa gửi khách hôm nay cũng chưa chặn; lỗi có từ trước, không do hàng này.
+- Số có phần lẻ khác 0 («900000011.5», «900000011.0000001», «900000010.99999999») không bị nghi ở mọi loại trường. AC-3 viết rộng hơn thế: «số có dấu chấm hoặc phẩy, từ 9 chữ số».
 - Sàn đã có trường tên «Chủ», «Ghi chú» hay «Email» từ trước thì tên hay email chủ nhà ở cột trùng tên vẫn tự vào. Tệp mẫu có 3 cột như thế ở 3 trên 87 tệp.
 - Cột ghi tên người mà cả tên cột lẫn ô đều không lộ nằm trong nhóm giữ chung.
 - Cột ghi «Cô Mẫu», «Cô Thử» bị đọc là có/không, vì «Cô» bỏ dấu thì như «có». Giữ cột thì nó là trường có/không để trống, và người nạp thấy mọi ô ở mục «Cần người». Bản đang chạy cũng vậy.
-- Sàn đã có trường có/không, tệp mang cột «Ghi chú» mà sàn chưa có trường ấy: ô «có, gọi lại sau tết» chỉ còn «có», phần sau mất và màn không báo. Bản đang chạy cũng vậy.
 - Một người ngừng dùng mẫu đã nhớ đúng lúc lần nạp đang ghi thì câu trả lời của lần ấy không được nhớ; tệp sau hỏi lại.
 - Cột gõ không dấu như «CO MAU», «CO THU»: «CO» đọc thành «có», nên «MAU», «THU» vào ghi chú của tin. Bản đang chạy ra y hệt. Đã đo: chữ ấy không có trong «Chép cho khách» và thẻ căn Zalo.
 - Máy nhận họ tên theo danh sách mười sáu họ. Nhiều họ phổ biến nằm ngoài danh sách. Tên mang họ ấy, như «Trương Văn Mẫu», «Đinh Thị Thử», thì như tên mà máy không nhận ra ở AC-11: vào nhóm giữ chung, lặp lại thì có thể thành lựa chọn. Ở trường có/không, ô «có, Trịnh Văn Mẫu», «có, nguyễn văn mẫu» ghi phần tên vào ghi chú của tin. Bản đang chạy cũng vậy.
