@@ -22,7 +22,7 @@ Hai phép đỏ của lượt đầu vòng năm là E17 và `make check`. Cả h
 
 Người ký cần đọc trước, vì phán quyết PASS không gồm việc này. `evidence/vong-5.md` đo ngày 02/01 đường bấm «Bỏ cột», «hỏi lại», rồi «Giữ», và ghi rằng AC-10 vế hai bị trái câu chữ ở hai ca: sàn đã đổi tên trường, và tệp có hai cột cùng tên. Bộ phân loại xếp mục «hỏi lại» ngoài hợp đồng. Xem `review-findings.md`.
 
-Chữ ký 05:09:50 ngày 2/1/2027 (commit `b5e0c29cf`) được để trống lại ngày 2/1/2027. Sau chữ ký, phép đo 820 ca của dãy C thấy AC-10 trái ở một ca về số máy, là mục cuối của `review-findings.md`. Không phép máy nào của bản báo cáo này phủ ca ấy, nên PASS không nói gì về nó. Mã sản phẩm của hàng không đổi từ chữ ký.
+Chữ ký 05:09:50 ngày 2/1/2027 (commit `b5e0c29cf`) được để trống lại ngày 2/1/2027. Sau chữ ký, các phép đo của dãy C thấy AC-10 và AC-3 trái ở ba nhóm cách viết số máy, là mục cuối của `review-findings.md`. Không phép máy nào của bản báo cáo này phủ ba nhóm ấy, nên PASS không nói gì về chúng. Mã sản phẩm của hàng không đổi từ chữ ký.
 
 | Eval | Criterion | Executor | Verdict |
 |---|---|---|---|

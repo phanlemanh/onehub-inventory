@@ -94,9 +94,9 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: low
   Đề xuất: known-limits
 
-- **Trái AC-10: số máy có phần thập phân vào trường số sàn đã có mà không hỏi (tìm thấy sau chữ ký 2/1)**
-  Người dùng thấy gì: Tệp có cột trùng tên một trường số sàn đã có, và trong cột có số máy viết như «900.000.011,00», thì máy không dừng lại hỏi. Bốn cách viết đưa số ấy vào tin, cả sàn đọc được. Bảy cách viết khác thì số không vào tin mà nằm ở mục «Cần người».
-  Căn cứ: Là dữ liệu cá nhân và trái một lời hứa đã ký, nên người ký phải biết. Bản đang chạy còn không hỏi cách viết nào ở trường số, nên hàng này không làm tệ thêm. Hàng NT-C4 nhận chữa; khuyên ghi giới hạn với điều kiện chưa sàn nào nạp tệp thật trước khi NT-C4 lên bản thật.
+- **Trái AC-10 và AC-3: ba nhóm cách viết số máy mà máy không hỏi (tìm thấy sau chữ ký 2/1)**
+  Người dùng thấy gì: (1) Số máy bàn đủ mã vùng viết như tiền, như «024-30.120.000». (2) Số viết kiểu mũ của bảng tính hay bị chen ký hiệu lạ, như «LH 9.0000001E+8». Hai nhóm này vào thẳng tin ở trường chữ sàn đã có; ở cột mới thì vẫn chờ bấm nhưng không có cảnh báo số máy. (3) Ở trường số sàn đã có: số như «900.000.011,00», «2.839.000.011», «01690000011», có dạng vào thẳng tin, có dạng nằm ở mục «Cần người». Đã thử 26.048 ca; có thể còn cách viết khác cùng nhóm.
+  Căn cứ: Là dữ liệu cá nhân và trái lời hứa đã ký, nên người ký phải biết. Bản đang chạy không hỏi cách viết nào trong ba nhóm, nên hàng này không làm tệ thêm; các cách viết thường gặp thì nay có hỏi. Ai chữa: mã của hàng NT-C4 nay hỏi ở nhóm 1, nhóm 3, số viết kiểu mũ và số thành phần trăm («90,000,001,100.00%»); đã đo bằng hàm tính, chưa qua lượt chấm của hàng ấy. NT-C4 không chữa bốn loại hiếm. Email viết rời: hàng «Che số, phần hai» nhận, chưa viết mã. Ba loại kia chưa hàng nào nhận: số nhỏ, dấu phẩy rồi chín chữ số ở trường số («1,900000011»); ký hiệu trang web chen giữa («0900&nbsp;000&nbsp;011», «0900<br>000<br>011»); vài cách viết mũ hiếm («9.0000011D+8»). Số chen ký hiệu trang web thì cửa gửi khách hôm nay cũng chưa chặn; lỗi có từ trước, không do hàng này. Khuyên ghi giới hạn với điều kiện chưa sàn nào nạp tệp thật trước khi NT-C4 lên bản thật.
   file: `src/modules/imports/held-columns.ts`
   severity: high
   Đề xuất: known-limits
