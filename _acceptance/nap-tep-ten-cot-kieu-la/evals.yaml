@@ -1,0 +1,40 @@
+schema_version: 1
+feature_slug: nap-tep-ten-cot-kieu-la
+# Hàm thuần và khách giả: không Postgres, không trình duyệt, không gọi API thật. Số trong bài là số mẫu.
+# Mỗi phép in số ca và đòi đủ; phép phá đổi mã trong bộ nhớ, chỉ tính là đỏ khi lời đỏ đúng câu trong nháy đơn.
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: test
+    cmd: bash _acceptance/nap-tep-ten-cot-kieu-la/rang/chay.sh E1
+    paths: ["src/modules/imports/odd-forms.ts", "src/modules/imports/send-rule.ts", "src/modules/imports/redact.ts", "src/modules/imports/short-numbers.ts", "src/modules/imports/known-words.ts", "src/modules/imports/suggest.ts", "src/modules/imports/unicode-numerals.ts", "src/modules/imports/targets.ts", "src/modules/company-config/rules.ts", "tests/nap-tep-ten-cot-kieu-la.test.ts", "tests/support/ask-call.ts", "_acceptance/nap-tep-ten-cot-kieu-la/rang/**", "evals/nap-tep-ai/**"]
+    expected: "exit 0, 64 ca; đọc tên cột trong lời gọi thật của suggestFrom với khách giả. 140 kiểu viết × 9 chỗ đặt; phép nhận viết riêng trong bài, không gọi luật che, và nhận ra đủ 140 kiểu khi để nguyên. Tập kiểu còn đọc được, kèm số chỗ, đúng bằng hai kiểu của hợp đồng. Trộn: 7 chữ số không × mọi dấu × mọi cách chia 10 chữ số thành 1 đến 5 nhóm, 86.016 tên, không tên nào còn từ 4 chữ số. Mọi chữ giống 0 × mọi chữ giống 1 của hợp đồng (Latin, Nga, Hy Lạp, Armenia, kiểu toán, Hán), kể cả chữ i thường, 4 dấu × 32 cách chia: tên chỉ còn dấu che. Số tài khoản 6 chữ số: 16 cách viết từ chỉ tài khoản, kể cả đặt dấu lệch × mọi dấu, chữ làm dấu và khoảng trống đứng sau từ ấy × mọi kiểu số lạ: số thành [STK], từ ấy còn nguyên; số thường đứng sau dấu lạ cũng vậy. Hai cửa: 13 từ (có từ không chỉ tài khoản) × 4 dấu × 5 và 6 chữ số × mọi chữ giống 0: số lạ được coi là tài khoản đúng khi luật đã ký coi số thường là tài khoản. 33 tên có hai số, số 11 chữ số, +84, số tài khoản, chữ số Hán, chữ dính nhãn, dấu vô hình cuối số; 23 email toàn khổ, ngoặc nhọn, chữ hoa, có dấu, chữ Nga, đuôi khác, ký tự vô hình. Chiều đỏ: luật trước hàng này, bỏ bước chữ làm dấu, bỏ bước chữ giống số, bỏ bước email đều đỏ với 'kieu-la: còn đi nguyên'; chỉ nhận dấu cách, chấm, gạch thì đỏ với 'kieu-tron: '; chỉ nhận dãy 10 chữ số thì đỏ với 'so-khac: còn đọc được'; bỏ bước chữ toàn khổ thì đỏ với 'dia-chi-khac: còn đi'; bỏ chữ i thì đỏ với 'chu-giong-so: '; bỏ luật tài khoản, không đọc dấu sau từ chỉ tài khoản, hay không đọc nhãn kết thúc bằng chữ giống số, thì đỏ với 'tai-khoan: '; không đọc chữ làm dấu giữa nhãn thì đỏ với 'so-khac: còn đọc được'; ngưỡng riêng thay ngưỡng của luật đã ký thì đỏ với 'hai-cua: '."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2
+    criterion: AC-2
+    executor: test
+    cmd: bash _acceptance/nap-tep-ten-cot-kieu-la/rang/chay.sh E2
+    paths: ["src/modules/imports/odd-forms.ts", "src/modules/imports/send-rule.ts", "src/modules/imports/redact.ts", "src/modules/imports/short-numbers.ts", "src/modules/imports/known-words.ts", "src/modules/imports/suggest.ts", "src/modules/imports/unicode-numerals.ts", "src/modules/imports/targets.ts", "src/modules/company-config/rules.ts", "tests/nap-tep-ten-cot-kieu-la.test.ts", "tests/support/ask-call.ts", "_acceptance/nap-tep-ten-cot-kieu-la/rang/**", "tests/fixtures/nhap-excel/**", "evals/nap-tep-ai/**"]
+    expected: "exit 0, 2 ca; mọi tên cột của tệp mẫu, ít nhất 650 tên khác nhau kể cả thư mục con, và các tên viết sẵn có ngày, giá, khoảng năm, chữ Nga, chữ Hán, số đo kiểu Hàn, chữ toàn khổ, mỗi tên viết cả dạng NFC và NFD, đi giống hệt luật trước hàng này (cùng mã, tắt bước đổi dạng). Chiều đỏ: luôn lấy dạng đã đổi, coi mọi chữ Hán là dấu, hay coi chữ đầu của từ đứng sau số là một chữ số, thì đỏ với 'doi-chu: «'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3
+    criterion: AC-3
+    executor: test
+    cmd: bash _acceptance/nap-tep-ten-cot-kieu-la/rang/chay.sh E3
+    paths: ["src/modules/imports/odd-forms.ts", "src/modules/imports/send-rule.ts", "src/modules/imports/redact.ts", "src/modules/imports/short-numbers.ts", "src/modules/imports/known-words.ts", "src/modules/imports/suggest.ts", "src/modules/imports/unicode-numerals.ts", "src/modules/imports/targets.ts", "src/modules/company-config/rules.ts", "tests/nap-tep-ten-cot-kieu-la.test.ts", "tests/support/ask-call.ts", "_acceptance/nap-tep-ten-cot-kieu-la/rang/**", "tests/nap-tep-ai-*.test.ts", "tests/nap-tep-che-so-ngan.test.ts", "tests/nap-tep-boi-canh-bang.test.ts", "tests/nhap-tep-loi-excel-moi.test.ts", "evals/nap-tep-ai/**"]
+    expected: "exit 0, 12 ca; 60.000 tên cột sinh từ một hạt cố định: mỗi tên đi y như luật trước hàng này, hoặc ít chữ và số hơn hẳn, và mọi chữ, số gửi đi là dãy con đúng từng ký tự của bản trước (đổi О thành O hay 0 cũng tính là chữ mới), không quá 60 ký tự, không tên nào thành rỗng. Năm tên che hết vẫn còn một dấu che. Bốn tên có chữ lạ không bị che giữ nguyên chữ đã gõ. Chữ sau chỗ cắt không đi theo; dấu che bị cắt dở không kéo mất phần chữ, ở mọi độ dài từ 48 tới 60, và không để mẩu email đi theo sau chữ kiểu toán; «[T» do người gõ thì giữ. 140 kiểu × 9 chỗ trong ô: không ô nào mang số đi. 15 tệp bài đã ký chạy kèm, ít nhất 2.000 ca, 0 đỏ. Chiều đỏ: gửi chữ của dạng đã đổi thì đỏ với 'de-doc-hon: đổi chữ đã gõ'; bỏ dấu che và lưới cuối thì đỏ với 'ten-rong: '; cắt về 60 mà không bỏ mẩu dấu che thì đỏ với 'cho-cat: mẩu email đi theo'; đếm cả ngoặc người gõ thì đỏ với 'cho-cat: mất chữ đã gõ'; giữ mẩu dấu che dở thì đỏ với 'cho-cat: mất phần chữ'; gửi cả đoạn không khớp thì đỏ với 'cho-cat: chữ sau chỗ cắt đi theo'; lấy thẳng kết quả của dạng đã đổi thì đỏ với 'noi-long: «'; gửi ô thô thì đỏ với 'o-trong-tep: '."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E4
+    criterion: AC-4
+    executor: test
+    cmd: bash _acceptance/nap-tep-ten-cot-kieu-la/rang/chay.sh E4
+    paths: ["src/modules/imports/odd-forms.ts", "src/modules/imports/send-rule.ts", "src/modules/imports/redact.ts", "src/modules/imports/short-numbers.ts", "src/modules/imports/known-words.ts", "src/modules/imports/suggest.ts", "src/modules/imports/unicode-numerals.ts", "src/modules/imports/targets.ts", "src/modules/company-config/rules.ts", "tests/nap-tep-ten-cot-kieu-la.test.ts", "tests/support/ask-call.ts", "_acceptance/nap-tep-ten-cot-kieu-la/rang/**", "evals/nap-tep-ai/**"]
+    expected: "exit 0, 44 ca; mọi ví dụ của «Còn hở» và «Che thừa» trong hợp đồng ra đúng như đã khai. Chiều đỏ: coi chữ 年 là dấu thì đỏ với 'da-khai: đổi'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E5
+    criterion: AC-5
+    executor: test
+    cmd: bash _acceptance/nap-tep-ten-cot-kieu-la/rang/chay.sh E5
+    paths: ["src/modules/imports/odd-forms.ts", "src/modules/imports/send-rule.ts", "src/modules/imports/redact.ts", "src/modules/imports/short-numbers.ts", "src/modules/imports/known-words.ts", "src/modules/imports/suggest.ts", "src/modules/imports/unicode-numerals.ts", "src/modules/imports/targets.ts", "src/modules/company-config/rules.ts", "tests/nap-tep-ten-cot-kieu-la.test.ts", "tests/support/ask-call.ts", "_acceptance/nap-tep-ten-cot-kieu-la/rang/**", "evals/nap-tep-ai/**"]
+    expected: "exit 0, 1 ca; 21 đoạn lặp × 3 cách kết thúc, 6 tên gồm nhiều dấu rồi nhiều số ngắn, và mọi ký tự vô hình, dấu cách, chữ làm dấu lặp lại sau 4 đoạn đầu (chống treo), đo ở 500 và 1.000 ký tự, lấy lượt nhanh nhất trong ba. Đỏ khi quá một giây, hoặc khi trên 50 ms mà lâu quá sáu lần tên ngắn một nửa; máy bận làm chậm cả hai nên không đỏ oan. Chiều đỏ: thêm một biểu thức đọc đi đọc lại dãy chữ O, đọc lại dãy dấu từ đầu tên cho mỗi số, hay thêm 1,1 giây vào luật, thì đỏ với 'cham: '."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]

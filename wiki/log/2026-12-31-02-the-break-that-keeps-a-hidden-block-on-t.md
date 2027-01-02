@@ -1,0 +1,1 @@
+the break that keeps a hidden block on the page holds it until the case ends, and the 15 s limit of a break counts from the opened page, so a slow machine no longer turns it red (khoi-an-giu-toi-het-ca)

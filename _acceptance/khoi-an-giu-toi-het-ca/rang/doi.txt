@@ -1,0 +1,49 @@
+--- a/tools/e2e_templates/e2e-templates.test.ts
++++ b/tools/e2e_templates/e2e-templates.test.ts
+-import { describe, expect, it } from "vitest";
++import type { Page } from "@playwright/test";
++import { describe, expect, it, vi } from "vitest";
+-import { CHO_TESTS } from "./settle";
++import { CHO_TESTS, blocksGone } from "./settle";
++
++  it("the check waits 5 seconds for a hidden block and no longer", async () => {
++    // The block of the break never leaves by itself, so the break alone would not notice a longer wait.
++    vi.useFakeTimers();
++    try {
++      const began = Date.now();
++      const stuck = { locator: () => ({ count: () => Promise.resolve(1) }) } as unknown as Page;
++      const said = blocksGone(stuck).catch(
++        (error: Error) => `${error.message} after ${Date.now() - began} ms`,
++      );
++      await vi.advanceTimersByTimeAsync(60_000);
++      expect(await said).toBe("trang chua thay xong after 5000 ms");
++    } finally {
++      vi.useRealTimers();
++    }
++  });
+--- a/tools/e2e_templates/recipes.ts
++++ b/tools/e2e_templates/recipes.ts
+-        // CM-5: a hidden streamed block (`<div hidden id="S:…">`) that stays 7 s. The swap is timed by a real CSS
+-        // animation, which the fake clock does not drive.
++        // CM-5: a hidden streamed block (`<div hidden id="S:…">`) that never leaves. It stays until the case closes its
++        // page, never for a time of its own: 7 s counted from the hydrated mark ran out before a check that began more
++        // than 2 s late had waited its own 5 s, and the check was rightly green (GitHub, 31/12/2026).
+-            // is a hydration mismatch. The block then stays 7 s, past the 5 s swap limit the check allows.
++            // is a hydration mismatch.
+-              const style = document.createElement("style");
+-              style.textContent =
+-                "@keyframes khoi-an-giu { from { opacity: 1 } to { opacity: 1 } }";
+-              document.head.appendChild(style);
+-              const clock = document.createElement("i");
+-              clock.style.cssText =
+-                "position:fixed;left:-9999px;top:0;width:1px;height:1px;animation:khoi-an-giu 7000ms linear";
+-              clock.addEventListener("animationend", () => {
+-                block.remove();
+-                clock.remove();
+-              });
+-              document.body.appendChild(clock);
+--- a/tools/e2e_templates/runner.ts
++++ b/tools/e2e_templates/runner.ts
+-  const started = Date.now();
++  // `withinMs` counts from the page opened (types: Break), not from the slowing of the machine before it.
++  const started = Date.now();
