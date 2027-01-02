@@ -10,7 +10,7 @@ const TEST = "tests/nap-tep-ten-cot-kieu-la.test.ts";
 /** How many breaks, and files of signed tests, run side by side; a busy machine asks for one. */
 const AT_ONCE = Math.max(1, Number(process.env.LUONG) || 3);
 /** How many cases of the test file each measure has. */
-const CASES = { E1: 59, E2: 2, E3: 12, E4: 21, E5: 1 };
+const CASES = { E1: 64, E2: 2, E3: 12, E4: 21, E5: 1 };
 
 const id = process.argv[2] ?? "";
 if (!Object.hasOwn(CASES, id)) {

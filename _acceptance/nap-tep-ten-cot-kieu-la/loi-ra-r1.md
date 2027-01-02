@@ -14,10 +14,10 @@ Cả 8 lệnh máy đều xanh, nhưng phần soát thấy bốn dạng số tro
 
 ## Bản sửa: đã xanh gì, chưa chạy gì
 
-- Xanh: năm phép đo riêng, gồm 95 ca và 29 lần cố ý làm hỏng mã; 2.188 ca của các bài đã ký; kiểm kiểu dữ liệu và lỗi viết mã.
+- Xanh: năm phép đo riêng, gồm 100 ca và 29 lần cố ý làm hỏng mã; 2.188 ca của các bài đã ký; kiểm kiểu dữ liệu và lỗi viết mã.
 - So 200.000 số viết lạ với bản vòng một: 1 số lộ lại, hiếm gặp.
-- Hai lượt soi độc lập đã chạy. Lỗi nặng họ tìm ra đã sửa, gồm một chỗ treo máy do chính bản sửa đầu gây ra; vài dạng hiếm được để lại.
-  Bản cuối chưa có ai soi lại.
+- Ba lượt soi độc lập đã chạy; lượt ba đọc bản sau hai lượt đầu. Lỗi nặng đã sửa: một chỗ treo máy do chính bản sửa đầu gây ra, và
+  hai kiểu tên cột thường bị che oan («Báo cáo – II/2026», «2025 - 2026» dán từ Word). Vài dạng hiếm được để lại.
 - Chưa chạy: kiểm toàn bộ, dựng bản, bài trình duyệt.
 
 ## Còn lọt, dù chọn lối nào

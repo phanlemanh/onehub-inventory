@@ -21,7 +21,10 @@ const BETWEEN = `(?:[^\\p{L}\\p{N}]|[${SIGN_LETTER}])`;
 const NUMBER_RUN = new RegExp(`${FIGURE}(?:${BETWEEN}*${FIGURE})*`, "gu");
 const EACH_FIGURE = new RegExp(FIGURE, "gu");
 /** What the rule for column names does not take for a sign: a sign letter, and any sign outside ASCII that shows, which it may read as a mark. */
-const EACH_UNREAD_SIGN = new RegExp(`[${SIGN_LETTER}]|(?!\\p{Cf})[^\\p{L}\\p{N}\\x00-\\x7F]`, "gu");
+const EACH_UNREAD_SIGN = new RegExp(
+  `[${SIGN_LETTER}]|(?![\\p{Cf}\\s])[^\\p{L}\\p{N}\\x00-\\x7F]`,
+  "gu",
+);
 const ONE_SIGN_LETTER = new RegExp(`^[${SIGN_LETTER}]$`, "u");
 const ONE_SIGN = new RegExp(`^${BETWEEN}$`, "u");
 /** A sign letter drawn as a dash or a dot: between two years or the parts of a date it keeps them as they are. */
@@ -49,20 +52,32 @@ const UNSEEN = new RegExp(
 
 // It starts where a word starts, so a long word is read once and not again from each of its letters.
 const LOCAL = "(?<![\\p{L}\\p{N}])[\\p{L}\\p{N}][\\p{L}\\p{M}\\p{N}_.+-]*";
-const AT_SIGN = "\\s*[@﹫ⓐ]\\s*";
-const AT_IN_BRACKETS = "\\s*[(\\[{<]\\s*(?:at|@)\\s*[)\\]}>]\\s*";
-const DOT_IN_BRACKETS = "\\s*[(\\[{<]\\s*(?:dot|\\.)\\s*[)\\]}>]\\s*";
-const DOT = `(?:\\s*[.。｡․﹒]\\s{0,2}|[·•・‧]|${DOT_IN_BRACKETS})`;
+const AT_SIGN = "\\s{0,20}[@﹫ⓐ]\\s{0,20}";
+const AT_IN_BRACKETS = "\\s{0,20}[(\\[{<]\\s{0,20}(?:at|@)\\s{0,20}[)\\]}>]\\s{0,20}";
+const DOT_IN_BRACKETS = "\\s{0,20}[(\\[{<]\\s{0,20}(?:dot|\\.)\\s{0,20}[)\\]}>]\\s{0,20}";
+const DOT = `(?:\\s{0,20}[.。｡․﹒]\\s{0,2}|[·•・‧]|${DOT_IN_BRACKETS})`;
 // The two halves share no character: a Hangul filler is a letter and unseen at once, and read both ways it doubles the time each time.
 const HOST = `(?:(?![${ONE_UNSEEN}])(?:[\\p{L}\\p{N}-]|(?![\\s\\p{L}\\p{N}])[${ONE_UNSEEN}])+${DOT})+`;
 const END = `(?:(?![\\p{L}\\p{N}])|(?=[${ONE_UNSEEN}]))`;
 // A space beside the sign is no address by itself («Giá @ 2.5 tỷ»), so the last part must be an ending people use,
 // or stand after a dot in brackets.
-/** An ending, with the letters of another alphabet that are drawn the same. */
-const ENDING = `[a-zасеорху]{2,24}${END}`;
-const COMMON_ENDING = `(?:[cс][oо]m|vn|net|org|info|edu|gov|io|biz)${END}`;
+/** Letters of other alphabets that are drawn as the Latin one of an ending. */
+const DRAWN_ALIKE: Readonly<Record<string, string>> = {
+  a: "аα",
+  c: "с",
+  e: "е",
+  i: "іι",
+  n: "п",
+  o: "оο",
+  v: "ν",
+};
+const ENDING = `[a-z${Object.values(DRAWN_ALIKE).join("")}рху]{2,24}${END}`;
+const COMMON_ENDING = `(?:${"com|vn|net|org|info|edu|gov|io|biz".replace(
+  /[a-z]/g,
+  (letter) => `[${letter}${DRAWN_ALIKE[letter] ?? ""}]`,
+)})${END}`;
 const ODD_MAIL = new RegExp(
-  `(${LOCAL})["'”’»]?(?:${AT_IN_BRACKETS}(${HOST}${ENDING})|${AT_SIGN}(${HOST}(?:${COMMON_ENDING}|(?<=[)\\]}>]\\s*)${ENDING})))`,
+  `(${LOCAL})["'”’»]?(?:${AT_IN_BRACKETS}(${HOST}${ENDING})|${AT_SIGN}(${HOST}(?:${COMMON_ENDING}|(?<=[)\\]}>]\\s{0,20})${ENDING})))`,
   "giu",
 );
 const EACH_DOT = new RegExp(DOT, "giu");
@@ -185,7 +200,7 @@ function maskedAccount(whole: string, at: number, text: string, after: string): 
     const end = signsBefore(all, all.length);
     const words = all.slice(Math.max(0, end - LABEL_REACH), end);
     const isPlain = !ODD_FIGURE.test(run);
-    const isOdd = !isPlain || ODD_SIGN.test(all.slice(end)) || ODD_SIGN.test(words);
+    const isOdd = !isPlain || [run, all.slice(end), words].some((part) => ODD_SIGN.test(part));
     if (
       !isOdd ||
       isPlainCode(run) ||
@@ -198,16 +213,22 @@ function maskedAccount(whole: string, at: number, text: string, after: string): 
   return null;
 }
 
+/** A figure that is no digit 0-9 and no Latin letter, a letter for a sign, a mark, or something nobody sees. */
+const HAS_AN_ODD_CHARACTER = new RegExp(
+  `(?![0-9${LETTERS_FOR_0}${LETTERS_FOR_1}])[\\p{N}\\p{L}]|[\\p{M}${ONE_UNSEEN}\\u00A8\\u00AF\\u00B4\\u00B8\\u02D8-\\u02DD\\uFFE3]`,
+  "u",
+);
+
 function plainNumber(run: string, before: string, next: string): string {
-  // What is typed in ASCII the rule of short-numbers.ts reads by itself, Latin letters for digits too.
-  if (digitsIn(run) < LONG_DIGITS || !/\P{ASCII}/u.test(run)) return run;
+  // A number with no odd character in it the signed rules read by themselves: a long dash or a space of Word is none.
+  if (digitsIn(run) < LONG_DIGITS || !HAS_AN_ODD_CHARACTER.test(run)) return run;
   const plain = run
     .replace(EACH_FIGURE, plainFigure)
     .replace(EACH_DASH_LETTER, "-")
     .replace(EACH_DOT_LETTER, ".")
     .replace(EACH_UNREAD_SIGN, "·");
-  const startsGlued = isLetter(before) && /^\p{L}/u.test(plain);
-  const endsGlued = isLetter(next) && /\p{L}$/u.test(plain);
+  const startsGlued = /^\p{L}/u.test(before) && /^\p{L}/u.test(plain);
+  const endsGlued = /^\p{L}/u.test(next) && /\p{L}$/u.test(plain);
   return `${startsGlued ? GLUE : ""}${plain}${endsGlued ? GLUE : ""}`;
 }
 
@@ -224,6 +245,7 @@ const plainMails = (text: string): string =>
 /** The text in the plain form. With `accounts`, an account the masks would not read is a mark already. */
 export function plainForms(raw: string, accounts?: "masked"): string {
   const letters = raw
+    .replaceAll(GLUE, " ")
     .normalize("NFC")
     // A styled digit stays as typed until the numbers are read: it tells that the number has an odd form.
     .replace(STYLED, (character) => (/\p{N}/u.test(character) ? character : unstyled(character)))

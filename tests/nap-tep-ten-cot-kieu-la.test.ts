@@ -267,6 +267,9 @@ describe("E1 · a column name with an odd form", () => {
     "STK 1234 ООkhách",
     "STKー12-00-34",
     "0900ㅣ000ㅣ012",
+    "0900 ООО ОООー",
+    "Sđt: о28І ооооІІー",
+    "STK (12\u200b00\u200b34)",
     "MẫuО 9ОО ООО О12",
     "ĐT: 零23I2.8.零9一期",
     "Giá О899ОllОơi",
@@ -298,6 +301,8 @@ describe("E1 · a column name with an odd form", () => {
     "mau﹫example.dev",
     "mau(at)example.cоm",
     "mau@example·com",
+    "mau @ gmail.cοm",
+    "mau @ example.оrg",
     "mau <at> example <dot> com",
   ])("E1 · other addresses · «%s»", (typed) => {
     expect(headerToSend(`Email ${typed} chủ nhà`), "dia-chi-khac: còn đi").toBe(
@@ -330,7 +335,7 @@ const PLAIN = [
     "|",
   ),
   // A word that names an account, and no number of six digits behind it: the letter that starts the next word is no figure.
-  ..."STK 12345 oanh|TK 12345 in|STK 12345 loại|STK so 12345|stk no 12345|TK – 12/2025|Tài khoản (2025-2026)|Tài khoản 12ОО|Mai 12345 một|TK 2025 II|Tài khoản 2025 II|Số TK 2025 (II)|TK 12345 I|TKー12/2025|Tài khoản\u200b (2025-2026)|TK\u200b(125.000đ)|2025-2026 一期|第一 2025-2026|2025-2026 Общая|2026ㆍ10ㆍ09|TK II/2026|TK II 2026|Tài khoản II/2026|TK II (2026)|TK O1-1205|Tài khoản O1-1205|TK I1.1205|TK lo 1205|TK I.1, I.2, I.3|Studio三 / 2026|TK 12/2025 O|Kho 12/10/2026 oanh|Kho: 2025-2026 II|Loại 12/10/2026|Hội 2025-2026 Общая|𝐆𝐢𝐚\u0301 𝐛𝐚\u0301𝐧|Giá 𝐛𝐚\u0301𝐧|x-[at]ㅤ·STK  (at) Ghi chú".split(
+  ..."STK 12345 oanh|TK 12345 in|STK 12345 loại|STK so 12345|stk no 12345|TK – 12/2025|Tài khoản (2025-2026)|Tài khoản 12ОО|Mai 12345 một|TK 2025 II|Tài khoản 2025 II|Số TK 2025 (II)|TK 12345 I|TKー12/2025|Tài khoản\u200b (2025-2026)|TK\u200b(125.000đ)|2025-2026 一期|第一 2025-2026|2025-2026 Общая|2026ㆍ10ㆍ09|TK II/2026|TK II 2026|Tài khoản II/2026|TK II (2026)|TK O1-1205|Tài khoản O1-1205|TK I1.1205|TK lo 1205|TK I.1, I.2, I.3|Studio三 / 2026|TK 12/2025 O|Kho 12/10/2026 oanh|Báo cáo – II/2026|Bàn giao – II/2026|Báo cáo – 2026 (II)|Báo cáo\u00a0II/2026|O1-1205 – lô góc|2025\u00a0-\u00a02026|Giá thuê 2025 -\u00a02026|２０２５　-　２０２６|Giá \ue000 x|12\ue00034|Kho: 2025-2026 II|Loại 12/10/2026|Hội 2025-2026 Общая|𝐆𝐢𝐚\u0301 𝐛𝐚\u0301𝐧|Giá 𝐛𝐚\u0301𝐧|x-[at]ㅤ·STK  (at) Ghi chú".split(
     "|",
   ),
 ];
@@ -520,6 +525,11 @@ describe("E5 · the time a name takes", () => {
           name: `${start}${sign.codePointAt(0)!.toString(16)}`,
           ofLength: (n) => `${start}${sign.repeat(n)}`.slice(0, n - 4) + "1bán",
         });
+    for (const space of [" ", "\u3000", "\u00a0"])
+      shapes.push({
+        name: `a.…a[.]${space.codePointAt(0)!.toString(16)}`,
+        ofLength: (n) => `${"a.".repeat(n / 6)}a@a[.]${space.repeat(n)}`.slice(0, n),
+      });
     for (const { name, ofLength } of shapes) {
       const [half, whole] = [best(ofLength(500)), best(ofLength(1000))];
       // Twice the length may cost four times as much, not eight. Below 50 ms the clock says too little to compare.
