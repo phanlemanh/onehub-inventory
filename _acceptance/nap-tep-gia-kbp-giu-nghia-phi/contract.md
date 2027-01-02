@@ -25,7 +25,7 @@ Tên cột «Giá KBP» nói giá chưa gồm phí, «Giá BP» nói giá đã g
 
 Trang tối 01/01 nêu hai lỗi. Lỗi thứ hai, ô «có, gọi lại sau tết» mất phần chữ, không có trong sản phẩm: bài thử tối đó gửi thiếu phần chữ mà màn thật có gửi. Chạy lại qua màn thật ở cả hai bản trên, phần chữ vào «Ghi chú» đủ. Hàng này chỉ còn lỗi thứ nhất.
 
-Chủ kho nhận làm hàng này ngày 01/01/2027, 16:43. Câu về ô «Gọi cột này là …» (AC-4) là câu mới, chưa có lời duyệt.
+Chủ kho nhận làm hàng này ngày 01/01/2027, 16:43. Câu về ô «Gọi cột này là …» (AC-4) là câu mới; chủ kho duyệt cùng phạm vi ngày 02/01/2027.
 
 ## Acceptance Criteria
 
@@ -63,6 +63,6 @@ Chủ kho nhận làm hàng này ngày 01/01/2027, 16:43. Câu về ô «Gọi c
 - Không đổi cách lưu mẫu nhập, không migration, không đổi `ontology/`.
 - Người nạp bỏ đánh dấu mọi ô thì yêu cầu gửi lên hôm nay giống hệt khối dán vào lưới. Hàng này phải cho máy chủ phân biệt hai đường ấy; không thì AC-1 và AC-5 trái nhau.
 - Ảnh ở `evidence/design-pass/` chụp màn thật. Ảnh «sau khi sửa» dùng bản vá nháp, chưa phải mã của hàng; bản vá ấy chưa phân biệt được khối dán.
-- Viết mã trên đầu nhánh NT-C4 sau khi hàng ấy đạt, vì cùng sửa `mark.ts`; dãy A và dãy C đã xác nhận không trùng dòng (02/01/2027). Hàng «Hỏi lại cột đã nhớ» của dãy C sửa chỗ khác trong tệp ấy.
+- Viết mã từ đầu nhánh «Cột lạ» (`914a5cf93`), không chờ NT-C4: hàng nào đạt trước vào `main` trước, hàng sau ghép rồi ghim lại. Dãy A và dãy C đã xác nhận không trùng dòng (02/01/2027). Hàng «Hỏi lại cột đã nhớ» của dãy C sửa chỗ khác trong tệp ấy.
 - Hàng này phải có trên bản thật trước khi mời sàn nạp tệp thật.
 - Ước khoảng 3 giờ máy từ lúc viết mã tới lúc chấm xong, chưa đo.

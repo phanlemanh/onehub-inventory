@@ -26,3 +26,16 @@ Một tác tử đọc hợp đồng, kế hoạch đo, sổ quyết định và
 - Năm tiêu chí đều có bài đo. AC-1 và AC-5 trông như trái nhau khi người nạp bỏ đánh dấu mọi ô; E4 có ca đối chứng cho đúng chỗ ấy.
 - Không trái luật sản phẩm nào. Phần chia sẻ cho khách không đọc điều kiện phí.
 - Bài nhanh: 3.506 ca của 50 tệp xanh với bản vá nháp, không bài nào phải sửa. Bài Postgres cũ chưa chạy với bản vá; E8 đo ở lượt chấm.
+
+## Soi lại sau khi sửa, 02/01/2027
+
+Một tác tử khác đọc năm chỗ đã sửa cùng mã của `914a5cf93`, chỉ đọc, không chạy bài. Hướng sửa đúng với mã; không có P0. Bốn P1 đều ở phép đo, sửa xong trước lượt chấm:
+
+| Sev | Chỗ | Thiếu gì | Xử lý |
+|---|---|---|---|
+| P1 | E1, E5 | Người chọn lại cột thì ô có đánh dấu sẵn lại không, không ai đo. | fixed: E1 đo; mặc định đổi ở một chỗ cho mọi đường |
+| P1 | E4 | Ca đối chứng «bỏ đánh dấu mọi ô» có thể không gửi lời nào cho cột giá, vì ô ấy nay để trống sẵn. | fixed: bài màn bấm hai lần ô giá, rồi kiểm mọi cột đều gửi lời không đặt tên |
+| P1 | E2 | Nạp lại mà không có căn mới thì không ghi gì, bài xanh rỗng. | fixed: ba căn cũ cộng một căn mới, đếm số tin |
+| P1 | E4 | Không buộc đi qua cửa API; cửa ấy chép từng khoá nên dễ bỏ mất dấu. | fixed: E4 đi ba cửa thật |
+| P2 | bảng ca | Thiếu mẫu nhập nhớ «bỏ», cột ghép vào trường khác, tên riêng lệch tên tệp. | fixed: 31 thành 39 ca |
+| P2 | E7 | Đổi `mark.ts` mà ảnh cũ vẫn được mang sang. | fixed: thêm vào `paths` |

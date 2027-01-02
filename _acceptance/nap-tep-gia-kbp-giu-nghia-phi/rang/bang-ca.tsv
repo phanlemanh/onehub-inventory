@@ -30,3 +30,11 @@ Giá BP	khoi-dan	khong-co-o	Giá chào	-
 Giá	may-hoac-nguoi-chon	de-nguyen	Giá chào	-
 Giá bao phí	may-hoac-nguoi-chon	de-nguyen	Giá chào	-
 Giá chưa thuế phí	may-hoac-nguoi-chon	de-nguyen	Giá chào	-
+Giá KBP	nguoi-chon-lai	khong-co-o	truong-khac	-
+Giá KBP	mau-nhap	khong-co-o	bo-cot	-
+Giá KBP	mau-nhap	khong-co-o	truong-rieng	-
+Giá KBP	ten-rieng-lech	de-nguyen	Giá chào	Excluded
+Giá BP	nguoi-chon-lai	khong-co-o	truong-khac	-
+Giá BP	mau-nhap	khong-co-o	bo-cot	-
+Giá BP	mau-nhap	khong-co-o	truong-rieng	-
+Giá BP	ten-rieng-lech	de-nguyen	Giá chào	Included
