@@ -1,0 +1,75 @@
+{
+ "feature_plain": "Người dùng không thấy gì khác. Bộ kiểm tự động của màn «Đã gửi» thôi báo lỗi oan trên máy Linux, mà vẫn bắt được đúng các lỗi như trước.",
+ "will_do": [
+  {
+   "id": "AC-1",
+   "p": "Sẽ so bề rộng cột của «Đã gửi» với đúng số của từng hệ máy, Mac hay Linux, và vẫn báo lỗi khi một cột lệch 2 điểm."
+  },
+  {
+   "id": "AC-2",
+   "p": "Sẽ soi độ tương phản đủ 37 trạng thái của màn, chia thành sáu phần, và vẫn báo lỗi khi chữ của tin quá nhạt."
+  },
+  {
+   "id": "AC-3",
+   "p": "Sẽ chỉ đổi một tệp bài kiểm, không bỏ câu kiểm nào, và vẫn báo lỗi khi một câu chữ trên màn bị đổi."
+  }
+ ],
+ "wont_do": [
+  {
+   "id": "OOS-1",
+   "p": "Sẽ KHÔNG đổi lúc bộ kiểm trình duyệt chạy: nó vẫn chỉ chạy sau khi có thay đổi vào nhánh chính. Đó là việc riêng."
+  },
+  {
+   "id": "OOS-2",
+   "p": "Sẽ KHÔNG chữa việc buổi thử Zalo thật ngày 30/12 đã cũ vì «Chép 1». Việc ấy cần anh ngồi thử lại, và hồ sơ ZL-8 chờ nó."
+  },
+  {
+   "id": "OOS-3",
+   "p": "Sẽ KHÔNG đụng hai bài kiểm bằng bàn phím của màn này: chúng vẫn chạy đúng trên Linux."
+  }
+ ],
+ "coverage_plain": [
+  {
+   "i": 0,
+   "p": "Ba chỗ của bài kiểm bị đổi, mỗi chỗ có một tiêu chí canh. Ba lỗi cố ý cài vào sản phẩm (cột lệch, chữ nhạt, câu chữ bị đổi) thử cả ba."
+  },
+  {
+   "i": 1,
+   "p": "Trên Mac, cả bài kiểm chạy đủ bốn khổ màn trong lượt chấm."
+  }
+ ],
+ "gap_probe_plain": [
+  {
+   "i": 0,
+   "p": "Mức giờ của phần soi tương phản chưa tính máy GitHub chậm hơn. Đã hạ mức theo đúng hệ số chậm đo được."
+  },
+  {
+   "i": 1,
+   "p": "Ai đó sau này bỏ một câu kiểm cũ thì phép canh không thấy. Nay mất dòng nào cũng báo lỗi."
+  },
+  {
+   "i": 2,
+   "p": "Hợp đồng chưa nói việc này kéo theo cả hồ sơ ZL-8. Đã nói rõ ở phần không làm."
+  },
+  {
+   "i": 3,
+   "p": "Đổi ngăn gửi ở Bảng hàng thì hai phép đo không biết để chạy lại. Đã thêm phần ấy vào phạm vi theo dõi."
+  },
+  {
+   "i": 4,
+   "p": "Một câu giải thích nói sai: việc gộp sau này có thể làm phép canh báo lỗi. Đã sửa lời."
+  },
+  {
+   "i": 5,
+   "p": "Tổng giờ soi tăng sáu lần mà hợp đồng không nói. Đã ghi con số và mặt trái."
+  },
+  {
+   "i": 6,
+   "p": "Lời hứa rộng hơn điều đã thử. Đã ghi đúng lỗi thử ở khổ nào, màu nào, hệ máy nào."
+  },
+  {
+   "i": 7,
+   "p": "Lượt đo bị ngắt thì che mất lý do và để lại tệp tạm. Đã sửa, và đã thử ngắt giữa chừng: không còn sót gì."
+  }
+ ]
+}
