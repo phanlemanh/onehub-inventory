@@ -221,6 +221,11 @@ export interface Choices {
    * for the field) or asks about again. They wait like any unknown column: taking one out is no word to keep it.
    */
   returned?: readonly number[];
+  /**
+   * Row nap-tep-gia-kbp-giu-nghia-phi: the table is a block pasted into the grid, its headers the grid's own. They say
+   * nothing of the fee (AC-5), and a file with every box unticked looks the same without this.
+   */
+  pasted?: true;
 }
 
 /** Why a listing is withdrawn. */
@@ -234,6 +239,9 @@ export interface CellChoice {
 }
 
 export const NO_CHOICES: Choices = { columns: {}, values: {}, units: {} };
+
+const isListPrice = (target: Target | null) =>
+  !!target && "standard" in target && target.standard === "Listing.listPrice";
 
 export const valueKey = (column: number, raw: string) => `${column}|${fold(raw)}`;
 
@@ -610,7 +618,7 @@ export function matchColumns(
       LABELABLE.has(TARGET_CONCEPT[target.standard]) &&
       fold(label(TARGET_CONCEPT[target.standard])) !== f &&
       fold(labelFor(target.standard, layer)) !== f
-        ? (chosen?.learnLabel ?? true)
+        ? (chosen?.learnLabel ?? !(isListPrice(target) && HEADER_DICTIONARY[f]?.implies))
         : null;
     // An owner's name or phone never goes in (Hỏi-12): the column stays blocked until the person drops it, whatever
     // else the request or a template says; this check is the server's, the screen only offers the same choice.
@@ -745,7 +753,6 @@ export function matchColumns(
         mark: "fixed",
         why: "header-dictionary",
         learnLabel: learnable(target),
-        ...(dict.implies ? { implies: dict.implies } : {}),
       };
     }
     return { index, header, target: null, mark: "ask", why: "unknown", learnLabel: null };
@@ -762,7 +769,6 @@ export function matchColumns(
   for (const c of out) {
     const isOpen = (found?.at[c.index] ?? -1) >= 0 && templateColumn(c.index) === undefined;
     if (!isOpen || !c.target || c.why === "chosen" || !told.has(JSON.stringify(c.target))) continue;
-    delete c.implies;
     Object.assign(c, { target: null, mark: "ask", why: "unknown", learnLabel: null });
   }
   if (rows) {
@@ -810,6 +816,12 @@ export function matchColumns(
     for (const c of out)
       if ((c.mark !== "block" || c.proposed) && c.why !== "owner-column")
         Object.assign(c, { mark: "block", why: "no-unit-column" as const });
+  // What the header says of the fee goes with the column into the asking price, by whatever way it got there.
+  if (!choices.pasted)
+    for (const c of out) {
+      const implies = HEADER_DICTIONARY[fold(c.header)]?.implies;
+      if (implies && isListPrice(c.target)) c.implies = implies;
+    }
   nameFreely(out, layer);
   return out;
 }

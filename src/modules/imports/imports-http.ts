@@ -145,6 +145,8 @@ const ChoicesSchema = z
           .strict(),
       )
       .optional(),
+    // Row nap-tep-gia-kbp-giu-nghia-phi: a block pasted into the grid, whose headers say nothing of the fee.
+    pasted: z.literal(true).optional(),
     // Row nap-tep-cot-la-cho-bam-giu: columns taken out of a standard field, or asked about again; no word to keep them.
     returned: z.array(z.number().int().min(0).max(500)).max(500).optional(),
   })
@@ -295,6 +297,7 @@ const choicesOf = (c: z.infer<typeof ChoicesSchema>): Choices => ({
   ...(c.proposals ? { proposals: c.proposals } : {}),
   ...(c.cells ? { cells: c.cells } : {}),
   ...(c.returned ? { returned: c.returned } : {}),
+  ...(c.pasted ? { pasted: c.pasted } : {}),
 });
 
 export function createImportsHandlers(deps: ImportsDeps): ImportsHandlers {
