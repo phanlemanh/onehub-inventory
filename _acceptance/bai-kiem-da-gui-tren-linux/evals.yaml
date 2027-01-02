@@ -1,0 +1,41 @@
+schema_version: 1
+feature_slug: bai-kiem-da-gui-tren-linux
+# E1 compares two fixed commits (rang/moc.txt) and then reads the same file at HEAD: a later row that edits this file has to read its change
+# again and pin it anew. E2, E3 and E4 need no database: each copies the tree
+# into the system's temporary folder, plants one fault in the copy's product code and removes the copy at the end. E2 and E3 need Docker and
+# the image mcr.microsoft.com/playwright:v1.65.0-noble on the machine; it is never pulled.
+evals:
+  - id: E1
+    criterion: AC-3
+    executor: script
+    cmd: bash _acceptance/bai-kiem-da-gui-tren-linux/rang/chay.sh E1
+    paths: ["tests/e2e/gui-can-zalo-bon-kho.spec.ts", "_acceptance/bai-kiem-da-gui-tren-linux/rang/**"]
+    expected: "exit 0; 'E1: one file, 137 lines as written down, none gone or looser at HEAD; one budget from 240 to 480 s; ten looser changes are each named'. Every removed and added line between the two pinned commits is in rang/doi.txt and the other way round, records and wiki left out. Red direction in the same run: a skip, a tolerance of 3 px, a product file, a line taken out, a tolerance, a comparison, a number of parts, a width of the page or a rule of axe put differently after the pinned commit, and a question that is gone must each be named, else 'E1: blind to …' and exit 1"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2
+    criterion: AC-1
+    executor: test
+    cmd: bash _acceptance/bai-kiem-da-gui-tren-linux/rang/chay.sh E2
+    chay_rieng: true
+    long_running: 20
+    paths: ["tests/e2e/gui-can-zalo-bon-kho.spec.ts", "tests/e2e/gui-can-zalo-trang-thai.ts", "tests/e2e/dung-yen.ts", "src/components/candidate/data-region.tsx", "src/components/candidate/column-kind.ts", "src/modules/messaging/ui/sent/**", "src/app/globals.css", "package-lock.json", "playwright.config.ts", "_acceptance/bai-kiem-da-gui-tren-linux/rang/**"]
+    expected: "exit 0; 'E2: the second browser runs on Linux …'; four lines 'red as it should be, the test of main on Linux' (360, 414, 1024, 1440), each with 'columns of another width: ' and what CI said of «Khách» (207 px, not 205; 207, not 205; 132.3, not 138; 379.3, not 446.2); four lines 'green, the test of now on Linux' and four 'green, the test of now on this machine'; then with one column two pixels wider in the product 'columns of another width: Số căn 100 px, not 98' on this machine and 'Số căn 101 px, not 99' on Linux; last line 'E2: widths: as it should be …'. A red run that ended by its time or without its pinned words, a missing test or a break that no longer fits the code exits 1"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3
+    criterion: AC-2
+    executor: test
+    cmd: bash _acceptance/bai-kiem-da-gui-tren-linux/rang/chay.sh E3
+    chay_rieng: true
+    long_running: 40
+    paths: ["tests/e2e/gui-can-zalo-bon-kho.spec.ts", "tests/e2e/gui-can-zalo-trang-thai.ts", "tests/e2e/gui-can-zalo-ngan.ts", "src/modules/messaging/ui/sent/**", "src/modules/messaging/ui/send/**", "src/modules/sharing/**", "src/modules/contacts/ui/**", "src/app/globals.css", "package-lock.json", "tests/e2e/dung-yen.ts", "tests/e2e/sua-trang.ts", "playwright.config.ts", "_acceptance/bai-kiem-da-gui-tren-linux/rang/**"]
+    expected: "exit 0; 'E3: the parts hold 7+6+6+6+6+6 = 37 states'; parts that leave states out are red with 'left out of the parts'; 24 lines 'green, axe on Linux' (six parts, light and dark, 1024 and 1440), none above 69 s (300 s over 2.9, what CI needs beside a Mac, and over 1.49, its slowest day); with the text of a message too faint in the product parts 1, 4, 5 and 6 are red with 'ST-sent-record' and 'color-contrast' while parts 2 and 3, which show no message, stay green; last line 'E3: axe: as it should be …'. A red run that ended by its time exits 1"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E4
+    criterion: AC-3
+    executor: test
+    cmd: bash _acceptance/bai-kiem-da-gui-tren-linux/rang/chay.sh E4
+    chay_rieng: true
+    long_running: 20
+    paths: ["tests/e2e/gui-can-zalo-bon-kho.spec.ts", "tests/e2e/gui-can-zalo-trang-thai.ts", "tests/e2e/gui-can-zalo-ngan.ts", "src/modules/messaging/ui/sent/**", "src/modules/messaging/ui/send/**", "src/modules/sharing/**", "src/modules/contacts/ui/**", "src/app/globals.css", "package-lock.json", "tests/e2e/dung-yen.ts", "tests/e2e/sua-trang.ts", "playwright.config.ts", "_acceptance/bai-kiem-da-gui-tren-linux/rang/**"]
+    expected: "exit 0; 'E4: green, every state says its words: …'; then with «Mở Bảng hàng» of the empty list changed in the product 'E4: red as it should be, a sentence changed in the product: … «ST-sent-empty: Mở Bảng hàng»'; last line 'E4: words: as it should be …'. A red run that ended by its time exits 1"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]

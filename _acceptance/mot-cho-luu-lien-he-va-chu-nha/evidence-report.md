@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: b62e58462004ba645086a049617a6589767a0520
+verified_commit: 1fa8015b50a989d50dc380803bf6508ddf235ecf
 human_signoff: Manh Phan 2027-01-02
 ---
 
@@ -159,3 +159,7 @@ none — every multi-run eval is uniform
 ## Iterations
 
 Round 1: E1 tới E7 và ba lệnh suite đều đạt. verified_at ghi theo mốc giờ của lượt chạy (20270101174506).
+
+### Re-pin lần 1 — 2027-01-01, do ghép hàng «Giữ chữ đang gõ» đã ký, chạm record-panel.tsx mà E1 và E2 đo
+run_id: repin-20270101T221259Z-64882
+sha: 1fa8015b50a989d50dc380803bf6508ddf235ecf · suites: 3 lệnh exit 0 · evals: 6/6 eval máy đạt kỳ vọng · ngoài làn máy: E4 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · chạy lại theo phần đổi: E1 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/mot-cho-luu-lien-he-va-chu-nha/rang/old-cases.mjs), E2 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/mot-cho-luu-lien-he-va-chu-nha/rang/old-cases.mjs), E3 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/mot-cho-luu-lien-he-va-chu-nha/rang/old-cases.mjs), E5 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/mot-cho-luu-lien-he-va-chu-nha/rang/old-cases.mjs), E6 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/mot-cho-luu-lien-he-va-chu-nha/rang/old-cases.mjs), E7 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/mot-cho-luu-lien-he-va-chu-nha/rang/old-cases.mjs)
