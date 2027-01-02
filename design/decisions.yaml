@@ -643,7 +643,7 @@ decisions:
     kind: closed
     source: "design/escapes.md, line of 2026-12-20: when a status pick reopens the grid, the new status button gets the keyboard once the new grid stands, never on an animation frame"
     check: "e2e:tests/e2e/tieu-diem-ve-nut-trang-thai.spec.ts"
-    note: "read from the fix of 2026-12-20; a person has not confirmed it"
+    note: "read from the fix of 2026-12-20; a person has not confirmed it. Since row NQ-E a status pick filters the grid that is open, so the button that keeps the keyboard is the same one"
   - id: group-name-of-an-empty-cell
     layer: patterns
     kind: closed

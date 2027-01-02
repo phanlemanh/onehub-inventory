@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-// Row BH-4 × AC-9: a status pick reopens the grid, and the keyboard goes to the status button of the NEW grid. The
-// browser may draw a frame before React has put the new grid in: here every frame asked for during the pick comes at
-// once, the earliest it can. Focus given on a frame then lands on the old button and goes away with it.
+// Row BH-4 × AC-9: after a status pick the keyboard is on the status button. Since row NQ-E the pick filters the grid
+// that is open, so the button is the same one. Every frame asked for during the pick comes right after the press, the
+// earliest a browser can draw it.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeAll, expect, it, vi } from "vitest";
 
@@ -55,7 +55,7 @@ const ROWS: GridRow[] = STATUS_ORDER.map((status, i) => ({
 
 const statusButton = () => document.querySelector<HTMLElement>('[data-slot="status-menu"]');
 
-it("AC-9: the new grid's status button holds the keyboard even when a frame comes before the grid is drawn again", async () => {
+it("AC-9: the status button holds the keyboard after a pick, in the grid that was open", async () => {
   render(
     <InventoryGrid
       title="Bảng hàng"
@@ -78,9 +78,11 @@ it("AC-9: the new grid's status button holds the keyboard even when a frame come
     name: new RegExp(statusLabel("Active")),
   });
   let frames = 0;
+  const drawn = window.requestAnimationFrame.bind(window);
   vi.stubGlobal("requestAnimationFrame", (run: FrameRequestCallback) => {
-    // A loop that asks for a frame from its own frame would never end.
-    if (frames++ < 50) run(performance.now());
+    // A loop that asks for a frame from its own frame would never end: after fifty they come when the browser draws them.
+    if (frames++ < 50) queueMicrotask(() => run(performance.now()));
+    else return drawn(run);
     return frames;
   });
   await act(async () => {
@@ -88,11 +90,13 @@ it("AC-9: the new grid's status button holds the keyboard even when a frame come
   });
 
   const after = statusButton();
-  expect(before.isConnected, "the pick did not reopen the grid: this case measures nothing").toBe(
-    false,
-  );
+  expect(after === before, "the pick drew the grid anew, and an open record with it").toBe(true);
   expect(after?.getAttribute("data-lit")).toBe("Active");
-  expect(document.activeElement, "focus left the status button").toBe(after);
+  // The list of statuses gives the keyboard back as it closes, which may take a moment more.
+  vi.unstubAllGlobals();
+  await vi.waitFor(() =>
+    expect(document.activeElement, "focus left the status button").toBe(after),
+  );
 });
 
 it("AC-9: a place picked in the second column reopens the grid too, and the keyboard stays on that entry", async () => {

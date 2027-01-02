@@ -40,7 +40,7 @@ export function everyStatusWords(): string {
   return GRID_COPY.sheet.everyOf(label("StandardStatus"));
 }
 
-/** Puts the keyboard on the visible status button (AC-9), once the grid a pick reopened stands in the page. */
+/** Puts the keyboard on the visible status button (AC-9), once a pick has filtered the grid. */
 export const focusStatusMenu = focusStateMenu;
 
 /** The status button and its list: «Mọi trạng thái», then the statuses in the label file's order, each with its count. */

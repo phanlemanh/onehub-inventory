@@ -1,0 +1,105 @@
+schema_version: 1
+feature_slug: giu-chu-khi-ho-so-dung-lai
+evals:
+  - id: E1
+    criterion: AC-1
+    covers: [AC-1, AC-2, AC-3]
+    executor: test
+    cmd: bash _acceptance/giu-chu-khi-ho-so-dung-lai/rang/chay.sh status
+    paths: ["src/modules/listings/ui/**", src/components/candidate/data-region.tsx, src/components/candidate/state-menu.tsx, "tests/giu-chu-dang-go/**", tests/cot-thu-hai-chi-noi-chon.test.tsx, tests/status-menu-focus.test.tsx, tests/the-loai-hinh-bang-hang.test.tsx]
+    expected: "exit 0; trang Bảng hàng thật trong jsdom: bốn việc × căn thuộc và không thuộc trạng thái vừa chọn = 8 ca, mỗi ca chọn, đổi, bỏ; so chữ, chính ô ấy còn là một phần tử, không câu hỏi, số dòng và địa chỉ theo trạng thái. Kèm các ca của AC-3. Đối chứng: danh sách thật sự đổi. Chiều đỏ trên mã trước hàng này và ở E8: «typed words lost»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2
+    criterion: AC-4
+    executor: test
+    cmd: bash _acceptance/giu-chu-khi-ho-so-dung-lai/rang/chay.sh phone
+    paths: ["src/modules/listings/ui/**", src/components/candidate/bottom-sheet.tsx, src/components/candidate/record-panel.tsx, src/components/candidate/data-region.tsx, "tests/giu-chu-dang-go/**", tests/qua-moc-768.test.tsx, tests/ngan-goi-hoi-truoc-khi-bo.test.tsx]
+    expected: "exit 0; bề rộng qua mốc 768 rồi về: ngăn gọi còn mở, giá vừa gõ còn, lưu sau khi xoay đi đúng căn và đúng một lần; đóng hồ sơ rồi mở căn khác thì không ngăn nào tự mở; đang xem lần chào cũ thì ngăn vẫn ghi cho lần chào của dòng. Phím tắt của ngăn × ba hộp đè lên nó (câu hỏi của ngăn, câu hỏi của hồ sơ khi bấm quay lại, hộp của trang) × ba trạng thái đầu: kết quả và giá đã gõ nguyên; hộp đóng thì từng phím ấy chạy lại. Đóng hồ sơ bằng ba cách khi bàn phím ở chân hồ sơ, mở lại căn ấy hay căn khác, ở 390 và 1440: bàn phím vào tên căn. Chiều đỏ: «call sheet closed on rotation», «changed the call under the box», «the keyboard is not on the name»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3
+    criterion: AC-5
+    executor: test
+    cmd: bash _acceptance/giu-chu-khi-ho-so-dung-lai/rang/chay.sh link
+    paths: [src/components/candidate/leave-page.ts, src/components/templates/app-shell/second-column.tsx, src/components/templates/app-shell/place-change.tsx, "src/modules/listings/ui/**", "tests/giu-chu-dang-go/**", "tests/hom-nay-dung-khung-chung/**"]
+    expected: "exit 0; căn mở bằng liên kết, cột thứ hai thật: dự án, phân khu, toà, mục đang sáng; có gõ thì hỏi đúng một lần, ở lại thì chữ và danh sách nguyên, bỏ thì danh sách sang nơi vừa bấm; không gõ thì không hỏi; khung soạn căn mới mở bằng liên kết cũng hỏi. Chiều đỏ: «left without asking»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E4
+    criterion: AC-6
+    covers: [AC-6, AC-8, AC-9]
+    executor: test
+    cmd: bash _acceptance/giu-chu-khi-ho-so-dung-lai/rang/chay.sh gone
+    paths: ["src/modules/listings/ui/**", src/components/candidate/data-region.tsx, "src/app/(app)/inventory/page.tsx", "tests/giu-chu-dang-go/**"]
+    expected: "exit 0; màn đọc lại không còn căn đang mở: khung nói lý do, chữ nằm lại, không còn giá hay mã chủ nhà của căn, không lời nhắn thứ hai; hai ngăn trượt của điện thoại cũng vậy. Đổi dấu người hoặc sàn cùng lúc, hay không có dấu: không khung, không chữ; người khác cùng sàn mà căn còn: hồ sơ mở lại với giá của căn, không chữ của người trước. Năm kiểu đọc lại (như cũ, không đọc được căn, không đọc được gì, chỉ không đọc được người, đổi vai) × danh sách và góc nhìn giữ nguyên, chữ giữ khi căn còn đọc được, rồi là người khác hay sàn khác thì không còn chữ; mất quyền xem thì màn «không có quyền». Mười hai ca vẽ trang trong khung thật của các màn đã đăng nhập (`in-frame.test.tsx`): mọi ca xanh cả trên mốc so, tức không ô nào tệ hơn trước hàng này. Tự gỡ, liên kết cũ, đọc hỏng ở Bảng hàng; dòng rời danh sách, liên kết cũ, đọc hỏng ở Danh bạ và Đã gửi (dòng rời Danh bạ vì chính người ấy xoá, rời Đã gửi vì đọc lại): như trước, không khung nào. Chiều đỏ: «words gone with the unit», «words of another person» và «drawn anew by that reading»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E5
+    criterion: AC-1
+    covers: [AC-1, AC-2, AC-3, AC-4, AC-5]
+    executor: test
+    cmd: bash _acceptance/giu-chu-khi-ho-so-dung-lai/rang/chay.sh browser
+    long_running: 30
+    paths: ["src/app/(app)/inventory/**", "src/modules/listings/ui/**", src/components/candidate/data-region.tsx, src/components/candidate/leave-page.ts, src/components/templates/app-shell/second-column.tsx, tests/e2e-db/giu-chu-dang-go.spec.ts, tests/e2e/bang-tren-dien-thoai.spec.ts, src/components/candidate/record-panel.tsx, src/components/candidate/bottom-sheet.tsx]
+    expected: "exit 0; trình duyệt thật, đã đăng nhập: bốn việc ở 1440 và 1024 khi chọn trạng thái; ngăn gọi 390 × 844 xoay thành 844 × 390 rồi về; mở bằng liên kết rồi bấm dự án khác, ở lại và bỏ, ở 1440 và 1024. Số căn đếm đủ theo trạng thái. Năm lần chọn khi không gõ gì: bàn phím về nút trạng thái dưới 1 giây, số đo ghi ở .acceptance-runs/giu-chu-khi-ho-so-dung-lai/ban-phim-ms.json. Kèm Danh bạ và Đã gửi ở 360 và 414, sang màn khác rồi bấm quay lại: bảng đo bề rộng của mình, chiều đỏ «region not hydrated». Chiều đỏ của chữ đã thấy ngày 31/12/2026 trên b24c7536a: chữ mất ở mọi ca"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E6
+    criterion: AC-7
+    covers: [AC-6, AC-7, AC-8, AC-9]
+    executor: test
+    cmd: bash _acceptance/giu-chu-khi-ho-so-dung-lai/rang/chay.sh people
+    long_running: 30
+    paths: ["src/app/(app)/inventory/**", "src/app/(app)/page.tsx", "src/modules/listings/**", src/components/candidate/data-region.tsx, tests/e2e-db/giu-chu-dang-go.spec.ts]
+    expected: "exit 0; hai người thật trên cơ sở dữ liệu thật: người kia gỡ căn đang mở, người này lưu rồi màn đọc lại, ở 1440 và 1024; bị khoá khỏi sàn hoặc hết phiên khi đang gõ, ở Bảng hàng và Hôm nay, rồi màn tự đọc lại: Bảng hàng nhường chỗ cho màn đăng nhập (bị khoá thì nói tài khoản không còn thuộc sàn nào), Hôm nay còn tên màn và không gì khác; đổi sàn ở thẻ khác, đi tiếp bằng hai đường: bấm lưu thì hộp «Việc vừa bấm chưa được làm» hiện và tải lại trang, hoặc màn tự đọc lại; tự gỡ từ «…». Đối chứng: trước khi đọc lại, giá và mã căn có trên màn. Chiều đỏ: «words gone with the unit»; còn giá hay mã căn sau khi mất quyền là «unit still on the page»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E7
+    criterion: AC-9
+    covers: [AC-3, AC-9]
+    executor: test
+    cmd: bash _acceptance/giu-chu-khi-ho-so-dung-lai/rang/chay.sh kept
+    long_running: 10
+    paths: ["src/modules/listings/ui/**", src/components/candidate/data-region.tsx, src/components/candidate/leave-page.ts, src/components/templates/app-shell/second-column.tsx, src/components/candidate/record-panel.tsx, src/components/candidate/bottom-sheet.tsx]
+    expected: "exit 0; các bài có sẵn của nút trạng thái, thẻ loại hình, ghi cuộc gọi, quay lại, rời trang, liên kết cũ, gỡ căn và màn Hôm nay vẫn xanh. Ba tệp cũ có sửa lời đòi, kê từng câu ở bai-cu-da-sua.md: cot-thu-hai-chi-noi-chon, status-menu-focus, và một ca của bam-quay-lai tách làm hai"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E8
+    criterion: AC-1
+    covers: [AC-1, AC-3, AC-4, AC-5, AC-6, AC-8]
+    executor: script
+    cmd: bash _acceptance/giu-chu-khi-ho-so-dung-lai/rang/chay.sh faults
+    chay_rieng: true
+    long_running: 20
+    paths: ["_acceptance/giu-chu-khi-ho-so-dung-lai/rang/**", "src/modules/listings/ui/**", src/components/candidate/data-region.tsx, src/components/candidate/leave-page.ts, src/components/templates/app-shell/second-column.tsx, "tests/giu-chu-dang-go/**", src/components/candidate/record-panel.tsx, src/components/candidate/bottom-sheet.tsx]
+    expected: "exit 0; phá trong bản sao của cây, không chạm cây thật. Mỗi dòng phá: bài xanh trước khi phá, phá xong đúng bài ấy đỏ với thông điệp ghim. Ít nhất: trạng thái lại đổi khoá; để lại phần kéo tiêu điểm cũ; ngăn gọi trở lại chân hồ sơ; không xoá ngăn khi hồ sơ đóng; mục cột trái không khai; phép hỏi bỏ qua lời khai; vùng đóng khi căn rời dữ liệu; hai ngăn trượt không khai chữ; lời nhắn thứ hai ở góc; khung không xét dấu người và sàn; dấu trống tính là người khác. Một dòng phá mà bài vẫn xanh là exit 1"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E9
+    criterion: AC-1
+    covers: [AC-1, AC-4, AC-6]
+    executor: ui-check
+    layer: ui-observed
+    paths: ["src/modules/listings/ui/**", src/components/candidate/data-region.tsx]
+    steps:
+      - "Chạy bash _acceptance/giu-chu-khi-ho-so-dung-lai/rang/chay.sh shots: ảnh trước và sau của ba đường (chọn trạng thái khi sửa giá ở 1440 sáng; ngăn gọi dọc rồi ngang, tối; căn bị gỡ ở 1440 sáng), vào .acceptance-runs/giu-chu-khi-ho-so-dung-lai/anh"
+      - "Mở từng cặp cạnh nhau: chữ vừa gõ, khung hồ sơ, danh sách, nút trạng thái"
+    expected: "chữ vừa gõ đọc được ở cả hai ảnh của mỗi cặp; danh sách theo trạng thái vừa chọn; ngăn gọi khi ngang không bị cắt nút lưu; khung căn không còn nói lý do và không còn giá hay chủ nhà của căn"
+    evidence_required: [run_id, screenshot, observed, verifier, verified_at]
+
+  - id: E10
+    criterion: AC-1
+    executor: script
+    cmd: config:executors.design.floor
+    paths: ["src/app/(app)/inventory/page.tsx", "src/modules/listings/ui/**", "src/components/templates/app-shell/**"]
+    expected: "exit 0; không có mã màu thô trên tệp giao diện hàng chạm. Lưới chung của kho, không phải bằng chứng riêng cho AC-1"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E11
+    criterion: AC-1
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/luoi.md", "src/app/(app)/inventory/**/*.tsx"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm luoi"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]

@@ -681,7 +681,15 @@ describe("the entry of the screen pressed, something typed in the open record", 
     expect(P.address().get("status"), "the status picked is not in the address").toBe("Hold");
     expect(shown(), "control: the list has it").toEqual(ids(TWO));
   });
-  it("the same, the page drawn once more on the way: that step is still not theirs", async () => {
+  // Row NQ-E: a status picked no longer draws the grid anew, so the frame is still there and remembers. The lit entry of
+  // the column draws it anew as it always did: the frame forgets, and the step is not theirs all the same.
+  it.each([
+    ["the same, the page drawn once more on the way: that step is still not theirs", false],
+    [
+      "the same, the list opened afresh on the way, so that the frame forgets: that step is still not theirs",
+      true,
+    ],
+  ])("%s", async (_, afresh) => {
     const page = await typing();
     const record = P.address().get("record");
     const redraw = await page.redraw("");
@@ -689,7 +697,8 @@ describe("the entry of the screen pressed, something typed in the open record", 
     const come = await picksOnTheWay(
       () => window.history.back(),
       () => {
-        expect(isAwayFromPage(), "control: the frame has forgotten").toBe(false);
+        if (afresh) act(() => reopen());
+        expect(isAwayFromPage(), "control: whether the frame has forgotten").toBe(!afresh);
         // As the router leaves a step of its own.
         window.history.replaceState({}, "");
         redraw();
@@ -700,7 +709,10 @@ describe("the entry of the screen pressed, something typed in the open record", 
     await vi.waitFor(() => expect(come).toHaveLength(2), SOON);
     await later();
     expect(P.address().get("record"), "control: the step the person was at").toBe(record);
-    expect(P.address().get("status"), "the status picked is not in the address").toBe("Hold");
+    const status = P.address().get("status");
+    expect(status, "the address says another list than the one on show").toBe(lit());
+    // Opened afresh, the list drops the status picked just before.
+    expect(status, "the status picked is not in the address").toBe(afresh ? "Active" : "Hold");
   });
   it("the same, gone back once more on the way: the step they are at then keeps its address", async () => {
     window.history.replaceState(null, "", "/inventory?status=Incomplete");
