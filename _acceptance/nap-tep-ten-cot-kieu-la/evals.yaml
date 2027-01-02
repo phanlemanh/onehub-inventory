@@ -29,7 +29,7 @@ evals:
     executor: test
     cmd: bash _acceptance/nap-tep-ten-cot-kieu-la/rang/chay.sh E4
     paths: ["src/modules/imports/odd-forms.ts", "src/modules/imports/send-rule.ts", "src/modules/imports/redact.ts", "src/modules/imports/short-numbers.ts", "src/modules/imports/known-words.ts", "src/modules/imports/suggest.ts", "src/modules/imports/unicode-numerals.ts", "src/modules/imports/targets.ts", "src/modules/company-config/rules.ts", "tests/nap-tep-ten-cot-kieu-la.test.ts", "tests/support/ask-call.ts", "_acceptance/nap-tep-ten-cot-kieu-la/rang/**", "evals/nap-tep-ai/**"]
-    expected: "exit 0, 21 ca; mọi ví dụ của «Còn hở» và «Che thừa» trong hợp đồng ra đúng như đã khai. Chiều đỏ: coi chữ 年 là dấu thì đỏ với 'da-khai: đổi'."
+    expected: "exit 0, 44 ca; mọi ví dụ của «Còn hở» và «Che thừa» trong hợp đồng ra đúng như đã khai. Chiều đỏ: coi chữ 年 là dấu thì đỏ với 'da-khai: đổi'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E5
     criterion: AC-5

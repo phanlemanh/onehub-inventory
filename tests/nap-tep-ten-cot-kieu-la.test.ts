@@ -486,6 +486,31 @@ describe("E4 · what stays open, pinned as declared", () => {
     // A unit code typed with the O of another alphabet reads as a number, as one typed with the Latin O does.
     ["ОО-ОО-ОО-1208", "[STK]"],
     ["OO-OO-OO-1208", "[STK]"],
+    // Groups A to F of the contract: open by the owner's word, for the row after this one.
+    ["STK (120034)", "STK (120034)"],
+    ["STK – 120034", "STK – 120034"],
+    ["STK = 120034", "STK = 120034"],
+    ["STK/120034", "STK/120034"],
+    ["S.T.K 120034", "S.T.K 120034"],
+    ["Tài-khoản 120034", "Tài-khoản 120034"],
+    ["Tài khoản là 120034", "Tài khoản là 120034"],
+    ["Tài khoản ngân hàng 120034", "Tài khoản ngân hàng 120034"],
+    ["STK 12OO-34", "STK 12OO-34"],
+    ["STK 12𝐎𝐎34 – lô", "STK 12𝐎𝐎34 – lô"],
+    ["mau @ gmail.comkhách", "mau @ gmail.comkhách"],
+    ["mau @ gmail.com0900000012", "mau @ gmail.com[SĐT]"],
+    ["mau@example.com/0900 ООО 012", "[email] ООО 012"],
+    ["mau\u200b @ example.com\u200bxin", "mau\u200b @ example.com\u200bxin"],
+    ["mau                      @ example.com", "mau                      @ example.com"],
+    ["O.938.O.IOkhách", "O.938.O.IOkhách"],
+    ["3825 – 𝐎𝐎 – 𝐈𝐈khách", "3825 – 𝐎𝐎 – 𝐈𝐈khách"],
+    ["º9ºº ººº º12", "º9ºº ººº º12"],
+    ["Ø9ØØ ØØØ Ø12", "Ø9ØØ ØØØ Ø12"],
+    // Masked for nothing, as declared.
+    ["Báo cáo II/2026 Общая", "Báo cá[STK]бщая"],
+    ["Kho O1-1205 Общая", "Kh[STK]бщая"],
+    ["TK 1205 O2", "TK [STK]"],
+    ["TK – 12/\u200b2025", "TK – [STK]"],
   ])("E4 · «%s»", (header, out) => expect(headerToSend(header), "da-khai: đổi").toBe(out));
 });
 

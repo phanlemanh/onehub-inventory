@@ -54,11 +54,25 @@ Luật chạm: không luật nào đổi. SP-1 và SP-3 giữ nguyên.
 4. Số 6 chữ số có tên ngân hàng chen sau từ chỉ tài khoản: «STK VCB 123456». Số từ 6 chữ số trở xuống không có từ ấy, số tài khoản dưới 6 chữ số («STK 12345»), và số mất số 0 đầu dưới 7 chữ số: theo luật đã ký.
 5. Chữ số Hán viết kiểu kế toán («壹贰叁»), chữ Nhật chen giữa.
 
+Sáu nhóm A tới F dưới đây thêm sau vòng chấm một, theo lời chủ kho lúc 16:03:16 ngày 2/1/2027 (sổ dòng 22): ngoài phần một, chuyển sang «Che số, phần hai» (OOS-4). Ô trong tệp
+không có dạng nào trong sáu nhóm.
+
+- A. Số tài khoản đúng 6 chữ số gõ thường, có ngoặc, gạch dài, dấu bằng hay gạch chéo trước số: «STK (120034)», «STK – 120034», «STK = 120034», «STK/120034».
+- B. Số tài khoản đúng 6 chữ số, từ chỉ tài khoản viết kiểu khác hoặc có chữ chen giữa: «S.T.K 120034», «Tài-khoản 120034», «Tài khoản là 120034»,
+  «Tài khoản ngân hàng 120034». Nhóm A và B do luật đã ký từ trước; từ 7 chữ số thì được che.
+- C. Số tài khoản 6 chữ số có chữ O Latin, O kiểu toán hay toàn khổ, kèm gạch ở giữa hoặc ngay sau số: «STK 12OO-34», «STK 12𝐎𝐎34 – lô».
+- D. Email dính liền chữ hay số đứng sau, có ký tự vô hình quanh @, hoặc hơn 20 dấu cách quanh @: «mau @ gmail.comkhách», «mau @ gmail.com0900000012» (số được
+  che, email thì không), «mau@example.com/0900 ООО 012» (email được che, còn 6 chữ số).
+- E. Số điện thoại hay số tài khoản dài có chữ O, I, kể cả kiểu toán, dính liền chữ kế bên: «O.938.O.IOkhách», «3825 – 𝐎𝐎 – 𝐈𝐈khách».
+- F. Số dùng ký hiệu khác thay số 0: «º9ºº ººº º12», «Ø9ØØ ØØØ Ø12».
+
 ## Che thừa
 
 - Mã căn gõ bằng chữ O của bảng chữ khác: «ОО-ОО-ОО-1208». Gõ bằng chữ O Latin thì hôm nay đã bị che như vậy.
 - Chữ O Nga hay chữ số Hán đứng ngay trước ngày, khoảng năm hoặc số lớn: «О 09/10/2026», «一 2025-2026», «Tầng 一 120000». Mã căn có gạch kiểu Nhật: «S1.01ー0905».
 - Dấu @ hay «(at)» trước một tên trang: «Giá @ Mau.com», «Tin đăng (at) example.com»; dấu @ rồi chấm trong ngoặc: «Giá @ căn (.) hai».
+- Chữ Nga hay chữ Hán đứng ngay cạnh ngày, năm hoặc mã căn: «Báo cáo II/2026 Общая», «Kho O1-1205 Общая».
+- Sau từ chỉ tài khoản: mã có chữ O đứng cạnh số («TK 1205 O2»), và ngày có ký tự vô hình ở giữa.
 
 **Phần thêm so với lời chủ kho đã nhận:** mọi cách chia nhóm (như 3-4-3) và chữ số Hán. Cái giá đã đo: 0 trên 654 tên cột của tệp mẫu đổi; 3 trên 145.569 chuỗi trong kho
 đổi, cả ba là email mẫu.
@@ -81,6 +95,7 @@ Không áp: hàng này chỉ đổi thứ máy chủ gửi cho Claude khi hỏi 
 - OOS-1: Phần nhắc người nạp tệp khi một ô có số liên hệ, và tin của chủ nhà gửi cho Claude. Hai chỗ ấy là phần hai, một hàng riêng.
 - OOS-2: Không đổi `redact.ts`. Các chỗ khác dùng luật che chung giữ nguyên kết quả, nên phần ngoài phạm vi của hồ sơ «Chép ở ô gửi khách» vẫn đúng.
 - OOS-3: Không đổi lời nhắc gửi Claude, không thêm dấu che mới, không gọi API thật để đo.
+- OOS-4: Sáu nhóm A tới F ở «Còn hở». Chúng là việc của «Che số, phần hai».
 
 ## Notes
 
