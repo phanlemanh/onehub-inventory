@@ -1,10 +1,20 @@
 "use client";
 // The owner part of the unit record (row 13 `so-chu-nha`, design §5): who owns the unit, their number masked to its
 // last three digits, and the work on each owner behind its «…» by the «…» rule (design/behaviors.md): RevealOwnerPhone,
-// then RemoveListingOwner last, in red, confirmed. AddListingOwner at the part's head opens three fields in place. The record frame
-// draws the part's section and its head (listings' slot file); this file gives the head's buttons and the body.
+// then RemoveListingOwner last, in red, confirmed. AddListingOwner at the part's head opens three fields in place. One job
+// at a time, and «Thôi» and «Lưu» of either stand at the head (row NQ-F). The record frame draws the part's section and its
+// head (listings' slot file); this file gives the head's buttons and the body.
 // A full number lives only in this part's state: closing the record, or turning to another listing, masks it again.
-import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 
 import { useActionPermission } from "@/components/candidate/action-permission";
 import { useRecordAsk, useRecordLeave, type RecordLeave } from "@/components/candidate/data-region";
@@ -40,6 +50,7 @@ import { callHref, maskedPhone, readPhone, showPhone } from "../phone";
 import { CONTACTS_COPY } from "./contacts-copy";
 import { OWNER_COPY as C, type OwnerWords } from "./owner-copy";
 import { useOwnerDoor, useOwnerWords, type OwnerDoor } from "./owner-door";
+import { LENT_PLACE, ownerKey } from "./owner-keys";
 import { usePersonSlots, useTellDrawn } from "./person-slots";
 
 type Read = "loading" | "failed" | OwnersRead;
@@ -174,6 +185,7 @@ function OwnerForm({
   lost,
   ids,
   underPhone,
+  onKeyDown,
 }: {
   words: OwnerWords;
   draft: Draft;
@@ -186,10 +198,11 @@ function OwnerForm({
   ids: { name: string; phone: string; role: string };
   /** What another module places under the number (row ZL-4). */
   underPhone: ReactNode;
+  onKeyDown: (event: KeyboardEvent<HTMLElement>) => void;
 }) {
   const roles = OWNER_CONTACT_TYPES.map((t) => ({ value: t, label: roleWord(w, t) }));
   return (
-    <div data-slot="owner-form" className="flex flex-col gap-2">
+    <div data-slot="owner-form" className="flex flex-col gap-2" onKeyDown={onKeyDown}>
       <RecordField
         label={w.name}
         mode="draft"
@@ -225,7 +238,11 @@ function OwnerForm({
         />
       </RecordField>
       {/* On a phone as wide as the record; from 768 px in line with the value: the label's 112 px and the gap of 16. */}
-      {underPhone ? <div className="empty:hidden md:pl-32">{underPhone}</div> : null}
+      {underPhone ? (
+        <div data-slot={LENT_PLACE} className="empty:hidden md:pl-32">
+          {underPhone}
+        </div>
+      ) : null}
       <RecordField label={C.role} mode="draft" field="contactType" htmlFor={ids.role}>
         <Select
           value={draft.contactType}
@@ -266,8 +283,7 @@ function OwnerEditForm({
   nameId,
   onKeepMine,
   onUseTheirs,
-  onCancel,
-  onSave,
+  onKeyDown,
 }: {
   words: OwnerWords;
   edit: Edit;
@@ -283,14 +299,18 @@ function OwnerEditForm({
   nameId: string;
   onKeepMine: () => void;
   onUseTheirs: () => void;
-  onCancel: () => void;
-  onSave: () => void;
+  onKeyDown: (event: KeyboardEvent<HTMLElement>) => void;
 }) {
   const base = useId();
   // The press that saved is not the answer to what it brought up: the other version would take the typed words away.
   const own = useOwnPress(conflict);
   return (
-    <div data-slot="owner-edit" data-owner={edit.owner.id} className="flex flex-col gap-2">
+    <div
+      data-slot="owner-edit"
+      data-owner={edit.owner.id}
+      className="flex flex-col gap-2"
+      onKeyDown={onKeyDown}
+    >
       {conflict ? (
         <div data-slot="owner-conflict" role="alert" className="flex flex-col gap-2 text-sm">
           <p>{conflict}</p>
@@ -348,8 +368,8 @@ function OwnerEditForm({
           />
         </RecordField>
       ))}
-      <div className={TOUCH_ROW}>
-        {lost ? null : (
+      {lost ? null : (
+        <div className={TOUCH_ROW}>
           <Button
             variant="ghost"
             size="sm"
@@ -358,22 +378,8 @@ function OwnerEditForm({
           >
             {CONTACTS_COPY.addPhone}
           </Button>
-        )}
-        <Button variant="outline" size="sm" disabled={busy} onClick={onCancel}>
-          {C.cancel}
-        </Button>
-        {lost ? null : (
-          <Button
-            variant="outline"
-            size="sm"
-            data-action="updateContact"
-            disabled={busy}
-            onClick={onSave}
-          >
-            {busy ? C.saving : C.save}
-          </Button>
-        )}
-      </div>
+        </div>
+      )}
       {problem ? (
         <p data-slot="owner-edit-problem" role="alert" className="text-sm text-destructive">
           {problem}
@@ -413,6 +419,12 @@ function ownWords(edit: Edit): Edit | null {
 }
 
 const draftTyped = (draft: Draft) => draft.fullName.trim() !== "" || draft.phone.trim() !== "";
+
+/** The «…» that opened an edit, on the line of that very owner. */
+const moreOf = (id: string) =>
+  document.querySelector<HTMLElement>(
+    `[data-slot="owner-line"][data-owner="${CSS.escape(id)}"] [data-slot="row-actions"]`,
+  );
 
 /** Whether the person is typing somewhere: an answer that comes late never takes the focus out of a field. */
 const typing = () => document.activeElement?.matches("input, textarea") ?? false;
@@ -484,6 +496,21 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
   useEffect(() => {
     editNow.current = edit;
     draftNow.current = draft;
+  });
+
+  // The box closes and the focus goes back to the button that opened it, once the box is off the page: until then its own
+  // field still has the focus, and nobody typing is disturbed. At once, for the sheet of a phone takes a focus that is
+  // nowhere to itself; and a frame later again, once a question that was answered has gone.
+  const backTo = useRef<(() => HTMLElement | null) | null>(null);
+  useLayoutEffect(() => {
+    const opener = backTo.current;
+    if (!opener || draft || edit) return;
+    backTo.current = null;
+    const back = () => {
+      if (!typing()) opener()?.focus();
+    };
+    back();
+    requestAnimationFrame(back);
   });
 
   // An answer that comes late touches only the box that sent it: each box counts its openings.
@@ -719,7 +746,10 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
     });
     if (still()) setSaving(null);
     if (got.kind === "saved") {
-      if (still()) closeEdit();
+      if (still()) {
+        backTo.current = () => moreOf(edit.owner.id);
+        closeEdit();
+      }
       // The numbers drawn before the save may be the ones just replaced: every line is masked again (S4-r6 t1).
       setShown({});
       await load(door);
@@ -771,7 +801,10 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
     // Told before the box closes, which forgets its number; a box opened since is about somebody else. One left for the
     // edit of another owner has still what was found of its number.
     if (still() || draftNow.current === null) slots?.onSaved(listingId, got.owner.contactId);
-    if (still()) closeDraft();
+    if (still()) {
+      backTo.current = () => addButton.current;
+      closeDraft();
+    }
     await load(door);
     const name = got.owner.fullName;
     notifyResult({
@@ -780,54 +813,73 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
         : C.added(name),
       undo: () => void door.remove(listingId, got.owner.id).then(() => load(door)),
     });
-    requestAnimationFrame(() => {
-      if (!typing()) addButton.current?.focus();
-    });
   };
 
-  const head =
-    !canAdd && !(lost && draft) ? null : draft ? (
-      <>
+  // One job at a time: a new owner, or the edit of one on file. Its buttons and its keys do the same.
+  const open = draft !== null || edit !== null;
+  const canSave = !lost && (draft === null || canAdd);
+  const pressSave = () => void (draft ? save() : saveEdit());
+  const pressCancel = () => {
+    const back = (opener: () => HTMLElement | null) => () => void (backTo.current = opener);
+    if (draft)
+      ask(
+        back(() => addButton.current),
+        draftLeave,
+      );
+    else if (edit)
+      ask(
+        back(() => moreOf(edit.owner.id)),
+        editLeave,
+      );
+  };
+  const onKeyDown = (event: KeyboardEvent<HTMLElement>) =>
+    ownerKey(event, {
+      save: canSave && !busy ? pressSave : null,
+      cancel: busy ? null : pressCancel,
+    });
+
+  const head = open ? (
+    <>
+      <Button
+        variant="outline"
+        size="sm"
+        data-action="cancelListingOwner"
+        disabled={busy}
+        onClick={pressCancel}
+        onKeyDown={onKeyDown}
+      >
+        {C.cancel}
+      </Button>
+      {canSave ? (
         <Button
           variant="outline"
           size="sm"
-          data-action="cancelListingOwner"
+          data-action={draft ? "addListingOwner" : "updateContact"}
           disabled={busy}
-          onClick={() =>
-            ask(() => {
-              requestAnimationFrame(() => addButton.current?.focus());
-            }, draftLeave)
-          }
+          onClick={pressSave}
+          onKeyDown={onKeyDown}
         >
-          {C.cancel}
+          {busy ? C.saving : C.save}
         </Button>
-        {lost ? null : (
-          <Button
-            variant="outline"
-            size="sm"
-            data-action="addListingOwner"
-            disabled={busy}
-            onClick={() => void save()}
-          >
-            {busy ? C.saving : C.save}
-          </Button>
-        )}
-      </>
-    ) : (
-      <Button
-        ref={addButton}
-        variant="outline"
-        size="sm"
-        data-action="addListingOwner"
-        onClick={() => {
-          draftOpenings.turn();
-          setDraft(EMPTY_DRAFT);
-          requestAnimationFrame(() => document.getElementById(ids.name)?.focus());
-        }}
-      >
-        {words.add}
-      </Button>
-    );
+      ) : null}
+    </>
+  ) : canAdd ? (
+    <Button
+      ref={addButton}
+      variant="outline"
+      size="sm"
+      data-action="addListingOwner"
+      onClick={() => {
+        draftOpenings.turn();
+        // An edit was chosen and its numbers are still on their way: this is the job now, and they open nothing.
+        editOpenings.turn();
+        setDraft(EMPTY_DRAFT);
+        requestAnimationFrame(() => document.getElementById(ids.name)?.focus());
+      }}
+    >
+      {words.add}
+    </Button>
+  ) : null;
 
   let body: ReactNode;
   if (read === "loading")
@@ -881,6 +933,7 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
             saving={saving === "draft"}
             lost={lost}
             ids={ids}
+            onKeyDown={onKeyDown}
             underPhone={
               lost
                 ? null
@@ -917,8 +970,7 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
               setShown({});
               void load(door);
             }}
-            onCancel={() => ask(() => {}, editLeave)}
-            onSave={() => void saveEdit()}
+            onKeyDown={onKeyDown}
           />
         ) : null}
         {problem && !(lost && !draft) ? (

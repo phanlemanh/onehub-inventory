@@ -126,6 +126,7 @@ import {
   type ContactsDoor,
 } from "./contacts-door";
 import { OWNER_COPY } from "./owner-copy";
+import { LENT_PLACE, saveKey } from "./owner-keys";
 import { usePersonSlots, useTellDrawn, type PersonSlots, type SlotPerson } from "./person-slots";
 
 /** The screen's words from the label table, given by the page (the module does not read company-config). */
@@ -436,7 +437,9 @@ function ContactFields({
           </TouchTarget>
         </div>
       ) : null}
-      {underPhones}
+      <div data-slot={LENT_PLACE} className="contents">
+        {underPhones}
+      </div>
       <RecordField
         label={w.email}
         mode={mode}
@@ -618,6 +621,7 @@ function useContactSave(
   return { problems, taken, failed, conflict, setConflict, busy, save, begin, sent };
 }
 
+/** The foot of an edit has «Thôi» and «Lưu»; that of a new contact, without `onCancel`, one button as a new unit has. */
 function SaveFoot({
   failed,
   busy,
@@ -628,7 +632,7 @@ function SaveFoot({
   failed: string | null;
   busy: boolean;
   saveLabel: string;
-  onCancel: () => void;
+  onCancel?: () => void;
   onSave: () => void;
 }) {
   return (
@@ -657,12 +661,20 @@ function SaveFoot({
           </p>
         ) : null}
         <div className="flex items-center gap-2 md:justify-end">
-          <Button type="button" variant="outline" data-slot="record-edit-cancel" onClick={onCancel}>
-            {FRAME_COPY.confirm.cancel}
-          </Button>
-          <div className="max-md:flex-1">
+          {onCancel ? (
             <Button
               type="button"
+              variant="outline"
+              data-slot="record-edit-cancel"
+              onClick={onCancel}
+            >
+              {FRAME_COPY.confirm.cancel}
+            </Button>
+          ) : null}
+          <div className={onCancel ? "max-md:flex-1" : "flex-1"}>
+            <Button
+              type="button"
+              size={onCancel ? "default" : "lg"}
               data-slot="record-edit-save"
               disabled={busy}
               className="w-full"
@@ -709,17 +721,15 @@ function ContactDraftBody({
   w,
   door,
   onAdded,
-  close,
 }: {
   w: ContactsWords;
   door: ContactsDoor;
   onAdded: (row: ContactRow, still: boolean) => void;
-  close: () => void;
 }) {
   // A new contact is in the charge of the one who adds it; a team lead hands it over afterwards, in its edit.
   const [draft, setDraft] = useState<ContactDraft>(emptyDraft);
   const s = useContactSave((input) => door.add(input), onAdded);
-  const leave = {
+  useRecordLeave({
     dirty: !sameDraft(draft, emptyDraft()),
     question: w.discardDraftQuestion,
     why: FRAME_COPY.discard.why,
@@ -731,11 +741,15 @@ function ContactDraftBody({
       s.begin();
       setDraft(emptyDraft());
     },
-  };
-  useRecordLeave(leave);
-  const { ask, dialog } = useRecordAsk();
+  });
+  const save = () => void s.save(draft);
   return (
-    <div data-slot="contact-record" data-record-mode="draft" className="flex flex-col gap-4">
+    <div
+      data-slot="contact-record"
+      data-record-mode="draft"
+      className="flex flex-col gap-4"
+      onKeyDown={(event) => saveKey(event, s.busy ? null : save)}
+    >
       <ContactFields
         w={w}
         mode="draft"
@@ -745,14 +759,7 @@ function ContactDraftBody({
         taken={s.taken}
         saving={s.busy}
       />
-      <SaveFoot
-        failed={s.failed}
-        busy={s.busy}
-        saveLabel={w.save}
-        onCancel={() => ask(close, leave)}
-        onSave={() => void s.save(draft)}
-      />
-      {dialog}
+      <SaveFoot failed={s.failed} busy={s.busy} saveLabel={w.save} onSave={save} />
     </div>
   );
 }
@@ -937,7 +944,12 @@ function ContactRecordBody({
   );
   if (editing)
     return (
-      <div data-slot="contact-record" data-record-mode="edit" className="flex flex-col gap-4">
+      <div
+        data-slot="contact-record"
+        data-record-mode="edit"
+        className="flex flex-col gap-4"
+        onKeyDown={(event) => saveKey(event, s.busy ? null : () => void s.save(draft))}
+      >
         {s.conflict ? (
           <div
             data-slot="contact-conflict"
@@ -1037,7 +1049,7 @@ function ContactRecordBody({
                     key={p}
                     href={`tel:${p}`}
                     data-slot="contact-phone"
-                    className="tabular-nums underline-offset-4 hover:underline"
+                    className="text-primary tabular-nums underline underline-offset-4"
                   >
                     {showPhone(p)}
                   </a>
@@ -1836,7 +1848,6 @@ export function ContactsGrid({
         <ContactDraftBody
           w={w}
           door={door}
-          close={() => window.history.back()}
           onAdded={(row, still) => {
             refresh();
             notifyResult({ message: C.added(row.fullName) });

@@ -1,0 +1,180 @@
+{
+  "fewer": [
+    {
+      "file": "tests/mot-khoi-mot-kieu/owner.test.tsx",
+      "cases": 31,
+      "expects": 108,
+      "why": "bảng, dòng «the two jobs side by side»: mỗi lúc một việc",
+      "now_in": [
+        [
+          "tests/mot-cho-luu/owner.test.tsx",
+          "one job at a time > a new owner is typed, «Sửa» of another: asks; «Ở lại» keeps the words, «Bỏ thay đổi» leaves only the edit"
+        ],
+        [
+          "tests/mot-cho-luu/owner.test.tsx",
+          "one job at a time > a new owner with nothing typed gives way to «Sửa» at once"
+        ],
+        [
+          "tests/mot-cho-luu/owner.test.tsx",
+          "one job at a time > numbers that come after «Ghi chủ nhà» was pressed open nothing: words and focus stay"
+        ]
+      ]
+    }
+  ],
+  "changed": [
+    {
+      "file": "src/modules/contacts/ui/owner-part.test.tsx",
+      "case": "owner part · sửa chủ nhà (row 18b) > every button of the owner edit, the conflict row's too, sits in a row with the touch box",
+      "was": "nút «Lưu» nằm trong hàng có vùng chạm của ô sửa",
+      "is": "nút «Thêm số» nằm trong hàng ấy; «Lưu» đã lên đầu phần",
+      "row": "AC-1: «Thôi» và «Lưu» của việc sửa lên đầu phần Chủ nhà"
+    },
+    {
+      "file": "tests/mot-khoi-mot-kieu/owner.test.tsx",
+      "case": "owner · the two jobs side by side > «Ghi chủ nhà» during an edit asks nothing: both boxes stay; «Thôi» of one never drops the other",
+      "was": "ghi mới và sửa cùng mở, bỏ việc này không mất chữ việc kia",
+      "is": "đang sửa thì không có «Ghi chủ nhà», nên không có ô thứ hai",
+      "row": "bảng, dòng «the two jobs side by side»: mỗi lúc một việc"
+    },
+    {
+      "file": "tests/mot-khoi-mot-kieu/owner.test.tsx",
+      "case": "owner · the two jobs side by side > «Thôi» of the edit, the other way round, keeps the owner being added with every word",
+      "was": "ghi mới và sửa cùng mở, bỏ việc này không mất chữ việc kia",
+      "is": "đang sửa thì không có «Ghi chủ nhà», nên không có ô thứ hai",
+      "row": "bảng, dòng «the two jobs side by side»: mỗi lúc một việc"
+    },
+    {
+      "file": "tests/mot-khoi-mot-kieu/owner.test.tsx",
+      "case": "owner · the two jobs side by side > a save drops the question: the part closes its box and × goes at once",
+      "was": "ca này đứng trong nhóm «the two jobs side by side»",
+      "is": "ca giữ nguyên lời, đứng trong nhóm «one job at a time (row NQ-F)»",
+      "row": "bảng, dòng «the two jobs side by side»: mỗi lúc một việc"
+    },
+    {
+      "file": "tests/mot-khoi-mot-kieu/owner.test.tsx",
+      "case": "owner · an answer that comes late touches only the box that sent it > an owner added, answered «${how}» after a new one was begun, leaves the new one alone",
+      "was": "đang mở ô sửa thì mở luôn được ô ghi mới",
+      "is": "bấm «Thôi» của ô sửa rồi mới mở ô ghi mới",
+      "row": "bảng, dòng «the two jobs side by side»: mỗi lúc một việc"
+    },
+    {
+      "file": "tests/mot-khoi-mot-kieu/owner.test.tsx",
+      "case": "owner · an answer that comes late touches only the box that sent it > numbers that come after «Ghi chủ nhà» was typed in open the edit beside it",
+      "was": "số về muộn thì ô sửa mở cạnh ô đang gõ",
+      "is": "số về muộn thì không mở gì, chữ và con trỏ giữ nguyên",
+      "row": "bảng, dòng «the two jobs side by side»: mỗi lúc một việc"
+    },
+    {
+      "file": "tests/mot-khoi-mot-kieu/owner.test.tsx",
+      "case": "(shared by the cases)",
+      "was": "Esc trong ô chủ nhà đóng hồ sơ; «Thôi» của việc sửa tìm trong ô sửa",
+      "is": "Esc chỉ đóng ô chủ nhà, tiêu điểm về nút đã mở nó; hai nút tìm ở đầu phần",
+      "row": "bảng, dòng «Esc trong ô chủ nhà hỏi rồi đóng hồ sơ căn»"
+    },
+    {
+      "file": "tests/mot-khoi-mot-kieu/renumbered.test.tsx",
+      "case": "the answer of a save was lost and the number is another one > the owner of a unit: ${landed ? \"the name of the old number goes at once\" : \"nothing was saved, so the name stays\"}",
+      "was": "tìm «Thôi», «Lưu» của việc sửa trong ô sửa",
+      "is": "tìm hai nút ấy ở đầu phần Chủ nhà",
+      "row": "AC-1: «Thôi» và «Lưu» của việc sửa lên đầu phần Chủ nhà"
+    },
+    {
+      "file": "tests/e2e/mot-khoi-mot-kieu.spec.ts",
+      "case": "typed words are asked about before they are dropped (NQ-B)",
+      "was": "tìm «Thôi», «Lưu» của việc sửa trong ô sửa",
+      "is": "tìm hai nút ấy ở đầu phần Chủ nhà",
+      "row": "AC-1: «Thôi» và «Lưu» của việc sửa lên đầu phần Chủ nhà"
+    },
+    {
+      "file": "tests/e2e/mot-khoi-mot-kieu.spec.ts",
+      "case": "control: the counters count one saved price, one saved owner and one request",
+      "was": "tìm «Thôi», «Lưu» của việc sửa trong ô sửa",
+      "is": "tìm hai nút ấy ở đầu phần Chủ nhà",
+      "row": "AC-1: «Thôi» và «Lưu» của việc sửa lên đầu phần Chủ nhà"
+    },
+    {
+      "file": "tests/e2e/mot-khoi-mot-kieu.spec.ts",
+      "case": "a double press on the question presses nothing under it (NQ-B)",
+      "was": "tìm «Thôi», «Lưu» của việc sửa trong ô sửa",
+      "is": "tìm hai nút ấy ở đầu phần Chủ nhà",
+      "row": "AC-1: «Thôi» và «Lưu» của việc sửa lên đầu phần Chủ nhà"
+    },
+    {
+      "file": "tests/e2e/mot-khoi-mot-kieu.spec.ts",
+      "case": "(shared by the cases)",
+      "was": "Esc khi đang sửa chủ nhà: hỏi rồi đóng hồ sơ căn",
+      "is": "hỏi rồi chỉ đóng ô chủ nhà, hồ sơ còn mở",
+      "row": "bảng, dòng «Esc trong ô chủ nhà hỏi rồi đóng hồ sơ căn»"
+    },
+    {
+      "file": "tests/e2e/lien-he.spec.ts",
+      "case": "lien-he",
+      "was": "đáy bản nháp có «Thôi» và «Lưu liên hệ»",
+      "is": "đáy bản nháp chỉ có «Lưu liên hệ»",
+      "row": "bảng, dòng «lien-he-tren-luoi, bảng trạng thái»: bản nháp có một nút"
+    },
+    {
+      "file": "tests/e2e/lien-he.spec.ts",
+      "case": "bốn khổ, bảng trạng thái — hồ sơ: draft, sửa, conflict, offline",
+      "was": "đáy bản nháp có «Thôi» và «Lưu liên hệ»",
+      "is": "đáy bản nháp chỉ có «Lưu liên hệ»",
+      "row": "bảng, dòng «lien-he-tren-luoi, bảng trạng thái»: bản nháp có một nút"
+    },
+    {
+      "file": "tests/e2e/sua-go-xoa-du-lieu.spec.ts",
+      "case": "sua-go-xoa-du-lieu (sàn mẫu)",
+      "was": "tìm «Thôi», «Lưu» của việc sửa trong ô sửa",
+      "is": "tìm hai nút ấy ở đầu phần Chủ nhà",
+      "row": "AC-1: «Thôi» và «Lưu» của việc sửa lên đầu phần Chủ nhà"
+    },
+    {
+      "file": "tests/e2e/sua-go-xoa-du-lieu.spec.ts",
+      "case": "sửa chủ nhà: «Sửa» between «Hiện số» and «Gỡ khỏi căn»; Thôi sends nothing; Lưu is one PATCH and the part shows the new name",
+      "was": "tìm «Thôi», «Lưu» của việc sửa trong ô sửa",
+      "is": "tìm hai nút ấy ở đầu phần Chủ nhà",
+      "row": "AC-1: «Thôi» và «Lưu» của việc sửa lên đầu phần Chủ nhà"
+    },
+    {
+      "file": "tests/e2e/sua-go-xoa-du-lieu.spec.ts",
+      "case": "bốn khổ: the erase dialog, its date error, the remove-unit question, the owner edit and the erased owner, light and dark",
+      "was": "tìm «Thôi», «Lưu» của việc sửa trong ô sửa",
+      "is": "tìm hai nút ấy ở đầu phần Chủ nhà",
+      "row": "AC-1: «Thôi» và «Lưu» của việc sửa lên đầu phần Chủ nhà"
+    },
+    {
+      "file": "tests/e2e/sua-go-xoa-du-lieu.spec.ts",
+      "case": "ảnh cổng: the frames of row 18b, saved when SHOTS_DIR is set",
+      "was": "tìm «Thôi», «Lưu» của việc sửa trong ô sửa",
+      "is": "tìm hai nút ấy ở đầu phần Chủ nhà",
+      "row": "AC-1: «Thôi» và «Lưu» của việc sửa lên đầu phần Chủ nhà"
+    },
+    {
+      "file": "tests/e2e/sua-go-xoa-du-lieu.spec.ts",
+      "case": "(shared by the cases)",
+      "was": "tìm «Thôi», «Lưu» của việc sửa trong ô sửa",
+      "is": "tìm hai nút ấy ở đầu phần Chủ nhà",
+      "row": "AC-1: «Thôi» và «Lưu» của việc sửa lên đầu phần Chủ nhà"
+    },
+    {
+      "file": "tests/e2e-db/sua-go-xoa-du-lieu.spec.ts",
+      "case": "sua-go-xoa-du-lieu (Postgres của dãy)",
+      "was": "tìm «Thôi», «Lưu» của việc sửa trong ô sửa",
+      "is": "tìm hai nút ấy ở đầu phần Chủ nhà",
+      "row": "AC-1: «Thôi» và «Lưu» của việc sửa lên đầu phần Chủ nhà"
+    },
+    {
+      "file": "tests/e2e-db/sua-go-xoa-du-lieu.spec.ts",
+      "case": "sửa chủ nhà: P edits L from X's record with one PATCH carrying the version; the grid shows the new name; two sessions meet the conflict; Q and K may not",
+      "was": "tìm «Thôi», «Lưu» của việc sửa trong ô sửa",
+      "is": "tìm hai nút ấy ở đầu phần Chủ nhà",
+      "row": "AC-1: «Thôi» và «Lưu» của việc sửa lên đầu phần Chủ nhà"
+    },
+    {
+      "file": "tests/e2e-db/sua-go-xoa-du-lieu.spec.ts",
+      "case": "(shared by the cases)",
+      "was": "tìm «Thôi», «Lưu» của việc sửa trong ô sửa",
+      "is": "tìm hai nút ấy ở đầu phần Chủ nhà",
+      "row": "AC-1: «Thôi» và «Lưu» của việc sửa lên đầu phần Chủ nhà"
+    }
+  ]
+}
