@@ -1,8 +1,8 @@
 {
- "commit": "f06082e15ca2a5f50819f70faf30368be7c554de",
- "may": "MacBook",
- "dinh_mb": 11166,
- "tien_trinh": 3293,
+ "commit": "271dc09cc3332ab5dc42a3eb8a3ba30222fd3888",
+ "may": "M6-01",
+ "dinh_mb": 12388,
+ "tien_trinh": 3067,
  "bai": [
   "1440 tests/e2e-db/giao-san.ts › E11 · chỉ bằng bàn phím: đổi chỗ rồi giao",
   "1440 tests/e2e-db/giao-san.ts › E5 · đổi người giữ, bàn giao, hoàn tác, khoá",
