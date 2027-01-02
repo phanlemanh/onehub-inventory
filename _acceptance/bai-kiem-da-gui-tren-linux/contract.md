@@ -5,7 +5,7 @@ slug: bai-kiem-da-gui-tren-linux
 owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ci]
-status: implemented
+status: machine-cleared
 approved_by: Phan Le Manh
 approved_at: 2027-01-02
 ---
@@ -76,3 +76,10 @@ Cả tệp ở bốn khổ trên Mac: `make e2e` của kho chạy trong lượt 
   dùng nhiều nhất 69 giây. Bài đọc lời đã đo thẳng trên CI: 210 giây, ngày chậm nhất ước 313 trên hạn 480.
   Sáng 2/1 CI của nhánh chính (`49c68b745`, khổ 1440) lần đầu chạm hạn cũ 240 giây ở bài này: số thật hôm ấy là hơn 240, chưa biết hơn bao nhiêu.
 - Hàng này không làm máy CI nhanh hơn. Chậm quá các hạn trên thì bài vẫn đỏ.
+- Ngoài-1 (máy định tuyến 2027-01-02, đề xuất S4 known-limits): Sau này nếu màn «Đã gửi», dữ liệu mẫu hay tên nhãn thay đổi, hồ sơ này có thể vẫn được coi là còn mới và không ai được nhắc đo lại. — `_acceptance/bai-kiem-da-gui-tren-linux/evals.yaml`
+- Ngoài-2 (máy định tuyến 2027-01-02, đề xuất S4 known-limits): Người đọc ghi chú của công cụ đo có thể tưởng mức giờ cho phép rộng hơn thực tế; kết quả đo không đổi. — `_acceptance/bai-kiem-da-gui-tren-linux/rang/thu.mjs`
+- Ngoài-3 (máy định tuyến 2027-01-02, đề xuất S4 known-limits): Nếu sau này ai chèn một dòng làm bài kiểm bỏ qua một phần, phép canh của hồ sơ vẫn báo là không có gì bị nới, và lỗi của màn «Đã gửi» có thể lọt. — `_acceptance/bai-kiem-da-gui-tren-linux/rang/doi.mjs`
+- Ngoài-4 (máy định tuyến 2027-01-02, đề xuất S4 known-limits): Phép đo của hồ sơ có thể báo đạt trong khi máy kiểm tự động vẫn báo đỏ vì cảnh báo khi dựng trang hoặc lỗi chung của lượt chạy. — `_acceptance/bai-kiem-da-gui-tren-linux/rang/thu.mjs`
+- Ngoài-5 (máy định tuyến 2027-01-02, đề xuất S4 known-limits): Sau này đổi màu chữ, màu nền hay khung của màn «Đã gửi», kết quả đo độ tương phản và lời cũ vẫn có thể được dùng lại mà không đo lại. — `_acceptance/bai-kiem-da-gui-tren-linux/evals.yaml`
+- Ngoài-6 (máy định tuyến 2027-01-02, đề xuất S4 known-limits): Khi một lượt đo hỏng hoặc bị ngắt giữa chừng, máy chấm có thể còn sót bản sao tạm và tiến trình chạy nền phải dọn tay. — `_acceptance/bai-kiem-da-gui-tren-linux/rang/thu.mjs`
+- Ngoài-7 (máy định tuyến 2027-01-02, đề xuất S4 known-limits): Phép canh nói rằng bài kiểm không bị nới thêm, nhưng nó chỉ nhận ra vài kiểu nới; một kiểu khác thêm sau này sẽ không bị phát hiện. — `_acceptance/bai-kiem-da-gui-tren-linux/rang/doi.mjs`

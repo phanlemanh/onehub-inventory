@@ -1,0 +1,3 @@
+E4: green, every state says its words: gui-can-zalo-bon-kho › 1440 › every state says its words and fits its screen; a sentence taken out is named by its state (69 s)
+E4: red as it should be, a sentence changed in the product: gui-can-zalo-bon-kho › 1440 › every state says its words and fits its screen; a sentence taken out is named by its state: «ST-sent-empty: Mở Bảng hàng» (7 s)
+E4: words: as it should be on the tree as it is and on the broken one; no run ended by its time
