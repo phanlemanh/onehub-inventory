@@ -5,7 +5,9 @@ slug: khoi-phuc-thu-khong-do-oan
 owner: Phan Le Manh
 risk_tier: T3
 surfaces: [cli, api, docs]
-status: draft
+status: approved
+approved_by: Manh Phan
+approved_at: 2027-01-02
 design_doc: docs/superpowers/specs/2027-01-02-khoi-phuc-thu-khong-do-oan-design.md
 ---
 
