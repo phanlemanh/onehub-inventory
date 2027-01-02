@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 16481726c139a0ab7ed4a5d80fe7a7e1e532e930
+verified_commit: f2fa64915add21de5a959afc03e64e31cdc2aba1
 human_signoff: Manh Phan 2027-01-01
 ---
 
@@ -154,3 +154,9 @@ none — every multi-run eval is uniform
 ## Iterations
 
 Round 1: E1 tới E6 và ba lệnh suite đều xanh; không eval nào trượt. Verdict PENDING-JUDGMENT, chờ người quyết ở Cổng 2.
+
+### Re-pin lần 1 — 2027-01-02, do Nhánh vừa ghép bản chính cùng hai hàng vào trước (PR 491 và hàng giữ chữ khi hồ sơ dựng lại); đo lại trước khi gộp
+run_id: repin-20270101T231316Z-79275
+sha: f2fa64915add21de5a959afc03e64e31cdc2aba1 · suites: 3 lệnh exit 0 · evals: 5/5 eval máy đạt kỳ vọng · ngoài làn máy: E5 · diff chạm vật đo ngoài làn máy: E5 — chưa chứng lại, đi vòng S4 delta · AC không có chốt máy: AC-4 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · chạy lại theo phần đổi: E1 (vùng bị chạm: src/modules/listings/ui/record-parts/quick-edit.tsx), E2 (vùng bị chạm: src/modules/listings/ui/record-parts/quick-edit.tsx), E3 (vùng bị chạm: src/modules/listings/ui/record-parts/quick-edit.tsx), E4 (vùng bị chạm: src/modules/listings/ui/record-parts/quick-edit.tsx), E6 (lệnh mang biến shell — không biết lệnh đọc tệp nào)
+
+E5 sau khi ghép bản chính, ngoài làn máy: chụp lại tám ảnh ở đúng `f2fa64915`, vào thư mục riêng ngoài kho, rồi so từng điểm ảnh với tám ảnh đã ký. Người dùng chỉ thấy khác một chỗ: ô «Ngày bán» tự điền ngày hôm nay, 01/01/2027 thành 02/01/2027. Ngoài ô ấy chỉ còn vài điểm ở mép chữ. Hộp, hai nút, viền tiêu điểm và chỗ đứng không đổi, nên tám ảnh đã ký giữ nguyên. Lượt so do dãy P làm, không có tác tử chấm riêng, theo lời giám sát (d-20270102T011315Z-24 trong sổ).
