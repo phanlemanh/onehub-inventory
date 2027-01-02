@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [api]
 screens: []
-status: verified
+status: signed-off
 approved_by: Phan Le Manh
 approved_at: 2027-01-02
 ---
@@ -105,3 +105,16 @@ Không áp: hàng này chỉ đổi thứ máy chủ gửi cho Claude khi hỏi 
 - Đo rộng thêm 2027-01-01, không đưa vào phép chấm: 145.569 chuỗi trong kho đem làm tên cột thì 3 chuỗi đổi, cả ba là email mẫu có dấu cách quanh @.
 - Hồ sơ đã ký khai `send-rule.ts` trong `paths`: `nap-tep-che-so-ngan`, `nap-tep-ai-siet-bai-canh`. Chạy `cu-khi-ghep.py` trước khi gộp.
 - Lời phạm vi của chủ kho: 2027-01-01 22:05:12, phiên giám sát, «Đồng ý cả năm dòng theo khuyến nghị»; dòng 4 là hàng này.
+- Known limits — chọn ở Cổng Bằng chứng 2027-01-02:
+  - Trong-1: Số tài khoản sáu chữ số có gạch kiểu Nhật hay ký tự vô hình sau từ chỉ tài khoản, mà số trông như tháng và năm, vẫn gửi cho Claude: «STKー45-2034»; có từ trước hàng này (AC-1).
+  - Trong-2: Email có dấu chấm là ･, ㆍ, ⋅ hoặc ∙ vẫn gửi cho Claude: «mau@example･com»; có từ trước hàng này (AC-1).
+  - Trong-3: Giá và ngày đứng sau gạch kiểu Nhật hay ký tự vô hình, sau «TK» hay «Tài khoản», bị che nhầm: «TKー125.000đồng», «TKー2026-10-09»; lỗi mới của hàng này, tên cột gõ thường không đổi (AC-2).
+  - Ngoài-1: phần đọc tệp đổi sau này mà kết quả kiểm cũ vẫn được coi là còn đúng.
+  - Ngoài-2: email có ngoặc quanh tên hoặc tên miền, kèm dấu cách quanh @, như «Email (mau) @ example.com», vẫn gửi cho Claude; có từ trước hàng này.
+  - Ngoài-3: bài kiểm chỉ thử bốn trên chín đuôi email quen dùng; hỏng ở năm đuôi kia thì không bài nào báo. Hôm nay cả chín đuôi đều được che.
+  - Ngoài-4: mười hai chữ dùng làm dấu không có bài kiểm; hôm nay cả mười hai đều được che.
+  - Ngoài-5: khai báo của hai phép kiểm từng thiếu hai tệp; nếu còn thiếu thì kết quả cũ có thể bị dùng lại.
+  - Ngoài-7: như Ngoài-5: kết quả kiểm cũ có thể bị dùng lại khi cách đọc chữ số đổi.
+  - Ngoài-8: chữ O, I của Armenia, iota Hy Lạp và palochka Nga chưa có bài kiểm canh.
+  - Ngoài-9: con số tên đã khai ở phép trộn từng rộng hơn số bài thật sự đòi.
+  - Trong-1 tới Trong-3 và Ngoài-2 là việc của «Che số, phần hai».

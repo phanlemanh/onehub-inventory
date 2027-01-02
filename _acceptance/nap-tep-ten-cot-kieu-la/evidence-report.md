@@ -1,14 +1,14 @@
 ---
 schema_version: 2
 feature_slug: nap-tep-ten-cot-kieu-la
-verdict: PENDING-JUDGMENT
+verdict: PASS
 failed_evals: []
 reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: 6a66a2f31eb59e63fd5771bf332bdc0526fbb4b7
-human_signoff:
+human_signoff: Phan Le Manh 2027-01-02
 ---
 
 # Evidence Report: nap-tep-ten-cot-kieu-la
@@ -99,6 +99,15 @@ còn 3 mục trong hợp đồng chưa định đoạt — người quyết ở 
   verified_at: 2027-01-02T12:05:50Z
 
 ## Known limits
+
+Chủ kho nhận ở Cổng Bằng chứng ngày 2/1/2027:
+
+- Số tài khoản sáu chữ số có gạch kiểu Nhật hay ký tự vô hình sau từ chỉ tài khoản, mà số trông như tháng và năm, vẫn gửi cho Claude: «STKー45-2034»; có từ trước hàng này (AC-1).
+- Email có dấu chấm là ･, ㆍ, ⋅ hoặc ∙ vẫn gửi cho Claude: «mau@example･com»; có từ trước hàng này (AC-1).
+- Giá và ngày đứng sau gạch kiểu Nhật hay ký tự vô hình, sau «TK» hay «Tài khoản», bị che nhầm: «TKー125.000đồng», «TKー2026-10-09»; lỗi mới của hàng này, tên cột gõ thường không đổi (AC-2).
+- Ngoài-2: email có ngoặc quanh tên hoặc tên miền, kèm dấu cách quanh @, như «Email (mau) @ example.com», vẫn gửi cho Claude; có từ trước hàng này.
+
+Các mục ngoài hợp đồng còn lại: «Notes» của hợp đồng.
 
 ## Ngoài hợp đồng
 
