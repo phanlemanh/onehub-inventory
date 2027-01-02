@@ -4,7 +4,7 @@
 // (status-menu.tsx) instead of the strip of chips.
 import type { FieldKey } from "@/components/candidate/column-kind";
 import { STATUS_ORDER, type ColumnFilters } from "@/components/candidate/grid-view";
-import { filtersWithState, litStateOf } from "@/components/candidate/state-menu";
+import { litStateOf } from "@/components/candidate/state-menu";
 import type { ListingStandardStatus } from "@/generated/ontology";
 
 /** The status column the shortcut filters (row 2a). */
@@ -16,9 +16,3 @@ export type LitStatus = ListingStandardStatus | null | "several";
 /** What the shortcut lights for the grid's filters: no status filter, exactly one status, or several. */
 export const litStatus = (filters: ColumnFilters): LitStatus =>
   litStateOf(filters, STATUS_FIELD, STATUS_ORDER);
-
-/** The filters with the status filter set to one status, or dropped for null; every other filter kept as it is. */
-export const filtersWithStatus = (
-  filters: ColumnFilters,
-  status: ListingStandardStatus | null,
-): ColumnFilters => filtersWithState(filters, STATUS_FIELD, status);

@@ -39,8 +39,14 @@ function linkFollowed(event: MouseEvent): HTMLAnchorElement | null {
 }
 
 /**
+ * On a link that opens its place afresh though the address stays the same: an entry of the second column takes the open
+ * record along in its address, and the list with the record on it is drawn anew all the same (row NQ-E).
+ */
+const OPENS_AFRESH = "data-opens-afresh";
+
+/**
  * A press on a link waits for the answer: the link is pressed again once the person agreed, so it moves the page its own
- * way. One that opens what is open already leaves nothing, wherever on the page it goes.
+ * way. One that opens what is open already leaves nothing, wherever on the page it goes, unless it says it opens it afresh.
  */
 function askBeforeLinks(question: () => LeaveQuestion | null, placeOf: PlaceOf): () => void {
   let hasAgreed = false;
@@ -48,8 +54,9 @@ function askBeforeLinks(question: () => LeaveQuestion | null, placeOf: PlaceOf):
     const ask = hasAgreed ? null : question();
     const link = ask && linkFollowed(event);
     if (!ask || !link) return;
-    if (link.origin === window.location.origin && placeOf(link) === placeOf(window.location))
-      return;
+    const isHere =
+      link.origin === window.location.origin && placeOf(link) === placeOf(window.location);
+    if (isHere && !link.hasAttribute(OPENS_AFRESH)) return;
     const follow = () => {
       hasAgreed = true;
       // The browser follows the link of a menu too, which is gone with its menu by now.

@@ -19,9 +19,10 @@
 #   CO_PHIEN_KHO, CO_PHIEN_NUA   one part of the signed-in step (row 1w, _acceptance/bo-thu-dang-nhap-duoi-tran): the
 #                  projects of one screen size (360, 414, 1024 or 1440 — `<size>`, `co-phien-<size>`, `vai-<size>`) on
 #                  one half of the test files (1/2 or 2/2: the files of tests/e2e-db, sorted, odd or even places). The
-#                  report is then co-phien-<size>-<half>.json. At 1440, the longest size, CI takes quarters instead: 1/4 …
-#                  4/4, dealt out in turn, reports co-phien-1440-1.json … -4.json. The halves of 1440 still work, and
-#                  write the first two of those names: never both in one folder. Playwright's own sharding is not used: it splits the test
+#                  report is then co-phien-<size>-<half>.json. At 1440, the longest size, CI takes fifths instead: 1/5 …
+#                  5/5, dealt out by the time each file takes (e2e-db-phut.tsv), reports co-phien-1440-1.json … -5.json. The
+#                  halves and quarters of 1440 still work, and write the same names: never two kinds in one folder.
+#                  Playwright's own sharding is not used: it splits the test
 #                  list with the sign-in setup tests in it, and one half ran without them. A file filter keeps the setup
 #                  tests a half needs. Both or neither; without them the step runs every project, as before.
 #                  The files whose photos come from the stand-in for Zalo (runWithPictures) leave every test out in those
@@ -46,25 +47,57 @@ cd "$root" || exit 2
 
 KHO_CO=(360 414 1024 1440)
 
-# The selection of one part of the signed-in step: its half (at 1440 also: its quarter) of the test files, then its three
+tep_co_phien() { ls tests/e2e-db/*.spec.ts | LC_ALL=C sort; }
+
+# The files of the named parts of 1440, out of four or five (stdin: every file), sorted by name. The heaviest file first, each next one to
+# the part with the least time so far, by the seconds in PHUT. Every file gets a part whatever the table says: one
+# without a usable time counts as 180 seconds, which is more than most take, and without the table they all do.
+PHUT=db/scripts/e2e-db-phut.tsv
+chia_theo_phut() { # <how many parts> <the parts to print, e.g. "3" or "1 3">
+  awk -v bang="$PHUT" -v mac_dinh=180 '
+    BEGIN {
+      while ((getline dong < bang) > 0) {
+        sub(/\r$/, "", dong)
+        split(dong, cot, "\t")
+        if (cot[2] ~ /^[0-9]+$/) giay[cot[1]] = cot[2]
+      }
+    }
+    { f = $0; w = (f in giay) ? giay[f] : mac_dinh; print w "\t" f }' |
+    LC_ALL=C sort -t "$(printf '\t')" -k1,1nr -k2,2 |
+    awk -F '\t' -v so="$1" -v cac=" $2 " '
+      {
+        nhe = 1
+        for (p = 2; p <= so; p++) if (tong[p] + 0 < tong[nhe] + 0) nhe = p
+        tong[nhe] += $1
+        if (index(cac, " " nhe " ")) print $2
+      }' | LC_ALL=C sort
+}
+
+# The selection of one part of the signed-in step: its half (at 1440 also: its quarter or fifth) of the test files, then its three
 # projects. The one
 # source of a part's selection; the grading of row 1w reads it through --lua-chon.
 lua_chon() {
-  local kho="$1" nua="$2" i=0 f
+  local kho="$1" nua="$2" i=0 f cac so=4
   case " ${KHO_CO[*]} " in *" $kho "*) ;; *)
     echo "ci-db: khổ lạ: $kho (có: ${KHO_CO[*]})" >&2
     return 2
     ;;
   esac
-  case "$kho:$nua" in *:1/2 | *:2/2 | 1440:[1-4]/4) ;; *)
-    echo "ci-db: nửa lạ: $nua (có: 1/2 2/2, riêng khổ 1440 thêm 1/4 2/4 3/4 4/4)" >&2
+  case "$kho:$nua" in *:1/2 | *:2/2 | 1440:[1-4]/4 | 1440:[1-5]/5) ;; *)
+    echo "ci-db: nửa lạ: $nua (có: 1/2 2/2, riêng khổ 1440 thêm 1/4 … 4/4 và 1/5 … 5/5)" >&2
     return 2
     ;;
   esac
-  while IFS= read -r f; do
-    [ $((i % ${nua##*/} + 1)) = "${nua%%/*}" ] && echo "$f"
-    i=$((i + 1))
-  done < <(ls tests/e2e-db/*.spec.ts | LC_ALL=C sort)
+  if [ "$kho" = 1440 ]; then
+    # Half 1 is quarters 1 and 3, half 2 is quarters 2 and 4: records signed before the quarters ask for the halves.
+    case "$nua" in 1/2) cac="1 3" ;; 2/2) cac="2 4" ;; *) cac="${nua%%/*}" so="${nua##*/}" ;; esac
+    tep_co_phien | chia_theo_phut "$so" "$cac"
+  else
+    while IFS= read -r f; do
+      [ $((i % ${nua##*/} + 1)) = "${nua%%/*}" ] && echo "$f"
+      i=$((i + 1))
+    done < <(tep_co_phien)
+  fi
   echo "--project=$kho"
   echo "--project=co-phien-$kho"
   echo "--project=vai-$kho"
@@ -121,6 +154,12 @@ if [ -n "$KHO$NUA" ]; then
   fi
   chon_phan="$(lua_chon "$KHO" "$NUA")" || exit 2
   while IFS= read -r a; do LUA_CHON+=("$a"); done <<<"$chon_phan"
+  # Playwright without a file filter runs every file: a part that got none would run them all.
+  case "${LUA_CHON[0]}" in tests/e2e-db/*.spec.ts) ;; *)
+    echo "ci-db: phần $NUA của khổ $KHO không có tệp bài nào" >&2
+    exit 2
+    ;;
+  esac
 fi
 
 ALL=(chuan-bi cach-ly bai-db co-phien khong-phien dem)

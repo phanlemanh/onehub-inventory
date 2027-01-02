@@ -15,6 +15,7 @@ import {
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { Button } from "@/components/ui/button";
 
+import { useAwayFromPress, type PressPlace } from "./away-from-press";
 import { CornerClose } from "./corner-close";
 import { useOwnPress } from "./own-press";
 import {
@@ -124,6 +125,7 @@ export function FormDialog({
   closeLabel = FRAME_COPY.confirm.cancel,
   hideSubmit = false,
   sideBySide = false,
+  awayFrom,
   children,
 }: {
   /** How it keeps what is typed and how it takes an answer; every use in the product says it (`HowABoxAnswers`). */
@@ -192,6 +194,12 @@ export function FormDialog({
    * One above the other they reach across the screen, and the height of the window says which is under the finger (row ZL-3).
    */
   sideBySide?: boolean;
+  /**
+   * Where the press that opened it was, for a send that cannot be taken back and is ready as the dialog opens: the dialog moves up
+   * or down just enough for its submit button not to be there, however late the same place is pressed again
+   * (away-from-press.ts). Absent, as when a key opened it, the dialog stands in the middle.
+   */
+  awayFrom?: PressPlace | undefined;
   children: ReactNode;
 }) {
   const submitRef = useRef<HTMLButtonElement>(null);
@@ -221,6 +229,7 @@ export function FormDialog({
     if (el) setErrorRoom((kept) => Math.max(kept, el.offsetHeight));
   }, []);
   const lastField = useRef<HTMLElement | null>(null);
+  const clear = useAwayFromPress(awayFrom, submitRef);
   const watchForm = useCallback((form: HTMLFormElement | null) => {
     formRef.current = form;
     opened.current = form ? formState(form) : null;
@@ -298,6 +307,9 @@ export function FormDialog({
       <DialogContent
         showCloseButton={false}
         data-slot={slot ?? "form-dialog"}
+        {...(awayFrom
+          ? { ref: clear.watch, className: "mt-(--clear-of-press)", style: clear.shift }
+          : {})}
         {...(focusCancel
           ? { initialFocus: cancelRef }
           : focusSubmit

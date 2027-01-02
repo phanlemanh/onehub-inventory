@@ -4585,10 +4585,20 @@
       "nhom": "bang-hang",
       "dot": "phat-sinh-1612",
       "vung": [
-        "src/components/candidate/record-panel.tsx",
-        "src/components/candidate/data-region.tsx",
-        "src/modules/listings/ui/inventory-grid.tsx"
-      ],
+          "src/app/(app)/inventory/page.tsx",
+          "src/components/candidate/bottom-sheet.tsx",
+          "src/components/candidate/data-region.tsx",
+          "src/components/candidate/leave-page.ts",
+          "src/components/candidate/record-panel.tsx",
+          "src/components/templates/app-shell/second-column.tsx",
+          "src/modules/listings/ui/inventory-grid.tsx",
+          "src/modules/listings/ui/record-parts/call-footer.tsx",
+          "src/modules/listings/ui/record-parts/call-result.tsx",
+          "src/modules/listings/ui/record-parts/quick-edit.tsx",
+          "src/modules/listings/ui/status-menu.tsx",
+          "src/modules/listings/ui/status-strip.tsx",
+          "src/modules/listings/ui/use-geo-place.ts"
+        ],
       "ghi_chu": "Chưa gắn mốc: chủ kho xếp khi cắt mốc kế. Sau NQ-B vì cùng sửa khung hồ sơ"
     },
     {

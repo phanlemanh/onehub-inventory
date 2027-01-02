@@ -1,0 +1,5 @@
+{
+  "feature_plain": "Chọn «Đã bán» rồi lỡ chạm lại đúng chỗ ấy thì căn không bị bán nhầm, dù chạm lại nhanh hay chậm.",
+  "scope_plain": "Ai chủ ý chuyển tay sang nút «Đổi trạng thái» rồi bấm thì căn vẫn bán. Hàng này chỉ dời hộp hỏi ra khỏi chỗ vừa chạm.",
+  "analyst_plain": "Phép kiểm khuôn bố cục cũng xanh trên bản cũ, nên không phải bằng chứng cho phần mới. Bằng chứng chính là các ca chạm trên trình duyệt ở điện thoại và máy tính, cùng tám ảnh chụp hộp hỏi. Mục còn mở nằm ở bài đo lưới máy tính: dòng nào không mở được danh sách thì bài bỏ qua mà không báo. Máy đã đếm riêng trên đúng bản đã chấm: 10 trên 10 dòng ở màn 1024, 9 trên 9 ở màn 1440, 6 trên 6 ở cửa sổ thấp; không dòng nào bị bỏ qua."
+}
