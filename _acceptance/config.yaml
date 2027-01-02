@@ -321,6 +321,30 @@ feature_loop:
   repin_ci_blank_env: [ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL]   # suites run with the variables this machine has and CI does not set empty, as on CI; no test reads them today (owner, 2026-11-30: «Mở và dọn»)
   suite_long_running:
     - "executors.script.e2e 90"   # the shared browser suite runs as a long command for up to 90 minutes instead of being cut at the 30-minute wait; 17 of 79 runs gave no verdict 09–15/12 (owner, 2026-12-16: «Có, khai ngay»); 60 until 2026-12-29, when a run of 3,429 cases took 48 of them (owner, 2026-12-29: «Đồng ý, làm theo tất cả khuyến nghị đã điền sẵn», to the line «Hạn bộ kiểm trình duyệt trong lượt chấm, từ 60 lên 90 phút: đồng ý»)
+  # What the shared browser suite reads (owner, 2027-01-02: «Bật tối nay»). A later round keeps the suite's green result
+  # only when nothing here changed since the round that ran it, so a missing path would hide a red: list a new top-level
+  # folder here too. The last two are read through tools/coverage_matrix/nut_ngoai_le.py (tests/e2e/nut-cho-so.ts).
+  # `make check` and the build are left out on purpose: they read the records, and the build takes under a minute.
+  suite_paths:
+    - "executors.script.e2e *"
+    - "executors.script.e2e src/**"
+    - "executors.script.e2e tests/**"
+    - "executors.script.e2e db/**"
+    - "executors.script.e2e design/**"
+    - "executors.script.e2e ontology/**"
+    - "executors.script.e2e public/**"
+    - "executors.script.e2e tools/**"
+    - "executors.script.e2e mk/**"
+    - "executors.script.e2e architecture/**"
+    - "executors.script.e2e services/**"
+    - "executors.script.e2e ops/**"
+    - "executors.script.e2e .github/**"
+    - "executors.script.e2e .claude/**"
+    - "executors.script.e2e governance/**"
+    - "executors.script.e2e evals/**"
+    - "executors.script.e2e .devcontainer/**"
+    - "executors.script.e2e docs/plan/lo-trinh.json"
+    - "executors.script.e2e _acceptance/*/contract.md"
 dev_server:
   start: "npm run dev"
   url: "http://127.0.0.1:3470"
