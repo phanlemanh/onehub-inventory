@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
 screens: []
-status: verified
+status: signed-off
 design_doc: _acceptance/giu-phim-chi-tinh-mot-lan/design.md
 approved_by: Manh Phan
 approved_at: 2027-01-02
@@ -60,3 +60,10 @@ Không đổi quyền hay đường vào của vai nào.
 
 - Sáu lần bấm ở hồ sơ Liên hệ đã thử trong môi trường giả lập ngày 2/1/2027: không nút nào khác bị bấm theo, vì tiêu điểm không sang nút khác.
   AC-4 giữ điều ấy bằng ca kiểm, không đổi mã ở đó.
+- Known limits — chọn ở Cổng Bằng chứng 2027-01-02:
+  - Ngoài-1: Giữ phím Enter khi bỏ lời chào đang soạn dưới một chủ nhà thì ô lời chào tự mở lại.
+  - Ngoài-2: Phép giữ bài cũ của hàng không chạy một phần bài đã ký của Liên hệ.
+  - Ngoài-3: Cùng một lỗi với Ngoài-1, do người soát thứ hai nêu.
+  - Ngoài-4: Giữ phím Enter trong danh sách chọn vai khi ghi chủ nhà chưa có bài kiểm riêng.
+  - Ngoài-5: Phép giữ bài cũ của hàng không chạy bài trình duyệt của hàng lưu chủ nhà.
+  - Ngoài-6: Phép «không hỏi số» trên trình duyệt chưa có ca chứng minh nó còn tác dụng.

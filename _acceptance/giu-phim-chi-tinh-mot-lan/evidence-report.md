@@ -8,7 +8,7 @@ verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: 5905e792006af8a456167f22471b00228a7f63a1
-human_signoff:
+human_signoff: Manh Phan 2027-01-02
 ---
 
 # Evidence Report: giu-phim-chi-tinh-mot-lan
