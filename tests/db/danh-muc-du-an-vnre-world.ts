@@ -17,6 +17,7 @@ import { createImportsHandlers } from "@/modules/imports/imports-http";
 import { createListingsHandlers } from "@/modules/listings/listings-http";
 
 import { world, type Person, type World as TwoCompanies } from "./bang-quyen-world";
+import { keepingAll } from "./cot-cho-cua";
 
 /** The two companies of the permission world, and a third; Y is a ListAgent and the CompanyAdmin of B and of C. */
 export interface World extends TwoCompanies {
@@ -262,7 +263,7 @@ export function doors(w: World, who: Person, company: string) {
       body: unknown,
       id = "",
     ): Promise<Answer> => {
-      const h = createImportsHandlers(deps);
+      const h = keepingAll(createImportsHandlers(deps));
       const path = { preview: "/preview", open: "", batch: `/${id}/batches`, undo: `/${id}/undo` };
       const r = req(`/api/v1/imports${path[step]}`, "POST", body, await session());
       return answer(await (step === "batch" || step === "undo" ? h[step](r, id) : h[step](r)));

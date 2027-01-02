@@ -114,6 +114,9 @@ Luật của khe:
   khai ở đây; cách chạm và hộp sửa do hàng 3d quyết ở Cổng Phạm vi của nó.
 - Chủ nhà (hàng 13 `so-chu-nha`): ghi và mở số chủ nhà trong phần 9; «Gỡ chủ nhà ghi nhầm» là việc xoá nên theo luật «…»
   (đứng cuối, chữ đỏ, qua hộp xác nhận).
+- Lưu chủ nhà (hàng NQ-F `mot-cho-luu-lien-he-va-chu-nha`, chủ kho «Duyệt cả hai» 2026-12-31): ghi mới và sửa chung một chỗ
+  lưu, «Thôi» và «Lưu» ở đầu phần 9; mỗi lúc một việc. Enter trong ô là «Lưu», Esc là «Thôi» và hồ sơ ở lại. Đáy hồ sơ vẫn của
+  hồ sơ căn.
 - Người Zalo của chủ nhà (hàng ZL-4 `so-co-zalo-va-ket-ban`): một khối ngay dưới dòng số trong phần 9, do trang mượn từ mô-đun
   Hộp thư. Chỉ hỏi Zalo khi người bấm «Tìm trên Zalo» trong «…» hay dưới ô số đang ghi; «Gửi lời mời» là nút phụ, không phải nút
   chính của ngăn. Chưa biết gì thì khối không chiếm chỗ.

@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "slug": "nap-tep-gia-kbp-giu-nghia-phi",
+  "ghi_luc": "2027-01-02T10:26:41Z",
+  "vong_cham": 1,
+  "luot": [
+    {
+      "vong": 1,
+      "verdict": "PASS",
+      "tang": []
+    }
+  ],
+  "lam_lai": [],
+  "theo_tang": {
+    "bai-kiem-ha-tang": 0,
+    "trang-thai-hanh-vi": 0,
+    "du-lieu-api": 0,
+    "nghiep-vu": 0,
+    "thanh-phan": 0,
+    "bo-cuc": 0,
+    "hop-dong-yeu-cau": 0,
+    "link": 0,
+    "chu-dinh-dang": 0,
+    "mau-token": 0,
+    "truy-cap": 0
+  },
+  "chua_phan": [],
+  "thuoc_vat": {
+    "vat": [
+      40,
+      2
+    ],
+    "thuoc": [
+      44,
+      8
+    ],
+    "nhat": 2
+  },
+  "gio_may": {
+    "gio_may": 9.03,
+    "gio_cho": 0,
+    "phan_tram_tuan": 8.85
+  }
+}

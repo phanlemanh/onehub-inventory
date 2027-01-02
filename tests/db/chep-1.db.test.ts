@@ -32,6 +32,7 @@ import { publicParts } from "@/modules/sharing/public-unit";
 import { unitCard } from "@/modules/sharing/unit-card";
 
 import { asPerson, dropWorld, world, type World } from "./bang-quyen-world";
+import { keepingAll } from "./cot-cho-cua";
 
 const worlds: World[] = [];
 afterEach(async () => {
@@ -97,7 +98,7 @@ async function company(suffix: string) {
     w,
     cookie,
     customer,
-    imports: createImportsHandlers({ door, withCompany }),
+    imports: keepingAll(createImportsHandlers({ door, withCompany })),
     adding: createAddListingHandlers({ door, withCompany } as never),
     listings: createListingsHandlers({ door, withCompany } as never),
   };

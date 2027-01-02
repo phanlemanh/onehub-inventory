@@ -10,6 +10,8 @@ import { markTable, type Choices, type LayerView } from "@/modules/imports";
 import { ImportWizard } from "@/modules/imports/ui";
 import { IMPORT_COPY as C, PASTE_ADD_COPY } from "@/modules/imports/ui/copy";
 
+import { keepOnTheWay } from "./cot-cho-man";
+
 const LAYER: LayerView = { labels: [], fields: [], aliases: [], templates: [] };
 const MISSING = "no reason shown for an asked cell";
 
@@ -81,6 +83,7 @@ async function open(rows: readonly (readonly string[])[], step: number) {
     });
   });
   await waitFor(() => expect(s.previews()).toHaveLength(1));
+  await keepOnTheWay();
   await goTo(step);
   return s;
 }
@@ -142,13 +145,14 @@ describe("the questions say why", () => {
 
   it("a price typed for the far cell goes as an answer for this file, and the question leaves", async () => {
     const s = await open(FILE, 3);
+    const before = s.previews().length;
     const input = within(fieldsetOf("46,5 tỷ")).getByRole("textbox");
     await act(async () => {
       fireEvent.change(input, { target: { value: "4,65 tỷ" } });
       fireEvent.blur(input);
     });
-    await waitFor(() => expect(s.previews()).toHaveLength(2));
-    expect(Object.values(s.previews()[1]!.choices.values)).toEqual([
+    await waitFor(() => expect(s.previews()).toHaveLength(before + 1));
+    expect(Object.values(s.previews()[before]!.choices.values)).toEqual([
       { value: "4,65 tỷ", remember: false, raw: "46,5 tỷ" },
     ]);
     await waitFor(() => expect(() => fieldsetOf("46,5 tỷ")).toThrow());
@@ -181,13 +185,15 @@ describe("the row of a repeated unit", () => {
 
   it("a press sends that row for this file only, moves the mark and keeps the focus", async () => {
     const s = await open(FILE, 3);
+    const before = s.previews().length;
     const button = rowButton(repeated(), 40);
     button.focus();
     await act(async () => {
       fireEvent.click(button);
     });
     await waitFor(() => expect(pressed()).toEqual(["Dòng 12:false", "Dòng 40:true"]));
-    expect(s.previews()[1]!.choices.values).toEqual({
+    expect(s.previews()).toHaveLength(before + 1);
+    expect(s.previews()[before]!.choices.values).toEqual({
       "0|s1.01-0912": { value: "40", remember: false },
     });
     expect(document.activeElement).toBe(rowButton(repeated(), 40));

@@ -4585,10 +4585,20 @@
       "nhom": "bang-hang",
       "dot": "phat-sinh-1612",
       "vung": [
-        "src/components/candidate/record-panel.tsx",
-        "src/components/candidate/data-region.tsx",
-        "src/modules/listings/ui/inventory-grid.tsx"
-      ],
+          "src/app/(app)/inventory/page.tsx",
+          "src/components/candidate/bottom-sheet.tsx",
+          "src/components/candidate/data-region.tsx",
+          "src/components/candidate/leave-page.ts",
+          "src/components/candidate/record-panel.tsx",
+          "src/components/templates/app-shell/second-column.tsx",
+          "src/modules/listings/ui/inventory-grid.tsx",
+          "src/modules/listings/ui/record-parts/call-footer.tsx",
+          "src/modules/listings/ui/record-parts/call-result.tsx",
+          "src/modules/listings/ui/record-parts/quick-edit.tsx",
+          "src/modules/listings/ui/status-menu.tsx",
+          "src/modules/listings/ui/status-strip.tsx",
+          "src/modules/listings/ui/use-geo-place.ts"
+        ],
       "ghi_chu": "Chưa gắn mốc: chủ kho xếp khi cắt mốc kế. Sau NQ-B vì cùng sửa khung hồ sơ"
     },
     {
@@ -4829,9 +4839,9 @@
     },
     {
       "ma": "NQ-F",
-      "cau_giao": "Đầu chủ ghi chủ nhà và liên hệ thì lưu ở cùng một chỗ, bằng cùng phím như mọi phần khác của hồ sơ",
+      "cau_giao": "Đầu chủ ghi hay sửa chủ nhà thì nút lưu ở cùng một chỗ, ghi liên hệ mới giống thêm căn mới, và cả hai lưu được bằng bàn phím",
       "vai": "Đầu chủ",
-      "tieu_chi": 5,
+      "tieu_chi": 6,
       "vi_sao": "Tách từ NQ-C ở Cổng Phạm vi, chủ kho duyệt 24/12/2026: bốn chỗ này nằm ở hai tệp ZL-4 đang sửa, và ZL-4 so ảnh từng điểm với bản trước nó",
       "hang": "T2",
       "dung_tren": [

@@ -12,7 +12,6 @@ import { fold } from "@/modules/company-config";
 import {
   depositCount,
   factsAt,
-  markTable,
   NO_CHOICES,
   readTable,
   type CellMark,
@@ -22,6 +21,8 @@ import {
 } from "@/modules/imports";
 import { NOTE_HEADER } from "@/modules/imports/known-words";
 import { depositOf, saleSignalOf, splitCell, type SplitPart } from "@/modules/imports/split-cell";
+
+import { markKept as markTable } from "./cot-cho";
 
 const texts = (raw: string) => splitCell(raw).map((p) => p.text);
 

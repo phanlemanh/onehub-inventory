@@ -13,7 +13,6 @@ import {
   contextsAt,
   factsAt,
   keptCellsOf,
-  markTable,
   matchColumns,
   NO_CHOICES,
   tableOfShape,
@@ -26,6 +25,8 @@ import {
 } from "@/modules/imports";
 import { createImportsHandlers, type ImportsDeps } from "@/modules/imports/imports-http";
 import { suggestFrom } from "@/modules/imports/suggest";
+
+import { asBeforeTheWait, markKept as markTable } from "./cot-cho";
 
 const BEFORE = JSON.parse(
   readFileSync(
@@ -289,13 +290,17 @@ describe("the preview reads each row in its context", () => {
       expect(
         JSON.parse(
           JSON.stringify(
-            markTable(
-              {
-                headers: headers.map((h) => (h.startsWith("@") ? label(h.slice(1) as "Unit") : h)),
-                rows,
-              },
-              { layer: LAYER, today: "2026-12-22", units: new Map(), listed: new Set() },
-              NO_CHOICES,
+            asBeforeTheWait(
+              markTable(
+                {
+                  headers: headers.map((h) =>
+                    h.startsWith("@") ? label(h.slice(1) as "Unit") : h,
+                  ),
+                  rows,
+                },
+                { layer: LAYER, today: "2026-12-22", units: new Map(), listed: new Set() },
+                NO_CHOICES,
+              ),
             ),
           ),
         ),

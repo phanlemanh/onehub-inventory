@@ -187,13 +187,13 @@ function run(d: string, env: Record<string, string> = {}, args: string[] = [], b
   };
 }
 
-/** The signed-in parts of CI: three sizes in halves, 1440 in quarters. */
+/** The signed-in parts of CI: three sizes in halves, 1440 in fifths. */
 const SIGNED_IN = [
   ...["360", "414", "1024"].flatMap((k) => [`co-phien-${k}-1`, `co-phien-${k}-2`]),
-  ...[1, 2, 3, 4].map((n) => `co-phien-1440-${n}`),
+  ...[1, 2, 3, 4, 5].map((n) => `co-phien-1440-${n}`),
 ];
 
-describe("ke hoach muoi lam phan khop ci.yml (1Z-1) (ML-7)", () => {
+describe("ke hoach muoi sau phan khop ci.yml (1Z-1) (ML-7)", () => {
   const workflow = readFileSync(join(ROOT, ".github/workflows/ci.yml"), "utf8");
   const ci = ciParts(workflow);
   const plan = () => {
@@ -203,7 +203,7 @@ describe("ke hoach muoi lam phan khop ci.yml (1Z-1) (ML-7)", () => {
     return { plan: parsePlan(r.text), calls: r.calls, docker: r.docker };
   };
 
-  it("the CI matrix has the fifteen agreed parts", () => {
+  it("the CI matrix has the sixteen agreed parts", () => {
     expect(ci.map((p) => p.phan)).toEqual([
       "bai-db-1",
       "cach-ly-bai-db",
@@ -225,7 +225,7 @@ describe("ke hoach muoi lam phan khop ci.yml (1Z-1) (ML-7)", () => {
       kho: "414",
       nua: "2/2",
     });
-    expect(p.plan.find((x) => x.phan === "co-phien-1440-3")?.nua).toBe("3/4");
+    expect(p.plan.find((x) => x.phan === "co-phien-1440-3")?.nua).toBe("3/5");
     expect(p.calls).toEqual([]);
     expect(p.docker).toEqual([]);
   });
@@ -626,7 +626,7 @@ export function checkCase(r: Run, red: string | null): string | null {
     )
       return bad(`step lines ${JSON.stringify(lines)}`);
     if (ran.join() !== "chuan-bi") return bad(`ran ${ran.join(",")}`);
-    if (!/^ci-db-chia-phan: 0\/17 bước đạt \(\d+ giây\) — HỎNG: chuan-bi$/.test(r.last))
+    if (!/^ci-db-chia-phan: 0\/18 bước đạt \(\d+ giây\) — HỎNG: chuan-bi$/.test(r.last))
       return bad(`last line ${r.last}`);
     return r.code === 1 ? null : bad(`exit ${r.code}`);
   }
@@ -635,13 +635,13 @@ export function checkCase(r: Run, red: string | null): string | null {
     const want = s === red ? /HỎNG \(mã [1-9]\d*, \d+ giây\)$/ : /đạt \(mã 0, \d+ giây\)$/;
     if (mine.length !== 1 || !want.test(mine[0] ?? "")) return bad(`${s}: ${JSON.stringify(mine)}`);
   }
-  if (lines.length !== 17) return bad(`${lines.length} step lines`);
+  if (lines.length !== 18) return bad(`${lines.length} step lines`);
   if (!lines.at(-1)?.startsWith("ci-db-chia-phan: dem ")) return bad("dem is not the last step");
   const dems = ran.filter((t) => t === "dem").length;
   if (dems !== 1) return bad(`dem ran ${dems} times`);
   const last = red
-    ? new RegExp(`^ci-db-chia-phan: 16/17 bước đạt \\(\\d+ giây\\) — HỎNG: ${red}$`)
-    : /^ci-db-chia-phan: 17\/17 bước đạt \(\d+ giây\)$/;
+    ? new RegExp(`^ci-db-chia-phan: 17/18 bước đạt \\(\\d+ giây\\) — HỎNG: ${red}$`)
+    : /^ci-db-chia-phan: 18\/18 bước đạt \(\d+ giây\)$/;
   if (!last.test(r.last)) return bad(`last line ${r.last}`);
   const tail = r.text.split("\n").filter((l) => l.startsWith("    phan "));
   const wantTail = red
@@ -700,7 +700,7 @@ describe("dong tung buoc, dem, dong ket (1Z-5)", () => {
       },
     });
     expect(`${r.stdout}${r.stderr}`.trim().split("\n").pop()).toMatch(
-      /^ci-db-chia-phan: 17\/17 bước đạt/,
+      /^ci-db-chia-phan: 18\/18 bước đạt/,
     );
   });
 
@@ -862,14 +862,14 @@ describe("bon phan noi duoi tren Postgres thu hai (HP-5) (ML-7)", () => {
       ? ""
       : "ML-7 HONG: a part without a result is green";
 
-  it("--in prints the fifteen parts of ci.yml", () => {
+  it("--in prints the sixteen parts of ci.yml", () => {
     const r = run(world(), {}, ["--in"]);
     const ci = ciParts(readFileSync(join(ROOT, ".github/workflows/ci.yml"), "utf8"));
-    expect(ci).toHaveLength(15);
+    expect(ci).toHaveLength(16);
     expect(comparePlan(parsePlan(r.text), ci)).toBeNull();
   });
 
-  it("one container; each database part after the one before, on its port, while browser parts still run; 17 steps", () => {
+  it("one container; each database part after the one before, on its port, while browser parts still run; 18 steps", () => {
     const d = world();
     // The four parts last less than the pool, so the last one overlaps it.
     const short = Object.fromEntries(
@@ -883,7 +883,7 @@ describe("bon phan noi duoi tren Postgres thu hai (HP-5) (ML-7)", () => {
       expect(at(cs, ten)?.env).toMatchObject({ BUOC: `chuan-bi ${ten}`, CONT: PG2 });
     const poolEnd = Math.max(...cs.filter((c) => BROWSER.includes(c.ten)).map((c) => c.end));
     expect(at(cs, "bai-db-4")!.start).toBeLessThan(poolEnd);
-    expect(r.last).toMatch(/^ci-db-chia-phan: 17\/17 bước đạt \(\d+ giây\)$/);
+    expect(r.last).toMatch(/^ci-db-chia-phan: 18\/18 bước đạt \(\d+ giây\)$/);
     expect(r.code).toBe(0);
   });
 

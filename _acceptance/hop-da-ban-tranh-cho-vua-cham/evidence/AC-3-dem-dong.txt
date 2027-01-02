@@ -1,0 +1,5 @@
+# Đếm dòng của ca AC-3 trên lưới, chạy ngoài vòng chấm, trên 16481726c, Mini M6, 1/1/2027 8:57-8:59.
+# Bản sao của bài đo, chỉ thêm lệnh in; bài trong nhánh không đổi. «đang thấy» = ô trạng thái nằm trọn trong cửa sổ.
+1024 thuong · dong dang ban 10 · dang thay 10 · do duoc 10 · 0001:Pending:do 0002:Active:do 0004:Active:do 0005:Active:do 000b:Active:do 000f:Active:do 0012:Active:do 0013:Active:do 0014:Active:do 001a:Active:do
+1440 thuong · dong dang ban 13 · dang thay 9 · do duoc 9 · 0001:Pending:do 0002:Active:do 0004:Active:do 0005:Active:do 000b:Active:do 000f:Active:do 0012:Active:do 0013:Active:do 0014:Active:do
+1440 thap · dong dang ban 9 · dang thay 6 · do duoc 6 · 0001:Pending:do 0002:Active:do 0004:Active:do 0005:Active:do 000b:Active:do 000f:Active:do

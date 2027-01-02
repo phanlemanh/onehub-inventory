@@ -194,7 +194,11 @@ const CASES: readonly Case[] = [
       await PLACES["sửa chủ nhà"].field(page).focus();
       await page.keyboard.press("Escape");
     },
-    gone: recordClosed,
+    // Row NQ-F: Esc in the box is «Thôi» of the box, and the record stays.
+    gone: async (page) => {
+      await expect(slot(page, "owner-edit")).toHaveCount(0);
+      await expect(record(page)).toHaveAttribute("data-record-id", OWNED);
+    },
   },
   {
     at: "lời nhắn",
@@ -301,7 +305,7 @@ test.describe("typed words are asked about before they are dropped (NQ-B)", () =
     // A new page load: the sample doors count from nothing again.
     await PLACES["sửa chủ nhà"].open(page);
     await PLACES["sửa chủ nhà"].field(page).fill(NAME);
-    await slot(page, "owner-edit").getByRole("button", { name: OWNER_COPY.save }).click();
+    await slot(page, "record-owner").getByRole("button", { name: OWNER_COPY.save }).click();
     await expect(slot(page, "owner-edit")).toHaveCount(0);
     expect(await written()).toEqual([expect.stringMatching(/^PATCH /)]);
 
@@ -416,12 +420,12 @@ test.describe("a double press on the question presses nothing under it (NQ-B)", 
     "sửa chủ nhà": {
       ...PLACES["sửa chủ nhà"],
       widths: ["360", "1440"],
-      save: (page) => hiddenToo(slot(page, "owner-edit"), OWNER_COPY.save),
+      // Of either job, it stands in the head of the part, not in the form (row NQ-F).
+      save: (page) => hiddenToo(slot(page, "record-owner"), OWNER_COPY.save),
     },
     "ghi chủ nhà": {
       ...PLACES["ghi chủ nhà"],
       widths: ["360", "1440"],
-      // It stands in the head of the part, not in the form.
       save: (page) => hiddenToo(slot(page, "record-owner"), OWNER_COPY.save),
     },
   };

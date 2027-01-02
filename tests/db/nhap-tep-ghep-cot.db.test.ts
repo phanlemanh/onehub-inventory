@@ -14,6 +14,7 @@ import { fold } from "@/modules/company-config";
 import { readLayer } from "@/modules/company-config/server";
 import { createImportsHandlers } from "@/modules/imports/imports-http";
 import {
+  isHeld,
   keptCellsOf,
   NO_CHOICES,
   readTable,
@@ -31,6 +32,7 @@ import { withCompany } from "@/modules/identity/with-company";
 
 import { xlsxOf } from "../fixtures/nhap-excel/xlsx-sinh";
 import { asPerson, dropWorld, world, type Person, type World } from "./bang-quyen-world";
+import { keepingAll } from "./cot-cho-cua";
 
 const worlds: World[] = [];
 afterEach(async () => {
@@ -57,7 +59,8 @@ async function importWorld(suffix: string) {
   const deps: LoginDeps = { pool: w.pool, secret: "test-secret-ghep-cot", sender: sent.sender };
   const auth = createAuthHandlers(() => deps);
   const door = (r: Request, action: ActionName) => openDoor(() => w.pool, tokenFrom(r), action);
-  const h = createImportsHandlers({ door, withCompany });
+  const doors = createImportsHandlers({ door, withCompany });
+  const h = keepingAll(doors);
   const cookies = new Map<string, string>();
   const cookie = async (who: Person, company = who === "Y" ? w.B : w.A): Promise<string> => {
     const key = `${who}:${company}`;
@@ -81,7 +84,7 @@ async function importWorld(suffix: string) {
     cookies.set(key, c);
     return c;
   };
-  return { w, h, cookie };
+  return { w, h, doors, cookie };
 }
 type Env = Awaited<ReturnType<typeof importWorld>>;
 interface Table {
@@ -99,7 +102,7 @@ const catalogCodes = async (e: Env, n: number) =>
     )
   ).rows.map((r) => r.value);
 
-async function preview(e: Env, who: Person, t: Table, choices: Choices) {
+async function preview(e: Pick<Env, "h" | "cookie">, who: Person, t: Table, choices: Choices) {
   const res = await e.h.preview(
     req(
       `${URL_}/preview`,
@@ -225,7 +228,7 @@ const unitAt = (columns: readonly ColumnMatch[]) =>
   columns.findIndex((c) => c.target && "standard" in c.target && c.target.standard === "unitCode");
 
 describe("truong rieng ma ghep mau mot phan chu nha (E4)", () => {
-  it("(a) 18 fields and 4 unknown columns: 2 new fields of their kinds, the 2 past the cap kept as written on every row", async () => {
+  it("(a) 18 fields and 4 unknown columns: no import opens while all 4 are kept; 2 kept make 2 new fields of their kinds, and no cell of the 2 dropped past the cap is on the record", async () => {
     const e = await importWorld("tran");
     await eighteenFields(e);
     const codes = await catalogCodes(e, 8);
@@ -240,8 +243,18 @@ describe("truong rieng ma ghep mau mot phan chu nha (E4)", () => {
         `nhắn B số ${k}`,
       ]),
     };
-    const r = await apply(e, "LA", t, NO_CHOICES);
-    expect(r.status, "field overflow not kept").toBe(200);
+    // Row nap-tep-cot-la-cho-bam-giu (AC-1, AC-2) took back «kept as written» for the columns past the cap: a person
+    // drops them, and nothing of them stays.
+    const all = await apply(e, "LA", t, NO_CHOICES);
+    expect(all.status, "an import opened with more new fields than the company has room for").toBe(
+      400,
+    );
+    expect(await fieldsOf(e, e.w.A)).toHaveLength(18);
+    const r = await apply(e, "LA", t, {
+      ...NO_CHOICES,
+      columns: { 4: { target: { skip: true } }, 5: { target: { skip: true } } },
+    });
+    expect(r.status).toBe(200);
     const fields = await fieldsOf(e, e.w.A);
     expect(fields).toHaveLength(20);
     const fresh = fields.slice(18);
@@ -260,15 +273,14 @@ describe("truong rieng ma ghep mau mot phan chu nha (E4)", () => {
       expect(custom[fresh[0]!.code], `row ${k}: the date of another row`).toBe(`2026-11-${10 + k}`);
       expect(custom[fresh[1]!.code]).toBe(String((k % 4) + 1));
     }
-    const kept = (
-      await e.w.db.owner.query<{
-        kept: { row: number; header: string; raw: string; why: string }[];
-      }>("select kept from import_runs where id = $1", [r.id])
-    ).rows[0]!.kept;
-    const over = kept.filter((k) => k.why === "field-overflow");
-    expect(over.map((k) => `${k.row}:${k.header}`).sort(), "field overflow not kept").toEqual(
-      codes.flatMap((_, k) => [`${k}:Lời nhắn A`, `${k}:Lời nhắn B`]).sort(),
-    );
+    const runs = (
+      await e.w.db.owner.query<{ run: string }>(
+        "select to_jsonb(r)::text as run from import_runs r where company_id = $1",
+        [e.w.A],
+      )
+    ).rows;
+    expect(runs, "the refused import left a record").toHaveLength(1);
+    expect(runs[0]!.run, "a cell of a dropped column is on the record").not.toMatch(/nhắn [AB] số/);
   });
 
   it("control: a file with no unknown column creates no field", async () => {
@@ -569,16 +581,24 @@ describe("bo tep thu qua cua (E6)", () => {
     FileKey
   >;
   const FILES = Object.keys(KEY).filter((k) => k.endsWith(".xlsx"));
+  /** The one file with more unknown columns than a company with no field has room for: the key says «skip» for them. */
+  const PAST_CAP: Record<string, number[]> = { "vuot-tran.xlsx": [22, 23, 24, 25] };
 
   /** The table, the machine's choices with the key's answers to its allowed questions, every code a pending unit. */
   async function sent(e: Env, file: string) {
     const t = await readTable(new Blob([readFileSync(join(GHEP, file))]), file);
     if (!t.ok) throw new Error(`${file}: not read`);
     const key = KEY[file]!;
-    const first = await preview(e, "LA", t, NO_CHOICES);
+    // What waits is read before anyone presses, and answered below (row nap-tep-cot-la-cho-bam-giu).
+    const asked = { h: e.doors, cookie: e.cookie };
+    const first = await preview(asked, "LA", t, NO_CHOICES);
     const columns: Choices["columns"] = {};
     for (const c of first.m.columns)
-      if ((c.mark === "ask" || c.mark === "block") && key.allowedQuestions.includes(c.index)) {
+      if (
+        !isHeld(c) &&
+        (c.mark === "ask" || c.mark === "block") &&
+        key.allowedQuestions.includes(c.index)
+      ) {
         const word = key.columns[String(c.index)]!;
         columns[c.index] = word.startsWith("new:")
           ? {
@@ -604,7 +624,12 @@ describe("bo tep thu qua cua (E6)", () => {
             }
           : { target: { standard: word as never } };
       }
-    const withAnswers = await preview(e, "LA", t, { ...NO_CHOICES, columns });
+    const withAnswers = await preview(asked, "LA", t, { ...NO_CHOICES, columns });
+    // «Giữ» on every waiting column the company has room for, «Bỏ cột» on the others: what a person can do with them.
+    const { room } = withAnswers.m.customFields!;
+    withAnswers.m.columns.filter(isHeld).forEach((c, i) => {
+      columns[c.index] = { target: i < room ? c.proposed! : { skip: true } };
+    });
     const at = unitAt(withAnswers.m.columns);
     const stack = withAnswers.m.columns.find((c) => (c as { composed?: unknown }).composed) as
       (ColumnMatch & { composed: { tower: number; floor: number } }) | undefined;
@@ -620,14 +645,29 @@ describe("bo tep thu qua cua (E6)", () => {
     );
     const p = await preview(e, "LA", t, { ...NO_CHOICES, columns, units });
     expect(p.status).toBe(200);
-    return { t, m: p.m, at };
+    const byPerson = p.m.columns.filter(
+      (c) => c.why === "chosen" && !!c.target && "skip" in c.target,
+    );
+    return { t, m: p.m, at, byPerson: byPerson.map((c) => c.index) };
   }
 
-  /** Every cell with text: a value of its listing, or kept as written; owner and sequence columns are dropped. */
-  function lostCells(t: Table, m: MarkedTable, at: number, kept: Set<string>) {
-    const dropped = new Set(
-      m.columns.filter((c) => c.why === "owner-column" || c.why === "sequence").map((c) => c.index),
-    );
+  /**
+   * Every cell with text: a value of its listing, or kept as written; owner and sequence columns are dropped, and so are
+   * the columns the person dropped (`byPerson`).
+   */
+  function lostCells(
+    t: Table,
+    m: MarkedTable,
+    at: number,
+    kept: Set<string>,
+    byPerson: readonly number[] = [],
+  ) {
+    const dropped = new Set([
+      ...m.columns
+        .filter((c) => c.why === "owner-column" || c.why === "sequence")
+        .map((c) => c.index),
+      ...byPerson,
+    ]);
     return t.rows.flatMap((row, r) =>
       row.flatMap((text, j) => {
         if (text.trim() === "" || dropped.has(j)) return [];
@@ -640,24 +680,22 @@ describe("bo tep thu qua cua (E6)", () => {
   it("bo tep thu qua cua: every cell with text of every file is a value or kept, through the preview door", async () => {
     const e = await importWorld("bo_tep");
     for (const file of FILES) {
-      const { t, m, at } = await sent(e, file);
+      const { t, m, at, byPerson } = await sent(e, file);
+      expect(byPerson, `${file}: columns the person had to drop`).toEqual(PAST_CAP[file] ?? []);
+      expect(byPerson.filter((c) => KEY[file]!.columns[String(c)] !== "skip")).toEqual([]);
       expect(at, `${file}: no unit code column`).toBeGreaterThanOrEqual(0);
       const kept = new Set(keptCellsOf(m, t.rows).map((k) => `${k.row}:${k.col}`));
       expect(
-        lostCells(t, m, at, kept),
+        lostCells(t, m, at, kept, byPerson),
         `cells neither a value nor kept on the server: ${file}`,
       ).toEqual([]);
     }
   });
 
-  it("break: the cells past the 20 custom fields taken out of the kept set are named as lost", async () => {
+  it("break: the cells of the columns dropped past the 20 custom fields are named as lost when nobody says they were dropped", async () => {
     const e = await importWorld("bo_tep_vo");
     const { t, m, at } = await sent(e, "vuot-tran.xlsx");
-    const kept = new Set(
-      keptCellsOf(m, t.rows)
-        .filter((k) => k.why !== "field-overflow")
-        .map((k) => `${k.row}:${k.col}`),
-    );
+    const kept = new Set(keptCellsOf(m, t.rows).map((k) => `${k.row}:${k.col}`));
     expect(
       lostCells(t, m, at, kept).length,
       "cells neither a value nor kept on the server",

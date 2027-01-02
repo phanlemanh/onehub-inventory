@@ -40,11 +40,19 @@ export async function play(
   const w = await makeInbox(owner, baseURL);
   const { TeamLead: G, CompanyAdmin: Q, BuyerAgent: K } = w.people;
   const F = await w.person("ListAgent", "F");
+  const before = new Set(browser.contexts());
   const failed = await run(page, { ...w, F, G, Q, K }, browser).then(
     () => null,
     (error: unknown) => error ?? new Error("it failed without a word"),
   );
-  return { end: () => w.stop(), failed };
+  // The browser lives on through every file of a run: people left at their machines add up to gigabytes, more than a CI
+  // machine has. After a red scene they stay, for the pictures of the failure; the run then takes a new browser by itself.
+  const opened = failed === null ? browser.contexts().filter((c) => !before.has(c)) : [];
+  // A window that does not close is this scene's fault, said only after `end` has cleared its brokerage away.
+  const stuck = (await Promise.allSettled(opened.map((c) => c.close()))).find(
+    (r) => r.status === "rejected",
+  );
+  return { end: () => w.stop(), failed: failed ?? stuck?.reason ?? null };
 }
 
 /** Every scene of a file, once, at 1440. */

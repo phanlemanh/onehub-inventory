@@ -28,12 +28,13 @@ case "$name" in
   E3) bash db/scripts/cach-ly.sh ;;
   # The list is read from the tree, so a new one is run too.
   E4) old=()
-      while IFS= read -r f; do old+=("$f"); done < <(grep -lE "import_runs|createImportsHandlers|erase_contact" tests/db/*.db.test.ts | grep -v "/$OWN\.db\.test\.ts$" | sort)
-      if [ "${#old[@]}" -lt 30 ]; then echo "E4: only ${#old[@]} old test files found" >&2; exit 1; fi
+      while IFS= read -r f; do old+=("$f"); done < <(node "_acceptance/$OWN/rang/bai-cu.mjs")
+      if [ "${#old[@]}" -lt 80 ]; then echo "E4: only ${#old[@]} old test files found" >&2; exit 1; fi
       echo "E4 runs ${#old[@]} old test files: ${old[*]}"
-      # First the three lanes themselves, with a made-up docker and npx: a red or a lost lane has to turn E4 red.
+      # First the lanes themselves, with a made-up docker and npx: a red or a lost lane has to turn E4 red.
       node --test "_acceptance/$OWN/rang/ba-lan-thu.mjs"
-      # exec: a stop sent to this shell has to reach the one that takes the three Postgres away.
+      # exec: a stop sent to this shell has to reach the one that takes their Postgres away.
+      export BA_LAN_LANES="${BA_LAN_LANES:-4}"
       exec node "_acceptance/$OWN/rang/ba-lan.mjs" ".acceptance-runs/$OWN/E4-$(date +%Y%m%dT%H%M%S)" "${old[@]}" ;;
   *) echo "unknown eval: $name" >&2; exit 2 ;;
 esac

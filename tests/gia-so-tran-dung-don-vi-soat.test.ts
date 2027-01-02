@@ -132,7 +132,8 @@ describe("words put together by the machine", () => {
           expect.soft(got, `pair read apart: ${bare} | ${cell}`).toBe(want);
         }
       }
-  });
+    // Every pair under every unit: about eighteen seconds on a slow machine.
+  }, 90_000);
 
   it("a rent stays đồng under its units, and is asked in thousands, in dollars or per m²", () => {
     for (const rent of RENT)

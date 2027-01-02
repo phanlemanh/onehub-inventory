@@ -132,5 +132,6 @@ function main(paths) {
 }
 
 if (process.argv[1] && /red_list\.mjs$/.test(process.argv[1])) {
-  process.exit(main(process.argv.slice(2)));
+  // Not process.exit: it drops the lines a full pipe has not taken yet, and a dropped line is a red test not rerun.
+  process.exitCode = main(process.argv.slice(2));
 }

@@ -37,6 +37,12 @@ const COLUMN: FateOf<ColumnMatch> = {
   candidates: "goes",
   problems: "goes",
   freeName: "goes",
+  // Row nap-tep-cot-la-cho-bam-giu: what was asked of the person and what they pressed, read before the last batch only. A
+  // column that waits may propose a list made of its cells.
+  pressed: "goes",
+  sign: "goes",
+  proposed: "goes",
+  nothingToAsk: "goes",
 };
 
 const FACTS: FateOf<ColumnFacts> = {
@@ -64,6 +70,7 @@ const NEW_FIELD: FateOf<Extract<Target, { newField: unknown }>["newField"]> = {
 /** What the import taught the company, which an undo has to find again (the contract, out of scope 1 and 2). */
 const LEARNED: Record<keyof Required<StoredLearned>, "ids" | "codes" | "names"> = {
   templateId: "ids",
+  replacedTemplateId: "ids",
   labelIds: "ids",
   fieldCodes: "ids",
   aliasIds: "ids",

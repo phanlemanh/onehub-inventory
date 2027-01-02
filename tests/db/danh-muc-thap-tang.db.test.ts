@@ -43,6 +43,7 @@ import { asPerson, dropWorld, world, type Person, type World } from "./bang-quye
 import * as sample from "./can-mau";
 import { loadDevSample, seedSampleInventory } from "./can-mau";
 import { scratchDb, type ScratchDb } from "./helpers";
+import { keepingAll } from "./cot-cho-cua";
 
 // The match pass loads the company layer's server door; outside Next.js its "server-only" guard has nothing to guard.
 vi.mock("server-only", () => ({}));
@@ -794,7 +795,7 @@ async function openImportDoor(w: World) {
   );
   expect(signed.ok).toBe(true);
   const cookie = (signed.headers.get("set-cookie") ?? "").split(";")[0]!;
-  return { imports: createImportsHandlers({ door, withCompany }), cookie };
+  return { imports: keepingAll(createImportsHandlers({ door, withCompany })), cookie };
 }
 
 /** The catalog unit an imported listing stands on, null when it stands on none. */

@@ -35,6 +35,8 @@ export type Target =
   | { newField: { name: string; kind: FieldKind; options: string[] } }
   | { skip: true };
 
+export const isUnitCode = (t: Target): boolean => "standard" in t && t.standard === "unitCode";
+
 /** Row 3h: the import's unit attribute targets and the listing's own value each one fills (source «File»). */
 export const FILE_VALUE_OF: Partial<Record<StandardTarget, UnitAttributeField>> = {
   "Unit.livingArea": "livingArea",

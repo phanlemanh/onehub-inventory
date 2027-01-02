@@ -1,0 +1,16 @@
+E2: the second browser runs on Linux aarch64, Playwright 1.65.0
+E2: red as it should be, the test of main on Linux: 360: «columns of another width: », «Khách 207 px, not 205» (1 s)
+E2: red as it should be, the test of main on Linux: 414: «columns of another width: », «Khách 207 px, not 205» (1 s)
+E2: red as it should be, the test of main on Linux: 1024: «columns of another width: », «Khách 132.3 px, not 138» (1 s)
+E2: red as it should be, the test of main on Linux: 1440: «columns of another width: », «Khách 379.3 px, not 446.2» (1 s)
+E2: green, the test of now on Linux: bai-tren-linux › 360 › the six columns of the list keep their widths; one that is off by two is named (1 s)
+E2: green, the test of now on Linux: bai-tren-linux › 414 › the six columns of the list keep their widths; one that is off by two is named (1 s)
+E2: green, the test of now on Linux: bai-tren-linux › 1024 › the six columns of the list keep their widths; one that is off by two is named (1 s)
+E2: green, the test of now on Linux: bai-tren-linux › 1440 › the six columns of the list keep their widths; one that is off by two is named (1 s)
+E2: green, the test of now on this machine: gui-can-zalo-bon-kho › 360 › the six columns of the list keep their widths; one that is off by two is named (1 s)
+E2: green, the test of now on this machine: gui-can-zalo-bon-kho › 414 › the six columns of the list keep their widths; one that is off by two is named (1 s)
+E2: green, the test of now on this machine: gui-can-zalo-bon-kho › 1024 › the six columns of the list keep their widths; one that is off by two is named (1 s)
+E2: green, the test of now on this machine: gui-can-zalo-bon-kho › 1440 › the six columns of the list keep their widths; one that is off by two is named (1 s)
+E2: red as it should be, a column two pixels wider, on this machine: gui-can-zalo-bon-kho › 414 › the six columns of the list keep their widths; one that is off by two is named: «columns of another width: Số căn 100 px, not 98» (1 s)
+E2: red as it should be, a column two pixels wider, on Linux: bai-tren-linux › 414 › the six columns of the list keep their widths; one that is off by two is named: «columns of another width: Số căn 101 px, not 99» (1 s)
+E2: widths: as it should be on the tree as it is and on the broken one; no run ended by its time

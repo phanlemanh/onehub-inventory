@@ -19,7 +19,9 @@ import {
   type MarkedTable,
 } from "@/modules/imports";
 import { ImportWizard } from "@/modules/imports/ui";
-import { IMPORT_COPY as C, MAPPING_COPY as M } from "@/modules/imports/ui/copy";
+import { HELD_COPY as H, IMPORT_COPY as C, MAPPING_COPY as M } from "@/modules/imports/ui/copy";
+
+import { heldRow, heldRows, keepEveryColumn, pressTogether } from "./cot-cho-man";
 
 /** The first three distinct values of a column in file order — written here, not imported, so the test runs on the
  * code before the row (red before) and fails at the step, not at an import. */
@@ -152,7 +154,10 @@ describe("ghep-cot-chuan (E2)", () => {
 
   it("a yellow row answered with «Đúng» becomes the person's, and the count of questions drops by one", async () => {
     const { step } = await openStep("dang-that.xlsx");
-    const yellow = [...step.querySelectorAll('[data-state="can-nguoi"]')] as HTMLElement[];
+    // The questions about what a column is; «Giữ hay bỏ» is asked in a block of its own.
+    const yellow = [
+      ...step.querySelectorAll<HTMLElement>('[role="table"] [data-state="can-nguoi"]'),
+    ];
     expect(yellow).toHaveLength(KEY["dang-that.xlsx"]!.yellowRows!);
     const before = asksLeft(step);
     expect(before).toBeGreaterThan(0);
@@ -171,6 +176,12 @@ describe("ghep-cot-chuan (E2)", () => {
   it("the three folded rows say the right numbers and open with Enter", async () => {
     const { step } = await openStep("dang-that.xlsx");
     const f = KEY["dang-that.xlsx"]!.folded!;
+    // No column is a custom field before the press (row nap-tep-cot-la-cho-bam-giu): they wait above the folds, with
+    // the two columns that hold a part of the unit code, which have rows of their own once kept.
+    expect(folded(step)[1]!.textContent).toContain(M.customHead(0));
+    expect(heldRows()).toHaveLength(f.custom + 2);
+    await keepEveryColumn();
+    await waitFor(() => expect(folded(step)[1]!.textContent).toContain(M.customHead(f.custom)));
     const [others, custom, owner] = folded(step);
     expect(others!.textContent).toContain(M.othersHead(f.missing));
     expect(custom!.textContent).toContain(M.customHead(f.custom));
@@ -182,7 +193,7 @@ describe("ghep-cot-chuan (E2)", () => {
     await waitFor(() => expect(owner!.getAttribute("aria-expanded")).toBe("true"));
   });
 
-  it("moving «Giá bán» to another column sends the old column back to the custom fields", async () => {
+  it("moving «Giá bán» to another column sends the old column to the ones that wait, and «Giữ» to the custom fields", async () => {
     const { step } = await openStep("dang-that.xlsx");
     const f = KEY["dang-that.xlsx"]!.folded!;
     // The custom fields' group, opened: each of its rows starts with the column's name.
@@ -190,8 +201,10 @@ describe("ghep-cot-chuan (E2)", () => {
       [...step.querySelectorAll('[data-slot="truong-rieng"]')].map(
         (r) => r.firstElementChild?.textContent ?? "",
       );
+    await keepEveryColumn();
     fireEvent.click(folded(step)[1]!);
     await waitFor(() => expect(folded(step)[1]!.getAttribute("aria-expanded")).toBe("true"));
+    await waitFor(() => expect(customNames()).not.toHaveLength(0));
     expect(customNames(), "price column already a custom field").not.toContain("Giá bán");
     expect(customNames()).toContain("Giá gốc (HDMB)");
     const trigger = screen.getByRole("combobox", {
@@ -213,7 +226,10 @@ describe("ghep-cot-chuan (E2)", () => {
       fireEvent.mouseUp(option, { button: 0 });
       fireEvent.click(option);
     });
-    // «Giá gốc» leaves the custom fields for the price, and «Giá bán» comes back to them: the count stays.
+    // «Giá gốc» leaves the custom fields for the price, and «Giá bán» comes back to them once kept: the count stays.
+    await waitFor(() => expect(heldRow("Giá bán"), "moved column does not wait").toBeDefined());
+    expect(customNames()).not.toContain("Giá bán");
+    await keepEveryColumn();
     await waitFor(() =>
       expect(customNames(), "moved column not in custom fields").toContain("Giá bán"),
     );
@@ -222,8 +238,24 @@ describe("ghep-cot-chuan (E2)", () => {
     expect(trigger.textContent).toContain("Giá gốc (HDMB)");
   });
 
-  it("vuot-tran.xlsx: the custom fields' row says how many columns are past the 20 and kept as written", async () => {
+  it("vuot-tran.xlsx: 24 columns for 20 places: the step says how many to drop, and keeps the rest once they fit", async () => {
     const { step } = await openStep("vuot-tran.xlsx");
-    expect(folded(step)[1]!.textContent).toContain(M.overflow(4));
+    expect(heldRows()).toHaveLength(24);
+    expect(step.textContent).toContain(H.over(20, 4));
+    // Pressed too early, nothing is kept and the same sentence is said out loud.
+    await pressTogether("giu-ca");
+    expect(screen.getByRole("alert").textContent).toBe(H.over(20, 4));
+    expect(heldRows()).toHaveLength(24);
+    for (let i = 0; i < 4; i += 1) {
+      const name = heldRows()[0]!.firstElementChild!.textContent!;
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: H.dropOf(name) }));
+      });
+    }
+    expect(step.textContent).not.toContain(H.over(20, 4));
+    expect(step.textContent).toContain(H.dropped(4));
+    await pressTogether("giu-ca");
+    await waitFor(() => expect(folded(step)[1]!.textContent).toContain(M.customHead(20)));
+    expect(heldRows()).toHaveLength(0);
   });
 });

@@ -20,6 +20,7 @@ import { waitReady } from "../../tools/e2e_templates/runner";
 import { chupAnh } from "../e2e/sua-trang";
 import { laneVar } from "../support/lane";
 import { signInWithCode } from "./dang-nhap-vai";
+import { keepWaiting } from "./giu-cot";
 
 const RUN = process.env["E2E_DB_RUN"] ?? `${process.pid}`;
 const ownerUrl = () =>
@@ -113,6 +114,7 @@ async function openAt3(page: Page, file: string) {
   await page.getByLabel(C.drop).setInputFiles(file);
   await expect(page.locator('[data-tep="da-doc"]')).toBeVisible({ timeout: 30_000 });
   await next(page).click();
+  await keepWaiting(page);
   await next(page).click();
 }
 

@@ -16,6 +16,7 @@ import { listingUnitCodes } from "@/modules/listings/unit-codes";
 import { MOMENTS, sameDay } from "../don-mot-kieu/moments";
 import { dropWorld, world, type Person, type World } from "./bang-quyen-world";
 import { cookie, doorOf, send } from "./can-cu-tra-gia-world";
+import { keepingAll } from "./cot-cho-cua";
 
 vi.mock("server-only", () => ({}));
 
@@ -45,7 +46,7 @@ describe("the days people read, from what the server sends (AC-8)", () => {
          values ($1, $2, $3, $3, $4, '{a}', 1, 'done', $5)`,
         [randomUUID(), w.A, w.id.LA, `${at}.csv`, at],
       );
-    const imports = createImportsHandlers({ door: doorOf(w), withCompany });
+    const imports = keepingAll(createImportsHandlers({ door: doorOf(w), withCompany }));
     const runs = await said<RecentImport[]>(await imports.recent(await ask("LA", "imports")));
     for (const [at, wanted] of MOMENTS) {
       const run = runs.find((r) => r.fileName === `${at}.csv`)!;

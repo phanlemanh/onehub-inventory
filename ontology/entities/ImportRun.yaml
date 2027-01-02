@@ -55,7 +55,8 @@ properties:
     description: >-
       The columns as the whole file was marked when the import was opened: every batch writes by them instead of
       guessing its columns again from its own 200 rows, so a custom field made at the end has the options and values of
-      the whole file (row NT-B, S4-r1 t1/t3, migration 036). Each column carries its facts too: the unit of its bare
+      the whole file (row NT-B, S4-r1 t1/t3, migration 036). A column that makes a new field says a person pressed
+      keep on it (pressed); a batch of an import without that mark is refused as a changed table. Each column carries its facts too: the unit of its bare
       prices, its middle price and the rows left out for a repeated unit code (row NT-C). Empty on an import opened before, and on
       one not finished whose original text is gone (original-text-forgotten): its batches are refused as a changed table
       and the person opens the file again. A finished one keeps then only what its last batch, sent again, is answered by.
@@ -74,8 +75,64 @@ rules:
   - id: no-cell-lost
     description: >-
       Every cell of the file gets exactly one of four marks (keep, fixed, ask, block) and one target: a standard field,
-      a custom field, or kept as written in this import; nothing applies while a cell is blocked.
+      a custom field, or kept as written in this import; nothing applies while a cell is blocked. The cells of a column
+      that waits for a person are blocked, with no target until the person answers (unknown-column-waits). The cells of a
+      column a person drops are written nowhere, save the names of projects and subdivisions the import read its context
+      from: the person was shown them and said so.
     implemented_in: src/modules/imports/mark.ts
+  - id: unknown-column-waits
+    description: >-
+      No custom field of the company is made from a file before a person presses keep. A column no standard field takes
+      waits, blocked, beside the field it would go into; so do a column past the cap of custom fields, a column taken out
+      of a standard field, and one whose suggestion a person refused. The import opens only when each is kept or dropped,
+      and an import opened without that press writes no more. A column named as a field the company already has goes
+      into that field and is not asked, except where its cells hold a phone or an email and the name of the field says no
+      such thing: that is asked every time. A column that looks like it holds a person's data, by its name or its cells,
+      is asked by itself and never by the press that keeps the others, except one on its way into a field the company
+      has: there only a phone or an email makes it asked by itself. The look only sorts, and a wrong guess lets no
+      column in. What the person keeps goes in as the file wrote it, for the whole company to read.
+    implemented_in: src/modules/imports/held-columns.ts
+    functions:
+      - src/modules/imports/held-columns.ts#isHeld
+      - src/modules/imports/held-columns.ts#personSign
+      - src/modules/imports/held-columns.ts#isStray
+  - id: remembered-code-column-stays
+    description: >-
+      Where the file has the column the company's memory names as the unit code, and that column makes a code there, an
+      answer of the person puts no other column in its place: «01» of floor 14 would go into the unit «01» made from
+      floor 12. The column picked waits, blocked, whatever its codes say. A file without the remembered column takes the
+      one the person picks, except a column the memory names as something else or as dropped: that one waits as well.
+      Two ways round the remembered column stay open. Where it holds only the number within the floor and makes no code
+      with the tower and the floor of this file, a column picked for the unit code is taken, bare codes too. And once the
+      person drops the remembered column, a code composed of the tower, the floor and the stack goes in.
+    implemented_in: src/modules/imports/held-columns.ts
+    functions:
+      - src/modules/imports/held-columns.ts#codeAgainstMemory
+  - id: person-cells-are-no-choices
+    description: >-
+      The whole company reads the choices of a field, so a column with a cell that holds a person's data (a name, a phone,
+      an email, a run of nine digits that no amount, no decimals and no day explain,
+      a number in threes that is no round hundred among them) becomes a field of text with no
+      choices, also when the answer sent asks for choices. One answer decides both that such a column is asked about by
+      itself and that it is kept as text, so a wrong doubt makes a field of text too, and nobody can change it later. A
+      column with no such doubt keeps the kind its values say.
+      Only the cells speak here, not the name of the column: a bare given name in a cell is not told from another word,
+      so such cells may become choices once a person keeps the column.
+      Such a cell among numbers or days makes text of the column too, and so do numbers that could not be given back as
+      written: «012», or more than fifteen digits, save a fraction a number gives back digit for digit, as Excel holds
+      a division. A column read as yes and no stays one, «Cô Mẫu»
+      too, which is read as «có»: it has no choices, and the cell of a person in it is asked about and written on no
+      listing.
+    implemented_in: src/modules/imports/mark.ts
+    functions:
+      - src/modules/imports/held-columns.ts#sayPerson
+      - src/modules/imports/held-columns.ts#losesDigits
+  - id: only-a-row-number-drops-itself
+    description: >-
+      A column that counts up by one is dropped with nobody asked only when it has no name, or when its name says it is
+      the number of the row («STT», «Số TT», «Số thứ tự», «Thứ tự», «No.», «#»). Under any other name it waits for a
+      person (unknown-column-waits).
+    implemented_in: src/modules/imports/guess.ts
   - id: house-row-column-stays-own
     description: >-
       A column of the file whose name says a row of houses («dãy») and no building is never suggested as the building:
@@ -155,13 +212,19 @@ rules:
   - id: learn-on-success
     description: >-
       The person's choices go into the company layer once, after the last batch is written. An answer for a dealt word
-      takes the place of the company's old «on sale» spelling of it, which no import reads.
+      takes the place of the company's old «on sale» spelling of it, which no import reads. Where the columns of a file go
+      takes the place of the company's old template for the same column names when a person answered otherwise, for the
+      whole company; the same answer writes nothing. A column nobody answered for, being empty or with its question
+      still open, is written down as such, so the next file is read afresh there and the other answers are remembered.
+      A file of more columns than a template may have, or whose header row is too long to be the key of one, is written like
+      any other, and no template is kept of it.
     implemented_in: src/modules/imports/store.ts
   - id: undo-whole-import
     description: >-
       Undo removes the import's listings nobody changed since (version 1), except those whose owner was called about them (row 14a)
       and those something else stands on, such as a message, a photo or a sent link (row ZL-5), retires what this import taught, puts
-      back the spellings it took the place of, and lists the listings it kept.
+      back the spellings and the template it took the place of, and lists the listings it kept. No template of an
+      undone import comes back, and none while a later one, or none by a person's choice, is in use.
     implemented_in: src/modules/imports/store.ts
   - id: price-unit-from-column
     description: >-
@@ -259,6 +322,9 @@ rules:
       ban», «Ghi chu nhap lieu»), and ordinary words that hold the letters of a phone («Officetel», «Stella», «USDT»,
       «HSĐT»), unless the name also says the owner anywhere, or another person beside the word, and ordinary column names
       typed with their marks under a merged heading («Montela · Giá bán (tỷ)»), which are read by the first rule only. The owner's name and phone are written on the unit's record instead.
+      This rule reads the name of a column and never its cells, so it does not see every column about an owner: a column
+      named «Người bán», «Email chủ», «CCCD chủ» or «Chủ Trung» is not refused by it. Such a column waits for a person
+      (unknown-column-waits), and goes in when the person keeps it.
     implemented_in: src/modules/imports/targets.ts
     functions:
       - src/modules/imports/targets.ts#isOwnerHeader
