@@ -104,7 +104,9 @@ còn 3 mục trong hợp đồng chưa định đoạt — người quyết ở 
 
 ## Analyst
 
-none — không eval nào được ghi nhận là xanh trên cả nhánh lẫn baseline. Baseline của cả năm eval không đo được (n-a), nên cũng chưa eval nào được chứng minh là red trên code cũ.
+Ghi chú của phiên chính: ba mục trong hợp đồng đều chạy lại được trên lời gọi thật. Hai mục để lọt (số tài khoản, email) có từ trước hàng này; mục che nhầm giá và ngày là lỗi mới của hàng này. Mục ngoài hợp đồng số 2 cũng để lọt email. Luật L2 của `wiki/decisions/0056-luat-cham-bai-do.md` để chủ kho quyết ở cổng, máy không tự ghi giới hạn. Lời chủ kho lúc 16:03 ngày 2/1/2027: trượt nữa thì dừng và báo. Bảng so và giá của lối sửa ở mục «So hai bản».
+
+Dòng của lượt chấm: none — không eval nào được ghi nhận là xanh trên cả nhánh lẫn baseline. Baseline của cả năm eval không đo được (n-a), nên cũng chưa eval nào được chứng minh là red trên code cũ.
 
 Baseline khong do:
 
@@ -125,3 +127,27 @@ Round 1: năm eval máy và ba lệnh suite đều đạt; verdict PENDING-JUDGM
 Round 2: năm eval máy và ba lệnh suite đều đạt; verdict PENDING-JUDGMENT. Review còn nêu ba lỗi trong hợp đồng và các mục ngoài hợp đồng, đọc review-findings.md trước khi ký.
 
 Ghi chú về giờ: bước chạy lệnh không trả giờ đo, nên verified_at ở trên là giờ của dòng sổ quyết định cuối cùng trước vòng này (mốc chặn dưới), không phải giờ đo từng lệnh.
+
+## So hai bản
+
+Phiên chính tự chạy `headerToSend` ngày 2/1/2027 trên bản chính `f6c98ee77` và bản được chấm `6a66a2f31`. Chữ trong bảng là thứ gửi cho Claude.
+
+| Tên cột gõ vào | Bản chính | Bản được chấm | Là gì |
+|---|---|---|---|
+| «STKー45-2034» | đi nguyên | đi nguyên | lọt từ trước |
+| «STKー45/2034» | đi nguyên | đi nguyên | lọt từ trước |
+| «STK (45-2034)», có ký tự vô hình sau «STK» | đi nguyên | đi nguyên | lọt từ trước |
+| «mau@example･com», «mau＠example･com» | đi nguyên | đi nguyên | lọt từ trước |
+| «mau@exampleㆍcom», «mau@example⋅com», «mau@example∙com» | đi nguyên | đi nguyên | lọt từ trước |
+| «TKー125.000đồng» | đi nguyên | «TKー[STK]đồng» | che nhầm, lỗi mới |
+| «TKー125.000 vnđ», «TKー125.000 triệu» | đi nguyên | «TKー[STK] vnđ», «TKー[STK] triệu» | che nhầm, lỗi mới |
+| «TKー2026-10-09» | đi nguyên | «TKー[STK]» | che nhầm, lỗi mới |
+| «Tài khoản (125.000 đồng)», có ký tự vô hình sau «khoản» | đi nguyên | «Tài khoản ([STK] đồng)» | che nhầm, lỗi mới |
+| «Giá 125.000đồng», «Tài khoản (125.000 đồng)», «Ngày 2026-10-09» gõ thường | đi nguyên | đi nguyên | không đổi |
+
+Giá của lối «trả lại để máy sửa», là ước lượng:
+
+- Sửa mã và thêm bài: khoảng 30 phút.
+- Chạy thử trọn trên một máy mini: khoảng 75 phút, theo lượt thử `0330ab52c` (kiểm toàn bộ 572 giây, bài trình duyệt 3.855 giây).
+- Một vòng chấm nữa: khoảng 80 phút, theo vòng hai (4.727 giây).
+- Cộng khoảng 3 giờ, chưa tính chờ máy. Vòng ấy vượt lời chủ kho lúc 16:03, nên chỉ mở khi chủ kho nói. Không chắc đạt: vòng một lộ bốn dạng, vòng hai lộ thêm ba.
