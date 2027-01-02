@@ -8,7 +8,7 @@ verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: f98d70c4132d79536dd858ef365704091ea48eb7
-human_signoff:
+human_signoff: Phan Le Manh 2027-01-02
 ---
 
 # Evidence Report: nap-tep-cot-la-cho-bam-giu
