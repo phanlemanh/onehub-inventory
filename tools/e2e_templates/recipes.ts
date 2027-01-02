@@ -722,32 +722,21 @@ export const REGION: Recipe[] = [
         },
       },
       {
-        // CM-5: a hidden streamed block (`<div hidden id="S:…">`) that stays 7 s. The swap is timed by a real CSS
-        // animation, which the fake clock does not drive.
+        // CM-5: a hidden streamed block (`<div hidden id="S:…">`) that never leaves. It stays until the case closes its
+        // page, never for a time of its own: 7 s counted from the hydrated mark ran out before a check that began more
+        // than 2 s late had waited its own 5 s, and the check was rightly green (GitHub, 31/12/2026).
         name: "khoi an khong mat",
         message: /cho-tai: trang chua thay xong/,
         withinMs: 15_000,
         before: async ({ page }) => {
           await page.addInitScript(() => {
             // Placed once the page carries its hydrated mark (data-hydrated): a node put in the body before then
-            // is a hydration mismatch. The block then stays 7 s, past the 5 s swap limit the check allows.
+            // is a hydration mismatch.
             const place = () => {
               const block = document.createElement("div");
               block.hidden = true;
               block.id = "S:9";
               document.body.appendChild(block);
-              const style = document.createElement("style");
-              style.textContent =
-                "@keyframes khoi-an-giu { from { opacity: 1 } to { opacity: 1 } }";
-              document.head.appendChild(style);
-              const clock = document.createElement("i");
-              clock.style.cssText =
-                "position:fixed;left:-9999px;top:0;width:1px;height:1px;animation:khoi-an-giu 7000ms linear";
-              clock.addEventListener("animationend", () => {
-                block.remove();
-                clock.remove();
-              });
-              document.body.appendChild(clock);
             };
             // An init script runs before <html> exists, so watch the document itself, the whole tree.
             const hydrated = () => document.documentElement?.hasAttribute("data-hydrated") === true;
