@@ -14,7 +14,12 @@ import { useContext, useEffect, useRef, useState, type KeyboardEvent, type React
 
 import { BottomSheet, BottomSheetFoot } from "@/components/candidate/bottom-sheet";
 import { useChoiceKeys } from "@/components/candidate/cell-editor";
-import { useLeaveAsk, type GridRow, type RecordLeave } from "@/components/candidate/data-region";
+import {
+  useLeaveAsk,
+  useRecordLeave,
+  type GridRow,
+  type RecordLeave,
+} from "@/components/candidate/data-region";
 import { useOpenings } from "@/components/candidate/late-answer";
 import { usePhoneLayout } from "@/components/candidate/use-phone-layout";
 import { runDoorChange, type WriteOutcome } from "@/components/candidate/use-change";
@@ -453,17 +458,22 @@ function PriceSheet({
     }
   };
   const locked = priceLocked(status);
+  const leaveWords: RecordLeave = {
+    dirty: text.trim() !== stored && !locked,
+    letGo: () => busy || refused,
+    question: FRAME_COPY.discard.title,
+    why: FRAME_COPY.discard.why,
+    confirm: FRAME_COPY.discard.discard,
+    stay: FRAME_COPY.discard.stay,
+    settle: true,
+    typed: () => `${word(labels, "ListPrice", tx)}: ${text.trim()}`,
+  };
   useEffect(() => {
-    report({
-      dirty: text.trim() !== stored && !busy && !refused && !locked,
-      question: FRAME_COPY.discard.title,
-      why: FRAME_COPY.discard.why,
-      confirm: FRAME_COPY.discard.discard,
-      stay: FRAME_COPY.discard.stay,
-      settle: true,
-    });
+    report(leaveWords);
     return () => report(null);
   });
+  // The record's frame hears of it too, as of the call's sheet (row NQ-E).
+  useRecordLeave(leaveWords);
   const submit = () => {
     if (inFlight.current) return;
     if (typed === null && price !== null) return onDone();

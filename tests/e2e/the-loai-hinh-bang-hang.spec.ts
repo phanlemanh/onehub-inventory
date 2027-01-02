@@ -563,9 +563,18 @@ test("AC-2 · typing in the open record: three tabs, and every letter stays", as
     expect(await focusedOn(page)).toBe(`tab ${type ?? "all"}`);
     if (type === HOUSE) await expect(page.locator(`tr[data-row-id="${RECORD_ID}"]`)).toHaveCount(0);
   }
-  // Red: the same reading on the page the status button rebuilt, which is how that button works today.
+  // The status button changes the grid in place too (row NQ-E): every letter stays.
   await page.locator('[data-slot="status-menu"]').filter({ visible: true }).click();
   await page.locator('[role="menuitemradio"][data-status="Active"]').click();
+  await expect(page).toHaveURL(/status=Active/);
+  await expect(page.locator('[data-slot="status-menu"]').filter({ visible: true })).toHaveAttribute(
+    "data-lit",
+    "Active",
+  );
+  expect(typedProblems(await readTyped(page), "7777")).toEqual([]);
+  // Red: the same reading on a page that is drawn anew.
+  page.once("dialog", (dialog) => void dialog.accept());
+  await page.reload();
   await expect
     .poll(async () => typedProblems(await readTyped(page), "7777"))
     .toContain("a type tab press rebuilt the record: typed text lost");
