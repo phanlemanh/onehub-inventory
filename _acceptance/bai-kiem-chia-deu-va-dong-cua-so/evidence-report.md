@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 7a1aaca90c4c5c30f0ccd9146c9cd2182b5e23ec
+verified_commit: b57d5dd1f2f38221c1262d2f584539da208bc865
 human_signoff: Phan Le Manh 2027-01-01
 ---
 
@@ -213,3 +213,7 @@ none — every multi-run eval is uniform
 ## Iterations
 
 Round 1: E1 đến E12 và ba lệnh suite đều đạt; verdict PENDING-JUDGMENT, chờ người quyết ở Gate 2.
+
+### Re-pin lần 1 — 2027-01-02, do ghep main 49c68b745: hai hang Zalo va Chep 1 vao truoc
+run_id: repin-20270101T235056Z-66115
+sha: b57d5dd1f2f38221c1262d2f584539da208bc865 · suites: 3 lệnh exit 0 · evals: 12/12 eval máy đạt kỳ vọng · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · chạy lại theo phần đổi: E1 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/bai-kiem-chia-deu-va-dong-cua-so/do/bo-nho/ghi-chu.md), E2 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/bai-kiem-chia-deu-va-dong-cua-so/do/bo-nho/ghi-chu.md), E3 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/bai-kiem-chia-deu-va-dong-cua-so/do/bo-nho/ghi-chu.md), E4 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/bai-kiem-chia-deu-va-dong-cua-so/do/bo-nho/ghi-chu.md), E5 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/bai-kiem-chia-deu-va-dong-cua-so/do/bo-nho/ghi-chu.md), E6 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/bai-kiem-chia-deu-va-dong-cua-so/do/bo-nho/ghi-chu.md), E7 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/bai-kiem-chia-deu-va-dong-cua-so/do/bo-nho/ghi-chu.md), E8 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/bai-kiem-chia-deu-va-dong-cua-so/do/bo-nho/ghi-chu.md), E9 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/bai-kiem-chia-deu-va-dong-cua-so/do/bo-nho/ghi-chu.md), E10 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/bai-kiem-chia-deu-va-dong-cua-so/do/bo-nho/ghi-chu.md), E11 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/bai-kiem-chia-deu-va-dong-cua-so/do/bo-nho/ghi-chu.md), E12 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/bai-kiem-chia-deu-va-dong-cua-so/do/bo-nho/ghi-chu.md)
