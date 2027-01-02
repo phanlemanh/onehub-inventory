@@ -8,7 +8,7 @@ verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: bb1bc0a25e5d82a49290f08cb620757a860480ff
-human_signoff: Phan Le Manh 2027-01-02
+human_signoff:
 ---
 
 # Evidence Report: nap-tep-cot-la-cho-bam-giu
@@ -21,6 +21,8 @@ Hai phép đỏ của lượt đầu vòng năm là E17 và `make check`. Cả h
 - `verified_at` của E17 và `make check` lấy theo mã lượt của E17. Của `npm run build` và `make e2e` lấy theo mốc của vòng năm.
 
 Người ký cần đọc trước, vì phán quyết PASS không gồm việc này. `evidence/vong-5.md` đo ngày 02/01 đường bấm «Bỏ cột», «hỏi lại», rồi «Giữ», và ghi rằng AC-10 vế hai bị trái câu chữ ở hai ca: sàn đã đổi tên trường, và tệp có hai cột cùng tên. Bộ phân loại xếp mục «hỏi lại» ngoài hợp đồng. Xem `review-findings.md`.
+
+Chữ ký 05:09:50 ngày 2/1/2027 (commit `b5e0c29cf`) được để trống lại ngày 2/1/2027. Sau chữ ký, phép đo 820 ca của dãy C thấy AC-10 trái ở một ca về số máy, là mục cuối của `review-findings.md`. Không phép máy nào của bản báo cáo này phủ ca ấy, nên PASS không nói gì về nó. Mã sản phẩm của hàng không đổi từ chữ ký.
 
 | Eval | Criterion | Executor | Verdict |
 |---|---|---|---|

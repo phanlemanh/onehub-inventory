@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [api, ui]
 screens: [nhap-tep]
-status: signed-off
+status: verified
 design_doc: _acceptance/nap-tep-cot-la-cho-bam-giu/design.md
 approved_by: phanlemanh@gmail.com
 approved_at: 2026-12-31T10:10:43Z
@@ -68,10 +68,16 @@ Không đổi quyền hay đường vào của vai nào, không màn mới.
 ## Known limits
 
 - Bấm giữ một cột có số máy thì số ấy vẫn vào, cho tới khi NT-C4 lên.
+- Trái AC-10 ở một ca, tìm thấy lúc 8:10 ngày 2/1/2027, sau chữ ký 05:09:50. Cột trùng tên một trường **số** sàn đã có, ô là số máy mất số 0 đầu, vừa ngăn hàng nghìn vừa có phần thập phân: cột không về khối chờ và máy không hỏi.
+  - Bốn cách viết thì số vào thẳng trường ấy của tin, cả sàn đọc được: «900.000.011,00», «900.000.011,0», «84.900.000.011,00», «2.839.000.011,00».
+  - Bảy cách viết thì số không vào tin; ô nằm ở mục «Cần người» và trong bản ghi của lần nạp: «900,000,011.00», «900,000,011.0», «900.000.011.00», «900 000 011.0», «900 000 011,00», «84,900,000,011.00», «'900000011.0».
+  - Cùng số ấy mà không có phần thập phân («900.000.011»), hay không ngăn hàng nghìn («900000011.0»), thì có hỏi. Cột mới, trường chữ và trường chọn một thì hỏi đủ cả mười một cách.
+  - Bản đang chạy (`main` `49c68b745`) không hỏi cách viết nào ở trường số, kể cả «900000011».
+  - Đo bằng hàm tính, 820 ca, chưa qua màn hay cơ sở dữ liệu. Hàng NT-C4 nhận chữa.
+- Số có phần lẻ khác 0 («900000011.5», «900000011.0000001», «900000010.99999999») không bị nghi ở mọi loại trường. AC-3 viết rộng hơn thế: «số có dấu chấm hoặc phẩy, từ 9 chữ số».
 - Sàn đã có trường tên «Chủ», «Ghi chú» hay «Email» từ trước thì tên hay email chủ nhà ở cột trùng tên vẫn tự vào. Tệp mẫu có 3 cột như thế ở 3 trên 87 tệp.
 - Cột ghi tên người mà cả tên cột lẫn ô đều không lộ nằm trong nhóm giữ chung.
 - Cột ghi «Cô Mẫu», «Cô Thử» bị đọc là có/không, vì «Cô» bỏ dấu thì như «có». Giữ cột thì nó là trường có/không để trống, và người nạp thấy mọi ô ở mục «Cần người». Bản đang chạy cũng vậy.
-- Sàn đã có trường có/không, tệp mang cột «Ghi chú» mà sàn chưa có trường ấy: ô «có, gọi lại sau tết» chỉ còn «có», phần sau mất và màn không báo. Bản đang chạy cũng vậy.
 - Một người ngừng dùng mẫu đã nhớ đúng lúc lần nạp đang ghi thì câu trả lời của lần ấy không được nhớ; tệp sau hỏi lại.
 - Cột gõ không dấu như «CO MAU», «CO THU»: «CO» đọc thành «có», nên «MAU», «THU» vào ghi chú của tin. Bản đang chạy ra y hệt. Đã đo: chữ ấy không có trong «Chép cho khách» và thẻ căn Zalo.
 - Máy nhận họ tên theo danh sách mười sáu họ. Nhiều họ phổ biến nằm ngoài danh sách. Tên mang họ ấy, như «Trương Văn Mẫu», «Đinh Thị Thử», thì như tên mà máy không nhận ra ở AC-11: vào nhóm giữ chung, lặp lại thì có thể thành lựa chọn. Ở trường có/không, ô «có, Trịnh Văn Mẫu», «có, nguyễn văn mẫu» ghi phần tên vào ghi chú của tin. Bản đang chạy cũng vậy.

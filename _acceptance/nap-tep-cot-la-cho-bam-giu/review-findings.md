@@ -94,4 +94,11 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: low
   Đề xuất: known-limits
 
+- **Trái AC-10: số máy có phần thập phân vào trường số sàn đã có mà không hỏi (tìm thấy sau chữ ký 2/1)**
+  Người dùng thấy gì: Tệp có cột trùng tên một trường số sàn đã có, và trong cột có số máy viết như «900.000.011,00», thì máy không dừng lại hỏi. Bốn cách viết đưa số ấy vào tin, cả sàn đọc được. Bảy cách viết khác thì số không vào tin mà nằm ở mục «Cần người».
+  Căn cứ: Là dữ liệu cá nhân và trái một lời hứa đã ký, nên người ký phải biết. Bản đang chạy còn không hỏi cách viết nào ở trường số, nên hàng này không làm tệ thêm. Hàng NT-C4 nhận chữa; khuyên ghi giới hạn với điều kiện chưa sàn nào nạp tệp thật trước khi NT-C4 lên bản thật.
+  file: `src/modules/imports/held-columns.ts`
+  severity: high
+  Đề xuất: known-limits
+
 Cụm ngoài vùng phủ: cluster: n-a (không đo được — không eval nào khai paths, hoặc dưới ngưỡng cụm).
