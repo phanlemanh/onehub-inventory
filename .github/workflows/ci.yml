@@ -422,7 +422,7 @@ jobs:
   gate:
     runs-on: ubuntu-24.04
     env:
-      KIT_TAG: v3.12.0
+      KIT_TAG: v3.13.0
     steps:
       - uses: actions/checkout@v7
         with:

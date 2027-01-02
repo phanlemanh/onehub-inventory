@@ -1,0 +1,103 @@
+{
+  "feature_plain": "Kho dùng bộ nghiệm thu bản 3.13.0, để việc kiểm và chấm không dừng giữa chừng khi kho vượt khoảng mười nghìn tệp, và giữ công cụ thiết kế đứng yên ở bản 0.145.0.",
+  "will_do": [
+    {
+      "id": "AC-1",
+      "p": "Sẽ cho kho khai bộ nghiệm thu 3.13.0 và ghim công cụ thiết kế ở 0.145.0, không đổi dòng cài đặt nào khác, kể cả phần quyền."
+    },
+    {
+      "id": "AC-2",
+      "p": "Sẽ chứng hai bản ấy trên GitHub đúng là nội dung đã đọc khi soạn hồ sơ này."
+    },
+    {
+      "id": "AC-3",
+      "p": "Sẽ cho lượt kiểm trên GitHub dùng cùng bản 3.13.0, bằng một dòng anh tự áp (Hỏi-1)."
+    },
+    {
+      "id": "AC-4",
+      "p": "Sẽ cài thử bản 3.13.0 ở một chỗ cô lập và chứng mọi mục tự kiểm của bộ đều đạt."
+    },
+    {
+      "id": "AC-5",
+      "p": "Sẽ chứng phần nghiệm thu của bản mới chỉ thêm sức chứa: luật chặn gộp và mọi thứ kho đang gọi giống hệt bản cũ."
+    },
+    {
+      "id": "AC-6",
+      "p": "Sẽ dựng lại đúng lỗi được vá trên một bản sao của kho: bản cũ dừng, bản mới trả lời đúng."
+    },
+    {
+      "id": "AC-7",
+      "p": "Sẽ chạy thật lượt kiểm trước khi gộp trên nhánh này bằng bản mới: chặn khi chưa ký, thả khi đã ký."
+    },
+    {
+      "id": "AC-8",
+      "p": "Sẽ chứng mỗi phép đo ở trên biết báo đỏ khi có lỗi thật."
+    }
+  ],
+  "wont_do": [
+    {
+      "id": "OOS-1",
+      "p": "Không nâng công cụ thiết kế lên bản mới hơn 0.145.0."
+    },
+    {
+      "id": "OOS-2",
+      "p": "Không bật thêm tuỳ chọn nào. Một tuỳ chọn còn thiếu từ trước để lại cho việc riêng."
+    },
+    {
+      "id": "OOS-3",
+      "p": "Không sửa luật quản trị, gói đợt hay hồ sơ đã ký."
+    },
+    {
+      "id": "OOS-4",
+      "p": "Không nâng bản trên từng máy trong PR này: MacBook chuyển riêng theo lời anh lúc 3:53, Mac Studio làm sau khi gộp (Hỏi-4)."
+    },
+    {
+      "id": "OOS-5",
+      "p": "Không gộp khi chưa có chữ ký kèm lời gộp của anh."
+    }
+  ],
+  "scope_plain": "Để ngoài lần nâng này: bản mới hơn của công cụ thiết kế · bật thêm tuỳ chọn · sửa luật quản trị, gói đợt hay hồ sơ đã ký · nâng bản trên từng máy (MacBook anh đã cho, Mac Studio sau khi gộp).",
+  "coverage_plain": [],
+  "gap_probe_plain": [
+    {
+      "i": 0,
+      "p": "Chưa ai chạy luật chặn gộp khi kho vượt mức. Đã chạy thử: lời phán trên mọi hồ sơ giữ nguyên, và thành một phép đo."
+    },
+    {
+      "i": 1,
+      "p": "Giá của lối «áp sau khi chấm» ghi thiếu. Đã ghi đủ: phải sửa hai tiêu chí rồi thêm một lượt ghim lại."
+    },
+    {
+      "i": 2,
+      "p": "Kho có thể vượt mức ngay trong vòng này. Đã ghi lối xử: chạy riêng bước kiểm ấy bằng bản mới, chỉ đọc."
+    },
+    {
+      "i": 3,
+      "p": "Một phép đo sẽ báo đỏ oan nếu phải chạy lại sau khi anh ký. Đã sửa: nó tự đọc chữ ký."
+    },
+    {
+      "i": 4,
+      "p": "Ba bước trên mỗi máy thiếu cách biết đã xong. Đã thêm dấu kiểm cho từng bước."
+    },
+    {
+      "i": 5,
+      "p": "Một phép đo có thể không chạy lại khi cần. Đã mở rộng vùng nó canh."
+    },
+    {
+      "i": 6,
+      "p": "Bảng phủ nói quá: trên kho dài chỉ đo một lệnh. Đã sửa và khai thành giới hạn."
+    },
+    {
+      "i": 7,
+      "p": "Chưa nói rõ khi nào là đỏ, khi nào là chưa đo được. Đã tách."
+    },
+    {
+      "i": 8,
+      "p": "Lệnh tệp CI có thể bị chạy khi bản phát hành chưa có. Nay bản phát hành đã có, trước khi trình anh."
+    },
+    {
+      "i": 9,
+      "p": "Hai phần cắt không thành câu hỏi. Giữ nguyên: thẻ đã in cả hai kèm cách phủ quyết."
+    }
+  ]
+}
