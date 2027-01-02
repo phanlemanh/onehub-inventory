@@ -18,6 +18,7 @@ import { createImportsHandlers } from "@/modules/imports/imports-http";
 import { asImporter, listingIdOf, rereadImportValues } from "@/modules/imports/server";
 
 import { dropWorld, world, type World } from "./bang-quyen-world";
+import { keepingAll } from "./cot-cho-cua";
 
 const worlds: World[] = [];
 afterEach(async () => {
@@ -44,7 +45,7 @@ async function setUp(suffix: string) {
     sender: sent.sender,
   }));
   const door = (r: Request, action: ActionName) => openDoor(() => w.pool, tokenFrom(r), action);
-  const h = createImportsHandlers({ door, withCompany });
+  const h = keepingAll(createImportsHandlers({ door, withCompany }));
   const email = w.email.LA;
   await auth.requestCode(req(`${ORIGIN}/api/v1/auth/code`, "POST", { email }));
   const code = sent.sent.find((m) => m.email === email)?.text.match(/\b\d{6}\b/)?.[0];

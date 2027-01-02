@@ -5,6 +5,7 @@ import { formatMoney, formatMoneyPrecise } from "@/lib/format";
 import { FIELD_LIMIT, label } from "@/modules/company-config";
 
 import type { AboutField, AboutLine, ContextSource } from "../file-context";
+import type { HeldSign } from "../held-columns";
 import type { LearnedItem } from "../learned";
 import type { LeftOutWhy } from "../left-out";
 import type { Mark } from "../mark";
@@ -399,10 +400,49 @@ export const WHY_WORDS: Record<string, string> = {
   chosen: "Người chọn",
 };
 
+/** The columns that wait for a person (row nap-tep-cot-la-cho-bam-giu). */
+export const HELD_COPY = {
+  head: (n: number) =>
+    n > 0 ? `${n} cột chưa vào ${word("Company")}` : "Cột nào cũng đã có câu trả lời",
+  intro: `Máy không biết các cột này là gì. Cột bạn giữ vào ${word("CustomField")} ghi trên dòng, cả ${word("Company")} đọc được. Cột bạn bỏ thì không lưu.`,
+  /** The field a column goes into: one the company has, or a new one. */
+  into: (name: string, isOwn: boolean) =>
+    isOwn ? `vào trường «${name}» đã có` : `thành trường «${name}»`,
+  signs: {
+    stray: "Trong ô có số máy hoặc email",
+    cells: "Trong ô có tên người, số máy hoặc email",
+    name: "Tên cột giống thông tin của người",
+    "phone-or-area": "«DT» có thể là điện thoại hay diện tích",
+  } satisfies Record<HeldSign, string>,
+  codePart: "Giá trị là phần đầu của mã căn",
+  keep: "Giữ",
+  keepOf: (name: string) => `Giữ cột ${name}`,
+  dropOf: (name: string) => `Bỏ cột ${name}`,
+  group: (n: number, isRest: boolean) => (isRest ? `${n} cột còn lại` : `${n} cột`),
+  groupHint: "Đọc lướt tên và ví dụ rồi trả lời một lần",
+  keepAll: (n: number) => (n > 1 ? `Giữ cả ${n} cột` : "Giữ cột này"),
+  dropAll: (n: number) => (n > 1 ? `Bỏ cả ${n} cột` : "Bỏ cột này"),
+  over: (room: number, over: number) =>
+    `${label("Company")} giữ được tối đa ${FIELD_LIMIT} ${word("CustomField")}, còn chỗ cho ${room}. Bỏ ít nhất ${over} cột rồi giữ cả nhóm, hoặc giữ từng cột cần rồi bỏ cả phần còn lại.`,
+  full: (hasKept: boolean) =>
+    `${label("Company")} giữ được tối đa ${FIELD_LIMIT} ${word("CustomField")} và đã đủ. Bỏ cột ở đây, hoặc ${hasKept ? "bỏ bớt cột đã giữ ở dưới" : `ngừng dùng bớt ${word("CustomField")} cũ ở phần cài đặt`}.`,
+  dropped: (n: number) => `${n} cột bạn đã bỏ:`,
+  askAgain: (name: string) => `${name} · hỏi lại`,
+  /** «Áp» pressed while a column waits: every one of them by name, columns of one name together. */
+  first: (names: string[]) =>
+    `Còn cột chưa trả lời ở bước Ghép cột: ${[...new Set(names)]
+      .map((n) => {
+        const times = names.filter((x) => x === n).length;
+        return times > 1 ? `${times} cột «${n}»` : `«${n}»`;
+      })
+      .join(", ")} — bạn về giữ hay bỏ rồi áp.`,
+};
+
 /** Row NT-B: the column step asks by what the product needs to know (option C the owner chose on 09/12). */
 export const MAPPING_COPY = {
   title: "Sản phẩm cần biết gì, lấy từ cột nào",
-  intro: `Máy đã điền sẵn. Chỉ dòng vàng cần trả lời; cột còn lại tự giữ làm ${word("CustomField")} ở dưới.`,
+  intro:
+    "Máy đã điền sẵn. Chỉ dòng vàng cần trả lời; cột máy không biết nằm ở khối dưới, chờ bạn giữ hay bỏ.",
   heads: ["Sản phẩm cần biết", "Lấy từ cột", "Ví dụ trong tệp", "Máy đoán thế nào"] as const,
   noColumn: "Tệp không có",
   open: (n: number) => (n === 0 ? "Không còn câu nào" : `Còn ${n} câu`),
@@ -444,8 +484,6 @@ export const MAPPING_COPY = {
   othersHint: "chọn cột nếu tệp có",
   customHead: (n: number) => `${n} cột giữ làm ${word("CustomField")} của ${word("Company")}`,
   customHint: "tên lấy theo cột, kiểu máy đoán",
-  overflow: (n: number) => `${n} cột vượt trần ${FIELD_LIMIT} ${word("CustomField")} — giữ chữ gốc`,
-  overflowTag: "Vượt trần — giữ chữ gốc",
   ownerHead: (owner: number, seq: number) =>
     [
       owner > 0 ? `${owner} cột hồ sơ ${word("OwnersOfListing")}` : "",

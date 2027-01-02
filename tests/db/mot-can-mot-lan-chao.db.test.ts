@@ -24,6 +24,7 @@ import { createAddListingHandlers } from "@/modules/listings/add-listing";
 import { createListingsHandlers } from "@/modules/listings/listings-http";
 
 import { dropWorld, world, type Person } from "./bang-quyen-world";
+import { keepingAll } from "./cot-cho-cua";
 
 vi.mock("server-only", () => ({}));
 
@@ -49,7 +50,8 @@ async function office(suffix: string) {
   };
   const auth = createAuthHandlers(() => deps);
   const door = (r: Request, action: ActionName) => openDoor(() => w.pool, tokenFrom(r), action);
-  const importsAs = (as: typeof withCompany) => createImportsHandlers({ door, withCompany: as });
+  const importsAs = (as: typeof withCompany) =>
+    keepingAll(createImportsHandlers({ door, withCompany: as }));
   const h = importsAs(withCompany);
   const request = (path: string, method: string, body?: unknown, cookie?: string) =>
     new Request(`${ORIGIN}/api/v1/${path}`, {

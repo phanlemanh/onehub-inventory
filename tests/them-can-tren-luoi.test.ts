@@ -448,6 +448,7 @@ describe("paste add dialog", () => {
       notCreatedCount: 0,
       canApply: counts.block === 0,
       questions: [],
+      customFields: { room: 20, names: {} },
     };
     return table;
   }

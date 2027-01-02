@@ -21,6 +21,7 @@ import { fold } from "@/modules/company-config";
 import {
   depositCount,
   markTable,
+  matchColumns,
   NO_CHOICES,
   type Choices,
   type ColumnMatch,
@@ -28,6 +29,8 @@ import {
   type MarkedTable,
 } from "@/modules/imports";
 import { NOTE_HEADER } from "@/modules/imports/known-words";
+
+import { keepHeld } from "./cot-cho";
 
 /** A closed set, a free text of one spelling, a new own field, and a column nobody named that the guess reads. */
 const HEADERS = ["Mã căn", "Loại căn", "Pháp lý", "Tình trạng căn", "Tình trạng khác"];
@@ -109,15 +112,17 @@ const ctxOf = (rows: readonly string[][], columns?: readonly ColumnMatch[]) => (
 /** The calls one reading of the file makes: as the preview reads it, and as a batch reads it by the pinned columns. */
 function callsOf(n: number, split = true, distinct = DISTINCT) {
   const rows = rowsOf(n, split, distinct);
+  // The column nobody named waits for «Giữ» (row nap-tep-cot-la-cho-bam-giu): pressed before the calls are counted.
+  const choices = keepHeld(matchColumns(HEADERS, LAYER, CHOICES, rows), CHOICES);
   calls.redact = 0;
   calls.group = 0;
-  const table = markTable({ headers: HEADERS, rows }, ctxOf(rows), CHOICES);
+  const table = markTable({ headers: HEADERS, rows }, ctxOf(rows), choices);
   const preview = { ...calls };
   // A batch of an open import reads its columns as stored: new objects, as they come back from the database.
   const pinned = structuredClone(table.columns);
   calls.redact = 0;
   calls.group = 0;
-  const batch = markTable({ headers: HEADERS, rows }, ctxOf(rows, pinned), CHOICES);
+  const batch = markTable({ headers: HEADERS, rows }, ctxOf(rows, pinned), choices);
   return { preview, batch: { ...calls }, table, batchTable: batch };
 }
 

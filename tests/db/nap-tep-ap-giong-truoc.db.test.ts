@@ -28,7 +28,9 @@ import type { ActionName } from "@/modules/identity/permissions";
 import { captureSender } from "@/modules/identity/sender";
 import { withCompany } from "@/modules/identity/with-company";
 
+import { asBeforeTheWait } from "../cot-cho";
 import { dropWorld, world, type Person, type World } from "./bang-quyen-world";
+import { keepingAll } from "./cot-cho-cua";
 
 const MAU = join(process.cwd(), "tests/fixtures/nhap-excel/ap-giong-truoc.json");
 
@@ -54,7 +56,7 @@ async function setUp(suffix: string) {
   const deps: LoginDeps = { pool: w.pool, secret: "test-secret-ap-giong", sender: sent.sender };
   const auth = createAuthHandlers(() => deps);
   const door = (r: Request, action: ActionName) => openDoor(() => w.pool, tokenFrom(r), action);
-  const h = createImportsHandlers({ door, withCompany });
+  const h = keepingAll(createImportsHandlers({ door, withCompany }));
   const cookieOf = async (who: Person, company: string) => {
     const email = w.email[who];
     await auth.requestCode(req(`${ORIGIN}/api/v1/auth/code`, "POST", { email }));
@@ -287,7 +289,15 @@ describe("Áp gives the same outcome when it looks codes up a batch at a time", 
       ).rows.map((x) => [x.unit_key, x.value]),
     );
     const outcome = normal(
-      { marked, preview: m, open: opened, batches, listings, pending, run },
+      {
+        marked: asBeforeTheWait(marked),
+        preview: asBeforeTheWait(m),
+        open: opened,
+        batches,
+        listings,
+        pending,
+        run,
+      },
       codeOfUnit,
     );
 

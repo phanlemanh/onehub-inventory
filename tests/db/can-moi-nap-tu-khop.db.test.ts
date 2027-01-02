@@ -38,6 +38,7 @@ import { readInventory } from "@/modules/listings/inventory-read";
 import { createListingsHandlers } from "@/modules/listings/listings-http";
 
 import { asPerson, dropWorld, world, type Person } from "./bang-quyen-world";
+import { keepingAll } from "./cot-cho-cua";
 
 const ORIGIN = "http://127.0.0.1:3486";
 const SONG = { choice: { subdivisionKey: "mau-song" }, name: "Khu đô thị Sông Mẫu" };
@@ -78,7 +79,7 @@ async function office(suffix: string) {
   const deps: LoginDeps = { pool: w.pool, secret: "test-secret-tu-khop", sender: sent.sender };
   const auth = createAuthHandlers(() => deps);
   const door = (r: Request, action: ActionName) => openDoor(() => w.pool, tokenFrom(r), action);
-  const h = createImportsHandlers({ door, withCompany });
+  const h = keepingAll(createImportsHandlers({ door, withCompany }));
   const listings = createListingsHandlers({ door, withCompany });
   const adding = createAddListingHandlers({ door, withCompany });
   const layer = createCompanyLayerHandlers({ door, withCompany });
