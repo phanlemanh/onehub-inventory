@@ -138,8 +138,10 @@ rules:
       and no reader of the company gets it any more. Own scope is a listing one keeps (row 18b, Hỏi-5, Hỏi-9).
     implemented_in: db/migrations/044_sua_go_xoa_du_lieu.sql
   - id: sold-or-sent-is-not-removed
-    description: A Closed listing and a listing that went into a sent link are not removed (row 18b, Hỏi-5).
-    implemented_in: db/migrations/044_sua_go_xoa_du_lieu.sql
+    description: >-
+      A Closed listing and a listing that went into a sent link are not removed (row 18b, Hỏi-5); nor is one in a message to
+      a buyer that is going, went or may have gone (row ZL-8). A message that did not go holds none.
+    implemented_in: db/migrations/086_gui_can_qua_zalo.sql
   - id: removed-goes-into-no-link
     description: A link never takes a removed listing, not even when the send and the removal run at the same moment (row 18b).
     implemented_in: db/migrations/045_tra_lien_he_da_go.sql

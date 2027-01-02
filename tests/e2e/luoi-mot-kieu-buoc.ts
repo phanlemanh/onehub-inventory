@@ -46,8 +46,12 @@ export const GRID_LIST: readonly Grid[] = [
   {
     path: "/sent",
     name: "sent",
-    head: { words: `Gửi ${label("Unit").toLocaleLowerCase("vi")}`, roles: AGENTS },
-    blocked: ["CompanyAdmin"],
+    // Row ZL-8: whoever sends to buyers reads it; a list agent does not open it any more.
+    head: {
+      words: `Gửi ${label("Unit").toLocaleLowerCase("vi")}`,
+      roles: ["BuyerAgent", "TeamLead"],
+    },
+    blocked: ["CompanyAdmin", "ListAgent"],
   },
   {
     path: "/settings/labels",

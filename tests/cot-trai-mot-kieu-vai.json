@@ -55,6 +55,10 @@
       "groups": []
     },
     {
+      "rail": "/sent",
+      "groups": [["/sent"]]
+    },
+    {
       "rail": "/contacts",
       "groups": [
         ["/contacts"],
@@ -94,6 +98,10 @@
     {
       "rail": "/inventory",
       "groups": [["/inventory"]]
+    },
+    {
+      "rail": "/sent",
+      "groups": [["/sent"]]
     },
     {
       "rail": "/contacts",

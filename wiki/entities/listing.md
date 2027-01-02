@@ -63,8 +63,13 @@ Hồ sơ căn hiện nhãn «Sẵn sàng bán» hay «Chưa sẵn sàng bán» k
 và người có `activateListing`. Máy chủ kiểm lại cùng luật khi nút ghi (`via: "record-ready"`) và trả 400
 `listing-not-ready` kèm danh sách thiếu.
 
+**Luật đã chốt ngày 23/12/2026, phần mềm chưa theo** ([0099](../decisions/0099-luat-nha-da-chua-hinh-thanh.md)): Hiện trạng (`occupantType`) nói ai đang ở, khác với nhà đã xây xong và nghiệm
+thu hay chưa. Pháp lý cũng là chuyện riêng: chưa có sổ không có nghĩa là chưa hình thành. Nhà chưa hình thành thì hỏi ngày dự kiến nhận nhà,
+không hỏi Hiện trạng. Hôm nay chưa có ô nào ghi tình trạng xây, và Sẵn sàng bán vẫn đòi Hiện trạng ở mọi căn; hàng `DTH7` sẽ đổi.
+
 Xoá căn (hàng 18b, `removeListing`): người giữ căn hay Trưởng nhóm xoá một căn tạo nhầm. Dòng còn, kèm ai xoá và lúc
-nào; luật đọc giấu nó khỏi mọi màn. Căn Đã bán, Đã cho thuê hay đã gửi trong một link không xoá được. Một link gửi khách
+nào; luật đọc giấu nó khỏi mọi màn. Căn Đã bán, Đã cho thuê hay đã gửi trong một link không xoá được; căn trong một tin gửi khách qua Zalo của sàn đang
+đi, đã đi hay chưa rõ cũng vậy (hàng ZL-8, migration 086). Một link gửi khách
 không nhận căn đã xoá, kể cả khi lần gửi và lần xoá chạy cùng lúc. Thêm một dòng mang sẵn dấu xoá bị từ chối: chỉ hàm
 `app.remove_listing` đặt dấu ấy. Căn đã xoá ở lại với người giữ nó lúc xoá: bàn giao và hoàn tác bàn giao của hàng 18a
 bỏ qua nó, danh sách bàn giao không đếm nó (migration 048).
@@ -171,6 +176,8 @@ không xoá được (`_acceptance/sua-go-xoa-du-lieu/`).
 Hàng 18d `nhan-can-va-doi-nguoi-giu`, 18/12/2026: Đầu chủ nhận căn chưa ai giữ, Trưởng nhóm đổi người giữ hay để «Chưa
 ai giữ»; quyền theo người giữ đi theo người giữ mới (`_acceptance/nhan-can-va-doi-nguoi-giu/`).
 
+Luật, 23/12/2026: ghi luật nhà đã, chưa hình thành ([0099](../decisions/0099-luat-nha-da-chua-hinh-thanh.md)) vào trang này. Mô hình và mã chưa đổi.
+
 Hàng 3i `bang-hang-du-cot`, 24/12/2026: Loại hình, Tầng, Hướng là cột của Bảng hàng, đứng sau Phòng ngủ, hiện giá trị như hồ
 sơ căn (giá trị riêng, rồi danh mục), có dấu khi khác danh mục. Ô Loại hình giữ mã chuẩn RESO, chữ lấy từ nhãn của sàn, nên góc
 nhìn đã lưu không hỏng khi sàn đổi chữ. Tầng chỉ thuộc căn hộ: đổi sang loại không có tầng thì ô trống và khoá kèm lý do, còn
@@ -187,6 +194,21 @@ ngay, vì chọn lại chỉ mất một lần bấm; đã gõ hay đã trả l�
 trong bản nháp, không theo việc đã từng gõ: xoá hết thì đóng ngay. «Mở hồ sơ» của căn đã có đi thẳng khi bản nháp chỉ mang tên căn
 (mã, hay dự án, toà, số căn), có thứ khác thì hỏi trước. Luật ở `src/modules/listings/ui/record-parts/draft-rules.ts`: thêm một ô vào
 bản nháp thì phải khai ô ấy là tên căn, là chữ người gõ hay là của màn, không khai thì mã không biên dịch được.
+
+Hàng BL-1, 27/12/2026 (`_acceptance/bam-quay-lai-giu-bo-loc/`): Bảng hàng mở bằng bộ lọc của địa chỉ đang hiện
+(`src/modules/listings/ui/addressed-grid.tsx`), nên bấm quay lại thì danh sách, nút lọc và địa chỉ khớp nhau. Sang địa chỉ khác của Bảng
+hàng mà lưới không tự ghi thì lưới mở lại (`src/modules/listings/ui/grid-visit.tsx`); đang gõ dở trong hồ sơ thì hỏi trước.
+
+Hàng NQ-E, 01/01/2027 (`_acceptance/giu-chu-khi-ho-so-dung-lai/`): chữ đang gõ trong hồ sơ không mất khi màn đổi quanh nó.
+
+- Chọn trạng thái lọc ngay trên lưới đang mở, không mở lại lưới (`src/modules/listings/ui/inventory-grid.tsx`): hồ sơ, chữ đang gõ và
+  cách sắp của góc nhìn đã lưu đều còn.
+- Bấm một nơi ở cột thứ hai thì hỏi trước khi bỏ chữ, kể cả khi địa chỉ không đổi (`src/components/candidate/leave-page.ts`).
+- Người khác gỡ căn đang mở: số liệu của căn rời màn, khung ở lại nói lý do và giữ chữ để chép
+  (`src/modules/listings/ui/record-parts/record-gone.tsx`), chỉ khi trang còn cùng người và cùng sàn. Danh bạ và Đã gửi đóng hồ sơ như cũ.
+- Hồ sơ không đổi khung khi một ngăn dưới đáy đang mở; ngăn đóng thì mới đổi (`src/components/candidate/record-panel.tsx`).
+- Ngăn ghi cuộc gọi của điện thoại chỉ nghe phím tắt khi nó là lớp trên cùng: dưới một câu hỏi hay một hộp, phím không đổi kết quả
+  đã chọn (`src/components/candidate/bottom-sheet.tsx`).
 
 Hàng `gia-chua-ro-don-vi`, 27/12/2026 (`_acceptance/gia-chua-ro-don-vi/`): giá có hai cách hiểu không được lưu từ ô nào; hồ sơ căn
 nói máy hiểu giá là bao nhiêu và hỏi lại khi lệch quá 20%.

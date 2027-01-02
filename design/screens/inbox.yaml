@@ -35,12 +35,16 @@ nut:
     updateListingPhoto,
     removeListingPhoto,
     setEntrySide,
+    attachUnitCard,
+    addPhotoFromConversation,
+    sendListings,
   ]
 nut_chung: []
 # The state of the brokerage's Zalo comes through a narrow door of this row (AC-8), not as a MessagingChannel.
 # MessagingRelation: how the Zalo of the brokerage stands with an owner nobody spoke with yet (row ZL-4).
 # OwnerReplySuggestion, OwnerReplyRecord: what the machine understood of an owner's reply, and what a list agent
 # recorded from it (row ZL-6).
+# ConversationCard, ConversationPhoto: the unit card on a message, and the photos an owner sent (row ZL-7).
 hien:
   [
     Conversation,
@@ -54,6 +58,8 @@ hien:
     MessagingRelation,
     OwnerReplySuggestion,
     OwnerReplyRecord,
+    ConversationCard,
+    ConversationPhoto,
   ]
 # A buyer's agent reads it too, for the buyers they look after (row ZL-8a).
 # The state tables of _acceptance/hop-thu-doc-va-tra-loi/design.md and, from none-unassigned on, hop-thu-giao-va-quyen/design.md.
@@ -151,6 +157,34 @@ states:
   - suggest-unkept
   - suggest-failed
   - suggest-none
+  # The unit card on the box and the photos an owner sent (row ZL-7, the state table of
+  # _acceptance/the-can-va-anh-chu-gui/design.md).
+  - card-menu
+  - card-menu-locked
+  - card-ready
+  - card-changed
+  - card-gone
+  - card-stopped
+  - card-resend
+  - card-too-long
+  - card-sent
+  - photo-loading
+  - photos
+  - photo-large
+  - photos-pick
+  - photos-adding
+  - photos-added
+  - photos-some
+  - photos-view-only
+  - photos-other-unit
+  - photos-not-mine
+  - photos-partly
+  - photo-gone
+  - photo-failed
+  - photo-bad
+  - photo-too-large
+  - photos-full
+  - photo-old
   # The buyers of a buyer's agent, and lines the machine cannot place (row ZL-8a, the state table of
   # _acceptance/ket-ban-va-nhan-tin-khach/design.md).
   - buyers-empty
@@ -172,3 +206,5 @@ states:
   - number-of-a-buyer
   - buyer-lookups-full
   - buyer-invites-full
+  # A field left out of the unit card, told to the sender (row chep-1-o-gui-khach, AC-4 of its contract).
+  - card-held-back

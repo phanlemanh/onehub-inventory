@@ -22,6 +22,7 @@ import {
   useMoreActions,
 } from "./more";
 import { forgetPickedListing, setPickedListing } from "./more-in-view";
+import { REMOVE_COPY } from "./remove-copy";
 import type { RecordPartProps } from "./types";
 
 vi.mock("server-only", () => ({}));
@@ -235,6 +236,7 @@ describe("record-more · RemoveListing (sua-go-xoa-du-lieu AC-7, AC-9)", () => {
   it("a refused removal says why and is not done: sent, sold, changed, gone, the session ended, no right", async () => {
     const cases: [number, unknown, string][] = [
       [409, { error: "blocked", reason: "shared" }, "đã gửi cho khách"],
+      [409, { error: "blocked", reason: "sent" }, REMOVE_COPY.refused.sent("S1.05-1260")],
       [409, { error: "blocked", reason: "closed" }, "đã bán hoặc đã cho thuê"],
       [409, { error: "conflict", latest: { version: 4 } }, "vừa có người sửa"],
       [404, { error: "not-found" }, "không còn"],
@@ -264,6 +266,7 @@ describe("record-more · RemoveListing (sua-go-xoa-du-lieu AC-7, AC-9)", () => {
       [409, { error: "conflict", latest: { version: 4 } }, 1],
       [404, { error: "not-found" }, 1],
       [409, { error: "blocked", reason: "shared" }, 0],
+      [409, { error: "blocked", reason: "sent" }, 0],
     ];
     for (const [status, body, reads] of cases) {
       vi.stubGlobal("fetch", async () => new Response(JSON.stringify(body), { status }));

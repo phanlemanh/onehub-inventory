@@ -537,15 +537,21 @@ describe("the unit a message carried", () => {
     expect(grants).toEqual([
       { grantee: "quy_hang_app", privilege_type: "INSERT" },
       { grantee: "quy_hang_app", privilege_type: "SELECT" },
-      // Five columns, for the one question below; never the text.
+      // Six columns, for the one question below; never the text.
       { grantee: "quy_hang_identity", privilege_type: "SELECT" },
+      // One column: why the unit of a message to a buyer did not go (row ZL-8, 086).
+      { grantee: "quy_hang_identity", privilege_type: "UPDATE" },
     ]);
-    const { n } = await one<{ n: string }>(
+    const columns = await rows(
       w,
-      `select string_agg(column_name, ',' order by column_name) as n from information_schema.column_privileges
-        where table_name = 'conversation_cards' and grantee = 'quy_hang_identity'`,
+      `select privilege_type as may, string_agg(column_name, ',' order by column_name) as n
+         from information_schema.column_privileges
+        where table_name = 'conversation_cards' and grantee = 'quy_hang_identity' group by 1 order by 1`,
     );
-    expect(n).toBe("company_id,entry_id,listing_id,mark,position");
+    expect(columns).toEqual([
+      { may: "SELECT", n: "company_id,entry_id,for_buyer,listing_id,mark,position" },
+      { may: "UPDATE", n: "moved" },
+    ]);
   });
 });
 

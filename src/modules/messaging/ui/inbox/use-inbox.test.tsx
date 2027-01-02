@@ -759,6 +759,47 @@ describe("sending", () => {
     expect(retried).toBe(again);
   });
 
+  describe("«Gửi lại» of a message with units (row ZL-8)", () => {
+    const UNITS = "/conversations/talk-a/listings";
+    const again = { id: "e8", seq: 8, kind: "out", text: "S1.01", author: "[Tên] K" } as const;
+    it("goes through the door that builds the text anew, with no word of it, and its line is there at once", async () => {
+      answers[`POST ${UNITS}`] = {
+        ...{ taskId: "t", entryId: "e8" },
+        entry: { ...again, at: "2026-12-24T03:00:00.000Z", delivery: "sending" },
+      };
+      const screen = await open("a");
+      // The conversation is not read again before the line is looked for.
+      answers["GET /inbox/a"] = new Promise<object>(() => {});
+      let result: unknown;
+      await act(async () => void (result = await screen.now.resend("e7", "S1.01", "units")));
+      expect(asked(SEND, "POST"), "the old text went as plain words").toEqual([]);
+      expect(result).toEqual({ ok: true });
+      const [press] = asked(UNITS, "POST");
+      expect(press?.body).toEqual({ requestId: expect.any(String), again: "e7" });
+      expect(screen.now.conversation?.entries.map((e) => e.id)).toContain("e8");
+    });
+
+    it("a unit is another now: names it, sends nothing, and the next press is a new one", async () => {
+      const units = [{ listingId: "u2", gone: "not-active" }];
+      answers[`POST ${UNITS}`] = { status: 409, why: "units-moved", units };
+      const screen = await open("a");
+      let result: unknown;
+      await act(async () => void (result = await screen.now.resend("e7", "S1.01", "units")));
+      expect(result).toEqual({ ok: false, why: "units-moved", units: ["u2"] });
+      expect(asked(SEND, "POST")).toEqual([]);
+    });
+
+    it("no answer: a press more is the same message", async () => {
+      answers[`POST ${UNITS}`] = 500;
+      const screen = await open("a");
+      await act(async () => void (await screen.now.resend("e7", "S1.01", "units")));
+      await act(async () => void (await screen.now.resend("e7", "S1.01", "units")));
+      const [one, two] = asked(UNITS, "POST").map((call) => call.body?.requestId);
+      expect(one, "nobody was asked").toBeTruthy();
+      expect(two).toBe(one);
+    });
+  });
+
   it("a refusal says why and is not repeated", async () => {
     answers[`POST ${SEND}`] = { status: 409, why: "number-changed" };
     const screen = await open("a");

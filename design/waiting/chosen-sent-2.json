@@ -1,0 +1,27 @@
+{
+  "id": "chosen-sent-2",
+  "kind": "chosen",
+  "item": "chosen:sent",
+  "choices": [
+    {
+      "kind": "words",
+      "what": "Three words the approved state table does not have: «Tin đã gửi» and «Tin chưa đi» head the text in the record, «Bạn không còn đọc được lần gửi này.» stands in the record of a message the reader has lost",
+      "where": "src/modules/messaging/ui/sent/sent-copy.ts:27",
+      "basis": "the approved outcomes «Đã chuyển» and «Chưa đi», and AC-7: who may read the conversation may read what was sent in it"
+    },
+    {
+      "kind": "states",
+      "what": "The screen has no «partly loaded» state: the list comes in one answer, so a failed read is the shared error of the grid with «Thử lại»",
+      "where": "src/modules/messaging/ui/sent/sent-screen.tsx:27",
+      "basis": "the approved state table of gui-can-qua-zalo-cua-san has no such state"
+    },
+    {
+      "kind": "rules",
+      "what": "ux-copy was not used: every other sentence of the screen is the approved state table of the row word for word, and the three words above follow design/language.md",
+      "where": "src/modules/messaging/ui/sent/sent-copy.ts:24",
+      "basis": "decision:plug-content"
+    }
+  ],
+  "chosen_on": "2026-12-26",
+  "filed": "886c7a6c7e1ebb1c"
+}

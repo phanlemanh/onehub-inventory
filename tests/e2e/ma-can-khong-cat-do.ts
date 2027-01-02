@@ -77,7 +77,12 @@ export const codeCells = (page: Page): Promise<CodeCell[]> =>
         text: need.width,
         start: need.left - cell.left,
         edge: Number.parseFloat(style.paddingLeft),
-        nextStart: beside && next ? widthOf(beside).left - next.getBoundingClientRect().left : null,
+        // A value drawn as a badge starts where its box starts: the letters inside have the badge's own padding (row ZL-8).
+        nextStart:
+          beside && next
+            ? (beside.closest('[data-slot="badge"]')?.getBoundingClientRect() ?? widthOf(beside))
+                .left - next.getBoundingClientRect().left
+            : null,
         ringLeft: line.left - left,
         ringRight: right - line.right,
         hit,

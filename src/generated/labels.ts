@@ -368,6 +368,8 @@ export const LABELS = {
   SaveSenderAsContact: {"pref": "Lưu thành liên hệ"},
   UnlockConversation: {"pref": "Mở khoá gửi"},
   SetEntrySide: {"pref": "Gắn phía"},
+  SendListings: {"pref": "Gửi căn cho khách"},
+  ListSentListings: {"pref": "Xem căn đã gửi"},
   UnassignedConversations: {"pref": "Chưa giao"},
 } as const;
 

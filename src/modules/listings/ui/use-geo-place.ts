@@ -5,19 +5,18 @@
 // typed — is written to the address as `?place=` (by use-filter-address.ts), so the column lights that place and a
 // reload or copied link opens it.
 // Row VP11-3 (AC-10): a status entry of the column is taken the same way, changing only the status filter.
-// Row IA-3 (AC-2): the status chips above the grid take a status the same way, also while a saved view is open.
-import { useCallback, useEffect, useRef, useState } from "react";
+// The status button above the grid does not come here: it filters the grid that is open (row NQ-E).
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import type { FieldKey, TypedColumn } from "@/components/candidate/column-kind";
 import type { GridRow } from "@/components/candidate/data-region";
 import { filterIsEmpty, type ColumnFilters, type GridView } from "@/components/candidate/grid-view";
 import { usePlaceChange } from "@/components/templates/app-shell/place-change";
-import type { ListingStandardStatus } from "@/generated/ontology";
 
+import { useGridAddress, useOpenedInPlace } from "./grid-visit";
 import { GEO_PARAM, geoFiltersFor, placeFor, withoutPlace, type GeoNode } from "./geo-tree";
 import { inventoryFiltersFrom } from "./inventory-rows";
 import { QUERY_WORD } from "./query-words";
-import { filtersWithStatus } from "./status-strip";
 
 export interface GeoPlace {
   /** Goes up by one each time a place or a status entry is taken in place; the grid keys its region on it. */
@@ -28,11 +27,6 @@ export interface GeoPlace {
   place: string | null | undefined;
   /** True while another entry's address is being opened: nothing may write the address until it has arrived. */
   held: () => boolean;
-  /**
-   * Takes a status chip in place (row IA-3, AC-2): only the status filter changes, null drops it; the place, the other
-   * filters, the sort and an open saved view stay.
-   */
-  pickStatus: (status: ListingStandardStatus | null) => void;
 }
 
 /** The status column, filtered by the status entries of the second column (row 2a). */
@@ -48,6 +42,9 @@ function hasStatus(filters: ColumnFilters): boolean {
   const status = filters[STATUS_FIELD];
   return status !== undefined && !filterIsEmpty(status);
 }
+
+/** The address the window is at. */
+const here = () => window.location.pathname + window.location.search;
 
 export function useGeoPlace({
   tree,
@@ -71,6 +68,7 @@ export function useGeoPlace({
   openId?: string | null;
 }): GeoPlace {
   const { setPick, reopened } = usePlaceChange();
+  const page = useGridAddress();
   // `at`: the reopen count the pick was made under. Reopening an entry drops the pick, so a press on the entry that is
   // still lit (the address of a pick reaches the column a beat later) opens the entry afresh, not the picked place.
   const [state, setState] = useState<
@@ -83,24 +81,18 @@ export function useGeoPlace({
   });
   const openNow = useRef(openId);
   const latest = useRef(view);
-  // The address another entry of the screen is opening: the place is not written back until it has arrived, or the
-  // write would cut that navigation short.
+  // The address a press on another entry of the screen was made at: nothing is written back until the entry's own has
+  // arrived, or the write would cut that navigation short. It has arrived once the window is anywhere else: a unit
+  // opened there has moved the address on already.
   const leaving = useRef<string | null>(null);
+  // Another address opened by the same grid (row BL-1): it has arrived, be it the very one the press was made at.
+  const inPlace = useOpenedInPlace();
+  useLayoutEffect(() => {
+    leaving.current = null;
+  }, [inPlace]);
   const reopenedNow = useRef(reopened);
-  // A chip pressed before the region reported its arrangement (just after the page opened): kept, and taken as soon
-  // as the arrangement arrives, so the press is not lost.
-  const waiting = useRef<{ status: ListingStandardStatus | null } | null>(null);
   useEffect(() => {
     latest.current = view;
-    if (view === null || waiting.current === null) return;
-    const { status } = waiting.current;
-    waiting.current = null;
-    setState((s) => ({
-      picked: s.picked + 1,
-      view: { ...view, filters: filtersWithStatus(view.filters, status) },
-      at: reopenedNow.current,
-      on: openNow.current,
-    }));
   }, [view]);
   useEffect(() => {
     reopenedNow.current = reopened;
@@ -140,7 +132,10 @@ export function useGeoPlace({
         const placed =
           Object.keys(withoutPlace(current.filters)).length !== Object.keys(current.filters).length;
         if (placed || hasStatus(current.filters)) {
-          leaving.current = url.pathname + url.search;
+          if (here() !== url.pathname + url.search) leaving.current = here();
+          // «Tất cả hàng» is taken here too, the sort kept: the page hears its address as the grid's own (row BL-1). A
+          // saved view is not: the grid opens anew for it.
+          if (!url.searchParams.has(QUERY_WORD.view)) page?.wrote(url.search);
           setState((s) => ({
             picked: s.picked + 1,
             view: { ...current, filters: {} },
@@ -161,7 +156,7 @@ export function useGeoPlace({
       return true;
     });
     return () => setPick(null);
-  }, [tree, active, setPick]);
+  }, [tree, active, setPick, page]);
 
   // The place the two filters amount to. The grid's one address writer (use-filter-address.ts) puts it at `place=`, in
   // the same replace as the other filters: two replaces in one change would race in the router and one would be lost.
@@ -169,29 +164,11 @@ export function useGeoPlace({
     tree && view ? (placeFor(tree, rows, columns, view.filters)?.key ?? null) : undefined;
 
   const held = useCallback(() => {
-    if (leaving.current === null) return false;
-    // The entry's address has arrived: the address is the grid's to write again.
-    if (window.location.pathname + window.location.search === leaving.current)
-      leaving.current = null;
+    if (leaving.current !== here()) leaving.current = null;
     return leaving.current !== null;
   }, []);
 
-  const pickStatus = useCallback((status: ListingStandardStatus | null) => {
-    const current = latest.current;
-    if (current === null) {
-      waiting.current = { status };
-      return;
-    }
-    setState((s) => ({
-      picked: s.picked + 1,
-      view: { ...current, filters: filtersWithStatus(current.filters, status) },
-      at: reopenedNow.current,
-      on: openNow.current,
-    }));
-  }, []);
-
   return {
-    pickStatus,
     picked: state.picked,
     view: state.at === reopened && state.on === openId ? state.view : undefined,
     place,

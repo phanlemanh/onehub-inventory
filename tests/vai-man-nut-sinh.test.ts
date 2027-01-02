@@ -95,7 +95,14 @@ describe("doc-giao-dien-mo-dun", () => {
       "viewListings",
       "viewOwnerPhone",
     ]);
-    expect(inv.planned).toEqual(["activateListing", "removeListing", "viewInternalPhotos"]);
+    expect(inv.planned).toEqual([
+      "activateListing",
+      "removeListing",
+      "viewInternalPhotos",
+      // Row ZL-8 (AC-9): the send drawer draws both; the tool does not read the form they are written in yet.
+      "sendListings",
+      "createContact",
+    ]);
   });
 });
 

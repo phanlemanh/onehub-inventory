@@ -28,8 +28,9 @@ const MATRIX: { roles: Role[]; wanted: string[]; items?: NavItem[]; name?: strin
   // Row ZL-2 (AC-10): the inbox is third in the bar, for the list agent; row ZL-3 (AC-1): for the team lead and the company admin too.
   { roles: ["ListAgent"], wanted: ["Hôm nay", "Bảng hàng", "Hộp thư"] },
   // Row ZL-8a (AC-1): and for the buyer's agent.
-  { roles: ["BuyerAgent"], wanted: ["Hôm nay", "Bảng hàng", "Hộp thư"] },
-  { roles: ["TeamLead"], wanted: ["Hôm nay", "Bảng hàng", "Hộp thư"] },
+  { roles: ["BuyerAgent"], wanted: ["Hôm nay", "Bảng hàng", "Hộp thư", "Đã gửi"] },
+  // Row ZL-8 (AC-7): and what they sent to buyers.
+  { roles: ["TeamLead"], wanted: ["Hôm nay", "Bảng hàng", "Hộp thư", "Đã gửi"] },
   // Row 16 d-74: Đã gửi needs listShareLinks; the company admin, and a person with no role, hold none.
   { roles: ["CompanyAdmin"], wanted: ["Hôm nay", "Bảng hàng", "Hộp thư"] },
   { roles: [], wanted: ["Hôm nay", "Bảng hàng"] },
@@ -47,7 +48,7 @@ describe("the bottom bar of each role (AC-7)", () => {
   it("never lists the import screen or a company admin screen, whatever the roles", () => {
     const all: Role[] = ["ListAgent", "BuyerAgent", "TeamLead", "CompanyAdmin"];
     const hrefs = bottomBarItems(NAV, all, permittedFor(all)).map((i) => i.href);
-    expect(hrefs).toEqual(["/", "/inventory", "/inbox"]);
+    expect(hrefs).toEqual(["/", "/inventory", "/inbox", "/sent"]);
   });
 
   describe("red direction, same rule", () => {

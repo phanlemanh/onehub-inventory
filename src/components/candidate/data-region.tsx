@@ -433,6 +433,8 @@ export interface RegionDoor {
     field: FieldKey;
     value: ColumnFilter | undefined;
     hidden: readonly FieldKey[];
+    /** True: a cell editor that still asks closes and lets the change through, where it would hold the table otherwise. */
+    overEditor?: boolean;
     onDone?: () => void;
   }) => void;
   /** Sets the hidden columns alone. */
@@ -457,6 +459,11 @@ export interface RegionRecord {
    * A new record, drafted in the same panel at the address's `?them=1` (VP10-4); absent, the address opens no draft.
    */
   draft?: () => RecordView;
+  /**
+   * What stands in the frame once the open row is no longer among the rows (row NQ-E): somebody took it away while the
+   * person was in its record. Given the row as it was last read. Absent, the frame closes.
+   */
+  gone?: (row: GridRow) => RecordView;
   /** Controlled address, for tests and for screens that keep it elsewhere; the page address otherwise. */
   address?: { openId: string | null; navigate: (id: string | null) => void };
 }
@@ -541,19 +548,34 @@ function PanelFor({
   guardRef?: MutableRefObject<RecordGuard | null>;
 }) {
   const byId = useMemo(() => new Map(rows.map((row) => [row.id, row])), [rows]);
-  const known = openId !== null && byId.has(openId) ? openId : null;
+  // The open row as it was last read: a row this frame never showed (an old link) opens nothing.
+  const [shown, setShown] = useState<GridRow | null>(null);
+  const row = openId === null ? undefined : byId.get(openId);
+  const last = row ?? (shown?.id === openId ? shown : null);
+  if (last !== shown) setShown(last);
+  const gone = row === undefined && last !== null ? record.gone : undefined;
+  const known = row !== undefined || gone ? openId : null;
   const drafting = record.draft;
   return (
     <RecordPanel
       ids={ids}
       openId={known}
       onNavigate={navigate}
-      render={(id) => record.render(byId.get(id) as GridRow)}
+      render={(id) => (gone && last ? gone(last) : record.render(byId.get(id) as GridRow))}
       returnFocus={returnFocus}
       draft={draft && drafting ? { ...draft, render: drafting } : undefined}
       guardRef={guardRef}
     />
   );
+}
+
+/** Gives the focus to the region, which takes none on a press: only until it moves on. True, for `returnFocus`. */
+function focusRegion(region: HTMLElement | null): true {
+  if (!region) return true;
+  region.tabIndex = -1;
+  region.addEventListener("blur", () => region.removeAttribute("tabindex"), { once: true });
+  region.focus({ preventScroll: true });
+  return true;
 }
 
 /** The record the panel shows (VP11-2): its row is tinted. A row id, DRAFT_OPEN, or null. */
@@ -892,8 +914,12 @@ const helper = createColumnHelper<typeof dataGridFeatures, TableRow>();
 
 const isGroup = (row: TableRow) => row.group !== undefined;
 
-/** Width of the content area in ch, measured on the element itself so the density follows the real layout. */
-function useWidthInCh() {
+/**
+ * Width of the content area in ch, measured on the element itself so the density follows the real layout. Where a phone
+ * shows cards there is no table to measure: once it is turned past 768 px the table is another element, and is measured
+ * from then on (row NQ-E). A screen without cards draws its table on a phone too, and measures it there.
+ */
+function useWidthInCh(asCards: boolean) {
   const boxRef = useRef<HTMLDivElement>(null);
   const chRef = useRef<HTMLSpanElement>(null);
   const denseChRef = useRef<HTMLSpanElement>(null);
@@ -907,7 +933,7 @@ function useWidthInCh() {
   useEffect(() => {
     const box = boxRef.current;
     const ch = chRef.current;
-    if (!box || !ch) return;
+    if (!box || !ch || asCards) return;
     // The room the columns really get is the grid's scroll viewport, inside the frame's border and padding: measured on
     // the outer box, the spare width shared out ran past it by those insets, which a slightly wider font (Linux, CI)
     // turned into a sideways scroll at 1440 (row 2e). The viewport mounts after the first measure, so it is watched too.
@@ -935,7 +961,7 @@ function useWidthInCh() {
       observer.disconnect();
       mounts.disconnect();
     };
-  }, []);
+  }, [asCards]);
   return { boxRef, chRef, denseChRef, widthCh, chPx, denseChPx, onViewport };
 }
 
@@ -1241,12 +1267,12 @@ export function DataRegion({
   useImperativeHandle(
     toolbarFilter?.door,
     (): RegionDoor => ({
-      narrow: ({ field, value, hidden, onDone }) => {
+      narrow: ({ field, value, hidden, overEditor = false, onDone }) => {
         const change = () => {
           const open = editingNow.current;
           if (open !== null) {
             // An editor that still asks holds the table; one whose row the screen has taken away is not drawn, and holds nothing.
-            if (rows.some((row) => row.id === open.rowId)) return;
+            if (!overEditor && rows.some((row) => row.id === open.rowId)) return;
             editCell(null);
           }
           setColumnFilters((state) => [
@@ -1333,7 +1359,7 @@ export function DataRegion({
     chPx: baseChPx,
     denseChPx,
     onViewport,
-  } = useWidthInCh();
+  } = useWidthInCh(phoneList !== undefined && isPhone);
 
   const filters = useMemo(() => filtersFrom(columnFilters), [columnFilters]);
   const activeFilterCount = columns.filter((c) => !filterIsEmpty(filters[c.field])).length;
@@ -1649,7 +1675,13 @@ export function DataRegion({
   const selectCellRef = useRef<((id: string) => void) | null>(null);
   const firstField = columns[0]?.field;
   const selectable = rowSelection !== undefined;
+  const rowIds = useRef<ReadonlySet<string>>(new Set());
+  useEffect(() => {
+    rowIds.current = new Set(rows.map((row) => row.id));
+  }, [rows]);
   const returnFocusToCell = useCallback((id: string) => {
+    // Its row was taken away while the record was open (row NQ-E): the keyboard goes on from the list itself.
+    if (!rowIds.current.has(id)) return focusRegion(regionRef.current);
     selectCellRef.current?.(id);
     return false;
   }, []);
@@ -2971,6 +3003,7 @@ export {
   closeRecordAddress,
   openDraftAddress,
   leaveOpenRecord,
+  onRecordAddress,
   openRecordAddress,
   openRecordAsked,
   openSavedRecordAddress,

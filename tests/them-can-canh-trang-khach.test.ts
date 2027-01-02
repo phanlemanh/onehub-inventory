@@ -57,6 +57,13 @@ const PINNED: readonly string[] = [
   // that may not go». withCard joins that text to the words a person typed and builds no unit data.
   "unitCard",
   "withCard",
+  // Row ZL-8 (gui-can-qua-zalo-cua-san): the one text of a message to a buyer. It joins the person's words and the texts
+  // customerCopies already gave, and reads no unit. Measured in tests/gui-can-zalo-chu.test.ts: «is the text «Chép tất
+  // cả» copies…» and «is the SHA-256 of its bytes…»; the caps are plain numbers.
+  "MAX_MESSAGE_CHARS",
+  "MAX_UNITS_IN_MESSAGE",
+  "messageDigest",
+  "unitsMessage",
 ];
 
 /** The files that build what a customer reads (customerCopies, publicUnit, publicUnitText, unitCard). */

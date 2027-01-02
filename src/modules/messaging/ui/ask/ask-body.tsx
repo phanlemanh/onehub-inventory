@@ -43,7 +43,7 @@ import { askBox, type Asked } from "./use-ask";
 
 const isWords = (entry: EntryView): entry is Words =>
   entry.kind === "in" || entry.kind === "out" || entry.kind === "note";
-const never = async () => {};
+const never = async () => undefined;
 
 /** Why nothing goes now though it could a moment ago: said in the place of the button, under words that stay. */
 function insteadOf({ channel, talk }: AskView, now: Date): string | null {

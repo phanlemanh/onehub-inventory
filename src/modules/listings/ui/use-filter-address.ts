@@ -5,14 +5,15 @@
 // Replaced, never pushed: «Lùi» does not walk back through each key typed. The place the project and building filters
 // amount to (row 2d, worked out by use-geo-place.ts) goes to `place=` in the same replace: this is the grid's one
 // address writer, since two replaces in one change race in the router and one of them is lost.
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 
 import type { TypedColumn } from "@/components/candidate/column-kind";
 import type { ColumnFilters, GridView } from "@/components/candidate/grid-view";
+import { hearMovesFirst } from "@/components/candidate/page-moves";
 
 import { filtersDiffer, writeFilterAddress } from "./filter-address";
 import { GEO_PARAM, withoutPlace } from "./geo-tree";
-import { useAddressWritten } from "./grid-visit";
+import { isTakenBack, useGridAddress, useOpenedInPlace } from "./grid-visit";
 
 /**
  * The place to write to `place=`, given the filters the grid opened with and the filters now (row
@@ -85,7 +86,7 @@ export function useFilterAddress({
   held?: () => boolean;
 }): () => void {
   // The page hears each address written here, to tell it from one the person went to.
-  const onWrite = useAddressWritten();
+  const page = useGridAddress();
   const first = useRef<ColumnFilters | null>(opening ?? null);
   const moved = useRef(false);
   const latest = useRef<ColumnFilters | null>(null);
@@ -93,13 +94,35 @@ export function useFilterAddress({
   // no longer kept (row bo-chip-cho-nha-dia-chi, AC-1, AC-4).
   const placeMoved = useRef(false);
   const placeNow = useRef(place);
+  // Another address opened by the same grid (row BL-1): what is compared starts again from what it opens with. The view
+  // of the address left stands until the region reports the new one, and is not written over it.
+  const inPlace = useOpenedInPlace();
+  const openedIn = useRef(inPlace);
+  const leftWith = useRef<GridView | null>(null);
+  useLayoutEffect(() => {
+    if (openedIn.current === inPlace) return;
+    openedIn.current = inPlace;
+    leftWith.current = view;
+    latest.current = null;
+    first.current = opening ?? null;
+    moved.current = false;
+    placeMoved.current = false;
+  }, [inPlace, opening, view]);
   useEffect(() => {
     placeNow.current = place;
   }, [place]);
 
+  // A filter changed while the window is at a step that is not this list's: the frame is taking the person back from it, or
+  // has let them go there. That the frame takes nobody back does not say they are back: the address does. It is written at
+  // the step that is, and dropped with the list. Nothing else waits: an older browser may have the frame at it until the
+  // next step (design.md of row BL-1).
+  const owed = useRef(false);
+
   const write = useCallback(() => {
     const filters = latest.current;
     if (!active || filters === null || held?.() === true) return;
+    owed.current = isTakenBack() || page?.own() === false;
+    if (owed.current) return;
     const url = new URL(window.location.href);
     const written = moved.current
       ? writeFilterAddress(url.searchParams, filters, columns)
@@ -111,9 +134,22 @@ export function useFilterAddress({
     if (next === url.searchParams.toString()) return;
     url.search = next;
     // Replacing the address keeps the page as it is; the second column reads it and lights the place.
-    window.history.replaceState(null, "", url);
-    onWrite?.(url.search);
-  }, [active, columns, held, onWrite]);
+    window.history.replaceState(page?.state() ?? null, "", url);
+    page?.wrote(url.search);
+  }, [active, columns, held, page]);
+
+  // The step back is the frame's own: it is heard in the part before its question, and over once all of them have heard.
+  useEffect(
+    () =>
+      hearMovesFirst("step", () => {
+        queueMicrotask(() => {
+          // The person may have gone on instead of coming back, and may be told of again.
+          if (owed.current) write();
+        });
+        return false;
+      }),
+    [page, write],
+  );
 
   /** Writes now, the filters whole: after the «không áp được» note is removed. */
   const writeNow = useCallback(() => {
@@ -122,7 +158,7 @@ export function useFilterAddress({
   }, [write]);
 
   useEffect(() => {
-    if (view === null) return;
+    if (view === null || view === leftWith.current) return;
     latest.current = view.filters;
     placeNow.current = place;
     if (first.current === null) first.current = view.filters;
