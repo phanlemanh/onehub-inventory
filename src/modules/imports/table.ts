@@ -2,7 +2,7 @@
 // the cells kept as written, the counts, and the questions grouped by spelling — one question for every cell of one
 // column written the same way, one for each code that names several units, one for the codes the catalog lacks.
 import { readUnitCode } from "@/modules/catalog";
-import { fold, groupKey, label, valueSetOf } from "@/modules/company-config";
+import { FIELD_LIMIT, fold, groupKey, label, valueSetOf } from "@/modules/company-config";
 
 import { isExcelDate } from "./cell-readers";
 import {
@@ -22,6 +22,7 @@ import {
   type RowContext,
 } from "./file-context";
 import type { TableAbout, TextRowsRead } from "./group-rows";
+import { isHeld, willCreate } from "./held-columns";
 import {
   FORMULA_ERROR_MARK,
   importableStatus,
@@ -210,6 +211,8 @@ export interface RowOutcome {
   /** create: becomes a listing · listed: the unit already has an open listing (Hỏi-6) · skipped · blocked */
   fate: "create" | "listed" | "skipped" | "blocked";
   unit: { unitKey: string } | { pendingUnitId: string } | { newPending: string } | null;
+  /** Row nap-tep-cot-la-cho-bam-giu: blocked by nothing but the columns that wait for a person (willCreate). */
+  waits?: true;
   /** Row NT-C3: the parts of the row's split cells no column read, in column order, joined by «, ». */
   note?: string;
   /** Row NT-C3: a split cell of the row says the unit is sold; a person still decides (Task 4). */
@@ -243,6 +246,11 @@ export interface MarkedTable {
   notCreatedCount: number;
   canApply: boolean;
   questions: Question[];
+  /**
+   * Row nap-tep-cot-la-cho-bam-giu: how many more custom fields the company can hold after the ones kept here, and the
+   * names of its own fields the file's columns go into, or would once kept, by code.
+   */
+  customFields: { room: number; names: Record<string, string> };
   /** Row NT-D: what the file is about, the rows of words, and what the machine supplies; absent when nothing was sent. */
   about?: {
     contexts: readonly ImportContext[];
@@ -566,9 +574,7 @@ export function markTable(input: TableInput, given: TableContext, choices: Choic
       if (isFormulaError(text)) return { ...FORMULA_ERROR_MARK };
       if (!c.target) {
         if (text.trim() === "") return { mark: "keep", value: null, why: "empty" };
-        return c.why === "field-overflow"
-          ? { mark: "keep", value: null, why: "field-overflow" }
-          : asksAs(c.why);
+        return asksAs(c.why);
       }
       const read = { layer: ctx.layer, today: ctx.today, facts: c.facts, row: r };
       // A split cell is answered by the text its column read, never by the whole cell (Review Focus 1).
@@ -628,12 +634,15 @@ export function markTable(input: TableInput, given: TableContext, choices: Choic
         row[unitAt] = asksAs("already-listed", mark!.value);
       } else seen.add(id);
     }
-    if (row.some((c) => c.mark === "block")) fate = fate === "skipped" ? "skipped" : "blocked";
+    const stops = row.flatMap((c, i) => (c.mark === "block" ? [columns[i]!] : []));
+    const waits = fate === "create" && !!unit && stops.length > 0 && stops.every(isHeld);
+    if (stops.length > 0) fate = fate === "skipped" ? "skipped" : "blocked";
     if (fate === "create" && !unit) fate = "blocked";
+    const outcome = { fate, unit, ...(waits ? { waits } : {}) };
     // Row NT-C3 (Q10): only a row the import creates carries a note and a proposal.
-    const said = fate === "create" ? splitOutcome(row) : {};
+    const said = willCreate(outcome) ? splitOutcome(row) : {};
     let taken: Pick<RowOutcome, "statusTaken"> =
-      fate === "create" && personReason
+      willCreate(outcome) && personReason
         ? { statusTaken: { standardStatus: "Withdrawn", withdrawnReason: personReason } }
         : {};
     if (said.proposal === "sold") {
@@ -665,7 +674,7 @@ export function markTable(input: TableInput, given: TableContext, choices: Choic
     }
     asRead.push([...row]);
     let supplied = {};
-    if (about && fate === "create") {
+    if (about && willCreate(outcome)) {
       const context = contextOf(r);
       const own = settledRow(
         context,
@@ -679,7 +688,7 @@ export function markTable(input: TableInput, given: TableContext, choices: Choic
       supplied = { context, settled: own.settled };
     }
     cells.push(row);
-    rows.push({ fate, unit, ...said, ...taken, ...supplied });
+    rows.push({ ...outcome, ...said, ...taken, ...supplied });
   });
   const counts: Record<Mark, number> = { keep: 0, fixed: 0, ask: 0, block: 0 };
   for (const r of cells) for (const c of r) counts[c.mark] += 1;
@@ -695,6 +704,7 @@ export function markTable(input: TableInput, given: TableContext, choices: Choic
       (r, i) => r.fate === "blocked" && cells[i]![unitAt]?.why === "many-units",
     ).length,
     canApply: counts.block === 0 && rows.some((r) => r.fate === "create"),
+    customFields: customFieldsOf(columns, ctx.layer),
     questions: [
       ...questionsOf(table, columns, cells, unitAt, ctx, repeated),
       ...(sold.rows.length > 0
@@ -717,6 +727,24 @@ export function markTable(input: TableInput, given: TableContext, choices: Choic
           },
         }
       : {}),
+  };
+}
+
+function customFieldsOf(
+  columns: readonly ColumnMatch[],
+  layer: LayerView,
+): MarkedTable["customFields"] {
+  const made = columns.filter(
+    (c) => c.target && "newField" in c.target && c.why !== "field-refused",
+  ).length;
+  const names = columns.flatMap((c) => {
+    const to = c.proposed ?? c.target;
+    const own = to && "custom" in to && layer.fields.find((f) => f.code === to.custom);
+    return own ? [[own.code, own.name] as const] : [];
+  });
+  return {
+    room: Math.max(0, FIELD_LIMIT - layer.fields.length - made),
+    names: Object.fromEntries(names),
   };
 }
 
@@ -782,8 +810,6 @@ export function keptCellsOf(
       // refused for an error in its tower or floor column holds no error itself: it is one more cell of a row left out.
       if (cell.why === "formula-error")
         return why(isFormulaError(text) ? "formula-error" : "row-not-created");
-      // A column past the company's 20 custom fields is kept as written on every row (row NT-B, AC-4).
-      if (cell.why === "field-overflow") return why("field-overflow");
       // A row of words is kept whole (row NT-D): it says what the rows under it are about, and makes no unit.
       if (cell.why === "context-row") return why("context-row");
       if (left) return why(cell.mark === "ask" ? cell.why : "row-not-created");

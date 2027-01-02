@@ -12,7 +12,7 @@ import {
   type TemplateTarget,
   type UnitPlace,
 } from "./store";
-import { fold, type FieldDraft } from "./rules";
+import { fold, templateSignature, type FieldDraft } from "./rules";
 
 export interface LearnInput {
   template: { name: string; headers: readonly string[]; columns: readonly TemplateTarget[] } | null;
@@ -26,6 +26,8 @@ export interface LearnInput {
 
 export interface LearnedIds {
   templateId: string | null;
+  /** The template the new one took the place of; the undo puts it back. Absent when there is none. */
+  replacedTemplateId?: string;
   labelIds: string[];
   fieldCodes: string[];
   aliasIds: string[];
@@ -76,11 +78,52 @@ export async function learnFromImport(
     });
     if (w.ok) out.pendingUnits.push({ rawCode: p.rawCode, id: w.id });
   }
-  if (input.template) {
-    const w = await saveTemplate(run, input.template);
+  const { template } = input;
+  if (template) {
+    const save = () => saveTemplate(run, template);
+    let w = await save();
+    // Taken: the company has a template of these headers. One that answers otherwise gives its place.
+    const old = !w.ok && w.problem === "taken" ? await setTemplateAside(run, template) : null;
+    if (old) {
+      w = await save();
+      if (w.ok) out.replacedTemplateId = old;
+      else await putTemplateBack(run, old);
+    }
     if (w.ok) out.templateId = w.id;
   }
   return out;
+}
+
+/**
+ * Stops using the company's template of a file of these headers when it answers otherwise than the import just written;
+ * its id, or null when there is none, or it says the same. Another import that writes its own at that moment is waited
+ * for by the row's lock, and the one template in use a signature keeps the two from both standing.
+ */
+async function setTemplateAside(
+  run: RunAs,
+  { headers, columns }: NonNullable<LearnInput["template"]>,
+): Promise<string | null> {
+  return run(async (c) => {
+    const { rows } = await c.query(
+      `update company_import_templates set retired_at = now()
+        where signature = $1::text[] and columns <> $2::jsonb and retired_at is null returning id::text`,
+      [templateSignature(headers), JSON.stringify(columns)],
+    );
+    return (rows[0] as { id: string } | undefined)?.id ?? null;
+  });
+}
+
+/** Uses a template set aside again, unless the company has one for the same headers since. */
+async function putTemplateBack(run: RunAs, id: string): Promise<void> {
+  await run(async (c) => {
+    await c.query(
+      `update company_import_templates a set retired_at = null
+        where a.id::text = $1 and not exists (
+          select from company_import_templates b
+           where b.company_id = a.company_id and b.signature = a.signature and b.retired_at is null)`,
+      [id],
+    );
+  });
 }
 
 /** Stops using the company's spelling of these words when it holds this value; its id, or null when there is none. */
@@ -114,7 +157,11 @@ async function putBack(run: RunAs, id: string): Promise<void> {
 
 /** Retire what one import taught (undo); pending units are retired by the caller once no listing sits on them. */
 export async function retireLearned(run: RunAs, ids: LearnedIds): Promise<void> {
-  if (ids.templateId) await retireItem(run, "templates", ids.templateId);
+  if (ids.templateId) {
+    // A template a person stopped, or a later import replaced, is not in use: nothing comes back in its place.
+    const w = await retireItem(run, "templates", ids.templateId);
+    if (w.ok && ids.replacedTemplateId) await putTemplateBack(run, ids.replacedTemplateId);
+  }
   for (const id of ids.aliasIds) await retireItem(run, "aliases", id);
   for (const id of ids.replacedAliasIds ?? []) await putBack(run, id);
   for (const id of ids.labelIds) await retireItem(run, "labels", id);

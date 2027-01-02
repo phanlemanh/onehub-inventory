@@ -21,6 +21,7 @@ import { captureSender } from "@/modules/identity/sender";
 import { withCompany } from "@/modules/identity/with-company";
 
 import { dropWorld, world, type Person, type World } from "./bang-quyen-world";
+import { keepingAll } from "./cot-cho-cua";
 
 const worlds: World[] = [];
 afterEach(async () => {
@@ -46,7 +47,7 @@ async function importWorld(suffix: string) {
   const deps: LoginDeps = { pool: w.pool, secret: "test-secret-ghep-cot", sender: sent.sender };
   const auth = createAuthHandlers(() => deps);
   const door = (r: Request, action: ActionName) => openDoor(() => w.pool, tokenFrom(r), action);
-  const h = createImportsHandlers({ door, withCompany });
+  const h = keepingAll(createImportsHandlers({ door, withCompany }));
   const cookies = new Map<string, string>();
   const cookie = async (who: Person, company = who === "Y" ? w.B : w.A): Promise<string> => {
     const key = `${who}:${company}`;
