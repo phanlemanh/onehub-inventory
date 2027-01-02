@@ -250,7 +250,8 @@ describe("only the task table sends a Zalo message", () => {
     expect(breaks(files)).toEqual([]);
     const loadsTheCheck = [...files].filter(([, text]) => /from ["'][^"']*\/surface/.test(text));
     expect(loadsTheCheck).toEqual([]);
-  });
+    // Reads the syntax tree of every file of the product: seconds alone, over twenty on a slow machine.
+  }, 90_000);
 
   const lines = files.get(ADAPTER)?.split("\n").length ?? 0;
   const last = (code: string) => (text: string) => `${text}${code}\n`;

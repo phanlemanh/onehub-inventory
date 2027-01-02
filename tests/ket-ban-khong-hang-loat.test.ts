@@ -234,7 +234,8 @@ describe("one press, one owner", () => {
     expect(files.get(STORE)!.split("settle(press,")).toHaveLength(4);
     expect(files.get(BLOCK)).toContain("people.open(");
     expect(breaks(files)).toEqual([]);
-  });
+    // Reads the syntax tree of every file of the product: about sixteen seconds on a slow machine.
+  }, 90_000);
 
   it("knows by itself every function that asks, in the inbox as in a record", () => {
     expect([...askers(files)]).toEqual(
@@ -356,7 +357,8 @@ describe("one press, one owner", () => {
       `${files.get(LIST)}\nconst go = () => owners.forEach((o) => door.seek(o.id));\n`,
     );
     expect(breaks(both), "a new name is not known").toEqual([`${LIST} ${LOOP}`]);
-  });
+    // Reads the syntax tree of every file of the product: about sixteen seconds on a slow machine.
+  }, 90_000);
 
   it.each([
     ["a button in every row", "rows.map((r) => <A key={r.id} onClick={() => held.look(r.id)} />);"],

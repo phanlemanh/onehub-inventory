@@ -8,7 +8,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { templateSignature } from "@/modules/company-config";
 import { matchColumns, NO_CHOICES, type Choices, type LayerView } from "@/modules/imports";
 import { ColumnMapping } from "@/modules/imports/ui/column-mapping";
-import { MAPPING_COPY as M } from "@/modules/imports/ui/copy";
+import { HELD_COPY as H, MAPPING_COPY as M } from "@/modules/imports/ui/copy";
+
+import { heldRow } from "./cot-cho-man";
 
 afterEach(cleanup);
 
@@ -45,24 +47,22 @@ const rowNamed = (name: string) =>
   ) as HTMLElement | undefined;
 
 describe("columns the step cannot place (S4-r1 t5)", () => {
-  it("the marks this case rests on: the long header unknown, the owner column blocked by the template", () => {
+  it("the marks this case rests on: the long header waits, the owner column blocked by the template", () => {
     const { columns } = step();
     expect([columns[1]!.why, columns[1]!.mark]).toEqual(["owner-column", "block"]);
-    expect([columns[2]!.why, columns[2]!.target]).toEqual(["unknown", null]);
+    expect([columns[2]!.why, columns[2]!.target]).toEqual(["new-field", null]);
+    expect(columns[2]!.proposed).toBeDefined();
   });
 
-  it("a column no rule names has a yellow row: keep it as a custom field or drop it", () => {
+  it("a column no rule names waits in a yellow row: keep it as a custom field or drop it", () => {
     const { choose } = step();
-    const row = rowNamed(LONG);
-    expect(row, "unknown column has no row").toBeDefined();
-    expect(row!.getAttribute("data-state")).toBe("can-nguoi");
-    expect(row!.textContent).toContain(M.unsure);
-    fireEvent.click(screen.getByRole("button", { name: M.keepAsCustom }));
+    expect(heldRow(LONG), "unknown column has no row").toBeDefined();
+    // Its name speaks of a person («người»), so it is asked by itself.
+    expect(heldRow(LONG)!.getAttribute("data-state")).toBe("can-nguoi");
+    fireEvent.click(screen.getByRole("button", { name: H.keepOf(LONG) }));
     const kept = choose.mock.calls[0]![0].columns[2]!.target;
     expect("newField" in kept && kept.newField.name.length).toBe(40);
-    fireEvent.click(
-      [...row!.querySelectorAll("button")].find((b) => b.textContent === M.dropColumn)!,
-    );
+    fireEvent.click(screen.getByRole("button", { name: H.dropOf(LONG) }));
     expect(choose.mock.calls[1]![0].columns[2]).toEqual({ target: { skip: true } });
   });
 

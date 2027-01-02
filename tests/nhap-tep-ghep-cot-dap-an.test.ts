@@ -9,8 +9,10 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { templateSignature } from "@/modules/company-config";
+import { FIELD_LIMIT, templateSignature } from "@/modules/company-config";
 import {
+  heldQuestions,
+  isHeld,
   matchColumns,
   readTable,
   TEMPLATE_FIELD,
@@ -56,8 +58,8 @@ function keyOf(c: ColumnMatch, columns: readonly ColumnMatch[], layer: LayerView
   }
   if (c.why === "owner-column") return "owner";
   if (c.why === "sequence") return "sequence";
-  if (c.why === "field-overflow") return "overflow";
-  const t = c.target;
+  // A column that waits reads as the field it goes into once «Giữ» is pressed (row nap-tep-cot-la-cho-bam-giu).
+  const t = c.target ?? c.proposed;
   if (!t) return "none";
   if ("standard" in t) return t.standard;
   if ("newField" in t) return `new:${t.newField.kind}`;
@@ -82,8 +84,27 @@ function answerOf(
   return { target: { standard: word as never } };
 }
 
+/** A question about what a column is. Whether to keep a column nobody knows is counted apart, in presses. */
 const isQuestion = (c: ColumnMatch) =>
-  c.mark === "ask" || (c.mark === "block" && c.why !== "owner-column");
+  !isHeld(c) && (c.mark === "ask" || (c.mark === "block" && c.why !== "owner-column"));
+
+/** «Giữ» on every waiting column the company has room for, «Bỏ cột» on the others: what a person can do with them. */
+function answerWaiting(
+  columns: readonly ColumnMatch[],
+  answers: Choices["columns"],
+  layer: LayerView,
+): Choices["columns"] {
+  const made = Object.values(answers).filter((a) => a.target && "newField" in a.target).length;
+  const room = FIELD_LIMIT - layer.fields.length - made;
+  return {
+    ...answers,
+    ...Object.fromEntries(
+      columns
+        .filter(isHeld)
+        .map((c, i) => [c.index, { target: i < room ? c.proposed! : { skip: true as const } }]),
+    ),
+  };
+}
 
 interface Measured {
   file: string;
@@ -92,6 +113,8 @@ interface Measured {
   first: ColumnMatch[];
   final: ColumnMatch[];
   questions: number;
+  /** Presses the waiting columns take: one for each asked alone, one for all the others. */
+  presses: number;
   right: number;
   wrongDecided: number[];
   mismatched: { col: number; want: string; got: string }[];
@@ -118,7 +141,9 @@ async function measure(file: string, key: FileKey, layer: LayerView): Promise<Me
         headers[i]!,
         rows.map((r) => r[i] ?? ""),
       );
-  const final = matchColumns(headers, layer, { ...NO_CHOICES, columns: answers }, rows);
+  const marks = (columns: Choices["columns"]) =>
+    matchColumns(headers, layer, { ...NO_CHOICES, columns }, rows);
+  const final = marks(answerWaiting(marks(answers), answers, layer));
   // A sequence column the template drops is the same outcome as the first run's: dropped, nothing asked.
   const same = (want: string, got: string, c: ColumnMatch) =>
     want === got || (want === "sequence" && got === "skip" && c.why === "template");
@@ -138,6 +163,7 @@ async function measure(file: string, key: FileKey, layer: LayerView): Promise<Me
     first,
     final,
     questions,
+    presses: heldQuestions(first),
     right: headers.length - mismatched.length,
     wrongDecided: mismatched.filter((m) => !asked.includes(m.col)).map((m) => m.col),
     mismatched,
@@ -149,13 +175,7 @@ function learned(m: Measured): LayerView {
   const fields: { code: string; name: string; kind: never; options: string[] }[] = [];
   const columns = m.final.map((c) => {
     const t = c.target;
-    if (
-      c.why === "owner-column" ||
-      c.why === "sequence" ||
-      c.why === "field-overflow" ||
-      !t ||
-      "skip" in t
-    )
+    if (c.why === "owner-column" || c.why === "sequence" || !t || "skip" in t)
       return { skip: true as const };
     // As the server keeps it (store.ts): a standard target under its template field name.
     if ("standard" in t) return { standard: TEMPLATE_FIELD[t.standard] };
@@ -206,6 +226,14 @@ async function measureAll(key: Key): Promise<Measured[]> {
   return out;
 }
 
+/** The files with columns nobody knows, and the presses they take (row nap-tep-cot-la-cho-bam-giu, AC-7). */
+const PRESSES: Record<string, number> = {
+  "dang-that.xlsx": 2,
+  "vuot-tran.xlsx": 1,
+  // Two columns renamed since the template: one of them is unknown under its new name.
+  "doi-ten-hai-cot.xlsx": 1,
+};
+
 describe("ghep-cot dap-an (E3)", () => {
   it("every file against the answer key: ≥ 95% right, 0 decided wrong, questions within each file's ceiling", async () => {
     const all = await measureAll(KEY);
@@ -231,6 +259,8 @@ describe("ghep-cot dap-an (E3)", () => {
     for (const m of all) {
       expect(m.wrongDecided, `answer key mismatch: ${m.file} ${table(m)}`).toEqual([]);
       expect(m.questions, `${m.file}: questions`).toBeLessThanOrEqual(KEY[m.file]!.maxQuestions);
+      // Nothing waits on a file whose template already answered, nor on one whose columns are all known.
+      expect(m.presses, `${m.file}: presses`).toBe(PRESSES[m.file] ?? 0);
     }
     expect(right / cols, `answer key mismatch: ${summary}`).toBeGreaterThanOrEqual(0.95);
   });

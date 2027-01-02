@@ -1,0 +1,39 @@
+{
+  "id": "chosen-nhap-tep-3",
+  "kind": "chosen",
+  "item": "chosen:nhap-tep",
+  "choices": [
+    {
+      "kind": "other",
+      "what": "Ô «Gọi cột này là … trên bảng» để trống sẵn ở hai tên cột «Giá KBP» và «Giá BP» khi cột vào Giá chào; mọi cột khác giữ ô đánh dấu sẵn như cũ, và người nạp vẫn tự đánh dấu được",
+      "where": "src/modules/imports/mark.ts:621",
+      "basis": "AC-4 của hợp đồng nap-tep-gia-kbp-giu-nghia-phi; câu Hỏi-1 trên thẻ Cổng Phạm vi, chủ kho gõ «duyệt» ngày 02/01/2027"
+    },
+    {
+      "kind": "principles",
+      "what": "Dựng không dựa nguyên tắc thiết kế nào vì chủ kho chưa đặt nguyên tắc hay hướng; không thêm khối, không đổi bố cục, chỉ đổi trạng thái ban đầu của một ô đã có",
+      "where": "src/modules/imports/ui/column-mapping.tsx:534",
+      "basis": "brief nhap-tep, ô 8: chủ kho chưa đặt nguyên tắc thiết kế, chưa nhận hướng; design/patterns/luong-nhieu-buoc.md là trang của loại màn"
+    },
+    {
+      "kind": "navigation",
+      "what": "Không thêm đường dẫn: ô ấy vẫn nằm ở bước 2 «Ghép cột» của trình nạp tệp ở /nhap-tep; chỗ của màn trong khung ứng dụng không đổi",
+      "where": "src/modules/imports/ui/column-mapping.tsx:534",
+      "basis": "design/structure.yaml, ImportRun × create: surface steps, template luong-nhieu-buoc, trên nhap-tep"
+    },
+    {
+      "kind": "touched-screens",
+      "what": "Màn inventory không đổi hình: hộp dán khối vào Bảng hàng nay gửi thêm một dấu «khối dán» để máy chủ không suy điều kiện phí từ tên cột của lưới; chữ, khối và các bước của hộp ấy giữ nguyên",
+      "where": "src/modules/imports/ui/paste-add-plan.ts:116",
+      "basis": "AC-5 của hợp đồng nap-tep-gia-kbp-giu-nghia-phi, phép đo E4 đi ba cửa API thật"
+    },
+    {
+      "kind": "rules",
+      "what": "ux-copy đã soát câu «Gọi cột này là «Giá KBP» trên bảng» khi ô để trống, trên ảnh bước Ghép cột 1024 và 1440, sáng và tối: câu vẫn đúng nghĩa, không bị cắt; hàng này không thêm và không đổi chữ nào",
+      "where": "src/modules/imports/ui/copy.ts:128",
+      "basis": "decision:plug-content"
+    }
+  ],
+  "chosen_on": "2027-01-02",
+  "filed": "f5bdb35176a30765"
+}

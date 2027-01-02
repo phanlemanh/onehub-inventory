@@ -33,6 +33,7 @@ import { withCompany } from "@/modules/identity/with-company";
 import { createListingsHandlers } from "@/modules/listings/listings-http";
 
 import { asPerson, dropWorld, world, type Person, type World } from "./bang-quyen-world";
+import { keepingAll } from "./cot-cho-cua";
 
 /** The branch base the snapshot must come from (plan, Global Constraints). */
 const BASE = "9e3f87bca";
@@ -74,7 +75,7 @@ async function importWorld(suffix: string) {
   const deps: LoginDeps = { pool: w.pool, secret: "test-secret-hoan-tac-lon", sender: sent.sender };
   const auth = createAuthHandlers(() => deps);
   const door = (r: Request, action: ActionName) => openDoor(() => w.pool, tokenFrom(r), action);
-  const h = createImportsHandlers({ door, withCompany });
+  const h = keepingAll(createImportsHandlers({ door, withCompany }));
   const listings = createListingsHandlers({ door, withCompany });
   const cookies = new Map<Person, string>();
   const cookie = async (who: Person): Promise<string> => {

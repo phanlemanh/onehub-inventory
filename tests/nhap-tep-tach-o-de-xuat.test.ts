@@ -11,7 +11,6 @@ import { describe, expect, it } from "vitest";
 import { fold } from "@/modules/company-config";
 import {
   cellKey,
-  markTable,
   NO_CHOICES,
   readTable,
   type Choices,
@@ -20,6 +19,8 @@ import {
   type Question,
 } from "@/modules/imports";
 import { NOTE_HEADER } from "@/modules/imports/known-words";
+
+import { markKept as markTable } from "./cot-cho";
 
 const TODAY = "2026-12-20";
 const BASE: LayerView = { labels: [], fields: [], aliases: [], templates: [] };

@@ -21,6 +21,7 @@ import { createImportsHandlers } from "@/modules/imports/imports-http";
 import { asImporter, BATCH_ROWS, listingIdOf, rereadImportValues } from "@/modules/imports/server";
 
 import { dropWorld, world, type Person, type World } from "./bang-quyen-world";
+import { keepingAll } from "./cot-cho-cua";
 
 const worlds: World[] = [];
 afterEach(async () => {
@@ -88,7 +89,7 @@ async function setUp(suffix: string, codeCount: number) {
     C,
     codes,
     signIn,
-    imports: createImportsHandlers({ door, withCompany }),
+    imports: keepingAll(createImportsHandlers({ door, withCompany })),
     layer: createCompanyLayerHandlers({ door, withCompany }),
   };
 }

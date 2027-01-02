@@ -984,12 +984,17 @@ describe("chiều đỏ — bản chép đã phá bị gọi đúng tên (E4)", 
         ],
       ],
     ],
-  ])("(18) %s", async (_, names, edits) => {
-    const doors = await brokenDoors(edits);
-    // Five bases show most of them at once; one that waits for a mix of public values shows on the wide ones.
-    const near = said(doors, bases(ONTOLOGY));
-    expect(near.has(names) ? near : said(doors, wideBases(ONTOLOGY))).toContain(names);
-  });
+  ])(
+    "(18) %s",
+    async (_, names, edits) => {
+      const doors = await brokenDoors(edits);
+      // Five bases show most of them at once; one that waits for a mix of public values shows on the wide ones.
+      const near = said(doors, bases(ONTOLOGY));
+      expect(near.has(names) ? near : said(doors, wideBases(ONTOLOGY))).toContain(names);
+      // Each breaks the doors and measures the wide bases: about eighteen seconds on a slow machine.
+    },
+    90_000,
+  );
 
   it("(19) an allowed read no longer made is named, so it leaves no room for another", async () => {
     const doors = await brokenDoors([
@@ -1190,7 +1195,8 @@ describe("lối Zalo của sàn — tin gửi khách là một lớp đo nữa (
     const { found, compared } = leaks(REAL, ONTOLOGY, ZALO_LAYERS);
     expect(compared).toEqual(leaks(REAL, ONTOLOGY, COPY_LAYERS).compared);
     expect(found, "internal value sent to a buyer").toEqual([]);
-  });
+    // The whole measure twice on the wide bases: seconds alone, over twenty on a slow machine.
+  }, 90_000);
 
   it("is the person's words and the approved text of each unit, letter for letter", () => {
     expect(wrongMessages(REAL, ONTOLOGY), "internal value sent to a buyer").toEqual([]);

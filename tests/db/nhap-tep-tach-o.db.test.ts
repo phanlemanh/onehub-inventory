@@ -36,6 +36,7 @@ import { customerCopies, publicUnit, publicUnitText } from "@/modules/sharing";
 import { withCompany } from "@/modules/identity/with-company";
 
 import { asPerson, dropWorld, world, type World } from "./bang-quyen-world";
+import { keepingAll } from "./cot-cho-cua";
 
 const worlds: World[] = [];
 afterEach(async () => {
@@ -68,7 +69,7 @@ async function setUp(suffix: string) {
   const deps: LoginDeps = { pool: w.pool, secret: "test-secret-tach-o", sender: sent.sender };
   const auth = createAuthHandlers(() => deps);
   const door = (r: Request, action: ActionName) => openDoor(() => w.pool, tokenFrom(r), action);
-  const h = createImportsHandlers({ door, withCompany });
+  const h = keepingAll(createImportsHandlers({ door, withCompany }));
   const cookieOf = async (company: string) => {
     const email = w.email.LA;
     await auth.requestCode(req(`${ORIGIN}/api/v1/auth/code`, "POST", { email }));

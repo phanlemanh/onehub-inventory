@@ -19,12 +19,22 @@ import type { CellMark } from "./cell-value";
 import type { ColumnFacts } from "./column-facts";
 import { isFormulaError } from "./cell-readers";
 import { composeUnitCode, stackLike, type ComposeAt, type Joiner } from "./compose";
-import { guessColumn, hintOf, sureMeasure } from "./guess";
+import { guessColumn, hintOf, saysRowNumber, sureMeasure, type Guess } from "./guess";
+import {
+  codeAgainstMemory,
+  isHeld,
+  isStray,
+  losesDigits,
+  personSign,
+  sayPerson,
+  type HeldSign,
+} from "./held-columns";
 import type { ContextProject } from "./file-context";
 
 import {
   HEADER_DICTIONARY,
   isOwnerHeader,
+  isUnitCode,
   STANDARD_HEADER_CONCEPTS,
   STANDARD_TARGETS,
   TARGET_CONCEPT,
@@ -56,9 +66,11 @@ export interface LayerView {
   templates: readonly {
     id: string;
     signature: readonly string[];
-    columns: readonly ({ standard: string } | { custom: string } | { skip: true })[];
+    columns: readonly RememberedTarget[];
   }[];
 }
+/** Where a template sends a column; `auto`: the machine left it out, no person (company-config/layer-types.ts). */
+type RememberedTarget = { standard: string } | { custom: string } | { skip: true; auto?: true };
 
 export type ColumnWhy =
   | "template"
@@ -80,8 +92,9 @@ export type ColumnWhy =
   | "new-field"
   | "sequence"
   | "empty-column"
-  | "field-overflow"
-  | "composed";
+  | "composed"
+  // Row nap-tep-cot-la-cho-bam-giu: the person took it out of a standard field and has not said keep or drop yet.
+  | "returned";
 
 export interface ColumnMatch {
   index: number;
@@ -102,11 +115,28 @@ export interface ColumnMatch {
   freeName?: string;
   /** Row NT-C: what the whole file says about this column's cells, set only when one of them needs it. */
   facts?: ColumnFacts;
+  /**
+   * Row nap-tep-cot-la-cho-bam-giu: set on a column that waits for «Giữ» or «Bỏ cột»: the field it goes into once kept,
+   * told apart from its header. Such a column is blocked and has no target, so nothing of it is written.
+   */
+  proposed?: HeldTarget;
+  /** Why a waiting column is asked by itself; absent, it is answered together with the others. */
+  sign?: HeldSign;
+  /** A person pressed «Giữ» for the new field of this column. An import opened before that rule has none (store.ts). */
+  pressed?: true;
+  /** On a column the company's template leaves out: there is nothing in it to ask about, and the screen says which. */
+  nothingToAsk?: "empty-column" | "sequence";
 }
 
+/** Where a kept column goes: a new custom field, or one the company has. */
+export type HeldTarget = Exclude<Target, { standard: StandardTarget } | { skip: true }>;
+
+/** A text cut to a length, never through the middle of a character: the database takes no half of one. */
+export const cutTo = (text: string, length: number): string =>
+  text.slice(0, length).replace(/[\uD800-\uDBFF]$/, "");
 /** The name a column gives its new custom field: its header, cut to what a field name may hold. */
 export const ownFieldName = (c: { header: string; index: number }): string =>
-  (c.header.trim() || `Cột ${c.index + 1}`).slice(0, NAME_LIMIT);
+  cutTo(c.header.trim() || `Cột ${c.index + 1}`, NAME_LIMIT);
 
 /** A column blocked because of the custom field it was sent to: refused as a new one, or sharing one with another column. */
 export const stuckInField = (c: ColumnMatch): boolean =>
@@ -186,6 +216,16 @@ export interface Choices {
    * `skipRows` are. A value and nothing else: it answers a row, never a spelling, so the dictionary never learns from it.
    */
   cells?: Record<string, CellChoice>;
+  /**
+   * Row nap-tep-cot-la-cho-bam-giu: the columns the person took out of a standard field («Không phải», another column
+   * for the field) or asks about again. They wait like any unknown column: taking one out is no word to keep it.
+   */
+  returned?: readonly number[];
+  /**
+   * Row nap-tep-gia-kbp-giu-nghia-phi: the table is a block pasted into the grid, its headers the grid's own. They say
+   * nothing of the fee (AC-5), and a file with every box unticked looks the same without this.
+   */
+  pasted?: true;
 }
 
 /** Why a listing is withdrawn. */
@@ -199,6 +239,9 @@ export interface CellChoice {
 }
 
 export const NO_CHOICES: Choices = { columns: {}, values: {}, units: {} };
+
+const isListPrice = (target: Target | null) =>
+  !!target && "standard" in target && target.standard === "Listing.listPrice";
 
 export const valueKey = (column: number, raw: string) => `${column}|${fold(raw)}`;
 
@@ -246,10 +289,7 @@ const sameTarget = (a: Target | null, b: Target | null): boolean => {
   return false;
 };
 
-function fromTemplate(
-  t: { standard: string } | { custom: string } | { skip: true },
-  layer: LayerView,
-): Target | null {
+function fromTemplate(t: RememberedTarget, layer: LayerView): Target | null {
   if ("skip" in t) return { skip: true };
   if ("custom" in t)
     return layer.fields.some((f) => f.code === t.custom) ? { custom: t.custom } : null;
@@ -259,8 +299,10 @@ function fromTemplate(
 
 /**
  * The company's template for a header row (row NT-B, GH6): the one sharing the most folded headers with the file, if it
- * shares at least half of them. `at[i]` is the template's column for the file's column i, or -1 for a new column. A
- * header that two columns of the file share is matched for the first one only.
+ * shares at least half of them, or if it has the very same header row, however many of its columns have no name.
+ * `at[i]` is the template's column for the file's column i, or -1 for a new column and for one with no name: its place
+ * says nothing of what the next file has there. A header that two columns of the file share is matched for the first one
+ * only.
  */
 export function templateFor(
   signature: readonly string[],
@@ -268,6 +310,8 @@ export function templateFor(
 ): { template: LayerView["templates"][number]; at: number[] } | undefined {
   let best: { template: LayerView["templates"][number]; at: number[]; hits: number } | undefined;
   for (const t of templates) {
+    const isSameFile =
+      t.signature.length === signature.length && t.signature.every((x, i) => x === signature[i]);
     const used = new Set<number>();
     const at = signature.map((s) => {
       if (s === "") return -1;
@@ -276,34 +320,104 @@ export function templateFor(
       return i;
     });
     const hits = at.filter((i) => i >= 0).length;
-    if (hits * 2 >= signature.length && hits > 0 && (!best || hits > best.hits))
+    // The template of the very same headers goes before one of another file that shares as many of them.
+    const isNearer = !best || hits > best.hits || (hits === best.hits && isSameFile);
+    if ((isSameFile || hits * 2 >= signature.length) && hits > 0 && isNearer)
       best = { template: t, at, hits };
   }
   return best && { template: best.template, at: best.at };
 }
 
+/** What the guess and the waiting columns read of the file and of the company. */
+interface Reading {
+  rows: readonly (readonly string[])[];
+  layer: LayerView;
+  /** The new fields of this file, kept or waiting: no two of them get one name. */
+  drafts: { code: string; name: string }[];
+}
+
+/** A column's cells. A formula's error says nothing about what a column holds: it is read as empty (row NT-H). */
+const readCells = (c: ColumnMatch, rows: Reading["rows"]): string[] =>
+  rows.map((r) => {
+    const raw = r[c.index] ?? "";
+    return isFormulaError(raw) ? "" : raw;
+  });
+
+const fieldNames = ({ layer, drafts }: Pick<Reading, "layer" | "drafts">): FieldContext => ({
+  liveFields: [...layer.fields, ...drafts],
+  labels: layer.labels.map((l) => l.label),
+  standardHeaders: STANDARD_HEADER_CONCEPTS.map((x) => label(x)),
+});
+
+/** The first name the company layer takes: the column's own, else «X (tệp)», «X (tệp 2)»…, never longer than a name. */
+function freeNameOf(own: string, isFree: (name: string) => boolean): string {
+  let name = own;
+  for (let n = 1; !isFree(name); n += 1) {
+    const tail = n === 1 ? " (tệp)" : ` (tệp ${n})`;
+    name = cutTo(own, NAME_LIMIT - tail.length).trimEnd() + tail;
+  }
+  return name;
+}
+
+/** The kind of field a guess gives a column no standard field takes. */
+function fieldOf(g: Guess): { kind: FieldKind; options: string[] } {
+  if (g.kind === "field") return { kind: g.fieldKind, options: g.options };
+  if (g.kind === "code-part" && g.options.length)
+    return { kind: "single_select", options: g.options };
+  return { kind: g.kind === "sequence" ? "number" : "text", options: [] };
+}
+
+/**
+ * Row nap-tep-cot-la-cho-bam-giu: the column waits for a person. It is blocked, so the import cannot be applied and no
+ * cell of it is kept, and it carries the field it would go into: a new one of a free name, or one the company has.
+ */
+function hold(
+  c: ColumnMatch,
+  as: { why: ColumnWhy; field: { kind: FieldKind; options: string[] } | { custom: string } },
+  read: Reading,
+): void {
+  const cells = readCells(c, read.rows);
+  let proposed: HeldTarget;
+  let sign: HeldSign | undefined;
+  if ("custom" in as.field) {
+    const { custom } = as.field;
+    const own = read.layer.fields.find((f) => f.code === custom);
+    proposed = { custom };
+    sign = own && isStray(own, c.header, cells) ? "stray" : undefined;
+  } else {
+    const names = fieldNames(read);
+    const name = freeNameOf(
+      ownFieldName(c),
+      (n) => !checkFieldDraft({ name: n, kind: "text", options: [] }, names).includes("name-taken"),
+    );
+    read.drafts.push({ code: `new:${c.index}`, name });
+    sign = personSign(c.header, cells);
+    proposed = { newField: asWritten({ name, ...as.field }, cells, sign === "cells") };
+  }
+  delete c.candidates;
+  Object.assign(c, {
+    target: null,
+    mark: "block",
+    why: as.why,
+    learnLabel: null,
+    proposed,
+    ...(sign ? { sign } : {}),
+  });
+}
+
 /**
  * Row NT-B, GH2 and GH4: every column no header layer answered is read by its values (guess.ts). A standard field the
- * values name is taken unless a column already holds it; a tie is one question; anything else becomes a new custom field
- * of the kind the values say, within the company layer's limits — past the 20th field the column is kept as written.
+ * values name is taken unless a column already holds it; a tie is one question; anything else waits for a person, with
+ * the field of the kind the values say (row nap-tep-cot-la-cho-bam-giu).
  */
-function guessUnknown(
-  out: ColumnMatch[],
-  rows: readonly (readonly string[])[],
-  layer: LayerView,
-  drafts: { code: string; name: string }[],
-): void {
+function guessUnknown(out: ColumnMatch[], read: Reading): void {
+  const { rows, layer } = read;
   const taken = new Set<StandardTarget>();
   for (const c of out) if (c.target && "standard" in c.target) taken.add(c.target.standard);
   const unitAt = out.find(
     (c) => c.target && "standard" in c.target && c.target.standard === "unitCode",
   );
-  // A formula's error says nothing about what a column holds: it is guessed as an empty cell (row NT-H).
-  const cellsOf = (c: ColumnMatch) =>
-    rows.map((r) => {
-      const raw = r[c.index] ?? "";
-      return isFormulaError(raw) ? "" : raw;
-    });
+  const cellsOf = (c: ColumnMatch) => readCells(c, rows);
   const unitCodes = unitAt ? cellsOf(unitAt) : undefined;
   const contextOf = (c: ColumnMatch) => ({
     header: c.header,
@@ -325,23 +439,48 @@ function guessUnknown(
     Object.assign(c, { target: { standard: measure }, mark: "fixed", why: "value-guess" });
   }
   for (const c of out) {
+    if (c.why === "returned" || c.why === "target-retired") {
+      // The person said it is no standard field, or the field it went into is no longer in use: a field the company has
+      // under its name, else the kind of its values.
+      const own = layer.fields.find((f) => fold(f.name) === fold(c.header));
+      const g = guessColumn(cellsOf(c), { ...contextOf(c), taken: new Set(STANDARD_TARGETS) });
+      if (c.why === "target-retired" && (g.kind === "empty" || g.kind === "sequence"))
+        Object.assign(c, { target: { skip: true }, mark: "keep", why: DROPPED_WHY[g.kind] });
+      else hold(c, { why: c.why, field: own ? { custom: own.code } : fieldOf(g) }, read);
+      continue;
+    }
+    if (c.target && "custom" in c.target && c.why !== "chosen") {
+      const { custom } = c.target;
+      const own = layer.fields.find((f) => f.code === custom);
+      if (own && isStray(own, c.header, cellsOf(c)))
+        hold(c, { why: c.why, field: { custom } }, read);
+      continue;
+    }
+    if (c.pressed) {
+      // A part of the unit code stays one once kept: its cells never split (column-facts.ts).
+      if (guessColumn(cellsOf(c), contextOf(c)).kind === "code-part") c.why = "code-part";
+      continue;
+    }
+    if (c.why === "template" && c.target && "skip" in c.target) {
+      // A template remembers every column left out alike: a running number is told from one the person dropped.
+      const g = guessColumn(cellsOf(c), contextOf(c));
+      if (g.kind === "empty" || g.kind === "sequence") c.nothingToAsk = DROPPED_WHY[g.kind];
+      continue;
+    }
     if (c.why !== "unknown") continue;
     const cells = cellsOf(c);
-    const hint = hintOf(c.header, cells, taken);
+    // «Số thứ tự» says the number of the row, not «Làm sổ»: its cells decide, and a hint does not go before them.
+    const hint = saysRowNumber(c.header) ? null : hintOf(c.header, cells, taken);
     const g = guessColumn(cells, contextOf(c));
     // When the values name the very field the header hints at (AC-2: «Phí CN» with N, BP), the machine decides it.
     if (hint && !(g.kind === "standard" && g.target === hint)) {
-      // A hint is one question: the person says yes or keeps the column as a custom field.
+      // A hint is one question: the person says yes, or the column waits like the others.
       taken.add(hint);
       Object.assign(c, { mark: "ask", why: "header-hint", candidates: [hint] });
       continue;
     }
     if (g.kind === "empty" || g.kind === "sequence") {
-      Object.assign(c, {
-        target: { skip: true },
-        mark: "keep",
-        why: g.kind === "empty" ? "empty-column" : "sequence",
-      });
+      Object.assign(c, { target: { skip: true }, mark: "keep", why: DROPPED_WHY[g.kind] });
       continue;
     }
     if (g.kind === "standard") {
@@ -353,37 +492,26 @@ function guessUnknown(
       Object.assign(c, { mark: "ask", why: "value-tie", candidates: g.targets });
       continue;
     }
-    const kind: FieldKind =
-      g.kind === "code-part" ? (g.options.length ? "single_select" : "text") : g.fieldKind;
-    const base = c.header.trim() || `Cột ${c.index + 1}`;
-    const ctx = {
-      liveFields: [...layer.fields, ...drafts],
-      labels: layer.labels.map((l) => l.label),
-      standardHeaders: STANDARD_HEADER_CONCEPTS.map((x) => label(x)),
-    };
-    const name = [base, `${base} (tệp)`].find((n) =>
-      checkFieldDraft({ name: n, kind, options: g.options }, ctx).every((p) => p === "field-limit"),
-    );
-    if (!name) continue;
-    if (checkFieldDraft({ name, kind, options: g.options }, ctx).includes("field-limit")) {
-      Object.assign(c, { mark: "keep", why: "field-overflow" });
-      continue;
-    }
-    drafts.push({ code: `new:${c.index}`, name });
-    Object.assign(c, {
-      target: { newField: { name, kind, options: g.options } },
-      mark: "fixed",
-      why: g.kind === "code-part" ? "code-part" : "new-field",
-    });
+    const why = g.kind === "code-part" ? "code-part" : "new-field";
+    hold(c, { why, field: fieldOf(g) }, read);
   }
 }
 
+const DROPPED_WHY = { empty: "empty-column", sequence: "sequence" } as const;
+/**
+ * Whether nobody answered for the column: the machine left it out, for there was nothing in it to ask about, or its
+ * question was still open when the file was applied. The next file is read afresh there.
+ */
+export const isUnanswered = (c: ColumnMatch): boolean =>
+  !c.target || ("skip" in c.target && c.why === "empty-column");
+
 /**
  * Row NT-B, GH5 (AC-5): a tower column, a floor column and a stack column (one whose header folds to «can», whose cells are stacks, not
- * codes) compose the unit code when exactly one catalog form reads every tried row back. Otherwise the stack column is a
- * custom field and the file has no unit code column: the «Mã căn» row asks the person.
+ * codes) compose the unit code when exactly one catalog form reads every tried row back. Otherwise the stack column
+ * waits for a person and the file has no unit code column: the «Mã căn» row asks the person.
  */
-function composeCode(out: ColumnMatch[], rows: readonly (readonly string[])[]): void {
+function composeCode(out: ColumnMatch[], read: Reading): void {
+  const { rows } = read;
   const of = (t: StandardTarget) =>
     out.find((c) => c.target && "standard" in c.target && c.target.standard === t);
   const tower = of("Unit.buildingName");
@@ -397,7 +525,8 @@ function composeCode(out: ColumnMatch[], rows: readonly (readonly string[])[]): 
       : unit
         ? undefined
         : out.find((c) => STACK_HEADERS.has(fold(c.header)) && c.why !== "owner-column");
-  if (!stack) return;
+  // Kept or dropped by a person: it is no part of a code any more, until they ask for the question again.
+  if (!stack || stack.why === "chosen" || stack.pressed) return;
   const at = { tower: tower.index, floor: floor.index, stack: stack.index };
   const found = composeUnitCode(rows, at);
   if (found) {
@@ -408,29 +537,49 @@ function composeCode(out: ColumnMatch[], rows: readonly (readonly string[])[]): 
       learnLabel: null,
       composed: { ...at, joiner: found.joiner },
     });
+    // It is the unit code now, so there is nothing left to ask about it.
+    delete stack.proposed;
+    delete stack.sign;
     return;
   }
-  Object.assign(stack, {
-    target: {
-      newField: {
-        name: stack.header.trim() || `Cột ${stack.index + 1}`,
-        kind: "text",
-        options: [],
-      },
-    },
-    mark: "fixed",
-    why: "new-field",
-    learnLabel: null,
-  });
+  // A stack column that waits already, or that a person or the company's memory has answered, stays as it is.
+  if (stack !== unit && (stack.proposed || (stack.target && !("standard" in stack.target)))) return;
+  hold(stack, { why: "new-field", field: { kind: "text", options: [] } }, read);
 }
 
 /** Headers of a stack column when no unit code column is found by name. */
 const STACK_HEADERS = new Set(["can", "so can", "truc", "truc can"]);
 
+/** Whether a new field asked for has the name of the company's own field a column is remembered for. */
+function asksForField(asked: Target, remembered: Target, layer: LayerView): boolean {
+  if (!("newField" in asked) || !("custom" in remembered)) return false;
+  const own = layer.fields.find((f) => f.code === remembered.custom);
+  return own !== undefined && fold(own.name) === fold(asked.newField.name);
+}
+
 /** The label a header would need to be read as a standard target: the company's own one, else the preferred one. */
 function labelFor(target: StandardTarget, layer: LayerView): string {
   const concept = TARGET_CONCEPT[target];
   return layer.labels.find((l) => l.concept === concept)?.label ?? label(concept);
+}
+
+/**
+ * A new field as it may be made of these cells. A column asked about for its cells (sayPerson) becomes a text field,
+ * whatever kind its other cells say and even on a wrong doubt: the choices of a field are read by the whole company, and
+ * a phone among days is no day. So does a column of numbers whose cells a number cannot give back as written: «012»
+ * would come out as 12. Any other column keeps the kind its values say.
+ * A column of yes and no stays one: it has no choices to read, and a cell of a person in it is asked about and written on
+ * no listing (row nap-tep-co-khong-doc-dung-nghia), where a text field would write it. So is «Cô Mẫu», «Cô Thử», read
+ * as «có»: none of it is written, and a person sees every cell.
+ */
+function asWritten(
+  draft: { name: string; kind: FieldKind; options: string[] },
+  cells: readonly string[],
+  isDoubted: boolean,
+): typeof draft {
+  if (draft.kind === "text" || draft.kind === "boolean") return draft;
+  const isText = isDoubted || (draft.kind === "number" && losesDigits(cells));
+  return isText ? { ...draft, kind: "text", options: [] } : draft;
 }
 
 /**
@@ -456,7 +605,9 @@ export function matchColumns(
   const template = found?.template;
   const templateColumn = (index: number) => {
     const at = found?.at[index] ?? -1;
-    return at >= 0 ? template!.columns[at] : undefined;
+    const to = at >= 0 ? template!.columns[at] : undefined;
+    // What nobody answered for is read afresh: this file may have something there, and nobody dropped it.
+    return to && "skip" in to && to.auto ? undefined : to;
   };
   const drafts: { code: string; name: string }[] = [];
   const out: ColumnMatch[] = headers.map((header, index) => {
@@ -467,7 +618,7 @@ export function matchColumns(
       LABELABLE.has(TARGET_CONCEPT[target.standard]) &&
       fold(label(TARGET_CONCEPT[target.standard])) !== f &&
       fold(labelFor(target.standard, layer)) !== f
-        ? (chosen?.learnLabel ?? true)
+        ? (chosen?.learnLabel ?? !(isListPrice(target) && HEADER_DICTIONARY[f]?.implies))
         : null;
     // An owner's name or phone never goes in (Hỏi-12): the column stays blocked until the person drops it, whatever
     // else the request or a template says; this check is the server's, the screen only offers the same choice.
@@ -495,10 +646,23 @@ export function matchColumns(
         };
       return { index, header, target: null, mark: "block", why: "owner-column", learnLabel: null };
     }
+    // Without rows there is nothing to read its kind from, and nobody to ask: the column stays unknown.
+    if (!chosen && rows && choices.returned?.includes(index))
+      return { index, header, target: null, mark: "ask", why: "returned", learnLabel: null };
     const fromT = templateColumn(index);
     if (fromT) {
       const t = fromTemplate(fromT, layer);
-      if (t) return { index, header, target: t, mark: "keep", why: "template", learnLabel: null };
+      // A press stands over the company's memory: of a column remembered for no standard field always, of one remembered
+      // for a standard field once the person took it out of there. A choice sent without that leaves the memory standing.
+      const isTakenOut = choices.returned?.includes(index) ?? false;
+      // Choosing the remembered unit code column by hand says what the memory says, taken out or not: its cells still have
+      // to make a whole code (composeCode), or «01» of floor 14 would go into the unit «01» made from floor 12.
+      const isSameCode = !!t && !!chosen && isUnitCode(t) && isUnitCode(chosen.target);
+      if (t && (!chosen || isSameCode || ("standard" in t && !isTakenOut)))
+        return { index, header, target: t, mark: "keep", why: "template", learnLabel: null };
+      // «Giữ» sent before another import made that very field goes into it, not to a second one. It is still a press.
+      if (t && chosen && asksForField(chosen.target, t, layer))
+        return { index, header, target: t, mark: "fixed", why: "chosen", learnLabel: null };
       if (!chosen)
         return {
           index,
@@ -512,12 +676,11 @@ export function matchColumns(
     // A new field goes through the company layer's rule here, so the import never promises a column it cannot keep
     // (S4-r1 t11); new fields of the same file count against each other.
     if (chosen && "newField" in chosen.target) {
-      const draft = chosen.target.newField;
-      const problems = checkFieldDraft(draft, {
-        liveFields: [...layer.fields, ...drafts],
-        labels: layer.labels.map((l) => l.label),
-        standardHeaders: STANDARD_HEADER_CONCEPTS.map((c) => label(c)),
-      });
+      // The server decides the kind again: a list sent for a column of phones, or one with a phone in it, is no list.
+      const { newField } = chosen.target;
+      const cells = rows?.map((r) => r[index] ?? "") ?? [];
+      const draft = asWritten(newField, cells, sayPerson([...cells, ...(newField.options ?? [])]));
+      const problems = checkFieldDraft(draft, fieldNames({ layer, drafts }));
       if (problems.length)
         return {
           index,
@@ -529,6 +692,15 @@ export function matchColumns(
           problems,
         };
       drafts.push({ code: `new:${index}`, name: draft.name });
+      return {
+        index,
+        header,
+        target: { newField: draft },
+        mark: "fixed",
+        why: "chosen",
+        learnLabel: null,
+        pressed: true,
+      };
     }
     if (chosen)
       return {
@@ -581,13 +753,54 @@ export function matchColumns(
         mark: "fixed",
         why: "header-dictionary",
         learnLabel: learnable(target),
-        ...(dict.implies ? { implies: dict.implies } : {}),
       };
     }
     return { index, header, target: null, mark: "ask", why: "unknown", learnLabel: null };
   });
-  if (rows) guessUnknown(out, rows, layer, drafts);
-  if (rows) composeCode(out, rows);
+  // Two columns of one name: the field the last import made of the first has the name of both. The other one, left empty
+  // or unanswered then, does not follow its name into it: the memory says whose the field is.
+  const told = new Set(
+    headers.flatMap((_, index) => {
+      const to = templateColumn(index);
+      const target = to && !("skip" in to) ? fromTemplate(to, layer) : undefined;
+      return target ? [JSON.stringify(target)] : [];
+    }),
+  );
+  for (const c of out) {
+    const isOpen = (found?.at[c.index] ?? -1) >= 0 && templateColumn(c.index) === undefined;
+    if (!isOpen || !c.target || c.why === "chosen" || !told.has(JSON.stringify(c.target))) continue;
+    Object.assign(c, { target: null, mark: "ask", why: "unknown", learnLabel: null });
+  }
+  if (rows) {
+    const read: Reading = { rows, layer, drafts };
+    guessUnknown(out, read);
+    composeCode(out, read);
+    // A column with an answer never waits. The company's memory stood over the answer, and then did not fit this file:
+    // the table is read again with that column taken out of the memory, and the answer stands. The unit code is the one
+    // answer that may not (isSameCode above): that column waits on, and the screen goes on asking (column-mapping.tsx).
+    const unheard = out.filter((c) => isHeld(c) && choices.columns[c.index]).map((c) => c.index);
+    if (unheard.some((index) => !choices.returned?.includes(index)))
+      return matchColumns(
+        headers,
+        layer,
+        { ...choices, returned: [...(choices.returned ?? []), ...unheard] },
+        rows,
+      );
+    const isRemembered = (index: number) => templateColumn(index) !== undefined;
+    const isAnswered = (index: number) =>
+      !!choices.columns[index] || !!choices.returned?.includes(index);
+    if (headers.some((_, index) => isRemembered(index) && isAnswered(index))) {
+      const kept: Choices = {
+        ...choices,
+        columns: Object.fromEntries(
+          Object.entries(choices.columns).filter(([index]) => !isRemembered(Number(index))),
+        ),
+        returned: (choices.returned ?? []).filter((index) => !isRemembered(index)),
+      };
+      const code = codeAgainstMemory(out, matchColumns(headers, layer, kept, rows));
+      if (code) hold(code, { why: "new-field", field: { kind: "text", options: [] } }, read);
+    }
+  }
   // Two columns into one target: both blocked until the person changes one (Quỹ hàng let the second slip by). A column
   // refused as a new field is blocked by its own reason: it takes no target, so it does not block the column that has it.
   const refused = (c: ColumnMatch) => c.why === "field-refused";
@@ -601,8 +814,14 @@ export function matchColumns(
       Object.assign(a, { mark: "block", why: "same-target" as const });
   if (!out.some((c) => c.target && "standard" in c.target && c.target.standard === "unitCode"))
     for (const c of out)
-      if (c.mark !== "block" && c.why !== "owner-column")
+      if ((c.mark !== "block" || c.proposed) && c.why !== "owner-column")
         Object.assign(c, { mark: "block", why: "no-unit-column" as const });
+  // What the header says of the fee goes with the column into the asking price, by whatever way it got there.
+  if (!choices.pasted)
+    for (const c of out) {
+      const implies = HEADER_DICTIONARY[fold(c.header)]?.implies;
+      if (implies && isListPrice(c.target)) c.implies = implies;
+    }
   nameFreely(out, layer);
   return out;
 }
@@ -622,7 +841,12 @@ function nameFreely(out: ColumnMatch[], layer: LayerView): void {
   const kept = out.flatMap((c) =>
     c.target && "newField" in c.target && c.why !== "field-refused" ? [c.target.newField.name] : [],
   );
-  const given = [...kept];
+  const given = [
+    ...kept,
+    ...out.flatMap((c) =>
+      c.proposed && "newField" in c.proposed ? [c.proposed.newField.name] : [],
+    ),
+  ];
   const problemsOf = (name: string) =>
     checkFieldDraft(
       { name, kind: "text", options: [] },
@@ -634,14 +858,11 @@ function nameFreely(out: ColumnMatch[], layer: LayerView): void {
     );
   const free = (name: string) => !problemsOf(name).includes("name-taken");
   for (const c of out) {
-    if (c.why === "owner-column") continue;
+    // A waiting column has the name of its field already.
+    if (c.why === "owner-column" || c.proposed) continue;
     if (c.target && "newField" in c.target && c.why !== "field-refused") continue;
     const own = ownFieldName(c);
-    let name = own;
-    for (let n = 1; !free(name); n += 1) {
-      const tail = n === 1 ? " (tệp)" : ` (tệp ${n})`;
-      name = own.slice(0, NAME_LIMIT - tail.length).trimEnd() + tail;
-    }
+    const name = freeNameOf(own, free);
     given.push(name);
     if (name !== own) c.freeName = name;
     // Two columns in one field of a company at its limit: neither can move to a new field, so the screen must not offer it.

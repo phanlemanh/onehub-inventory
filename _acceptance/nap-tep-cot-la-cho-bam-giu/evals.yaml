@@ -1,0 +1,200 @@
+schema_version: 1
+feature_slug: nap-tep-cot-la-cho-bam-giu
+# `rang/chay.sh` holds the commands. `may-chu` calls the three import doors on a Postgres of its own; `trinh-duyet` drives the real app at
+# two widths; `pha-*` break a copy of the tree and ask for the pinned words.
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: script
+    cmd: bash _acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh luat
+    paths: ["src/modules/imports/**", "src/modules/company-config/**", "tests/nap-tep-cot-la.test.ts", "tests/nap-tep-cot-la-so-main.test.ts", "tests/nap-tep-cot-la-kieu-main.test.ts", "_acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh", "tests/cot-mau-87.ts", "tests/fixtures/nhap-excel/**"]
+    expected: "exit 0; ma trận 228 ca: 21 tên cột của vòng bốn NT-U, 15 tên có dấu gõ ba kiểu (thường, dấu tách rời, ký tự ẩn), 6 tên không dấu gõ hai kiểu, ô là số máy, họ tên, tên trơ hoặc giá. Không trường nào có đích, không ô nào được giữ, còn cột chờ thì không Áp được. Cả cột vượt trần, cột thứ ba cùng tên, cột vừa lấy khỏi trường chuẩn. So với main 514cce87d trên tám bảng dựng và mọi cách bấm: tệp main chặn chỉ được vào theo hai lối có tên, mã ghi đủ toà và tầng, hoặc tệp không có cột Toà, Tầng. Lưới kiểu trường hai chiều: 670 cách ghi ô, mỗi cách với 2, 3 và 14 giá trị, và 3.312 cột trộn hai cách, so với đáp án main tự ghi. Cột bị hỏi riêng vì ô thì là trường chữ không lựa chọn, hay vẫn là có/không; cột không bị hỏi thì đúng kiểu của main, trừ ngoại lệ của AC-2; mọi cột có ô của người trong 99 cách ghi số máy, email, căn cước, tài khoản và họ tên đều bị hỏi; cách ghi bị nghi nhầm chỉ gồm đúng 48 cách đã liệt kê; 8 cách ghi số của người đọc như tiền được đo là hạn chế; giá theo mét vuông và tiền có đơn vị không bị hỏi như số máy. Chiều đỏ: xem E13"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2
+    criterion: AC-1
+    executor: script
+    cmd: bash _acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh may-chu
+    layer: backend-effect
+    chay_rieng: true
+    long_running: 15
+    paths: ["src/modules/imports/**", "src/modules/company-config/**", "src/modules/sharing/**", "src/app/api/v1/imports/**", "tests/db/nap-tep-cot-la.db.test.ts", "tests/db/nap-tep-cot-la-nho.db.test.ts", "tests/db/nap-tep-cot-la-loi-cu.db.test.ts", "tests/db/cot-la-cua.ts", "tests/db/helpers.ts", "tests/cot-cho.ts", "vitest.db.config.ts", "_acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh", "tests/db/bang-quyen-world.ts", "tests/nap-tep-cot-la.test.ts", "tests/nap-tep-cot-la-so-main.test.ts", "tests/nap-tep-cot-la-kieu-main.test.ts", "tests/cot-mau-87.ts", "tests/fixtures/nhap-excel/**"]
+    expected: "exit 0; gọi đủ ba cửa thật trên Postgres: còn cột chờ thì mở lần nạp bị từ chối 400 blocked-cells, 0 trường, 0 lần nạp, không ô nào của cột nằm ở bảng nào; cột của trường riêng đã ngừng dùng cũng vậy; lần nạp mở ở mã cũ có trường chưa ai bấm thì đợt sau 409 table-changed, 0 trường. Đối chứng: cùng lần nạp có dấu đã bấm thì ghi được 200. Cột chọn làm mã căn thay cột mẫu đã nhớ: cột ấy chờ, mở lần nạp bị từ chối, 0 tin, kể cả khi tám trong mười mã ghi đủ tòa, tầng"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3
+    criterion: AC-2
+    executor: script
+    cmd: bash _acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh may-chu
+    layer: backend-effect
+    chay_rieng: true
+    long_running: 15
+    paths: ["src/modules/imports/**", "src/modules/company-config/**", "src/modules/sharing/**", "src/app/api/v1/imports/**", "tests/db/nap-tep-cot-la.db.test.ts", "tests/db/nap-tep-cot-la-nho.db.test.ts", "tests/db/nap-tep-cot-la-loi-cu.db.test.ts", "tests/db/cot-la-cua.ts", "tests/db/helpers.ts", "tests/cot-cho.ts", "vitest.db.config.ts", "_acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh", "tests/db/bang-quyen-world.ts", "tests/nap-tep-cot-la.test.ts", "tests/nap-tep-cot-la-so-main.test.ts", "tests/nap-tep-cot-la-kieu-main.test.ts", "tests/cot-mau-87.ts", "tests/fixtures/nhap-excel/**"]
+    expected: "exit 0; bấm giữ thì cột vào đúng trường ghi trên dòng, đủ mọi ô, đọc bằng SQL; cột giá sàn đã biết mà người nạp lấy ra rồi bỏ hay giữ thì không giá nào được ghi, để yên thì giá vào như trước; sàn còn một chỗ mà hai cột chờ thì gửi cả hai bị 400, gửi một thì sàn có đúng 20 trường và không ô nào của cột kia được ghi; mọi dạng tên cột và ô quanh từng mức trần (40, 80, 500, 2.000 chữ; 1, 2, 29, 30, 31 lựa chọn; ký tự lạ; ô lỗi công thức): cột giữ được thì Áp phải qua, giá trị ghi vào bằng giá trị màn đã báo, không ô nào mất; lựa chọn dài trả lời được cho ô lạ của tệp sau; ô có số máy hay tên người đọc lại từ tin theo năm kiểu cột: cột mới thì cột có/không không ghi ô ấy, bốn kiểu kia thành trường chữ và được hỏi riêng; trường sàn đã có thì chỉ trường chữ ghi ô ấy, số máy được hỏi riêng"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E4
+    criterion: AC-3
+    executor: script
+    cmd: bash _acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh man
+    paths: ["src/modules/imports/**", "src/modules/company-config/**", "tests/nap-tep-cot-la-man.test.tsx", "tests/nap-tep-ai-man.test.tsx", "tests/ghep-cot-noi-ro-ly-do-chan-man.test.tsx", "tests/cot-cho-man.ts", "tests/cot-cho.ts", "_acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh", "tests/fixtures/nhap-excel/xlsx-sinh.ts"]
+    expected: "exit 0; màn thật với máy chủ giả trả bảng do markTable tính: «Người bán» và cột có số máy đứng riêng, mỗi cột có lý do và hai nút; nút giữ cả nhóm chỉ trả lời các cột còn lại; bàn phím đi tiếp sang câu kế. Cột «DT» toàn số dưới năm chữ số nằm trong nhóm (đo ở E1)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E5
+    criterion: AC-4
+    executor: script
+    cmd: bash _acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh may-chu
+    layer: backend-effect
+    chay_rieng: true
+    long_running: 15
+    paths: ["src/modules/imports/**", "src/modules/company-config/**", "src/modules/sharing/**", "src/app/api/v1/imports/**", "tests/db/nap-tep-cot-la.db.test.ts", "tests/db/nap-tep-cot-la-nho.db.test.ts", "tests/db/nap-tep-cot-la-loi-cu.db.test.ts", "tests/db/cot-la-cua.ts", "tests/db/helpers.ts", "tests/cot-cho.ts", "vitest.db.config.ts", "_acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh", "tests/db/bang-quyen-world.ts", "tests/nap-tep-cot-la.test.ts", "tests/nap-tep-cot-la-so-main.test.ts", "tests/nap-tep-cot-la-kieu-main.test.ts", "tests/cot-mau-87.ts", "tests/fixtures/nhap-excel/**"]
+    expected: "exit 0; cửa mở lần nạp trả 400 blocked-cells khi còn một cột chờ và bảng import_runs không có dòng nào"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E6
+    criterion: AC-4
+    executor: script
+    cmd: bash _acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh trinh-duyet
+    layer: backend-effect
+    chay_rieng: true
+    long_running: 20
+    paths: ["src/**", "tests/e2e-db/nap-tep-cot-la.spec.ts", "tests/e2e-db/giu-cot.ts", "tests/e2e-db/dang-nhap-vai.ts", "tests/e2e/sua-trang.ts", "playwright.db.config.ts", "_acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh", "tests/e2e/dung-yen.ts", "tools/e2e_templates/runner.ts"]
+    expected: "exit 0; app thật, khổ 1024 và 1440: bấm Áp khi còn bốn cột chờ thì màn nêu tên cả bốn cột, nút ghi «Còn 4 chỗ chặn» chứ không đếm theo ô, sàn không có tin hay trường nào; trả lời bằng bàn phím rồi Áp được; đọc SQL thấy đủ ô của ba cột đã giữ, cột đã bỏ không còn chữ nào; nạp lại tệp ấy không hỏi gì. Tệp thứ hai cùng dòng tiêu đề: lấy cột giá ra rồi bỏ trên màn thì Áp xong không tin nào có giá. Tên cột 200 chữ và lựa chọn 2.000 chữ, không dấu cách, không ra khỏi trang ở bước nào. Không chữ tràn, không cuộn ngang, nút cao từ 24px, axe không lỗi nặng ở nền sáng và tối"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E7
+    criterion: AC-5
+    executor: script
+    cmd: bash _acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh luat
+    paths: ["src/modules/imports/**", "src/modules/company-config/**", "tests/nap-tep-cot-la.test.ts", "tests/nap-tep-cot-la-so-main.test.ts", "tests/nap-tep-cot-la-kieu-main.test.ts", "_acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh", "tests/cot-mau-87.ts", "tests/fixtures/nhap-excel/**"]
+    expected: "exit 0; «SĐT chủ», «Tên chủ nhà» không vào khối chờ, và gửi thẳng lựa chọn giữ thì bị chặn owner-column"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E8
+    criterion: AC-6
+    executor: script
+    cmd: bash _acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh may-chu
+    layer: backend-effect
+    chay_rieng: true
+    long_running: 15
+    paths: ["src/modules/imports/**", "src/modules/company-config/**", "src/modules/sharing/**", "src/app/api/v1/imports/**", "tests/db/nap-tep-cot-la.db.test.ts", "tests/db/nap-tep-cot-la-nho.db.test.ts", "tests/db/nap-tep-cot-la-loi-cu.db.test.ts", "tests/db/cot-la-cua.ts", "tests/db/helpers.ts", "tests/cot-cho.ts", "vitest.db.config.ts", "_acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh", "tests/db/bang-quyen-world.ts", "tests/nap-tep-cot-la.test.ts", "tests/nap-tep-cot-la-so-main.test.ts", "tests/nap-tep-cot-la-kieu-main.test.ts", "tests/cot-mau-87.ts", "tests/fixtures/nhap-excel/**"]
+    expected: "exit 0; nạp lại cùng tệp: cột đã giữ vào đúng trường đã chọn, cột đã bỏ tự bỏ, không cột nào chờ, sàn vẫn một trường; cột trùng tên trường của sàn mà có số máy thì lần nào cũng hỏi, giữ thì vào đúng trường ấy. Đổi câu trả lời thì lần sau theo câu mới: ba lần nạp và ba lần hoàn tác theo mọi thứ tự, sau mỗi bước sàn nhớ đúng câu của lần nạp mới nhất chưa hoàn tác, không bao giờ hai mẫu cùng dùng; mở rồi bỏ giữa chừng thì mẫu cũ còn nguyên; hai người ghi cùng lúc thì cả hai lần nạp đứng và còn một mẫu; cột trống lần trước mà lần này có chữ thì chờ; cột không tên lần nào cũng hỏi lại, không ghi theo vị trí; còn một câu hỏi để mở thì các câu đã trả lời vẫn được nhớ, chỉ câu ấy hỏi lại, không trường nào sinh hai lần; ở bài luật, chạy trước phần Postgres trong cùng lệnh: 1.100 tổ hợp hai và ba cột có tên (trùng tên, trống, số thứ tự, tên dài), mỗi tổ hợp trả lời ba cách: nạp lại lần hai và lần ba không hỏi gì và vào đúng chỗ cũ"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E9
+    criterion: AC-7
+    executor: script
+    cmd: bash _acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh tep-mau
+    paths: ["src/modules/imports/**", "src/modules/company-config/**", "tests/nap-tep-cot-la-tep-mau.test.ts", "tests/cot-mau-87.ts", "tests/fixtures/nhap-excel/**", "_acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh"]
+    expected: "exit 0; 87 tệp mẫu: mọi cột ghép y như mã 514cce87d, trừ đúng tám cột bài kiểm nêu tên (bảy cột số tăng đều có tên thôi tự bỏ, một cột vì thế hết phải hỏi); không tệp nào quá bốn lần bấm khi sàn còn chỗ; tổng 402 cột chờ, 128 lần bấm, đúng số trên thẻ đã duyệt"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E10
+    criterion: AC-8
+    executor: script
+    cmd: bash _acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh man
+    paths: ["src/modules/imports/**", "src/modules/company-config/**", "tests/nap-tep-cot-la-man.test.tsx", "tests/nap-tep-ai-man.test.tsx", "tests/ghep-cot-noi-ro-ly-do-chan-man.test.tsx", "tests/cot-cho-man.ts", "tests/cot-cho.ts", "_acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh", "tests/fixtures/nhap-excel/xlsx-sinh.ts"]
+    expected: "exit 0; gợi ý của AI hiện ra mà không bấm thì không lựa chọn nào được gửi, cột vẫn chờ; lần nạp mang đúng trường của khối chờ, không mang gợi ý. Dán khối vào lưới: đo ở E1, không trường mới, không cột chờ"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E11
+    criterion: AC-9
+    executor: script
+    cmd: bash _acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh luat
+    paths: ["src/modules/imports/**", "src/modules/company-config/**", "tests/nap-tep-cot-la.test.ts", "tests/nap-tep-cot-la-so-main.test.ts", "tests/nap-tep-cot-la-kieu-main.test.ts", "_acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh", "tests/cot-mau-87.ts", "tests/fixtures/nhap-excel/**"]
+    expected: "exit 0; «Giá thuê», «Tháng 10», «Nợ», «Cột 2» số tăng đều không bị coi là số thứ tự; cột không tên, «STT», «Số TT», «Số thứ tự», «Thứ tự», «No.», «#» vẫn tự bỏ; «Column1», «Cột 1», «11.5» chứa số thứ tự ở sáu cỡ tệp từ 8 tới 200 dòng đều chờ, không thành giá hay diện tích"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E12
+    criterion: AC-10
+    executor: script
+    cmd: bash _acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh man
+    paths: ["src/modules/imports/**", "src/modules/company-config/**", "tests/nap-tep-cot-la-man.test.tsx", "tests/nap-tep-ai-man.test.tsx", "tests/ghep-cot-noi-ro-ly-do-chan-man.test.tsx", "tests/cot-cho-man.ts", "tests/cot-cho.ts", "_acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh", "tests/fixtures/nhap-excel/xlsx-sinh.ts"]
+    expected: "exit 0; cột trùng tên trường riêng của sàn vào trường ấy, không hỏi, không chiếm chỗ, bước Ghép cột và bước Xem trước đều nói cột nào vào trường nào; có số máy hay email thì hỏi riêng"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E13
+    criterion: AC-1
+    executor: script
+    cmd: bash _acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh pha-don-vi
+    chay_rieng: true
+    long_running: 45
+    paths: ["_acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh", "ontology/entities/ImportRun.yaml", "src/modules/company-config/**", "src/modules/imports/**", "src/modules/imports/mark.ts", "src/modules/imports/targets.ts", "tests/cot-cho-man.ts", "tests/cot-cho.ts", "tests/cot-mau-87.ts", "tests/fixtures/nhap-excel/**", "tests/ghep-cot-noi-ro-ly-do-chan-man.test.tsx", "tests/nap-tep-ai-man.test.tsx", "tests/nap-tep-cot-la-loi-luat.test.ts", "tests/nap-tep-cot-la-man.test.tsx", "tests/nap-tep-cot-la-tep-mau.test.ts", "tests/nap-tep-cot-la.test.ts", "tests/nap-tep-cot-la-so-main.test.ts", "tests/nap-tep-cot-la-kieu-main.test.ts", "wiki/entities/import-run.md", "_acceptance/nap-tep-cot-la-cho-bam-giu/rang/pha.mjs"]
+    expected: "exit 0; 71 bản phá, bản nào cũng làm bài đỏ đúng câu đã ghim: cột khác thay cột mã căn đã nhớ; chọn lại cột đã nhớ mà không ghép ra mã đủ; cột đang chặn biến khỏi màn khi chọn nó làm mã căn; cột đã ghép thành mã căn vẫn bị hỏi; cột người bỏ vẫn vào làm mã căn; lời người bị mẫu nhập nuốt mất mà cột vẫn chặn; cột chưa trả lời tự thành trường; cột chờ chỉ hỏi mà vẫn Áp được; cột lấy khỏi trường chuẩn tính như đã giữ; không cột nào trông như của người; số máy tự vào trường cũ; cột số tăng đều bị bỏ; ô người thành lựa chọn; mẫu nhập thắng lời người; gửi lại cùng lời giữ thì xin thêm trường thứ hai; mẫu nhập kéo cột đã lấy ra về lại trường chuẩn; màn không báo cột đã lấy ra; câu báo chỉ gọi tên cột hỏi riêng; lời giữ gửi lại bị coi là chưa bấm; cột của trường đã ngừng chỉ hỏi mà không chờ; hai phép đếm sai; Áp không nêu cột; nút chung giữ cả cột của người; bàn phím mất chỗ; khối máy bổ sung, câu «đã bán» và các ô tách biến mất khi còn cột chờ; dòng bị chặn vì lý do khác cũng được hứa; cửa chỉ nhận lựa chọn ngắn; số chỉ có thể là số máy tự vào trường cũ; cột đã bỏ còn mang ô; bấm giữ tạo trường theo tiêu đề thay vì theo tên trên dòng; ontology nói sai luật; số máy giữa các ngày hay giữa các số không làm cột thành chữ; mất chữ số; số thập phân đọc thành có hay không; «Số thứ tự» bị hỏi; cột không tên nhớ theo vị trí; cột mã căn đổi tên không chọn được; chọn lại cột mã đã nhớ mà lời cũ vẫn chặn; danh sách từ thường thành cột chữ; mẫu của tệp khác thắng mẫu của chính tệp; cột máy tự bỏ bị coi là người bỏ; trường mang chữ của tên tiền tệ nhận số máy; phép đếm vượt trần quên các cột hỏi riêng; số thứ tự ghi thành giá; cột trống theo tên vào trường của cột cùng tên; tệp phần lớn cột không tên không tự nhận ra; tên người giữa các số; số máy làm cột có/không thành cột chữ; số lẻ của Excel bị tính là mất chữ số; lưới kiểu trường với các cách hỏng của phép xét dữ liệu người, gồm số máy có đuôi .0, số máy cạnh số tiền, số có chữ gọi tên, và số máy gửi kèm trong danh sách lựa chọn; nút giữ hiện khi sàn hết chỗ"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E14
+    criterion: AC-1
+    executor: script
+    cmd: bash _acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh pha-may-chu
+    layer: backend-effect
+    chay_rieng: true
+    long_running: 30
+    paths: ["src/modules/imports/**", "src/modules/company-config/**", "src/modules/sharing/**", "src/app/api/v1/imports/**", "tests/db/nap-tep-cot-la.db.test.ts", "tests/db/nap-tep-cot-la-nho.db.test.ts", "tests/db/nap-tep-cot-la-loi-cu.db.test.ts", "tests/db/cot-la-cua.ts", "tests/db/helpers.ts", "tests/cot-cho.ts", "vitest.db.config.ts", "_acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh", "_acceptance/nap-tep-cot-la-cho-bam-giu/rang/pha.mjs", "tests/db/bang-quyen-world.ts"]
+    expected: "exit 0; 21 bản phá trên Postgres, bản nào cũng đỏ đúng câu đã ghim: tầng khác, toà khác rơi vào căn của tệp trước; cửa ghi nhận cả cột còn chờ; lần nạp của mã cũ vẫn ghi tiếp; cột chưa trả lời tự thành trường; ô giữ nguyên văn, ô vào trường riêng và ghi chú đi vòng qua chỗ ghi chung; câu trả lời dài hơn 80 chữ bị cửa từ chối; lựa chọn dài bị đưa vào từ điển; tên trường cắt giữa một biểu tượng; nửa ký tự tới cơ sở dữ liệu; chữ của ô lỗi công thức vào trường; dòng mã trần vào căn của tầng khác; câu trả lời mới không được nhớ; hoàn tác xong sàn mất mẫu; mẫu của lần nạp đã hoàn tác trở lại; câu chưa ai trả lời được ghi như người bỏ; số máy trong cột có/không vào tin; tệp rộng hơn mẫu nhập chứa được hỏng ở đợt cuối; hàng tên cột quá dài làm hỏng đợt cuối"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E15
+    criterion: AC-11
+    executor: script
+    cmd: bash _acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh may-chu
+    layer: backend-effect
+    chay_rieng: true
+    long_running: 15
+    paths: ["src/modules/imports/**", "src/modules/company-config/**", "src/modules/sharing/**", "src/app/api/v1/imports/**", "tests/db/nap-tep-cot-la.db.test.ts", "tests/db/nap-tep-cot-la-nho.db.test.ts", "tests/db/nap-tep-cot-la-loi-cu.db.test.ts", "tests/db/cot-la-cua.ts", "tests/db/helpers.ts", "tests/cot-cho.ts", "vitest.db.config.ts", "_acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh", "tests/db/bang-quyen-world.ts", "tests/nap-tep-cot-la.test.ts", "tests/nap-tep-cot-la-so-main.test.ts", "tests/nap-tep-cot-la-kieu-main.test.ts", "tests/cot-mau-87.ts", "tests/fixtures/nhap-excel/**"]
+    expected: "exit 0; cột có họ tên được giữ thì là trường chữ, danh sách lựa chọn rỗng; cột đã bỏ không để lại ô nào trong import_runs.columns và import_runs.kept"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E16
+    criterion: AC-12
+    executor: script
+    cmd: bash _acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh loi-luat
+    paths: ["ontology/entities/ImportRun.yaml", "wiki/entities/import-run.md", "src/modules/imports/targets.ts", "src/modules/imports/mark.ts", "tests/nap-tep-cot-la-loi-luat.test.ts", "_acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh"]
+    expected: "exit 0; ontology và wiki đều nói luật chủ nhà chỉ đọc tên cột, nêu bốn tên luật không thấy; bài gọi luật thật với từng tên: không nhận ra và cột phải chờ. Đối chứng: «SĐT chủ nhà», «Tên chủ nhà» thì luật nhận ra"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E17
+    criterion: AC-3
+    covers: [AC-2, AC-3, AC-4]
+    executor: ui-check
+    layer: ui-observed
+    ref: config:executors.design.ui_check
+    steps:
+      - "The pictures come from one run of `bash _acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh anh` at the graded commit, on the real app."
+      - "They stand in evidence/ of this tree: read them there. Make no tree and no copy to take them again: no git worktree, no clone, no copy of the repository or of node_modules. A picture that is missing, cannot be read or does not fit this code is said in the verdict."
+      - "Open evidence/cot-cho-1440-sang.png and evidence/cot-cho-1024-toi.png: four columns wait, two of them asked by themselves."
+      - "Open evidence/ap-con-cho-1440-sang.png and evidence/ap-con-cho-1024-toi.png: Áp pressed at the preview step while they wait."
+      - "Open evidence/da-tra-loi-1440-sang.png and evidence/da-tra-loi-1024-toi.png: every column answered, one dropped."
+      - "Open evidence/vuot-tran-1440-sang.png and evidence/vuot-tran-1024-toi.png: the company has room for two of three, and the press for all was refused."
+      - "Open evidence/du-20-truong-1440-sang.png and evidence/du-20-truong-1024-toi.png: the company is full; the press for all was refused and the reason is red. Each line has only its drop button, the keep button stands at the head of the group."
+    cmd: config:executors.design.ui_check
+    paths: ["src/modules/imports/ui/**"]
+    expected: "Mỗi dòng cột chờ đọc được trọn: tên cột, trường sẽ vào, ví dụ, nút. Cột trông như của người đứng trên, có lý do. Khối nói cả sàn đọc được. Câu báo ở bước Xem trước có tên cột. Ảnh vượt trần nói còn chỗ cho mấy và phải bỏ mấy; ảnh đủ 20 trường nói đã đủ và lối đi tiếp. Chữ đọc rõ ở nền sáng và tối, không chữ đè nhau, không ô cắt chữ, không thanh cuộn ngang của trang."
+    evidence_required: [run_id, exit_code, verifier, verified_at, screenshot]
+
+  - id: E18
+    criterion: AC-3
+    executor: script
+    ref: config:executors.design.khuon
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/luong-nhieu-buoc.md", "src/app/(app)/nhap-tep/**/*.tsx", "src/modules/imports/ui/**/*.tsx"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm luong-nhieu-buoc. Chiều đỏ: bỏ dòng ngoại lệ của held-columns-block.tsx thì in «lệch:» gọi tên tệp ấy"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E19
+    criterion: AC-3
+    executor: script
+    ref: config:executors.design.floor
+    cmd: config:executors.design.floor
+    paths: ["src/modules/imports/ui/**"]
+    expected: "exit 0; không mã màu thô nào trên tệp giao diện vòng chạm"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E20
+    criterion: AC-10
+    executor: script
+    cmd: bash _acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh luat
+    paths: ["src/modules/imports/**", "src/modules/company-config/**", "tests/nap-tep-cot-la.test.ts", "_acceptance/nap-tep-cot-la-cho-bam-giu/rang/chay.sh"]
+    expected: "exit 0; hơn 700 cách viết một, hai, ba số máy trong một ô (có và không có số 0 đầu, 84, +84, bốn kiểu ngăn, năm dấu nối, lẫn chữ) ở cột trùng tên trường cũ: cột nào cũng chờ và hỏi riêng. Đối chứng: số tiền có đơn vị hay dấu chấm nghìn, diện tích và năm thì tự vào trường cũ"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]

@@ -26,7 +26,7 @@ import {
 } from "./store";
 import { DEFAULT_CALLS_PER_DAY, suggestFrom, type AskDeps } from "./suggest";
 import type { SuppliedField } from "./supplement";
-import { TargetSchema } from "./target-schema";
+import { AnswerSchema, CELL_LIMIT, written } from "./target-schema";
 import { VALUE_CONCEPTS } from "./targets";
 
 export interface ImportsDeps {
@@ -90,9 +90,9 @@ const STATUS: Record<Code, number> = {
 };
 const error = (code: Code) => Response.json({ error: code }, { status: STATUS[code] });
 
-const Cell = z.string().max(2000);
+const Cell = written(CELL_LIMIT);
 const Table = {
-  headers: z.array(z.string().max(200)).min(1).max(500),
+  headers: z.array(written(200)).min(1).max(500),
   rows: z.array(z.array(Cell).max(500)).max(5000),
 };
 /** The reasons a person may give are the buttons of the screen: one list, from the ontology (status-questions.ts). */
@@ -102,7 +102,7 @@ const ChoicesSchema = z
     columns: z
       .record(
         z.string(),
-        z.object({ target: TargetSchema, learnLabel: z.boolean().optional() }).strict(),
+        z.object({ target: AnswerSchema, learnLabel: z.boolean().optional() }).strict(),
       )
       .default({}),
     values: z
@@ -110,7 +110,8 @@ const ChoicesSchema = z
         z.string(),
         z
           .object({
-            value: z.string().max(80).nullable(),
+            // One of the choices of a field, and a choice is as long as the cell it was read from.
+            value: z.string().max(CELL_LIMIT).nullable(),
             remember: z.boolean(),
             raw: z.string().max(NAME_LIMIT).optional(),
           })
@@ -136,13 +137,18 @@ const ChoicesSchema = z
         z.string().regex(/^\d+:\d+$/),
         z
           .object({
-            value: z.string().max(80).nullable(),
+            // One of the choices of a field, and a choice is as long as the cell it was read from.
+            value: z.string().max(CELL_LIMIT).nullable(),
             // Row NT-S: why the row is withdrawn, one of the product's reasons.
             reason: z.enum(REASON_VALUES).optional(),
           })
           .strict(),
       )
       .optional(),
+    // Row nap-tep-gia-kbp-giu-nghia-phi: a block pasted into the grid, whose headers say nothing of the fee.
+    pasted: z.literal(true).optional(),
+    // Row nap-tep-cot-la-cho-bam-giu: columns taken out of a standard field, or asked about again; no word to keep them.
+    returned: z.array(z.number().int().min(0).max(500)).max(500).optional(),
   })
   .strict();
 /**
@@ -290,6 +296,8 @@ const choicesOf = (c: z.infer<typeof ChoicesSchema>): Choices => ({
   ...(c.skipRows ? { skipRows: c.skipRows } : {}),
   ...(c.proposals ? { proposals: c.proposals } : {}),
   ...(c.cells ? { cells: c.cells } : {}),
+  ...(c.returned ? { returned: c.returned } : {}),
+  ...(c.pasted ? { pasted: c.pasted } : {}),
 });
 
 export function createImportsHandlers(deps: ImportsDeps): ImportsHandlers {

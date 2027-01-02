@@ -2,10 +2,11 @@
 // 1440 (below 768 the screen only says it is for a computer):
 //   ghep cot noi ro (1) — the price moved to another column, three columns «Lưu ý» kept, by keyboard, to Áp; every row ×
 //                         every kept column read back by SQL.
-//   ghep cot noi ro (2) — a company at 20 custom fields: the old price column is blocked with its reason; Áp at the
-//                         preview names it and writes nothing; back to the column step, «Bỏ cột», Áp.
-//   ghep cot noi ro (3) — a field of the free name added by a company admin while the file is open: the row offers the
+//   ghep cot noi ro (2) — a company at 20 custom fields: the old price column waits, and the step says there is no room;
+//                         Áp at the preview names it and writes nothing; back to the column step, «Bỏ cột», Áp.
+//   ghep cot noi ro (3) — a field of the free name added by a company admin while the file is open: the line offers the
 //                         next free name; kept under it, Áp.
+// Since row nap-tep-cot-la-cho-bam-giu a column taken out of a standard field waits for «Giữ» with the other unknown ones.
 //   anh ghep cot ro ly do — the pictures of E7, only when GC2_ANH is set (rang/chay.sh anh); a grading run takes none.
 //   DB_LANE=p DB_PORT=5573 npx playwright test -c playwright.db.config.ts tests/e2e-db/ghep-cot-noi-ro-ly-do-chan.spec.ts
 // People sign in through the shared sign-in function of row 9b (dang-nhap-vai.ts).
@@ -26,9 +27,11 @@ import { waitReady } from "../../tools/e2e_templates/runner";
 import { chupAnh } from "../e2e/sua-trang";
 
 import { signInWithCode } from "./dang-nhap-vai";
+import { keepWaiting, togetherButton, waitingBlock, waitingLine, waitingLines } from "./giu-cot";
 
 const C = copy.IMPORT_COPY;
 const M = copy.MAPPING_COPY;
+const H = copy.HELD_COPY;
 const PRICE = label("ListPrice");
 
 const RUN = process.env["E2E_DB_RUN"] ?? `${process.pid}`;
@@ -234,7 +237,7 @@ async function toScheme(page: Page, scheme: "light" | "dark") {
 
 async function fitsAndReads(page: Page, what: string) {
   const over = await step(page)
-    .locator('[role="cell"]')
+    .locator('[role="cell"], [data-slot="cot-cho"] > span')
     .evaluateAll((cells) =>
       cells
         .filter((c) => c.scrollWidth > c.clientWidth + 1)
@@ -261,7 +264,7 @@ async function fitsAndReads(page: Page, what: string) {
     const left = (await step(page).locator('[data-slot="con-cau"]').textContent()) ?? "";
     const n = Number(/\d+/.exec(left)?.[0] ?? 0);
     const tinted = await step(page)
-      .locator('[role="row"]')
+      .locator('[role="row"], [data-slot="cot-chua-vao"] [data-state="can-nguoi"]')
       .evaluateAll((rows) =>
         rows
           .filter(
@@ -334,12 +337,11 @@ test("ghep cot noi ro (1): price moved, three «Lưu ý» kept, by keyboard to �
   const f = file(codes, headers, COLS);
   await toColumnStep(page, f);
   await movePrice(page);
-  const keep = step(page).getByRole("button", { name: M.keepAsCustom, exact: true });
-  // Each press waits for the server's new table: counting before it comes back finds a button already gone.
-  for (let n = await keep.count(); n > 0; n -= 1) {
-    await pressByKeyboard(page, keep.first());
-    await expect(keep).toHaveCount(n - 1);
-  }
+  // The old price column and the three «Lưu ý»: one press keeps the four.
+  await expect(waitingLines(page)).toHaveCount(4);
+  await fitsAndReads(page, "cot-cho");
+  await pressByKeyboard(page, togetherButton(page, "giu-ca"));
+  await expect(waitingLines(page)).toHaveCount(0);
   await expect(step(page).locator('[data-slot="con-cau"]')).toHaveText(M.open(0));
   await fitsAndReads(page, "doi-cot");
   await toPreviewAndApply(page);
@@ -386,16 +388,14 @@ test("ghep cot noi ro (2): a company at 20 — blocked row, Áp names the column
   const codes = await catalogCodes(ROWS);
   await toColumnStep(page, file(codes, ["Mã căn", PRICE, "Giá gốc"], COLS));
   await movePrice(page);
-  const row = stuckRow(page, PRICE);
-  await expect(row, "no blocked row for the refused column").toBeVisible();
-  await expect(row).toContainText(M.refused.full);
-  await expect(row.getByRole("button")).toHaveText([M.dropColumn]);
+  await expect(waitingLine(page, PRICE), "the old column does not wait").toBeVisible();
+  await expect(waitingBlock(page)).toContainText(H.full(false));
   await fitsAndReads(page, "du-20");
-  // The red «Chặn» on the tinted row, measured on the rendered page in both schemes (axe reads the applied styles).
+  // The words on the tinted lines, measured on the rendered page in both schemes (axe reads the applied styles).
   for (const scheme of ["light", "dark"] as const) {
     await toScheme(page, scheme);
     const { passes, violations } = await new AxeBuilder({ page })
-      .include('[data-slot="cot-chua-ro"]')
+      .include('[data-slot="cot-chua-vao"]')
       .withRules(["color-contrast"])
       .analyze();
     const ratios = [...passes, ...violations].flatMap((r) =>
@@ -405,7 +405,7 @@ test("ghep cot noi ro (2): a company at 20 — blocked row, Áp names the column
       }),
     );
     console.log(`du-20 ${scheme} contrast: ${ratios.join(" · ")}`);
-    expect(violations, `du-20 ${scheme}: low contrast on the blocked row`).toEqual([]);
+    expect(violations, `du-20 ${scheme}: low contrast on the waiting column`).toEqual([]);
   }
   await page.emulateMedia({ colorScheme: "light" });
   const before = await counts();
@@ -416,17 +416,14 @@ test("ghep cot noi ro (2): a company at 20 — blocked row, Áp names the column
   expect(await counts(), "something was written").toEqual(before);
   await page.getByRole("button", { name: /^Còn \d+ chỗ chặn$/ }).click();
   await expect(step(page)).toBeVisible();
-  await pressByKeyboard(
-    page,
-    stuckRow(page, PRICE).getByRole("button", { name: M.dropColumn, exact: true }),
-  );
-  await expect(stuckRow(page, PRICE)).toHaveCount(0);
+  await pressByKeyboard(page, togetherButton(page, "bo-ca"));
+  await expect(waitingLines(page)).toHaveCount(0);
   await toPreviewAndApply(page);
   await expect(page.locator('[data-state="xong"]')).toBeVisible({ timeout: 180_000 });
   expect((await counts())[0]).toBe(ROWS);
 });
 
-test("ghep cot noi ro (3): a field of the free name added while the file is open — the row offers the next one", async ({
+test("ghep cot noi ro (3): a field of the free name added while the file is open — the line offers the next one", async ({
   page,
   browser,
 }) => {
@@ -437,10 +434,10 @@ test("ghep cot noi ro (3): a field of the free name added while the file is open
   await toColumnStep(page, file(codes, ["Mã căn", PRICE, "Giá gốc"], COLS));
   await adminAddsField(browser, `${PRICE} (tệp)`);
   await movePrice(page);
-  const row = stuckRow(page, PRICE);
-  await expect(row, "no blocked row for the refused column").toBeVisible();
+  const row = waitingLine(page, PRICE);
+  await expect(row, "the old column does not wait").toBeVisible();
   if (LOI) return pictureRow(page, row, "ten17");
-  await expect(row).toContainText(M.refused.taken(`${PRICE} (tệp)`));
+  await expect(row).toContainText(H.into(`${PRICE} (tệp 2)`, false));
   // The row as it stands, next to the run's logs (not in evidence/), for the owner when it does not fit.
   mkdirSync(join(process.cwd(), ".acceptance-runs/ghep-cot-noi-ro-ly-do-chan"), {
     recursive: true,
@@ -452,8 +449,8 @@ test("ghep cot noi ro (3): a field of the free name added while the file is open
     ),
   });
   await fitsAndReads(page, "giu-ten-khac");
-  await pressByKeyboard(page, row.getByRole("button", { name: M.keepNamed(`${PRICE} (tệp 2)`) }));
-  await expect(stuckRow(page, PRICE)).toHaveCount(0);
+  await pressByKeyboard(page, togetherButton(page, "giu-ca"));
+  await expect(waitingLines(page)).toHaveCount(0);
   await toPreviewAndApply(page);
   await expect(page.locator('[data-state="xong"]')).toBeVisible({ timeout: 180_000 });
   const field = (await liveFields()).find((x) => x.name === `${PRICE} (tệp 2)`);
@@ -479,8 +476,8 @@ test("ghep cot noi ro (3b): a 40-character name taken while the file is open —
   await makeWorld();
   await freshCompany();
   const codes = await catalogCodes(ROWS);
-  // Two columns of the same long name ask; the person keeps the first under its own name, then that name is taken
-  // while the file is open: the next preview refuses it and offers the longest free name, 40 characters.
+  // Two columns of the same long name wait; the person keeps both, then their names are taken while the file is open:
+  // the next preview refuses them and offers the longest free name, 40 characters.
   await toColumnStep(
     page,
     file(codes, ["Mã căn", PRICE, "Giá gốc", LONG, LONG], {
@@ -488,13 +485,10 @@ test("ghep cot noi ro (3b): a 40-character name taken while the file is open —
       [LONG]: (k) => `ghi ${k}`,
     }),
   );
-  const keep = stuckRow(page, LONG).getByRole("button", { name: M.keepAsCustom, exact: true });
-  const asked = await keep.count();
-  expect(asked, "the two columns of one name do not ask").toBeGreaterThan(0);
-  await keep.first().click();
-  await expect(keep).toHaveCount(asked - 1);
-  // The two columns of one name share it: the one kept by hand gets the name with «(tệp)», cut to 40 characters. Both
-  // names are taken while the file is open, so the next preview refuses the kept one and offers «(tệp 2)».
+  await expect(waitingLine(page, LONG), "the two columns of one name do not wait").toHaveCount(2);
+  await keepWaiting(page);
+  // The two columns of one name share it: the second gets the name with «(tệp)», cut to 40 characters. Both names are
+  // taken while the file is open, so the next preview refuses the kept ones and offers «(tệp 2)» for the second.
   const keptName = `${LONG.slice(0, 40 - " (tệp)".length).trimEnd()} (tệp)`;
   await adminAddsField(browser, LONG);
   await adminAddsField(browser, keptName);
@@ -610,11 +604,11 @@ test("anh ghep cot ro ly do: the pictures of the column step, for the grader", a
   await freshCompany(FIELD_LIMIT);
   await toColumnStep(page, file(codes, ["Mã căn", PRICE, "Giá gốc"], COLS));
   await movePrice(page);
-  await expect(stuckRow(page, PRICE)).toBeVisible();
+  await expect(waitingLine(page, PRICE)).toBeVisible();
   await snap("du-20");
   // The blocked row alone, dark, at 1024: GC2_DONG=truoc before the row lost its amber tint, sau after (Gate 2 pair).
   if (width === "1024")
-    await chupAnh(stuckRow(page, PRICE), {
+    await chupAnh(waitingLine(page, PRICE), {
       path: join(dir, `dong-chan-${process.env["GC2_DONG"] ?? "sau"}-1024-toi.png`),
     });
   if (width !== "1440") return;
@@ -625,6 +619,6 @@ test("anh ghep cot ro ly do: the pictures of the column step, for the grader", a
   await toColumnStep(page, file(codes, ["Mã căn", PRICE, "Giá gốc"], COLS));
   await adminAddsField(browser, `${PRICE} (tệp)`);
   await movePrice(page);
-  await expect(stuckRow(page, PRICE)).toBeVisible();
+  await expect(waitingLine(page, PRICE)).toBeVisible();
   await snap("giu-ten-khac");
 });
