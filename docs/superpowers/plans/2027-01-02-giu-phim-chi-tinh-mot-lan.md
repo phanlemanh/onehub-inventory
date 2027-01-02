@@ -12,7 +12,7 @@ Hợp đồng: `_acceptance/giu-phim-chi-tinh-mot-lan/contract.md`. Hạng T2, d
 - [x] `owner-part.tsx`: nối ba chỗ trên. Không sửa khối menu chung, không sửa khung hồ sơ.
 - [x] Ca đơn vị xanh, ca cũ không đổi. Phá từng chỗ nối thì có ca đỏ.
 - [x] Ca trình duyệt: đỏ trên mã chưa sửa (cây riêng `giu-phim-do`, 12 trên 12 ca), xanh trên mã sửa (12 trên 12 ca).
-- [ ] Ghép bản NQ-F đã ghép NQ-E của dãy B, đổi BASE của E4, `make check`, rồi xin lượt chấm.
+- [x] Ghép bản NQ-F đã ghép NQ-E của dãy B, rồi bản NQ-F đã lấy `main` chiều 2/1, đổi BASE của E4, `make check`, rồi xin lượt chấm.
 
 ## Không đẩy khi chưa có bản sửa
 
