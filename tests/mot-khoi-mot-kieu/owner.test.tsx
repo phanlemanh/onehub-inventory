@@ -197,7 +197,8 @@ const JOBS = {
     slot: "owner-edit",
     start: () => more(FIRST.fullName, WORDS.edit!),
     write: "edit",
-    cancel: () => within(box("owner-edit")!).getByRole("button", { name: C.cancel }),
+    // Row NQ-F: both jobs have their two buttons at the part's head.
+    cancel: () => document.querySelector('[data-action="cancelListingOwner"]'),
     save: () => document.querySelector('[data-action="updateContact"]'),
   },
 } as const;
@@ -211,10 +212,12 @@ const phoneOf = (job: Job) =>
 const shows = (id: string) =>
   document.querySelector(`[data-testid="part"][data-listing="${id}"]`) !== null;
 const TYPED = "[Tên] vừa gõ";
-/** After «Thôi» of the box that adds, the focus is on the button that opened it; the edit has no such rule. */
+/** After «Thôi» the focus is on the button that opened the box: «Ghi chủ nhà», or the «…» of the owner edited (row NQ-F). */
 const focusBack = () => {
-  const add = document.querySelector('[data-action="addListingOwner"]');
-  return box("owner-edit") === null && (addedLast ? document.activeElement === add : true);
+  const opener = addedLast
+    ? document.querySelector('[data-action="addListingOwner"]')
+    : screen.getByRole("button", { name: C.moreOn(FIRST.fullName) });
+  return !box("owner-edit") && !box("owner-form") && document.activeElement === opener;
 };
 let addedLast = false;
 /** Each way out: what the person does, and what stands on the screen once they chose to drop the words. */
@@ -232,7 +235,8 @@ const WAYS: Record<string, { go: (job: Job) => Promise<void>; then: () => boolea
       });
       await settle();
     },
-    then: () => !window.location.search.includes("record="),
+    // Row NQ-F: Esc in the box is «Thôi» of the box, and the record stays.
+    then: () => shows("b") && focusBack(),
   },
   "bản ghi trước": {
     go: () => press(screen.getByRole("button", { name: GRID_COPY.record.previous })),
@@ -395,35 +399,13 @@ describe("owner · a refusal by rights holds until the next save", () => {
     });
 });
 
-describe("owner · the two jobs side by side", () => {
-  it("«Ghi chủ nhà» during an edit asks nothing: both boxes stay; «Thôi» of one never drops the other", async () => {
+describe("owner · one job at a time (row NQ-F)", () => {
+  it("during an edit «Ghi chủ nhà» is not there: no second box can take the place of the typed words", async () => {
     await open(fakeDoor().door);
     await JOBS["sửa"].start();
     await type(nameOf("sửa"), "[Tên] đang sửa");
-    await JOBS["ghi mới"].start();
-    expect(asks()).toBeNull();
-    expect(nameOf("sửa").value).toBe("[Tên] đang sửa");
-    await type(nameOf("ghi mới"), TYPED);
-    await WAYS.Thôi!.go("ghi mới");
-    await drop();
-    expect(box("owner-form")).toBeNull();
-    expect(nameOf("sửa").value, "the edit keeps its words").toBe("[Tên] đang sửa");
+    expect(screen.queryByRole("button", { name: WORDS.add })).toBeNull();
     await WAYS["×"]!.go("sửa");
-    expect(asks(), "typed owner lost on × without asking").not.toBeNull();
-  });
-
-  it("«Thôi» of the edit, the other way round, keeps the owner being added with every word", async () => {
-    await open(fakeDoor().door);
-    await JOBS["sửa"].start();
-    await type(nameOf("sửa"), "[Tên] đang sửa");
-    await JOBS["ghi mới"].start();
-    await type(nameOf("ghi mới"), TYPED);
-    await WAYS.Thôi!.go("sửa");
-    await drop();
-    expect(box("owner-edit")).toBeNull();
-    expect(box("owner-form"), "typed owner lost on «Thôi» of the edit beside it").not.toBeNull();
-    expect(nameOf("ghi mới").value, "the owner being added keeps its words").toBe(TYPED);
-    await WAYS["×"]!.go("ghi mới");
     expect(asks(), "typed owner lost on × without asking").not.toBeNull();
   });
 
@@ -686,6 +668,7 @@ describe("owner · an answer that comes late touches only the box that sent it",
       await JOBS["ghi mới"].start();
       await send("ghi mới");
       await more(FIRST.fullName, WORDS.edit!);
+      await press(JOBS["sửa"].cancel());
       await JOBS["ghi mới"].start();
       await type(nameOf("ghi mới"), TYPED);
       vi.mocked(toast).mockClear();
@@ -724,16 +707,14 @@ describe("owner · an answer that comes late touches only the box that sent it",
     await untouched("sửa", "typed owner lost while an earlier edit was being saved");
   });
 
-  it("numbers that come after «Ghi chủ nhà» was typed in open the edit beside it", async () => {
+  it("numbers that come after «Ghi chủ nhà» was typed in open nothing (row NQ-F)", async () => {
     const phones = held<Of<"contactPhones">>();
     await open(fakeDoor({ contactPhones: phones.ask }).door);
     await JOBS["sửa"].start();
     await JOBS["ghi mới"].start();
     await type(nameOf("ghi mới"), TYPED);
     await phones.answer(0, NUMBERS);
-    expect(box("owner-edit")?.getAttribute("data-owner")).toBe(FIRST.id);
-    expect(nameOf("sửa").value).toBe(FIRST.fullName);
-    expect(box("owner-form"), "typed owner lost when the numbers came").not.toBeNull();
+    expect(box("owner-edit")).toBeNull();
     expect(document.activeElement, "the person keeps typing").toBe(nameOf("ghi mới"));
     await untouched("ghi mới", "typed owner lost when the numbers came");
   });

@@ -363,6 +363,8 @@ const notice = (page: Page, text: string) =>
 const ownerPart = (page: Page) => page.locator('[data-slot="record-owner"]');
 const ownerLines = (page: Page) => ownerPart(page).locator('[data-slot="owner-line"]');
 const ownerEdit = (page: Page) => ownerPart(page).locator('[data-slot="owner-edit"]');
+/** The part's head, where «Thôi» and «Lưu» of either job stand (row NQ-F). */
+const ownerHead = (page: Page) => ownerPart(page).locator('[data-slot="record-section-header"]');
 /** The record head's «…», named by the unit's whole code (row BH-2), matched whole. */
 const recordMore = (page: Page, code: string) =>
   page
@@ -1110,7 +1112,7 @@ test.describe("sua-go-xoa-du-lieu (Postgres của dãy)", () => {
     await ownerEdit(page).getByLabel(W.ownerName, { exact: true }).fill("[Tên] Chủ 01 Mới");
     await ownerEdit(page).getByRole("button", { name: "Thêm số" }).click();
     await ownerEdit(page).getByPlaceholder(PHONE_PLACEHOLDER).last().fill("0900 000 014");
-    await ownerEdit(page).getByRole("button", { name: SAID.save }).click();
+    await ownerHead(page).getByRole("button", { name: SAID.save }).click();
     await expect(ownerEdit(page)).toHaveCount(0);
     await expect(ownerLines(page).filter({ hasText: "[Tên] Chủ 01 Mới" })).toHaveCount(1);
     expect(sent).toHaveLength(1);
@@ -1138,17 +1140,20 @@ test.describe("sua-go-xoa-du-lieu (Postgres của dãy)", () => {
       await expect(ownerEdit(p)).toBeVisible();
     }
     await ownerEdit(lead).getByLabel(W.ownerName, { exact: true }).fill("[Tên] Chủ 01 Bản T");
-    await ownerEdit(lead).getByRole("button", { name: SAID.save }).click();
+    await ownerHead(lead).getByRole("button", { name: SAID.save }).click();
     await expect(ownerEdit(lead)).toHaveCount(0);
     await ownerEdit(page).getByLabel(W.ownerName, { exact: true }).fill("[Tên] Chủ 01 Bản P");
-    await ownerEdit(page).getByRole("button", { name: SAID.save }).click();
+    await ownerHead(page).getByRole("button", { name: SAID.save }).click();
     await expect(ownerPart(page).locator('[data-slot="owner-conflict"]')).toContainText(
       SAID.conflict,
     );
-    await ownerEdit(phone).getByRole("button", { name: SAID.save }).click();
+    await ownerHead(phone).getByRole("button", { name: SAID.save }).click();
     const choices = ownerPart(phone).locator('[data-slot="owner-conflict"]').getByRole("button");
     await expect(choices).toHaveText(["Giữ bản của tôi", "Dùng bản mới"]);
-    for (const b of await ownerEdit(phone).getByRole("button").all())
+    for (const b of [
+      ...(await ownerHead(phone).getByRole("button").all()),
+      ...(await ownerEdit(phone).getByRole("button").all()),
+    ])
       expect((await b.boundingBox())!.height, (await b.textContent())!).toBeGreaterThanOrEqual(44);
     await phone.context().close();
     await lead.context().close();
