@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui, api]
 screens: [nhap-tep]
-status: implemented
+status: machine-cleared
 approved_by: Phan Le Manh
 approved_at: 2027-01-02
 ---
@@ -66,3 +66,9 @@ Chủ kho nhận làm hàng này ngày 01/01/2027, 16:43. Câu về ô «Gọi c
 - Viết mã từ đầu nhánh «Cột lạ» (`914a5cf93`), không chờ NT-C4: hàng nào đạt trước vào `main` trước, hàng sau ghép rồi ghim lại. Dãy A và dãy C đã xác nhận không trùng dòng (02/01/2027). Hàng «Hỏi lại cột đã nhớ» của dãy C sửa chỗ khác trong tệp ấy.
 - Hàng này phải có trên bản thật trước khi mời sàn nạp tệp thật.
 - Ước khoảng 3 giờ máy từ lúc viết mã tới lúc chấm xong, chưa đo.
+- Ngoài-1 (máy định tuyến 2027-01-02, đề xuất S4 known-limits): Người dùng không thấy gì khác khi nạp tệp. Nhưng luật «tên cột giá quyết định giá đã gồm phí hay chưa» chưa có trong sổ mô tả nghiệp vụ chung, nên người làm sau dễ bỏ sót hoặc hiểu khác đi. — `src/modules/imports/mark.ts`
+- Ngoài-2 (máy định tuyến 2027-01-02, đề xuất S4 known-limits): Nếu sau này đổi tên gọi của Bảng hàng, người còn để trang mở từ bản cũ mà dán căn vào có thể bị ghi điều kiện phí ngoài ý muốn, không có thông báo nào. — `src/modules/imports/store.ts`
+- Ngoài-3 (máy định tuyến 2027-01-02, đề xuất S4 known-limits): Người dùng không gặp gì. Người sửa phần nạp tệp về sau có thể đọc lời ghi chú cũ, hiểu sai luật ghi phí và làm hỏng lại. — `src/modules/imports/ui/column-mapping.tsx`
+- Ngoài-4 (máy định tuyến 2027-01-02, đề xuất S4 known-limits): Trường hợp sàn đã lưu cách ghép cột từ trước bản này chưa được thử riêng. Nếu nó chạy sai, căn nạp vào có thể thiếu điều kiện phí mà không ai hay. — `tests/nap-tep-gia-kbp-giu-nghia-phi.test.ts`
+- Ngoài-5 (máy định tuyến 2027-01-02, đề xuất S4 known-limits): Người dùng không gặp gì. Một phép tự kiểm có thể báo đạt dù chưa thật sự thử tới việc cột «Về tay» bị trống ở lần nạp thứ hai. — `_acceptance/nap-tep-gia-kbp-giu-nghia-phi/rang/pha.mjs`
+- Ngoài-6 (máy định tuyến 2027-01-02, đề xuất S4 known-limits): Người dùng không gặp gì. Hai trường hợp thử cho việc dán căn vào Bảng hàng vẫn có thể báo đạt ngay cả khi cột giá bị mất. — `tests/nap-tep-gia-kbp-giu-nghia-phi.test.ts`
