@@ -172,7 +172,8 @@ describe("what sends to somebody outside is marked", () => {
       ]),
     );
     expect(bare, "a button that sends has no mark around it").toEqual([]);
-  });
+    // Reads the syntax tree of every screen: about fifteen seconds on a slow machine.
+  }, 90_000);
   it("a button that adds a unit to the inventory sends to nobody, and is asked for no mark", () => {
     const file = "src/modules/listings/ui/planted.tsx";
     const adds =
