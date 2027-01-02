@@ -36,6 +36,7 @@ import { limitOf } from "../../src/modules/imports/suggest";
 import { tempDir } from "../../tests/support/temp-dir";
 import { OPTIONAL } from "./dat-khoa.mjs";
 import { donAnh } from "./don-anh.mjs";
+import { donChuGoc } from "./don-chu-goc.mjs";
 import { photoStoreKeyProblem, redact } from "./kiem-nhanh.mjs";
 import {
   aiLimitProblem,
@@ -59,6 +60,7 @@ const LEN_BAN = join(HERE, "len-ban.mjs");
 const LUI_BAN = join(HERE, "lui-ban.mjs");
 const KIEM_NHANH = join(HERE, "kiem-nhanh.mjs");
 const DON_ANH = join(HERE, "don-anh.mjs");
+const DON_CHU_GOC = join(HERE, "don-chu-goc.mjs");
 const DEPLOY_MK = resolve(HERE, "../../mk/deploy.mk");
 
 type Env = "staging" | "production";
@@ -3624,4 +3626,154 @@ describe("danh-muc · bước nạp danh mục của make deploy", () => {
     expect(readFileSync(join(ctx.fake, "danh-muc.json"), "utf8")).toBe(catalog);
     expectNoMarker(ctx, second);
   });
+});
+
+// Decision 0116: make don-chu-goc ENV=… counts the original text of imported files past its days, and drops it only for the
+// one company the owner names with XOA=1 (its database test: tests/db/nap-tep-xoa-chu-goc.db.test.ts).
+describe("make don-chu-goc", () => {
+  const LOGIN_URL =
+    "postgresql://quy_hang_login.abcdefghijklmnopqrst:moc-bi-mat-DATABASE_URL@pooler.example.test:5432/postgres";
+  const A = {
+    companyId: "00000000-0000-4000-8000-00000000000a",
+    name: "[Sàn A]",
+    due: ["1", "2", "3"].map((n) => `00000000-0000-4000-8000-00000000093${n}`),
+    unread: 1,
+    person: "00000000-0000-4000-8000-0000000000a4",
+  };
+  const B = { ...A, companyId: "00000000-0000-4000-8000-00000000000b", name: "[Sàn B]", unread: 0 };
+
+  /** The script in this process, on companies that are given; every drop it asks for is recorded. */
+  const inProcess = async (
+    vars: Record<string, string>,
+    companies: (Omit<typeof A, "person"> & { person: string | null })[] = [A, B],
+    failing?: string,
+    dropped = 3,
+  ) => {
+    const ctx = await fresh("production");
+    const lines: string[] = [];
+    const drops: [string, string, string[]][] = [];
+    let closed = 0;
+    const code = await donChuGoc("production", {
+      env: { ...ctx.env, DATABASE_URL: LOGIN_URL, ...vars },
+      out: (l: string) => lines.push(l),
+      open: async () => ({
+        list: async () => companies,
+        drop: async (company: string, person: string, imports: string[]) => {
+          if (failing) throw new Error(failing);
+          drops.push([company, person, imports]);
+          return dropped;
+        },
+        close: async () => {
+          closed += 1;
+        },
+      }),
+    });
+    expect(closed).toBe(1);
+    return { code, lines, drops };
+  };
+
+  it("không có XOA=1 → chỉ đếm từng sàn, không gọi xoá lần nào", async () => {
+    const r = await inProcess({});
+    expect(r.drops).toEqual([]);
+    expect(r.code).toBe(0);
+    expect(r.lines).toEqual([
+      `don-chu-goc production: sàn [Sàn A] (${A.companyId}): 3 lần nạp quá 30 ngày chưa bỏ chữ gốc; 1 lần chờ make tin-rao-doc-lai đọc xong`,
+      `don-chu-goc production: sàn [Sàn B] (${B.companyId}): 3 lần nạp quá 30 ngày chưa bỏ chữ gốc`,
+      "don-chu-goc production: chỉ đếm, chưa xoá gì — 6 lần nạp ở 2 sàn",
+    ]);
+    // A company named without the flag is still only counted.
+    expect((await inProcess({ SAN: "[Sàn A]" })).drops).toEqual([]);
+  });
+
+  it("XOA=1 và tên sàn → xoá đúng một sàn, qua người của sàn ấy", async () => {
+    for (const SAN of ["[Sàn A]", A.companyId]) {
+      const r = await inProcess({ SAN, XOA: "1" });
+      expect(r.code).toBe(0);
+      expect(r.drops).toEqual([[A.companyId, A.person, A.due]]);
+      expect(r.lines.at(-1)).toBe(
+        "don-chu-goc production: XONG — đã xoá chữ gốc của 3 lần nạp ở sàn [Sàn A]",
+      );
+    }
+  });
+
+  it("thiếu tên sàn, cờ lạ, tên trùng, không ai được hoàn tác → không xoá gì", async () => {
+    const ctx = await fresh("staging");
+    for (const [vars, line] of [
+      [{ XOA: "1" }, 'muốn xoá thì phải nêu tên sàn: SAN="<tên sàn>" XOA=1'],
+      [{ XOA: "co", SAN: "[Sàn A]" }, "XOA chỉ nhận 1; bỏ trống thì lệnh chỉ đếm"],
+    ] as const) {
+      Object.assign(ctx.env, { XOA: "", SAN: "" }, vars);
+      const r = await run(ctx, "node", [DON_CHU_GOC, "staging"]);
+      expect([r.code, r.lines]).toEqual([2, [`don-chu-goc staging: ${line}`]]);
+    }
+    const twins = await inProcess({ SAN: "[Sàn A]", XOA: "1" }, [A, { ...B, name: "[Sàn A]" }]);
+    expect([twins.code, twins.drops]).toEqual([1, []]);
+    const nobody = await inProcess({ SAN: "[Sàn A]", XOA: "1" }, [{ ...A, person: null }]);
+    expect([nobody.code, nobody.drops]).toEqual([1, []]);
+    // Not the number it counted (somebody holds an import, or one more came of age): never reported as done.
+    for (const dropped of [0, 2, 4]) {
+      const other = await inProcess({ SAN: "[Sàn A]", XOA: "1" }, [A], undefined, dropped);
+      expect([other.code, other.lines.at(-1)]).toEqual([
+        1,
+        `don-chu-goc production: ĐỎ — đếm 3 lần nạp mà xoá chữ gốc của ${dropped} ở sàn [Sàn A]; chạy lại không có XOA để đếm lại`,
+      ]);
+    }
+    // A name typed wrong is never answered as done, whether it drops or counts.
+    for (const XOA of ["1", ""]) {
+      const unknown = await inProcess({ SAN: "[Sàn A", XOA });
+      expect([unknown.code, unknown.drops, unknown.lines]).toEqual([
+        1,
+        [],
+        ["don-chu-goc production: ĐỎ — không có sàn nào tên như vậy, chưa xoá gì"],
+      ]);
+    }
+    // Two companies of one name, of which only one holds anything: still not one to choose.
+    const quiet = await inProcess({ SAN: "[Sàn A]", XOA: "1" }, [
+      A,
+      { ...B, name: "[Sàn A]", due: [] },
+    ]);
+    expect([quiet.code, quiet.drops]).toEqual([1, []]);
+    // Nothing to drop is said as nothing left only when no import still waits to be read.
+    for (const [unread, said] of [
+      [0, "sàn [Sàn A] không có chữ gốc quá hạn"],
+      [
+        2,
+        "sàn [Sàn A] không còn lần nạp nào bỏ được chữ; 2 lần vẫn giữ chữ, chờ make tin-rao-doc-lai đọc xong",
+      ],
+    ] as const) {
+      const nothing = await inProcess({ SAN: "[Sàn A]", XOA: "1" }, [{ ...A, due: [], unread }]);
+      expect([nothing.code, nothing.drops, nothing.lines.at(-1)]).toEqual([
+        0,
+        [],
+        `don-chu-goc production: XONG — ${said}`,
+      ]);
+    }
+  });
+
+  it("ENV lạ, thiếu biến, lỗi giữa chừng → gọi tên, không lộ giá trị", async () => {
+    const ctx = await fresh("staging");
+    const lab = await run(ctx, "node", [DON_CHU_GOC, "lab"]);
+    expect([lab.code, lab.lines]).toEqual([2, ["don-chu-goc: ENV phải là staging hay production"]]);
+    delete ctx.env["MIGRATE_DATABASE_URL"];
+    const bare = await run(ctx, "node", [DON_CHU_GOC, "staging"]);
+    expect([bare.code, bare.lines]).toEqual([
+      1,
+      ["don-chu-goc staging: ĐỎ — thiếu biến MIGRATE_DATABASE_URL"],
+    ]);
+    const r = await inProcess({ SAN: "[Sàn A]", XOA: "1" }, [A], `lost ${LOGIN_URL}`);
+    expect([r.code, r.lines.at(-1)]).toEqual([1, "don-chu-goc production: ĐỎ — lost ***"]);
+  });
+
+  it("qua make, dưới tsx: nối module imports thật, cơ sở dữ liệu không tới được → đỏ, không lộ gì", async () => {
+    const ctx = await fresh("staging");
+    // Nothing listens on port 1: the connection is refused at once, after the module loaded.
+    ctx.env["MIGRATE_DATABASE_URL"] = MIGRATE_URL.replace(
+      "pooler.example.test:5432",
+      "127.0.0.1:1",
+    );
+    const r = await run(ctx, "make", ["-s", "-f", DEPLOY_MK, "don-chu-goc", "ENV=staging"]);
+    expect(r.code, r.stdout + r.stderr).not.toBe(0);
+    expect(r.lines).toEqual(["don-chu-goc staging: ĐỎ — connect ECONNREFUSED ***"]);
+    expectNoMarker(ctx, r);
+  }, 60_000);
 });

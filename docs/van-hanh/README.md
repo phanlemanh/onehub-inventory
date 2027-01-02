@@ -45,6 +45,7 @@ Mỗi bước trong bốn quy trình ghi bốn điều: làm ở đâu, gõ hay 
 | `make sao-luu TEP=<tệp>`       | Sao lưu cơ sở dữ liệu đích ra một tệp ngoài kho, kèm tệp đếm dòng                                                                                                                                                                                                                                               |
 | `make khoi-phuc-thu TEP=<tệp>` | Thử khôi phục tệp sao lưu vào một cơ sở nháp, đếm dòng, kiểm cách ly, in dòng cho nhật ký                                                                                                                                                                                                                       |
 | `make don-anh ENV=staging`     | Xoá hẳn byte của ảnh đã xoá quá 30 ngày ở mọi sàn của môi trường, từng sàn qua một người của sàn ấy được quản lý ảnh toàn sàn; cần `MIGRATE_DATABASE_URL`, `DATABASE_URL` (vai đăng nhập), `SUPABASE_URL`, `PHOTO_STORE_KEY`. Sàn có ảnh đến hạn mà không có ai như vậy thì lệnh gọi tên sàn, để nguyên, báo đỏ |
+| `make don-chu-goc ENV=staging` | Đếm lần nạp tệp quá 30 ngày chưa bỏ chữ gốc, từng sàn; chỉ đếm, không đổi gì; cần `MIGRATE_DATABASE_URL`. Thêm `SAN="<tên sàn>" XOA=1` và `DATABASE_URL` (vai đăng nhập) thì xoá hẳn chữ ấy ở đúng sàn đó, không lấy lại được. Chỉ chủ kho gõ lối xoá. Sàn còn nạp tệp thì tự dọn, không cần lệnh này           |
 
 `ENV` nhận `staging` hoặc `production`. Lệnh chỉ kiểm biến có mặt, không bao giờ in giá trị.
 

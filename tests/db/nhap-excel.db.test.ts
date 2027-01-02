@@ -1808,7 +1808,8 @@ describe("mo hinh khop bang that (VP11 r1)", () => {
     // Row 3h added file_values_read_at (migration 021): the one-time reading of older imports marks each import read.
     // Row NT-B added columns (migration 036): the whole file's column marks every batch writes by.
     // Row NT-D added contexts (migration 067): what the file is about, pinned for every batch.
-    expect(columns.size).toBe(21);
+    // Row nap-tep-xoa-chu-goc added text_dropped_at (migration 093): when the original text of the file went.
+    expect(columns.size).toBe(22);
     expect(tableFaults(properties, columns)).toEqual([]);
     // Break: a column the table gains without a property, and a property the table lost, are named.
     const more = new Set([...columns, "secret_notes"]);

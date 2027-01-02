@@ -13,6 +13,7 @@ sources:
     "_acceptance/nhap-excel/contract.md",
     "_acceptance/danh-muc-can-nhu-onehub-invest/de-xuat-nhap-la-luc-anh-xa.md",
     "docs/tri-thuc/wiki/chu-de/nhap-excel.md",
+    "_acceptance/nap-tep-xoa-chu-goc/contract.md",
   ]
 ---
 
@@ -25,6 +26,11 @@ nhiêu căn, sàn học được gì từ lựa chọn của người, ô nào g
 đọc trên trình duyệt và không lên máy chủ.
 
 ## Rules
+
+- Chữ gốc của ô không vào căn chỉ giữ có hạn (`kept`, quyết định [0116](../decisions/0116-chu-goc-cua-lan-nap-co-han.md)): mất
+  khi hoàn tác lần nạp, khi sàn xoá dữ liệu cá nhân của một người bất kỳ, và sau 30 ngày. Dòng, tên cột và lý do ở lại nên số
+  ô không đổi. Lần nạp đang ghi dở lúc ấy thì không ghi tiếp được, màn mời mở lại tệp. Luật ở
+  `db/migrations/093_bo_chu_goc_cua_lan_nap.sql`; sàn thôi nạp thì dùng `make don-chu-goc`.
 
 - Tệp nhiều trang: máy chọn sẵn trang có nhiều dòng căn nhất trong giới hạn số dòng (bằng nhau thì trang đứng trước),
   người đổi được trang; trang có cùng dòng tiêu đề được gộp khi người chọn và tổng số dòng còn trong giới hạn (hàng NT-A,

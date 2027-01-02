@@ -1,0 +1,48 @@
+schema_version: 1
+feature_slug: nap-tep-xoa-chu-goc
+# One command per eval: rang/chay.sh E<n>. Database evals run on the lane's own Postgres, one after another (chay_rieng). Every red direction is a broken copy
+# in the same test file, and pins its message.
+evals:
+  - id: E1
+    criterion: AC-1
+    covers: [AC-1, AC-2, AC-3, AC-4, AC-5, AC-6, AC-8, AC-9, AC-10, AC-11]
+    executor: test
+    layer: backend-effect
+    ref: _acceptance/nap-tep-xoa-chu-goc/rang/chay.sh
+    cmd: bash _acceptance/nap-tep-xoa-chu-goc/rang/chay.sh E1
+    chay_rieng: true
+    long_running: 20
+    paths: ["db/migrations/**", "src/modules/imports/**", "src/modules/contacts/**", "tests/db/nap-tep-xoa-chu-goc.db.test.ts", "tests/nap-tep-xoa-chu-goc-cho-chu.test.ts", "_acceptance/nap-tep-xoa-chu-goc/rang/**"]
+    expected: "exit 0, không ca nào bị bỏ qua; tệp thật qua cửa thật rồi đọc lại bằng vai chủ: hoàn tác, xoá người, quá hạn, lần dở, lượt cuối gửi lại, sàn khác, lần nạp từ trước 093, và mọi chỗ còn chữ của một tệp đủ loại cột. Bài đơn vị so từng khoá của kiểu dữ liệu với khoá mà 093 giữ. Chiều đỏ, mỗi phép phá đỏ đúng câu ghim: bỏ từng trigger; để lại value, bối cảnh, lựa chọn của trường mới, cách viết của ô; xoá cả phần tử; người của sàn tự ghi dấu; vai nội bộ đọc được chữ; bỏ điều kiện sàn; 28 và 32 ngày; dọn cả lần chưa đọc lại; vai API gọi được hàm nhận mã sàn; lối dọn không hỏi quyền; lần dở giữ cột."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2
+    criterion: AC-7
+    executor: test
+    ref: _acceptance/nap-tep-xoa-chu-goc/rang/chay.sh
+    cmd: bash _acceptance/nap-tep-xoa-chu-goc/rang/chay.sh E2
+    paths: ["tools/deploy/**", "mk/deploy.mk", "src/modules/imports/original-text.ts", "docs/van-hanh/README.md", "_acceptance/nap-tep-xoa-chu-goc/rang/**"]
+    expected: "exit 0; không có XOA=1 thì không gọi xoá lần nào, kể cả khi nêu tên sàn; có cờ mà thiếu tên, tên trùng, cờ lạ hay sàn không có Trưởng nhóm nào còn vào được thì không xoá; có đủ thì xoá đúng một sàn; không in giá trị khoá. Phần chạy trên cơ sở dữ liệu nằm ở E1."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3
+    criterion: AC-10
+    executor: script
+    layer: backend-effect
+    ref: _acceptance/nap-tep-xoa-chu-goc/rang/chay.sh
+    cmd: bash _acceptance/nap-tep-xoa-chu-goc/rang/chay.sh E3
+    chay_rieng: true
+    long_running: 20
+    paths: ["db/**", "_acceptance/nap-tep-xoa-chu-goc/rang/**"]
+    expected: "exit 0; bộ cách ly đủ ca, gồm ca nhap-excel-theo-san với chữ gốc hai sàn; hàm đặc quyền duy nhất có tên trong danh sách. Chiều đỏ của danh sách: bỏ một tên → 'ham-dac-quyen-trong-danh-sach'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E4
+    criterion: AC-1
+    covers: [AC-1, AC-4]
+    executor: test
+    layer: backend-effect
+    ref: _acceptance/nap-tep-xoa-chu-goc/rang/chay.sh
+    cmd: bash _acceptance/nap-tep-xoa-chu-goc/rang/chay.sh E4
+    chay_rieng: true
+    long_running: 90
+    paths: ["db/migrations/**", "src/modules/imports/**", "src/modules/contacts/**", "tests/db/**", "_acceptance/nap-tep-xoa-chu-goc/rang/**"]
+    expected: "exit 0; mọi bài Postgres cũ có đọc hay ghi import_runs, hoặc xoá dữ liệu người, vẫn xanh; không câu kiểm nào bị bớt, chỉ số cột của lần nạp đổi từ 21 thành 22 theo lời chủ kho (d-20270101T100741Z-16); bài quét mọi bảng của hồ sơ xoa-du-lieu-khong-sot nằm trong đó."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]

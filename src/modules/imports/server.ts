@@ -19,6 +19,9 @@ export {
   type RereadSummary,
 } from "./reread";
 
+// Decision 0116: what is left of the original text past its days (make don-chu-goc).
+export { dropOriginalText, originalTextDue, type OriginalTextDue } from "./original-text";
+
 let handlers: ImportsHandlers | undefined;
 
 /** The handlers behind /api/v1/imports. */

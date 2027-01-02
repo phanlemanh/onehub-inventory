@@ -682,8 +682,9 @@ describe("dang-nhap (Postgres của dãy)", () => {
     // _acceptance/tra-loi-thanh-ket-qua-goi/decisions.jsonl d-20261224T230822Z-42) and its names of everybody who ever was of the
     // brokerage, to hide them (app.reply_names_to_hide; the owner's yes on 2026-12-26, d-20261226T041414Z-110): + 2;
     // and whether all that was said is the owner's (086: app.reply_all_owners; waits for the owner's word): + 1;
-    // and row ZL-8's note of a moved unit (086: app.note_moved_units; the owner's word of 2026-12-25): + 1.
-    expect(await checkIdentityRoleNarrow(w)).toBe(95);
+    // and row ZL-8's note of a moved unit (086: app.note_moved_units; the owner's word of 2026-12-25): + 1;
+    // and the days an import keeps its original text (093: app.import_text_expires, _acceptance/nap-tep-xoa-chu-goc): + 1.
+    expect(await checkIdentityRoleNarrow(w)).toBe(96);
   });
 });
 

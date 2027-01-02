@@ -21,6 +21,10 @@ rollback: ## List ENV's deployments; with BAN=<id>, point the domain at that dep
 don-anh: ## Purge ENV's photo bytes removed more than 30 days ago, company by company (MIGRATE_DATABASE_URL, DATABASE_URL, SUPABASE_URL, PHOTO_STORE_KEY)
 	$(DEPLOY_TOOLS)/../../node_modules/.bin/tsx --tsconfig $(DEPLOY_TOOLS)/../../tsconfig.json --conditions=react-server $(DEPLOY_TOOLS)/don-anh.mjs $(ENV)
 
+.PHONY: don-chu-goc
+don-chu-goc: ## Count the original text of imported files past its 30 days on ENV; SAN="<company>" XOA=1 drops it for that company (MIGRATE_DATABASE_URL, and DATABASE_URL to drop)
+	$(DEPLOY_TOOLS)/../../node_modules/.bin/tsx --tsconfig $(DEPLOY_TOOLS)/../../tsconfig.json --conditions=react-server $(DEPLOY_TOOLS)/don-chu-goc.mjs $(ENV)
+
 .PHONY: cach-ly-dich sao-luu khoi-phuc-thu
 cach-ly-dich: ## Read-only isolation suite on a target (MIGRATE_DATABASE_URL and LOGIN_DB_PASSWORD, or LOGIN_DATABASE_URL; PSQL_DICH optional)
 	@LOGIN_DATABASE_URL="$${LOGIN_DATABASE_URL:-$$(node $(DEPLOY_TOOLS)/len-ban.mjs --login-url)}" bash db/scripts/cach-ly-dich.sh

@@ -1071,7 +1071,10 @@ insert into ham_cho_phep values
   -- keeps a unit of that owner. WAITS FOR THE OWNER'S WORD. The case goi-y-tra-loi-theo-san holds it.
   ('app.reply_all_owners', 'quy_hang_identity', 'ket-ban-va-nhan-tin-khach#___'),
   -- 086_gui_can_qua_zalo.sql (hàng ZL-8, câu 1b): which unit kept a message from going, by trigger.
-  ('app.note_moved_units', 'quy_hang_identity', 'gui-can-qua-zalo-cua-san#d-20261225T143204Z-30');
+  ('app.note_moved_units', 'quy_hang_identity', 'gui-can-qua-zalo-cua-san#d-20261225T143204Z-30'),
+  -- 093_bo_chu_goc_cua_lan_nap.sql: the original text of imported files, past its 30 days. A trigger function nobody calls; the company
+  -- comes from the row that fired it. The owner said yes to it by name on 2027-01-01. The case nhap-excel-theo-san holds it.
+  ('app.import_text_expires', 'quy_hang_identity', 'nap-tep-xoa-chu-goc#d-20270101T100741Z-16');
 do $$
 declare r record; k int := 0;
 begin
@@ -1662,7 +1665,66 @@ begin
   perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000b', true);
   select count(*) into n from import_runs where company_id = '00000000-0000-4000-8000-00000000000a';
   if n <> 0 then raise exception 'HỎNG nhap-excel-theo-san: sàn B thấy % lần nhập của A', n; end if;
-  raise notice 'ok nhap-excel-theo-san — chèn và xoá chéo sàn, xoá ngoài lần nhập, đối chứng dương';
+end $$;
+-- The original text of a file (093): B's team lead names an import of each company and drops B's alone; an erasure in B drops B's alone.
+reset role;
+update import_runs set created_at = now() - interval '40 days', file_values_read_at = now(),
+       kept = '[{"row": 0, "header": "Giá chốt", "raw": "[Tên]", "why": "close-field"}]'
+ where id in ('00000000-0000-4000-8000-0000000c0001', '00000000-0000-4000-8000-0000000c0002');
+insert into contacts (id, company_id, full_name, contact_types, phones, phone_key, created_by, lead_source) values
+  ('00000000-0000-4000-8000-0000000c0041', '00000000-0000-4000-8000-00000000000b', '[Tên]', '{Seller}', '0900000041', '0900000041',
+   '00000000-0000-4000-8000-0000000000b4', 'Referral');
+set local role quy_hang_app;
+do $$
+declare n int;
+begin
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000b4', true);
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000b', true);
+  perform pg_temp.phai_loi('nhap-excel-theo-san',
+    'select app.forget_import_text(''00000000-0000-4000-8000-00000000000a'', null)', 'permission denied');
+  with d as (update import_runs set text_dropped_at = now()
+              where id in ('00000000-0000-4000-8000-0000000c0001', '00000000-0000-4000-8000-0000000c0002') returning id)
+  select count(*) into n from d;
+  if n <> 1 then raise exception 'HỎNG nhap-excel-theo-san: trưởng nhóm sàn B bỏ chữ gốc của % lần nhập, phải đúng 1', n; end if;
+  perform pg_temp.phai_loi('nhap-excel-theo-san', 'select app.import_text_follows_erase()', 'permission denied');
+  perform pg_temp.phai_loi('nhap-excel-theo-san', 'select app.import_text_expires()', 'permission denied');
+end $$;
+reset role;
+do $$
+declare a text; b text;
+begin
+  select kept::text into a from import_runs where id = '00000000-0000-4000-8000-0000000c0001';
+  select kept::text into b from import_runs where id = '00000000-0000-4000-8000-0000000c0002';
+  if a not like '%raw%' then raise exception 'HỎNG nhap-excel-theo-san: lệnh dọn của sàn B làm mất chữ gốc của sàn A'; end if;
+  if b like '%raw%' then raise exception 'HỎNG nhap-excel-theo-san: đối chứng — lệnh dọn của sàn B mà chữ gốc của B còn'; end if;
+end $$;
+-- An import of B that still holds its text: the mark on the one above never comes off.
+insert into import_runs (id, company_id, imported_by, list_agent_user_id, file_name, signature, row_count, status, kept) values
+  ('00000000-0000-4000-8000-0000000c0042', '00000000-0000-4000-8000-00000000000b', '00000000-0000-4000-8000-0000000000b4',
+   '00000000-0000-4000-8000-0000000000b4', 'b.xlsx', '{ma can}', 1, 'done',
+   '[{"row": 0, "header": "Giá chốt", "raw": "[Tên]", "why": "close-field"}]');
+set local role quy_hang_app;
+do $$
+declare ma text;
+begin
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000b4', true);
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000b', true);
+  if not exists (select from import_runs where id = '00000000-0000-4000-8000-0000000c0042' and kept::text like '%raw%') then
+    raise exception 'HỎNG nhap-excel-theo-san: đối chứng — lần nạp của B phải còn chữ gốc trước khi xoá người';
+  end if;
+  select x.code into ma from app.erase_contact('00000000-0000-4000-8000-0000000c0041',
+    (select c.version from contacts c where c.id = '00000000-0000-4000-8000-0000000c0041'), current_date - 1) x;
+  if ma is distinct from 'ok' then raise exception 'HỎNG nhap-excel-theo-san: đối chứng — xoá liên hệ trả %', ma; end if;
+end $$;
+reset role;
+do $$
+declare a text; b text;
+begin
+  select kept::text into a from import_runs where id = '00000000-0000-4000-8000-0000000c0001';
+  select kept::text into b from import_runs where id = '00000000-0000-4000-8000-0000000c0042';
+  if a not like '%raw%' then raise exception 'HỎNG nhap-excel-theo-san: xoá người ở sàn B làm mất chữ gốc của sàn A'; end if;
+  if b like '%raw%' then raise exception 'HỎNG nhap-excel-theo-san: đối chứng — xoá người ở sàn B mà chữ gốc của B còn'; end if;
+  raise notice 'ok nhap-excel-theo-san — chèn và xoá chéo sàn, xoá ngoài lần nhập, chữ gốc của lần nạp, đối chứng dương';
 end $$;
 rollback;
 

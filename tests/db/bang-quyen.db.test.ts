@@ -3380,6 +3380,10 @@ const REVIEWED_DEFINERS = [
   // Row ZL-8 (migration 086): which unit kept a message from going, by trigger; the owner's word of 2026-12-25, 21:32
   // (_acceptance/gui-can-qua-zalo-cua-san/decisions.jsonl gui-can-qua-zalo-cua-san#d-20261225T143204Z-30).
   "app.note_moved_units",
+  // Row nap-tep-xoa-chu-goc (migration 093): the trigger that marks imports past their 30 days, whose original text then goes. It
+  // reads no column that holds text.
+  // The owner said yes to it by name on 2027-01-01 (nap-tep-xoa-chu-goc#d-20270101T100741Z-16).
+  "app.import_text_expires",
 ];
 
 async function secDefiners(w: World): Promise<string[]> {

@@ -671,6 +671,8 @@ actions:
     entity: ImportRun
     kind: delete
     status: live
+    # Row nap-tep-xoa-chu-goc (decision 0116): make don-chu-goc, for a company that stopped importing, drops the original text of an
+    # import past its days as somebody with the company scope of this action; migration 093 refuses the own scope.
     scope: { ListAgent: own, TeamLead: company }
     doors:
       api: ["POST /api/v1/imports/[id]/undo"]
