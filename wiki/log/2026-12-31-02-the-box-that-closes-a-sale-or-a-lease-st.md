@@ -1,0 +1,1 @@
+The box that closes a sale or a lease stands clear of the press that opened it, so pressing the same place again never sells the unit; six cases of the 27/12 record now ask the button not to be there — _acceptance/hop-da-ban-tranh-cho-vua-cham
