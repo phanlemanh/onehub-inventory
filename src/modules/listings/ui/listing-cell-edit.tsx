@@ -6,6 +6,7 @@
 // Every rule is called from ../edit-rules; nothing here compares numbers or lists moves by itself.
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 
+import { pressPlace, type PressPlace } from "@/components/candidate/away-from-press";
 import { ChoiceButton } from "@/components/candidate/choice-button";
 import { useChoiceKeys, useSaveOnAway } from "@/components/candidate/cell-editor";
 import type { CellEditSession, GridRow } from "@/components/candidate/data-region";
@@ -81,8 +82,11 @@ export function companyToday(now: Date = new Date()): string {
   return dayIn.format(now);
 }
 
-/** A status move that needs more than the move itself (Closed, Withdrawn): the grid opens `StatusNeedsDialog`. */
-export type StatusAsk = { row: GridRow; to: ListingStandardStatus };
+/**
+ * A status move that needs more than the move itself (Closed, Withdrawn): the grid opens `StatusNeedsDialog`. `at`: where the step
+ * was pressed, for the dialog to keep its button away from there; none when a key picked it.
+ */
+export type StatusAsk = { row: GridRow; to: ListingStandardStatus; at?: PressPlace };
 
 /** The line under the cell: the read-back, what was not understood, or the question on a big change. */
 function UnderCell({ children, alert }: { children: React.ReactNode; alert?: boolean }) {
@@ -211,9 +215,9 @@ function StatusEditor({
 }) {
   const from = session.row["Listing.standardStatus"] as ListingStandardStatus;
   const tx = session.row.transaction;
-  const pick = (to: ListingStandardStatus) => {
+  const pick = (to: ListingStandardStatus, at: PressPlace | undefined) => {
     session.close();
-    if (statusNeeds(to, {}).length > 0) onAsk({ row: session.row, to });
+    if (statusNeeds(to, {}).length > 0) onAsk({ row: session.row, to, ...(at && { at }) });
     else onSave({ field: "Listing.standardStatus", value: to, undoable: statusUndoable(from, to) });
   };
   return (
@@ -240,7 +244,7 @@ function StatusEditor({
             aria-selected={false}
             autoFocus={index === 0}
             data-status-option={status}
-            onClick={() => pick(status)}
+            onClick={(e) => pick(status, pressPlace(e))}
           >
             <Badge variant={statusTone(status)}>{statusLabel(status, tx)}</Badge>
           </Button>
@@ -741,6 +745,8 @@ function NeedsDialog({
       focusCancel
       // A sale opens filled in, and on a low screen its button comes up under the finger that picked the step.
       irreversible={edited || needs.length > 0 ? undefined : `${row.id}:${to}`}
+      // A withdrawal waits for its reason: nothing there can be sent by the same press again, and it stays in the middle.
+      awayFrom={asks.has("withdrawnReason") ? undefined : ask.at}
       slot="status-dialog"
     >
       {asks.has("closePrice") ? (
