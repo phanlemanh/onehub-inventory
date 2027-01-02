@@ -1,0 +1,31 @@
+{
+ "feature_plain": "Ở phần Chủ nhà của hồ sơ căn, giữ phím Enter bao lâu cũng chỉ là một lần bấm: ô ghi không tự mở lại, menu không tự mở, số điện thoại không tự hiện.",
+ "will_do": [
+  {"id":"AC-1","p":"Sẽ làm đúng một lần khi giữ Enter trên «Thôi», «Lưu» hay «Bỏ thay đổi», lúc ghi mới và lúc sửa chủ nhà, ở Bảng hàng và ở Hôm nay. Ô đóng rồi thôi, không số nào tự hiện, sổ mở số không thêm dòng. Con trỏ về «Ghi chủ nhà» hoặc về «…» của đúng người vừa sửa."},
+  {"id":"AC-2","p":"Sẽ tính một lần cả ở các nút khác của phần ấy: «…» mở menu rồi chờ chọn, «Hiện số» hiện số của một người, «Thêm số» thêm một ô. «Gỡ chủ nhà» để câu hỏi đứng đó chờ trả lời. «Lưu» lúc mất mạng gửi một lần, chữ còn nguyên."},
+  {"id":"AC-3","p":"Sẽ nhận ngay lần bấm mới sau khi thả phím. Chuột, chạm, phím cách và các phím khác giữ như hôm nay. Giữ Enter trong ô lời chào Zalo vẫn xuống dòng."}
+ ],
+ "wont_do": [
+  {"id":"AC-4","p":"Sẽ KHÔNG để nút khác ở hồ sơ Liên hệ bị bấm theo khi giữ phím. Màn này hôm nay đã đúng, hàng chỉ thêm bài kiểm để giữ."},
+  {"id":"OOS-1","p":"Chưa dò menu «…» ở các màn khác; chúng dùng chung một khối nên có thể mắc cùng lỗi."},
+  {"id":"OOS-2","p":"Không có bài kiểm riêng cho «Giữ bản của tôi», «Dùng bản mới» và «Thử lại», dù chúng được chữa bằng cùng một cách."},
+  {"id":"OOS-3","p":"Không có bài kiểm riêng cho «Nhắn Zalo» và các mục Zalo cùng menu, dù chúng được chữa bằng cùng một cách."},
+  {"id":"OOS-4","p":"Không chữa sáu hạn chế còn lại anh đã nhận khi ký hàng lưu chủ nhà."},
+  {"id":"OOS-5","p":"Không đổi chữ, chỗ nút, quyền hay dữ liệu."}
+ ],
+ "scope_plain": "Những gì hàng này không làm, hoặc làm mà không có bài kiểm riêng:",
+ "coverage_plain": [
+  {"i":0,"p":"Đã kể đủ chín nút và mục menu mà phần Chủ nhà tự vẽ, đếm trên bản đã ký của hàng trước."},
+  {"i":1,"p":"Đã xét cả ba lúc của phần này: ghi mới, sửa và chỉ đọc."},
+  {"i":2,"p":"Đã xét hai màn có phần Chủ nhà là Bảng hàng và Hôm nay, thêm hồ sơ Liên hệ vì có cùng kiểu nút."},
+  {"i":3,"p":"Đã xét cả lúc lưu xong và lúc mất mạng."}
+ ],
+ "gap_probe_plain": [
+  {"i":0,"p":"Năm nút chưa có bài kiểm: hai câu trả lời khi gỡ chủ nhà, «Ở lại», «Sửa», «Ghi chủ nhà». Đã thêm đủ; riêng «Thôi» ở câu hỏi gỡ đúng là đang mắc lỗi."},
+  {"i":1,"p":"Cách giữ Enter có thể làm mất cách giữ Esc, khiến giữ Esc lâu đóng cả hồ sơ. Đã ghi vào thiết kế và thêm bài kiểm."},
+  {"i":2,"p":"Lời hứa «phím khác chạy như thường» chưa có phép đo. Đã thêm bài kiểm."},
+  {"i":3,"p":"Chưa nói về phần Zalo nằm trong mục này. Đã ghi rõ phạm vi và kiểm ô lời chào."},
+  {"i":4,"p":"Bài bấm trên trình duyệt chưa chứng minh được là bắt được lỗi. Đã định chạy trên bản chưa sửa trước, rồi mới tới bản sửa."},
+  {"i":5,"p":"Mới thử với chủ nhà đầu tiên, nên cách sửa luôn về người đầu tiên vẫn qua. Đã đổi sang người thứ hai."}
+ ]
+}

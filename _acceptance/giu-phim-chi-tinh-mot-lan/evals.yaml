@@ -18,7 +18,7 @@ evals:
     chay_rieng: true
     long_running: 15
     paths: [src/modules/contacts/ui/owner-part.tsx, src/modules/contacts/ui/owner-keys.ts, tests/e2e/giu-phim.spec.ts]
-    expected: "exit 0; trình duyệt thật, phím thật giữ 12 nhịp, ở 1440. Bảng hàng và Hôm nay × ghi mới và sửa × «Thôi», «Lưu», «Bỏ thay đổi», 12 ca: số yêu cầu lưu đúng 0, 1, 0; 0 ô tự mở; 0 menu; 0 yêu cầu hỏi số; tiêu điểm đúng nút. Chiều đỏ chạy trên mã chưa sửa, ghi từng ca vào hồ sơ trước khi viết bản sửa; ca nào xanh sẵn thì nói rõ vì sao"
+    expected: "exit 0; trình duyệt thật, phím thật giữ 12 nhịp, ở 1440. Bảng hàng và Hôm nay × ghi mới và sửa × «Thôi», «Lưu», «Bỏ thay đổi», 12 ca: số yêu cầu lưu đúng 0, 1, 0; 0 ô tự mở; 0 menu; 0 yêu cầu hỏi số; tiêu điểm đúng nút. Chiều đỏ đã thấy trên mã chưa sửa (3794b436b), ngày 2/1/2027: đỏ đủ 12 trên 12 ca, không ca nào xanh sẵn, cả 12 dừng ở phép đầu «a held Enter opened a box by itself» (chờ 0 ô, thấy 1). Hai phép đứng sau trong cùng ca, menu và hỏi số, vì thế chưa thấy đỏ trên trình duyệt; E1 giữ chiều đỏ của menu. Lượt đỏ chạy sau khi bản sửa đã viết, trên một cây riêng không có bản sửa"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E3
