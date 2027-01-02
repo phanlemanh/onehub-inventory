@@ -13,16 +13,16 @@ evals:
     cmd: bash _acceptance/khoi-phuc-thu-khong-do-oan/rang/chay.sh E1
     long_running: 30
     paths: [db/scripts/sao-luu.sh, db/scripts/khoi-phuc-thu.sh, db/scripts/cach-ly-dich.sh, db/scripts/dia-chi-kin.sh, tests/db/khoi-phuc-thu-khong-do-oan.db.test.ts, tests/db/rieng-cum.ts]
-    expected: "exit 0; Postgres riêng đòi mật khẩu, vai chủ không phải siêu vai. 8 ca khi chưa phá, rồi bảy phép phá: không bỏ lược đồ public trống, bỏ nó cả khi tệp không mang, bỏ kèm mọi thứ trong đó, không cho mượn quyền tạo, không thu lại, thiếu bảng mà không nói, đưa trọn địa chỉ lên dòng lệnh; mỗi phép đỏ đúng câu ghim"
+    expected: "exit 0; Postgres riêng đòi mật khẩu, vai chủ không phải siêu vai, public của nguồn có quyền mặc định do đúng một vai lạ đặt mà vai chủ không đổi được, và một quyền mặc định của chính vai chủ; mật khẩu có ký tự phải mã hoá, dò cả dạng gốc lẫn dạng mã hoá, mỗi ảnh chụp phải thấy tiến trình của công cụ. Đường xanh của ba lược đồ chạy bằng pg_restore thật ba lần: của máy, docker exec, docker run (thiếu công cụ của máy cùng bản thì đỏ, không bỏ qua). Mọi ca xanh khi chưa phá, đủ số ca ghim trong rang/pha-bai.mjs, rồi mười một phép phá: đưa danh sách mục bằng một tệp trên máy (đỏ ở hai lần chạy qua container), bỏ qua mọi quyền mặc định kể cả của vai chủ (đỏ vì tập vai bị bỏ qua khác tập viết trước), không bỏ qua quyền mặc định của vai khác (đỏ ở «permission denied to change default privileges»), bỏ qua mà không in tên vai, không bỏ lược đồ public trống, bỏ nó cả khi tệp không mang, bỏ kèm mọi thứ trong đó, không cho mượn quyền tạo, không thu lại, thiếu bảng mà không nói, đưa trọn địa chỉ lên dòng lệnh; mỗi phép đỏ đúng câu ghim"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E2
     criterion: AC-7
-    covers: [AC-6, AC-7, AC-8]
+    covers: [AC-6, AC-7, AC-8, AC-9]
     executor: script
     cmd: bash _acceptance/khoi-phuc-thu-khong-do-oan/rang/chay.sh E2
     paths: [db/scripts/dia-chi-kin.sh, db/scripts/sao-luu.sh, db/scripts/khoi-phuc-thu.sh, db/scripts/cach-ly-dich.sh, tests/dia-chi-kin.test.ts, docs/van-hanh/khoi-phuc.md]
-    expected: "exit 0; 41 ca khi chưa phá, bốn phép phá. Không xét địa chỉ trước khi gọi công cụ thì đỏ ở «an address nobody can split reached a tool»"
+    expected: "exit 0; mọi ca xanh khi chưa phá, đủ số ca ghim trong rang/pha-bai.mjs, gồm: bảng viết trước bảy chỗ gọi x ba loại công cụ (của máy, docker exec, docker run) = 21 ô, mỗi ô công cụ giả ghi dòng lệnh và chỉ thấy biến được đưa đích danh, mọi tiến trình con đều được ghi; bảng viết trước năm kiểu mật khẩu chưa mã hoá (@ / ? # và % hỏng) x ba lệnh = 15 ô; mật khẩu trong tham số sau dấu hỏi; ?sslmode=require vẫn tới công cụ; địa chỉ dạng tên=giá trị; địa chỉ không có mật khẩu chạy bình thường ở cả ba lệnh. Mọi ô phải dừng đều đòi đủ bốn vế: thoát 2, chưa công cụ nào được gọi, dòng báo có tên biến, cả hai luồng chữ in ra không có mật khẩu ở dạng gốc hay dạng mã hoá. Rồi mười bốn phép phá: dòng báo in kèm địa chỉ (đỏ ở «the stop line shows the password»), bảy phép đưa trọn địa chỉ lên dòng lệnh, mỗi chỗ gọi một phép, đỏ gọi tên chỗ ấy; không đưa tên biến cho container; không giải mã mật khẩu; sổ vận hành thiếu dòng báo; coi địa chỉ có ? hay # trong mật khẩu là không có mật khẩu; và hai phép sau. Không xét địa chỉ trước khi gọi công cụ thì đỏ ở «an address nobody can split reached a tool»; chỉ xét phần người dùng:mật khẩu@ thì đỏ ở «a password outside the user part reached a tool»"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E3
@@ -30,7 +30,7 @@ evals:
     executor: script
     cmd: bash _acceptance/khoi-phuc-thu-khong-do-oan/rang/chay.sh E3
     paths: [db/scripts/khoi-phuc-thu.sh, docs/van-hanh/khoi-phuc.md, tests/van-hanh.test.ts]
-    expected: "exit 0; 34 ca của sổ vận hành; bỏ một dòng dừng khỏi sổ thì hai ca đỏ, mỗi ca đếm đúng một dòng thiếu"
+    expected: "exit 0; đúng ba ca về dòng dừng chạy và xanh, ca thứ ba đọc việc phải làm của từng dòng dừng mới, gồm dòng mật khẩu không tách ra được (không đếm cả tệp: hàng khác cũng thêm ca vào tệp này). Hai phép phá: bỏ một dòng dừng khỏi sổ thì hai ca đầu đỏ, mỗi ca đếm đúng một dòng thiếu; giữ dòng dừng mà xoá việc phải làm thì ca thứ ba đỏ, gọi tên dòng ấy"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E4
@@ -41,5 +41,5 @@ evals:
     cmd: bash _acceptance/khoi-phuc-thu-khong-do-oan/rang/chay.sh E4
     long_running: 30
     paths: [db/scripts/sao-luu.sh, db/scripts/khoi-phuc-thu.sh, db/scripts/cach-ly-dich.sh, db/scripts/dia-chi-kin.sh, tests/db/sao-luu.db.test.ts, tests/db/chu-khong-sieu-cap.db.test.ts, tests/db/cach-ly-dich.db.test.ts]
-    expected: "exit 0; ba bài sẵn có của ba lệnh xanh, không sửa bài nào"
+    expected: "exit 0; ba tệp bài không khác dòng nào so với điểm rẽ khỏi nhánh chính (sửa một dòng trong bản chép thì đỏ, gọi tên tệp), rồi ba bài ấy xanh"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]

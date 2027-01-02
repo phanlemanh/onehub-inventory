@@ -1,0 +1,147 @@
+{
+ "feature_plain": "Người vận hành sao lưu rồi thử khôi phục đúng theo sổ: tệp dùng được thì báo xanh, tệp hỏng thì báo đỏ và nói hỏng ở đâu. Trong lúc chạy, mật khẩu không hiện cho người khác trên máy thấy.",
+ "will_do": [
+  {
+   "id": "AC-1",
+   "p": "Sẽ báo xanh khi sao lưu đúng theo sổ rồi thử khôi phục trên máy chủ dựng giống Supabase: đủ bảng, đủ dòng, dữ liệu các sàn vẫn tách nhau, không để lại bản nháp."
+  },
+  {
+   "id": "AC-2",
+   "p": "Sẽ báo xanh với cả bản sao lưu trọn cơ sở dữ liệu trên máy chủ thường."
+  },
+  {
+   "id": "AC-3",
+   "p": "Sẽ báo đỏ khi tệp thiếu bảng, lệch dòng hay bị cắt giữa chừng. Hai trường hợp đầu gọi đúng tên bảng."
+  },
+  {
+   "id": "AC-4",
+   "p": "Sẽ dựng lại đúng chủ và quyền như bản gốc. Quyền mượn tạm lúc khôi phục được thu lại đủ."
+  },
+  {
+   "id": "AC-5",
+   "p": "Sẽ dừng và nói lý do khi chỗ khôi phục nháp không trống, không xoá thứ đang có ở đó."
+  },
+  {
+   "id": "AC-6",
+   "p": "Sẽ giấu mật khẩu khỏi danh sách chương trình đang chạy của máy, ở cả ba lệnh, kể cả mật khẩu có ký tự đặc biệt."
+  },
+  {
+   "id": "AC-7",
+   "p": "Sẽ dừng trước khi kết nối nếu không chắc mật khẩu nằm ở đâu trong địa chỉ, và nói cần sửa chỗ nào mà không in mật khẩu."
+  },
+  {
+   "id": "AC-8",
+   "p": "Sẽ có trong sổ vận hành mọi câu báo dừng mới, mỗi câu kèm việc phải làm."
+  },
+  {
+   "id": "AC-9",
+   "p": "Sẽ giữ nguyên cách chạy cũ của ba lệnh: các bài kiểm đang có vẫn xanh mà không phải sửa."
+  }
+ ],
+ "wont_do": [
+  {
+   "id": "OOS-1",
+   "p": "Sẽ KHÔNG đổi nơi cất hay lịch sao lưu, không chạm bản thật."
+  },
+  {
+   "id": "OOS-2",
+   "p": "Sẽ KHÔNG đổi lệnh đưa bản mới lên."
+  },
+  {
+   "id": "OOS-3",
+   "p": "Sẽ KHÔNG đổi quyền hay cấu trúc của cơ sở dữ liệu đang dùng."
+  },
+  {
+   "id": "OOS-4",
+   "p": "Sẽ KHÔNG hứa khôi phục được bản sao lưu trọn bộ lấy từ Supabase, chỉ hứa phần dữ liệu của mình như sổ dặn."
+  },
+  {
+   "id": "OOS-5",
+   "p": "Sẽ KHÔNG so nội dung từng dòng: tệp đủ bảng, đủ dòng mà sai chữ bên trong thì lệnh không biết."
+  }
+ ],
+ "coverage_plain": [
+  {
+   "i": 0,
+   "p": "Trục kiểm | Tiêu chí phủ"
+  },
+  {
+   "i": 1,
+   "p": "Hai cách sao lưu: theo sổ (AC-1) và trọn bộ (AC-2)."
+  },
+  {
+   "i": 2,
+   "p": "Hai loại máy chủ: dựng giống Supabase (AC-1, AC-4) và máy chủ thường (AC-2, AC-9)."
+  },
+  {
+   "i": 3,
+   "p": "Bốn tình trạng tệp: lành (AC-1, AC-2), thiếu bảng, lệch dòng, bị cắt (AC-3)."
+  },
+  {
+   "i": 4,
+   "p": "Hai loại tài khoản quản trị: bị giới hạn như trên Supabase (AC-1 tới AC-5) và đủ quyền (AC-9)."
+  },
+  {
+   "i": 5,
+   "p": "Ba tình trạng bản nháp: xoá sau khi thử (AC-1), giữ lại để xem (AC-4), không trống từ đầu (AC-5)."
+  },
+  {
+   "i": 6,
+   "p": "Ba cách chạy công cụ: của máy và hai cách qua container (AC-1, AC-6)."
+  },
+  {
+   "i": 7,
+   "p": "Bốn kiểu địa chỉ: tách được mật khẩu (AC-6), không tách chắc được hay mật khẩu nằm chỗ khác (AC-7), không có mật khẩu (AC-9)."
+  }
+ ],
+ "gap_probe_plain": [
+  {
+   "i": 0,
+   "p": "Tạo lại chỗ chứa dữ liệu chính có thể làm mất quyền cấp chung. Đã xử: phép so quyền tính cả quyền chung; nguồn của mình vốn đã thu quyền ấy."
+  },
+  {
+   "i": 1,
+   "p": "Lệnh được tự khai phần nó bỏ qua, nên bỏ nhầm vẫn xanh. Đã xử: danh sách được bỏ qua viết trước trong bài kiểm."
+  },
+  {
+   "i": 2,
+   "p": "Mật khẩu có ký tự đặc biệt chưa được thử. Đã xử: bài kiểm luôn dùng mật khẩu như vậy."
+  },
+  {
+   "i": 3,
+   "p": "Bảy chỗ gọi công cụ chỉ có một phép thử hỏng. Đã xử: mỗi chỗ một phép, với đủ ba cách chạy."
+  },
+  {
+   "i": 4,
+   "p": "Hồ sơ chưa nói rõ có hai nguyên nhân ngoài thẻ anh nhận ngày 31/12. Đã xử: nêu cả hai trong hồ sơ và ở thẻ này."
+  },
+  {
+   "i": 5,
+   "p": "Sổ ghi chỉ còn một cách làm trong khi có hai. Đã xử: thành câu hỏi trên thẻ này."
+  },
+  {
+   "i": 6,
+   "p": "Việc bỏ qua quyền của Supabase chưa được thử khi công cụ chạy qua container. Đã xử: chạy thật cả ba cách."
+  },
+  {
+   "i": 7,
+   "p": "Các kiểu mật khẩu dễ đọc nhầm chưa được liệt kê. Đã xử: bảng 15 trường hợp."
+  },
+  {
+   "i": 8,
+   "p": "Sổ vận hành có thể chép câu báo mà thiếu việc phải làm. Đã xử: kiểm cả việc phải làm của từng câu."
+  },
+  {
+   "i": 9,
+   "p": "Lời hứa không sửa bài kiểm cũ chưa có gì giữ. Đã xử: so ba bài với bản trước khi làm."
+  },
+  {
+   "i": 10,
+   "p": "Khi lệnh dừng vì mật khẩu khó đọc, chưa có gì kiểm câu báo có lộ mật khẩu không. Đã xử: kiểm đủ bốn điều ở mỗi trường hợp."
+  },
+  {
+   "i": 11,
+   "p": "Việc phải làm của riêng câu báo về mật khẩu chưa được kiểm. Đã xử: thêm vào bài đọc sổ vận hành."
+  }
+ ]
+}
