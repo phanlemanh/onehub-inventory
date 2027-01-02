@@ -42,7 +42,7 @@ evals:
     cmd: bash _acceptance/nap-tep-gia-kbp-giu-nghia-phi/rang/chay.sh E4
     long_running: 10
     paths: ["src/modules/imports/**", "tests/db/nap-tep-gia-kbp-giu-nghia-phi.db.test.ts", "_acceptance/nap-tep-gia-kbp-giu-nghia-phi/rang/**"]
-    expected: "Postgres thật. Sàn đặt tên cột giá là «Giá KBP»; khối dán dựng bằng chính hàm của lưới, đi qua ba cửa API thật (xem trước, mở, ghi): căn được tạo, điều kiện phí trống. Ca đối chứng: tệp nạp mà mọi cột đều gửi lời không đặt tên thì vẫn có điều kiện phí. Chiều đỏ: cửa API bỏ mất dấu của khối dán → «a pasted listing got a fee condition»; đoán khối dán bằng «mọi ô bỏ đánh dấu» → «a file with every box unticked is taken for a paste»"
+    expected: "Postgres thật. Sàn đặt tên cột giá là «Giá KBP»; khối dán dựng bằng chính hàm của lưới, đi qua ba cửa API thật (xem trước, mở, ghi): căn được tạo, điều kiện phí trống. Ca đối chứng: tệp nạp mà mọi cột đều gửi lời không đặt tên thì vẫn có điều kiện phí. Trang Bảng hàng mở từ trước hàng này (không gửi dấu khối dán, tên lần nạp là tên cố định của khối dán), cả hai tên cột: số đếm hai bên bằng nhau, ghi được, điều kiện phí trống; cùng yêu cầu mang tên một tệp thật thì có điều kiện phí. Chiều đỏ: cửa API bỏ mất dấu của khối dán → «a pasted listing got a fee condition»; đoán khối dán bằng «mọi ô bỏ đánh dấu» → «a file with every box unticked is taken for a paste»; không nhận trang cũ bằng tên → «a paste from a page opened before got a fee condition»; đưa dấu vào lựa chọn dùng làm vân tay → «the old page cannot write»"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E5
     criterion: AC-4

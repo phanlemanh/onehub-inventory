@@ -44,6 +44,8 @@ const BREAKS = [
   ["E3", "the header speaks over the fee column", ["AssertionError: the header overrode the fee cell"], [[STORE, WRITES, "if (col.implies)"]], doors("cot phi: ")],
   ["E4", "the door loses the mark of a pasted block", ["AssertionError: a pasted listing got a fee condition"], [[HTTP, "  ...(c.pasted ? { pasted: c.pasted } : {}),\n", ""]], doors("dan vao luoi: ")],
   ["E4", "a paste is guessed from the boxes", ["AssertionError: a file with every box unticked is taken for a paste"], GUESSED_PASTE, doors("dan vao luoi: ")],
+  ["E4", "a page opened before this row is not known by the name it sends", ["AssertionError: a paste from a page opened before got a fee condition"], [[STORE, "input.fileName === PASTE_ADD_COPY.fileName ?", "false ?"]], doors("dan vao luoi: .* opened before")],
+  ["E4", "the mark of a paste goes into the choices the batches are held to", ["AssertionError: the old page cannot write"], [[STORE, "tableHash(input.headers, input.choices, input.about),\n      slices", "tableHash(input.headers, choices, input.about),\n      slices"]], doors("dan vao luoi: .* opened before")],
   ["E5", "the box of the fee header starts ticked", ["AssertionError: the box of the fee header is ticked"], [[MARK, DEFAULT, "chosen?.learnLabel ?? !(false && "]], screen],
   ["E5", "a paste is guessed from the boxes", ["AssertionError: a file with every box unticked lost the fee"], GUESSED_PASTE, screen],
   ["E6", "the fee comes only with the dictionary's own way", ["Về tay is empty after the second import"], ONLY_DICTIONARY, browser],

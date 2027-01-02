@@ -6,9 +6,11 @@ vi.mock("server-only", () => ({}));
 vi.setConfig({ testTimeout: 120_000 });
 
 import { NO_CHOICES, type Choices, type Target } from "@/modules/imports";
+import { PASTE_ADD_COPY } from "@/modules/imports/ui/copy";
 import { pasteTable } from "@/modules/imports/ui/paste-add-plan";
 
-import { apply, importWorld, open, write, type Env, type Table } from "./cot-la-cua";
+import { apply, importWorld, open, preview, req, URL_, write } from "./cot-la-cua";
+import type { Env, Table } from "./cot-la-cua";
 
 const PRICE: Target = { standard: "Listing.listPrice" };
 const CODE: Target = { standard: "unitCode" };
@@ -190,6 +192,37 @@ describe("dan vao luoi: a block pasted into the grid sets no fee", () => {
     expect(await fees(e, run.id), "a file with every box unticked is taken for a paste").toEqual(
       all("Excluded"),
     );
+  });
+  it.each(HEADERS)("from a page opened before this row, under «%s»", async (header) => {
+    const e = await importWorld(header === "Giá KBP" ? "trang_cu_kbp" : "trang_cu_bp");
+    await labelPrice(e, header);
+    // What that page sends: each column pinned with no word to rename it, no mark of a paste, and the name a paste goes by.
+    const asThen = choose({
+      0: { target: CODE, learnLabel: false },
+      1: { target: PRICE, learnLabel: false },
+    });
+    const opened = async (fileName: string) => {
+      const t = file([header, price]);
+      const { m } = await preview(e, "LA", t, asThen);
+      const expected = { ...m.counts, createCount: m.createCount };
+      // That page counted without the mark, the door counts with it: unequal counts would turn the paste away (counts-changed).
+      const marked = (await preview(e, "LA", t, { ...asThen, pasted: true })).m;
+      expect({ ...marked.counts, createCount: marked.createCount }).toEqual(expected);
+      const sent = { ...t, choices: asThen, fileName, sheetName: null, expected };
+      const res = await e.h.open(req(URL_, "POST", sent, await e.cookie("LA")));
+      expect(res.status).toBe(201);
+      const { id } = (await res.json()) as { id: string };
+      // The same page writes with the choices it opened with: a mark put in on the way would turn its rows away here.
+      expect(await write(e, "LA", id, t, asThen, m), "the old page cannot write").toMatchObject({
+        status: 200,
+      });
+      return fees(e, id);
+    };
+    expect(
+      await opened(PASTE_ADD_COPY.fileName),
+      "a paste from a page opened before got a fee condition",
+    ).toEqual(all(null));
+    expect(await opened("gia.xlsx"), "a file is taken for a paste").toEqual(all(SAYS[header]));
   });
 });
 
