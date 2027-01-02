@@ -21,16 +21,17 @@ pg() { npx vitest run -c vitest.db.config.ts "tests/db/$ROW.db.test.ts" -t "$1";
 # No --reporter here: on the command line it takes the place of the config's own list, and the hydration guard is in it.
 trang() { npx playwright test -c playwright.db.config.ts "tests/e2e-db/$ROW.spec.ts" --project=1024 --project=1440 --retries=0 "$@"; }
 
-# Every older file that imports, as it stood at the commit of goc.txt: unchanged, and with a result of its own.
+# Every older file that imports: unchanged by this row, and with a result of its own. The server files go over three Postgres.
 bai_cu() {
-  xargs git diff --exit-code "$(cat "$R/goc.txt")" -- <"$R/bai-cu-nhanh.txt"
-  xargs git diff --exit-code "$(cat "$R/goc.txt")" -- <"$R/bai-cu-may-chu.txt"
+  node --test "$R/khong-doi-thu.mjs" "$R/ba-lan-thu.mjs"
+  bash "$R/khong-doi.sh" "$(cat "$R/goc.txt")" "$R/bai-cu-nhanh.txt"
+  bash "$R/khong-doi.sh" "$(cat "$R/goc.txt")" "$R/bai-cu-may-chu.txt"
   KQ="$(mktemp -d)"
   xargs npx vitest run --coverage.enabled=false --reporter=default --reporter=json --outputFile.json="$KQ/nhanh.json" <"$R/bai-cu-nhanh.txt"
-  postgres kbp-e8 5808
-  xargs npx vitest run -c vitest.db.config.ts --reporter=default --reporter=json --outputFile.json="$KQ/may-chu.json" <"$R/bai-cu-may-chu.txt"
   node "$R/du-ket-qua.mjs" "$KQ/nhanh.json" "$R/bai-cu-nhanh.txt"
-  node "$R/du-ket-qua.mjs" "$KQ/may-chu.json" "$R/bai-cu-may-chu.txt"
+  # The shell hands itself over, so that a stop reaches the three lanes. No name in the list holds a blank.
+  # shellcheck disable=SC2046
+  exec node "$R/ba-lan.mjs" ".acceptance-runs/$ROW/E8-$(date +%Y%m%dT%H%M%S)" $(cat "$R/bai-cu-may-chu.txt")
 }
 
 case "${1:-}" in
@@ -40,7 +41,7 @@ case "${1:-}" in
     ;;
   E2)
     postgres kbp-e2 5802
-    pg "moi duong: |cot khac: |nap lai: "
+    pg "moi duong: |nap lai: "
     node "$R/pha.mjs" E2
     ;;
   E3)
@@ -67,8 +68,13 @@ case "${1:-}" in
     trang -g "anh kbp"
     ;;
   E8) bai_cu ;;
+  E9)
+    postgres kbp-e9 5809
+    pg "cot khac: "
+    node "$R/pha.mjs" E9
+    ;;
   *)
-    echo "usage: chay.sh E1 | E2 | E3 | E4 | E5 | E6 | E7 | E8" >&2
+    echo "usage: chay.sh E1 | E2 | E3 | E4 | E5 | E6 | E7 | E8 | E9" >&2
     exit 2
     ;;
 esac

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Break runs of nap-tep-gia-kbp-giu-nghia-phi: `node pha.mjs E1 … E6`, or `vua` to ask only whether each break still fits the code.
+// Break runs of nap-tep-gia-kbp-giu-nghia-phi: `node pha.mjs E1 … E6 | E9`, or `vua` to ask only whether each break still fits the code.
 // The runner is the one of nap-tep-cot-la-cho-bam-giu: it works on a copy of the tree in the system's temporary folder, removed at
 // the end and when a signal stops the run. Exit 0 only when every break turned its check red with every pinned text, said by
 // a failed assertion. Lane Postgres: DB_LANE, DB_PORT.
@@ -35,7 +35,7 @@ const BREAKS = [
   ["E1", "the two names say each other's fee", ["AssertionError: the fee meaning is swapped"], [[TARGETS, '"Excluded" } },\n  "gia bp": { target: "Listing.listPrice", implies: { feeInclusion: "Included" } }', '"Included" } },\n  "gia bp": { target: "Listing.listPrice", implies: { feeInclusion: "Excluded" } }']], rules],
   ["E1", "the box comes back ticked once the person picks the column", ["AssertionError: the box is ticked again after a pick: expected true to be false"], [[MARK, DEFAULT, "chosen?.learnLabel ?? !(!chosen && "]], rules],
   ["E2", "the fee comes only with the dictionary's own way", ["AssertionError: the second import wrote no fee condition"], ONLY_DICTIONARY, doors("moi duong: «Giá KBP».* the first import")],
-  ["E2", "the writer reads the header again", ["a dropped column wrote the fee"], [[STORE, WRITES, 'if (/KBP$/.test(col.header) && l.feeInclusion === null) l.feeInclusion = "Excluded";\n        if (col.implies && l.feeInclusion === null)']], doors("cot khac: .* dropped, kept")],
+  ["E9", "the writer reads the header again", ["a dropped column wrote the fee"], [[STORE, WRITES, 'if (/KBP$/.test(col.header) && l.feeInclusion === null) l.feeInclusion = "Excluded";\n        if (col.implies && l.feeInclusion === null)']], doors("cot khac: .* dropped, kept")],
   ["E3", "the header speaks over the fee column", ["AssertionError: the header overrode the fee cell"], [[STORE, WRITES, "if (col.implies)"]], doors("cot phi: ")],
   ["E4", "the door loses the mark of a pasted block", ["AssertionError: a pasted listing got a fee condition"], [[HTTP, "  ...(c.pasted ? { pasted: c.pasted } : {}),\n", ""]], doors("dan vao luoi: ")],
   ["E4", "a paste is guessed from the boxes", ["AssertionError: a file with every box unticked is taken for a paste"], GUESSED_PASTE, doors("dan vao luoi: ")],
@@ -71,7 +71,7 @@ if (which === "vua") {
 }
 const breaks = BREAKS.filter(([of]) => of === which);
 if (breaks.length === 0) {
-  console.error("usage: pha.mjs vua | E1 | E2 | E3 | E4 | E5 | E6");
+  console.error("usage: pha.mjs vua | E1 | E2 | E3 | E4 | E5 | E6 | E9");
   process.exit(2);
 }
 

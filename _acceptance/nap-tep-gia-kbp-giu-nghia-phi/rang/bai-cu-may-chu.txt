@@ -2,6 +2,7 @@ tests/db/bang-hang-du-cot-ten-cot.db.test.ts
 tests/db/bang-quyen-api.db.test.ts
 tests/db/can-cho-khop-muon-du-an.db.test.ts
 tests/db/can-moi-nap-tu-khop.db.test.ts
+tests/db/chep-1.db.test.ts
 tests/db/danh-muc-thap-tang.db.test.ts
 tests/db/don-mot-kieu.db.test.ts
 tests/db/du-lieu-thu-buoc.db.test.ts

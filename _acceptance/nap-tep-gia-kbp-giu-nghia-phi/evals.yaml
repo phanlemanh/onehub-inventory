@@ -13,7 +13,6 @@ evals:
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E2
     criterion: AC-1
-    covers: [AC-1, AC-3]
     executor: test
     layer: backend-effect
     chay_rieng: true
@@ -21,7 +20,7 @@ evals:
     cmd: bash _acceptance/nap-tep-gia-kbp-giu-nghia-phi/rang/chay.sh E2
     long_running: 15
     paths: ["src/modules/imports/**", "tests/db/nap-tep-gia-kbp-giu-nghia-phi.db.test.ts", "_acceptance/nap-tep-gia-kbp-giu-nghia-phi/rang/**"]
-    expected: "Postgres thật, cửa API thật, cả hai tên. Nạp hai lần cùng tên cột; người chọn lại cột; lần đầu có bấm vào ô đặt tên; mẫu nhập có từ trước; tên riêng của sàn: đọc lại từng căn đúng điều kiện phí. AC-3: cột bị bỏ trong khi cột «Giá» giữ Giá chào, cột ghép vào trường riêng, tệp có cả hai tên, «Giá bao phí» → trống hoặc theo cột được giữ; ca đối chứng cùng tệp mà «Giá KBP» vào Giá chào thì có ghi. Nạp lại tệp ba căn đã có tin, đã sửa tay thành «Bao phí», cộng một căn mới: chỉ căn mới có tin và đúng điều kiện phí, ba căn cũ không đổi. Chiều đỏ: bỏ chỗ suy từ tên cột → «the second import wrote no fee condition»; đọc lại tên cột trong tệp ở chỗ ghi → «a dropped column wrote the fee»"
+    expected: "Postgres thật, cửa API thật, cả hai tên. Nạp hai lần cùng tên cột; người chọn lại cột; lần đầu có bấm vào ô đặt tên; mẫu nhập có từ trước; tên riêng của sàn: đọc lại từng căn đúng điều kiện phí. Nạp lại tệp ba căn đã có tin, đã sửa tay thành «Bao phí», cộng một căn mới: chỉ căn mới có tin và đúng điều kiện phí, ba căn cũ không đổi. Chiều đỏ: bỏ chỗ suy từ tên cột → «the second import wrote no fee condition»"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E3
     criterion: AC-2
@@ -82,5 +81,16 @@ evals:
     cmd: bash _acceptance/nap-tep-gia-kbp-giu-nghia-phi/rang/chay.sh E8
     long_running: 60
     paths: ["src/modules/imports/**", "tests/**", "_acceptance/nap-tep-gia-kbp-giu-nghia-phi/rang/**"]
-    expected: "Bài cũ về ghép cột và nạp tệp xanh, mỗi tệp một kết quả, không dòng nào bị sửa so với commit gốc ghi ở rang/goc.txt. Chiều đỏ: một tệp thiếu kết quả → «no result»; bài cũ bị sửa → git diff thoát 1"
+    expected: "Bài cũ về ghép cột và nạp tệp xanh, mỗi tệp một kết quả, hàng này không sửa bài nào kể từ commit gốc ghi ở rang/goc.txt (bài nhánh chính tự đổi thì không tính). Chiều đỏ: một tệp thiếu kết quả → «no result»; bài cũ bị hàng này sửa → «an older test was changed by this row»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E9
+    criterion: AC-3
+    executor: test
+    layer: backend-effect
+    chay_rieng: true
+    ref: _acceptance/nap-tep-gia-kbp-giu-nghia-phi/rang/chay.sh
+    cmd: bash _acceptance/nap-tep-gia-kbp-giu-nghia-phi/rang/chay.sh E9
+    long_running: 10
+    paths: ["src/modules/imports/**", "tests/db/nap-tep-gia-kbp-giu-nghia-phi.db.test.ts", "_acceptance/nap-tep-gia-kbp-giu-nghia-phi/rang/**"]
+    expected: "Postgres thật, cửa API thật. Cột bị bỏ trong khi cột «Giá» giữ Giá chào, cột ghép vào trường riêng, tệp có cả hai tên, «Giá bao phí» → trống hoặc theo cột được giữ; ca đối chứng cùng tệp mà «Giá KBP» vào Giá chào thì có ghi. Chiều đỏ: đọc lại tên cột trong tệp ở chỗ ghi → «a dropped column wrote the fee»"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]

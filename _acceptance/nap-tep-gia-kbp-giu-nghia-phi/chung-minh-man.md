@@ -24,3 +24,28 @@ Không chọn lại khối màn: khung vẫn là khối chủ kho chọn ở hà
 | --- | --- | --- | --- |
 | màn | solution-crm-6 | evidence/reui/solution-crm-6.png | x |
 | màn | onboarding-2 | evidence/reui/onboarding-2.png | |
+
+### Ma trận trạng thái
+
+Màn đã qua ma trận ở hàng 11, NT-B và Cột lạ. Hàng này chỉ đổi lúc đầu ô «Gọi cột này là … trên bảng» có đánh dấu hay không, nên hai dòng dưới là bài của chính nó (Trống, Chữ dài); các dòng khác nêu bài cũ vẫn canh trạng thái ấy.
+
+| Trạng thái | Kết quả | Căn cứ |
+| --- | --- | --- |
+| Chờ tải | đạt | tests/nhap-tep-qua-nhieu-dong-man.test.tsx |
+| Trống | đạt | tests/nap-tep-gia-kbp-giu-nghia-phi-man.test.tsx (sàn đã có cột giá tên ấy thì không có ô) |
+| Không có dòng nào khớp | không áp | bước Ghép cột không có ô lọc |
+| Lỗi | đạt | tests/nap-tep-cot-la-man.test.tsx (cột trông như của người có lý do và hai nút) |
+| Một phần hỏng | đạt | tests/nap-tep-cot-la-man.test.tsx (còn cột chờ thì Áp không mở lần nạp, câu báo gọi tên cột) |
+| Chữ dài | đạt | tests/e2e-db/nap-tep-gia-kbp-giu-nghia-phi.spec.ts (câu cạnh ô không bị cắt ở 1024 và 1440) |
+| Không đủ quyền | đạt | tests/mot-cho-cai-dat.test.ts (bảng vai: Nạp tệp chỉ có ở Đầu chủ và Trưởng nhóm) |
+| Xung đột khi lưu | đạt | tests/e2e-db/ghep-cot-noi-ro-ly-do-chan.spec.ts (sàn thêm trường cùng tên khi tệp đang mở) |
+| Phiên hết hạn | không áp | bài của khung App Shell; màn không giữ bản nào trên máy |
+| Mất mạng khi lưu | đạt | tests/e2e-db/nhap-excel.spec.ts |
+| Link hết hạn | không áp | chỉ trang khách có link |
+
+### Khối
+
+| Khối | Bậc | Đã tra | Ứng viên gần nhất | Vì sao không dùng | Cách |
+| --- | --- | --- | --- | --- | --- |
+| Checkbox | trong-kho | | | | |
+| ImportWizard | trong-kho | `design/intake.yaml` — dòng ImportWizard (nguồn solution-crm-6, hồ sơ nhap-excel, duyệt 17/11) | | | |
