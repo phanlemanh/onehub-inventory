@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: f9cef01ef5f9c4931a043da49d2a9e0182744866
+verified_commit: 9c80596a025bbe13928905ab83cc865fa53ddec6
 human_signoff: Manh Phan 2027-01-02
 ---
 
@@ -107,3 +107,7 @@ Round 2: E1, E2, E3, E4 đạt; `make check`, `npm run build`, `DATABASE_URL= ma
 ### Re-pin lần 1 — 2027-01-02, do nen co PR 491 va ca room again: bo kiem man doi sau luot cham
 run_id: repin-20270101T233225Z-14312
 sha: f9cef01ef5f9c4931a043da49d2a9e0182744866 · suites: 3 lệnh exit 0 · evals: 4/4 eval máy đạt kỳ vọng · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · chạy lại theo phần đổi: E1 (vùng bị chạm: tools/e2e_templates/e2e-templates.test.ts), E2 (vùng bị chạm: tools/e2e_templates/e2e-templates.test.ts), E3 (vùng bị chạm: tools/e2e_templates/e2e-templates.test.ts), E4 (vùng bị chạm: tools/e2e_templates/e2e-templates.test.ts)
+
+### Re-pin lần 2 — 2027-01-02, do nen co PR 500: bo kiem man doi sau luot cham
+run_id: repin-20270102T111342Z-58903
+sha: 9c80596a025bbe13928905ab83cc865fa53ddec6 · suites: 3 lệnh exit 0 · evals: 4/4 eval máy đạt kỳ vọng · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · chạy lại theo phần đổi: E1 (vùng bị chạm: tools/e2e_templates/e2e-templates.test.ts), E2 (vùng bị chạm: tools/e2e_templates/e2e-templates.test.ts), E3 (vùng bị chạm: tools/e2e_templates/e2e-templates.test.ts), E4 (vùng bị chạm: tools/e2e_templates/e2e-templates.test.ts)
