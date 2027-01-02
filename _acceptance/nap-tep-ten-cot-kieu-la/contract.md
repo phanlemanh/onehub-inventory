@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [api]
 screens: []
-status: approved
+status: implemented
 approved_by: Phan Le Manh
 approved_at: 2027-01-02
 ---
