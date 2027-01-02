@@ -711,13 +711,13 @@ test.describe("lien-he", () => {
   }) => {
     const width = page.viewportSize()!;
     const phone = width.width < 768;
-    // Draft: the six fields, «Thôi» and «Lưu liên hệ» at its foot.
+    // Draft: the six fields, and «Lưu liên hệ» alone at its foot, as a new unit has (row NQ-F).
     await open(page, "TeamLead", "&them=1");
     await expect(record(page)).toHaveAttribute("data-record-mode", "draft");
     for (const field of DRAFT_FIELDS)
       await expect(record(page).getByText(field, { exact: true }).first(), field).toBeVisible();
     const foot = page.getByRole("dialog", { name: new RegExp(label("NewContact")) });
-    await expect(foot.getByRole("button", { name: SAID.cancel })).toBeVisible();
+    await expect(foot.getByRole("button", { name: SAID.cancel })).toHaveCount(0);
     await expect(foot.getByRole("button", { name: W.save })).toBeVisible();
     if (phone) await targetsHold(page, "draft");
     // Edit: the team lead's form has the member in charge; an empty name stays under its field.
