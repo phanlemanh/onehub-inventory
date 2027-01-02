@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 65e8027b45aba60850010619f0837d076c50e9f9
+verified_commit: f9cef01ef5f9c4931a043da49d2a9e0182744866
 human_signoff: Manh Phan 2027-01-02
 ---
 
@@ -103,3 +103,7 @@ none — không eval nào có nhiều lượt chạy cho kết quả lẫn lộn
 Round 1: E1, E2, E3, E4 đạt; lệnh suite `DATABASE_URL= make e2e` không đạt ở một ca (`ket-ban.spec.ts`, `axe, light (2/3)`, khổ 360, quá hạn chờ 5000 ms). REJECT.
 
 Round 2: E1, E2, E3, E4 đạt; `make check`, `npm run build`, `DATABASE_URL= make e2e` đều đạt. PASS.
+
+### Re-pin lần 1 — 2027-01-02, do nen co PR 491 va ca room again: bo kiem man doi sau luot cham
+run_id: repin-20270101T233225Z-14312
+sha: f9cef01ef5f9c4931a043da49d2a9e0182744866 · suites: 3 lệnh exit 0 · evals: 4/4 eval máy đạt kỳ vọng · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · chạy lại theo phần đổi: E1 (vùng bị chạm: tools/e2e_templates/e2e-templates.test.ts), E2 (vùng bị chạm: tools/e2e_templates/e2e-templates.test.ts), E3 (vùng bị chạm: tools/e2e_templates/e2e-templates.test.ts), E4 (vùng bị chạm: tools/e2e_templates/e2e-templates.test.ts)
