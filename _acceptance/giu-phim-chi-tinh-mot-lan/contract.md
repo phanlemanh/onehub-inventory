@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
 screens: []
-status: approved
+status: implemented
 design_doc: _acceptance/giu-phim-chi-tinh-mot-lan/design.md
 approved_by: Manh Phan
 approved_at: 2027-01-02
