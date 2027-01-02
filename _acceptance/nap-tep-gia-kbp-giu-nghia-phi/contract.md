@@ -6,9 +6,9 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui, api]
 screens: [nhap-tep]
-status: draft
-approved_by:
-approved_at:
+status: approved
+approved_by: Phan Le Manh
+approved_at: 2027-01-02
 ---
 
 # Acceptance Contract: nap-tep-gia-kbp-giu-nghia-phi
