@@ -3,19 +3,19 @@
 # part is one call of db/scripts/ci-db.sh with the variables of that part, as the e2e-db-phan matrix of
 # .github/workflows/ci.yml calls `make ci-db`; this command selects no test itself.
 #
-#   bash db/scripts/ci-db-chia-phan.sh          run: chuan-bi once on Postgres 1, the eleven browser parts at most
+#   bash db/scripts/ci-db-chia-phan.sh          run: chuan-bi once on Postgres 1, the twelve browser parts at most
 #                                               CHIA_PHAN_CUNG_LUC at once on it, the four database parts in turn on a
 #                                               second Postgres this command starts and removes, then dem over every
 #                                               report
-#   bash db/scripts/ci-db-chia-phan.sh --in     print the fifteen parts, one per line: part, steps, size, half (tabs)
+#   bash db/scripts/ci-db-chia-phan.sh --in     print the sixteen parts, one per line: part, steps, size, half (tabs)
 #   CHIA_PHAN_CUNG_LUC   browser parts at once, 1 to 3 (default 2)
 #   CHIA_PHAN_PG2_CHO    seconds to wait for the second Postgres to accept connections (default 60)
 #   CI_DB_OUT            folder for every part's report and nhat-ky/<part>.log (default: a new temporary folder)
 #   DB_PORT, DB_LANE, CI_DB_CONTAINER   as for ci-db.sh: Postgres 1 is the caller's
 #
 # Every step prints one line `ci-db-chia-phan: <step> đạt|HỎNG (mã <n>, <s> giây)`, a red one its log's last 40 lines.
-# Seventeen steps: chuan-bi, the fifteen parts, dem. The last line is
-# `ci-db-chia-phan: <k>/17 bước đạt (<s> giây)` (exit 0) or `… — HỎNG: <steps>` (exit 1); a red chuan-bi stops the run.
+# Eighteen steps: chuan-bi, the sixteen parts, dem. The last line is
+# `ci-db-chia-phan: <k>/18 bước đạt (<s> giây)` (exit 0) or `… — HỎNG: <steps>` (exit 1); a red chuan-bi stops the run.
 #
 # TERM or INT stops every process the parts started and removes the second Postgres; exit 143 or 130.
 #
@@ -28,7 +28,7 @@ set -uo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$root" || exit 2
 
-# The fifteen parts of the CI matrix, with the steps each runs here. The eleven browser parts drop CI's chuan-bi: Postgres
+# The sixteen parts of the CI matrix, with the steps each runs here. The twelve browser parts drop CI's chuan-bi: Postgres
 # 1 runs it once for all of them (two parts running it at once would recreate each other's role). The four database parts
 # keep it, on the second Postgres. tests/ci-db-chia-phan.test.ts compares this list with ci.yml.
 ke_hoach() {
@@ -42,8 +42,8 @@ ke_hoach() {
     printf '%s\t%s\t%s\t%s\n' "co-phien-$kho-1" co-phien "$kho" 1/2
     printf '%s\t%s\t%s\t%s\n' "co-phien-$kho-2" co-phien "$kho" 2/2
   done
-  for n in 1 2 3 4; do
-    printf '%s\t%s\t%s\t%s\n' "co-phien-1440-$n" co-phien 1440 "$n/4"
+  for n in 1 2 3 4 5; do
+    printf '%s\t%s\t%s\t%s\n' "co-phien-1440-$n" co-phien 1440 "$n/5"
   done
 }
 

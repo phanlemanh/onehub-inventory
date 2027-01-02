@@ -289,6 +289,8 @@ function partsProblem(disk: string[], parts: string[][], name = "ML-1"): string 
   return strange ? `${name} HONG: not on disk: ${strange}` : "";
 }
 const FOUR = ["1", "2", "3", "4"];
+/** The parts CI makes of 1440 (row bai-kiem-chia-deu-va-dong-cua-so). */
+const FIFTHS = ["1", "2", "3", "4", "5"];
 
 const listHalf = (root: string, half: string, script = join(root, "db/scripts/ci-db.sh")) => {
   const r = spawnSync("bash", [script, "--tep-bai-db", half], { cwd: root, encoding: "utf8" });
@@ -453,12 +455,12 @@ describe("buoc bai-db-1 toi bai-db-4 (HP-2) (ML-1)", () => {
 // again, by themselves, through db/scripts/voi-anh-gia.sh.
 describe("tep bai co anh gia chay o mot phan (AG-1)", () => {
   const PHOTO = "tests/e2e-db/b-anh.spec.ts";
-  /** Four test files, one of them with photos, and an npx that writes down each call: its photo log, its report, its arguments. */
+  /** Five test files, one for each part of 1440, one of them with photos, and an npx that writes down each call: its photo log, its report, its arguments. */
   function photoWorld(script = SCRIPT): string {
     const d = world();
     writeFileSync(join(d, "db/scripts/ci-db.sh"), script);
     copyFileSync(join(ROOT, "db/scripts/voi-anh-gia.sh"), join(d, "db/scripts/voi-anh-gia.sh"));
-    for (const f of ["a", "c", "d"]) writeFileSync(join(d, `tests/e2e-db/${f}.spec.ts`), "");
+    for (const f of ["a", "c", "d", "e"]) writeFileSync(join(d, `tests/e2e-db/${f}.spec.ts`), "");
     writeFileSync(join(d, PHOTO), "// runWithPictures\nrunWithPictures(SCENES);\n");
     exe(
       join(d, "bin/npx"),
@@ -477,40 +479,40 @@ describe("tep bai co anh gia chay o mot phan (AG-1)", () => {
     run(d, { CO_PHIEN_KHO: size, CO_PHIEN_NUA: half, ...env }, ["co-phien"]);
   const PHOTO_CALL = `anh co-phien-1440-9.json playwright test -c playwright.db.config.ts --project=1440 ${PHOTO} --reporter=list,json,./tests/e2e/gac-hydration.ts`;
 
-  /** The ten signed-in parts of CI: size and share of the files. */
-  const TEN = [
+  /** The eleven signed-in parts of CI: size and share of the files. */
+  const ELEVEN = [
     ...["360", "414", "1024"].flatMap((size) => ["1/2", "2/2"].map((n) => [size, n] as const)),
-    ...FOUR.map((n) => ["1440", `${n}/4`] as const),
+    ...FIFTHS.map((n) => ["1440", `${n}/5`] as const),
   ];
 
-  /** Why the photo files do not run once, over the ten parts of CI, or "". */
+  /** Why the photo files do not run once, over the eleven parts of CI, or "". */
   function photoProblem(d: string): string {
-    for (const [size, n] of TEN) part(d, size, n);
+    for (const [size, n] of ELEVEN) part(d, size, n);
     const n = npxCalls(d).filter((call) => call === PHOTO_CALL).length;
     return n === 1 ? "" : `AG-1 HONG: photo files run with photos in ${n} parts`;
   }
 
-  it("over the ten parts the photo files run once with photos, in a report the count reads", () => {
+  it("over the eleven parts the photo files run once with photos, in a report the count reads", () => {
     const d = photoWorld();
     expect(photoProblem(d)).toBe("");
     const calls = npxCalls(d);
-    expect(calls).toHaveLength(11);
+    expect(calls).toHaveLength(12);
     // The other tests of the part never see the preload: it would lead their photos to the stand-in as well.
     expect(calls.filter((call) => call.startsWith("anh "))).toEqual([PHOTO_CALL]);
   });
 
-  /** Why two runs over the ten parts write one report, or "". The call log names each run's report second. */
+  /** Why two runs over the eleven parts write one report, or "". The call log names each run's report second. */
   const reportProblem = (d: string): string => {
-    for (const [size, n] of TEN) part(d, size, n);
+    for (const [size, n] of ELEVEN) part(d, size, n);
     const names = npxCalls(d).map((call) => call.split(" ")[1]);
     const twice = names.find((n, i) => names.indexOf(n) !== i);
     return twice ? `ML-6 HONG: two runs write one report: ${twice}` : "";
   };
 
-  it("eleven runs over the ten parts write eleven reports (ML-6)", () => {
+  it("twelve runs over the eleven parts write twelve reports (ML-6)", () => {
     const d = photoWorld();
     expect(reportProblem(d)).toBe("");
-    expect(npxCalls(d)).toHaveLength(11);
+    expect(npxCalls(d)).toHaveLength(12);
     expect(npxCalls(d).filter((call) => call.includes(" co-phien-1440-9.json "))).toHaveLength(1);
   });
 
@@ -644,6 +646,9 @@ describe("kho 1440 chia bon phan (ML-2)", () => {
     ["1024", "3/4"],
     ["1440", "5/4"],
     ["1440", "0/4"],
+    ["1440", "6/5"],
+    ["1440", "0/5"],
+    ["360", "1/5"],
     ["1440", "3/2"],
     ["1440", "1/3"],
   ])("%s %s: exit 2, no file printed", (size, share) => {
@@ -654,20 +659,165 @@ describe("kho 1440 chia bon phan (ML-2)", () => {
 
   it("break: a copy that loses the last file is caught, naming it", () => {
     const copy = SCRIPT.replace(
-      /(ls tests\/e2e-db\/\*\.spec\.ts \| LC_ALL=C sort)\)\n {2}echo "--project/,
-      "$1 | sed '$d')\n  echo \"--project",
+      "tep_co_phien | chia_theo_phut",
+      "tep_co_phien | sed '$d' | chia_theo_phut",
     );
     expect(copy).not.toBe(SCRIPT);
     expect(problem(specWorld(FILES, copy))).toBe("ML-2 HONG: missing: tests/e2e-db/i.spec.ts");
   });
 
   it("break: a copy whose third quarter takes every file is caught, naming the file", () => {
-    const pick = '[ $((i % ${nua##*/} + 1)) = "${nua%%/*}" ] && echo "$f"';
     const copy = SCRIPT.replace(
-      pick,
-      () => `{ [ "$nua" = 3/4 ] || ${pick.replace(" && echo", "; } && echo")}`,
+      'if (index(cac, " " nhe " "))',
+      'if (cac == " 3 " || index(cac, " " nhe " "))',
     );
     expect(copy).not.toBe(SCRIPT);
     expect(problem(specWorld(FILES, copy))).toBe("ML-2 HONG: twice: tests/e2e-db/a.spec.ts");
+  });
+
+  // The four parts go by the seconds measured for each file (db/scripts/e2e-db-phut.tsv), so that no part comes near its limit.
+  const TABLE = "db/scripts/e2e-db-phut.tsv";
+  const UNMEASURED = 180;
+  const secondsOf = (root: string) =>
+    new Map(
+      readFileSync(join(root, TABLE), "utf8")
+        .split("\n")
+        .filter((l) => l && !l.startsWith("#"))
+        .map((l) => l.split("\t") as [string, string])
+        .map(([f, n]) => [f, Number(n)] as const),
+    );
+  /** How much longer the longest part is than an even share, as a share of it. */
+  function unevenness(root: string, seconds = secondsOf(root)): number {
+    const parts = quarters(root).map((q) =>
+      q.files.reduce((sum, f) => sum + (seconds.get(f) ?? UNMEASURED), 0),
+    );
+    return (Math.max(...parts) * 4) / parts.reduce((a, b) => a + b, 0) - 1;
+  }
+  const tableOf = (rows: [string, string | number][]) =>
+    rows.map(([f, n]) => `tests/e2e-db/${f}\t${n}\n`).join("");
+  const nameOf = (f: string) => f.replace("tests/e2e-db/", "");
+  const named = (root: string) => quarters(root).map((q) => q.files.map(nameOf));
+
+  it("the repository: no quarter is more than a twentieth over an even share of the measured time (CP-1)", () => {
+    const seconds = secondsOf(ROOT);
+    for (const [f, n] of seconds) expect([f, Number.isInteger(n) && n > 0]).toEqual([f, true]);
+    expect(onDisk(ROOT).filter((f) => seconds.has(f)).length).toBeGreaterThan(100);
+    expect(unevenness(ROOT)).toBeLessThan(0.05);
+  });
+
+  it("the heaviest file goes first, each next one to the lightest part; one without a time counts as three minutes (CP-2)", () => {
+    const d = specWorld(["a", "b", "c", "d", "e", "f"].map((n) => `${n}.spec.ts`));
+    const rows: [string, number][] = [
+      ["a.spec.ts", 100],
+      ["b.spec.ts", 900],
+      ["c.spec.ts", 170],
+      ["d.spec.ts", 60],
+      ["f.spec.ts", 300],
+      ["gone.spec.ts", 5000],
+    ];
+    writeFileSync(join(d, TABLE), `# seconds\n${tableOf(rows)}`);
+    // 900 b · 300 f · 180 e, not measured · 170 c, then 100 a on c (270) and 60 d on e (240).
+    expect(named(d)).toEqual([
+      ["b.spec.ts"],
+      ["f.spec.ts"],
+      ["d.spec.ts", "e.spec.ts"],
+      ["a.spec.ts", "c.spec.ts"],
+    ]);
+    expect(problem(d)).toBe("");
+  });
+
+  it.each([
+    ["no table", null],
+    ["an empty table", ""],
+    [
+      "a time that is no number",
+      tableOf([
+        ["a.spec.ts", "nhanh"],
+        ["c.spec.ts", "-5"],
+        ["e.spec.ts", ""],
+      ]),
+    ],
+    [
+      "a file named twice",
+      tableOf([
+        ["a.spec.ts", 10],
+        ["a.spec.ts", 900],
+      ]),
+    ],
+    ["Windows line ends", "tests/e2e-db/a.spec.ts\t10\r\ntests/e2e-db/c.spec.ts\t900\r\n"],
+    [
+      "files that are gone",
+      tableOf([
+        ["a.spec.ts", 10],
+        ["da-xoa.spec.ts", 5000],
+      ]),
+    ],
+  ])("%s: still every file in exactly one quarter, and in exactly one fifth (CP-3)", (_, table) => {
+    const d = specWorld([...FILES, "k.spec.ts", "m.spec.ts", "o.spec.ts"]);
+    rmSync(join(d, TABLE), { force: true });
+    if (table !== null) writeFileSync(join(d, TABLE), table);
+    expect(problem(d)).toBe("");
+    expect(named(d).every((files) => files.length > 0)).toBe(true);
+    expect(fifthsProblem(d)).toBe("");
+  });
+
+  it("break: a copy that deals the files out by name is caught (CP-1)", () => {
+    const copy = SCRIPT.replace("w = (f in giay) ? giay[f] : mac_dinh", "w = mac_dinh");
+    expect(copy).not.toBe(SCRIPT);
+    const d = specWorld(onDisk(ROOT).map(nameOf), copy);
+    copyFileSync(join(ROOT, TABLE), join(d, TABLE));
+    expect(problem(d)).toBe("");
+    expect(unevenness(d)).toBeGreaterThan(0.05);
+  });
+
+  // CI takes fifths; the quarters above stay for the records that ask for them.
+  const fifths = (root: string) => FIFTHS.map((n) => select(root, "1440", `${n}/5`));
+  const fifthsProblem = (root: string) =>
+    partsProblem(
+      onDisk(root),
+      fifths(root).map((q) => q.files),
+      "CP-4",
+    );
+
+  it("the repository: every file is in exactly one fifth, none more than a twentieth over an even share (CP-4)", () => {
+    expect(fifthsProblem(ROOT)).toBe("");
+    for (const q of fifths(ROOT))
+      expect([q.code, q.projects]).toEqual([0, quarters(ROOT)[0]!.projects]);
+    const seconds = secondsOf(ROOT);
+    const parts = fifths(ROOT).map((q) =>
+      q.files.reduce((sum, f) => sum + (seconds.get(f) ?? UNMEASURED), 0),
+    );
+    expect((Math.max(...parts) * 5) / parts.reduce((a, b) => a + b, 0) - 1).toBeLessThan(0.05);
+  });
+
+  it("a new file finds its fifth by itself (CP-4)", () => {
+    expect(fifthsProblem(specWorld([...FILES, "d.spec.ts"]))).toBe("");
+  });
+
+  it("break: a copy that still deals to four parts leaves the last fifth empty and is caught (CP-4)", () => {
+    const copy = SCRIPT.replace("p <= so", "p <= 4").replace('-v so="$1"', "");
+    expect(copy).not.toBe(SCRIPT);
+    const d = specWorld(FILES, copy);
+    expect(fifths(d)[4]!.files).toEqual([]);
+    const r = spawnSync("bash", ["db/scripts/ci-db.sh", "co-phien"], {
+      cwd: d,
+      encoding: "utf8",
+      env: { ...process.env, CO_PHIEN_KHO: "1440", CO_PHIEN_NUA: "5/5" },
+    });
+    expect([r.status, r.stderr.trim()]).toEqual([
+      2,
+      "ci-db: phần 5/5 của khổ 1440 không có tệp bài nào",
+    ]);
+  });
+
+  it("break: a copy that loses the last file is caught in fifths too (CP-4)", () => {
+    const copy = SCRIPT.replace(
+      "tep_co_phien | chia_theo_phut",
+      "tep_co_phien | sed '$d' | chia_theo_phut",
+    );
+    expect(copy).not.toBe(SCRIPT);
+    expect(fifthsProblem(specWorld(FILES, copy))).toBe(
+      "CP-4 HONG: missing: tests/e2e-db/i.spec.ts",
+    );
   });
 });

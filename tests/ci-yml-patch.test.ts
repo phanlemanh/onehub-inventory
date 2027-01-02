@@ -5,7 +5,7 @@
 // does not wait for it (owner, 2026-11-18): a run that reaches its ceiling does not hold a merge.
 // Row 1w (_acceptance/bo-thu-dang-nhap-duoi-tran, owner 2026-12-05): e2e-db is split into e2e-db-khoa (key and
 // shortcuts), e2e-db-phan (ten parts at once, eleven since row ci-bai-db-ba-luong, fifteen since
-// ci-e2e-db-muoi-lam-phan) and e2e-db (the total). Each block below reads the job its assertion moved
+// ci-e2e-db-muoi-lam-phan, sixteen since row bai-kiem-chia-deu-va-dong-cua-so) and e2e-db (the total). Each block below reads the job its assertion moved
 // to, as rang/doi-cho.txt of that record lists; no assertion is dropped.
 import { execFileSync, spawnSync } from "node:child_process";
 import {
@@ -907,7 +907,7 @@ describe("main luon chay tron: buoc so voi main chi o pull_request (PH-6)", () =
 // total e2e-db. Blocks «(1W-n)» map to that record's evals.
 
 /**
- * The fifteen parts, as the scope gates agreed them: name, steps of make ci-db, size and share of the signed-in step. Row
+ * The sixteen parts, as the scope gates agreed them: name, steps of make ci-db, size and share of the signed-in step. Row
  * ci-bai-db-ba-luong (owner, 2026-12-23) moved half of the database tests out of cach-ly-bai-db into bai-db-1; row
  * ci-e2e-db-muoi-lam-phan deals them out over four parts, and the test files of 1440 as well.
  */
@@ -920,7 +920,12 @@ const AGREED_PARTS = [
   ...["360", "414", "1024"].flatMap((k) =>
     ["1", "2"].map((n) => [`co-phien-${k}-${n}`, "chuan-bi co-phien", k, `${n}/2`]),
   ),
-  ...["1", "2", "3", "4"].map((n) => [`co-phien-1440-${n}`, "chuan-bi co-phien", "1440", `${n}/4`]),
+  ...["1", "2", "3", "4", "5"].map((n) => [
+    `co-phien-1440-${n}`,
+    "chuan-bi co-phien",
+    "1440",
+    `${n}/5`,
+  ]),
 ];
 
 /** The `include` entries of the e2e-db-phan matrix: [phan, buoc, kho, nua]. */
@@ -932,11 +937,11 @@ function partsOf(text: string): string[][] {
   ].map((m) => m.slice(1, 5));
 }
 
-/** Why e2e-db-phan is not the fifteen agreed parts run as agreed, or "". */
+/** Why e2e-db-phan is not the sixteen agreed parts run as agreed, or "". */
 function partsProblem(text: string): string {
   const block = job(text, "e2e-db-phan");
   if (JSON.stringify(partsOf(text)) !== JSON.stringify(AGREED_PARTS))
-    return "1W-1 HONG: parts are not the fifteen agreed";
+    return "1W-1 HONG: parts are not the sixteen agreed";
   // The sizes are the sizes db/scripts/ci-db.sh selects a part by.
   const sizes = /^KHO_CO=\(([^)]*)\)$/m.exec(
     readFileSync(join(ROOT, "db/scripts/ci-db.sh"), "utf8"),
@@ -961,16 +966,16 @@ function partsProblem(text: string): string {
   return "";
 }
 
-describe("muoi lam phan cua e2e-db (1W-1) (ML-3)", () => {
-  it("e2e-db-phan la ma tran dung muoi lam phan da chot, moi phan mot Postgres, tai bao cao ca khi do", () => {
-    expect(partsOf(workflow)).toHaveLength(15);
+describe("muoi sau phan cua e2e-db (1W-1) (ML-3)", () => {
+  it("e2e-db-phan la ma tran dung muoi sau phan da chot, moi phan mot Postgres, tai bao cao ca khi do", () => {
+    expect(partsOf(workflow)).toHaveLength(16);
     expect(partsProblem(workflow)).toBe("");
   });
 
   it("pha: ban sao bo co-phien-1024-2 thi bat duoc", () => {
     const copy = workflow.replace(/^ {10}- \{ phan: co-phien-1024-2, .*\n/m, "");
     expect(copy).not.toBe(workflow);
-    expect(partsProblem(copy)).toBe("1W-1 HONG: parts are not the fifteen agreed");
+    expect(partsProblem(copy)).toBe("1W-1 HONG: parts are not the sixteen agreed");
   });
 
   it("pha: ban sao tai bao cao chi khi xanh thi bat duoc", () => {
@@ -1128,7 +1133,7 @@ function namesProblem(text: string, names: string[]): string {
   return gone ? `HP-3 HONG: a signed record reads part ${gone}` : "";
 }
 
-describe("muoi lam phan, tran va ten giu nguyen (HP-3) (ML-3)", () => {
+describe("muoi sau phan, tran va ten giu nguyen (HP-3) (ML-3)", () => {
   it("the parts, their ceiling, Postgres and reports, and the total are as agreed", () => {
     expect(partsProblem(workflow)).toBe("");
     expect(totalProblem(workflow)).toBe("");
@@ -1146,20 +1151,20 @@ describe("muoi lam phan, tran va ten giu nguyen (HP-3) (ML-3)", () => {
     (phan) => {
       const copy = workflow.replace(new RegExp(`^ {10}- \\{ phan: ${phan}, .*\\n`, "m"), "");
       expect(copy).not.toBe(workflow);
-      expect(partsProblem(copy)).toBe("1W-1 HONG: parts are not the fifteen agreed");
+      expect(partsProblem(copy)).toBe("1W-1 HONG: parts are not the sixteen agreed");
     },
   );
 
-  it("break: a copy whose third quarter of 1440 runs the first one again is caught", () => {
-    const copy = workflow.replace('kho: "1440", nua: "3/4"', 'kho: "1440", nua: "1/4"');
+  it("break: a copy whose third fifth of 1440 runs the first one again is caught", () => {
+    const copy = workflow.replace('kho: "1440", nua: "3/5"', 'kho: "1440", nua: "1/5"');
     expect(copy).not.toBe(workflow);
-    expect(partsProblem(copy)).toBe("1W-1 HONG: parts are not the fifteen agreed");
+    expect(partsProblem(copy)).toBe("1W-1 HONG: parts are not the sixteen agreed");
   });
 
   it("break: a copy whose cach-ly-bai-db runs every database test again is caught", () => {
     const copy = workflow.replace('"chuan-bi cach-ly bai-db-2"', '"chuan-bi cach-ly bai-db"');
     expect(copy).not.toBe(workflow);
-    expect(partsProblem(copy)).toBe("1W-1 HONG: parts are not the fifteen agreed");
+    expect(partsProblem(copy)).toBe("1W-1 HONG: parts are not the sixteen agreed");
   });
 
   it("break: a copy that renames cach-ly-bai-db is caught", () => {
