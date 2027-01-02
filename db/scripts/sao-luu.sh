@@ -25,6 +25,8 @@
 set -uo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+# shellcheck source=db/scripts/dia-chi-kin.sh
+. "$here/dia-chi-kin.sh"
 
 # Every table outside the system schemas (and outside SAO_LUU_LUOC_DO when set) with its exact row count.
 DEM_SQL="
@@ -48,12 +50,13 @@ can_bien() {
     echo "sao-luu: thiếu biến MIGRATE_DATABASE_URL (.env.example)" >&2
     exit 2
   fi
+  kin_kiem sao-luu MIGRATE_DATABASE_URL || exit 2
 }
 
 if [ "${1:-}" = "--dem" ]; then
   can_bien
   { echo "begin transaction read only;"; echo "$DEM_SQL"; echo "rollback;"; } |
-    "${psql_lenh[@]}" -X -q -A -t -v ON_ERROR_STOP=1 -v luoc_do="$LUOC_DO" -d "$MIGRATE_DATABASE_URL"
+    kin "$MIGRATE_DATABASE_URL" "${psql_lenh[@]}" -X -q -A -t -v ON_ERROR_STOP=1 -v luoc_do="$LUOC_DO"
   exit $?
 fi
 
@@ -88,7 +91,7 @@ if [ -z "$ban_dump" ]; then
   echo "sao-luu: không đọc được bản của pg_dump (${dump_lenh[*]} --version)" >&2
   exit 2
 fi
-if ! so_may_chu="$("${psql_lenh[@]}" -X -q -A -t -d "$MIGRATE_DATABASE_URL" -c "show server_version_num" </dev/null 2>&1)" ||
+if ! so_may_chu="$(kin "$MIGRATE_DATABASE_URL" "${psql_lenh[@]}" -X -q -A -t -c "show server_version_num" </dev/null 2>&1)" ||
   ! [[ "$so_may_chu" =~ ^[0-9]+$ ]]; then
   echo "sao-luu: không đọc được bản của máy chủ" >&2
   printf '%s\n' "$so_may_chu" | sed -E 's/^(psql:[^ ]* )?(ERROR|FATAL|LỖI):  //' >&2
@@ -111,7 +114,7 @@ don() {
 trap don EXIT
 
 mkfifo "$tam/vao"
-"${psql_lenh[@]}" -X -q -A -t -v ON_ERROR_STOP=1 -v luoc_do="$LUOC_DO" -d "$MIGRATE_DATABASE_URL" \
+kin_exec "$MIGRATE_DATABASE_URL" "${psql_lenh[@]}" -X -q -A -t -v ON_ERROR_STOP=1 -v luoc_do="$LUOC_DO" \
   <"$tam/vao" >"$tam/ra" 2>&1 &
 psql_pid=$!
 exec 3>"$tam/vao"
@@ -133,7 +136,7 @@ fi
 dump_args=(-Fc --snapshot="$anh")
 for ld in $LUOC_DO; do dump_args+=(-n "$ld"); done
 # shellcheck disable=SC2086 # PG_DUMP_ARGS is a list of extra pg_dump flags on purpose
-if ! "${dump_lenh[@]}" "${dump_args[@]}" ${PG_DUMP_ARGS:-} -d "$MIGRATE_DATABASE_URL" >"$tep" 2>"$tam/loi"; then
+if ! kin "$MIGRATE_DATABASE_URL" "${dump_lenh[@]}" "${dump_args[@]}" ${PG_DUMP_ARGS:-} >"$tep" 2>"$tam/loi"; then
   echo "sao-luu: pg_dump lỗi" >&2
   cat "$tam/loi" >&2
   rm -f "$tep"

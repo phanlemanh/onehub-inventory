@@ -35,6 +35,8 @@
 set -uo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+# shellcheck source=db/scripts/dia-chi-kin.sh
+. "$here/dia-chi-kin.sh"
 
 giu="${KHOI_PHUC_GIU:-0}"
 if [ "${1:-}" = "--giu" ]; then
@@ -55,6 +57,7 @@ for bien in KHOI_PHUC_ADMIN_URL KHOI_PHUC_LOGIN_URL; do
     echo "khoi-phuc: thiếu biến $bien (.env.example)" >&2
     exit 2
   fi
+  kin_kiem khoi-phuc "$bien" || exit 2
 done
 read -r -a psql_lenh <<<"${PSQL_DICH:-psql}"
 read -r -a restore_lenh <<<"${PG_RESTORE_CMD:-pg_restore}"
@@ -68,8 +71,9 @@ ten="khoi_phuc_thu_$(date +%Y%m%d_%H%M%S)_$$"
 NHAP_CHU="$(doi_csdl "$KHOI_PHUC_ADMIN_URL" "$ten")"
 NHAP_DANG_NHAP="$(doi_csdl "$KHOI_PHUC_LOGIN_URL" "$ten")"
 
+# One statement as the admin, on the database of the address given (default: the admin's own).
 quan_tri() {
-  "${psql_lenh[@]}" -X -q -A -t -v ON_ERROR_STOP=1 -d "$KHOI_PHUC_ADMIN_URL" -c "$1" </dev/null 2>&1
+  kin "${2:-$KHOI_PHUC_ADMIN_URL}" "${psql_lenh[@]}" -X -q -A -t -v ON_ERROR_STOP=1 -c "$1" </dev/null 2>&1
 }
 
 # --- 0. Same major version: pg_restore, the backup's pg_dump and source server, the restore target. ---------------
@@ -136,8 +140,52 @@ tao=1
 echo "co-so-nhap: $ten"
 
 # --- 1. Restore, all or nothing. ---------------------------------------------------------------------------------
-if ! ra=$("${restore_lenh[@]}" --exit-on-error --single-transaction -d "$NHAP_CHU" <"$tep" 2>&1); then
+# A backup of named schemas (SAO_LUU_LUOC_DO, what the runbook asks for) carries `CREATE SCHEMA public`; a new database
+# already has one, empty, and the restore stopped there with a sound backup in hand. A backup of the whole database does
+# not carry it. So the empty one goes first; without `cascade`, a `public` that holds anything is not touched.
+# Matched inside bash: `printf | grep -q` under pipefail says «no» when grep stops at the match and printf dies of SIGPIPE.
+if [[ $'\n'"$dau_tep" =~ $'\n'[0-9]+\;\ [0-9]+\ [0-9]+\ SCHEMA\ -\ public\  ]]; then
+  if ! ra=$(quan_tri "drop schema public" "$NHAP_CHU"); then
+    echo "khoi-phuc: không bỏ được lược đồ public trống của cơ sở nháp" >&2
+    printf '%s\n' "$ra" >&2
+    exit 1
+  fi
+fi
+# An owner that is no superuser (Supabase's `postgres`) may give a function to another role only while that role may
+# create in the function's schema. The migrations grant that for a moment and take it back, so the backup does not carry
+# it. Here every role that owns something in the backup gets it on the schemas the restore creates, in the scratch
+# database alone, and loses it right after.
+chu_khac="$(printf '%s\n' "$dau_tep" | awk '/^[0-9]+; [0-9]+ [0-9]+ / { print $NF }' | sort -u | paste -s -d ' ' -)"
+quyen_tao() {
+  quan_tri "do \$\$
+declare vai name; luoc_do name;
+begin
+  for vai in select rolname from pg_roles
+             where rolname = any (string_to_array('${chu_khac//\'/\'\'}', ' ')) and rolname <> current_user loop
+    if '$1' = 'cho' then
+      execute format('alter default privileges grant create on schemas to %I', vai);
+    else
+      execute format('alter default privileges revoke create on schemas from %I', vai);
+      for luoc_do in select nspname from pg_namespace where nspowner in (current_user::regrole, 'pg_database_owner'::regrole) and nspname not like 'pg\\_%' loop
+        execute format('revoke create on schema %I from %I', luoc_do, vai);
+      end loop;
+    end if;
+  end loop;
+end \$\$" "$NHAP_CHU"
+}
+if ! ra=$(quyen_tao cho); then
+  echo "khoi-phuc: không chuẩn bị được quyền trên cơ sở nháp" >&2
+  printf '%s\n' "$ra" >&2
+  exit 1
+fi
+if ! ra=$(kin "$NHAP_CHU" "${restore_lenh[@]}" --exit-on-error --single-transaction <"$tep" 2>&1); then
   echo "khoi-phuc: pg_restore lỗi" >&2
+  printf '%s\n' "$ra" >&2
+  exit 1
+fi
+
+if ! ra=$(quyen_tao thu); then
+  echo "khoi-phuc: không thu lại được quyền trên cơ sở nháp" >&2
   printf '%s\n' "$ra" >&2
   exit 1
 fi

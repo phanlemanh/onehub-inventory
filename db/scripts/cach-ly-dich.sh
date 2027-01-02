@@ -23,6 +23,10 @@
 #   MIGRATE_DATABASE_URL=… LOGIN_DATABASE_URL=… bash db/scripts/cach-ly-dich.sh
 set -uo pipefail
 
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+# shellcheck source=db/scripts/dia-chi-kin.sh
+. "$here/dia-chi-kin.sh"
+
 # Written before the code: the cases of AC-7, in run order.
 CA=(
   bang-cong-ty-ep-luat-dong
@@ -36,6 +40,7 @@ for bien in MIGRATE_DATABASE_URL LOGIN_DATABASE_URL; do
     echo "cach-ly-dich: thiếu biến $bien (.env.example)" >&2
     exit 2
   fi
+  kin_kiem cach-ly-dich "$bien" || exit 2
 done
 read -r -a psql_lenh <<<"${PSQL_DICH:-psql}"
 API_ROLE="quy_hang_app"
@@ -61,7 +66,7 @@ chi_doc() {
     echo "begin transaction read only;"
     cat
     echo "rollback;"
-  } | "${psql_lenh[@]}" -X -q -A -t -v ON_ERROR_STOP=1 -v VERBOSITY=terse "$@" -d "$url" 2>&1)
+  } | kin "$url" "${psql_lenh[@]}" -X -q -A -t -v ON_ERROR_STOP=1 -v VERBOSITY=terse "$@" 2>&1)
   local rc=$?
   sed -E -e 's/^(psql:[^ ]* )?(ERROR|FATAL|LỖI):  //' -e '/^$/d' <<<"$ra"
   return $rc

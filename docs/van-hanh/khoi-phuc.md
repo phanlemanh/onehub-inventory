@@ -100,6 +100,10 @@ sở nháp, đếm dòng từng bảng và chạy bộ kiểm cách ly trên b�
       `KHOI_PHUC_ADMIN_URL` và `pg_restore --version` như «Cần có trước».
   - `khoi-phuc: không thấy tệp`, `thiếu tệp đếm <tệp>.dem` — dùng đúng tệp của bước 3; tệp `.dem` nằm cạnh tệp sao lưu.
   - `khoi-phuc: thiếu biến <tên>` — nạp lại tệp biến (bước 1).
+  - `khoi-phuc: không bỏ được lược đồ public trống của cơ sở nháp` — cơ sở mẫu `template1` của máy chủ có thứ trong lược
+    đồ `public`; báo người giữ kho mã kèm nguyên dòng. Tệp sao lưu chưa bị kết luận là hỏng.
+  - `khoi-phuc: không chuẩn bị được quyền trên cơ sở nháp` hay `không thu lại được quyền trên cơ sở nháp` — vai trong
+    `KHOI_PHUC_ADMIN_URL` phải là vai chủ `postgres`, vai đã áp các migration. Tệp sao lưu chưa bị kết luận là hỏng.
   - `khoi-phuc: đếm dòng trên bản khôi phục lỗi` — báo người giữ kho mã kèm nguyên dòng.
 
 ### 5. Ghi nhật ký khôi phục
@@ -146,6 +150,8 @@ khôi phục, và mọi thứ ghi sau thời điểm sao lưu mất.
 
 - Mọi lệnh ở đây không in địa chỉ hay mật khẩu. Dán dòng đỏ cho người giữ kho mã được; không dán tệp biến.
 - `thiếu biến <tên>` ở bất kỳ lệnh nào: tệp biến thiếu biến ấy hay chưa nạp (bước 1).
+- `mật khẩu trong <tên biến> không tách ra được`: viết lại chuỗi dạng `postgresql://vai:mật-khẩu@máy:cổng/cơ-sở`; ký tự
+  lạ trong mật khẩu (`@`, `/`, `%`) đổi sang mã `%40`, `%2F`, `%25`. Lệnh dừng trước khi nối tới đâu.
 - Thử khôi phục đỏ hai quý liền: coi như chưa có sao lưu dùng được; chủ kho cân nhắc lối khôi phục theo thời điểm của
   Supabase (Project Settings › Add-ons › Point in time recovery; giá ghi ngay trên trang ấy).
 - Cơ sở nháp còn sót trên bản thử (`khoi_phuc_thu_…` trong danh sách cơ sở dữ liệu): xoá như dòng cuối của bước 4.
