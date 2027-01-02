@@ -30,7 +30,7 @@ evals:
     executor: script
     cmd: config:executors.script.quyen_kho_ban_goc
     paths: [.claude/settings.json]
-    expected: "exit 0; đọc danh sách cấm và cho phép từ git show 84a2d597:.claude/settings.json và từ tệp hiện tại, so toàn bộ theo thứ tự, in 'deny and allow identical to 84a2d597'; lệch thì exit 1 và in 'deny list changed' hoặc 'allow list changed'"
+    expected: "exit 0; đọc danh sách cấm và cho phép từ git show 84a2d597:.claude/settings.json và từ tệp hiện tại, so toàn bộ theo thứ tự, trừ đúng một dòng chủ kho tự gỡ (`Edit(./.github/workflows/**)`, 29/11, «Giữ lại.»), in 'deny and allow identical to 84a2d597, less the line the owner removed: Edit(./.github/workflows/**)'; lệch thì exit 1 và in 'deny list changed' hoặc 'allow list changed'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E5
