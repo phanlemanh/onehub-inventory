@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui, api]
 screens: [nhap-tep]
-status: approved
+status: implemented
 approved_by: Phan Le Manh
 approved_at: 2027-01-02
 ---

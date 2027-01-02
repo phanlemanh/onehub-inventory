@@ -27,6 +27,10 @@ const ONLY_DICTIONARY = [[MARK, SAYS, SAYS.replace("implies &&", 'implies && c.w
 const GUESSED_PASTE = [[MARK, "if (!choices.pasted)", "if (!pinned)"]];
 const DEFAULT = "chosen?.learnLabel ?? !(";
 const WRITES = "if (col.implies && l.feeInclusion === null)";
+// The way of every column of a row, before the writer leaves out one that goes nowhere; and the way of one kept in a field.
+const EVERY = "if (!col.target || value === null) return;";
+const IN_A_FIELD = 'if ("custom" in col.target) {';
+const REREADS = 'if (/KBP$/.test(col.header) && l.feeInclusion === null) l.feeInclusion = "Excluded";';
 
 /** [which eval, what is broken, the texts its red has to say, the edits [file, from, to], the check]. */
 const BREAKS = [
@@ -35,7 +39,8 @@ const BREAKS = [
   ["E1", "the two names say each other's fee", ["AssertionError: the fee meaning is swapped"], [[TARGETS, '"Excluded" } },\n  "gia bp": { target: "Listing.listPrice", implies: { feeInclusion: "Included" } }', '"Included" } },\n  "gia bp": { target: "Listing.listPrice", implies: { feeInclusion: "Excluded" } }']], rules],
   ["E1", "the box comes back ticked once the person picks the column", ["AssertionError: the box is ticked again after a pick: expected true to be false"], [[MARK, DEFAULT, "chosen?.learnLabel ?? !(!chosen && "]], rules],
   ["E2", "the fee comes only with the dictionary's own way", ["AssertionError: the second import wrote no fee condition"], ONLY_DICTIONARY, doors("moi duong: «Giá KBP».* the first import")],
-  ["E9", "the writer reads the header again", ["a dropped column wrote the fee"], [[STORE, WRITES, 'if (/KBP$/.test(col.header) && l.feeInclusion === null) l.feeInclusion = "Excluded";\n        if (col.implies && l.feeInclusion === null)']], doors("cot khac: .* dropped, kept")],
+  ["E9", "the writer reads the header of every column again, a dropped one too", ["dropped: a dropped column wrote the fee"], [[STORE, EVERY, `${REREADS}\n      ${EVERY}`]], doors("cot khac: .* dropped, kept")],
+  ["E9", "the writer reads the header of a column kept in a field", ["field: a dropped column wrote the fee"], [[STORE, IN_A_FIELD, `${IN_A_FIELD}\n        ${REREADS}`]], doors("cot khac: .* dropped, kept")],
   ["E3", "the header speaks over the fee column", ["AssertionError: the header overrode the fee cell"], [[STORE, WRITES, "if (col.implies)"]], doors("cot phi: ")],
   ["E4", "the door loses the mark of a pasted block", ["AssertionError: a pasted listing got a fee condition"], [[HTTP, "  ...(c.pasted ? { pasted: c.pasted } : {}),\n", ""]], doors("dan vao luoi: ")],
   ["E4", "a paste is guessed from the boxes", ["AssertionError: a file with every box unticked is taken for a paste"], GUESSED_PASTE, doors("dan vao luoi: ")],

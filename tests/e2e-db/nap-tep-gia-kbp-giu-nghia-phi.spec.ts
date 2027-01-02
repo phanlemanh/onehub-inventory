@@ -228,5 +228,18 @@ test("anh kbp: the column step and the board, light and dark", async ({ page }) 
   await finish(page);
   await openBoard(page);
   await expectNets(page, w.id, 0, "Excluded", "Về tay is empty");
+  // At 1024 the two columns the picture is for stand past the right edge: bring the one after them in, so that neither is under
+  // the columns that stay put nor under the fade of the edge, and say so before the picture.
+  await page
+    .locator(`th[data-col-id="${NET_COL}"] + th`)
+    .evaluate((e) => e.scrollIntoView({ block: "nearest", inline: "end" }));
+  for (const col of [PRICE_COL, NET_COL]) {
+    const isSeen = await page.locator(`th[data-col-id="${col}"]`).evaluate((e) => {
+      const { left, right, top } = e.getBoundingClientRect();
+      const at = (x: number) => e.contains(document.elementFromPoint(x, top + 12));
+      return at(left + 8) && at(right - 8);
+    });
+    expect(isSeen, `${col} is not in the picture`).toBe(true);
+  }
   await shoot("bang-hang");
 });
