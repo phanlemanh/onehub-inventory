@@ -113,6 +113,7 @@ export function pasteTable(
     ),
     values: {},
     units: {},
+    pasted: true,
   };
   return {
     headers: columns.map((c) => c.header),
