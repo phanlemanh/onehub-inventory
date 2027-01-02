@@ -1,0 +1,1 @@
+A price column headed «Giá KBP» or «Giá BP» keeps saying the fee by every way a column reaches the list price, except a paste on the board ([record](../_acceptance/nap-tep-gia-kbp-giu-nghia-phi/contract.md))

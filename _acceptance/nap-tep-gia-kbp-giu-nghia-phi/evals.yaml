@@ -1,0 +1,100 @@
+schema_version: 1
+feature_slug: nap-tep-gia-kbp-giu-nghia-phi
+# One command per eval: rang/chay.sh E<n>, written together with the code. An eval with a Postgres or a browser runs alone (chay_rieng).
+evals:
+  - id: E1
+    criterion: AC-3
+    covers: [AC-1, AC-3]
+    executor: test
+    ref: _acceptance/nap-tep-gia-kbp-giu-nghia-phi/rang/chay.sh
+    cmd: bash _acceptance/nap-tep-gia-kbp-giu-nghia-phi/rang/chay.sh E1
+    paths: ["src/modules/imports/**", "tests/nap-tep-gia-kbp-giu-nghia-phi.test.ts", "_acceptance/nap-tep-gia-kbp-giu-nghia-phi/rang/**"]
+    expected: "Hàm ghép cột thật chạy trọn 39 ca của rang/bang-ca.tsv; số ca chạy bằng số dòng của bảng, cột tới đúng đích của dòng, kết quả đúng từng dòng. Khối dán lấy từ chính hàm của lưới. Cộng ca tệp có cả hai tên, giữ tên nào theo tên ấy. Chiều đỏ: suy nghĩa phí chỉ ở nhánh từ điển → «the fee meaning is lost»; suy cả khi cột không vào Giá chào → «a dropped column still sets the fee»; đảo nghĩa hai tên → «the fee meaning is swapped»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2
+    criterion: AC-1
+    executor: test
+    layer: backend-effect
+    chay_rieng: true
+    ref: _acceptance/nap-tep-gia-kbp-giu-nghia-phi/rang/chay.sh
+    cmd: bash _acceptance/nap-tep-gia-kbp-giu-nghia-phi/rang/chay.sh E2
+    long_running: 15
+    paths: ["src/modules/imports/**", "tests/db/nap-tep-gia-kbp-giu-nghia-phi.db.test.ts", "_acceptance/nap-tep-gia-kbp-giu-nghia-phi/rang/**"]
+    expected: "Postgres thật, cửa API thật, cả hai tên. Nạp hai lần cùng tên cột; người chọn lại cột; lần đầu có bấm vào ô đặt tên; mẫu nhập có từ trước; tên riêng của sàn: đọc lại từng căn đúng điều kiện phí. Nạp lại tệp ba căn đã có tin, đã sửa tay thành «Bao phí», cộng một căn mới: chỉ căn mới có tin và đúng điều kiện phí, ba căn cũ không đổi. Chiều đỏ: bỏ chỗ suy từ tên cột → «the second import wrote no fee condition»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3
+    criterion: AC-2
+    executor: test
+    layer: backend-effect
+    chay_rieng: true
+    ref: _acceptance/nap-tep-gia-kbp-giu-nghia-phi/rang/chay.sh
+    cmd: bash _acceptance/nap-tep-gia-kbp-giu-nghia-phi/rang/chay.sh E3
+    long_running: 10
+    paths: ["src/modules/imports/**", "tests/db/nap-tep-gia-kbp-giu-nghia-phi.db.test.ts", "_acceptance/nap-tep-gia-kbp-giu-nghia-phi/rang/**"]
+    expected: "Postgres thật. Cột «Phí» đứng trước và đứng sau cột giá, ô có chữ, ô trống, ô chữ không đọc được mà câu hỏi để trống: đọc lại từng căn. Chiều đỏ: cho tên cột thắng ô «Phí» → «the header overrode the fee cell»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E4
+    criterion: AC-5
+    executor: test
+    layer: backend-effect
+    chay_rieng: true
+    ref: _acceptance/nap-tep-gia-kbp-giu-nghia-phi/rang/chay.sh
+    cmd: bash _acceptance/nap-tep-gia-kbp-giu-nghia-phi/rang/chay.sh E4
+    long_running: 10
+    paths: ["src/modules/imports/**", "tests/db/nap-tep-gia-kbp-giu-nghia-phi.db.test.ts", "_acceptance/nap-tep-gia-kbp-giu-nghia-phi/rang/**"]
+    expected: "Postgres thật. Sàn đặt tên cột giá là «Giá KBP»; khối dán dựng bằng chính hàm của lưới, đi qua ba cửa API thật (xem trước, mở, ghi): căn được tạo, điều kiện phí trống. Ca đối chứng: tệp nạp mà mọi cột đều gửi lời không đặt tên thì vẫn có điều kiện phí. Trang Bảng hàng mở từ trước hàng này (không gửi dấu khối dán, tên lần nạp là tên cố định của khối dán), cả hai tên cột: số đếm hai bên bằng nhau, ghi được, điều kiện phí trống; cùng yêu cầu mang tên một tệp thật thì có điều kiện phí. Chiều đỏ: cửa API bỏ mất dấu của khối dán → «a pasted listing got a fee condition»; đoán khối dán bằng «mọi ô bỏ đánh dấu» → «a file with every box unticked is taken for a paste»; không nhận trang cũ bằng tên → «a paste from a page opened before got a fee condition»; đưa dấu vào lựa chọn dùng làm vân tay → «the old page cannot write»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E5
+    criterion: AC-4
+    executor: test
+    ref: _acceptance/nap-tep-gia-kbp-giu-nghia-phi/rang/chay.sh
+    cmd: bash _acceptance/nap-tep-gia-kbp-giu-nghia-phi/rang/chay.sh E5
+    paths: ["src/modules/imports/**", "tests/nap-tep-gia-kbp-giu-nghia-phi-man.test.tsx", "_acceptance/nap-tep-gia-kbp-giu-nghia-phi/rang/**"]
+    expected: "Màn ghép cột thật: ô của hai tên không đánh dấu, ô của «Mã căn» và «Block» vẫn đánh dấu; sàn đã có tên «Giá KBP» thì cột ấy không có ô; bấm thì gửi đúng lựa chọn; bỏ đánh dấu mọi ô trên chính màn rồi đưa lựa chọn màn gửi vào hàm ghép cột thì vẫn có điều kiện phí. Ở E1: người chọn lại cột thì ô vẫn để trống, và sàn đã gọi cột giá là «Giá KBP» thì ô của «Giá BP» để trống. Chiều đỏ: trả mặc định cũ → «the box of the fee header is ticked»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E6
+    criterion: AC-4
+    covers: [AC-1, AC-4]
+    executor: test
+    chay_rieng: true
+    ref: _acceptance/nap-tep-gia-kbp-giu-nghia-phi/rang/chay.sh
+    cmd: bash _acceptance/nap-tep-gia-kbp-giu-nghia-phi/rang/chay.sh E6
+    long_running: 20
+    paths: ["src/modules/imports/**", "tests/e2e-db/nap-tep-gia-kbp-giu-nghia-phi.spec.ts", "_acceptance/nap-tep-gia-kbp-giu-nghia-phi/rang/**"]
+    expected: "Trình duyệt và Postgres thật, người không bấm gì: nạp «Giá KBP» hai lần rồi «Giá BP». Bảng hàng giữ tên «Giá chào», số «Về tay» của từng căn bằng số tính từ đúng điều kiện phí của tệp mình. Nạp lại với ô được đánh dấu thì cột giá mang tên ấy. Chiều đỏ: bỏ chỗ suy từ tên cột → «Về tay is empty after the second import»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E7
+    criterion: AC-4
+    executor: ui-check
+    layer: ui-observed
+    ref: config:executors.design.ui_check
+    steps:
+      - "The pictures come from one run of `KBP_ANH=1 bash _acceptance/nap-tep-gia-kbp-giu-nghia-phi/rang/chay.sh E7` on the product code of the graded commit, by a person signed in through the real sign-in screen."
+      - "They stand in evidence/ of this tree: read them there. Make no tree and no copy to take them again: no git worktree, no clone, no copy of the repository or of node_modules. A picture that is missing, cannot be read or does not fit this code is said in the verdict."
+      - "Open evidence/E7-ghep-cot-1024-light.png, evidence/E7-ghep-cot-1024-dark.png, evidence/E7-ghep-cot-1440-light.png and evidence/E7-ghep-cot-1440-dark.png: the step «Ghép cột» of a file with «Mã căn» and «Giá KBP», nothing pressed."
+      - "Open evidence/E7-bang-hang-1024-light.png, evidence/E7-bang-hang-1024-dark.png, evidence/E7-bang-hang-1440-light.png and evidence/E7-bang-hang-1440-dark.png: the board after that file went in; at 1024 it is scrolled to the two price columns."
+    cmd: config:executors.design.ui_check
+    paths: ["src/modules/imports/**", "tests/e2e-db/nap-tep-gia-kbp-giu-nghia-phi.spec.ts"]
+    expected: "Ảnh bước Ghép cột và Bảng hàng ở 1024 và 1440, sáng và tối: ô của «Giá KBP» để trống, câu cạnh ô đọc được trọn; cột giá tên «Giá chào», cột «Về tay» có số."
+    evidence_required: [run_id, verifier, verified_at, screenshot, observed]
+  - id: E8
+    criterion: AC-3
+    executor: test
+    chay_rieng: true
+    ref: _acceptance/nap-tep-gia-kbp-giu-nghia-phi/rang/chay.sh
+    cmd: bash _acceptance/nap-tep-gia-kbp-giu-nghia-phi/rang/chay.sh E8
+    long_running: 60
+    paths: ["src/modules/imports/**", "tests/**", "_acceptance/nap-tep-gia-kbp-giu-nghia-phi/rang/**"]
+    expected: "Bài cũ về ghép cột và nạp tệp xanh, mỗi tệp một kết quả, hàng này không sửa bài nào kể từ commit gốc ghi ở rang/goc.txt (bài nhánh chính tự đổi thì không tính). Chiều đỏ: một tệp thiếu kết quả → «no result»; bài cũ bị hàng này sửa → «an older test was changed by this row»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E9
+    criterion: AC-3
+    executor: test
+    layer: backend-effect
+    chay_rieng: true
+    ref: _acceptance/nap-tep-gia-kbp-giu-nghia-phi/rang/chay.sh
+    cmd: bash _acceptance/nap-tep-gia-kbp-giu-nghia-phi/rang/chay.sh E9
+    long_running: 10
+    paths: ["src/modules/imports/**", "tests/db/nap-tep-gia-kbp-giu-nghia-phi.db.test.ts", "_acceptance/nap-tep-gia-kbp-giu-nghia-phi/rang/**"]
+    expected: "Postgres thật, cửa API thật. Cột bị bỏ trong khi cột «Giá» giữ Giá chào, cột ghép vào trường riêng, tệp có cả hai tên, «Giá bao phí» → trống hoặc theo cột được giữ; ca đối chứng cùng tệp mà «Giá KBP» vào Giá chào thì có ghi. Chiều đỏ: đọc lại tên cột trong tệp ở chỗ ghi → «a dropped column wrote the fee»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]

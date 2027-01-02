@@ -197,6 +197,10 @@ nhiêu căn, sàn học được gì từ lựa chọn của người, ô nào g
   ngoài bảng vì hiểu được hai cách, như «N» (Nam hay North), «cơ bản», «LK». Ô chứa một từ ấy, dù đứng cạnh từ khác, dấu
   hay số, thì không đọc bằng bảng: «Đ/N» được hỏi, không thành Đông. Sàn đã dạy từ ấy thì phần đó đọc theo lời sàn
   (`src/modules/imports/cell-value.ts`). Thêm một từ vào bảng thì xem trước nó có nằm trong danh sách để ngoài không.
+- Cột giá tên «Giá KBP» hay «Giá BP» tự nói giá chưa gồm hay đã gồm phí. Nghĩa ấy đi theo tên cột vào Giá chào bằng mọi
+  đường: máy nhận ra, người chọn, mẫu nhập, tên riêng của sàn (`src/modules/imports/mark.ts`). Ô «Phí» có chữ thì thắng tên
+  cột. Cột bị bỏ hay ghép vào chỗ khác thì không nói gì. Khối dán vào lưới tự khai mình là khối dán, và không suy gì từ tên cột
+  của lưới. Ô «Gọi cột này là …» của hai tên này để trống sẵn, vì một sàn nạp cả hai loại tệp.
 - Máy bổ sung (hàng NT-D): chỉ điền ô trống từ bối cảnh đã chốt; ô sàn đã ghi khác thì đề xuất, chưa trả lời thì giữ chữ của
   sàn; số tầng đọc trong cột hoàn thiện chỉ ghi khi người bấm «Lấy» (`src/modules/imports/supplement.ts`).
 - Dòng Xem trước đã hứa mà lúc ghi không thành tin thì được nêu tên ở màn kết và ở hộp dán: số dòng, mã, lý do (hàng
@@ -256,3 +260,5 @@ qua cửa server của `src/modules/listings/`; phần học qua `src/modules/co
   bỏ, thay cho tự thành trường riêng; cột có tên mà số tăng đều thôi tự bỏ, trừ tên nói là số thứ tự.
 - 2026-12-31 — Hàng NT-Y (`_acceptance/nap-tep-khoa-khi-dang-ghi/`): khoá đường đổi bước lúc ghi và hoàn tác, nói vì sao, và cú bấm
   thứ hai không ghi hay gỡ gì; trước đó câu trả lời của tệp cũ về muộn đè lên tệp mới chọn.
+- 2027-01-02 — Hàng `nap-tep-gia-kbp-giu-nghia-phi` (`_acceptance/nap-tep-gia-kbp-giu-nghia-phi/`): điều kiện phí của «Giá KBP»
+  và «Giá BP» còn ở mọi lần nạp; trước đó chỉ lần đầu có, từ lần hai cột «Về tay» trống. Hai tên này thôi tự thành tên cột giá.

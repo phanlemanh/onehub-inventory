@@ -114,6 +114,7 @@ import {
   type StandardTarget,
   type Target,
 } from "./targets";
+import { PASTE_ADD_COPY } from "./ui/copy";
 
 export const BATCH_ROWS = 200;
 /** The most columns a template may have (migration 010): a wider file is written like any other, and leaves none. */
@@ -692,7 +693,11 @@ export async function openImport(
 ): Promise<OpenResult> {
   // Before the units the preview matches and the projects made after it (company-config match-hold.ts).
   await holdMatches(c as never, "import");
-  const marked = await previewImport(c, input, input.choices, { about: input.about });
+  // Row nap-tep-gia-kbp-giu-nghia-phi (AC-5): a board opened before that row pastes without saying so; the name it sends, which
+  // no file can have (read-file.ts takes .xlsx and .csv only), says it. The choices stay as sent: the batches are held to them.
+  const choices: Choices =
+    input.fileName === PASTE_ADD_COPY.fileName ? { ...input.choices, pasted: true } : input.choices;
+  const marked = await previewImport(c, input, choices, { about: input.about });
   if (!marked.canApply) return { ok: false, problem: "blocked-cells" };
   const got: Counts = { ...marked.counts, createCount: marked.createCount };
   if ((Object.keys(got) as (keyof Counts)[]).some((k) => got[k] !== input.expected[k]))
