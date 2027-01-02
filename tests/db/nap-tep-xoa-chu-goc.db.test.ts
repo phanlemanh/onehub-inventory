@@ -28,6 +28,7 @@ import { withCompany } from "@/modules/identity/with-company";
 import { donChuGoc } from "../../tools/deploy/don-chu-goc.mjs";
 
 import { asPerson, dropWorld, joinB, world, type Person, type World } from "./bang-quyen-world";
+import { keepingAll } from "./cot-cho-cua";
 
 const MIGRATION = join(process.cwd(), "db/migrations/093_bo_chu_goc_cua_lan_nap.sql");
 const ORIGIN = "http://127.0.0.1:3485";
@@ -78,7 +79,7 @@ beforeAll(async () => {
   };
   e = {
     w,
-    h: createImportsHandlers({ door, withCompany }),
+    h: keepingAll(createImportsHandlers({ door, withCompany })),
     cookie: { LA: await signIn("LA"), TL: await signIn("TL") },
   };
 }, 180_000);
