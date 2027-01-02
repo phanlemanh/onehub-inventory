@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [db, cli]
 screens: []
-status: verified
+status: signed-off
 approved_by: Phan Le Manh
 approved_at: 2026-12-31
 design_doc: _acceptance/nap-tep-xoa-chu-goc/design.md
@@ -67,6 +67,14 @@ Hàng nền, không dựng hay đổi màn nào (`screens: []`): luật nằm tr
 - OOS-6: tệp ở máy của sàn. Nạp lại tệp ấy sau khi xoá người thì tên và số lại vào.
 
 ## Notes
+
+- Known limits — chọn ở Cổng Bằng chứng 2027-01-02:
+  - Ngoài-1: nếu lệnh dọn chữ quá hạn bị sửa về sau, phép thử trên cơ sở dữ liệu thật có thể không được chạy lại.
+  - Ngoài-2: đổi hạn giữ chữ hoặc hạn giữ ảnh về sau thì câu in ra của lệnh dọn có thể nói sai số ngày.
+  - Ngoài-3: phép chạy lại bài cũ chưa gồm hết các bài có xoá dữ liệu người; 25 bài bị sót đã chạy riêng một lượt.
+  - Ngoài-4: một bài cũ bị tắt bớt ca thì phép chạy lại vẫn báo đạt.
+  - Ngoài-5: lời «người chưa đăng nhập đúng sàn không xoá được chữ» chưa được chứng minh chắc.
+  - Ngoài-6: lớp chặn mở một lần nạp đã mang dấu bỏ chữ từ đầu chưa được thử ngược.
 
 - **AC-10 đổi lời sau Cổng Phạm vi, chủ kho đồng ý ngày 01/01/2027** (`d-20270101T100741Z-16`), cùng hàm quyền cao `app.import_text_expires`, trường `text_dropped_at` và số đếm ở ba bài cũ. So với lời cũ, không ai được thêm quyền.
 - Hạng T3: `db/migrations/**`. Mô hình dữ liệu thêm một luật, `original-text-forgotten`, và một trường, `textDroppedAt`: lúc chữ của lần nạp được bỏ. Không thêm bảng, không thêm thao tác.
