@@ -1,0 +1,87 @@
+{
+ "feature_plain": "Sàn nạp tệp có cột «Giá KBP» thì lần đầu đúng, từ lần hai máy quên ghi giá ấy chưa bao phí và cột «Về tay» trống. Hàng này sửa cho lần nào cũng đúng, cả với «Giá BP». Tối 01/01 trang trình nêu hai lỗi; lỗi thứ hai, mất chữ ở ô «có, gọi lại sau tết», là báo nhầm: bài thử gửi thiếu phần chữ mà màn thật có gửi. Chạy lại qua màn thật thì chữ còn đủ, nên hàng chỉ còn một lỗi. Ước khoảng 3 giờ máy, chưa đo.",
+ "will_do": [
+  {
+   "id": "AC-1",
+   "p": "Sẽ ghi «Không bao phí» cho mọi căn mới từ cột «Giá KBP», «Bao phí» cho mọi căn mới từ cột «Giá BP», ở lần nạp nào cũng vậy. Cột «Về tay» có số đúng theo đó."
+  },
+  {
+   "id": "AC-2",
+   "p": "Sẽ theo ô «Phí» của từng căn khi tệp có cột ấy. Ô trống thì theo tên cột giá."
+  },
+  {
+   "id": "AC-4",
+   "p": "ĐÂY LÀ CÂU MỚI (Hỏi-1). Sẽ để trống sẵn ô «Gọi cột này là «Giá KBP» trên bảng», nên cột giá giữ tên đang có. Ai muốn đổi tên thì tự đánh dấu. Cột «Giá BP» cũng vậy; các cột khác vẫn đánh dấu sẵn như hôm nay."
+  }
+ ],
+ "wont_do": [
+  {
+   "id": "AC-3",
+   "p": "Sẽ KHÔNG ghi bao phí hay không bao phí từ một cột mà người nạp đã bỏ, hay từ các tên giá khác."
+  },
+  {
+   "id": "AC-5",
+   "p": "Sẽ KHÔNG tự ghi điều kiện phí cho căn dán thẳng vào Bảng hàng, như hôm nay."
+  },
+  {
+   "id": "OOS-1",
+   "p": "Căn đã nạp thiếu điều kiện phí từ trước thì không tự sửa, nạp lại tệp cũng không. Sàn sửa tay, hoặc hoàn tác lần nạp cũ rồi nạp lại."
+  },
+  {
+   "id": "OOS-2",
+   "p": "Sàn nào cột giá đã mang tên «Giá KBP» thì tên ấy ở lại, tới khi sàn đổi ở Nhãn riêng."
+  },
+  {
+   "id": "OOS-3",
+   "p": "Lần nạp đang dở lúc bản này lên thì ghi tiếp theo cách cũ."
+  },
+  {
+   "id": "OOS-4",
+   "p": "Màn nạp tệp chưa nói cho người nạp biết máy hiểu bao phí hay không từ tên cột."
+  },
+  {
+   "id": "OOS-5",
+   "p": "Không dạy máy thêm tên cột khác, như «Giá bao phí» hay «Giá thu về»."
+  }
+ ],
+ "coverage_plain": [
+  {
+   "i": 0,
+   "p": "Đã xét năm đường cột đi tới Giá chào: máy nhận ra, người chọn lại, mẫu nhập, tên riêng của sàn, khối dán vào Bảng hàng (AC-1 ghi đúng phí, AC-5 khối dán)."
+  },
+  {
+   "i": 1,
+   "p": "Đã xét «Giá KBP», «Giá BP» và các tên giá khác (AC-3 không ghi nhầm)."
+  },
+  {
+   "i": 2,
+   "p": "Đã xét tệp có hay không có cột «Phí», và ô đặt tên để nguyên, đánh dấu hay bỏ đánh dấu (AC-2 cột Phí, AC-4 ô đặt tên)."
+  },
+  {
+   "i": 3,
+   "p": "Đã viết sẵn 31 ca kèm kết quả mong đợi, trước khi viết mã."
+  }
+ ],
+ "gap_probe_plain": [
+  {
+   "i": 0,
+   "p": "Chưa nói nạp lại có đè lên căn đã sửa tay không. Tra mã: không, căn đang có tin thì tệp bỏ qua. Đã ghi rõ."
+  },
+  {
+   "i": 1,
+   "p": "Bài thử chỉ xem «Về tay» có số, nên không bắt được số sai. Đã đổi thành so đúng số, và viết sẵn 31 ca."
+  },
+  {
+   "i": 2,
+   "p": "Lời «không ghi từ cột đã bỏ» chưa được đo trên dữ liệu thật. Đã thêm bài."
+  },
+  {
+   "i": 3,
+   "p": "Hỏi-1 chưa nói lối máy khuyên không chữa sàn đã bị đổi tên cột. Đã viết lại câu hỏi."
+  },
+  {
+   "i": 4,
+   "p": "Chưa nói ô «Phí» có chữ máy không đọc được thì sao. Đã ghi: máy hỏi như hôm nay; để trống thì theo tên cột giá."
+  }
+ ]
+}

@@ -1,0 +1,32 @@
+ten_cot	duong_toi	o_dat_ten	dich	dieu_kien_phi
+Giá KBP	tu-dien	de-nguyen	Giá chào	Excluded
+Giá KBP	tu-dien	danh-dau	Giá chào	Excluded
+Giá KBP	tu-dien	bo-mot-o	Giá chào	Excluded
+Giá KBP	tu-dien	bo-moi-o	Giá chào	Excluded
+Giá KBP	nguoi-chon-lai	de-nguyen	Giá chào	Excluded
+Giá KBP	nguoi-chon-lai	danh-dau	Giá chào	Excluded
+Giá KBP	nguoi-chon-lai	bo-mot-o	Giá chào	Excluded
+Giá KBP	nguoi-chon-lai	bo-moi-o	Giá chào	Excluded
+Giá KBP	mau-nhap	khong-co-o	Giá chào	Excluded
+Giá KBP	mau-nhap-cu	khong-co-o	Giá chào	Excluded
+Giá KBP	ten-rieng	khong-co-o	Giá chào	Excluded
+Giá KBP	nguoi-chon-lai	khong-co-o	bo-cot	-
+Giá KBP	nguoi-chon-lai	khong-co-o	truong-rieng	-
+Giá KBP	khoi-dan	khong-co-o	Giá chào	-
+Giá BP	tu-dien	de-nguyen	Giá chào	Included
+Giá BP	tu-dien	danh-dau	Giá chào	Included
+Giá BP	tu-dien	bo-mot-o	Giá chào	Included
+Giá BP	tu-dien	bo-moi-o	Giá chào	Included
+Giá BP	nguoi-chon-lai	de-nguyen	Giá chào	Included
+Giá BP	nguoi-chon-lai	danh-dau	Giá chào	Included
+Giá BP	nguoi-chon-lai	bo-mot-o	Giá chào	Included
+Giá BP	nguoi-chon-lai	bo-moi-o	Giá chào	Included
+Giá BP	mau-nhap	khong-co-o	Giá chào	Included
+Giá BP	mau-nhap-cu	khong-co-o	Giá chào	Included
+Giá BP	ten-rieng	khong-co-o	Giá chào	Included
+Giá BP	nguoi-chon-lai	khong-co-o	bo-cot	-
+Giá BP	nguoi-chon-lai	khong-co-o	truong-rieng	-
+Giá BP	khoi-dan	khong-co-o	Giá chào	-
+Giá	may-hoac-nguoi-chon	de-nguyen	Giá chào	-
+Giá bao phí	may-hoac-nguoi-chon	de-nguyen	Giá chào	-
+Giá chưa thuế phí	may-hoac-nguoi-chon	de-nguyen	Giá chào	-
